@@ -9,6 +9,7 @@ export const getAuthorPage = (page: Page) => {
     ...shared,
 
     authorItem: page.getByTestId('author-item'),
+    avatar: page.getByTestId('author-avatar'),
     headline: page
       .getByTestId('author-item')
       .getByRole('heading', { level: 1 }),
