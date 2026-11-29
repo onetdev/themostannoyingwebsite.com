@@ -2,7 +2,7 @@
   "private": false,
   "name": "themostannoyingwebsite",
   "type": "module",
-  "version": "0.22.0",
+  "version": "0.24.0",
   "license": "MIT",
   "author": "Konrad Koller <info@onet.dev> (https://onet.dev)",
   "homepage": "https://themostannoyingwebsite.com",
@@ -39,7 +39,7 @@
     "@biomejs/biome": "catalog:",
     "@commitlint/cli": "^21.2.4",
     "@commitlint/config-conventional": "^21.2.4",
-    "lefthook": "^2.2.2",
+    "lefthook": "^2.2.3",
     "turbo": "^2.11.13",
     "typescript": "catalog:"
   },

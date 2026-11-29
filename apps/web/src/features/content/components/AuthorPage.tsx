@@ -1,15 +1,21 @@
-import type {
-  ArticleListItem,
-  Author,
-  ShortVideoListItem,
+import {
+  type ArticleListItem,
+  type Author,
+  getImageSrcSet,
+  getImageVariantUrl,
+  type ShortVideoListItem,
 } from '@maw/content-sdk';
 import {
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
   Empty,
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
   Icon,
+  NoImageAvatar,
   PageHeadline,
 } from '@maw/ui-lib';
 import { getTranslations } from 'next-intl/server';
@@ -31,10 +37,33 @@ export async function AuthorPage({
   const t = await getTranslations('content');
   const hasArticles = articles.length > 0;
   const hasShorts = shorts.length > 0;
+  const avatarSrc =
+    getImageVariantUrl(author.avatar, 'lg') ?? author.avatar?.url;
+  const avatarSrcSet = getImageSrcSet(author.avatar);
 
   return (
     <div className="grid grid-cols-1 gap-10 lg:grid-cols-3 lg:items-start">
       <header className="lg:sticky lg:top-24 lg:col-span-1">
+        <Avatar className="mb-5 size-20 md:size-24" data-testid="author-avatar">
+          {avatarSrc && (
+            <AvatarImage
+              src={avatarSrc}
+              srcSet={avatarSrcSet}
+              sizes="(min-width: 768px) 96px, 80px"
+              alt=""
+              keepMounted
+              loading="eager"
+            />
+          )}
+          <AvatarFallback className="bg-transparent">
+            <NoImageAvatar
+              name={author.name}
+              seed={author.slug}
+              className="size-full text-2xl"
+              aria-hidden="true"
+            />
+          </AvatarFallback>
+        </Avatar>
         <PageHeadline
           className="mb-2"
           actions={<ShareButton section="content:author" />}

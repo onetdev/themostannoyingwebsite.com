@@ -17,17 +17,17 @@ function getUrlString(input: string | URL | Request): string {
 
 describe('ContentApiClient', () => {
   // The suite asserts against DEFAULT_BASE_URL, so an ambient
-  // NEXT_PUBLIC_CONTENT_API_URL (e.g. from a local .envrc) must not leak in.
+  // NEXT_PUBLIC_API_URL (e.g. from a local .envrc) must not leak in.
   // The env-resolution test sets its own value explicitly.
-  const originalBaseUrl = process.env.NEXT_PUBLIC_CONTENT_API_URL;
+  const originalBaseUrl = process.env.NEXT_PUBLIC_API_URL;
 
   beforeEach(() => {
-    delete process.env.NEXT_PUBLIC_CONTENT_API_URL;
+    delete process.env.NEXT_PUBLIC_API_URL;
   });
 
   afterAll(() => {
     if (originalBaseUrl !== undefined) {
-      process.env.NEXT_PUBLIC_CONTENT_API_URL = originalBaseUrl;
+      process.env.NEXT_PUBLIC_API_URL = originalBaseUrl;
     }
   });
 
@@ -79,6 +79,7 @@ describe('ContentApiClient', () => {
                     slug: 'john-doe',
                     name: 'John Doe',
                     persona: 'The Everyman',
+                    avatar: null,
                   },
                   published_at: '2026-09-01T00:00:00.000Z',
                   reading_time_minutes: 3,
@@ -161,6 +162,7 @@ describe('ContentApiClient', () => {
                 slug: 'alice',
                 name: 'Alice',
                 persona: 'The Narrator',
+                avatar: null,
               },
               published_at: '2026-09-01T00:00:00.000Z',
               reading_time_minutes: 2,
@@ -230,6 +232,7 @@ describe('ContentApiClient', () => {
                   slug: 'rage-farmer',
                   name: 'Chuck Delaney',
                   persona: 'The Rage Farmer',
+                  avatar: null,
                   about: 'Perpetually furious.',
                 },
               ],
@@ -258,6 +261,7 @@ describe('ContentApiClient', () => {
               slug: 'rage farmer',
               name: 'Chuck Delaney',
               persona: 'The Rage Farmer',
+              avatar: null,
               about: 'Perpetually furious.',
             }),
             { status: 200, headers: { 'Content-Type': 'application/json' } },
@@ -282,6 +286,7 @@ describe('ContentApiClient', () => {
           slug: 'rage-farmer',
           name: 'Chuck Delaney',
           persona: 'The Rage Farmer',
+          avatar: null,
           about: 'Perpetually furious.',
         };
 
@@ -575,18 +580,17 @@ describe('ContentApiClient', () => {
       expect(capturedUrl).toBe('https://test-api.example.com/health');
     });
 
-    it('resolves baseUrl from the NEXT_PUBLIC_CONTENT_API_URL environment variable', () => {
-      const originalEnv = process.env.NEXT_PUBLIC_CONTENT_API_URL;
-      process.env.NEXT_PUBLIC_CONTENT_API_URL =
-        'https://custom-env-api.example.com';
+    it('resolves baseUrl from the NEXT_PUBLIC_API_URL environment variable', () => {
+      const originalEnv = process.env.NEXT_PUBLIC_API_URL;
+      process.env.NEXT_PUBLIC_API_URL = 'https://custom-env-api.example.com';
 
       const client = createContentClient();
       expect(client).toBeInstanceOf(ContentApiClient);
 
       if (originalEnv !== undefined) {
-        process.env.NEXT_PUBLIC_CONTENT_API_URL = originalEnv;
+        process.env.NEXT_PUBLIC_API_URL = originalEnv;
       } else {
-        delete process.env.NEXT_PUBLIC_CONTENT_API_URL;
+        delete process.env.NEXT_PUBLIC_API_URL;
       }
     });
 
@@ -614,6 +618,7 @@ describe('ContentApiClient', () => {
                     slug: 'author',
                     name: 'Author',
                     persona: 'The Author',
+                    avatar: null,
                   },
                   published_at: '2026-09-01T00:00:00.000Z',
                   reading_time_minutes: 1,
@@ -649,6 +654,7 @@ describe('ContentApiClient', () => {
                     slug: 'author',
                     name: 'Author',
                     persona: 'The Author',
+                    avatar: null,
                   },
                   published_at: '2026-09-01T00:00:00.000Z',
                   reading_time_minutes: 1,
@@ -695,6 +701,7 @@ describe('ContentApiClient', () => {
                   slug: 'author',
                   name: 'Author',
                   persona: 'The Author',
+                  avatar: null,
                 },
                 published_at: '2026-09-01T00:00:00.000Z',
                 reading_time_minutes: 1,
@@ -832,6 +839,7 @@ describe('ContentApiClient', () => {
                     slug: 'silver-haired-nostalgist',
                     name: 'Tomás Ferreira',
                     persona: 'The Silver-Haired Nostalgist',
+                    avatar: null,
                   },
                   published_at: '2026-11-21',
                   duration_ms: 8042,
@@ -912,6 +920,7 @@ describe('ContentApiClient', () => {
                 slug: 'silver-haired-nostalgist',
                 name: 'Tomás Ferreira',
                 persona: 'The Silver-Haired Nostalgist',
+                avatar: null,
               },
               published_at: '2026-11-21',
               duration_ms: 8042,
