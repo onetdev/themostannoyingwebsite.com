@@ -19,6 +19,7 @@ test('article byline links to the author profile', async ({ page }) => {
 
   const authorPage = getAuthorPage(page);
   await expect(authorPage.authorItem).toBeVisible();
+  await expect(authorPage.avatar).toBeVisible();
   await expect(page).toHaveURL(/\/en\/authors\/[^/]+\/$/);
   await expect(authorPage.headline).not.toBeEmpty();
   await expect(authorPage.persona).not.toBeEmpty();

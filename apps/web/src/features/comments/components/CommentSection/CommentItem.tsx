@@ -1,12 +1,11 @@
 'use client';
 
 import {
-  Avatar,
-  AvatarFallback,
   Button,
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
+  NoImageAvatar,
 } from '@maw/ui-lib';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -47,11 +46,12 @@ export function CommentItem({
         data-depth={depth}
       >
         <div className="flex items-center gap-2">
-          <Avatar className="size-7">
-            <AvatarFallback className="text-sm">
-              {comment.name.slice(0, 2).toUpperCase()}
-            </AvatarFallback>
-          </Avatar>
+          <NoImageAvatar
+            name={comment.name}
+            seed={comment.id}
+            className="size-7 text-xs"
+            aria-hidden="true"
+          />
           <span className="text-sm font-medium">{comment.name}</span>
           <span className="text-muted-foreground text-sm">
             <RelativeTime date={comment.time} />
