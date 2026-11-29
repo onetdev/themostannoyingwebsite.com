@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./array": "./src/array.ts",
+    "./avatar": "./src/avatar.ts",
     "./browser": "./src/browser.ts",
     "./color": "./src/color.ts",
     "./formatter": "./src/formatter.ts",
