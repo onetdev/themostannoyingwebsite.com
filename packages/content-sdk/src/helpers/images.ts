@@ -4,10 +4,16 @@ export type ApiImageWrapper = ImageAsset;
 export type ImageVariantInfo = ImageAssetVariant;
 
 /**
+ * Minimal shape shared by full image assets and author avatars: a named variant
+ * map keyed by size.
+ */
+export type ImageVariantSet = Pick<ImageAsset, 'variants'>;
+
+/**
  * Returns the default image variant from an image asset, or the first available variant.
  */
 export function getDefaultImageVariant(
-  image?: ImageAsset | null,
+  image?: ImageVariantSet | null,
 ): ImageAssetVariant | undefined {
   if (!image?.variants) {
     return undefined;
@@ -34,7 +40,7 @@ export interface BestImageVariantOptions {
  * Selects the best image variant matching criteria such as min/max width and format.
  */
 export function getBestImageVariant(
-  image?: ImageAsset | null,
+  image?: ImageVariantSet | null,
   options?: BestImageVariantOptions,
 ): ImageAssetVariant | undefined {
   if (!image?.variants) {
@@ -84,7 +90,7 @@ export function getBestImageVariant(
  * Convenience helper to get the URL for a specific image variant, or the default variant URL.
  */
 export function getImageVariantUrl(
-  image?: ImageAsset | null,
+  image?: ImageVariantSet | null,
   variantKey?: string,
 ): string | undefined {
   if (!image?.variants) {
@@ -136,7 +142,9 @@ export function toCoverImages(
 /**
  * Builds a standard responsive HTML img srcSet string from all image variants.
  */
-export function getImageSrcSet(image?: ImageAsset | null): string | undefined {
+export function getImageSrcSet(
+  image?: ImageVariantSet | null,
+): string | undefined {
   if (!image?.variants) {
     return undefined;
   }

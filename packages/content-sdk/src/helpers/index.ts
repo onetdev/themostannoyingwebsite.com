@@ -5,6 +5,7 @@ export {
   getDefaultImageVariant,
   getImageSrcSet,
   getImageVariantUrl,
+  type ImageVariantSet,
   toCoverImages,
 } from './images';
 
