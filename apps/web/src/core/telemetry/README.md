@@ -6,7 +6,8 @@ surface. Design rationale: [ADR 37](../../../../../adr/0037-user-interaction-tel
 
 Events stay in the browser (console, `/debug`, `window.maw.tracker`), reach
 Sentry as breadcrumbs attached to the next captured error, and are forwarded to
-the self-hosted Umami collector as custom events. See [Transport](#transport).
+the configured analytics provider (currently Umami) as custom events. See
+[Transport](#transport).
 
 ## Quick reference
 
@@ -164,12 +165,12 @@ Both carry the hook `section` (`navigation:theme` in the header,
 
 ## Sinks
 
-| Sink                                           | Development | Production                                       |
-| ---------------------------------------------- | ----------- | ------------------------------------------------ |
-| `bus` (`telemetry:event`, feeds `/debug`)      | ✅          | ✅                                               |
-| `sentry` (breadcrumbs, allowlisted categories) | ✅          | ✅                                               |
-| `umami` (custom events, when configured)       | ✅          | ✅                                               |
-| `console` (tslog `interaction` sub-logger)     | ✅          | ❌ (unless `NEXT_PUBLIC_TELEMETRY_CONSOLE=true`) |
+| Sink                                                  | Development | Production                                       |
+| ----------------------------------------------------- | ----------- | ------------------------------------------------ |
+| `bus` (`telemetry:event`, feeds `/debug`)             | ✅          | ✅                                               |
+| `sentry` (breadcrumbs, allowlisted categories)        | ✅          | ✅                                               |
+| `analytics provider` (custom events, when configured) | ✅          | ✅                                               |
+| `console` (tslog `interaction` sub-logger)            | ✅          | ❌ (unless `NEXT_PUBLIC_TELEMETRY_CONSOLE=true`) |
 
 Sentry receives `nav`, `ui`, `form`, `error`, `disruption`, `commerce`,
 `marketing`, `achievement`, `support`, `admin`. Impressions, inputs, sessions and
@@ -180,13 +181,16 @@ disabled for `globalPrivacyControl` / `doNotTrack` visitors.
 
 ### Umami
 
-When `NEXT_PUBLIC_UMAMI_WEBSITE_ID` is configured, the Umami sink forwards the
-typed events as custom events to the self-hosted collector at
-`NEXT_PUBLIC_UMAMI_URL` (default `https://stats.themostannoyingwebsite.com`).
-It drops `nav.route-view` and `perf.web-vital` because Umami already collects
-pageviews and Core Web Vitals on its own, and it applies the same sensitive
-section/control and GPC/DNT guards as the Sentry sink. Neither the ephemeral
-`sessionId` nor the event `id` leaves the browser.
+`core/telemetry` composes the provider through the vendor-neutral
+`createAnalyticsSinks()` factory in `core/analytics/sinks.ts`; the current
+adapter lives at `core/analytics/providers/umami/sink.ts`. When
+`NEXT_PUBLIC_UMAMI_WEBSITE_ID` is configured, it forwards the typed events as
+custom events to the self-hosted collector at `NEXT_PUBLIC_UMAMI_URL` (default
+`https://stats.themostannoyingwebsite.com`). It drops `nav.route-view` and
+`perf.web-vital` because Umami already collects pageviews and Core Web Vitals on
+its own, and it applies the same sensitive section/control and GPC/DNT guards
+as the Sentry sink. Neither the ephemeral `sessionId` nor the event `id` leaves
+the browser.
 
 Events emitted before the `afterInteractive` tracker script installs
 `window.umami` are queued in memory (bounded) and drained by the page-hide
@@ -244,8 +248,11 @@ history recording is enabled.
 - `react/useImpressionTracking.test.tsx` — dwell timing, tall elements, dedupe,
   cancel.
 - `react/useWebVitalsTracking.test.tsx` — metric mapping, CLS units, suppression.
-- `sinks/*.test.ts` — Sentry allowlist, route alias, bus delivery, Umami
-  filtering/queueing and the shared GPC/DNT guard.
-- `core/analytics/*.test.ts*` — Umami config resolution and tracker script props.
+- `sinks/*.test.ts` — Sentry allowlist, route alias, bus delivery and the
+  shared GPC/DNT guard.
+- `core/analytics/*.test.ts*` — neutral `<Analytics />` delegation and
+  `createAnalyticsSinks()` composition.
+- `core/analytics/providers/umami/*.test.*` — provider config resolution,
+  tracker script props, custom-event filtering and queueing.
 - `app/[locale]/(public)/_components/PageLayout.test.tsx` — the page alias
   attribute is published only when a route is declared.

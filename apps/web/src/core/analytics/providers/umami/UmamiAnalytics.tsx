@@ -1,14 +1,15 @@
 import Script from 'next/script';
+import type { Environment } from '@/schemas/environment';
 
 import { getUmamiScriptSrc, getUmamiUrl, getUmamiWebsiteId } from './config';
 
 export interface UmamiAnalyticsProps {
   /**
-   * Deployment environment (`production`, `preview`, `development`). Umami's
-   * dashboard can filter by tag, which keeps preview and local traffic
-   * separable from production while still sharing one website ID.
+   * Deployment environment (`production`, `preview`, `development`).
+   * Forwarded as Umami's `data-tag` so the dashboard can separate preview and
+   * local traffic from production while sharing one website ID.
    */
-  tag?: string;
+  environment?: Environment;
 }
 
 /**
@@ -19,7 +20,7 @@ export interface UmamiAnalyticsProps {
  * Umami's auto tracking; the tracker config below strips query strings and
  * hashes from the reported URL and enables its Core Web Vitals collection.
  */
-export function UmamiAnalytics({ tag }: UmamiAnalyticsProps) {
+export function UmamiAnalytics({ environment }: UmamiAnalyticsProps) {
   const websiteId = getUmamiWebsiteId();
   if (!websiteId) {
     return null;
@@ -36,7 +37,7 @@ export function UmamiAnalytics({ tag }: UmamiAnalyticsProps) {
       data-exclude-search="true"
       data-exclude-hash="true"
       data-do-not-track="true"
-      data-tag={tag}
+      data-tag={environment}
     />
   );
 }

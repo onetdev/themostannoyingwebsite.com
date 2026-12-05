@@ -1,8 +1,9 @@
 /**
  * @jest-environment jsdom
  */
-import type { InteractionEvent } from '../types';
-import { createUmamiSink } from './umami';
+import type { InteractionEvent } from '@/core/telemetry/types';
+
+import { createUmamiSink } from './sink';
 
 type EventOverrides = Partial<Omit<InteractionEvent, 'props'>> & {
   props?: Record<string, unknown>;

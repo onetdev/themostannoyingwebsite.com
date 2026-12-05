@@ -1,10 +1,9 @@
-import { isUmamiConfigured } from '@/core/analytics/config';
+import { createAnalyticsSinks } from '@/core/analytics/sinks';
 
 import type { TelemetrySink } from '../types';
 import { createBusSink } from './bus';
 import { createConsoleSink } from './console';
 import { createSentrySink } from './sentry';
-import { createUmamiSink } from './umami';
 
 const isProduction = process.env.NODE_ENV === 'production';
 
@@ -19,20 +18,19 @@ function isConsoleEnabled(): boolean {
  * Default sink composition:
  * - bus: always (feeds `/debug` and any in-app listener)
  * - sentry: always (breadcrumbs, allowlisted categories only)
- * - umami: when `NEXT_PUBLIC_UMAMI_WEBSITE_ID` is configured (custom events,
- *   ADR 43)
+ * - analytics provider: when configured (custom events, ADR 43)
  * - console: development (or `NEXT_PUBLIC_TELEMETRY_CONSOLE=true`)
  *
- * The typed events reach the self-hosted Umami collector; pageviews and web
- * vitals are collected by Umami's own tracker so they are not forwarded twice.
- * See ADR 43 and `adr/0037-user-interaction-telemetry.md`.
+ * The typed events reach the configured analytics provider; pageviews and web
+ * vitals are collected by the provider's own tracker so they are not forwarded
+ * twice. See ADR 43 and `adr/0037-user-interaction-telemetry.md`.
  */
 export function createDefaultSinks(): TelemetrySink[] {
-  const sinks: TelemetrySink[] = [createBusSink(), createSentrySink()];
-
-  if (isUmamiConfigured()) {
-    sinks.push(createUmamiSink());
-  }
+  const sinks: TelemetrySink[] = [
+    createBusSink(),
+    createSentrySink(),
+    ...createAnalyticsSinks(),
+  ];
 
   if (isConsoleEnabled()) {
     sinks.push(createConsoleSink());

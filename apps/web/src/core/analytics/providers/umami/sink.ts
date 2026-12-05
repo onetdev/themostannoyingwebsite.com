@@ -1,15 +1,15 @@
-import type { UmamiTracker } from '@/core/analytics/types';
-
 import {
   isSensitiveTelemetryControl,
   isSensitiveTelemetrySection,
-} from '../catalog';
+} from '@/core/telemetry/catalog';
+import { hasPrivacyOptOut } from '@/core/telemetry/sinks/privacy';
 import type {
   InteractionEvent,
   TelemetryEventName,
   TelemetrySink,
-} from '../types';
-import { hasPrivacyOptOut } from './privacy';
+} from '@/core/telemetry/types';
+
+import type { UmamiTracker } from './types';
 
 /**
  * Umami already reports these on its own: pageviews through auto tracking and

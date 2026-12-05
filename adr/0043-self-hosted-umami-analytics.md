@@ -26,9 +26,11 @@ opt-out must win. Errors remain Sentry's responsibility.
 
 ## Decision
 
-1. **Umami is the only web analytics.** `@vercel/analytics` is removed from the
-   app and both document-bearing route-group layouts render the Umami tracker
-   instead.
+1. **Umami is the only web analytics, behind an app-owned seam.**
+   `@vercel/analytics` is removed. Both document-bearing route-group layouts
+   render the provider-neutral `<Analytics />` from `core/analytics`; Umami
+   lives under `core/analytics/providers/umami` and is never named by app
+   layouts or by the telemetry composition.
 2. **The tracker is optional and self-hosted.** A single `next/script`
    (`strategy="afterInteractive"`) loads
    `${NEXT_PUBLIC_UMAMI_URL}/script.js` (default
@@ -41,19 +43,24 @@ opt-out must win. Errors remain Sentry's responsibility.
    URL; `data-do-not-track` honours the browser DNT preference;
    `data-host-url` pins the collector; `data-tag` carries the deployment
    environment so preview/development traffic can be filtered.
-4. **Typed events become Umami custom events.** A new telemetry sink forwards
-   the catalog as `umami.track(name, data)` with `category`, `route`,
-   optional `routeAlias`/`durationMs`, and the sanitised event props. It
-   excludes `nav.route-view` and `perf.web-vital` because Umami already
+4. **Typed events become analytics custom events.** `core/analytics/sinks.ts`
+   composes the provider sinks through `createAnalyticsSinks()`; the Umami
+   adapter forwards the catalog as `umami.track(name, data)` with `category`,
+   `route`, optional `routeAlias`/`durationMs`, and the sanitised event props.
+   It excludes `nav.route-view` and `perf.web-vital` because Umami already
    collects those, drops events scoped to sensitive surfaces, honours GPC/DNT,
    and queues a bounded number of events until `window.umami` exists (drained
    by the existing page-hide flush). It never forwards `sessionId`, event ids
    or input values.
-5. **Sink composition.** Bus, Sentry and Umami are the production sinks; the
-   console sink remains development-only. Umami is added only when the website
-   ID is configured.
+5. **Sink composition.** Bus, Sentry and the configured analytics provider are
+   the production sinks; the console sink remains development-only. The
+   provider is added only when its own configuration is present.
 6. **Every environment reports.** Preview and local traffic use the same
    website ID and are separated with `data-tag` rather than separate sites.
+7. **The seam is deliberate.** App code depends on `core/analytics` only.
+   Replacing the provider means adding a sibling under
+   `core/analytics/providers` and updating the delegation in `Analytics.tsx`
+   and `sinks.ts`; layouts and the telemetry composition stay untouched.
 
 ## Accepted privacy gaps
 
@@ -79,6 +86,8 @@ query/hash from `url` and `referrer` without changing the sink contract.
 - **Pros**: Umami is cookieless, so no new consent gate is required, and the
   typed catalog remains the single contract — adding an event still needs no
   Umami-specific code.
+- **Pros**: App layouts and the telemetry composition name no analytics vendor;
+  provider swaps are local to `core/analytics`.
 - **Pros**: `data-tag` keeps preview/development traffic distinguishable in the
   same dashboard.
 - **Cons**: Umami's availability, CDN and database retention become our

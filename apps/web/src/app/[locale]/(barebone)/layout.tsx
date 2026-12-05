@@ -6,7 +6,7 @@ import { notFound } from 'next/navigation';
 import { hasLocale, NextIntlClientProvider } from 'next-intl';
 import type { PropsWithChildren } from 'react';
 import { ClientRootProviderContainer } from '@/app/bootstrap/ClientRootProviderContainer';
-import { UmamiAnalytics } from '@/core/analytics';
+import { Analytics } from '@/core/analytics';
 import { getLangDir } from '@/core/i18n/get-lang-dir';
 import { routing } from '@/core/i18n/routing';
 import { SiteStructuredData } from '@/core/seo';
@@ -62,7 +62,7 @@ async function LocaleBareboneRootLayout({
               appConfig={config}
               dehydratedState={dehydratedState}
             >
-              <UmamiAnalytics tag={config.deploymentMeta.environment} />
+              <Analytics />
               {children}
             </ClientRootProviderContainer>
           </ThemeProvider>

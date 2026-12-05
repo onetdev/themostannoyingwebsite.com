@@ -42,7 +42,7 @@ describe('UmamiAnalytics', () => {
     process.env.NEXT_PUBLIC_UMAMI_URL = 'https://stats.example.com/';
     process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID = 'website-1';
 
-    render(<UmamiAnalytics tag="preview" />);
+    render(<UmamiAnalytics environment="preview" />);
 
     expect(scriptMock.mock.calls[0]?.[0]).toEqual(
       expect.objectContaining({
