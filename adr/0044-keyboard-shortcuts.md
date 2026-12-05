@@ -1,0 +1,96 @@
+# ADR 44: Keyboard Shortcuts and Contextual Hotkey Scopes
+
+## Status
+
+Accepted.
+
+## Context
+
+The site had no global keyboard layer. Search required a pointer, repetitive
+navigation had no accelerator, and the short-form player owned a bespoke
+`window.keydown` listener. We wanted:
+
+- `F1`/`?` to open a discoverable shortcut list.
+- A search shortcut that works whether or not a visible search field exists.
+- Fast navigation and small actions without adding a command palette.
+- Platform-correct labels: `⌘`/`Option` on macOS, `Ctrl`/`Alt` elsewhere.
+- Video controls that exist only while the video surface is active, not global
+  bindings that fire behind a modal or on unrelated pages.
+- A WCAG 2.1.4 mechanism to suspend character-key shortcuts.
+
+The project already uses Base UI/shadcn components in `@maw/ui-lib`, feature
+slices with English-only bundled translations, and a 24-hour package-release
+cooldown in `pnpm-workspace.yaml`.
+
+## Decision
+
+1. **Use TanStack Hotkeys, pinned to `0.30.1`.**
+   `@tanstack/react-hotkeys` provides a cross-platform `Mod` modifier,
+   sequences, scopes, app-hotkey declarations, cheat-sheet data, platform label
+   formatting, and `suspendCharacterKeys`. Version `0.30.1` (core `0.42.1`)
+   passes the repository's release-age policy. The newer core (`0.45.0`) adds
+   `alternates`/platform bindings but was published hours before this decision;
+   it can replace the alias workaround once it matures.
+
+2. **Global actions live in one registry, registered once.**
+   `features/hotkeys/config/app-hotkeys.ts` declares help, search, navigation,
+   theme, and share with `defineAppHotkeys`. `GlobalHotkeys` registers them via
+   `useGlobalHotkeys`. The help dialog is generated from
+   `useAppHotkeyList()`, so adding a declaration adds a row; it cannot drift
+   from the handlers.
+
+3. **The library is headless; the UI belongs to the design system.**
+   The dialog, platform toggle, switches, badges, and keycaps use
+   `@maw/ui-lib` components and local Tailwind tokens. No TanStack UI or
+   devtools ship in the browser bundle.
+
+4. **Contextual hotkeys belong to the feature that owns the surface.**
+   The Shorts player wraps its surface in a nested
+   `HotkeysProvider scope="shorts" exclusive` and registers its video controls
+   from `useShortPlayer`. The exclusive scope suspends global shortcuts while
+   the player is mounted. Playback keys are enabled only while an active video
+   exists; navigation and exit remain available during load. The screensaver
+   uses the same pattern with `scope="screensaver"`.
+
+5. **Shared keyboard helpers live in `core/keyboard`, not in another feature.**
+   `search-focus.ts` handles the visible-input priority and the
+   navigate-then-focus handoff. `SearchForm` consumes the pending flag.
+   `scopes.ts` holds the shared scope names. This keeps the hotkeys feature
+   independent of content-feature modules and avoids a feature cycle.
+
+6. **Aliases are merged at display time.**
+   Because `0.30.1` predates the `alternates` API, `F1`/`?` and `Mod+K`/`/` are
+   separate app-hotkey declarations with the same `meta.name`/`meta.group`.
+   `HotkeysDialog` merges them into one row and joins labels with the localized
+   “or”.
+
+7. **Platform labels are visible and switchable.**
+   `useFormatForDisplay()` uses the provider's detected platform. The dialog
+   offers Auto / macOS / Windows / Linux so users can inspect another platform’s
+   keys without changing their own.
+
+8. **Accessibility is a persisted setting, not a code decision.**
+   `hotkeysEnabled` disables all global hotkeys. `suspendCharacterKeys` uses the
+   library's WCAG control: single-character shortcuts stop firing while
+   modifier-based shortcuts such as `F1` and `Mod+K` remain available. The
+   footer trigger opens the dialog even when hotkeys are disabled, so the
+   switches are always reachable.
+
+## Consequences
+
+- **Pros**: One registry drives matching, conflict checks, and the cheat sheet.
+- **Pros**: Contextual keys are impossible to trigger outside their surface;
+  the shorts feed and screensaver no longer leak keys into the page.
+- **Pros**: Platform labels and the WCAG setting come from the library instead
+  of bespoke key-name mapping code.
+- **Pros**: The UI stays consistent with Base UI/shadcn and remains fully
+  localized through the existing English-reference workflow.
+- **Cons**: `0.30.1` is a beta release. It is pinned exact and isolated behind
+  one feature; upgrades are deliberate.
+- **Cons**: The alias merge is a small workaround until a cooldown-compatible
+  release supports `alternates`.
+- **Cons**: Video shortcuts are not in the global help dialog. Add a
+  contextual group/trigger if that becomes a requirement.
+- **Cons**: Browser-reserved combinations vary. `/` is the guaranteed search
+  fallback; `Mod+K` may be intercepted by some browsers. `F1` has a `?` alias
+  for keyboards where it is a hardware key.
