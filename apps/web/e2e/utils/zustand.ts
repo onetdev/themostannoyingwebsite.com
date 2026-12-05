@@ -7,7 +7,9 @@ import {
   PAIN_PREFERENCES_STORAGE_KEY,
   type PainPreferencesState,
   USER_GRANTS_STORAGE_KEY,
+  USER_PREFERENCES_STORAGE_KEY,
   type UserGrantsState,
+  type UserPreferencesState,
 } from '@/stores';
 
 /**
@@ -31,6 +33,32 @@ export async function setPainPreferences(
     },
     {
       key: PAIN_PREFERENCES_STORAGE_KEY,
+      value: JSON.stringify(valueToStore),
+    },
+  );
+}
+
+/**
+ * Sets the user preferences state in localStorage. This script runs before the
+ * page loads.
+ * @param page The Playwright page object.
+ * @param partialState A partial state to merge with the initial state.
+ */
+export async function setUserPreferences(
+  page: Page,
+  partialState: Partial<UserPreferencesState>,
+) {
+  const valueToStore = {
+    state: partialState,
+    version: 2, // This version must match the one in the store config
+  };
+
+  await page.addInitScript(
+    ({ key, value }) => {
+      window.localStorage.setItem(key, value);
+    },
+    {
+      key: USER_PREFERENCES_STORAGE_KEY,
       value: JSON.stringify(valueToStore),
     },
   );

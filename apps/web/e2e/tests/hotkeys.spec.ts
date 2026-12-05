@@ -1,0 +1,110 @@
+import { expect, type Page, test } from '@playwright/test';
+
+import { getHomePage } from '../pages/HomePage';
+import { getSearchPage } from '../pages/SearchPage';
+import { setupE2eTestState } from '../utils/setup';
+
+const getHotkeysDialog = (page: Page) =>
+  page.getByRole('dialog', { name: 'Keyboard shortcuts' });
+
+const waitForHydration = (page: Page) => page.waitForLoadState('networkidle');
+
+test('opens the shortcut dialog with F1 and closes with Escape', async ({
+  page,
+}) => {
+  await setupE2eTestState(page);
+  const homePage = getHomePage(page);
+  await homePage.goto();
+  await waitForHydration(page);
+
+  await page.keyboard.press('F1');
+
+  const dialog = getHotkeysDialog(page);
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText('F1', { exact: true })).toBeVisible();
+  await expect(dialog.getByText('G then H', { exact: true })).toBeVisible();
+
+  await page.keyboard.press('Escape');
+
+  await expect(dialog).toBeHidden();
+});
+
+test('focuses the header search field with / and types a slash', async ({
+  page,
+}) => {
+  await setupE2eTestState(page);
+  const homePage = getHomePage(page);
+  await homePage.goto();
+  await waitForHydration(page);
+
+  const searchInput = homePage.searchForm.locator('input[name="search"]');
+
+  await page.keyboard.press('/');
+
+  await expect(searchInput).toBeFocused();
+
+  await page.keyboard.type('/test');
+
+  await expect(searchInput).toHaveValue('/test');
+});
+
+test('focuses the page search field on the search route', async ({ page }) => {
+  await setupE2eTestState(page);
+  const searchPage = getSearchPage(page);
+  await searchPage.goto();
+  await waitForHydration(page);
+
+  await page.keyboard.press('/');
+
+  await expect(searchPage.searchInput).toBeFocused();
+});
+
+test('navigates home with G then H', async ({ page }) => {
+  await setupE2eTestState(page);
+  await page.goto('/en/search');
+  await waitForHydration(page);
+
+  await page.keyboard.press('g');
+  await page.keyboard.press('h');
+
+  await expect(page).toHaveURL('/en/');
+});
+
+test('the footer trigger still opens the dialog when hotkeys are disabled', async ({
+  page,
+}) => {
+  await setupE2eTestState(page);
+  const homePage = getHomePage(page);
+  await homePage.goto();
+  await waitForHydration(page);
+
+  const footerTrigger = page
+    .getByRole('contentinfo')
+    .getByRole('button', { name: 'Keyboard shortcuts' });
+
+  await footerTrigger.click();
+
+  const dialog = getHotkeysDialog(page);
+  await expect(dialog).toBeVisible();
+
+  const enabledSwitch = dialog.getByRole('switch', {
+    name: 'Enable keyboard shortcuts',
+  });
+  await expect(enabledSwitch).toHaveAttribute('aria-checked', 'true');
+
+  await enabledSwitch.click();
+  await expect(enabledSwitch).toHaveAttribute('aria-checked', 'false');
+
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await expect(dialog).toBeHidden();
+
+  await page.keyboard.press('F1');
+  await expect(dialog).toBeHidden();
+
+  await footerTrigger.click();
+  await expect(dialog).toBeVisible();
+  await expect(enabledSwitch).toHaveAttribute('aria-checked', 'false');
+
+  await enabledSwitch.click();
+  await expect(enabledSwitch).toHaveAttribute('aria-checked', 'true');
+});
