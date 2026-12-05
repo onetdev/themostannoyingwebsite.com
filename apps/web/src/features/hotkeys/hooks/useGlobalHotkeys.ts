@@ -4,7 +4,7 @@ import { useAppHotkeys, useHotkeys } from '@tanstack/react-hotkeys';
 import { useTheme } from '@wrksz/themes/client';
 import { useCallback } from 'react';
 import { useRouter } from '@/core/i18n/navigation';
-import { requestSearchFocus } from '@/core/keyboard/search-focus';
+import { useSearchFocus } from '@/core/keyboard/search-focus';
 import { useRuntimeStore } from '@/stores';
 import { hasBlockingOverlay } from '../utils/overlay';
 import { getNextTheme } from '../utils/theme';
@@ -20,6 +20,7 @@ type UseGlobalHotkeysOptions = {
 export function useGlobalHotkeys({ onOpenHelp }: UseGlobalHotkeysOptions) {
   const hotkeys = useAppHotkeys();
   const router = useRouter();
+  const { requestFocus } = useSearchFocus();
   const { theme, setTheme } = useTheme();
   const showShareModal = useRuntimeStore((state) => state.showShareModal);
 
@@ -35,10 +36,10 @@ export function useGlobalHotkeys({ onOpenHelp }: UseGlobalHotkeysOptions) {
   );
 
   const focusSearch = useCallback(() => {
-    if (!requestSearchFocus()) {
+    if (!requestFocus()) {
       router.push('/search');
     }
-  }, [router]);
+  }, [requestFocus, router]);
 
   const cycleTheme = useCallback(() => {
     setTheme(getNextTheme(theme));

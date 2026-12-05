@@ -8,6 +8,7 @@ import {
 } from '@tanstack/react-query';
 import { type PropsWithChildren, useState } from 'react';
 import { getClientDependencyContainer } from '@/core/di/client';
+import { SearchFocusProvider } from '@/core/keyboard/search-focus';
 import {
   AppConfigProvider,
   DiContextProvider,
@@ -53,7 +54,9 @@ export function ClientRootProviderContainer({
                   <AchievementManager />
                 </SilentErrorBoundary>
                 <ClientPainContainer>
-                  <HotkeysRootProvider>{children}</HotkeysRootProvider>
+                  <SearchFocusProvider>
+                    <HotkeysRootProvider>{children}</HotkeysRootProvider>
+                  </SearchFocusProvider>
                 </ClientPainContainer>
               </ClientNavigationConfigurator>
             </DiContextProvider>

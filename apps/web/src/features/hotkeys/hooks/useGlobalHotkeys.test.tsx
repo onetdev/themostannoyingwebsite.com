@@ -4,7 +4,11 @@
 import '@testing-library/jest-dom';
 import { HotkeysProvider } from '@tanstack/react-hotkeys';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { resetPendingSearchFocusForTests } from '@/core/keyboard/search-focus';
+import { useEffect, useRef } from 'react';
+import {
+  SearchFocusProvider,
+  useSearchFocus,
+} from '@/core/keyboard/search-focus';
 import { useRuntimeStore, useUserPreferencesStore } from '@/stores';
 import { appHotkeys } from '../config/app-hotkeys';
 import { useGlobalHotkeys } from './useGlobalHotkeys';
@@ -27,10 +31,21 @@ jest.mock(
   { virtual: true },
 );
 
+function RegisteredSearchInput() {
+  const { register } = useSearchFocus();
+  const ref = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    return register({ priority: 1, ref });
+  }, [register]);
+
+  return <input ref={ref} aria-label="Search" name="search" />;
+}
+
 function Harness({ onOpenHelp }: { onOpenHelp: () => void }) {
   useGlobalHotkeys({ onOpenHelp });
 
-  return <input aria-label="Search" data-search-input name="search" />;
+  return <RegisteredSearchInput />;
 }
 
 function NoInputHarness({ onOpenHelp }: { onOpenHelp: () => void }) {
@@ -48,17 +63,19 @@ function renderHarness({
   const onOpenHelp = jest.fn();
 
   render(
-    <HotkeysProvider
-      appHotkeys={appHotkeys}
-      defaultOptions={{ platform: 'windows' }}
-      suspendCharacterKeys={suspendCharacterKeys}
-    >
-      {withInput ? (
-        <Harness onOpenHelp={onOpenHelp} />
-      ) : (
-        <NoInputHarness onOpenHelp={onOpenHelp} />
-      )}
-    </HotkeysProvider>,
+    <SearchFocusProvider>
+      <HotkeysProvider
+        appHotkeys={appHotkeys}
+        defaultOptions={{ platform: 'windows' }}
+        suspendCharacterKeys={suspendCharacterKeys}
+      >
+        {withInput ? (
+          <Harness onOpenHelp={onOpenHelp} />
+        ) : (
+          <NoInputHarness onOpenHelp={onOpenHelp} />
+        )}
+      </HotkeysProvider>
+    </SearchFocusProvider>,
   );
 
   return {
@@ -76,7 +93,6 @@ describe('useGlobalHotkeys', () => {
     mockRouter.push.mockClear();
     mockSetTheme.mockClear();
     mockTheme = 'system';
-    resetPendingSearchFocusForTests();
     useRuntimeStore.setState({
       hotkeysModal: { visible: false },
       shareModalData: { visible: false },

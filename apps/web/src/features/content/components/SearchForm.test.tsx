@@ -3,8 +3,9 @@
  */
 import '@testing-library/jest-dom';
 import { render } from '@testing-library/react';
+import { SearchFocusProvider } from '@/core/keyboard/search-focus';
 
-import { SearchForm } from './SearchForm';
+import { SearchForm, type SearchFormProps } from './SearchForm';
 
 jest.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
@@ -18,9 +19,16 @@ jest.mock('@/core/events/event-bus', () => ({
   emit: jest.fn(),
 }));
 
+const renderForm = (props: SearchFormProps = {}) =>
+  render(
+    <SearchFocusProvider>
+      <SearchForm {...props} />
+    </SearchFocusProvider>,
+  );
+
 describe('SearchForm', () => {
   it('stays fixed width by default', () => {
-    const { container } = render(<SearchForm />);
+    const { container } = renderForm();
     const search = container.querySelector('search');
 
     expect(search).not.toHaveClass('w-40');
@@ -28,7 +36,7 @@ describe('SearchForm', () => {
   });
 
   it('starts compact and expands on focus when expandable', () => {
-    const { container } = render(<SearchForm expandable />);
+    const { container } = renderForm({ expandable: true });
     const search = container.querySelector('search');
     const form = container.querySelector('form');
 

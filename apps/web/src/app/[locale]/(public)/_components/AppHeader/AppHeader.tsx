@@ -40,6 +40,7 @@ export async function AppHeader({ activeItem, className }: AppHeaderProps) {
             size="md"
             expandable
             section="navigation:search"
+            variant="header"
           />
           <Button
             render={

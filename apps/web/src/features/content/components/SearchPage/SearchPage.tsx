@@ -133,7 +133,12 @@ export function SearchPage() {
       <PageHeadline actions={<ShareButton section="content:search" />}>
         {tNavigation('search')}
       </PageHeadline>
-      <SearchForm size="lg" className="w-full" initialValue={search.query} />
+      <SearchForm
+        size="lg"
+        className="w-full"
+        initialValue={search.query}
+        variant="page"
+      />
       <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <ToggleGroup
           value={[type]}

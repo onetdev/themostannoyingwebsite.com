@@ -10,10 +10,10 @@ import {
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from 'cn';
 import { useTranslations } from 'next-intl';
-import { type SubmitEventHandler, useEffect } from 'react';
+import { type SubmitEventHandler, useEffect, useRef } from 'react';
 import { emit } from '@/core/events/event-bus';
 import { useRouter } from '@/core/i18n/navigation';
-import { consumePendingSearchFocus } from '@/core/keyboard/search-focus';
+import { useSearchFocus } from '@/core/keyboard/search-focus';
 import type { TelemetrySection } from '@/core/telemetry';
 
 const searchFormVariants = cva('', {
@@ -42,6 +42,11 @@ export type SearchFormProps = VariantProps<typeof searchFormVariants> & {
    * attributed to the surface the visitor actually used.
    */
   section?: TelemetrySection;
+  /**
+   * Search-field priority for the global search shortcut. The header field is
+   * the fallback; the full search page field wins when both are mounted.
+   */
+  variant?: 'header' | 'page';
 };
 
 export function SearchForm({
@@ -50,13 +55,19 @@ export function SearchForm({
   size = 'md',
   expandable = false,
   section = 'content:search',
+  variant = 'page',
 }: SearchFormProps) {
   const t = useTranslations();
   const router = useRouter();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const { register } = useSearchFocus();
 
   useEffect(() => {
-    consumePendingSearchFocus();
-  }, []);
+    return register({
+      priority: variant === 'header' ? 1 : 2,
+      ref: inputRef,
+    });
+  }, [register, variant]);
 
   const onSubmit: SubmitEventHandler<HTMLFormElement> = (event) => {
     event.preventDefault();
@@ -92,6 +103,7 @@ export function SearchForm({
       >
         <InputGroup className={cn(searchFormVariants({ size }))}>
           <InputGroupInput
+            ref={inputRef}
             defaultValue={initialValue}
             name="search"
             data-search-input
