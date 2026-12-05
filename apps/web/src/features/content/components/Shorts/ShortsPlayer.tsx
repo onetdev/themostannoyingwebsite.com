@@ -2,6 +2,7 @@
 
 import type { ShortVideoListItem } from '@maw/content-sdk';
 import { Carousel, CarouselContent, CarouselItem } from '@maw/ui-lib';
+import { HotkeysProvider } from '@tanstack/react-hotkeys';
 import { cn } from 'cn';
 import { useTranslations } from 'next-intl';
 import {
@@ -13,6 +14,7 @@ import {
 } from 'react';
 import { MawLogo } from '@/components/MawLogo';
 import { Link } from '@/core/i18n/navigation';
+import { SHORTS_HOTKEY_SCOPE } from '@/core/keyboard/scopes';
 import { ShortsCommentsPanel } from '@/features/comments/components';
 import type { Comment } from '@/features/comments/schemas';
 import { countComments } from '@/features/comments/utils';
@@ -43,7 +45,15 @@ const isPlayerControl = (target: EventTarget | null) =>
  * they travel with it during a swipe. The blurred backdrop stays behind the
  * carousel and crossfades between clips.
  */
-export function ShortsPlayer({
+export function ShortsPlayer(props: ShortsPlayerProps) {
+  return (
+    <HotkeysProvider scope={SHORTS_HOTKEY_SCOPE} exclusive>
+      <ShortsPlayerSurface {...props} />
+    </HotkeysProvider>
+  );
+}
+
+function ShortsPlayerSurface({
   shorts,
   initialIndex,
   commentsByShortId = EMPTY_COMMENTS_BY_SHORT,

@@ -2,6 +2,7 @@
 
 import type { ShortVideoListItem } from '@maw/content-sdk';
 import type { CarouselApi } from '@maw/ui-lib';
+import { useHotkeys } from '@tanstack/react-hotkeys';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from '@/core/i18n/navigation';
 import { takeShortsEntry } from '@/features/content/shorts-entry';
@@ -378,52 +379,132 @@ export function useShortPlayer({
     api?.scrollPrev();
   }, [api]);
 
-  useEffect(() => {
-    const shortcuts: Record<string, () => void> = {
-      ArrowDown: next,
-      ArrowUp: previous,
-      ' ': togglePlay,
-      k: togglePlay,
-      m: toggleMute,
-      c: toggleCaptions,
-      f: () => void toggleFullscreen(),
-      Escape: () => {
-        if (document.fullscreenElement) {
-          void document.exitFullscreen().catch(() => undefined);
-          return;
-        }
+  const exit = useCallback(() => {
+    if (document.fullscreenElement) {
+      void document.exitFullscreen().catch(() => undefined);
+      return;
+    }
 
-        close();
-      },
-    };
+    close();
+  }, [close]);
 
-    const onKeyDown = (event: KeyboardEvent) => {
+  const seekBy = useCallback(
+    (seconds: number) => {
+      if (!activeVideo) {
+        return;
+      }
+
+      const duration = Number.isFinite(activeVideo.duration)
+        ? activeVideo.duration
+        : 0;
+      const max = duration > 0 ? duration : Number.POSITIVE_INFINITY;
+      activeVideo.currentTime = Math.min(
+        Math.max(activeVideo.currentTime + seconds, 0),
+        max,
+      );
+    },
+    [activeVideo],
+  );
+
+  const adjustVolume = useCallback(
+    (delta: number) => {
+      if (!activeVideo) {
+        return;
+      }
+
+      const nextVolume = Math.min(1, Math.max(0, activeVideo.volume + delta));
+      activeVideo.volume = nextVolume;
+
+      if (nextVolume === 0) {
+        activeVideo.muted = true;
+        setMuted(true);
+        return;
+      }
+
+      if (activeVideo.muted) {
+        activeVideo.muted = false;
+        setMuted(false);
+        setAutoplayBlocked(false);
+        void playVideo(activeVideo);
+      }
+    },
+    [activeVideo, playVideo],
+  );
+
+  const guardShortcut = useCallback(
+    (action: () => void) => (event: KeyboardEvent) => {
       if (shouldIgnoreShortcut(event)) {
         return;
       }
 
-      const action = shortcuts[event.key];
-      if (!action) {
-        return;
-      }
-
-      if (event.key !== 'Escape') {
-        event.preventDefault();
-      }
-
       action();
-    };
+    },
+    [],
+  );
 
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [
-    close,
-    next,
-    previous,
-    toggleCaptions,
-    toggleFullscreen,
-    toggleMute,
-    togglePlay,
+  const playbackEnabled = Boolean(activeVideo);
+
+  useHotkeys([
+    { hotkey: 'ArrowDown', callback: guardShortcut(next) },
+    { hotkey: 'ArrowUp', callback: guardShortcut(previous) },
+    { hotkey: 'N', callback: guardShortcut(next) },
+    { hotkey: 'P', callback: guardShortcut(previous) },
+    { hotkey: 'Escape', callback: guardShortcut(exit) },
+    {
+      hotkey: 'Space',
+      callback: guardShortcut(togglePlay),
+      options: { enabled: playbackEnabled },
+    },
+    {
+      hotkey: 'K',
+      callback: guardShortcut(togglePlay),
+      options: { enabled: playbackEnabled },
+    },
+    {
+      hotkey: 'J',
+      callback: guardShortcut(() => seekBy(-10)),
+      options: { enabled: playbackEnabled },
+    },
+    {
+      hotkey: 'L',
+      callback: guardShortcut(() => seekBy(10)),
+      options: { enabled: playbackEnabled },
+    },
+    {
+      hotkey: 'ArrowLeft',
+      callback: guardShortcut(() => seekBy(-5)),
+      options: { enabled: playbackEnabled },
+    },
+    {
+      hotkey: 'ArrowRight',
+      callback: guardShortcut(() => seekBy(5)),
+      options: { enabled: playbackEnabled },
+    },
+    {
+      hotkey: 'Shift+ArrowUp',
+      callback: guardShortcut(() => adjustVolume(0.1)),
+      options: { enabled: playbackEnabled },
+    },
+    {
+      hotkey: 'Shift+ArrowDown',
+      callback: guardShortcut(() => adjustVolume(-0.1)),
+      options: { enabled: playbackEnabled },
+    },
+    {
+      hotkey: 'M',
+      callback: guardShortcut(toggleMute),
+      options: { enabled: playbackEnabled },
+    },
+    {
+      hotkey: 'C',
+      callback: guardShortcut(toggleCaptions),
+      options: { enabled: playbackEnabled },
+    },
+    {
+      hotkey: 'F',
+      callback: guardShortcut(() => void toggleFullscreen()),
+      options: { enabled: playbackEnabled },
+    },
   ]);
 
   return {

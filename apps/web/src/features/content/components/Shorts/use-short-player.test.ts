@@ -355,8 +355,10 @@ describe('useShortPlayer', () => {
 
     act(() => result.current.setApi(api));
     act(() => {
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }));
+      document.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown' }),
+      );
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }));
     });
 
     expect(api.scrollNext).toHaveBeenCalledTimes(1);
@@ -381,5 +383,57 @@ describe('useShortPlayer', () => {
 
     expect(api.scrollNext).toHaveBeenCalledTimes(1);
     button.remove();
+  });
+
+  it('seeks and adjusts volume from the active clip', async () => {
+    const { result } = renderHook(() =>
+      useShortPlayer({ shorts, initialIndex: 0 }),
+    );
+    const video = makeVideo();
+
+    Object.defineProperty(video, 'duration', {
+      configurable: true,
+      value: 30,
+    });
+    Object.defineProperty(video, 'currentTime', {
+      configurable: true,
+      value: 10,
+      writable: true,
+    });
+    Object.defineProperty(video, 'volume', {
+      configurable: true,
+      value: 1,
+      writable: true,
+    });
+
+    act(() => result.current.registerVideo(0, video));
+    await waitFor(() => expect(result.current.activeVideo).toBe(video));
+
+    act(() => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'l' }));
+    });
+    expect(video.currentTime).toBe(20);
+
+    act(() => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'j' }));
+    });
+    expect(video.currentTime).toBe(10);
+
+    act(() => {
+      document.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowRight' }),
+      );
+    });
+    expect(video.currentTime).toBe(15);
+
+    act(() => {
+      document.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'ArrowDown',
+          shiftKey: true,
+        }),
+      );
+    });
+    expect(video.volume).toBeCloseTo(0.9);
   });
 });
