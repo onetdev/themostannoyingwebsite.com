@@ -25,6 +25,7 @@ This document provides specific instructions and context for AI agents working o
   - `events/`: Global event bus (Emittery).
   - `http/`: HTTP client and API abstractions.
   - `telemetry/`: Typed interaction telemetry (catalog, tracker, sinks, auto-capture). New surfaces must be registered in `TELEMETRY_SECTIONS` and annotated with `data-track-section`. See `adr/0037-user-interaction-telemetry.md`.
+  - `analytics/`: Provider-neutral analytics seam (`<Analytics />`, `createAnalyticsSinks()`). The current provider is Umami under `providers/umami`; app layouts and the telemetry composition must not import it directly. The provider is disabled while `NEXT_PUBLIC_UMAMI_WEBSITE_ID` is unset. See `adr/0043-self-hosted-umami-analytics.md`.
   - `seo/`: Structured data (JSON-LD) builders, `JsonLd` renderer, canonical URL helpers, and robots constants. See `adr/0026-structured-data-json-ld.md`.
   - `content/`: Content API client factory (`createAppContentClient`) and base-URL helpers. Use this factory instead of the raw SDK `createContentClient` so app-wide options stay centralized; browser and server calls go directly to the configured API.
   - `observability/`: Logging and monitoring (Sentry).

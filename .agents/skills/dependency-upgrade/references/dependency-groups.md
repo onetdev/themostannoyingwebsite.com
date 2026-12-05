@@ -32,7 +32,7 @@ Never bundle two risky bumps into one verification run.
 - `next-intl`, `@formatjs/icu-messageformat-parser`
 - `@sentry/nextjs`
 - `@tanstack/react-query`
-- `@vercel/analytics`, `@wrksz/themes`
+- `@wrksz/themes`
 - `zod`, `zustand`, `inversify`, `reflect-metadata`
 - `ky`
 - `@lottiefiles/dotlottie-react` (pre-1.0: treat every minor as breaking)

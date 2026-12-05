@@ -21,9 +21,15 @@ export NEXT_PUBLIC_API_URL=https://dev.api.themostannoyingwebsite.com
 
 # Interaction telemetry (see adr/0037-user-interaction-telemetry.md).
 # `NEXT_PUBLIC_TELEMETRY_CONSOLE` forces the console sink in production builds;
-# `NEXT_PUBLIC_TELEMETRY_DISABLED` mutes the tracker entirely. There is no
-# network transport yet — a first-party collector is a follow-up decision.
+# `NEXT_PUBLIC_TELEMETRY_DISABLED` mutes the tracker entirely.
 # export NEXT_PUBLIC_TELEMETRY_CONSOLE=true
 # export NEXT_PUBLIC_TELEMETRY_DISABLED=true
+
+# Self-hosted Umami analytics (see adr/0043-self-hosted-umami-analytics.md).
+# The tracker script and the telemetry→Umami sink are disabled while
+# NEXT_PUBLIC_UMAMI_WEBSITE_ID is unset. The URL is optional and defaults to
+# https://stats.themostannoyingwebsite.com.
+export NEXT_PUBLIC_UMAMI_URL=https://stats.themostannoyingwebsite.com
+export NEXT_PUBLIC_UMAMI_WEBSITE_ID=
 
 export ASDF_NODEJS_AUTO_ENABLE_COREPACK=true

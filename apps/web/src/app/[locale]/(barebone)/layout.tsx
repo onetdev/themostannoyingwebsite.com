@@ -1,12 +1,12 @@
 import '@/app/global.css';
 import type { LanguageCode } from '@maw/content-sdk';
-import { Analytics } from '@vercel/analytics/react';
 import { ThemeProvider } from '@wrksz/themes/next';
 import { Inter } from 'next/font/google';
 import { notFound } from 'next/navigation';
 import { hasLocale, NextIntlClientProvider } from 'next-intl';
 import type { PropsWithChildren } from 'react';
 import { ClientRootProviderContainer } from '@/app/bootstrap/ClientRootProviderContainer';
+import { Analytics } from '@/core/analytics';
 import { getLangDir } from '@/core/i18n/get-lang-dir';
 import { routing } from '@/core/i18n/routing';
 import { SiteStructuredData } from '@/core/seo';
