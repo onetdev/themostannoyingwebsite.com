@@ -70,6 +70,17 @@ test('navigates home with G then H', async ({ page }) => {
   await expect(page).toHaveURL('/en/');
 });
 
+test('navigates to settings with G then comma', async ({ page }) => {
+  await setupE2eTestState(page);
+  await page.goto('/en/search');
+  await waitForHydration(page);
+
+  await page.keyboard.press('g');
+  await page.keyboard.press(',');
+
+  await expect(page).toHaveURL('/en/settings/');
+});
+
 test('the footer trigger still opens the dialog when hotkeys are disabled', async ({
   page,
 }) => {
@@ -95,7 +106,7 @@ test('the footer trigger still opens the dialog when hotkeys are disabled', asyn
   await enabledSwitch.click();
   await expect(enabledSwitch).toHaveAttribute('aria-checked', 'false');
 
-  await dialog.getByRole('button', { name: 'Close' }).click();
+  await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
 
   await page.keyboard.press('F1');
@@ -107,4 +118,25 @@ test('the footer trigger still opens the dialog when hotkeys are disabled', asyn
 
   await enabledSwitch.click();
   await expect(enabledSwitch).toHaveAttribute('aria-checked', 'true');
+});
+
+test('settings preferences can disable hotkeys', async ({ page }) => {
+  await setupE2eTestState(page);
+  await page.goto('/en/settings');
+  await waitForHydration(page);
+
+  const toggle = page.getByRole('switch', {
+    name: 'Enable keyboard shortcuts',
+  });
+
+  await expect(toggle).toHaveAttribute('aria-checked', 'true');
+
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-checked', 'false');
+
+  await page.keyboard.press('F1');
+  await expect(getHotkeysDialog(page)).toBeHidden();
+
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-checked', 'true');
 });
