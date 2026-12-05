@@ -28,14 +28,29 @@ function restoreEnv(
   process.env[key] = value;
 }
 
+function setNavigatorValue(key: 'globalPrivacyControl', value: unknown): void {
+  Object.defineProperty(navigator, key, {
+    configurable: true,
+    value,
+  });
+}
+
 describe('UmamiAnalytics', () => {
+  let infoSpy: jest.SpyInstance;
+  let warnSpy: jest.SpyInstance;
+
   beforeEach(() => {
     scriptMock.mockClear();
+    infoSpy = jest.spyOn(console, 'info').mockImplementation(() => {});
+    warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
   });
 
   afterEach(() => {
+    infoSpy.mockRestore();
+    warnSpy.mockRestore();
     restoreEnv('NEXT_PUBLIC_UMAMI_URL', originalUrl);
     restoreEnv('NEXT_PUBLIC_UMAMI_WEBSITE_ID', originalWebsiteId);
+    setNavigatorValue('globalPrivacyControl', undefined);
   });
 
   it('renders the tracker with the self-hosted configuration', () => {
@@ -67,5 +82,75 @@ describe('UmamiAnalytics', () => {
 
     expect(scriptMock).not.toHaveBeenCalled();
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it('logs why analytics is disabled', () => {
+    delete process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID;
+
+    render(<UmamiAnalytics />);
+
+    expect(infoSpy).toHaveBeenCalledWith(
+      '[analytics] disabled: NEXT_PUBLIC_UMAMI_WEBSITE_ID is not set',
+    );
+  });
+
+  it('logs the tracking status on mount', () => {
+    process.env.NEXT_PUBLIC_UMAMI_URL = 'https://stats.example.com';
+    process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID = 'website-1';
+
+    render(<UmamiAnalytics environment="preview" />);
+
+    expect(infoSpy).toHaveBeenCalledWith(
+      '[analytics] enabled',
+      expect.objectContaining({
+        provider: 'umami',
+        script: 'https://stats.example.com/script.js',
+        websiteId: 'website-1',
+        environment: 'preview',
+        pageviews: 'enabled',
+        customEvents: 'enabled',
+        privacyOptOut: false,
+      }),
+    );
+  });
+
+  it('logs a privacy opt-out', () => {
+    process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID = 'website-1';
+    setNavigatorValue('globalPrivacyControl', true);
+
+    render(<UmamiAnalytics />);
+
+    expect(infoSpy).toHaveBeenCalledWith(
+      '[analytics] enabled',
+      expect.objectContaining({ privacyOptOut: true }),
+    );
+    expect(infoSpy).toHaveBeenCalledWith(
+      '[analytics] custom events suppressed by globalPrivacyControl/doNotTrack',
+    );
+  });
+
+  it('logs when the tracker script is ready', () => {
+    process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID = 'website-1';
+
+    render(<UmamiAnalytics />);
+
+    const props = scriptMock.mock.calls[0]?.[0] as { onReady?: () => void };
+    infoSpy.mockClear();
+    props.onReady?.();
+
+    expect(infoSpy).toHaveBeenCalledWith('[analytics] tracker ready');
+  });
+
+  it('warns when the tracker script fails to load', () => {
+    process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID = 'website-1';
+
+    render(<UmamiAnalytics />);
+
+    const props = scriptMock.mock.calls[0]?.[0] as { onError?: () => void };
+    props.onError?.();
+
+    expect(warnSpy).toHaveBeenCalledWith(
+      '[analytics] tracker failed to load; it may be blocked by an extension or network policy',
+    );
   });
 });

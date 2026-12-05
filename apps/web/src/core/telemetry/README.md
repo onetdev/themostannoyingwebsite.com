@@ -223,6 +223,19 @@ window.maw.tracker.auditScopes(); // actions/controls missing a section
 Events also appear in `/debug` → Event history as `telemetry:event` entries once
 history recording is enabled.
 
+The analytics provider prints a one-line status on mount so the console answers
+"is tracking on?" without opening the network tab:
+
+```text
+[analytics] enabled { provider: "umami", script: "...", websiteId: "...", environment: "development", pageviews: "enabled", customEvents: "enabled", privacyOptOut: false }
+[analytics] tracker ready
+[analytics] disabled: NEXT_PUBLIC_UMAMI_WEBSITE_ID is not set
+[analytics] tracker failed to load; it may be blocked by an extension or network policy
+```
+
+The status lines follow the console sink gate: development, or production with
+`NEXT_PUBLIC_TELEMETRY_CONSOLE=true`.
+
 ## Sampling & dedupe
 
 - `perf` is sampled at 25 % in production (`CATEGORY_SAMPLING`); the rest are kept.
