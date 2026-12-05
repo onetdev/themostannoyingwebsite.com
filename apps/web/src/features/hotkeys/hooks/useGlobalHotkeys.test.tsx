@@ -136,6 +136,31 @@ describe('useGlobalHotkeys', () => {
     expect(mockRouter.push).toHaveBeenCalledWith('/');
   });
 
+  it('navigates to settings with Mod+, and G then comma', () => {
+    renderHarness();
+
+    press(',', { ctrlKey: true });
+    expect(mockRouter.push).toHaveBeenCalledWith('/settings');
+
+    mockRouter.push.mockClear();
+    press('G');
+    press(',');
+
+    expect(mockRouter.push).toHaveBeenCalledWith('/settings');
+  });
+
+  it('navigates to contact and Egg Tower with G sequences', () => {
+    renderHarness();
+
+    press('G');
+    press('C');
+    expect(mockRouter.push).toHaveBeenCalledWith('/contact');
+
+    press('G');
+    press('E');
+    expect(mockRouter.push).toHaveBeenCalledWith('/games/egg-tower');
+  });
+
   it('cycles the theme with Shift+T', () => {
     renderHarness();
 

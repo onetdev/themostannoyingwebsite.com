@@ -74,6 +74,22 @@ export function useGlobalHotkeys({ onOpenHelp }: UseGlobalHotkeysOptions) {
       callback: guard(() => router.push('/virgin')),
     },
     {
+      hotkey: hotkeys['nav.contact'],
+      callback: guard(() => router.push('/contact')),
+    },
+    {
+      hotkey: hotkeys['nav.eggTower'],
+      callback: guard(() => router.push('/games/egg-tower')),
+    },
+    {
+      hotkey: hotkeys['settings.open'],
+      callback: guard(() => router.push('/settings')),
+    },
+    {
+      hotkey: hotkeys['settings.open.alt'],
+      callback: guard(() => router.push('/settings')),
+    },
+    {
       hotkey: hotkeys['nav.achievements'],
       callback: guard(() => router.push('/achievements')),
     },

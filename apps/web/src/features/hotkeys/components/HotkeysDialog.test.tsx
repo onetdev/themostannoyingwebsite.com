@@ -109,6 +109,10 @@ describe('HotkeysDialog', () => {
     expect(screen.getAllByText('or').length).toBeGreaterThan(0);
     expect(screen.getByText('G then H')).toBeInTheDocument();
     expect(screen.getAllByText(/^G then [A-Z]$/).length).toBeGreaterThan(0);
+    expect(screen.getByText('G then C')).toBeInTheDocument();
+    expect(screen.getByText('G then E')).toBeInTheDocument();
+    expect(screen.getByText('G then ,')).toBeInTheDocument();
+    expect(screen.getByText('⌘ ,')).toBeInTheDocument();
   });
 
   it('switches to windows labels', () => {
@@ -117,6 +121,7 @@ describe('HotkeysDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Windows' }));
 
     expect(screen.getByText('Ctrl+K')).toBeInTheDocument();
+    expect(screen.getByText('Ctrl+,')).toBeInTheDocument();
     expect(screen.queryByText(/⌘\s*K/)).not.toBeInTheDocument();
   });
 
