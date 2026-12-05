@@ -2,7 +2,7 @@
 
 import type { ShortVideoListItem } from '@maw/content-sdk';
 import type { CarouselApi } from '@maw/ui-lib';
-import { useHotkeys } from '@tanstack/react-hotkeys';
+import { useAppHotkeys, useHotkeys } from '@tanstack/react-hotkeys';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from '@/core/i18n/navigation';
 import { takeShortsEntry } from '@/features/content/shorts-entry';
@@ -83,6 +83,7 @@ export function useShortPlayer({
   initialIndex,
 }: UseShortPlayerOptions) {
   const router = useRouter();
+  const hotkeys = useAppHotkeys();
   const enableSound = useUserPreferencesStore((state) => state.enableSound);
   const systemReducedMotion = useRuntimeStore(
     (state) => state.systemReducedMotion,
@@ -91,6 +92,7 @@ export function useShortPlayer({
   const documentEverVisible = useRuntimeStore(
     (state) => state.document.hasEverBeenVisible,
   );
+  const showHotkeysModal = useRuntimeStore((state) => state.showHotkeysModal);
   // The store reports `isVisible: false` until the visibility observer runs, so
   // only treat the document as hidden once it has actually been visible.
   const documentHidden = documentEverVisible && !documentVisible;
@@ -445,63 +447,77 @@ export function useShortPlayer({
   const playbackEnabled = Boolean(activeVideo);
 
   useHotkeys([
-    { hotkey: 'ArrowDown', callback: guardShortcut(next) },
-    { hotkey: 'ArrowUp', callback: guardShortcut(previous) },
-    { hotkey: 'N', callback: guardShortcut(next) },
-    { hotkey: 'P', callback: guardShortcut(previous) },
-    { hotkey: 'Escape', callback: guardShortcut(exit) },
     {
-      hotkey: 'Space',
+      hotkey: hotkeys['video.help'],
+      callback: guardShortcut(showHotkeysModal),
+    },
+    {
+      hotkey: hotkeys['video.help.alt'],
+      callback: guardShortcut(showHotkeysModal),
+    },
+    { hotkey: hotkeys['video.next'], callback: guardShortcut(next) },
+    { hotkey: hotkeys['video.next.alt'], callback: guardShortcut(next) },
+    {
+      hotkey: hotkeys['video.previous'],
+      callback: guardShortcut(previous),
+    },
+    {
+      hotkey: hotkeys['video.previous.alt'],
+      callback: guardShortcut(previous),
+    },
+    { hotkey: hotkeys['video.close'], callback: guardShortcut(exit) },
+    {
+      hotkey: hotkeys['video.playPause'],
       callback: guardShortcut(togglePlay),
       options: { enabled: playbackEnabled },
     },
     {
-      hotkey: 'K',
+      hotkey: hotkeys['video.playPause.alt'],
       callback: guardShortcut(togglePlay),
       options: { enabled: playbackEnabled },
     },
     {
-      hotkey: 'J',
+      hotkey: hotkeys['video.seekBack'],
       callback: guardShortcut(() => seekBy(-10)),
       options: { enabled: playbackEnabled },
     },
     {
-      hotkey: 'L',
+      hotkey: hotkeys['video.seekForward'],
       callback: guardShortcut(() => seekBy(10)),
       options: { enabled: playbackEnabled },
     },
     {
-      hotkey: 'ArrowLeft',
+      hotkey: hotkeys['video.seekBackShort'],
       callback: guardShortcut(() => seekBy(-5)),
       options: { enabled: playbackEnabled },
     },
     {
-      hotkey: 'ArrowRight',
+      hotkey: hotkeys['video.seekForwardShort'],
       callback: guardShortcut(() => seekBy(5)),
       options: { enabled: playbackEnabled },
     },
     {
-      hotkey: 'Shift+ArrowUp',
+      hotkey: hotkeys['video.volumeUp'],
       callback: guardShortcut(() => adjustVolume(0.1)),
       options: { enabled: playbackEnabled },
     },
     {
-      hotkey: 'Shift+ArrowDown',
+      hotkey: hotkeys['video.volumeDown'],
       callback: guardShortcut(() => adjustVolume(-0.1)),
       options: { enabled: playbackEnabled },
     },
     {
-      hotkey: 'M',
+      hotkey: hotkeys['video.mute'],
       callback: guardShortcut(toggleMute),
       options: { enabled: playbackEnabled },
     },
     {
-      hotkey: 'C',
+      hotkey: hotkeys['video.captions'],
       callback: guardShortcut(toggleCaptions),
       options: { enabled: playbackEnabled },
     },
     {
-      hotkey: 'F',
+      hotkey: hotkeys['video.fullscreen'],
       callback: guardShortcut(() => void toggleFullscreen()),
       options: { enabled: playbackEnabled },
     },

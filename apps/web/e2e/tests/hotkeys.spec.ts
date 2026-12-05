@@ -2,6 +2,8 @@ import { expect, type Page, test } from '@playwright/test';
 
 import { getHomePage } from '../pages/HomePage';
 import { getSearchPage } from '../pages/SearchPage';
+import { getShortsPlayerPage } from '../pages/ShortsPlayerPage';
+import { fetchFirstShort } from '../utils/content-api';
 import { setupE2eTestState } from '../utils/setup';
 
 const getHotkeysDialog = (page: Page) =>
@@ -139,4 +141,32 @@ test('settings preferences can disable hotkeys', async ({ page }) => {
 
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-checked', 'true');
+});
+
+test('opens the shortcut dialog on the videos page', async ({
+  page,
+  request,
+}) => {
+  const short = await fetchFirstShort(request);
+  test.skip(short === undefined, 'The Content API does not expose shorts yet.');
+
+  if (!short) {
+    return;
+  }
+
+  await setupE2eTestState(page);
+  const shortsPage = getShortsPlayerPage(page);
+  await shortsPage.goto(short.slug);
+  await waitForHydration(page);
+
+  await page.keyboard.press('F1');
+
+  const dialog = getHotkeysDialog(page);
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText('Video player')).toBeVisible();
+  await expect(dialog.getByText('Next short')).toBeVisible();
+  await expect(dialog.getByText('Close the player')).toBeVisible();
+
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
 });

@@ -3,9 +3,28 @@
  */
 import type { ShortVideoListItem } from '@maw/content-sdk';
 import type { CarouselApi } from '@maw/ui-lib';
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { HotkeysProvider } from '@tanstack/react-hotkeys';
+import {
+  act,
+  renderHook as baseRenderHook,
+  waitFor,
+} from '@testing-library/react';
+import { createElement, type PropsWithChildren } from 'react';
+import { SHORTS_HOTKEY_SCOPE } from '@/core/keyboard/scopes';
 import { SHORTS_ENTRY_STORAGE_KEY } from '@/features/content/shorts-entry';
+import { appHotkeys } from '@/features/hotkeys/config/app-hotkeys';
 import { useShortPlayer } from './use-short-player';
+
+const wrapper = ({ children }: PropsWithChildren) =>
+  createElement(HotkeysProvider, {
+    appHotkeys,
+    children,
+    scope: SHORTS_HOTKEY_SCOPE,
+    exclusive: true,
+  });
+
+const renderHook = <T>(callback: () => T) =>
+  baseRenderHook(callback, { wrapper });
 
 let mockEnableSound = true;
 let mockReducedMotion = false;
@@ -33,6 +52,7 @@ jest.mock('@/stores', () => ({
     selector: (state: {
       systemReducedMotion: boolean;
       document: { isVisible: boolean; hasEverBeenVisible: boolean };
+      showHotkeysModal: () => void;
     }) => unknown,
   ) =>
     selector({
@@ -41,6 +61,7 @@ jest.mock('@/stores', () => ({
         isVisible: mockDocumentVisible,
         hasEverBeenVisible: mockDocumentEverVisible,
       },
+      showHotkeysModal: jest.fn(),
     }),
 }));
 

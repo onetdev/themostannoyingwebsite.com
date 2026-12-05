@@ -8,6 +8,7 @@ import {
   useHotkeys,
 } from '@tanstack/react-hotkeys';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { SHORTS_HOTKEY_SCOPE } from '@/core/keyboard/scopes';
 import { useUserPreferencesStore } from '@/stores';
 import { appHotkeys } from '../config/app-hotkeys';
 import { HotkeysDialog } from './HotkeysDialog';
@@ -36,10 +37,12 @@ function RegisterTestHotkeys() {
   const hotkeys = useAppHotkeys();
 
   useHotkeys(
-    Object.values(hotkeys).map((hotkey) => ({
-      hotkey,
-      callback: () => undefined,
-    })),
+    Object.values(hotkeys)
+      .filter((hotkey) => hotkey.scope !== SHORTS_HOTKEY_SCOPE)
+      .map((hotkey) => ({
+        hotkey,
+        callback: () => undefined,
+      })),
   );
 
   return null;

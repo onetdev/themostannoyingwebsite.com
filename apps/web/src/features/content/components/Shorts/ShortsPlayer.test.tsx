@@ -4,7 +4,9 @@
 import '@testing-library/jest-dom';
 import type { ShortVideoListItem } from '@maw/content-sdk';
 import { TooltipProvider } from '@maw/ui-lib';
+import { HotkeysProvider } from '@tanstack/react-hotkeys';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { appHotkeys } from '@/features/hotkeys/config/app-hotkeys';
 
 import type { ShortsPlayerProps } from './ShortsPlayer';
 import { ShortsPlayer } from './ShortsPlayer';
@@ -48,11 +50,13 @@ jest.mock('@/stores', () => ({
     selector: (state: {
       systemReducedMotion: boolean;
       document: { isVisible: boolean; hasEverBeenVisible: boolean };
+      showHotkeysModal: () => void;
     }) => unknown,
   ) =>
     selector({
       systemReducedMotion: false,
       document: { isVisible: true, hasEverBeenVisible: true },
+      showHotkeysModal: jest.fn(),
     }),
 }));
 
@@ -107,9 +111,11 @@ const shorts = [
 
 function renderPlayer(props: Partial<ShortsPlayerProps> = {}) {
   return render(
-    <TooltipProvider>
-      <ShortsPlayer shorts={shorts} initialIndex={0} {...props} />
-    </TooltipProvider>,
+    <HotkeysProvider appHotkeys={appHotkeys}>
+      <TooltipProvider>
+        <ShortsPlayer shorts={shorts} initialIndex={0} {...props} />
+      </TooltipProvider>
+    </HotkeysProvider>,
   );
 }
 
