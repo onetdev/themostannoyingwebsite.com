@@ -16,6 +16,7 @@ import {
 } from '@/core/react';
 import { TelemetryProvider } from '@/core/telemetry/react';
 import { AchievementManager } from '@/features/achievements/providers';
+import { HotkeysRootProvider } from '@/features/hotkeys/components';
 import type { AppConfig } from '@/schemas/app-config';
 import { ClientNavigationConfigurator } from './ClientNavigationConfigurator';
 import { ClientPainContainer } from './ClientPainProvider';
@@ -51,7 +52,9 @@ export function ClientRootProviderContainer({
                 <SilentErrorBoundary name="achievements:manager">
                   <AchievementManager />
                 </SilentErrorBoundary>
-                <ClientPainContainer>{children}</ClientPainContainer>
+                <ClientPainContainer>
+                  <HotkeysRootProvider>{children}</HotkeysRootProvider>
+                </ClientPainContainer>
               </ClientNavigationConfigurator>
             </DiContextProvider>
           </TooltipProvider>

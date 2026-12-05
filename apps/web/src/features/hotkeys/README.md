@@ -1,0 +1,63 @@
+# Hotkeys Feature
+
+Cross-cutting keyboard-shortcut infrastructure for the public site.
+
+## Responsibilities
+
+- Own the global app-hotkey registry, the root `HotkeysProvider`, the shortcut
+  help dialog, and the footer trigger.
+- Provide the accessibility switches that enable/disable shortcuts and suspend
+  character-key shortcuts (WCAG 2.1.4).
+- Keep the help dialog generated from the registry so the list cannot drift from
+  the registered actions.
+
+## Global vs contextual shortcuts
+
+| Kind                                                    | Where it is declared              | Where it is registered                                |
+| ------------------------------------------------------- | --------------------------------- | ----------------------------------------------------- |
+| Global actions (help, search, navigation, theme, share) | `config/app-hotkeys.ts`           | `GlobalHotkeys` via `useGlobalHotkeys`                |
+| Contextual actions (video controls)                     | The feature that owns the surface | The same feature, inside its scoped `HotkeysProvider` |
+
+The Shorts player is the reference contextual case:
+
+- `ShortsPlayer` wraps its surface in
+  `HotkeysProvider scope="shorts" exclusive`.
+- `useShortPlayer` registers play/pause, seek, volume, mute, captions,
+  fullscreen, next/previous, and exit inside that scope.
+- The exclusive scope suspends the global shortcuts while the player is mounted,
+  so `G`-sequences and search do not fire behind the video.
+- Playback keys are additionally enabled only while an active video exists;
+  navigation and exit stay available during load.
+
+Contextual video keys are intentionally not part of the global help dialog.
+Promoting them later requires a contextual “Video player” group and a
+player-level help trigger.
+
+## Files
+
+- `config/app-hotkeys.ts` — `defineAppHotkeys` registry and translation-key
+  metadata.
+- `components/HotkeysRootProvider.tsx` — root provider wired to user
+  preferences.
+- `components/GlobalHotkeys.tsx` — global registrations plus dialog state.
+- `components/HotkeysDialog.tsx` — generated cheat sheet, platform labels,
+  accessibility toggles.
+- `components/HotkeysDialogTrigger.tsx` — footer entry point.
+- `hooks/useGlobalHotkeys.ts` — action callbacks for global hotkeys.
+- `utils/overlay.ts` — guard for open dialogs, popups, and the shorts player.
+- `i18n/en.ts` — English reference strings.
+
+## Library
+
+`@tanstack/react-hotkeys@0.30.1` is pinned exactly. It provides the registry,
+scopes, sequences, `Mod` resolution, platform display formatting, and the
+character-key suspension setting. It is headless: all UI is composed from
+`@maw/ui-lib`.
+
+## Related core
+
+- `src/core/keyboard/search-focus.ts` — focus/navigation handoff for the search
+  shortcut, shared without a feature-to-feature dependency.
+- `src/core/keyboard/scopes.ts` — shared scope names for overlays.
+
+See `adr/0044-keyboard-shortcuts.md` for the decision record.

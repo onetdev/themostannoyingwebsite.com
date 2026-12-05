@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import type { ComponentProps } from 'react';
 import { FOOTER_NAVIGATION_LINKS } from '@/app/navigation';
 import { Link } from '@/core/react';
+import { HotkeysDialogTrigger } from '@/features/hotkeys/components';
 import { getAppConfigService } from '@/services';
 import { AppLanguageSwitcher } from './AppLanguageSwitcher';
 
@@ -56,6 +57,7 @@ export async function AppFooter({ className }: AppFooterProps) {
             {link.label}
           </Link>
         ))}
+        <HotkeysDialogTrigger />
         <div className="w-full sm:w-auto">
           <AppLanguageSwitcher
             className="h-8 w-full sm:w-40"

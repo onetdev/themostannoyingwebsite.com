@@ -6,6 +6,8 @@ export const USER_PREFERENCES_STORAGE_KEY = 'zustand-user-preferences-storage';
 export interface UserPreferencesState {
   enableSound: boolean;
   adultFilter: boolean;
+  hotkeysEnabled: boolean;
+  suspendCharacterKeys: boolean;
   donationLastDismissedDate: string | null;
   switchLanguageToastDisplayedDate: string | null;
   isReady: boolean;
@@ -14,6 +16,8 @@ export interface UserPreferencesState {
 export interface UserPreferencesStateActions {
   setEnableSound: (enableSound: boolean) => void;
   setAdultFilter: (adultFilter: boolean) => void;
+  setHotkeysEnabled: (hotkeysEnabled: boolean) => void;
+  setSuspendCharacterKeys: (suspendCharacterKeys: boolean) => void;
   setDonationLastDismissedDate: (date: string | null) => void;
   setSwitchLanguageToastDisplayedDate: (date: string | null) => void;
   setHasHydrated: (hasHydrated: boolean) => void;
@@ -26,6 +30,8 @@ export interface UserPreferencesStore
 const initialState: UserPreferencesState = {
   enableSound: true,
   adultFilter: true,
+  hotkeysEnabled: true,
+  suspendCharacterKeys: false,
   donationLastDismissedDate: null,
   switchLanguageToastDisplayedDate: null,
   isReady: false,
@@ -38,6 +44,9 @@ export const useUserPreferencesStore = create<UserPreferencesStore>()(
         ...initialState,
         setEnableSound: (enableSound) => set({ enableSound }),
         setAdultFilter: (adultFilter) => set({ adultFilter }),
+        setHotkeysEnabled: (hotkeysEnabled) => set({ hotkeysEnabled }),
+        setSuspendCharacterKeys: (suspendCharacterKeys) =>
+          set({ suspendCharacterKeys }),
         setDonationLastDismissedDate: (donationLastDismissedDate) =>
           set({ donationLastDismissedDate }),
         setSwitchLanguageToastDisplayedDate: (

@@ -9,6 +9,7 @@ import {
   PossessedCursor,
   Screensaver,
 } from '@/features/disruptions/components';
+import { GlobalHotkeys } from '@/features/hotkeys/components';
 import {
   AdblockerSuspectBar,
   ContainerPromotionFlaps,
@@ -138,6 +139,9 @@ export function PainDecoratorLayout({
       </AnimatePresence>
       <SilentErrorBoundary name="pain:share-modal">
         <GlobalShareModal />
+      </SilentErrorBoundary>
+      <SilentErrorBoundary name="hotkeys">
+        <GlobalHotkeys />
       </SilentErrorBoundary>
       <SilentErrorBoundary name="pain:screensaver">
         <Screensaver />

@@ -10,9 +10,10 @@ import {
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from 'cn';
 import { useTranslations } from 'next-intl';
-import type { SubmitEventHandler } from 'react';
+import { type SubmitEventHandler, useEffect } from 'react';
 import { emit } from '@/core/events/event-bus';
 import { useRouter } from '@/core/i18n/navigation';
+import { consumePendingSearchFocus } from '@/core/keyboard/search-focus';
 import type { TelemetrySection } from '@/core/telemetry';
 
 const searchFormVariants = cva('', {
@@ -53,6 +54,10 @@ export function SearchForm({
   const t = useTranslations();
   const router = useRouter();
 
+  useEffect(() => {
+    consumePendingSearchFocus();
+  }, []);
+
   const onSubmit: SubmitEventHandler<HTMLFormElement> = (event) => {
     event.preventDefault();
 
@@ -89,6 +94,8 @@ export function SearchForm({
           <InputGroupInput
             defaultValue={initialValue}
             name="search"
+            data-search-input
+            aria-keyshortcuts="/"
             data-track-input
             placeholder={t('content.search.placeholder')}
             autoComplete="off"
