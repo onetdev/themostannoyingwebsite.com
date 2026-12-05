@@ -33,8 +33,9 @@ cooldown in `pnpm-workspace.yaml`.
    it can replace the alias workaround once it matures.
 
 2. **Global actions live in one registry, registered once.**
-   `features/hotkeys/config/app-hotkeys.ts` declares help, search, navigation,
-   theme, and share with `defineAppHotkeys`. `GlobalHotkeys` registers them via
+   `features/hotkeys/config/app-hotkeys.ts` declares help, search, navigation
+   (including contact and Egg Tower), settings, theme, and share with
+   `defineAppHotkeys`. `GlobalHotkeys` registers them via
    `useGlobalHotkeys`. The help dialog is generated from
    `useAppHotkeyList()`, so adding a declaration adds a row; it cannot drift
    from the handlers.
@@ -74,7 +75,8 @@ cooldown in `pnpm-workspace.yaml`.
    library's WCAG control: single-character shortcuts stop firing while
    modifier-based shortcuts such as `F1` and `Mod+K` remain available. The
    footer trigger opens the dialog even when hotkeys are disabled, so the
-   switches are always reachable.
+   switches are always reachable. Both preferences are also exposed in
+   Settings → Preferences below Sound.
 
 ## Consequences
 

@@ -13,10 +13,10 @@ Cross-cutting keyboard-shortcut infrastructure for the public site.
 
 ## Global vs contextual shortcuts
 
-| Kind                                                    | Where it is declared              | Where it is registered                                |
-| ------------------------------------------------------- | --------------------------------- | ----------------------------------------------------- |
-| Global actions (help, search, navigation, theme, share) | `config/app-hotkeys.ts`           | `GlobalHotkeys` via `useGlobalHotkeys`                |
-| Contextual actions (video controls)                     | The feature that owns the surface | The same feature, inside its scoped `HotkeysProvider` |
+| Kind                                                              | Where it is declared              | Where it is registered                                |
+| ----------------------------------------------------------------- | --------------------------------- | ----------------------------------------------------- |
+| Global actions (help, search, navigation, settings, theme, share) | `config/app-hotkeys.ts`           | `GlobalHotkeys` via `useGlobalHotkeys`                |
+| Contextual actions (video controls)                               | The feature that owns the surface | The same feature, inside its scoped `HotkeysProvider` |
 
 The Shorts player is the reference contextual case:
 
@@ -53,6 +53,9 @@ player-level help trigger.
 scopes, sequences, `Mod` resolution, platform display formatting, and the
 character-key suspension setting. It is headless: all UI is composed from
 `@maw/ui-lib`.
+
+The same `hotkeysEnabled` and `suspendCharacterKeys` preferences are exposed in
+Settings → Preferences below Sound, in addition to the dialog switches.
 
 ## Related core
 
