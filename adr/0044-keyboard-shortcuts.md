@@ -37,8 +37,8 @@ cooldown in `pnpm-workspace.yaml`.
    (including contact and Egg Tower), settings, theme, and share with
    `defineAppHotkeys`. `GlobalHotkeys` registers them via
    `useGlobalHotkeys`. The help dialog is generated from
-   `useAppHotkeyList()`, so adding a declaration adds a row; it cannot drift
-   from the handlers.
+   `useAppHotkeyList()` plus the active scoped registrations, so adding a
+   declaration adds a row; it cannot drift from the handlers.
 
 3. **The library is headless; the UI belongs to the design system.**
    The dialog, platform toggle, switches, badges, and keycaps use
@@ -50,12 +50,14 @@ cooldown in `pnpm-workspace.yaml`.
    `HotkeysProvider scope="shorts" exclusive` and registers its video controls
    from `useShortPlayer`. The exclusive scope suspends global shortcuts while
    the player is mounted. Playback keys are enabled only while an active video
-   exists; navigation and exit remain available during load. The screensaver
-   uses the same pattern with `scope="screensaver"`.
+   exists; navigation and exit remain available during load. The player also
+   registers a scoped `F1`/`?` help hotkey, so the dialog opens while the global
+   scope is suspended and lists the active controls in a “Video player” group.
+   The screensaver uses the same pattern with `scope="screensaver"`.
 
 5. **Shared keyboard helpers live in `core/keyboard`, not in another feature.**
-   `search-focus.ts` handles the visible-input priority and the
-   navigate-then-focus handoff. `SearchForm` consumes the pending flag.
+   `search-focus.tsx` handles ref registration, priority, and the
+   navigate-then-focus handoff. `SearchForm` registers its own input ref.
    `scopes.ts` holds the shared scope names. This keeps the hotkeys feature
    independent of content-feature modules and avoids a feature cycle.
 
@@ -91,8 +93,8 @@ cooldown in `pnpm-workspace.yaml`.
   one feature; upgrades are deliberate.
 - **Cons**: The alias merge is a small workaround until a cooldown-compatible
   release supports `alternates`.
-- **Cons**: Video shortcuts are not in the global help dialog. Add a
-  contextual group/trigger if that becomes a requirement.
+- **Cons**: While the video player is open, global rows are marked suspended;
+  the scoped “Video player” group carries the active controls.
 - **Cons**: Browser-reserved combinations vary. `/` is the guaranteed search
   fallback; `Mod+K` may be intercepted by some browsers. `F1` has a `?` alias
   for keyboards where it is a hardware key.

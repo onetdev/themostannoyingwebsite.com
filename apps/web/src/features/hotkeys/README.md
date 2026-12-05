@@ -28,10 +28,9 @@ The Shorts player is the reference contextual case:
   so `G`-sequences and search do not fire behind the video.
 - Playback keys are additionally enabled only while an active video exists;
   navigation and exit stay available during load.
-
-Contextual video keys are intentionally not part of the global help dialog.
-Promoting them later requires a contextual “Video player” group and a
-player-level help trigger.
+- `useShortPlayer` also registers `F1`/`?` inside the player scope, so the help
+  dialog opens even though the global scope is suspended. While the player is
+  mounted, the dialog lists the active controls in a “Video player” group.
 
 ## Files
 
@@ -40,10 +39,14 @@ player-level help trigger.
 - `components/HotkeysRootProvider.tsx` — root provider wired to user
   preferences.
 - `components/GlobalHotkeys.tsx` — global registrations plus dialog state.
-- `components/HotkeysDialog.tsx` — generated cheat sheet, platform labels,
-  accessibility toggles.
+- `components/HotkeysDialog.tsx` — dialog shell, layout, and close action.
+- `components/HotkeysList.tsx` — group/row/keycap rendering.
+- `components/HotkeysPlatformPicker.tsx` — Auto/macOS/Windows/Linux labels.
+- `components/HotkeysAccessibilitySettings.tsx` — persisted hotkey switches.
 - `components/HotkeysDialogTrigger.tsx` — footer entry point.
 - `hooks/useGlobalHotkeys.ts` — action callbacks for global hotkeys.
+- `hooks/useHotkeyRows.ts` — registry-to-dialog row state.
+- `utils/hotkey-rows.ts` — pure row building, alias merge, grouping.
 - `utils/overlay.ts` — guard for open dialogs, popups, and the shorts player.
 - `i18n/en.ts` — English reference strings.
 
@@ -59,8 +62,7 @@ Settings → Preferences below Sound, in addition to the dialog switches.
 
 ## Related core
 
-- `src/core/keyboard/search-focus.ts` — focus/navigation handoff for the search
-  shortcut, shared without a feature-to-feature dependency.
+- `src/core/keyboard/search-focus.tsx` — ref-based search focus provider with priority registration and the navigate-then-focus handoff.
 - `src/core/keyboard/scopes.ts` — shared scope names for overlays.
 
 See `adr/0044-keyboard-shortcuts.md` for the decision record.
