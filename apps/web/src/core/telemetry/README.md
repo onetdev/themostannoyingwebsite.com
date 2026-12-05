@@ -4,9 +4,9 @@ A small, typed, privacy-first observability layer for user interactions. It
 answers "what was the user doing?" without turning the site into a tracking
 surface. Design rationale: [ADR 37](../../../../../adr/0037-user-interaction-telemetry.md).
 
-There is **no first-party transport yet**: events stay in the browser (console +
-`/debug` + `window.maw.tracker`) and reach Sentry only as breadcrumbs attached to
-the next captured error. See [Transport](#transport).
+Events stay in the browser (console, `/debug`, `window.maw.tracker`), reach
+Sentry as breadcrumbs attached to the next captured error, and are forwarded to
+the self-hosted Umami collector as custom events. See [Transport](#transport).
 
 ## Quick reference
 
@@ -153,6 +153,10 @@ Both carry the hook `section` (`navigation:theme` in the header,
   event arrives without its section.
 - The Sentry sink also honours `globalPrivacyControl` and `doNotTrack`, and drops
   `nav.locale-change` and `ui.slider` because they are value-bearing/high-volume.
+- The Umami sink applies the same `globalPrivacyControl`/`doNotTrack` guard and
+  drops sensitive sections/controls. Browser-provided referrer strings are the
+  one URL-shaped value that can leave the browser outside the catalog; see
+  [ADR 43](../../../../../adr/0043-self-hosted-umami-analytics.md).
 - `sessionId` is an ephemeral in-memory UUID. No cookies, no `localStorage`.
 - The `/debug` route suppresses delegated capture, impressions, vitals and the bus
   bridge. Explicit `track()` calls from shared modules (HTTP, query cache,
@@ -164,6 +168,7 @@ Both carry the hook `section` (`navigation:theme` in the header,
 | ---------------------------------------------- | ----------- | ------------------------------------------------ |
 | `bus` (`telemetry:event`, feeds `/debug`)      | ✅          | ✅                                               |
 | `sentry` (breadcrumbs, allowlisted categories) | ✅          | ✅                                               |
+| `umami` (custom events, when configured)       | ✅          | ✅                                               |
 | `console` (tslog `interaction` sub-logger)     | ✅          | ❌ (unless `NEXT_PUBLIC_TELEMETRY_CONSOLE=true`) |
 
 Sentry receives `nav`, `ui`, `form`, `error`, `disruption`, `commerce`,
@@ -173,18 +178,34 @@ fault trail from the breadcrumb buffer. Events scoped to a sensitive section and
 the `nav.locale-change` / `ui.slider` events are also excluded, and the sink is
 disabled for `globalPrivacyControl` / `doNotTrack` visitors.
 
+### Umami
+
+When `NEXT_PUBLIC_UMAMI_WEBSITE_ID` is configured, the Umami sink forwards the
+typed events as custom events to the self-hosted collector at
+`NEXT_PUBLIC_UMAMI_URL` (default `https://stats.themostannoyingwebsite.com`).
+It drops `nav.route-view` and `perf.web-vital` because Umami already collects
+pageviews and Core Web Vitals on its own, and it applies the same sensitive
+section/control and GPC/DNT guards as the Sentry sink. Neither the ephemeral
+`sessionId` nor the event `id` leaves the browser.
+
+Events emitted before the `afterInteractive` tracker script installs
+`window.umami` are queued in memory (bounded) and drained by the page-hide
+flush. A blocked script simply means the queue is dropped.
+
 ### Transport
 
-No first-party collector. Sentry breadcrumbs are the only off-device sink today:
-they leave the browser attached to the next captured error, which is why the
-allowlist stays narrow. A first-party collector needs an ingest endpoint, an
-analytics consent grant, retention rules and a privacy-policy update in every
-locale; shipping the browser half alone leaves a silent dead end. The options and
-their trade-offs are recorded in
-[ADR 37 § Transport](../../../../../adr/0037-user-interaction-telemetry.md#transport).
+The transport is the self-hosted Umami collector named in
+[ADR 43](../../../../../adr/0043-self-hosted-umami-analytics.md). It is not a
+first-party ingest endpoint, and no application data is written to our own
+database. Umami is cookieless; query strings and hashes are excluded from the
+reported URL (`data-exclude-search` / `data-exclude-hash`) and DNT is honoured
+by the tracker.
 
-Do not remove `@vercel/analytics` until that lands: it is still the only
-production page-view and web-vitals reporting.
+Two accepted gaps remain: Umami's automatic pageviews/vitals do not honour GPC
+on their own, and the browser-provided `referrer` may still contain a query
+string. Both are recorded in ADR 43 and must be covered by the privacy-policy
+revision. The policy is served by the Content API, so the copy update is a
+release dependency outside this repository.
 
 ## Local debugging
 
@@ -223,6 +244,8 @@ history recording is enabled.
 - `react/useImpressionTracking.test.tsx` — dwell timing, tall elements, dedupe,
   cancel.
 - `react/useWebVitalsTracking.test.tsx` — metric mapping, CLS units, suppression.
-- `sinks/*.test.ts` — Sentry allowlist, route alias and bus delivery.
+- `sinks/*.test.ts` — Sentry allowlist, route alias, bus delivery, Umami
+  filtering/queueing and the shared GPC/DNT guard.
+- `core/analytics/*.test.ts*` — Umami config resolution and tracker script props.
 - `app/[locale]/(public)/_components/PageLayout.test.tsx` — the page alias
   attribute is published only when a route is declared.

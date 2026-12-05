@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted
+Accepted (amended by [ADR 43](0043-self-hosted-umami-analytics.md))
 
 Amends [ADR 17](0017-observability-sentry-instrumentation.md) (which covered
 errors only) and complements [ADR 10](0010-event-driven-cross-feature-communication.md)
@@ -116,7 +116,7 @@ but it must not fingerprint, persist, or collect content.
 
 6.  **Vercel Analytics stays until a collector exists.** The tracker already
     produces universal `nav.route-view` events, so page views and vitals are
-    available *in the browser*; nothing is aggregated or retained yet. Removing
+    available _in the browser_; nothing is aggregated or retained yet. Removing
     `@vercel/analytics` therefore still removes the only production page-view and
     web-vitals reporting we have, and is deferred to the transport decision.
 
@@ -155,3 +155,14 @@ every locale.
 - The layer deliberately couples to Next's built-in `web-vitals` and the Base UI
   `data-slot` convention; if either changes, the catalog and the delegation
   selectors are the only places to update.
+
+## Amendment
+
+[ADR 43](0043-self-hosted-umami-analytics.md) resolves the deferred transport
+in favour of the self-hosted Umami collector. Page views and web vitals move
+from `@vercel/analytics` to Umami's tracker, and the typed catalog gains an
+Umami custom-event sink. Clause 4 ("Sinks are composed per environment") and
+clause 6 ("Vercel Analytics stays until a collector exists") are amended; the
+catalog, redaction, sampling, dedupe, sensitive-surface and Sentry breadcrumb
+decisions above remain in force. The privacy-policy revision named in the
+Transport section is still required before the collector is announced.

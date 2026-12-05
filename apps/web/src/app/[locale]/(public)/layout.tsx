@@ -1,6 +1,5 @@
 import '@/app/global.css';
 import type { LanguageCode } from '@maw/content-sdk';
-import { Analytics } from '@vercel/analytics/react';
 import { ThemeProvider } from '@wrksz/themes/next';
 import { Inter } from 'next/font/google';
 import { notFound } from 'next/navigation';
@@ -8,6 +7,7 @@ import { hasLocale, NextIntlClientProvider } from 'next-intl';
 import type { PropsWithChildren } from 'react';
 import { ClientObserverProvider } from '@/app/bootstrap/ClientObserverProvider';
 import { ClientRootProviderContainer } from '@/app/bootstrap/ClientRootProviderContainer';
+import { UmamiAnalytics } from '@/core/analytics';
 import { getLangDir } from '@/core/i18n/get-lang-dir';
 import { LanguageDetectorMessagesProvider } from '@/core/i18n/LanguageDetectorMessagesProvider';
 import { LANGUAGE_DETECTOR_MESSAGES } from '@/core/i18n/language-detector-messages';
@@ -83,7 +83,7 @@ async function LocalePublicRootLayout({
               <BeggarBanner />
               <PainDecoratorLayout className="font-primary">
                 {/* Please add AppHeader in your pages to have SSG/ISR/SSG support while also being able to select the active navigation item */}
-                <Analytics />
+                <UmamiAnalytics tag={config.deploymentMeta.environment} />
                 {children}
               </PainDecoratorLayout>
             </ClientRootProviderContainer>
