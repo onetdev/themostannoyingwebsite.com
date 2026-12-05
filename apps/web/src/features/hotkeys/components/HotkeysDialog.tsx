@@ -188,7 +188,7 @@ function HotkeysDialogBody() {
 
   return (
     <>
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <span className="font-bold text-muted-foreground text-xs uppercase tracking-wider">
           {t('platform.label')}
         </span>
@@ -221,7 +221,7 @@ function HotkeysDialogBody() {
 
       <Separator />
 
-      <div className="flex flex-col gap-5">
+      <div className="grid gap-5 md:grid-cols-2">
         {groups.map(([groupKey, groupRows]) => (
           <section key={groupKey} className="flex flex-col gap-2">
             <h3 className="font-bold text-muted-foreground text-xs uppercase tracking-wider">
@@ -270,7 +270,7 @@ function HotkeysDialogBody() {
 
       <Separator />
 
-      <div className="flex flex-col gap-4">
+      <div className="grid gap-4 md:grid-cols-2">
         <div className="flex items-start justify-between gap-4">
           <div className="flex flex-col gap-1">
             <label htmlFor="hotkeys-enabled" className="font-medium text-sm">
@@ -328,7 +328,7 @@ export function HotkeysDialog({ open, onOpenChange }: HotkeysDialogProps) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className="max-h-[85dvh] overflow-y-auto sm:max-w-xl"
+        className="max-h-[85dvh] overflow-y-auto sm:max-w-2xl lg:max-w-4xl"
         data-testid="hotkeys-dialog"
       >
         <DialogHeader>
