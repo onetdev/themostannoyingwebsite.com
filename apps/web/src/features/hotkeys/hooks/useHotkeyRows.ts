@@ -1,12 +1,12 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+import { useMemo, useState } from 'react';
 import {
   useAppHotkeyList,
   useFormatForDisplay,
   useHotkeyScopesState,
-} from '@tanstack/react-hotkeys';
-import { useTranslations } from 'next-intl';
-import { useMemo, useState } from 'react';
+} from '@/core/keyboard';
 import { useUserPreferencesStore } from '@/stores';
 import {
   buildHotkeyRows,

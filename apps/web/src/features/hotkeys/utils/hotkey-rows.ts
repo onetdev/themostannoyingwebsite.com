@@ -3,7 +3,7 @@ import type {
   Hotkey,
   HotkeyPlatform,
   RegisteredAppHotkeyListItem,
-} from '@tanstack/react-hotkeys';
+} from '@/core/keyboard';
 
 export type PlatformFilter = 'auto' | HotkeyPlatform;
 

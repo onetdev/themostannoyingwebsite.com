@@ -2,7 +2,6 @@
 
 import type { ShortVideoListItem } from '@maw/content-sdk';
 import { Carousel, CarouselContent, CarouselItem } from '@maw/ui-lib';
-import { HotkeysProvider } from '@tanstack/react-hotkeys';
 import { cn } from 'cn';
 import { useTranslations } from 'next-intl';
 import {
@@ -14,6 +13,7 @@ import {
 } from 'react';
 import { MawLogo } from '@/components/MawLogo';
 import { Link } from '@/core/i18n/navigation';
+import { HotkeysScopeProvider } from '@/core/keyboard';
 import { SHORTS_HOTKEY_SCOPE } from '@/core/keyboard/scopes';
 import { ShortsCommentsPanel } from '@/features/comments/components';
 import type { Comment } from '@/features/comments/schemas';
@@ -47,9 +47,9 @@ const isPlayerControl = (target: EventTarget | null) =>
  */
 export function ShortsPlayer(props: ShortsPlayerProps) {
   return (
-    <HotkeysProvider scope={SHORTS_HOTKEY_SCOPE} exclusive>
+    <HotkeysScopeProvider scope={SHORTS_HOTKEY_SCOPE} exclusive>
       <ShortsPlayerSurface {...props} />
-    </HotkeysProvider>
+    </HotkeysScopeProvider>
   );
 }
 

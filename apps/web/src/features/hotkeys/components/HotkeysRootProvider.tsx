@@ -1,7 +1,7 @@
 'use client';
 
-import { HotkeysProvider } from '@tanstack/react-hotkeys';
 import type { PropsWithChildren } from 'react';
+import { HotkeysProvider } from '@/core/keyboard';
 import { APP_HOTKEY_SCOPE } from '@/core/keyboard/scopes';
 import { useUserPreferencesStore } from '@/stores';
 import { appHotkeys } from '../config/app-hotkeys';

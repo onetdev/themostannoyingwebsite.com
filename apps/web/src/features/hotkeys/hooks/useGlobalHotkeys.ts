@@ -1,13 +1,12 @@
 'use client';
 
-import { useAppHotkeys, useHotkeys } from '@tanstack/react-hotkeys';
 import { useTheme } from '@wrksz/themes/client';
 import { useCallback } from 'react';
 import { useRouter } from '@/core/i18n/navigation';
+import { hasBlockingOverlay, useAppHotkeys, useHotkeys } from '@/core/keyboard';
 import { useSearchFocus } from '@/core/keyboard/search-focus';
+import { getNextTheme } from '@/core/theme';
 import { useRuntimeStore } from '@/stores';
-import { hasBlockingOverlay } from '../utils/overlay';
-import { getNextTheme } from '../utils/theme';
 
 type UseGlobalHotkeysOptions = {
   onOpenHelp: () => void;

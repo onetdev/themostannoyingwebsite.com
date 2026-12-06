@@ -1,4 +1,4 @@
-import { defineAppHotkeys } from '@tanstack/react-hotkeys';
+import { defineAppHotkeys } from '@/core/keyboard';
 import { SHORTS_HOTKEY_SCOPE } from '@/core/keyboard/scopes';
 
 const META = {

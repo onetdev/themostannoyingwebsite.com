@@ -1,9 +1,9 @@
 'use client';
 
-import { HotkeysProvider } from '@tanstack/react-hotkeys';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
+import { HotkeysScopeProvider } from '@/core/keyboard';
 import { SCREENSAVER_HOTKEY_SCOPE } from '@/core/keyboard/scopes';
 import { usePainPreferencesStore, useRuntimeStore } from '@/stores';
 import { BouncingLogoScreensaver } from './BouncingLogoScreensaver';
@@ -52,7 +52,7 @@ export function Screensaver() {
           transition={{ duration: 0.2 }}
           className="fixed inset-0 z-1000 cursor-none overflow-hidden bg-black"
         >
-          <HotkeysProvider scope={SCREENSAVER_HOTKEY_SCOPE} exclusive>
+          <HotkeysScopeProvider scope={SCREENSAVER_HOTKEY_SCOPE} exclusive>
             {variant === 'maze' ? (
               <MazeScreensaver />
             ) : (
@@ -66,7 +66,7 @@ export function Screensaver() {
                   : t('disruptions.screensaver.exitClick')}
               </span>
             </div>
-          </HotkeysProvider>
+          </HotkeysScopeProvider>
         </motion.div>
       )}
     </AnimatePresence>

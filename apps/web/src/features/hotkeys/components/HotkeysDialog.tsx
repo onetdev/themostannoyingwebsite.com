@@ -11,8 +11,8 @@ import {
   DialogTitle,
   Separator,
 } from '@maw/ui-lib';
-import { useHotkeyScopesState } from '@tanstack/react-hotkeys';
 import { useTranslations } from 'next-intl';
+import { useHotkeyScopesState } from '@/core/keyboard';
 import { useHotkeyRows } from '../hooks/useHotkeyRows';
 import { HotkeysAccessibilitySettings } from './HotkeysAccessibilitySettings';
 import { HotkeysList } from './HotkeysList';

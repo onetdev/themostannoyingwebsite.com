@@ -1,4 +1,4 @@
-import { getNextTheme } from './theme';
+import { getNextTheme } from './get-next-theme';
 
 describe('getNextTheme', () => {
   it('cycles system -> light -> dark -> system', () => {
