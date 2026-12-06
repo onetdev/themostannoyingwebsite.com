@@ -106,7 +106,6 @@ export function SearchForm({
             ref={inputRef}
             defaultValue={initialValue}
             name="search"
-            data-search-input
             aria-keyshortcuts="/"
             data-track-input
             placeholder={t('content.search.placeholder')}

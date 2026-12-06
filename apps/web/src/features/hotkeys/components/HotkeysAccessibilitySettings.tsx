@@ -26,12 +26,16 @@ export function HotkeysAccessibilitySettings() {
           <label htmlFor="hotkeys-enabled" className="font-medium text-sm">
             {t('settings.enabled')}
           </label>
-          <p className="text-muted-foreground text-xs">
+          <p
+            id="hotkeys-enabled-hint"
+            className="text-muted-foreground text-xs"
+          >
             {t('settings.enabledHint')}
           </p>
         </div>
         <Switch
           id="hotkeys-enabled"
+          aria-describedby="hotkeys-enabled-hint"
           checked={hotkeysEnabled}
           onCheckedChange={setHotkeysEnabled}
         />
@@ -45,12 +49,16 @@ export function HotkeysAccessibilitySettings() {
           >
             {t('settings.suspendCharacterKeys')}
           </label>
-          <p className="text-muted-foreground text-xs">
+          <p
+            id="hotkeys-suspend-character-keys-hint"
+            className="text-muted-foreground text-xs"
+          >
             {t('settings.suspendCharacterKeysHint')}
           </p>
         </div>
         <Switch
           id="hotkeys-suspend-character-keys"
+          aria-describedby="hotkeys-suspend-character-keys-hint"
           checked={suspendCharacterKeys}
           onCheckedChange={setSuspendCharacterKeys}
         />
