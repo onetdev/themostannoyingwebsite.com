@@ -1,6 +1,5 @@
 import type {
   AppHotkeyStatus,
-  Hotkey,
   HotkeyPlatform,
   RegisteredAppHotkeyListItem,
 } from '@/core/keyboard';
@@ -39,7 +38,7 @@ const GROUP_ORDER: AppTranslationKey[] = [
 ];
 
 type HotkeyFormatter = (
-  hotkey: Hotkey,
+  hotkey: NonNullable<RegisteredAppHotkeyListItem['appHotkey']['hotkey']>,
   options: {
     platform?: HotkeyPlatform;
     sequenceSeparator?: string;
