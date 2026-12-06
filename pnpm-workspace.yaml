@@ -51,7 +51,7 @@ catalog:
   "jest-environment-jsdom": "^30.5.2"
   "ky": "^2.2.0"
   "marked": "^18.3.0"
-  "motion": "^14.14.0"
+  "motion": "^15.0.1"
   "react": "^19.3.1"
   "react-dom": "^19.3.1"
   "react-hook-form": "7.92.0"
