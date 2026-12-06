@@ -47,8 +47,42 @@ http://local.themostannoyingwebsite.com:3000
 
 The dev server uses HTTP. Secure-context browser APIs (camera/microphone,
 clipboard writes, notifications, geolocation, and service workers) are
-unavailable on this origin. Use a production/preview deployment or an HTTPS
-tunnel when testing those features.
+unavailable on this origin; use the [HTTPS proxy](#https-proxy-for-secure-context-apis)
+below, a production/preview deployment, or an HTTPS tunnel when testing them.
+
+### HTTPS proxy for secure-context APIs
+
+Normal development can stay on HTTP. To test browser APIs that require a secure
+context, run the bundled Caddy reverse proxy in front of the HTTP dev server; the
+app itself does not need to change:
+
+1. Install Caddy and trust its local certificate authority once. On macOS:
+
+   ```bash
+   brew install caddy
+   caddy trust
+   ```
+
+   On Linux and Windows, use the [Caddy installer](https://caddyserver.com/docs/install).
+   Depending on the platform, `caddy trust` may need elevated permissions.
+
+2. Start the app and the proxy in separate terminals:
+
+   ```bash
+   pnpm dev
+   ```
+
+   ```bash
+   caddy run --config Caddyfile
+   ```
+
+3. Open `https://local.themostannoyingwebsite.com:3443` instead of the HTTP URL.
+
+The root `Caddyfile` terminates TLS on port 3443 and forwards requests to the
+HTTP dev server on port 3000. `allowedDevOrigins` already includes the hostname,
+so HMR works through the proxy, and the browser origin stays on the Content API
+allowlist. `caddy trust` installs Caddy's local CA in the system trust store;
+Firefox may need it imported manually. Stop the proxy with Ctrl+C.
 
 ### Content API and CORS
 

@@ -17,7 +17,7 @@ The Content API allowlist matches the origin hostname and ignores the scheme, so
 HTTPS was never required for CORS. The self-signed certificate only existed to
 put the page in a secure context. It did not provide a trusted certificate for
 the custom hostname, so it could not reliably satisfy secure-context APIs without
-a separate `mkcert` setup.
+a separate trusted-HTTPS setup.
 
 ## Decision
 
@@ -47,9 +47,8 @@ a separate `mkcert` setup.
 - **Pros**: Faster startup and fewer moving parts in the dev server.
 - **Cons**: Secure-context browser APIs (camera/microphone, clipboard writes,
   notifications, geolocation, service workers) are unavailable over the local
-  HTTP origin. Features that depend on them must be tested on a
-  production/preview deployment or through an HTTPS tunnel.
+  HTTP origin.
 - **Cons**: Developers must add the hostname to `/etc/hosts`; CI must do the same.
-- **Cons**: A future need to test secure-context features locally will require a
-  separate trusted-HTTPS setup (for example, `mkcert` for the custom hostname)
-  rather than the default dev command.
+- **Cons**: Secure-context features still need a separate trusted-HTTPS setup.
+  The optional `Caddyfile` proxy documented in `docs/development.md` covers that
+  case without changing the default dev command.

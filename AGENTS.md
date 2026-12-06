@@ -84,7 +84,8 @@ this order and resolve ambiguity before debugging code.
     `http://local.themostannoyingwebsite.com:3000` (point it at `127.0.0.1` in
     `/etc/hosts`) so browser-side Content API calls satisfy CORS directly. The
     dev server no longer uses HTTPS; secure-context browser APIs are unavailable
-    on this origin.
+    on this origin. Use the optional Caddy proxy in `docs/development.md` when
+    testing them.
 3.  **Browser Content API calls are direct.** There is no dev proxy: the
     browser calls `NEXT_PUBLIC_API_URL` itself. Empty feeds, searches,
     or comments are an origin/CORS or base-URL problem until proven otherwise —
