@@ -4,9 +4,10 @@ import { ThemeProvider } from '@wrksz/themes/next';
 import { Inter } from 'next/font/google';
 import { notFound } from 'next/navigation';
 import { hasLocale, NextIntlClientProvider } from 'next-intl';
-import type { PropsWithChildren } from 'react';
+import { type PropsWithChildren, Suspense } from 'react';
 import { ClientObserverProvider } from '@/app/bootstrap/ClientObserverProvider';
 import { ClientRootProviderContainer } from '@/app/bootstrap/ClientRootProviderContainer';
+import { NavigationProgress } from '@/components/NavigationProgress';
 import { Analytics } from '@/core/analytics';
 import { getLangDir } from '@/core/i18n/get-lang-dir';
 import { LanguageDetectorMessagesProvider } from '@/core/i18n/LanguageDetectorMessagesProvider';
@@ -62,6 +63,9 @@ async function LocalePublicRootLayout({
     >
       <body>
         <PublicBackdrop />
+        <Suspense fallback={null}>
+          <NavigationProgress />
+        </Suspense>
         <SiteStructuredData locale={locale as AppLocale} />
         <NextIntlClientProvider>
           <ThemeProvider
