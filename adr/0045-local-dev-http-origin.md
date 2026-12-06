@@ -50,5 +50,6 @@ a separate trusted-HTTPS setup.
   HTTP origin.
 - **Cons**: Developers must add the hostname to `/etc/hosts`; CI must do the same.
 - **Cons**: Secure-context features still need a separate trusted-HTTPS setup.
-  The optional `Caddyfile` proxy documented in `docs/development.md` covers that
-  case without changing the default dev command.
+  The optional `Caddyfile` proxy and `mise run dev:https` task documented in
+  `docs/development.md` cover that case without changing the default dev
+  command.

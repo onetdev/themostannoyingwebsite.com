@@ -113,7 +113,7 @@ pnpm dev --filter ui-docs
 
 This project includes [agentic skills](docs/development.md#ai-powered-development) to automate branch summaries and commit message generation for AI-assisted workflows.
 
-_Local development uses HTTP. For camera, clipboard, notification, geolocation, and service-worker testing, use the optional [HTTPS proxy guide](docs/development.md#https-proxy-for-secure-context-apis)._
+_Local development uses HTTP. For secure-context browser APIs, run `mise run dev:https`; see the [HTTPS proxy guide](docs/development.md#https-proxy-for-secure-context-apis)._
 
 ## Project structure
 

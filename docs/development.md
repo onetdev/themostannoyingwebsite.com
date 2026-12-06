@@ -5,11 +5,12 @@ This document describes how to work with the project locally.
 ## Requirements
 
 - Node.js and pnpm (versions defined in `mise.toml`)
+- Caddy for the optional HTTPS proxy (also pinned in `mise.toml`)
 
 This project uses **mise** as its version manager. Run `mise install` from the
-repository root to provision the pinned Node.js and pnpm versions. A plain Node
-install works too, but keep pnpm in sync with the `packageManager` field in
-`package.json`.
+repository root to provision the pinned Node.js, pnpm, and Caddy versions. A
+plain Node install works too, but keep pnpm in sync with the `packageManager`
+field in `package.json`.
 
 ## Installing Dependencies
 
@@ -56,33 +57,35 @@ Normal development can stay on HTTP. To test browser APIs that require a secure
 context, run the bundled Caddy reverse proxy in front of the HTTP dev server; the
 app itself does not need to change:
 
-1. Install Caddy and trust its local certificate authority once. On macOS:
+1. Caddy is pinned in `mise.toml`, so provision it with the rest of the
+   toolchain, then trust its local certificate authority once:
 
    ```bash
-   brew install caddy
+   mise install
    caddy trust
    ```
 
-   On Linux and Windows, use the [Caddy installer](https://caddyserver.com/docs/install).
    Depending on the platform, `caddy trust` may need elevated permissions.
 
-2. Start the app and the proxy in separate terminals:
+2. Start the web dev server and the proxy together:
 
    ```bash
-   pnpm dev
+   mise run dev:https
    ```
 
-   ```bash
-   caddy run --config Caddyfile
-   ```
+   `mise run dev` and `mise run proxy` run the two halves separately if you
+   prefer separate terminals. Storybook remains available through
+   `pnpm dev --filter ui-docs`.
 
 3. Open `https://local.themostannoyingwebsite.com:3443` instead of the HTTP URL.
 
 The root `Caddyfile` terminates TLS on port 3443 and forwards requests to the
-HTTP dev server on port 3000. `allowedDevOrigins` already includes the hostname,
-so HMR works through the proxy, and the browser origin stays on the Content API
-allowlist. `caddy trust` installs Caddy's local CA in the system trust store;
-Firefox may need it imported manually. Stop the proxy with Ctrl+C.
+HTTP dev server on port 3000. The two processes start together; Caddy begins
+proxying as soon as Next is listening. `allowedDevOrigins` already includes the
+hostname, so HMR works through the proxy, and the browser origin stays on the
+Content API allowlist. `caddy trust` installs Caddy's local CA in the system
+trust store; Firefox may need it imported manually. Stop the combined task with
+Ctrl+C.
 
 ### Content API and CORS
 
