@@ -52,11 +52,16 @@ cooldown in `pnpm-workspace.yaml`.
    the player is mounted. Playback keys are enabled only while an active video
    exists; navigation and exit remain available during load. The player also
    registers a scoped `F1`/`?` help hotkey, so the dialog opens while the global
-   scope is suspended. The help exits fullscreen before opening, and video keys
-   are disabled while the dialog is open so the dialog keeps Space/Arrow
-   navigation. The dialog lists the active controls in a “Video player” group.
-   The screensaver uses the same exclusive pattern but intentionally has no
-   scoped help; a key dismisses it.
+   scope is suspended. The help exits fullscreen before opening. While the
+   dialog is open, arrow-based video keys and Escape are disabled so the dialog
+   keeps navigation and close behavior; play/pause and the other non-conflicting
+   playback keys stay available, and the hotkey layer ignores Space/Enter on
+   focused dialog controls. That disable is transient and internal, so the
+   dialog resolves registrations in the exclusive scope as active; the default
+   “hide unavailable shortcuts” preference then removes the suspended global
+   rows and leaves the active surface's controls in a “Video player” group. The
+   screensaver uses the same exclusive pattern but intentionally has no scoped
+   help; a key dismisses it.
 
 5. **Shared keyboard helpers live in `core/keyboard`, not in another feature.**
    `search-focus.tsx` handles ref registration, priority, and the
@@ -69,7 +74,9 @@ cooldown in `pnpm-workspace.yaml`.
    separate app-hotkey declarations with the same `meta.name`/`meta.group`.
    `HotkeysDialog` merges them into one row and joins labels with the localized
    “or”. Individual suspended aliases are marked in the row, so a mixed row such
-   as `F1/?` does not imply that both aliases are active.
+   as `F1/?` does not imply that both aliases are active. With “hide unavailable
+   shortcuts” on, unavailable aliases are dropped before the merge; turning it
+   off restores the muted per-alias display.
 
 7. **Platform labels are visible and switchable.**
    `useFormatForDisplay()` uses the provider's detected platform. The dialog
@@ -81,7 +88,9 @@ cooldown in `pnpm-workspace.yaml`.
    library's WCAG control: single-character shortcuts stop firing while
    modifier-based shortcuts such as `F1` and `Mod+K` remain available. The
    footer trigger opens the dialog even when hotkeys are disabled, so the
-   switches are always reachable. Both preferences are also exposed in
+   switches are always reachable. `hideUnavailableHotkeys` defaults to on and
+   keeps the list focused on what works on the current surface; turning it off
+   shows suspended and disabled rows. All three preferences are also exposed in
    Settings → Preferences below Sound.
 
 ## Consequences
@@ -97,9 +106,14 @@ cooldown in `pnpm-workspace.yaml`.
   one feature; upgrades are deliberate.
 - **Cons**: The alias merge is a small workaround until a cooldown-compatible
   release supports `alternates`.
-- **Cons**: While the video player is open, global rows are marked suspended;
-  the scoped “Video player” group carries the active controls. Video keys are
-  disabled while the help dialog is open so the dialog can consume Space/Arrow.
+- **Cons**: While the video player is open, global rows are suspended and hidden
+  by default; the scoped “Video player” group carries the active controls.
+  Arrow-based video keys and Escape are disabled while the help dialog is open
+  so the dialog can keep navigation and close behavior, and the dialog resolves
+  that transient state as active.
+- **Pros**: The desktop list uses balanced CSS columns, so long groups flow into
+  the second column instead of leaving a large empty area. Only the list and
+  settings scroll; the header and footer stay fixed inside the rounded dialog.
 - **Cons**: Browser-reserved combinations vary. `/` is the guaranteed search
   fallback; `Mod+K` may be intercepted by some browsers. `F1` has a `?` alias
   for keyboards where it is a hardware key.

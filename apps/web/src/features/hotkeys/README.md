@@ -6,8 +6,9 @@ Cross-cutting keyboard-shortcut infrastructure for the public site.
 
 - Own the global app-hotkey registry, the root `HotkeysProvider`, the shortcut
   help dialog, and the footer trigger.
-- Provide the accessibility switches that enable/disable shortcuts and suspend
-  character-key shortcuts (WCAG 2.1.4).
+- Provide the persisted switches that enable/disable shortcuts, suspend
+  character-key shortcuts (WCAG 2.1.4), and hide unavailable rows (on by
+  default).
 - Keep the help dialog generated from the registry so the list cannot drift from
   the registered actions.
 - Mark individual suspended aliases in the list, not just the row status.
@@ -31,9 +32,14 @@ The Shorts player is the reference contextual case:
   navigation and exit stay available during load.
 - `useShortPlayer` also registers `F1`/`?` inside the player scope, so the help
   dialog opens even though the global scope is suspended. The scoped help exits
-  fullscreen before opening, and video hotkeys are disabled while the dialog is
-  open so Space/Arrow remain available to the dialog. While the player is
-  mounted, the dialog lists the active controls in a “Video player” group.
+  fullscreen before opening. While the dialog is open, arrow-based video keys
+  and Escape are disabled so the dialog keeps navigation and close behavior;
+  play/pause and the other non-conflicting playback keys stay available, and
+  Space/Enter on a focused switch or button is ignored by the hotkey layer. The
+  dialog treats the transiently disabled registrations as active, and the
+  default “hide unavailable shortcuts” setting removes the suspended global
+  rows while the player owns the keyboard. While the player is mounted, the
+  dialog lists the active controls in a “Video player” group.
 - The screensaver uses the same exclusive pattern but intentionally has no
   scoped help; a key dismisses it. The player and screensaver require the root
   `HotkeysRootProvider` (mounted by `ClientRootProviderContainer`) for the app
@@ -49,7 +55,8 @@ The Shorts player is the reference contextual case:
 - `components/HotkeysDialog.tsx` — dialog shell, layout, and close action.
 - `components/HotkeysList.tsx` — group/row/keycap rendering.
 - `components/HotkeysPlatformPicker.tsx` — Auto/macOS/Windows/Linux labels.
-- `components/HotkeysAccessibilitySettings.tsx` — persisted hotkey switches.
+- `components/HotkeysAccessibilitySettings.tsx` — persisted hotkey switches
+  (enabled, suspend character keys, hide unavailable).
 - `components/HotkeysDialogTrigger.tsx` — footer entry point.
 - `hooks/useGlobalHotkeys.ts` — action callbacks for global hotkeys.
 - `hooks/useHotkeyRows.ts` — registry-to-dialog row state.
@@ -64,8 +71,9 @@ scopes, sequences, `Mod` resolution, platform display formatting, and the
 character-key suspension setting. It is headless: all UI is composed from
 `@maw/ui-lib`.
 
-The same `hotkeysEnabled` and `suspendCharacterKeys` preferences are exposed in
-Settings → Preferences below Sound, in addition to the dialog switches.
+The same `hotkeysEnabled`, `suspendCharacterKeys`, and
+`hideUnavailableHotkeys` preferences are exposed in Settings → Preferences below
+Sound, in addition to the dialog switches.
 
 ## Related core
 
