@@ -1,3 +1,5 @@
+import 'server-only';
+
 import {
   CONTENT_CACHE_TAGS,
   type ContentApiClient,
@@ -7,23 +9,31 @@ import {
 import { cache } from 'react';
 import { createAppContentClient } from '@/core/content';
 
-export const PRIVACY_POLICY_SLUG = 'privacy-policy';
+/** Content API page slugs rendered as localized long-form documents. */
+export const CONTENT_PAGE_SLUGS = {
+  privacyPolicy: 'privacy-policy',
+  termsOfUse: 'terms-of-use',
+} as const;
+
+export type ContentPageSlug =
+  (typeof CONTENT_PAGE_SLUGS)[keyof typeof CONTENT_PAGE_SLUGS];
 
 /**
- * Loads the localized privacy policy from the Content API pages endpoint.
+ * Loads a localized document page from the Content API pages endpoint.
  *
  * A genuine 404 (the page group no longer exists, or the API has no page for
  * this locale) resolves to `undefined` so the route can render its own 404.
  * Network and server failures are rethrown so the route error boundary renders
  * a retry instead of a misleading "page not found".
  */
-export async function fetchPrivacyPolicyPage(
+export async function fetchContentPage(
   client: ContentApiClient,
+  slug: ContentPageSlug,
   locale: AppLocale,
 ): Promise<Page | undefined> {
   try {
     return await client.pages.getBySlug(
-      PRIVACY_POLICY_SLUG,
+      slug,
       { lang: locale },
       {
         next: {
@@ -42,12 +52,13 @@ export async function fetchPrivacyPolicyPage(
 }
 
 /**
- * Request-scoped loader shared by the page render.
+ * Request-scoped loader shared by document page renders.
  *
  * Wrapped in React `cache()` so a single render does not fetch the same page
  * twice, and so future consumers (for example `generateMetadata`) share the
  * request.
  */
-export const loadPrivacyPolicyPage = cache((locale: AppLocale) =>
-  fetchPrivacyPolicyPage(createAppContentClient(), locale),
+export const loadContentPage = cache(
+  (slug: ContentPageSlug, locale: AppLocale) =>
+    fetchContentPage(createAppContentClient(), slug, locale),
 );

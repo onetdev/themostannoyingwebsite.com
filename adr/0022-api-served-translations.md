@@ -24,7 +24,7 @@ Treat the Content API as the runtime source of truth for non-English translation
 2.  **Remote message loading.** `src/core/i18n/request.ts` delegates to `loadMessages()` in `src/core/i18n/load-messages.ts`, which fetches `client.translations.getByLang(locale)` (cached with the `content:translations` tag) and deep-merges the response over the English bundle. On any error it returns the English bundle.
 3.  **Variant pools come from the API.** Services use `getVariantPool()` (`client.variants.getByType`) and fall back to the bundled English variant arrays when the API is unavailable. _Superseded by ADR 25: bundled fallbacks were removed and pools are prefetched server-side into the React Query cache._
 4.  **Locale metadata is API-backed.** `client.locales.list()` supplies native names; only an English fallback remains bundled. Flag emojis stay bundled because the API does not expose them.
-5.  **Non-English MDX pages are out of scope.** Localized static pages (`about`, `privacy-policy`, `terms-of-use`) remain bundled until they migrate to the pages endpoint. _Amended: `privacy-policy` now renders the localized page body from `client.pages.getBySlug()`; `about` and `terms-of-use` remain bundled._
+5.  **Non-English MDX pages are out of scope.** Localized static pages (`about`, `privacy-policy`, `terms-of-use`) remain bundled until they migrate to the pages endpoint. _Amended: `privacy-policy` and `terms-of-use` now render the localized page body from `client.pages.getBySlug()`; `about` remains bundled._
 
 ## Consequences
 
