@@ -34,6 +34,8 @@ jobs:
         runtime: node@${{ env.NODE_VERSION }}
         cache: true
         require-lockfile: true
+    - name: Map local hostname
+      run: echo "127.0.0.1 local.themostannoyingwebsite.com" | sudo tee -a /etc/hosts
     - name: Build the project
       run: pnpm run build --filter='!@maw/ui-docs'
     - name: Install Playwright Browsers

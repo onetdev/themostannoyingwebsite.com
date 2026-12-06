@@ -91,9 +91,15 @@ pnpm install
 
 ### Run development server
 
+Point the local hostname at your machine once (add this to `/etc/hosts`):
+
+```
+127.0.0.1 local.themostannoyingwebsite.com
+```
+
 ```bash
 pnpm dev
-# then open: https://localhost:3000
+# then open: http://local.themostannoyingwebsite.com:3000
 ```
 
 ### Run Storybook (UI Documentation)
@@ -107,7 +113,7 @@ pnpm dev --filter ui-docs
 
 This project includes [agentic skills](docs/development.md#ai-powered-development) to automate branch summaries and commit message generation for AI-assisted workflows.
 
-_Some browser APIs require HTTPS during development._
+_Local development uses HTTP. Secure-context browser APIs (camera, clipboard, notifications, geolocation) are unavailable there._
 
 ## Project structure
 

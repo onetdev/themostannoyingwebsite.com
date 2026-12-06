@@ -11,7 +11,7 @@ let publicUrl =
   process.env.NEXT_PUBLIC_SITE_URL || 'https://www.themostannoyingwebsite.com';
 
 if (isLocalDevelopment) {
-  publicUrl = `https://localhost:${process.env.PORT || 3000}`;
+  publicUrl = `http://local.themostannoyingwebsite.com:${process.env.PORT || 3000}`;
 } else if (process.env.VERCEL_ENV === 'preview') {
   publicUrl = `https://${process.env.VERCEL_BRANCH_URL}`;
 } else if (process.env.VERCEL_ENV === 'production') {

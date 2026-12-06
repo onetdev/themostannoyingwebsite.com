@@ -28,6 +28,13 @@ updates still open immediately when GitHub raises an advisory.
 
 Running the Development Server
 
+Point the local hostname at the loopback interface once:
+
+```
+# /etc/hosts
+127.0.0.1 local.themostannoyingwebsite.com
+```
+
 ```bash
 pnpm dev
 ```
@@ -35,10 +42,13 @@ pnpm dev
 Open:
 
 ```
-https://localhost:3000
+http://local.themostannoyingwebsite.com:3000
 ```
 
-HTTPS is required because some browser APIs used by the project only work in secure contexts.
+The dev server uses HTTP. Secure-context browser APIs (camera/microphone,
+clipboard writes, notifications, geolocation, and service workers) are
+unavailable on this origin. Use a production/preview deployment or an HTTPS
+tunnel when testing those features.
 
 ### Content API and CORS
 
@@ -53,30 +63,21 @@ the allowlisted local hostname:
 ```bash
 export NEXT_PUBLIC_API_URL=https://dev.api.themostannoyingwebsite.com
 pnpm dev
-# open https://local.themostannoyingwebsite.com:3000
+# open http://local.themostannoyingwebsite.com:3000
 ```
 
-Point the local hostname at the loopback interface once:
-
-```
-# /etc/hosts
-127.0.0.1 local.themostannoyingwebsite.com
-```
-
-`pnpm dev` runs with `--experimental-https`; its self-signed certificate triggers
-a browser warning, which Playwright already tolerates via `ignoreHTTPSErrors`.
-Production-build runs (`next build && next start`) use the same hostname with
+`pnpm dev` and production-build runs (`next build && next start`) both use
 `http://local.themostannoyingwebsite.com:3000`.
 
 `localhost` and `127.0.0.1` cannot call the deployed APIs, so opening
-`https://localhost:3000` breaks browser-side search, comments, and feeds with
+`http://localhost:3000` breaks browser-side search, comments, and feeds with
 `403 CORS_ORIGIN_DENIED`. To keep using the local Content API directly, set
 `NEXT_PUBLIC_API_URL=http://localhost:3012`; its development CORS policy
-accepts localhost, and Chromium permits the mixed-content localhost request.
+accepts localhost.
 
-Playwright reads the origin from `PLAYWRIGHT_BASE_URL`; without it, specs that
-trigger browser-side Content API calls will see CORS failures rather than app
-errors.
+Playwright defaults to `http://local.themostannoyingwebsite.com:3000`; override
+it with `PLAYWRIGHT_BASE_URL` if needed. The hostname must be mapped in
+`/etc/hosts` (the CI workflow does this too).
 
 ## Deployments
 

@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted. Supersedes [ADR 24](0024-dev-content-api-proxy.md).
+Accepted (amended by [ADR 45](0045-local-dev-http-origin.md)). Supersedes
+[ADR 24](0024-dev-content-api-proxy.md).
 
 ## Context
 
