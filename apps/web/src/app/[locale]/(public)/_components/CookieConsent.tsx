@@ -6,6 +6,13 @@ import { useTranslations } from 'next-intl';
 import { Link } from '@/core/i18n/navigation';
 import { useUserGrantsStore } from '@/stores';
 
+/**
+ * Privacy notice for browser storage and analytics.
+ *
+ * This is intentionally a notice, not a consent gate: the site only stores
+ * strictly necessary preferences, and analytics is cookieless. If
+ * non-essential storage is added, replace this with a granular consent flow.
+ */
 export function CookieConsent() {
   const t = useTranslations();
   const completed = useUserGrantsStore((state) => state.reviewCompleted);
@@ -23,6 +30,14 @@ export function CookieConsent() {
       >
         <p>{t('common.app.cookieConsent')}</p>
         <div className="my-2 flex items-center justify-end gap-3">
+          <Link
+            href="/privacy-policy"
+            passHref
+            prefetch={false}
+            data-track="cookie-consent:privacy-policy"
+          >
+            {t('common.navigation.privacyPolicy')}
+          </Link>
           <Link
             href="/settings"
             passHref

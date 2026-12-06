@@ -11,7 +11,10 @@ export const broadcastChannelSync =
   <T>(name: string): ((config: StateCreator<T>) => StateCreator<T>) =>
   (config) =>
   (set, get, api) => {
-    if (typeof window === 'undefined') {
+    if (
+      typeof window === 'undefined' ||
+      typeof BroadcastChannel === 'undefined'
+    ) {
       return config(set, get, api);
     }
 

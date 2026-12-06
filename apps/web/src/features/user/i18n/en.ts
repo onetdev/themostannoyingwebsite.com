@@ -12,8 +12,8 @@ export default {
   userGrants: {
     title: 'Consent and permissions',
     permissionDisclaimer:
-      'Permission settings are managed by the browser, if you want to change theme you can do it from the site settings in your browser.',
-    essentialCookies: 'Allow essential cookies',
+      "Browser permissions are managed by your browser; you can change them in your browser's site settings.",
+    essentialCookies: 'Essential cookies and storage (always on)',
     notificationPermission: 'Notification permission',
     locationPermission: 'Location permission',
   },

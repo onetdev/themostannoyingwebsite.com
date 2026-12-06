@@ -19,6 +19,13 @@ From the repository root:
 pnpm install
 ```
 
+## Dependency Updates
+
+Dependabot opens one weekly rollup PR for npm and GitHub Actions minor/patch
+updates. Major bumps are intentionally excluded and should be handled with the
+`dependency-upgrade` skill; use `audit-resolve` for security advisories. Security
+updates still open immediately when GitHub raises an advisory.
+
 Running the Development Server
 
 ```bash
@@ -70,6 +77,17 @@ accepts localhost, and Chromium permits the mixed-content localhost request.
 Playwright reads the origin from `PLAYWRIGHT_BASE_URL`; without it, specs that
 trigger browser-side Content API calls will see CORS failures rather than app
 errors.
+
+## Deployments
+
+Vercel only builds `main` (production) and `develop` (preview). The branch policy
+lives in `apps/web/vercel.json`; every other branch is skipped to avoid spending
+build minutes on throwaway previews. Vercel reads that file from the commit being
+deployed, so branches created before the policy landed keep their old behavior
+until they are rebased onto `develop`.
+
+To allow another long-lived branch, add it to `git.deploymentEnabled` in
+`apps/web/vercel.json`.
 
 ## Monorepo Scripts
 

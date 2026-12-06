@@ -7,7 +7,7 @@ import {
   Separator,
 } from '@maw/ui-lib';
 import { getTranslations } from 'next-intl/server';
-import { ShareButton } from '@/features/share/components';
+import { ShareButton } from '@/core/share/components';
 import { getAppConfigService } from '@/services';
 import { ContactForm } from './ContactForm';
 

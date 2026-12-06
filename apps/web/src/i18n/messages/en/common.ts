@@ -128,7 +128,7 @@ export default {
     translationDisclaimer:
       'This document is a translation of the official English version. In case of any discrepancy, the English version shall prevail. You can find the official version <linkTag>here</linkTag>.',
     cookieConsent:
-      "This website uses cookies to ensure you get the best experience on our website. It's also a joke so many of the features are buggy or doens't even work on purpose. You can customize your experience and cookie settings in the settings menu.",
+      'This website is a joke; your privacy is not. We use a functional language cookie and local storage to remember your settings, theme, and this notice. We also collect cookieless analytics and error reports — no advertising or cross-site tracking. Read the privacy policy to learn how to object, or manage permissions in Settings.',
     exitPrompt:
       "I'd reconsider leaving before some bad things happend to you. Are you sure?",
     readMoreAt: 'Read more at',
@@ -232,6 +232,32 @@ export default {
     male: 'Male',
     other: 'Other',
     robot: 'Robot',
+  },
+  hotkeys: {
+    goHome: 'Go to home',
+    goArticles: 'Go to articles',
+    goShorts: 'Go to shorts',
+    goPlans: 'Go to plans',
+    goDonate: 'Go to donate',
+    goVirgin: 'Open virgin mode',
+    goContact: 'Go to contact',
+    openSettings: 'Open settings',
+    goAchievements: 'Open achievements',
+    cycleTheme: 'Cycle color theme',
+    openShare: 'Share this page',
+    descriptions: {
+      goHome: 'Press G, then H.',
+      goArticles: 'Press G, then A.',
+      goShorts: 'Press G, then S.',
+      goPlans: 'Press G, then P.',
+      goDonate: 'Press G, then D.',
+      goVirgin: 'Turns off every annoying experience. Yes, really.',
+      goContact: 'Press G, then C.',
+      openSettings: 'Uses Cmd/Ctrl + comma, or press G then comma.',
+      goAchievements: 'Opens the trophy cabinet.',
+      cycleTheme: 'Cycles between system, light, and dark.',
+      openShare: 'Opens the share dialog for the current page.',
+    },
   },
   share: {
     modal: {

@@ -3,7 +3,7 @@
  * Do not edit manually.
  * The Most Annoying Website - Headless Content API
  * REST API serving multi-language YAML articles, authors, short videos, static pages, categories, UI translation bundles, dynamic content pools, survey questions, prize wheel segments, newsletter steps, spam samples, donation data, full-text search, and transformed raster image assets from SQLite.
- * OpenAPI spec version: 2.3.2
+ * OpenAPI spec version: 2.3.3
  */
 import * as zod from 'zod';
 
@@ -1160,28 +1160,9 @@ export const getArticleListQueryOffsetMin = 0;
 export const getArticleListQueryOrderDefault = `desc`;
 
 export const GetArticleListQueryParams = zod.object({
-  lang: zod
-    .enum([
-      'ar',
-      'de',
-      'en',
-      'es',
-      'fr',
-      'hi',
-      'hu',
-      'it',
-      'ja',
-      'ko',
-      'pl',
-      'pt',
-      'ru',
-      'tr',
-      'zh',
-    ])
-    .optional()
-    .describe(
-      'ISO language code. Optional as a ?lang= query filter (omit to return all languages on collections, or the default language on single-resource lookups); required as a :lang path segment for language-scoped resources.',
-    ),
+  lang: LanguageCode.optional().describe(
+    'ISO language code. Optional as a ?lang= query filter (omit to return all languages on collections, or the default language on single-resource lookups); required as a :lang path segment for language-scoped resources.',
+  ),
   limit: zod
     .int()
     .min(getArticleListQueryLimitMin)
@@ -1252,28 +1233,9 @@ export type GetArticleBySlugParamsOutput = zod.output<
 >;
 
 export const GetArticleBySlugQueryParams = zod.object({
-  lang: zod
-    .enum([
-      'ar',
-      'de',
-      'en',
-      'es',
-      'fr',
-      'hi',
-      'hu',
-      'it',
-      'ja',
-      'ko',
-      'pl',
-      'pt',
-      'ru',
-      'tr',
-      'zh',
-    ])
-    .optional()
-    .describe(
-      'ISO language code. Optional as a ?lang= query filter (omit to return all languages on collections, or the default language on single-resource lookups); required as a :lang path segment for language-scoped resources.',
-    ),
+  lang: LanguageCode.optional().describe(
+    'ISO language code. Optional as a ?lang= query filter (omit to return all languages on collections, or the default language on single-resource lookups); required as a :lang path segment for language-scoped resources.',
+  ),
 });
 
 export type GetArticleBySlugQueryParams = zod.input<
@@ -1304,28 +1266,9 @@ export const getAuthorListQueryOffsetDefault = 0;
 export const getAuthorListQueryOffsetMin = 0;
 
 export const GetAuthorListQueryParams = zod.object({
-  lang: zod
-    .enum([
-      'ar',
-      'de',
-      'en',
-      'es',
-      'fr',
-      'hi',
-      'hu',
-      'it',
-      'ja',
-      'ko',
-      'pl',
-      'pt',
-      'ru',
-      'tr',
-      'zh',
-    ])
-    .optional()
-    .describe(
-      'ISO language code. Optional as a ?lang= query filter (omit to return all languages on collections, or the default language on single-resource lookups); required as a :lang path segment for language-scoped resources.',
-    ),
+  lang: LanguageCode.optional().describe(
+    'ISO language code. Optional as a ?lang= query filter (omit to return all languages on collections, or the default language on single-resource lookups); required as a :lang path segment for language-scoped resources.',
+  ),
   limit: zod
     .int()
     .min(getAuthorListQueryLimitMin)
@@ -1368,28 +1311,9 @@ export type GetAuthorBySlugParamsOutput = zod.output<
 >;
 
 export const GetAuthorBySlugQueryParams = zod.object({
-  lang: zod
-    .enum([
-      'ar',
-      'de',
-      'en',
-      'es',
-      'fr',
-      'hi',
-      'hu',
-      'it',
-      'ja',
-      'ko',
-      'pl',
-      'pt',
-      'ru',
-      'tr',
-      'zh',
-    ])
-    .optional()
-    .describe(
-      'ISO language code. Optional as a ?lang= query filter (omit to return all languages on collections, or the default language on single-resource lookups); required as a :lang path segment for language-scoped resources.',
-    ),
+  lang: LanguageCode.optional().describe(
+    'ISO language code. Optional as a ?lang= query filter (omit to return all languages on collections, or the default language on single-resource lookups); required as a :lang path segment for language-scoped resources.',
+  ),
 });
 
 export type GetAuthorBySlugQueryParams = zod.input<
@@ -1418,28 +1342,9 @@ export const getPageListQueryOffsetDefault = 0;
 export const getPageListQueryOffsetMin = 0;
 
 export const GetPageListQueryParams = zod.object({
-  lang: zod
-    .enum([
-      'ar',
-      'de',
-      'en',
-      'es',
-      'fr',
-      'hi',
-      'hu',
-      'it',
-      'ja',
-      'ko',
-      'pl',
-      'pt',
-      'ru',
-      'tr',
-      'zh',
-    ])
-    .optional()
-    .describe(
-      'ISO language code. Optional as a ?lang= query filter (omit to return all languages on collections, or the default language on single-resource lookups); required as a :lang path segment for language-scoped resources.',
-    ),
+  lang: LanguageCode.optional().describe(
+    'ISO language code. Optional as a ?lang= query filter (omit to return all languages on collections, or the default language on single-resource lookups); required as a :lang path segment for language-scoped resources.',
+  ),
   limit: zod
     .int()
     .min(getPageListQueryLimitMin)
@@ -1480,28 +1385,9 @@ export type GetPageBySlugParams = zod.input<typeof GetPageBySlugParams>;
 export type GetPageBySlugParamsOutput = zod.output<typeof GetPageBySlugParams>;
 
 export const GetPageBySlugQueryParams = zod.object({
-  lang: zod
-    .enum([
-      'ar',
-      'de',
-      'en',
-      'es',
-      'fr',
-      'hi',
-      'hu',
-      'it',
-      'ja',
-      'ko',
-      'pl',
-      'pt',
-      'ru',
-      'tr',
-      'zh',
-    ])
-    .optional()
-    .describe(
-      'ISO language code. Optional as a ?lang= query filter (omit to return all languages on collections, or the default language on single-resource lookups); required as a :lang path segment for language-scoped resources.',
-    ),
+  lang: LanguageCode.optional().describe(
+    'ISO language code. Optional as a ?lang= query filter (omit to return all languages on collections, or the default language on single-resource lookups); required as a :lang path segment for language-scoped resources.',
+  ),
 });
 
 export type GetPageBySlugQueryParams = zod.input<
@@ -1530,28 +1416,9 @@ export const getCategoryListQueryOffsetDefault = 0;
 export const getCategoryListQueryOffsetMin = 0;
 
 export const GetCategoryListQueryParams = zod.object({
-  lang: zod
-    .enum([
-      'ar',
-      'de',
-      'en',
-      'es',
-      'fr',
-      'hi',
-      'hu',
-      'it',
-      'ja',
-      'ko',
-      'pl',
-      'pt',
-      'ru',
-      'tr',
-      'zh',
-    ])
-    .optional()
-    .describe(
-      'ISO language code. Optional as a ?lang= query filter (omit to return all languages on collections, or the default language on single-resource lookups); required as a :lang path segment for language-scoped resources.',
-    ),
+  lang: LanguageCode.optional().describe(
+    'ISO language code. Optional as a ?lang= query filter (omit to return all languages on collections, or the default language on single-resource lookups); required as a :lang path segment for language-scoped resources.',
+  ),
   limit: zod
     .int()
     .min(getCategoryListQueryLimitMin)
@@ -1654,28 +1521,9 @@ export const getSearchResultListQueryOffsetDefault = 0;
 export const getSearchResultListQueryOffsetMin = 0;
 
 export const GetSearchResultListQueryParams = zod.object({
-  lang: zod
-    .enum([
-      'ar',
-      'de',
-      'en',
-      'es',
-      'fr',
-      'hi',
-      'hu',
-      'it',
-      'ja',
-      'ko',
-      'pl',
-      'pt',
-      'ru',
-      'tr',
-      'zh',
-    ])
-    .optional()
-    .describe(
-      'ISO language code. Optional as a ?lang= query filter (omit to return all languages on collections, or the default language on single-resource lookups); required as a :lang path segment for language-scoped resources.',
-    ),
+  lang: LanguageCode.optional().describe(
+    'ISO language code. Optional as a ?lang= query filter (omit to return all languages on collections, or the default language on single-resource lookups); required as a :lang path segment for language-scoped resources.',
+  ),
   limit: zod
     .int()
     .min(getSearchResultListQueryLimitMin)
@@ -2018,28 +1866,9 @@ export const getShortVideoListQueryOffsetMin = 0;
 export const getShortVideoListQueryOrderDefault = `desc`;
 
 export const GetShortVideoListQueryParams = zod.object({
-  lang: zod
-    .enum([
-      'ar',
-      'de',
-      'en',
-      'es',
-      'fr',
-      'hi',
-      'hu',
-      'it',
-      'ja',
-      'ko',
-      'pl',
-      'pt',
-      'ru',
-      'tr',
-      'zh',
-    ])
-    .optional()
-    .describe(
-      'ISO language code. Optional as a ?lang= query filter (omit to return all languages on collections, or the default language on single-resource lookups); required as a :lang path segment for language-scoped resources.',
-    ),
+  lang: LanguageCode.optional().describe(
+    'ISO language code. Optional as a ?lang= query filter (omit to return all languages on collections, or the default language on single-resource lookups); required as a :lang path segment for language-scoped resources.',
+  ),
   limit: zod
     .int()
     .min(getShortVideoListQueryLimitMin)
@@ -2110,28 +1939,9 @@ export type GetShortVideoBySlugParamsOutput = zod.output<
 >;
 
 export const GetShortVideoBySlugQueryParams = zod.object({
-  lang: zod
-    .enum([
-      'ar',
-      'de',
-      'en',
-      'es',
-      'fr',
-      'hi',
-      'hu',
-      'it',
-      'ja',
-      'ko',
-      'pl',
-      'pt',
-      'ru',
-      'tr',
-      'zh',
-    ])
-    .optional()
-    .describe(
-      'ISO language code. Optional as a ?lang= query filter (omit to return all languages on collections, or the default language on single-resource lookups); required as a :lang path segment for language-scoped resources.',
-    ),
+  lang: LanguageCode.optional().describe(
+    'ISO language code. Optional as a ?lang= query filter (omit to return all languages on collections, or the default language on single-resource lookups); required as a :lang path segment for language-scoped resources.',
+  ),
 });
 
 export type GetShortVideoBySlugQueryParams = zod.input<

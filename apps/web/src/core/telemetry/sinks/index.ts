@@ -1,3 +1,5 @@
+import { createAnalyticsSinks } from '@/core/analytics/sinks';
+
 import type { TelemetrySink } from '../types';
 import { createBusSink } from './bus';
 import { createConsoleSink } from './console';
@@ -16,14 +18,19 @@ function isConsoleEnabled(): boolean {
  * Default sink composition:
  * - bus: always (feeds `/debug` and any in-app listener)
  * - sentry: always (breadcrumbs, allowlisted categories only)
+ * - analytics provider: when configured (custom events, ADR 43)
  * - console: development (or `NEXT_PUBLIC_TELEMETRY_CONSOLE=true`)
  *
- * A first-party collector is deliberately out of scope for ADR 37: shipping a
- * transport without an ingest endpoint, consent grant, and retention policy
- * would be a privacy liability. See the ADR's "Transport" section.
+ * The typed events reach the configured analytics provider; pageviews and web
+ * vitals are collected by the provider's own tracker so they are not forwarded
+ * twice. See ADR 43 and `adr/0037-user-interaction-telemetry.md`.
  */
 export function createDefaultSinks(): TelemetrySink[] {
-  const sinks: TelemetrySink[] = [createBusSink(), createSentrySink()];
+  const sinks: TelemetrySink[] = [
+    createBusSink(),
+    createSentrySink(),
+    ...createAnalyticsSinks(),
+  ];
 
   if (isConsoleEnabled()) {
     sinks.push(createConsoleSink());

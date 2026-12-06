@@ -20,6 +20,9 @@ export interface RuntimeState {
     url?: string;
     visible: boolean;
   };
+  hotkeysModal: {
+    visible: boolean;
+  };
   startedAt?: string;
   systemReducedMotion: boolean;
 }
@@ -32,8 +35,10 @@ export interface RuntimeStateActions {
   setIsDocumentVisibile: (isVisible: boolean) => void;
   setIsTouch: (isTouch: boolean) => void;
   setShareModalData: (param: RuntimeState['shareModalData']) => void;
+  setHotkeysModal: (param: RuntimeState['hotkeysModal']) => void;
   setUserActivation: (param: RuntimeState['userActivation']) => void;
   setReducedMotion: (param: RuntimeState['systemReducedMotion']) => void;
+  showHotkeysModal: () => void;
   showShareModal: (param?: RuntimeState['shareModalData']['url']) => void;
 }
 
@@ -54,6 +59,7 @@ const initialState: RuntimeState = {
   },
   navigationCount: 0,
   shareModalData: { visible: false },
+  hotkeysModal: { visible: false },
   startedAt: undefined,
   systemReducedMotion: false,
 };
@@ -91,7 +97,11 @@ export const useRuntimeStore = create<RuntimeStore>((set) => ({
       },
     })),
   setShareModalData: (shareModalData) => set({ shareModalData }),
+  setHotkeysModal: (hotkeysModal) => set({ hotkeysModal }),
   setReducedMotion: (systemReducedMotion) => set({ systemReducedMotion }),
+  showHotkeysModal() {
+    set({ hotkeysModal: { visible: true } });
+  },
   showShareModal(url) {
     set({ shareModalData: { visible: true, url } });
   },

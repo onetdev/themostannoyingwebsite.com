@@ -7,7 +7,7 @@ jest.mock('next-intl/server', () => ({
     `${namespace}.${key}`,
 }));
 
-jest.mock('@/features/share/components', () => ({
+jest.mock('@/core/share/components', () => ({
   ShareButton: () => null,
 }));
 

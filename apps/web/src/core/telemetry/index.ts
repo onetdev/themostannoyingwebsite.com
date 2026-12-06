@@ -7,9 +7,10 @@ const isDisabled = process.env.NEXT_PUBLIC_TELEMETRY_DISABLED === 'true';
 
 /**
  * Application-wide tracker. Sinks are keyed by environment: development prints
- * every event to the console, production keeps Sentry breadcrumbs.
+ * every event to the console, production keeps Sentry breadcrumbs, and the
+ * configured analytics provider receives custom events when enabled.
  *
- * There is intentionally no network transport yet — see ADR 37, "Transport".
+ * See ADR 43 for the Umami transport.
  */
 export const telemetry = new TelemetryTracker({
   sinks: createDefaultSinks(),

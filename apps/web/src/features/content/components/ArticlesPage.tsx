@@ -10,7 +10,7 @@ import {
 } from '@maw/ui-lib';
 import { getTranslations } from 'next-intl/server';
 import { PaginationControls } from '@/components/PaginationControls';
-import { ShareButton } from '@/features/share/components';
+import { ShareButton } from '@/core/share/components';
 import { SmallCoverListItem } from './SmallCoverListItem';
 
 export interface ArticlesPageProps {

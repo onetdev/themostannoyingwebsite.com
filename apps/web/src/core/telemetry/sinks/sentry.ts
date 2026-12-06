@@ -6,27 +6,7 @@ import {
   SENTRY_EXCLUDED_EVENTS,
 } from '../catalog';
 import type { InteractionEvent, TelemetrySink } from '../types';
-
-/**
- * Minimal, browser-wide privacy signal. Sentry is an off-device transport, so
- * an explicit opt-out must win over any category allowlist.
- */
-function hasPrivacyOptOut(): boolean {
-  if (typeof navigator === 'undefined') {
-    return false;
-  }
-
-  const navigatorWithGpc = navigator as Navigator & {
-    globalPrivacyControl?: boolean;
-  };
-  const dnt = navigator.doNotTrack;
-
-  return (
-    navigatorWithGpc.globalPrivacyControl === true ||
-    dnt === '1' ||
-    dnt === 'yes'
-  );
-}
+import { hasPrivacyOptOut } from './privacy';
 
 /**
  * Attaches allowlisted interactions as Sentry breadcrumbs so the next captured

@@ -8,63 +8,13 @@ import { takeShortsEntry } from '@/features/content/shorts-entry';
 import { useMediaTeardown } from '@/hooks/useMediaTeardown';
 import { useRuntimeStore, useUserPreferencesStore } from '@/stores';
 import { useShortUrlSync } from './use-short-url-sync';
+import { useShortsHotkeys } from './use-shorts-hotkeys';
 
 const PLAY_PAUSE_FLASH_MS = 900;
 
 type WebkitVideoElement = HTMLVideoElement & {
   webkitEnterFullscreen?: () => void;
 };
-
-const INTERACTIVE_SELECTOR =
-  'button, a, input, textarea, select, [role="slider"], [contenteditable="true"]';
-
-const FORM_CONTROL_SELECTOR =
-  'input, textarea, select, [role="slider"], [contenteditable="true"]';
-
-function isInteractiveTarget(target: EventTarget | null): boolean {
-  return (
-    target instanceof HTMLElement &&
-    Boolean(target.closest(INTERACTIVE_SELECTOR))
-  );
-}
-
-function isFormControlTarget(target: EventTarget | null): boolean {
-  return (
-    target instanceof HTMLElement &&
-    Boolean(target.closest(FORM_CONTROL_SELECTOR))
-  );
-}
-
-function hasOpenDialog(): boolean {
-  return Boolean(
-    document.querySelector('[data-slot="dialog-content"], [role="dialog"]'),
-  );
-}
-
-function isCommentsPanelTarget(target: EventTarget | null): boolean {
-  return (
-    target instanceof Element &&
-    Boolean(target.closest('[data-comments-panel]'))
-  );
-}
-
-/**
- * Shortcuts belong to the feed unless a dialog, the comments panel, or an
- * interactive control is handling the key itself.
- */
-function shouldIgnoreShortcut(event: KeyboardEvent): boolean {
-  if (hasOpenDialog() || isCommentsPanelTarget(event.target)) {
-    return true;
-  }
-
-  const isArrowKey = event.key === 'ArrowDown' || event.key === 'ArrowUp';
-
-  return (
-    isInteractiveTarget(event.target) &&
-    event.key !== 'Escape' &&
-    (!isArrowKey || isFormControlTarget(event.target))
-  );
-}
 
 interface UseShortPlayerOptions {
   shorts: ShortVideoListItem[];
@@ -378,53 +328,19 @@ export function useShortPlayer({
     api?.scrollPrev();
   }, [api]);
 
-  useEffect(() => {
-    const shortcuts: Record<string, () => void> = {
-      ArrowDown: next,
-      ArrowUp: previous,
-      ' ': togglePlay,
-      k: togglePlay,
-      m: toggleMute,
-      c: toggleCaptions,
-      f: () => void toggleFullscreen(),
-      Escape: () => {
-        if (document.fullscreenElement) {
-          void document.exitFullscreen().catch(() => undefined);
-          return;
-        }
-
-        close();
-      },
-    };
-
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (shouldIgnoreShortcut(event)) {
-        return;
-      }
-
-      const action = shortcuts[event.key];
-      if (!action) {
-        return;
-      }
-
-      if (event.key !== 'Escape') {
-        event.preventDefault();
-      }
-
-      action();
-    };
-
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [
+  useShortsHotkeys({
+    activeVideo,
     close,
     next,
+    playVideo,
     previous,
+    setAutoplayBlocked,
+    setMuted,
     toggleCaptions,
     toggleFullscreen,
     toggleMute,
     togglePlay,
-  ]);
+  });
 
   return {
     activeIndex,

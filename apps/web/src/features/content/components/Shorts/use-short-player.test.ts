@@ -3,14 +3,35 @@
  */
 import type { ShortVideoListItem } from '@maw/content-sdk';
 import type { CarouselApi } from '@maw/ui-lib';
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { HotkeysProvider } from '@tanstack/react-hotkeys';
+import {
+  act,
+  renderHook as baseRenderHook,
+  waitFor,
+} from '@testing-library/react';
+import { createElement, type PropsWithChildren } from 'react';
+import { appHotkeys } from '@/app/bootstrap/hotkeys/registry';
+import { SHORTS_HOTKEY_SCOPE } from '@/core/keyboard/scopes';
 import { SHORTS_ENTRY_STORAGE_KEY } from '@/features/content/shorts-entry';
 import { useShortPlayer } from './use-short-player';
+
+const wrapper = ({ children }: PropsWithChildren) =>
+  createElement(HotkeysProvider, {
+    appHotkeys,
+    children,
+    scope: SHORTS_HOTKEY_SCOPE,
+    exclusive: true,
+  });
+
+const renderHook = <T>(callback: () => T) =>
+  baseRenderHook(callback, { wrapper });
 
 let mockEnableSound = true;
 let mockReducedMotion = false;
 let mockDocumentVisible = true;
 let mockDocumentEverVisible = true;
+let mockHotkeysModalVisible = false;
+const mockShowHotkeysModal = jest.fn();
 
 jest.mock('next-intl', () => ({
   useLocale: () => 'en',
@@ -33,6 +54,8 @@ jest.mock('@/stores', () => ({
     selector: (state: {
       systemReducedMotion: boolean;
       document: { isVisible: boolean; hasEverBeenVisible: boolean };
+      hotkeysModal: { visible: boolean };
+      showHotkeysModal: () => void;
     }) => unknown,
   ) =>
     selector({
@@ -41,6 +64,8 @@ jest.mock('@/stores', () => ({
         isVisible: mockDocumentVisible,
         hasEverBeenVisible: mockDocumentEverVisible,
       },
+      hotkeysModal: { visible: mockHotkeysModalVisible },
+      showHotkeysModal: mockShowHotkeysModal,
     }),
 }));
 
@@ -66,6 +91,7 @@ function makeVideo() {
   video.load = jest.fn();
   Object.defineProperty(video, 'textTracks', { value: [] });
   Object.defineProperty(video, 'paused', {
+    configurable: true,
     value: false,
     writable: true,
   });
@@ -107,6 +133,8 @@ describe('useShortPlayer', () => {
     mockReducedMotion = false;
     mockDocumentVisible = true;
     mockDocumentEverVisible = true;
+    mockHotkeysModalVisible = false;
+    mockShowHotkeysModal.mockClear();
     mockRouter.back.mockClear();
     mockRouter.push.mockClear();
     window.sessionStorage.clear();
@@ -116,6 +144,8 @@ describe('useShortPlayer', () => {
     jest.useRealTimers();
     jest.restoreAllMocks();
     Reflect.deleteProperty(navigator, 'mediaSession');
+    Reflect.deleteProperty(document, 'fullscreenElement');
+    Reflect.deleteProperty(document, 'exitFullscreen');
   });
 
   it('attempts sound-on autoplay for the active clip', async () => {
@@ -355,31 +385,33 @@ describe('useShortPlayer', () => {
 
     act(() => result.current.setApi(api));
     act(() => {
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }));
+      document.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown' }),
+      );
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }));
     });
 
     expect(api.scrollNext).toHaveBeenCalledTimes(1);
     expect(api.scrollPrev).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps arrow navigation working while a control is focused', () => {
-    const { result } = renderHook(() =>
+  it('keeps playback when the shortcut dialog opens and closes', async () => {
+    const { result, rerender } = renderHook(() =>
       useShortPlayer({ shorts, initialIndex: 0 }),
     );
-    const api = makeApi();
-    const button = document.createElement('button');
-    document.body.append(button);
-    button.focus();
+    const video = makeVideo();
 
-    act(() => result.current.setApi(api));
-    act(() => {
-      button.dispatchEvent(
-        new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }),
-      );
-    });
+    act(() => result.current.registerVideo(0, video));
+    await waitFor(() => expect(video.play).toHaveBeenCalledTimes(1));
 
-    expect(api.scrollNext).toHaveBeenCalledTimes(1);
-    button.remove();
+    (video.pause as jest.Mock).mockClear();
+
+    mockHotkeysModalVisible = true;
+    rerender();
+    expect(video.pause).not.toHaveBeenCalled();
+
+    mockHotkeysModalVisible = false;
+    rerender();
+    expect(video.pause).not.toHaveBeenCalled();
   });
 });
