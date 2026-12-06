@@ -19,6 +19,13 @@ From the repository root:
 pnpm install
 ```
 
+## Dependency Updates
+
+Dependabot opens one weekly rollup PR for npm and GitHub Actions minor/patch
+updates. Major bumps are intentionally excluded and should be handled with the
+`dependency-upgrade` skill; use `audit-resolve` for security advisories. Security
+updates still open immediately when GitHub raises an advisory.
+
 Running the Development Server
 
 ```bash
