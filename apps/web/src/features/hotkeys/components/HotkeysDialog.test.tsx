@@ -134,6 +134,13 @@ describe('HotkeysDialog', () => {
     expect(screen.getAllByText('Suspended').length).toBeGreaterThan(0);
   });
 
+  it('marks only the suspended alias in a mixed row', () => {
+    renderDialog({ suspendCharacterKeys: true });
+
+    expect(screen.getByText('/')).toHaveClass('line-through');
+    expect(screen.getByText(/⌘\s*K/)).not.toHaveClass('line-through');
+  });
+
   it('updates the accessibility preferences', () => {
     renderDialog();
 

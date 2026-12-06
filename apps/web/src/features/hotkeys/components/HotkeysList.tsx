@@ -1,15 +1,26 @@
 'use client';
 
 import { Badge } from '@maw/ui-lib';
+import { cn } from 'cn';
 import { useTranslations } from 'next-intl';
 import { Fragment } from 'react';
 import type { HotkeyGroupData, HotkeyRowData } from '../utils/hotkey-rows';
 
-function HotkeyKey({ label }: { label: string }) {
+function HotkeyKey({
+  label,
+  muted = false,
+}: {
+  label: string;
+  muted?: boolean;
+}) {
   return (
     <kbd
       dir="ltr"
-      className="inline-flex h-6 items-center rounded-md border border-border bg-muted px-1.5 font-mono text-foreground text-xs whitespace-nowrap"
+      className={cn(
+        'inline-flex h-6 items-center rounded-md border border-border bg-muted px-1.5 font-mono text-foreground text-xs whitespace-nowrap',
+        muted &&
+          'text-muted-foreground line-through decoration-muted-foreground/60',
+      )}
     >
       {label}
     </kbd>
@@ -39,16 +50,28 @@ function HotkeyRow({ row }: { row: HotkeyRowData }) {
         {row.status === 'disabled' && (
           <Badge variant="outline">{t('status.disabled')}</Badge>
         )}
-        {row.labels.map((label, index) => (
-          <Fragment key={`${row.id}-${label}`}>
-            {index > 0 && (
-              <span className="text-muted-foreground text-xs">
-                {t('keys.or')}
-              </span>
-            )}
-            <HotkeyKey label={label} />
-          </Fragment>
-        ))}
+        {row.labels.map((label, index) => {
+          const muted =
+            label.status !== 'active' && label.status !== row.status;
+
+          return (
+            <Fragment key={`${row.id}-${label.label}`}>
+              {index > 0 && (
+                <span className="text-muted-foreground text-xs">
+                  {t('keys.or')}
+                </span>
+              )}
+              <HotkeyKey label={label.label} muted={muted} />
+              {muted && (
+                <span className="sr-only">
+                  {label.status === 'suspended'
+                    ? t('status.suspended')
+                    : t('status.disabled')}
+                </span>
+              )}
+            </Fragment>
+          );
+        })}
       </dd>
     </div>
   );

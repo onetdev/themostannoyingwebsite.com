@@ -7,11 +7,16 @@ import type {
 
 export type PlatformFilter = 'auto' | HotkeyPlatform;
 
+export type HotkeyLabelData = {
+  label: string;
+  status: AppHotkeyStatus;
+};
+
 export type HotkeyRowData = {
   descriptionKey?: string;
   groupKey: string;
   id: string;
-  labels: string[];
+  labels: HotkeyLabelData[];
   nameKey: string;
   status: AppHotkeyStatus;
 };
@@ -65,8 +70,12 @@ function addAlias(
   label: string,
   status: AppHotkeyStatus,
 ): void {
-  if (!row.labels.includes(label)) {
-    row.labels.push(label);
+  const existing = row.labels.find((entry) => entry.label === label);
+
+  if (existing) {
+    existing.status = mergeStatus(existing.status, status);
+  } else {
+    row.labels.push({ label, status });
   }
 
   row.status = mergeStatus(row.status, status);
@@ -105,7 +114,7 @@ export function buildHotkeyRows({
       descriptionKey: appHotkey.meta?.description,
       groupKey,
       id: key,
-      labels: [label],
+      labels: [{ label, status }],
       nameKey,
       status,
     });
