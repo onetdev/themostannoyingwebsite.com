@@ -179,7 +179,7 @@ test('opens the shortcut dialog on the videos page', async ({
 
   const dialog = getHotkeysDialog(page);
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByText('Video player')).toBeVisible();
+  await expect(dialog.getByText('Video player').first()).toBeVisible();
   await expect(dialog.getByText('Next short')).toBeVisible();
   await expect(dialog.getByText('Close the player')).toBeVisible();
   await expect(
@@ -188,8 +188,79 @@ test('opens the shortcut dialog on the videos page', async ({
     ),
   ).toBeVisible();
 
+  const videoGroup = dialog.locator('section', { hasText: 'Video player' });
+  await expect(videoGroup.getByText('Disabled', { exact: true })).toHaveCount(
+    0,
+  );
+  await expect(dialog.getByText('Go to home')).toBeHidden();
+
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
+});
+
+test('dialog switches keep Space while video hotkeys are active', async ({
+  page,
+  request,
+}) => {
+  const short = await fetchFirstShort(request);
+  test.skip(short === undefined, 'The Content API does not expose shorts yet.');
+
+  if (!short) {
+    return;
+  }
+
+  await setupE2eTestState(page);
+  const shortsPage = getShortsPlayerPage(page);
+  await shortsPage.goto(short.slug);
+  await waitForHydration(page);
+
+  await page.keyboard.press('F1');
+
+  const dialog = getHotkeysDialog(page);
+  await expect(dialog).toBeVisible();
+
+  const toggle = dialog.getByRole('switch', {
+    name: 'Enable keyboard shortcuts',
+  });
+
+  await expect(toggle).toHaveAttribute('aria-checked', 'true');
+  await toggle.focus();
+  await page.keyboard.press('Space');
+  await expect(toggle).toHaveAttribute('aria-checked', 'false');
+  await page.keyboard.press('Space');
+  await expect(toggle).toHaveAttribute('aria-checked', 'true');
+});
+
+test('shows suspended shortcuts when hiding unavailable ones is off', async ({
+  page,
+  request,
+}) => {
+  const short = await fetchFirstShort(request);
+  test.skip(short === undefined, 'The Content API does not expose shorts yet.');
+
+  if (!short) {
+    return;
+  }
+
+  await setupE2eTestState(page);
+  const shortsPage = getShortsPlayerPage(page);
+  await shortsPage.goto(short.slug);
+  await waitForHydration(page);
+
+  await page.keyboard.press('F1');
+
+  const dialog = getHotkeysDialog(page);
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText('Go to home')).toBeHidden();
+
+  await dialog
+    .getByRole('switch', { name: 'Hide unavailable shortcuts' })
+    .click();
+
+  await expect(dialog.getByText('Go to home')).toBeVisible();
+  await expect(
+    dialog.getByText('Suspended', { exact: true }).first(),
+  ).toBeVisible();
 });
 
 test('opens the shortcut dialog from fullscreen', async ({ page, request }) => {

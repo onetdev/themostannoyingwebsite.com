@@ -91,6 +91,7 @@ function makeVideo() {
   video.load = jest.fn();
   Object.defineProperty(video, 'textTracks', { value: [] });
   Object.defineProperty(video, 'paused', {
+    configurable: true,
     value: false,
     writable: true,
   });
@@ -505,7 +506,7 @@ describe('useShortPlayer', () => {
     expect(exitFullscreen).toHaveBeenCalledTimes(1);
   });
 
-  it('suspends video shortcuts while the shortcut dialog is open', () => {
+  it('suspends arrow and exit shortcuts while the shortcut dialog is open', () => {
     mockHotkeysModalVisible = true;
 
     const { result } = renderHook(() =>
@@ -521,5 +522,76 @@ describe('useShortPlayer', () => {
     });
 
     expect(api.scrollNext).not.toHaveBeenCalled();
+  });
+
+  it('keeps play/pause available while the shortcut dialog is open', async () => {
+    mockHotkeysModalVisible = true;
+
+    const { result } = renderHook(() =>
+      useShortPlayer({ shorts, initialIndex: 0 }),
+    );
+    const video = makeVideo();
+
+    act(() => result.current.registerVideo(0, video));
+    await waitFor(() => expect(video.play).toHaveBeenCalled());
+
+    (video.play as jest.Mock).mockClear();
+    Object.defineProperty(video, 'paused', {
+      configurable: true,
+      value: true,
+    });
+
+    act(() => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: ' ' }));
+    });
+
+    await waitFor(() => expect(video.play).toHaveBeenCalledTimes(1));
+  });
+
+  it('keeps playback when the shortcut dialog opens and closes', async () => {
+    const { result, rerender } = renderHook(() =>
+      useShortPlayer({ shorts, initialIndex: 0 }),
+    );
+    const video = makeVideo();
+
+    act(() => result.current.registerVideo(0, video));
+    await waitFor(() => expect(video.play).toHaveBeenCalledTimes(1));
+
+    (video.pause as jest.Mock).mockClear();
+
+    mockHotkeysModalVisible = true;
+    rerender();
+    expect(video.pause).not.toHaveBeenCalled();
+
+    mockHotkeysModalVisible = false;
+    rerender();
+    expect(video.pause).not.toHaveBeenCalled();
+  });
+
+  it('re-enables video shortcuts after the shortcut dialog closes', () => {
+    mockHotkeysModalVisible = true;
+
+    const { result, rerender } = renderHook(() =>
+      useShortPlayer({ shorts, initialIndex: 0 }),
+    );
+    const api = makeApi();
+
+    act(() => result.current.setApi(api));
+    act(() => {
+      document.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown' }),
+      );
+    });
+    expect(api.scrollNext).not.toHaveBeenCalled();
+
+    mockHotkeysModalVisible = false;
+    rerender();
+
+    act(() => {
+      document.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown' }),
+      );
+    });
+    expect(api.scrollNext).toHaveBeenCalledTimes(1);
   });
 });

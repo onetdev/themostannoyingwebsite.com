@@ -466,44 +466,47 @@ export function useShortPlayer({
     showHotkeysModal();
   }, [showHotkeysModal]);
 
-  const shortcutsEnabled = !hotkeysModalVisible;
-  const playbackEnabled = Boolean(activeVideo) && shortcutsEnabled;
+  const dialogNavigationEnabled = !hotkeysModalVisible;
+  const playbackEnabled = Boolean(activeVideo);
+  // Arrow keys and Escape belong to the dialog while it is open. The other
+  // playback keys stay available, so the video can still be paused or resumed.
+  const arrowPlaybackEnabled = playbackEnabled && dialogNavigationEnabled;
 
   useHotkeys([
     {
       hotkey: hotkeys['video.help'],
       callback: guardHelp(openHelp),
-      options: { enabled: shortcutsEnabled },
+      options: { enabled: dialogNavigationEnabled },
     },
     {
       hotkey: hotkeys['video.help.alt'],
       callback: guardHelp(openHelp),
-      options: { enabled: shortcutsEnabled },
+      options: { enabled: dialogNavigationEnabled },
     },
     {
       hotkey: hotkeys['video.next'],
       callback: guardShortcut(next),
-      options: { enabled: shortcutsEnabled },
+      options: { enabled: dialogNavigationEnabled },
     },
     {
       hotkey: hotkeys['video.next.alt'],
       callback: guardShortcut(next),
-      options: { enabled: shortcutsEnabled },
+      options: { enabled: dialogNavigationEnabled },
     },
     {
       hotkey: hotkeys['video.previous'],
       callback: guardShortcut(previous),
-      options: { enabled: shortcutsEnabled },
+      options: { enabled: dialogNavigationEnabled },
     },
     {
       hotkey: hotkeys['video.previous.alt'],
       callback: guardShortcut(previous),
-      options: { enabled: shortcutsEnabled },
+      options: { enabled: dialogNavigationEnabled },
     },
     {
       hotkey: hotkeys['video.close'],
       callback: guardShortcut(exit),
-      options: { enabled: shortcutsEnabled },
+      options: { enabled: dialogNavigationEnabled },
     },
     {
       hotkey: hotkeys['video.playPause'],
@@ -528,22 +531,22 @@ export function useShortPlayer({
     {
       hotkey: hotkeys['video.seekBackShort'],
       callback: guardShortcut(() => seekBy(-5)),
-      options: { enabled: playbackEnabled },
+      options: { enabled: arrowPlaybackEnabled },
     },
     {
       hotkey: hotkeys['video.seekForwardShort'],
       callback: guardShortcut(() => seekBy(5)),
-      options: { enabled: playbackEnabled },
+      options: { enabled: arrowPlaybackEnabled },
     },
     {
       hotkey: hotkeys['video.volumeUp'],
       callback: guardShortcut(() => adjustVolume(0.1)),
-      options: { enabled: playbackEnabled },
+      options: { enabled: arrowPlaybackEnabled },
     },
     {
       hotkey: hotkeys['video.volumeDown'],
       callback: guardShortcut(() => adjustVolume(-0.1)),
-      options: { enabled: playbackEnabled },
+      options: { enabled: arrowPlaybackEnabled },
     },
     {
       hotkey: hotkeys['video.mute'],
