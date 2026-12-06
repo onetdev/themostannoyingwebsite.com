@@ -26,7 +26,7 @@ function HotkeysDialogBody() {
 
   return (
     <>
-      <div className="flex min-h-0 flex-col gap-4 overflow-x-hidden overflow-y-auto">
+      <div className="-mx-6 flex min-h-0 flex-col gap-4 overflow-x-hidden overflow-y-auto px-6">
         <HotkeysPlatformPicker
           platform={platform}
           onPlatformChange={setPlatform}

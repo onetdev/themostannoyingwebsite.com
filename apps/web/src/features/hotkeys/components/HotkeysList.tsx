@@ -89,13 +89,13 @@ function HotkeyGroup({ continued, groupKey, rows }: HotkeyGroupChunk) {
     <section>
       <h3
         className={cn(
-          'mb-2 font-bold text-muted-foreground text-xs uppercase tracking-wider',
+          'mb-1.5 font-bold text-muted-foreground text-xs uppercase tracking-wider',
           continued && 'hidden lg:block',
         )}
       >
         {tGlobal(groupKey as AppTranslationKey)}
       </h3>
-      <dl className="space-y-3">
+      <dl className="space-y-2.5">
         {rows.map((row) => (
           <HotkeyRow key={row.id} row={row} />
         ))}
@@ -108,13 +108,13 @@ export function HotkeysList({ groups }: { groups: HotkeyGroupData[] }) {
   const [leftGroups, rightGroups] = splitHotkeyGroups(groups);
 
   return (
-    <div className="flex flex-col gap-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-8">
-      <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-8">
+      <div className="flex flex-col gap-4">
         {leftGroups.map((chunk) => (
           <HotkeyGroup key={chunk.groupKey} {...chunk} />
         ))}
       </div>
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-4">
         {rightGroups.map((chunk) => (
           <HotkeyGroup key={chunk.groupKey} {...chunk} />
         ))}
