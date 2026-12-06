@@ -21,7 +21,7 @@ lives in `core/keyboard`; the app-level composition lives in
 | Help                     | `features/hotkeys/contributions/help.ts`        | `help-bindings.tsx`                        |
 | Search                   | `features/content/hotkeys/search.ts`            | `search-bindings.ts`                       |
 | Theme                    | `core/theme/hotkeys.ts`                         | `hotkeys-bindings.tsx`                     |
-| Share                    | `features/share/hotkeys.ts`                     | `hotkeys-bindings.ts`                      |
+| Share                    | `core/share/hotkeys.ts`                         | `hotkeys-bindings.ts`                      |
 | Shorts video             | `features/content/components/Shorts/hotkeys.ts` | `useShortsHotkeys` inside the shorts scope |
 
 `app/bootstrap/hotkeys/registry.ts` merges every contribution's definitions into
@@ -29,6 +29,12 @@ the typed `appHotkeys`. `HotkeyBindings` mounts the global contribution
 bindings; the `GlobalHotkeys` wrapper adds the dialog host. `KeyboardProvider`
 in `core/keyboard` supplies the root provider and reads the persisted
 preferences.
+
+Action copy follows ownership:
+
+- `content.hotkeys.*` — search and video controls.
+- `common.hotkeys.*` — app navigation, theme, and share.
+- `hotkeys.*` — dialog chrome, settings, statuses, notices, and the help action.
 
 ## Shorts
 

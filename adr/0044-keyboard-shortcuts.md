@@ -38,7 +38,7 @@ cooldown in `pnpm-workspace.yaml`.
    `app/bootstrap/hotkeys/navigation.ts`, help in
    `features/hotkeys/contributions/help.ts`, search in
    `features/content/hotkeys/search.ts`, theme in `core/theme/hotkeys.ts`,
-   share in `features/share/hotkeys.ts`, and the shorts player in
+   share in `core/share/hotkeys.ts`, and the shorts player in
    `features/content/components/Shorts/hotkeys.ts`.
    `app/bootstrap/hotkeys/registry.ts` spreads those definitions into one
    `defineAppHotkeys` call, and `HotkeyBindings` mounts each contribution's
@@ -54,6 +54,11 @@ cooldown in `pnpm-workspace.yaml`.
    production import of `@tanstack/react-hotkeys`; features use the facade for
    hooks, contribution types, the root/scoped providers, and the overlay guard.
    A Biome `noRestrictedImports` rule enforces the boundary.
+
+   Action copy follows the same ownership: `content.hotkeys` for search and
+   video controls, `common.hotkeys` for app navigation/theme/share, and
+   `hotkeys` only for the dialog chrome, settings, statuses, notices, and the
+   help action. The hotkeys feature no longer owns other features' labels.
 
 4. **Contextual hotkeys belong to the feature that owns the surface.**
    The Shorts player wraps its surface in a nested
@@ -106,6 +111,12 @@ cooldown in `pnpm-workspace.yaml`.
    keeps the list focused on what works on the current surface; turning it off
    shows suspended and disabled rows. All three preferences are also exposed in
    Settings → Preferences below Sound.
+
+9. **Share is a core capability, not a feature.**
+   The share button, native-share hook, fallback modal, and hotkey contribution
+   live in `core/share` because every public surface uses them. The share copy
+   stays in `common.share` / `common.social`; the hotkey action copy uses
+   `common.hotkeys.openShare`.
 
 ## Consequences
 
