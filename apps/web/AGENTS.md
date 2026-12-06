@@ -212,11 +212,12 @@ All pages must describe themselves with JSON-LD. The machinery lives in `src/cor
 - **Unit**: Co-locate `*.test.ts` with logic. Use `jest`.
 - **E2E**: Place in `e2e/tests/`. Use `playwright`.
 - **Validation**: Every new feature or bug fix **MUST** have a corresponding test.
-- **Local origin**: `playwright.config.ts` uses `baseURL = http://127.0.0.1:3000`
-  by default. The deployed Content API rejects `127.0.0.1` and `localhost`, and
-  browser-side calls go directly to `NEXT_PUBLIC_API_URL`. Override with
-  `PLAYWRIGHT_BASE_URL=http://local.themostannoyingwebsite.com:3000` for any spec
-  that depends on a browser-side Content API call (search, comments, feeds).
+- **Local origin**: `playwright.config.ts` uses
+  `baseURL = http://local.themostannoyingwebsite.com:3000` by default. The
+  deployed Content API rejects `127.0.0.1` and `localhost`, and browser-side
+  calls go directly to `NEXT_PUBLIC_API_URL`. Map the hostname to `127.0.0.1` in
+  `/etc/hosts`; the CI workflow does the same. Override with `PLAYWRIGHT_BASE_URL`
+  only when needed.
 - **Sequencing**: type check → Biome → targeted Jest → production build → E2E.
   See root `AGENTS.md` → "Local Verification Playbook".
 

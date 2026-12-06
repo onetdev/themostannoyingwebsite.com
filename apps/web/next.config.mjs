@@ -6,6 +6,9 @@ import sentryConfig from './next-sentry.config.mjs';
 
 /** @type {import('next').NextConfig} **/
 const nextConfig = {
+  // The dev server is reached through the project hostname instead of
+  // localhost, so its HMR socket and dev-only assets need an explicit origin.
+  allowedDevOrigins: ['local.themostannoyingwebsite.com'],
   transpilePackages: [
     'emittery',
     'inversify',

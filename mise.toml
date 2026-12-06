@@ -1,3 +1,16 @@
 [tools]
 node = "26.14.0"
 "npm:pnpm" = "12.26.0"
+caddy = "2.11.9"
+
+[tasks."dev:https"]
+description = "Run the web dev server and the Caddy HTTPS proxy together"
+run = { tasks = ["dev", "proxy"] }
+
+[tasks.dev]
+description = "Run the web development server"
+run = "pnpm --filter @maw/web dev"
+
+[tasks.proxy]
+description = "Run the Caddy HTTPS proxy for secure-context browser APIs"
+run = "caddy run --config Caddyfile"

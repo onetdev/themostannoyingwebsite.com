@@ -5,11 +5,12 @@ This document describes how to work with the project locally.
 ## Requirements
 
 - Node.js and pnpm (versions defined in `mise.toml`)
+- Caddy for the optional HTTPS proxy (also pinned in `mise.toml`)
 
 This project uses **mise** as its version manager. Run `mise install` from the
-repository root to provision the pinned Node.js and pnpm versions. A plain Node
-install works too, but keep pnpm in sync with the `packageManager` field in
-`package.json`.
+repository root to provision the pinned Node.js, pnpm, and Caddy versions. A
+plain Node install works too, but keep pnpm in sync with the `packageManager`
+field in `package.json`.
 
 ## Installing Dependencies
 
@@ -28,6 +29,13 @@ updates still open immediately when GitHub raises an advisory.
 
 Running the Development Server
 
+Point the local hostname at the loopback interface once:
+
+```
+# /etc/hosts
+127.0.0.1 local.themostannoyingwebsite.com
+```
+
 ```bash
 pnpm dev
 ```
@@ -35,10 +43,49 @@ pnpm dev
 Open:
 
 ```
-https://localhost:3000
+http://local.themostannoyingwebsite.com:3000
 ```
 
-HTTPS is required because some browser APIs used by the project only work in secure contexts.
+The dev server uses HTTP. Secure-context browser APIs (camera/microphone,
+clipboard writes, notifications, geolocation, and service workers) are
+unavailable on this origin; use the [HTTPS proxy](#https-proxy-for-secure-context-apis)
+below, a production/preview deployment, or an HTTPS tunnel when testing them.
+
+### HTTPS proxy for secure-context APIs
+
+Normal development can stay on HTTP. To test browser APIs that require a secure
+context, run the bundled Caddy reverse proxy in front of the HTTP dev server; the
+app itself does not need to change:
+
+1. Caddy is pinned in `mise.toml`, so provision it with the rest of the
+   toolchain, then trust its local certificate authority once:
+
+   ```bash
+   mise install
+   caddy trust
+   ```
+
+   Depending on the platform, `caddy trust` may need elevated permissions.
+
+2. Start the web dev server and the proxy together:
+
+   ```bash
+   mise run dev:https
+   ```
+
+   `mise run dev` and `mise run proxy` run the two halves separately if you
+   prefer separate terminals. Storybook remains available through
+   `pnpm dev --filter ui-docs`.
+
+3. Open `https://local.themostannoyingwebsite.com:3443` instead of the HTTP URL.
+
+The root `Caddyfile` terminates TLS on port 3443 and forwards requests to the
+HTTP dev server on port 3000. The two processes start together; Caddy begins
+proxying as soon as Next is listening. `allowedDevOrigins` already includes the
+hostname, so HMR works through the proxy, and the browser origin stays on the
+Content API allowlist. `caddy trust` installs Caddy's local CA in the system
+trust store; Firefox may need it imported manually. Stop the combined task with
+Ctrl+C.
 
 ### Content API and CORS
 
@@ -53,30 +100,21 @@ the allowlisted local hostname:
 ```bash
 export NEXT_PUBLIC_API_URL=https://dev.api.themostannoyingwebsite.com
 pnpm dev
-# open https://local.themostannoyingwebsite.com:3000
+# open http://local.themostannoyingwebsite.com:3000
 ```
 
-Point the local hostname at the loopback interface once:
-
-```
-# /etc/hosts
-127.0.0.1 local.themostannoyingwebsite.com
-```
-
-`pnpm dev` runs with `--experimental-https`; its self-signed certificate triggers
-a browser warning, which Playwright already tolerates via `ignoreHTTPSErrors`.
-Production-build runs (`next build && next start`) use the same hostname with
+`pnpm dev` and production-build runs (`next build && next start`) both use
 `http://local.themostannoyingwebsite.com:3000`.
 
 `localhost` and `127.0.0.1` cannot call the deployed APIs, so opening
-`https://localhost:3000` breaks browser-side search, comments, and feeds with
+`http://localhost:3000` breaks browser-side search, comments, and feeds with
 `403 CORS_ORIGIN_DENIED`. To keep using the local Content API directly, set
 `NEXT_PUBLIC_API_URL=http://localhost:3012`; its development CORS policy
-accepts localhost, and Chromium permits the mixed-content localhost request.
+accepts localhost.
 
-Playwright reads the origin from `PLAYWRIGHT_BASE_URL`; without it, specs that
-trigger browser-side Content API calls will see CORS failures rather than app
-errors.
+Playwright defaults to `http://local.themostannoyingwebsite.com:3000`; override
+it with `PLAYWRIGHT_BASE_URL` if needed. The hostname must be mapped in
+`/etc/hosts` (the CI workflow does this too).
 
 ## Deployments
 

@@ -78,11 +78,14 @@ this order and resolve ambiguity before debugging code.
 1.  **Cheap gates first.** `check-types` → `biome check <changed files>` →
     targeted Jest → production build → Playwright. Never start the slowest loop
     before the cheapest one passes.
-2.  **Use the project hostname, not `localhost`.** The deployed Content API
-    allowlist accepts any `*.themostannoyingwebsite.com` origin (any scheme,
-    any port) and rejects `localhost` / `127.0.0.1`. Run the app at
-    `local.themostannoyingwebsite.com` (point it at `127.0.0.1` in
-    `/etc/hosts`) so browser-side Content API calls satisfy CORS directly.
+2.  **Use the project hostname over HTTP, not `localhost`.** The deployed
+    Content API allowlist accepts any `*.themostannoyingwebsite.com` origin (any
+    scheme, any port) and rejects `localhost` / `127.0.0.1`. Run the app at
+    `http://local.themostannoyingwebsite.com:3000` (point it at `127.0.0.1` in
+    `/etc/hosts`) so browser-side Content API calls satisfy CORS directly. The
+    dev server no longer uses HTTPS; secure-context browser APIs are unavailable
+    on this origin. Use `mise run dev:https` (see `docs/development.md`) when
+    testing them.
 3.  **Browser Content API calls are direct.** There is no dev proxy: the
     browser calls `NEXT_PUBLIC_API_URL` itself. Empty feeds, searches,
     or comments are an origin/CORS or base-URL problem until proven otherwise —
@@ -91,8 +94,8 @@ this order and resolve ambiguity before debugging code.
 4.  **Ports are shared.** Check with
     `lsof -nP -iTCP:<port> -sTCP:LISTEN` before starting anything. Never kill a
     process you did not start; move to another port instead. Keep one origin
-    (`127.0.0.1` or `localhost`) for the whole run — mixing them breaks dev
-    hydration.
+    (`http://local.themostannoyingwebsite.com:3000`) for the whole run — mixing
+    it with `localhost` breaks dev hydration and browser-side Content API calls.
 5.  **Attribute failures before fixing them.** If unrelated tests fail, stash,
     rebuild untouched `develop`, and rerun to prove the failure predates the
     branch. One baseline run on `develop` up front makes this cheap later.

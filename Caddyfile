@@ -1,0 +1,6 @@
+# Optional HTTPS reverse proxy for secure-context browser APIs.
+# See docs/development.md for the setup steps.
+https://local.themostannoyingwebsite.com:3443 {
+	tls internal
+	reverse_proxy 127.0.0.1:3000
+}

@@ -32,7 +32,9 @@ export default defineConfig({
   use: {
     testIdAttribute: 'data-testid',
     actionTimeout: 5000,
-    baseURL: process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:3000',
+    baseURL:
+      process.env.PLAYWRIGHT_BASE_URL ||
+      'http://local.themostannoyingwebsite.com:3000',
     ignoreHTTPSErrors: true,
     headless: true,
     trace: 'on-first-retry',
@@ -71,7 +73,7 @@ export default defineConfig({
 
   webServer: {
     command: 'pnpm run start',
-    url: 'http://127.0.0.1:3000',
+    url: 'http://local.themostannoyingwebsite.com:3000',
     reuseExistingServer: !isCI,
   },
 });
