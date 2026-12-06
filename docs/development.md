@@ -71,6 +71,17 @@ Playwright reads the origin from `PLAYWRIGHT_BASE_URL`; without it, specs that
 trigger browser-side Content API calls will see CORS failures rather than app
 errors.
 
+## Deployments
+
+Vercel only builds `main` (production) and `develop` (preview). The branch policy
+lives in `apps/web/vercel.json`; every other branch is skipped to avoid spending
+build minutes on throwaway previews. Vercel reads that file from the commit being
+deployed, so branches created before the policy landed keep their old behavior
+until they are rebased onto `develop`.
+
+To allow another long-lived branch, add it to `git.deploymentEnabled` in
+`apps/web/vercel.json`.
+
 ## Monorepo Scripts
 
 Common workspace scripts:
