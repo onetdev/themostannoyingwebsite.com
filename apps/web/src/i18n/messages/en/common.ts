@@ -128,7 +128,7 @@ export default {
     translationDisclaimer:
       'This document is a translation of the official English version. In case of any discrepancy, the English version shall prevail. You can find the official version <linkTag>here</linkTag>.',
     cookieConsent:
-      "This website uses cookies to ensure you get the best experience on our website. It's also a joke so many of the features are buggy or doens't even work on purpose. You can customize your experience and cookie settings in the settings menu.",
+      'This website is a joke; your privacy is not. We use a functional language cookie and local storage to remember your settings, theme, and this notice. We also collect cookieless analytics and error reports — no advertising or cross-site tracking. Read the privacy policy to learn how to object, or manage permissions in Settings.',
     exitPrompt:
       "I'd reconsider leaving before some bad things happend to you. Are you sure?",
     readMoreAt: 'Read more at',
