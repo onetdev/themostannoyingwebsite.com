@@ -74,6 +74,9 @@ export default {
     suspendCharacterKeys: 'Suspend single-key shortcuts',
     suspendCharacterKeysHint:
       'Keeps modifier and function-key shortcuts, like F1 and the search shortcut, while ignoring single-key shortcuts. Useful for speech input or accidental key presses.',
+    hideUnavailable: 'Hide unavailable shortcuts',
+    hideUnavailableHint:
+      'Only lists shortcuts that currently work. Turn this off to see suspended and disabled shortcuts too.',
   },
   status: {
     suspended: 'Suspended',
@@ -82,5 +85,6 @@ export default {
   notices: {
     exclusiveScope:
       'Some shortcuts are paused while another surface owns the keyboard.',
+    noAvailable: 'No shortcuts are available right now.',
   },
 };

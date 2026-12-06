@@ -144,6 +144,21 @@ export function UserPreferences() {
               />
             )}
           </SettingsField>
+          <SettingsField
+            label={tHotkeys('hideUnavailable')}
+            info={tHotkeys('hideUnavailableHint')}
+          >
+            {(id) => (
+              <FormSwitch
+                id={id}
+                name="hide_unavailable_hotkeys"
+                checked={preference.hideUnavailableHotkeys}
+                onCheckedChange={(value) =>
+                  preference.setHideUnavailableHotkeys(value === true)
+                }
+              />
+            )}
+          </SettingsField>
           <SettingsField label={t('user.userPreferences.adultFilter')}>
             {(id) => (
               <FormSwitch

@@ -48,15 +48,39 @@ function RegisterTestHotkeys() {
   return null;
 }
 
+function RegisterDisabledShortsHotkeys() {
+  const hotkeys = useAppHotkeys();
+
+  useHotkeys(
+    Object.values(hotkeys)
+      .filter((hotkey) => hotkey.scope === SHORTS_HOTKEY_SCOPE)
+      .map((hotkey) => ({
+        hotkey,
+        callback: () => undefined,
+        options: { enabled: false },
+      })),
+  );
+
+  return null;
+}
+
 function renderDialog({
   platform = 'mac',
   suspendCharacterKeys = false,
+  hideUnavailableHotkeys = true,
   onOpenChange = jest.fn(),
 }: {
   platform?: 'mac' | 'windows';
   suspendCharacterKeys?: boolean;
+  hideUnavailableHotkeys?: boolean;
   onOpenChange?: jest.Mock;
 } = {}) {
+  useUserPreferencesStore.setState({
+    hideUnavailableHotkeys,
+    hotkeysEnabled: true,
+    suspendCharacterKeys,
+  });
+
   render(
     <HotkeysProvider
       appHotkeys={appHotkeys}
@@ -69,6 +93,20 @@ function renderDialog({
   );
 
   return { onOpenChange };
+}
+
+function renderVideoDialog() {
+  render(
+    <HotkeysProvider
+      appHotkeys={appHotkeys}
+      defaultOptions={{ platform: 'mac' }}
+    >
+      <HotkeysProvider scope={SHORTS_HOTKEY_SCOPE} exclusive>
+        <RegisterDisabledShortsHotkeys />
+        <HotkeysDialog open onOpenChange={jest.fn()} />
+      </HotkeysProvider>
+    </HotkeysProvider>,
+  );
 }
 
 describe('HotkeysDialog', () => {
@@ -95,6 +133,7 @@ describe('HotkeysDialog', () => {
 
   beforeEach(() => {
     useUserPreferencesStore.setState({
+      hideUnavailableHotkeys: true,
       hotkeysEnabled: true,
       suspendCharacterKeys: false,
     });
@@ -128,17 +167,40 @@ describe('HotkeysDialog', () => {
     expect(screen.queryByText(/⌘\s*K/)).not.toBeInTheDocument();
   });
 
-  it('shows suspended character key shortcuts', () => {
+  it('hides unavailable shortcuts by default', () => {
     renderDialog({ suspendCharacterKeys: true });
+
+    expect(screen.queryByText('Go to home')).not.toBeInTheDocument();
+    expect(screen.queryByText('/')).not.toBeInTheDocument();
+    expect(screen.getByText(/⌘\s*K/)).toBeInTheDocument();
+  });
+
+  it('shows suspended character key shortcuts when hiding is disabled', () => {
+    renderDialog({
+      hideUnavailableHotkeys: false,
+      suspendCharacterKeys: true,
+    });
 
     expect(screen.getAllByText('Suspended').length).toBeGreaterThan(0);
   });
 
   it('marks only the suspended alias in a mixed row', () => {
-    renderDialog({ suspendCharacterKeys: true });
+    renderDialog({
+      hideUnavailableHotkeys: false,
+      suspendCharacterKeys: true,
+    });
 
     expect(screen.getByText('/')).toHaveClass('line-through');
     expect(screen.getByText(/⌘\s*K/)).not.toHaveClass('line-through');
+  });
+
+  it('keeps the active surface shortcuts visible while the dialog is open', () => {
+    renderVideoDialog();
+
+    expect(screen.getAllByText('Video player').length).toBeGreaterThan(0);
+    expect(screen.getByText('Play or pause')).toBeInTheDocument();
+    expect(screen.getByText('Next short')).toBeInTheDocument();
+    expect(screen.queryByText('Disabled')).not.toBeInTheDocument();
   });
 
   it('updates the accessibility preferences', () => {
@@ -153,6 +215,13 @@ describe('HotkeysDialog', () => {
       screen.getByRole('switch', { name: 'Suspend single-key shortcuts' }),
     );
     expect(useUserPreferencesStore.getState().suspendCharacterKeys).toBe(true);
+
+    fireEvent.click(
+      screen.getByRole('switch', { name: 'Hide unavailable shortcuts' }),
+    );
+    expect(useUserPreferencesStore.getState().hideUnavailableHotkeys).toBe(
+      false,
+    );
   });
 
   it('closes through the dialog close button', () => {

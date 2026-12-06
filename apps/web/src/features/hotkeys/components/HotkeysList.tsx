@@ -4,7 +4,12 @@ import { Badge } from '@maw/ui-lib';
 import { cn } from 'cn';
 import { useTranslations } from 'next-intl';
 import { Fragment } from 'react';
-import type { HotkeyGroupData, HotkeyRowData } from '../utils/hotkey-rows';
+import {
+  type HotkeyGroupChunk,
+  type HotkeyGroupData,
+  type HotkeyRowData,
+  splitHotkeyGroups,
+} from '../utils/hotkey-rows';
 
 function HotkeyKey({
   label,
@@ -32,8 +37,8 @@ function HotkeyRow({ row }: { row: HotkeyRowData }) {
   const tGlobal = useTranslations();
 
   return (
-    <div className="flex items-start justify-between gap-4">
-      <dt className="flex flex-col gap-0.5">
+    <div className="flex items-start justify-between gap-3">
+      <dt className="flex min-w-0 flex-col gap-0.5">
         <span className="text-sm">
           {tGlobal(row.nameKey as AppTranslationKey)}
         </span>
@@ -43,7 +48,7 @@ function HotkeyRow({ row }: { row: HotkeyRowData }) {
           </span>
         )}
       </dt>
-      <dd className="flex flex-wrap items-center justify-end gap-1.5">
+      <dd className="flex flex-wrap items-center justify-end gap-1.5 lg:shrink-0 lg:flex-nowrap">
         {row.status === 'suspended' && (
           <Badge variant="outline">{t('status.suspended')}</Badge>
         )}
@@ -77,21 +82,20 @@ function HotkeyRow({ row }: { row: HotkeyRowData }) {
   );
 }
 
-function HotkeyGroup({
-  groupKey,
-  rows,
-}: {
-  groupKey: string;
-  rows: HotkeyRowData[];
-}) {
+function HotkeyGroup({ continued, groupKey, rows }: HotkeyGroupChunk) {
   const tGlobal = useTranslations();
 
   return (
-    <section className="flex flex-col gap-2">
-      <h3 className="font-bold text-muted-foreground text-xs uppercase tracking-wider">
+    <section>
+      <h3
+        className={cn(
+          'mb-2 font-bold text-muted-foreground text-xs uppercase tracking-wider',
+          continued && 'hidden lg:block',
+        )}
+      >
         {tGlobal(groupKey as AppTranslationKey)}
       </h3>
-      <dl className="flex flex-col gap-3">
+      <dl className="space-y-3">
         {rows.map((row) => (
           <HotkeyRow key={row.id} row={row} />
         ))}
@@ -101,11 +105,20 @@ function HotkeyGroup({
 }
 
 export function HotkeysList({ groups }: { groups: HotkeyGroupData[] }) {
+  const [leftGroups, rightGroups] = splitHotkeyGroups(groups);
+
   return (
-    <div className="grid gap-5 md:grid-cols-2">
-      {groups.map(([groupKey, rows]) => (
-        <HotkeyGroup key={groupKey} groupKey={groupKey} rows={rows} />
-      ))}
+    <div className="flex flex-col gap-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-8">
+      <div className="flex flex-col gap-5">
+        {leftGroups.map((chunk) => (
+          <HotkeyGroup key={chunk.groupKey} {...chunk} />
+        ))}
+      </div>
+      <div className="flex flex-col gap-5">
+        {rightGroups.map((chunk) => (
+          <HotkeyGroup key={chunk.groupKey} {...chunk} />
+        ))}
+      </div>
     </div>
   );
 }

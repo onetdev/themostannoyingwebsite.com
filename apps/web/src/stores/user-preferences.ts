@@ -8,6 +8,7 @@ export interface UserPreferencesState {
   adultFilter: boolean;
   hotkeysEnabled: boolean;
   suspendCharacterKeys: boolean;
+  hideUnavailableHotkeys: boolean;
   donationLastDismissedDate: string | null;
   switchLanguageToastDisplayedDate: string | null;
   isReady: boolean;
@@ -18,6 +19,7 @@ export interface UserPreferencesStateActions {
   setAdultFilter: (adultFilter: boolean) => void;
   setHotkeysEnabled: (hotkeysEnabled: boolean) => void;
   setSuspendCharacterKeys: (suspendCharacterKeys: boolean) => void;
+  setHideUnavailableHotkeys: (hideUnavailableHotkeys: boolean) => void;
   setDonationLastDismissedDate: (date: string | null) => void;
   setSwitchLanguageToastDisplayedDate: (date: string | null) => void;
   setHasHydrated: (hasHydrated: boolean) => void;
@@ -32,6 +34,7 @@ const initialState: UserPreferencesState = {
   adultFilter: true,
   hotkeysEnabled: true,
   suspendCharacterKeys: false,
+  hideUnavailableHotkeys: true,
   donationLastDismissedDate: null,
   switchLanguageToastDisplayedDate: null,
   isReady: false,
@@ -47,6 +50,8 @@ export const useUserPreferencesStore = create<UserPreferencesStore>()(
         setHotkeysEnabled: (hotkeysEnabled) => set({ hotkeysEnabled }),
         setSuspendCharacterKeys: (suspendCharacterKeys) =>
           set({ suspendCharacterKeys }),
+        setHideUnavailableHotkeys: (hideUnavailableHotkeys) =>
+          set({ hideUnavailableHotkeys }),
         setDonationLastDismissedDate: (donationLastDismissedDate) =>
           set({ donationLastDismissedDate }),
         setSwitchLanguageToastDisplayedDate: (
