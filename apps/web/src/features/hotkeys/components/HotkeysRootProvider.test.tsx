@@ -5,8 +5,11 @@ import '@testing-library/jest-dom';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import { fireEvent, render } from '@testing-library/react';
 import { act } from 'react';
+import { defineAppHotkeys } from '@/core/keyboard';
 import { useUserPreferencesStore } from '@/stores';
 import { HotkeysRootProvider } from './HotkeysRootProvider';
+
+const appHotkeys = defineAppHotkeys({});
 
 function Harness({ onFire }: { onFire: () => void }) {
   useHotkey('F1', onFire);
@@ -32,7 +35,7 @@ describe('HotkeysRootProvider', () => {
     const onFire = jest.fn();
 
     render(
-      <HotkeysRootProvider>
+      <HotkeysRootProvider appHotkeys={appHotkeys}>
         <Harness onFire={onFire} />
       </HotkeysRootProvider>,
     );

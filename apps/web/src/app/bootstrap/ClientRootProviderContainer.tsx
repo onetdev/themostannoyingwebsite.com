@@ -21,6 +21,7 @@ import { HotkeysRootProvider } from '@/features/hotkeys/components';
 import type { AppConfig } from '@/schemas/app-config';
 import { ClientNavigationConfigurator } from './ClientNavigationConfigurator';
 import { ClientPainContainer } from './ClientPainProvider';
+import { appHotkeys } from './hotkeys/registry';
 import { SentryLocaleConfigurator } from './SentryLocaleConfigurator';
 import { ThemedToaster } from './ThemedToaster';
 
@@ -55,7 +56,9 @@ export function ClientRootProviderContainer({
                 </SilentErrorBoundary>
                 <ClientPainContainer>
                   <SearchFocusProvider>
-                    <HotkeysRootProvider>{children}</HotkeysRootProvider>
+                    <HotkeysRootProvider appHotkeys={appHotkeys}>
+                      {children}
+                    </HotkeysRootProvider>
                   </SearchFocusProvider>
                 </ClientPainContainer>
               </ClientNavigationConfigurator>
