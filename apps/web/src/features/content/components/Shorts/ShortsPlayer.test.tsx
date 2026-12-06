@@ -6,7 +6,7 @@ import type { ShortVideoListItem } from '@maw/content-sdk';
 import { TooltipProvider } from '@maw/ui-lib';
 import { HotkeysProvider } from '@tanstack/react-hotkeys';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { appHotkeys } from '@/features/hotkeys/config/app-hotkeys';
+import { appHotkeys } from '@/app/bootstrap/hotkeys/registry';
 
 import type { ShortsPlayerProps } from './ShortsPlayer';
 import { ShortsPlayer } from './ShortsPlayer';

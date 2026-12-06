@@ -5,12 +5,12 @@ import '@testing-library/jest-dom';
 import { HotkeysProvider } from '@tanstack/react-hotkeys';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { useEffect, useRef } from 'react';
+import { appHotkeys } from '@/app/bootstrap/hotkeys/registry';
 import {
   SearchFocusProvider,
   useSearchFocus,
 } from '@/core/keyboard/search-focus';
 import { useRuntimeStore, useUserPreferencesStore } from '@/stores';
-import { appHotkeys } from '../config/app-hotkeys';
 import { useGlobalHotkeys } from './useGlobalHotkeys';
 
 const mockRouter = { push: jest.fn() };

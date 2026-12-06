@@ -8,9 +8,9 @@ import {
   useHotkeys,
 } from '@tanstack/react-hotkeys';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { appHotkeys } from '@/app/bootstrap/hotkeys/registry';
 import { SHORTS_HOTKEY_SCOPE } from '@/core/keyboard/scopes';
 import { useUserPreferencesStore } from '@/stores';
-import { appHotkeys } from '../config/app-hotkeys';
 import { HotkeysDialog } from './HotkeysDialog';
 
 jest.mock('next-intl', () => {

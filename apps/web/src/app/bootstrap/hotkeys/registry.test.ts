@@ -1,5 +1,5 @@
 import en from '@/i18n/messages/en';
-import { appHotkeys } from './app-hotkeys';
+import { appHotkeys } from './registry';
 
 function resolveMessage(path: string): unknown {
   return path.split('.').reduce<unknown>((value, part) => {

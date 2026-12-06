@@ -2,8 +2,8 @@ import type {
   AppHotkeyStatus,
   RegisteredAppHotkeyListItem,
 } from '@tanstack/react-hotkeys';
+import { appHotkeys } from '@/app/bootstrap/hotkeys/registry';
 import { SHORTS_HOTKEY_SCOPE } from '@/core/keyboard/scopes';
-import { appHotkeys } from '../config/app-hotkeys';
 import {
   buildHotkeyRows,
   type HotkeyGroupData,
