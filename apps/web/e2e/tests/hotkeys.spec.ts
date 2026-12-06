@@ -61,6 +61,21 @@ test('focuses the page search field on the search route', async ({ page }) => {
   await expect(searchPage.searchInput).toBeFocused();
 });
 
+test('navigates to search and focuses on a mobile viewport', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await setupE2eTestState(page);
+  const homePage = getHomePage(page);
+  await homePage.goto();
+  await waitForHydration(page);
+
+  await page.keyboard.press('/');
+
+  await expect(page).toHaveURL('/en/search/');
+  await expect(getSearchPage(page).searchInput).toBeFocused();
+});
+
 test('navigates home with G then H', async ({ page }) => {
   await setupE2eTestState(page);
   await page.goto('/en/search');
@@ -159,6 +174,7 @@ test('opens the shortcut dialog on the videos page', async ({
   await shortsPage.goto(short.slug);
   await waitForHydration(page);
 
+  await page.getByRole('button', { name: /Mute|Unmute/ }).focus();
   await page.keyboard.press('F1');
 
   const dialog = getHotkeysDialog(page);
@@ -166,7 +182,37 @@ test('opens the shortcut dialog on the videos page', async ({
   await expect(dialog.getByText('Video player')).toBeVisible();
   await expect(dialog.getByText('Next short')).toBeVisible();
   await expect(dialog.getByText('Close the player')).toBeVisible();
+  await expect(
+    dialog.getByText(
+      'Some shortcuts are paused while another surface owns the keyboard.',
+    ),
+  ).toBeVisible();
 
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
+});
+
+test('opens the shortcut dialog from fullscreen', async ({ page, request }) => {
+  const short = await fetchFirstShort(request);
+  test.skip(short === undefined, 'The Content API does not expose shorts yet.');
+
+  if (!short) {
+    return;
+  }
+
+  await setupE2eTestState(page);
+  const shortsPage = getShortsPlayerPage(page);
+  await shortsPage.goto(short.slug);
+  await waitForHydration(page);
+
+  await page.keyboard.press('f');
+
+  const isFullscreen = await page.evaluate(() =>
+    Boolean(document.fullscreenElement),
+  );
+  test.skip(!isFullscreen, 'The headless browser did not enter fullscreen.');
+
+  await page.keyboard.press('F1');
+
+  await expect(getHotkeysDialog(page)).toBeVisible();
 });

@@ -11,6 +11,7 @@ import {
   DialogTitle,
   Separator,
 } from '@maw/ui-lib';
+import { useHotkeyScopesState } from '@tanstack/react-hotkeys';
 import { useTranslations } from 'next-intl';
 import { useHotkeyRows } from '../hooks/useHotkeyRows';
 import { HotkeysAccessibilitySettings } from './HotkeysAccessibilitySettings';
@@ -20,6 +21,7 @@ import { HotkeysPlatformPicker } from './HotkeysPlatformPicker';
 function HotkeysDialogBody() {
   const t = useTranslations('hotkeys');
   const { groups, platform, setPlatform } = useHotkeyRows();
+  const { exclusive } = useHotkeyScopesState();
 
   return (
     <>
@@ -28,6 +30,11 @@ function HotkeysDialogBody() {
         onPlatformChange={setPlatform}
       />
       <Separator />
+      {exclusive && (
+        <p className="text-muted-foreground text-xs">
+          {t('notices.exclusiveScope')}
+        </p>
+      )}
       <HotkeysList groups={groups} />
       <Separator />
       <HotkeysAccessibilitySettings />

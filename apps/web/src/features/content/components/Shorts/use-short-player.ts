@@ -93,6 +93,9 @@ export function useShortPlayer({
     (state) => state.document.hasEverBeenVisible,
   );
   const showHotkeysModal = useRuntimeStore((state) => state.showHotkeysModal);
+  const hotkeysModalVisible = useRuntimeStore(
+    (state) => state.hotkeysModal.visible,
+  );
   // The store reports `isVisible: false` until the visibility observer runs, so
   // only treat the document as hidden once it has actually been visible.
   const documentHidden = documentEverVisible && !documentVisible;
@@ -444,28 +447,64 @@ export function useShortPlayer({
     [],
   );
 
-  const playbackEnabled = Boolean(activeVideo);
+  const guardHelp = useCallback(
+    (action: () => void) => (event: KeyboardEvent) => {
+      if (hasOpenDialog() || isCommentsPanelTarget(event.target)) {
+        return;
+      }
+
+      action();
+    },
+    [],
+  );
+
+  const openHelp = useCallback(async () => {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen().catch(() => undefined);
+    }
+
+    showHotkeysModal();
+  }, [showHotkeysModal]);
+
+  const shortcutsEnabled = !hotkeysModalVisible;
+  const playbackEnabled = Boolean(activeVideo) && shortcutsEnabled;
 
   useHotkeys([
     {
       hotkey: hotkeys['video.help'],
-      callback: guardShortcut(showHotkeysModal),
+      callback: guardHelp(openHelp),
+      options: { enabled: shortcutsEnabled },
     },
     {
       hotkey: hotkeys['video.help.alt'],
-      callback: guardShortcut(showHotkeysModal),
+      callback: guardHelp(openHelp),
+      options: { enabled: shortcutsEnabled },
     },
-    { hotkey: hotkeys['video.next'], callback: guardShortcut(next) },
-    { hotkey: hotkeys['video.next.alt'], callback: guardShortcut(next) },
+    {
+      hotkey: hotkeys['video.next'],
+      callback: guardShortcut(next),
+      options: { enabled: shortcutsEnabled },
+    },
+    {
+      hotkey: hotkeys['video.next.alt'],
+      callback: guardShortcut(next),
+      options: { enabled: shortcutsEnabled },
+    },
     {
       hotkey: hotkeys['video.previous'],
       callback: guardShortcut(previous),
+      options: { enabled: shortcutsEnabled },
     },
     {
       hotkey: hotkeys['video.previous.alt'],
       callback: guardShortcut(previous),
+      options: { enabled: shortcutsEnabled },
     },
-    { hotkey: hotkeys['video.close'], callback: guardShortcut(exit) },
+    {
+      hotkey: hotkeys['video.close'],
+      callback: guardShortcut(exit),
+      options: { enabled: shortcutsEnabled },
+    },
     {
       hotkey: hotkeys['video.playPause'],
       callback: guardShortcut(togglePlay),

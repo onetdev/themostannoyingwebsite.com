@@ -30,6 +30,8 @@ let mockEnableSound = true;
 let mockReducedMotion = false;
 let mockDocumentVisible = true;
 let mockDocumentEverVisible = true;
+let mockHotkeysModalVisible = false;
+const mockShowHotkeysModal = jest.fn();
 
 jest.mock('next-intl', () => ({
   useLocale: () => 'en',
@@ -52,6 +54,7 @@ jest.mock('@/stores', () => ({
     selector: (state: {
       systemReducedMotion: boolean;
       document: { isVisible: boolean; hasEverBeenVisible: boolean };
+      hotkeysModal: { visible: boolean };
       showHotkeysModal: () => void;
     }) => unknown,
   ) =>
@@ -61,7 +64,8 @@ jest.mock('@/stores', () => ({
         isVisible: mockDocumentVisible,
         hasEverBeenVisible: mockDocumentEverVisible,
       },
-      showHotkeysModal: jest.fn(),
+      hotkeysModal: { visible: mockHotkeysModalVisible },
+      showHotkeysModal: mockShowHotkeysModal,
     }),
 }));
 
@@ -128,6 +132,8 @@ describe('useShortPlayer', () => {
     mockReducedMotion = false;
     mockDocumentVisible = true;
     mockDocumentEverVisible = true;
+    mockHotkeysModalVisible = false;
+    mockShowHotkeysModal.mockClear();
     mockRouter.back.mockClear();
     mockRouter.push.mockClear();
     window.sessionStorage.clear();
@@ -137,6 +143,8 @@ describe('useShortPlayer', () => {
     jest.useRealTimers();
     jest.restoreAllMocks();
     Reflect.deleteProperty(navigator, 'mediaSession');
+    Reflect.deleteProperty(document, 'fullscreenElement');
+    Reflect.deleteProperty(document, 'exitFullscreen');
   });
 
   it('attempts sound-on autoplay for the active clip', async () => {
@@ -456,5 +464,62 @@ describe('useShortPlayer', () => {
       );
     });
     expect(video.volume).toBeCloseTo(0.9);
+  });
+
+  it('opens the shortcut list with F1 from a focused control', () => {
+    const button = document.createElement('button');
+    document.body.append(button);
+    button.focus();
+
+    renderHook(() => useShortPlayer({ shorts, initialIndex: 0 }));
+
+    act(() => {
+      button.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'F1', bubbles: true }),
+      );
+    });
+
+    expect(mockShowHotkeysModal).toHaveBeenCalledTimes(1);
+    button.remove();
+  });
+
+  it('exits fullscreen before opening the shortcut list', async () => {
+    const exitFullscreen = jest.fn().mockResolvedValue(undefined);
+
+    Object.defineProperty(document, 'fullscreenElement', {
+      configurable: true,
+      value: document.body,
+    });
+    Object.defineProperty(document, 'exitFullscreen', {
+      configurable: true,
+      value: exitFullscreen,
+    });
+
+    renderHook(() => useShortPlayer({ shorts, initialIndex: 0 }));
+
+    act(() => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'F1' }));
+    });
+
+    await waitFor(() => expect(mockShowHotkeysModal).toHaveBeenCalledTimes(1));
+    expect(exitFullscreen).toHaveBeenCalledTimes(1);
+  });
+
+  it('suspends video shortcuts while the shortcut dialog is open', () => {
+    mockHotkeysModalVisible = true;
+
+    const { result } = renderHook(() =>
+      useShortPlayer({ shorts, initialIndex: 0 }),
+    );
+    const api = makeApi();
+
+    act(() => result.current.setApi(api));
+    act(() => {
+      document.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown' }),
+      );
+    });
+
+    expect(api.scrollNext).not.toHaveBeenCalled();
   });
 });

@@ -50,12 +50,14 @@ jest.mock('@/stores', () => ({
     selector: (state: {
       systemReducedMotion: boolean;
       document: { isVisible: boolean; hasEverBeenVisible: boolean };
+      hotkeysModal: { visible: boolean };
       showHotkeysModal: () => void;
     }) => unknown,
   ) =>
     selector({
       systemReducedMotion: false,
       document: { isVisible: true, hasEverBeenVisible: true },
+      hotkeysModal: { visible: false },
       showHotkeysModal: jest.fn(),
     }),
 }));
