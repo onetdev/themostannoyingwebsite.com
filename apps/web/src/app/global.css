@@ -15,3 +15,42 @@ body[data-shorts-player="true"] [data-sonner-toaster] {
 html[data-possessed-cursor] {
   cursor: var(--possessed-cursor);
 }
+
+/* Top-of-page SPA navigation bar. `data-phase` drives the trickle/snap states so
+   React only toggles one attribute per transition. Growth direction (inline
+   start) and color come from Tailwind classes on the element. */
+@keyframes navigation-progress-trickle {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(0.9);
+  }
+}
+
+.navigation-progress-bar {
+  transform: scaleX(0);
+  transition: transform 200ms ease-out;
+}
+
+.navigation-progress-bar[data-phase="trickling"] {
+  animation: navigation-progress-trickle 8s cubic-bezier(0.1, 0.6, 0.3, 1)
+    forwards;
+}
+
+.navigation-progress-bar[data-phase="completing"] {
+  transform: scaleX(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navigation-progress-bar,
+  .navigation-progress-bar[data-phase="trickling"] {
+    animation: none;
+    transition: none;
+  }
+
+  .navigation-progress-bar[data-phase="trickling"] {
+    transform: scaleX(0.8);
+  }
+}
