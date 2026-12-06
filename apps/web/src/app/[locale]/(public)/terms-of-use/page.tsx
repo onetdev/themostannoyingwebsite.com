@@ -1,21 +1,20 @@
-import { getLogger } from '@maw/logger';
+import { renderMarkdown } from '@maw/content-sdk';
+import HTMLReactParser from 'html-react-parser';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getFormatter, getTranslations } from 'next-intl/server';
-import { loadLocaleMdx } from '@/core/i18n/load-locale-mdx';
+import { assertAppLocale } from '@/core/i18n/app-locale';
 import { WebPageStructuredData } from '@/core/seo';
 import { ShareButton } from '@/core/share/components';
+import {
+  CONTENT_PAGE_SLUGS,
+  loadContentPage,
+} from '@/features/content/services';
 import { DocumentPage } from '../_components/DocumentPage';
 import { PageLayout } from '../_components/PageLayout';
 import { TranslationDisclaimer } from '../_components/TranslationDisclaimer';
 
 export const revalidate = 1800;
-
-/**
- * Canonical revision date of the terms. Kept in code (rather than the MDX) so
- * the value is locale-independent and can be formatted per locale.
- */
-const TERMS_LAST_UPDATED = '2026-03-09T07:23:39Z';
 
 export async function generateMetadata({
   params,
@@ -32,45 +31,41 @@ export async function generateMetadata({
   };
 }
 
+// Terms of use content is served by the Content API pages endpoint.
 export default async function Page({ params }: NextPageProps) {
   const { locale } = await params;
+  const appLocale = assertAppLocale(locale);
   const t = await getTranslations();
   const formatter = await getFormatter();
-  const logger = getLogger();
+  const page = await loadContentPage(CONTENT_PAGE_SLUGS.termsOfUse, appLocale);
 
-  try {
-    const Content = await loadLocaleMdx(
-      locale,
-      (l) => import(`./_i18n/${l}.mdx`),
-    );
-
-    return (
-      <PageLayout route="terms-of-use" role="main">
-        <WebPageStructuredData
-          locale={locale}
-          path="terms-of-use"
-          namespace="metadata.termsOfUse"
-        />
-        <DocumentPage
-          title={t('common.navigation.termsOfUse')}
-          headerActions={<ShareButton section="content:document" />}
-          meta={
-            <time dateTime={TERMS_LAST_UPDATED}>
-              {t('common.document.lastUpdated', {
-                date: formatter.dateTime(new Date(TERMS_LAST_UPDATED), {
-                  dateStyle: 'long',
-                }),
-              })}
-            </time>
-          }
-        >
-          <TranslationDisclaimer currentLocale={locale} href="/terms-of-use" />
-          <Content />
-        </DocumentPage>
-      </PageLayout>
-    );
-  } catch (_err) {
-    logger.debug('Terms of use, redirecting to 404', _err);
+  if (!page) {
     notFound();
   }
+
+  return (
+    <PageLayout route="terms-of-use" role="main">
+      <WebPageStructuredData
+        locale={appLocale}
+        path="terms-of-use"
+        namespace="metadata.termsOfUse"
+      />
+      <DocumentPage
+        title={page.title}
+        headerActions={<ShareButton section="content:document" />}
+        meta={
+          <time dateTime={page.updated_at}>
+            {t('common.document.lastUpdated', {
+              date: formatter.dateTime(new Date(page.updated_at), {
+                dateStyle: 'long',
+              }),
+            })}
+          </time>
+        }
+      >
+        <TranslationDisclaimer currentLocale={appLocale} href="/terms-of-use" />
+        {HTMLReactParser(renderMarkdown(page.content))}
+      </DocumentPage>
+    </PageLayout>
+  );
 }
