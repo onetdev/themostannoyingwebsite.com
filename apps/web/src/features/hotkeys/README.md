@@ -10,6 +10,7 @@ Cross-cutting keyboard-shortcut infrastructure for the public site.
   character-key shortcuts (WCAG 2.1.4).
 - Keep the help dialog generated from the registry so the list cannot drift from
   the registered actions.
+- Mark individual suspended aliases in the list, not just the row status.
 
 ## Global vs contextual shortcuts
 
@@ -29,8 +30,14 @@ The Shorts player is the reference contextual case:
 - Playback keys are additionally enabled only while an active video exists;
   navigation and exit stay available during load.
 - `useShortPlayer` also registers `F1`/`?` inside the player scope, so the help
-  dialog opens even though the global scope is suspended. While the player is
+  dialog opens even though the global scope is suspended. The scoped help exits
+  fullscreen before opening, and video hotkeys are disabled while the dialog is
+  open so Space/Arrow remain available to the dialog. While the player is
   mounted, the dialog lists the active controls in a “Video player” group.
+- The screensaver uses the same exclusive pattern but intentionally has no
+  scoped help; a key dismisses it. The player and screensaver require the root
+  `HotkeysRootProvider` (mounted by `ClientRootProviderContainer`) for the app
+  hotkey store.
 
 ## Files
 

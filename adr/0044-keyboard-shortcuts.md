@@ -52,8 +52,11 @@ cooldown in `pnpm-workspace.yaml`.
    the player is mounted. Playback keys are enabled only while an active video
    exists; navigation and exit remain available during load. The player also
    registers a scoped `F1`/`?` help hotkey, so the dialog opens while the global
-   scope is suspended and lists the active controls in a “Video player” group.
-   The screensaver uses the same pattern with `scope="screensaver"`.
+   scope is suspended. The help exits fullscreen before opening, and video keys
+   are disabled while the dialog is open so the dialog keeps Space/Arrow
+   navigation. The dialog lists the active controls in a “Video player” group.
+   The screensaver uses the same exclusive pattern but intentionally has no
+   scoped help; a key dismisses it.
 
 5. **Shared keyboard helpers live in `core/keyboard`, not in another feature.**
    `search-focus.tsx` handles ref registration, priority, and the
@@ -65,7 +68,8 @@ cooldown in `pnpm-workspace.yaml`.
    Because `0.30.1` predates the `alternates` API, `F1`/`?` and `Mod+K`/`/` are
    separate app-hotkey declarations with the same `meta.name`/`meta.group`.
    `HotkeysDialog` merges them into one row and joins labels with the localized
-   “or”.
+   “or”. Individual suspended aliases are marked in the row, so a mixed row such
+   as `F1/?` does not imply that both aliases are active.
 
 7. **Platform labels are visible and switchable.**
    `useFormatForDisplay()` uses the provider's detected platform. The dialog
@@ -94,7 +98,8 @@ cooldown in `pnpm-workspace.yaml`.
 - **Cons**: The alias merge is a small workaround until a cooldown-compatible
   release supports `alternates`.
 - **Cons**: While the video player is open, global rows are marked suspended;
-  the scoped “Video player” group carries the active controls.
+  the scoped “Video player” group carries the active controls. Video keys are
+  disabled while the help dialog is open so the dialog can consume Space/Arrow.
 - **Cons**: Browser-reserved combinations vary. `/` is the guaranteed search
   fallback; `Mod+K` may be intercepted by some browsers. `F1` has a `?` alias
   for keyboards where it is a hardware key.
