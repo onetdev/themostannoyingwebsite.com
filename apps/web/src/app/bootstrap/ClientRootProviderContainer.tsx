@@ -8,6 +8,7 @@ import {
 } from '@tanstack/react-query';
 import { type PropsWithChildren, useState } from 'react';
 import { getClientDependencyContainer } from '@/core/di/client';
+import { KeyboardProvider } from '@/core/keyboard';
 import { SearchFocusProvider } from '@/core/keyboard/search-focus';
 import {
   AppConfigProvider,
@@ -17,7 +18,6 @@ import {
 } from '@/core/react';
 import { TelemetryProvider } from '@/core/telemetry/react';
 import { AchievementManager } from '@/features/achievements/providers';
-import { HotkeysRootProvider } from '@/features/hotkeys/components';
 import type { AppConfig } from '@/schemas/app-config';
 import { ClientNavigationConfigurator } from './ClientNavigationConfigurator';
 import { ClientPainContainer } from './ClientPainProvider';
@@ -56,9 +56,9 @@ export function ClientRootProviderContainer({
                 </SilentErrorBoundary>
                 <ClientPainContainer>
                   <SearchFocusProvider>
-                    <HotkeysRootProvider appHotkeys={appHotkeys}>
+                    <KeyboardProvider appHotkeys={appHotkeys}>
                       {children}
-                    </HotkeysRootProvider>
+                    </KeyboardProvider>
                   </SearchFocusProvider>
                 </ClientPainContainer>
               </ClientNavigationConfigurator>

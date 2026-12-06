@@ -1,4 +1,3 @@
-export * from './GlobalHotkeys';
 export * from './HotkeysDialog';
+export * from './HotkeysDialogHost';
 export * from './HotkeysDialogTrigger';
-export * from './HotkeysRootProvider';

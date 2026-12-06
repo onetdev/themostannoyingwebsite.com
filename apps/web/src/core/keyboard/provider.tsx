@@ -1,23 +1,23 @@
 'use client';
 
 import type { PropsWithChildren } from 'react';
-import { type AppHotkeys, HotkeysProvider } from '@/core/keyboard';
-import { APP_HOTKEY_SCOPE } from '@/core/keyboard/scopes';
 import { useUserPreferencesStore } from '@/stores';
+import { type AppHotkeys, HotkeysProvider } from './facade';
+import { APP_HOTKEY_SCOPE } from './scopes';
 
-export type HotkeysRootProviderProps = PropsWithChildren<{
+export type KeyboardProviderProps = PropsWithChildren<{
   appHotkeys: AppHotkeys;
 }>;
 
 /**
- * Root hotkey scope. The user preferences store decides whether hotkeys are
+ * Root keyboard scope. The user preferences store decides whether hotkeys are
  * active at all, and whether character-key shortcuts are suspended for
  * WCAG 2.1.4. The app registry is supplied by the composition root.
  */
-export function HotkeysRootProvider({
+export function KeyboardProvider({
   appHotkeys,
   children,
-}: HotkeysRootProviderProps) {
+}: KeyboardProviderProps) {
   const hotkeysEnabled = useUserPreferencesStore(
     (state) => state.hotkeysEnabled,
   );

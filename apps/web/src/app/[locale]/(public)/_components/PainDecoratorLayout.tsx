@@ -2,6 +2,7 @@
 
 import { AnimatePresence } from 'motion/react';
 import { type ComponentProps, useEffect, useState } from 'react';
+import { GlobalHotkeys } from '@/app/bootstrap/hotkeys/GlobalHotkeys';
 import { SilentErrorBoundary } from '@/core/react';
 import {
   DeadPixel,
@@ -9,7 +10,6 @@ import {
   PossessedCursor,
   Screensaver,
 } from '@/features/disruptions/components';
-import { GlobalHotkeys } from '@/features/hotkeys/components';
 import {
   AdblockerSuspectBar,
   ContainerPromotionFlaps,
