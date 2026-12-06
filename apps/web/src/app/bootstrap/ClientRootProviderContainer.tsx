@@ -8,6 +8,8 @@ import {
 } from '@tanstack/react-query';
 import { type PropsWithChildren, useState } from 'react';
 import { getClientDependencyContainer } from '@/core/di/client';
+import { KeyboardProvider } from '@/core/keyboard';
+import { SearchFocusProvider } from '@/core/keyboard/search-focus';
 import {
   AppConfigProvider,
   DiContextProvider,
@@ -19,6 +21,7 @@ import { AchievementManager } from '@/features/achievements/providers';
 import type { AppConfig } from '@/schemas/app-config';
 import { ClientNavigationConfigurator } from './ClientNavigationConfigurator';
 import { ClientPainContainer } from './ClientPainProvider';
+import { appHotkeys } from './hotkeys/registry';
 import { SentryLocaleConfigurator } from './SentryLocaleConfigurator';
 import { ThemedToaster } from './ThemedToaster';
 
@@ -51,7 +54,13 @@ export function ClientRootProviderContainer({
                 <SilentErrorBoundary name="achievements:manager">
                   <AchievementManager />
                 </SilentErrorBoundary>
-                <ClientPainContainer>{children}</ClientPainContainer>
+                <ClientPainContainer>
+                  <SearchFocusProvider>
+                    <KeyboardProvider appHotkeys={appHotkeys}>
+                      {children}
+                    </KeyboardProvider>
+                  </SearchFocusProvider>
+                </ClientPainContainer>
               </ClientNavigationConfigurator>
             </DiContextProvider>
           </TooltipProvider>

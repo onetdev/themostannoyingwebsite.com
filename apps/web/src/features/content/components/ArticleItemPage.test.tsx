@@ -47,7 +47,7 @@ jest.mock('./PartitionalLockedContent', () => ({
   ),
 }));
 
-jest.mock('@/features/share/components', () => ({
+jest.mock('@/core/share/components', () => ({
   ShareButton: () => <button type="button">Share</button>,
 }));
 

@@ -15,6 +15,7 @@ const ESM_PACKAGES = [
   '@formatjs',
   '@inversifyjs',
   '@shadcn',
+  '@tanstack',
   'dom-serializer',
   'domelementtype',
   'domhandler',

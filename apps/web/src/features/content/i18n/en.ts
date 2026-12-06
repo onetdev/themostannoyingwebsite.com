@@ -36,6 +36,26 @@ export default {
     emptyDescription:
       'This author has not published any articles in this language yet.',
   },
+  hotkeys: {
+    focusSearch: 'Focus search',
+    focusSearchDescription:
+      'On small screens this opens the search page first.',
+    video: {
+      playPause: 'Play or pause',
+      seekBack: 'Seek back 10 seconds',
+      seekForward: 'Seek forward 10 seconds',
+      seekBackShort: 'Seek back 5 seconds',
+      seekForwardShort: 'Seek forward 5 seconds',
+      volumeUp: 'Volume up',
+      volumeDown: 'Volume down',
+      mute: 'Mute or unmute',
+      captions: 'Toggle captions',
+      fullscreen: 'Toggle fullscreen',
+      next: 'Next short',
+      previous: 'Previous short',
+      close: 'Close the player',
+    },
+  },
   search: {
     placeholder: 'Search...',
     emptyTitle: 'Search the site',

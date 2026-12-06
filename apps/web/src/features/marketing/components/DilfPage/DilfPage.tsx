@@ -1,6 +1,6 @@
 import { PageHeadline } from '@maw/ui-lib';
 import { getTranslations } from 'next-intl/server';
-import { ShareButton } from '@/features/share/components';
+import { ShareButton } from '@/core/share/components';
 
 import { DilfFinder } from './DilfFinder';
 

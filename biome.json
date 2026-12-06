@@ -39,9 +39,38 @@
           }
         },
         "useExhaustiveDependencies": "info"
+      },
+      "style": {
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "paths": {
+              "@tanstack/react-hotkeys": {
+                "message": "Import keyboard APIs from '@/core/keyboard' instead."
+              }
+            }
+          }
+        }
       }
     }
   },
+  "overrides": [
+    {
+      "includes": [
+        "apps/web/src/core/keyboard/**",
+        "**/*.test.ts",
+        "**/*.test.tsx",
+        "**/*.spec.ts"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": "off"
+          }
+        }
+      }
+    }
+  ],
   "javascript": {
     "formatter": {
       "quoteStyle": "single"

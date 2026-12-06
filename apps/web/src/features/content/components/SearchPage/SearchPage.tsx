@@ -10,13 +10,13 @@ import {
   ToggleGroupItem,
 } from '@maw/ui-lib';
 import { useTranslations } from 'next-intl';
+import { ShareButton } from '@/core/share/components';
 import {
   isSearchFilter,
   SEARCH_FILTERS,
   type SearchFilter,
   useSearch,
 } from '@/features/content/hooks';
-import { ShareButton } from '@/features/share/components';
 import { usePainPreferencesStore } from '@/stores';
 import { SearchForm } from '../SearchForm';
 import { NoSearchResults } from './NoSearchResults';
@@ -133,7 +133,12 @@ export function SearchPage() {
       <PageHeadline actions={<ShareButton section="content:search" />}>
         {tNavigation('search')}
       </PageHeadline>
-      <SearchForm size="lg" className="w-full" initialValue={search.query} />
+      <SearchForm
+        size="lg"
+        className="w-full"
+        initialValue={search.query}
+        variant="page"
+      />
       <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <ToggleGroup
           value={[type]}

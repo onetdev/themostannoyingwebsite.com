@@ -31,6 +31,7 @@ export function UserPreferences() {
   const themeSwitcher = useThemeSwitcher('settings:preferences');
   const runtime = useRuntimeStore();
   const t = useTranslations();
+  const tHotkeys = useTranslations('hotkeys.settings');
   const locale = useLocale();
 
   return (
@@ -109,6 +110,51 @@ export function UserPreferences() {
                 checked={preference.enableSound}
                 onCheckedChange={(value) =>
                   preference.setEnableSound(value !== false)
+                }
+              />
+            )}
+          </SettingsField>
+          <SettingsField
+            label={tHotkeys('enabled')}
+            info={tHotkeys('enabledHint')}
+          >
+            {(id) => (
+              <FormSwitch
+                id={id}
+                name="hotkeys_enabled"
+                checked={preference.hotkeysEnabled}
+                onCheckedChange={(value) =>
+                  preference.setHotkeysEnabled(value === true)
+                }
+              />
+            )}
+          </SettingsField>
+          <SettingsField
+            label={tHotkeys('suspendCharacterKeys')}
+            info={tHotkeys('suspendCharacterKeysHint')}
+          >
+            {(id) => (
+              <FormSwitch
+                id={id}
+                name="suspend_character_keys"
+                checked={preference.suspendCharacterKeys}
+                onCheckedChange={(value) =>
+                  preference.setSuspendCharacterKeys(value === true)
+                }
+              />
+            )}
+          </SettingsField>
+          <SettingsField
+            label={tHotkeys('hideUnavailable')}
+            info={tHotkeys('hideUnavailableHint')}
+          >
+            {(id) => (
+              <FormSwitch
+                id={id}
+                name="hide_unavailable_hotkeys"
+                checked={preference.hideUnavailableHotkeys}
+                onCheckedChange={(value) =>
+                  preference.setHideUnavailableHotkeys(value === true)
                 }
               />
             )}

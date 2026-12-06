@@ -3,6 +3,8 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
+import { HotkeysScopeProvider } from '@/core/keyboard';
+import { SCREENSAVER_HOTKEY_SCOPE } from '@/core/keyboard/scopes';
 import { usePainPreferencesStore, useRuntimeStore } from '@/stores';
 import { BouncingLogoScreensaver } from './BouncingLogoScreensaver';
 import { MazeScreensaver } from './MazeScreensaver';
@@ -50,19 +52,21 @@ export function Screensaver() {
           transition={{ duration: 0.2 }}
           className="fixed inset-0 z-1000 cursor-none overflow-hidden bg-black"
         >
-          {variant === 'maze' ? (
-            <MazeScreensaver />
-          ) : (
-            <BouncingLogoScreensaver />
-          )}
+          <HotkeysScopeProvider scope={SCREENSAVER_HOTKEY_SCOPE} exclusive>
+            {variant === 'maze' ? (
+              <MazeScreensaver />
+            ) : (
+              <BouncingLogoScreensaver />
+            )}
 
-          <div className="absolute bottom-10 left-0 z-1010 w-full text-center">
-            <span className="pointer-events-none text-xs tracking-widest text-white/50 uppercase select-none">
-              {isTouch
-                ? t('disruptions.screensaver.exitTap')
-                : t('disruptions.screensaver.exitClick')}
-            </span>
-          </div>
+            <div className="absolute bottom-10 left-0 z-1010 w-full text-center">
+              <span className="pointer-events-none text-xs tracking-widest text-white/50 uppercase select-none">
+                {isTouch
+                  ? t('disruptions.screensaver.exitTap')
+                  : t('disruptions.screensaver.exitClick')}
+              </span>
+            </div>
+          </HotkeysScopeProvider>
         </motion.div>
       )}
     </AnimatePresence>

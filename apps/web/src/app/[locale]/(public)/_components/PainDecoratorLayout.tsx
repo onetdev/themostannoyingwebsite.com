@@ -2,7 +2,9 @@
 
 import { AnimatePresence } from 'motion/react';
 import { type ComponentProps, useEffect, useState } from 'react';
+import { GlobalHotkeys } from '@/app/bootstrap/hotkeys/GlobalHotkeys';
 import { SilentErrorBoundary } from '@/core/react';
+import { GlobalShareModal } from '@/core/share/components';
 import {
   DeadPixel,
   GlobalStickyVideo,
@@ -17,7 +19,6 @@ import {
 import { ChatBubble } from '@/features/support/components';
 import { usePainPreferencesStore, useUserGrantsStore } from '@/stores';
 import { CookieConsent } from './CookieConsent';
-import { GlobalShareModal } from './GlobalShareModal';
 import { HeaderScrollFade } from './HeaderScrollFade';
 
 type PainDecoratorLayoutProps = ComponentProps<'div'>;
@@ -138,6 +139,9 @@ export function PainDecoratorLayout({
       </AnimatePresence>
       <SilentErrorBoundary name="pain:share-modal">
         <GlobalShareModal />
+      </SilentErrorBoundary>
+      <SilentErrorBoundary name="hotkeys">
+        <GlobalHotkeys />
       </SilentErrorBoundary>
       <SilentErrorBoundary name="pain:screensaver">
         <Screensaver />

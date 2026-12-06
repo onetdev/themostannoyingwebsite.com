@@ -5,7 +5,7 @@ import { notFound } from 'next/navigation';
 import { getFormatter, getTranslations } from 'next-intl/server';
 import { assertAppLocale } from '@/core/i18n/app-locale';
 import { WebPageStructuredData } from '@/core/seo';
-import { ShareButton } from '@/features/share/components';
+import { ShareButton } from '@/core/share/components';
 import { DocumentPage } from '../_components/DocumentPage';
 import { PageLayout } from '../_components/PageLayout';
 import { TranslationDisclaimer } from '../_components/TranslationDisclaimer';
