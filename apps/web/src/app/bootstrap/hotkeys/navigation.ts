@@ -13,7 +13,6 @@ const META = {
   goDonate: 'common.hotkeys.goDonate',
   goVirgin: 'common.hotkeys.goVirgin',
   goContact: 'common.hotkeys.goContact',
-  goEggTower: 'common.hotkeys.goEggTower',
   openSettings: 'common.hotkeys.openSettings',
   goAchievements: 'common.hotkeys.goAchievements',
 } satisfies Record<string, AppTranslationKey>;
@@ -26,7 +25,6 @@ const DESCRIPTIONS = {
   goDonate: 'common.hotkeys.descriptions.goDonate',
   goVirgin: 'common.hotkeys.descriptions.goVirgin',
   goContact: 'common.hotkeys.descriptions.goContact',
-  goEggTower: 'common.hotkeys.descriptions.goEggTower',
   openSettings: 'common.hotkeys.descriptions.openSettings',
   goAchievements: 'common.hotkeys.descriptions.goAchievements',
 } satisfies Record<string, AppTranslationKey>;
@@ -99,15 +97,6 @@ export const navigationHotkeyDefinitions = {
       name: META.goContact,
       group: GROUPS.navigation,
       description: DESCRIPTIONS.goContact,
-    },
-    options: SEQUENCE_OPTIONS,
-  },
-  'nav.eggTower': {
-    hotkey: ['G', 'E'],
-    meta: {
-      name: META.goEggTower,
-      group: GROUPS.navigation,
-      description: DESCRIPTIONS.goEggTower,
     },
     options: SEQUENCE_OPTIONS,
   },

@@ -48,7 +48,6 @@ describe('navigationHotkeys', () => {
     ['G', 'D', '/donate'],
     ['G', 'V', '/virgin'],
     ['G', 'C', '/contact'],
-    ['G', 'E', '/games/egg-tower'],
   ])('navigates with %s then %s to %s', (first, second, path) => {
     renderNavigation();
 

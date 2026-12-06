@@ -152,7 +152,6 @@ describe('HotkeysDialog', () => {
     expect(screen.getByText('G then H')).toBeInTheDocument();
     expect(screen.getAllByText(/^G then [A-Z]$/).length).toBeGreaterThan(0);
     expect(screen.getByText('G then C')).toBeInTheDocument();
-    expect(screen.getByText('G then E')).toBeInTheDocument();
     expect(screen.getByText('G then ,')).toBeInTheDocument();
     expect(screen.getByText('⌘ ,')).toBeInTheDocument();
   });

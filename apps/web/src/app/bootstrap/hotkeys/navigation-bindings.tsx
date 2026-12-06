@@ -35,10 +35,6 @@ export const navigationHotkeys = defineHotkeyContribution(
         callback: () => router.push('/contact'),
       },
       {
-        hotkey: hotkeys['nav.eggTower'],
-        callback: () => router.push('/games/egg-tower'),
-      },
-      {
         hotkey: hotkeys['settings.open'],
         callback: () => router.push('/settings'),
       },
