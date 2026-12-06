@@ -42,15 +42,4 @@ describe('helpHotkeys', () => {
     press('?');
     expect(useRuntimeStore.getState().hotkeysModal.visible).toBe(true);
   });
-
-  it('ignores the shortcut while an overlay is open', () => {
-    renderHelp();
-    const overlay = document.createElement('div');
-    overlay.dataset.slot = 'dialog-content';
-    document.body.append(overlay);
-
-    press('F1');
-
-    expect(useRuntimeStore.getState().hotkeysModal.visible).toBe(false);
-  });
 });

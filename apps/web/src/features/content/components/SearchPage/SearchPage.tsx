@@ -10,13 +10,13 @@ import {
   ToggleGroupItem,
 } from '@maw/ui-lib';
 import { useTranslations } from 'next-intl';
+import { ShareButton } from '@/core/share/components';
 import {
   isSearchFilter,
   SEARCH_FILTERS,
   type SearchFilter,
   useSearch,
 } from '@/features/content/hooks';
-import { ShareButton } from '@/features/share/components';
 import { usePainPreferencesStore } from '@/stores';
 import { SearchForm } from '../SearchForm';
 import { NoSearchResults } from './NoSearchResults';

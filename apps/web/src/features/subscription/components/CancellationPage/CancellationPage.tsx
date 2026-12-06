@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useCallback, useState } from 'react';
 import { FormProvider } from 'react-hook-form';
 import { useNavigationProvider } from '@/core/react';
-import { ShareButton } from '@/features/share/components';
+import { ShareButton } from '@/core/share/components';
 import { useCancellationForm } from '../../hooks';
 import { ConfirmationStep } from './steps/ConfirmationStep';
 import { EmailStep } from './steps/EmailStep';

@@ -3,7 +3,7 @@
 import { buttonVariants, Icon } from '@maw/ui-lib';
 import { cn } from 'cn';
 import { useTranslations } from 'next-intl';
-import { useShareAction } from '@/features/share/hooks';
+import { useShareAction } from '@/core/share/hooks';
 import type { FundingDonationSummary } from '../../types';
 
 export type DonationHeroProps = {

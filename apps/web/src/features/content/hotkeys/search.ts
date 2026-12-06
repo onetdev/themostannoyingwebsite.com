@@ -6,17 +6,17 @@ export const searchHotkeyDefinitions = {
   'search.focus': {
     hotkey: 'Mod+K',
     meta: {
-      name: 'hotkeys.actions.focusSearch',
+      name: 'content.hotkeys.focusSearch',
       group: SEARCH_GROUP,
-      description: 'hotkeys.descriptions.focusSearch',
+      description: 'content.hotkeys.focusSearchDescription',
     },
   },
   'search.focus.alt': {
     hotkey: '/',
     meta: {
-      name: 'hotkeys.actions.focusSearch',
+      name: 'content.hotkeys.focusSearch',
       group: SEARCH_GROUP,
-      description: 'hotkeys.descriptions.focusSearch',
+      description: 'content.hotkeys.focusSearchDescription',
     },
   },
 } as const satisfies Record<string, AppHotkeyDeclaration>;

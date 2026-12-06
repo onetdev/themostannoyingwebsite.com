@@ -11,7 +11,7 @@ jest.mock('next-intl', () => ({
   useTranslations: () => (key: string) => `translated:${key}`,
 }));
 
-jest.mock('@/features/share/hooks', () => ({
+jest.mock('@/core/share/hooks', () => ({
   useShareAction: () => jest.fn(),
 }));
 

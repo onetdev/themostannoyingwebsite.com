@@ -77,7 +77,7 @@ describe('buildHotkeyRows', () => {
     );
 
     expect(rows.map((row) => row.id)).toEqual([
-      'hotkeys.groups.video::hotkeys.actions.videoNext',
+      'hotkeys.groups.video::content.hotkeys.video.next',
     ]);
   });
 

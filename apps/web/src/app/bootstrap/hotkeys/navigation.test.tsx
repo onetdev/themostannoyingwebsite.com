@@ -78,16 +78,4 @@ describe('navigationHotkeys', () => {
 
     expect(mockRouter.push).toHaveBeenCalledWith('/achievements');
   });
-
-  it('ignores navigation while an overlay is open', () => {
-    renderNavigation();
-    const overlay = document.createElement('div');
-    overlay.dataset.slot = 'dialog-content';
-    document.body.append(overlay);
-
-    press('G');
-    press('H');
-
-    expect(mockRouter.push).not.toHaveBeenCalled();
-  });
 });

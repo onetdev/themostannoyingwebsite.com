@@ -167,20 +167,18 @@ describe('HotkeysDialog', () => {
     expect(screen.queryByText(/⌘\s*K/)).not.toBeInTheDocument();
   });
 
-  it('hides unavailable shortcuts by default', () => {
+  it('hides unavailable shortcuts and reveals them when the preference is off', () => {
     renderDialog({ suspendCharacterKeys: true });
 
     expect(screen.queryByText('Go to home')).not.toBeInTheDocument();
     expect(screen.queryByText('/')).not.toBeInTheDocument();
     expect(screen.getByText(/⌘\s*K/)).toBeInTheDocument();
-  });
 
-  it('shows suspended character key shortcuts when hiding is disabled', () => {
-    renderDialog({
-      hideUnavailableHotkeys: false,
-      suspendCharacterKeys: true,
-    });
+    fireEvent.click(
+      screen.getByRole('switch', { name: 'Hide unavailable shortcuts' }),
+    );
 
+    expect(screen.getByText('Go to home')).toBeInTheDocument();
     expect(screen.getAllByText('Suspended').length).toBeGreaterThan(0);
   });
 

@@ -6,29 +6,29 @@ const GROUPS = {
 } satisfies Record<string, AppTranslationKey>;
 
 const META = {
-  goHome: 'hotkeys.actions.goHome',
-  goArticles: 'hotkeys.actions.goArticles',
-  goShorts: 'hotkeys.actions.goShorts',
-  goPlans: 'hotkeys.actions.goPlans',
-  goDonate: 'hotkeys.actions.goDonate',
-  goVirgin: 'hotkeys.actions.goVirgin',
-  goContact: 'hotkeys.actions.goContact',
-  goEggTower: 'hotkeys.actions.goEggTower',
-  openSettings: 'hotkeys.actions.openSettings',
-  goAchievements: 'hotkeys.actions.goAchievements',
+  goHome: 'common.hotkeys.goHome',
+  goArticles: 'common.hotkeys.goArticles',
+  goShorts: 'common.hotkeys.goShorts',
+  goPlans: 'common.hotkeys.goPlans',
+  goDonate: 'common.hotkeys.goDonate',
+  goVirgin: 'common.hotkeys.goVirgin',
+  goContact: 'common.hotkeys.goContact',
+  goEggTower: 'common.hotkeys.goEggTower',
+  openSettings: 'common.hotkeys.openSettings',
+  goAchievements: 'common.hotkeys.goAchievements',
 } satisfies Record<string, AppTranslationKey>;
 
 const DESCRIPTIONS = {
-  goHome: 'hotkeys.descriptions.goHome',
-  goArticles: 'hotkeys.descriptions.goArticles',
-  goShorts: 'hotkeys.descriptions.goShorts',
-  goPlans: 'hotkeys.descriptions.goPlans',
-  goDonate: 'hotkeys.descriptions.goDonate',
-  goVirgin: 'hotkeys.descriptions.goVirgin',
-  goContact: 'hotkeys.descriptions.goContact',
-  goEggTower: 'hotkeys.descriptions.goEggTower',
-  openSettings: 'hotkeys.descriptions.openSettings',
-  goAchievements: 'hotkeys.descriptions.goAchievements',
+  goHome: 'common.hotkeys.descriptions.goHome',
+  goArticles: 'common.hotkeys.descriptions.goArticles',
+  goShorts: 'common.hotkeys.descriptions.goShorts',
+  goPlans: 'common.hotkeys.descriptions.goPlans',
+  goDonate: 'common.hotkeys.descriptions.goDonate',
+  goVirgin: 'common.hotkeys.descriptions.goVirgin',
+  goContact: 'common.hotkeys.descriptions.goContact',
+  goEggTower: 'common.hotkeys.descriptions.goEggTower',
+  openSettings: 'common.hotkeys.descriptions.openSettings',
+  goAchievements: 'common.hotkeys.descriptions.goAchievements',
 } satisfies Record<string, AppTranslationKey>;
 
 const SEQUENCE_OPTIONS = { timeout: 1000 } as const;

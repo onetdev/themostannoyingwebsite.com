@@ -32,7 +32,7 @@ jest.mock('@/core/i18n/navigation', () => ({
   ),
 }));
 
-jest.mock('@/features/share/hooks', () => ({
+jest.mock('@/core/share/hooks', () => ({
   useShareAction: () => jest.fn(),
 }));
 

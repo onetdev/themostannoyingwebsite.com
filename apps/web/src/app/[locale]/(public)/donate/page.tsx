@@ -3,8 +3,8 @@ import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
 import config from '@/core/config';
 import { buildDonateAction, JsonLd, WebPageStructuredData } from '@/core/seo';
+import { ShareButton } from '@/core/share/components';
 import { DonationPage } from '@/features/funding/components';
-import { ShareButton } from '@/features/share/components';
 import { PageLayout } from '../_components/PageLayout';
 
 export const revalidate = 1800;

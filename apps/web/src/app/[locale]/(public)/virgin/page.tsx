@@ -4,7 +4,7 @@ import { cn } from 'cn';
 import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { WebPageStructuredData } from '@/core/seo';
-import { ShareButton } from '@/features/share/components';
+import { ShareButton } from '@/core/share/components';
 import { NarrowPageLayout } from '../_components/NarrowPageLayout';
 import DisableAllOnMount from './disable-all-on-mount';
 

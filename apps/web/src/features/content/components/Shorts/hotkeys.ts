@@ -6,19 +6,19 @@ const VIDEO_GROUP = 'hotkeys.groups.video';
 
 const META = {
   openHelp: 'hotkeys.actions.openHelp',
-  playPause: 'hotkeys.actions.videoPlayPause',
-  seekBack: 'hotkeys.actions.videoSeekBack',
-  seekForward: 'hotkeys.actions.videoSeekForward',
-  seekBackShort: 'hotkeys.actions.videoSeekBackShort',
-  seekForwardShort: 'hotkeys.actions.videoSeekForwardShort',
-  volumeUp: 'hotkeys.actions.videoVolumeUp',
-  volumeDown: 'hotkeys.actions.videoVolumeDown',
-  mute: 'hotkeys.actions.videoMute',
-  captions: 'hotkeys.actions.videoCaptions',
-  fullscreen: 'hotkeys.actions.videoFullscreen',
-  next: 'hotkeys.actions.videoNext',
-  previous: 'hotkeys.actions.videoPrevious',
-  close: 'hotkeys.actions.videoClose',
+  playPause: 'content.hotkeys.video.playPause',
+  seekBack: 'content.hotkeys.video.seekBack',
+  seekForward: 'content.hotkeys.video.seekForward',
+  seekBackShort: 'content.hotkeys.video.seekBackShort',
+  seekForwardShort: 'content.hotkeys.video.seekForwardShort',
+  volumeUp: 'content.hotkeys.video.volumeUp',
+  volumeDown: 'content.hotkeys.video.volumeDown',
+  mute: 'content.hotkeys.video.mute',
+  captions: 'content.hotkeys.video.captions',
+  fullscreen: 'content.hotkeys.video.fullscreen',
+  next: 'content.hotkeys.video.next',
+  previous: 'content.hotkeys.video.previous',
+  close: 'content.hotkeys.video.close',
 } satisfies Record<string, AppTranslationKey>;
 
 /**

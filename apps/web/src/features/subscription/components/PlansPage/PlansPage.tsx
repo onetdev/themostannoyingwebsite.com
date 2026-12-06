@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useCallback, useState } from 'react';
 import { emit } from '@/core/events/event-bus';
 import { Link } from '@/core/react';
-import { ShareButton } from '@/features/share/components';
+import { ShareButton } from '@/core/share/components';
 import type {
   BillingCycle,
   SubscriptionFeature,
