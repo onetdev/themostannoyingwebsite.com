@@ -32,29 +32,40 @@ cooldown in `pnpm-workspace.yaml`.
    `alternates`/platform bindings but was published hours before this decision;
    it can replace the alias workaround once it matures.
 
-2. **Global actions live in one registry, registered once.**
-   `features/hotkeys/config/app-hotkeys.ts` declares help, search, navigation
-   (including contact and Egg Tower), settings, theme, and share with
-   `defineAppHotkeys`. `GlobalHotkeys` registers them via
-   `useGlobalHotkeys`. The help dialog is generated from
-   `useAppHotkeyList()` plus the active scoped registrations, so adding a
-   declaration adds a row; it cannot drift from the handlers.
+2. **Definitions are feature contributions; the app root composes them.**
+   Every owner declares its shortcuts with `defineHotkeyContribution` next to
+   the code that handles them: app navigation in
+   `app/bootstrap/hotkeys/navigation.ts`, help in
+   `features/hotkeys/contributions/help.ts`, search in
+   `features/content/hotkeys/search.ts`, theme in `core/theme/hotkeys.ts`,
+   share in `features/share/hotkeys.ts`, and the shorts player in
+   `features/content/components/Shorts/hotkeys.ts`.
+   `app/bootstrap/hotkeys/registry.ts` spreads those definitions into one
+   `defineAppHotkeys` call, and `HotkeyBindings` mounts each contribution's
+   global bindings. The help dialog is generated from `useAppHotkeyList()`
+   plus the active scoped registrations, so adding a declaration adds a row; it
+   cannot drift from the handlers. The composition root is the only module that
+   imports every feature.
 
-3. **The library is headless; the UI belongs to the design system.**
+3. **The library is headless and isolated behind `core/keyboard`.**
    The dialog, platform toggle, switches, badges, and keycaps use
    `@maw/ui-lib` components and local Tailwind tokens. No TanStack UI or
-   devtools ship in the browser bundle.
+   devtools ship in the browser bundle. `core/keyboard/facade.ts` is the only
+   production import of `@tanstack/react-hotkeys`; features use the facade for
+   hooks, contribution types, the root/scoped providers, and the overlay guard.
+   A Biome `noRestrictedImports` rule enforces the boundary.
 
 4. **Contextual hotkeys belong to the feature that owns the surface.**
    The Shorts player wraps its surface in a nested
-   `HotkeysProvider scope="shorts" exclusive` and registers its video controls
-   from `useShortPlayer`. The exclusive scope suspends global shortcuts while
-   the player is mounted. Playback keys are enabled only while an active video
-   exists; navigation and exit remain available during load. The player also
-   registers a scoped `F1`/`?` help hotkey, so the dialog opens while the global
-   scope is suspended. The help exits fullscreen before opening. While the
-   dialog is open, arrow-based video keys and Escape are disabled so the dialog
-   keeps navigation and close behavior; play/pause and the other non-conflicting
+   `HotkeysScopeProvider scope="shorts" exclusive` and registers its video
+   controls through `useShortsHotkeys`, called by `useShortPlayer`. The
+   exclusive scope suspends global shortcuts while the player is mounted.
+   Playback keys are enabled only while an active video exists; navigation and
+   exit remain available during load. The player also registers a scoped
+   `F1`/`?` help hotkey, so the dialog opens while the global scope is
+   suspended. The help exits fullscreen before opening. While the dialog is
+   open, arrow-based video keys and Escape are disabled so the dialog keeps
+   navigation and close behavior; play/pause and the other non-conflicting
    playback keys stay available, and the hotkey layer ignores Space/Enter on
    focused dialog controls. That disable is transient and internal, so the
    dialog resolves registrations in the exclusive scope as active; the default
@@ -63,8 +74,11 @@ cooldown in `pnpm-workspace.yaml`.
    screensaver uses the same exclusive pattern but intentionally has no scoped
    help; a key dismisses it.
 
-5. **Shared keyboard helpers live in `core/keyboard`, not in another feature.**
-   `search-focus.tsx` handles ref registration, priority, and the
+5. **Shared keyboard infrastructure lives in `core/keyboard`.**
+   `facade.ts` re-exports the library primitives and types; `provider.tsx` and
+   `scope-provider.tsx` own the root and scoped providers; `contribution.ts`
+   defines the contribution contract; `use-guarded-hotkeys.ts` centralizes the
+   overlay guard. `search-focus.tsx` handles ref registration, priority, and the
    navigate-then-focus handoff. `SearchForm` registers its own input ref.
    `scopes.ts` holds the shared scope names. This keeps the hotkeys feature
    independent of content-feature modules and avoids a feature cycle.
@@ -95,7 +109,8 @@ cooldown in `pnpm-workspace.yaml`.
 
 ## Consequences
 
-- **Pros**: One registry drives matching, conflict checks, and the cheat sheet.
+- **Pros**: One composed registry drives matching, conflict checks, and the
+  cheat sheet, while each feature still owns its definitions and handlers.
 - **Pros**: Contextual keys are impossible to trigger outside their surface;
   the shorts feed and screensaver no longer leak keys into the page.
 - **Pros**: Platform labels and the WCAG setting come from the library instead
@@ -103,7 +118,7 @@ cooldown in `pnpm-workspace.yaml`.
 - **Pros**: The UI stays consistent with Base UI/shadcn and remains fully
   localized through the existing English-reference workflow.
 - **Cons**: `0.30.1` is a beta release. It is pinned exact and isolated behind
-  one feature; upgrades are deliberate.
+  `core/keyboard`; upgrades are deliberate.
 - **Cons**: The alias merge is a small workaround until a cooldown-compatible
   release supports `alternates`.
 - **Cons**: While the video player is open, global rows are suspended and hidden
