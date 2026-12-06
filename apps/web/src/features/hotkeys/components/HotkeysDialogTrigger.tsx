@@ -14,7 +14,7 @@ export function HotkeysDialogTrigger() {
   return (
     <button
       type="button"
-      className="text-xs hover:underline"
+      className="text-primary hover:text-primary-alt cursor-pointer text-xs hover:underline"
       onClick={showHotkeysModal}
       aria-haspopup="dialog"
       data-track="hotkeys:open"
