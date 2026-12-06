@@ -1,5 +1,5 @@
 import { defineAppHotkeys } from '@/core/keyboard';
-import { SHORTS_HOTKEY_SCOPE } from '@/core/keyboard/scopes';
+import { shortsHotkeys } from '@/features/content/components/Shorts/hotkeys';
 
 const META = {
   openHelp: 'hotkeys.actions.openHelp',
@@ -16,19 +16,6 @@ const META = {
   goAchievements: 'hotkeys.actions.goAchievements',
   cycleTheme: 'hotkeys.actions.cycleTheme',
   openShare: 'hotkeys.actions.openShare',
-  videoPlayPause: 'hotkeys.actions.videoPlayPause',
-  videoSeekBack: 'hotkeys.actions.videoSeekBack',
-  videoSeekForward: 'hotkeys.actions.videoSeekForward',
-  videoSeekBackShort: 'hotkeys.actions.videoSeekBackShort',
-  videoSeekForwardShort: 'hotkeys.actions.videoSeekForwardShort',
-  videoVolumeUp: 'hotkeys.actions.videoVolumeUp',
-  videoVolumeDown: 'hotkeys.actions.videoVolumeDown',
-  videoMute: 'hotkeys.actions.videoMute',
-  videoCaptions: 'hotkeys.actions.videoCaptions',
-  videoFullscreen: 'hotkeys.actions.videoFullscreen',
-  videoNext: 'hotkeys.actions.videoNext',
-  videoPrevious: 'hotkeys.actions.videoPrevious',
-  videoClose: 'hotkeys.actions.videoClose',
 } satisfies Record<string, AppTranslationKey>;
 
 const GROUPS = {
@@ -36,7 +23,6 @@ const GROUPS = {
   search: 'hotkeys.groups.search',
   navigation: 'hotkeys.groups.navigation',
   actions: 'hotkeys.groups.actions',
-  video: 'hotkeys.groups.video',
 } satisfies Record<string, AppTranslationKey>;
 
 const DESCRIPTIONS = {
@@ -68,6 +54,7 @@ const SEQUENCE_OPTIONS = { timeout: 1000 } as const;
  * `alternates` API).
  */
 export const appHotkeys = defineAppHotkeys({
+  ...shortsHotkeys.definitions,
   'help.open': {
     hotkey: 'F1',
     meta: {
@@ -212,104 +199,6 @@ export const appHotkeys = defineAppHotkeys({
       group: GROUPS.actions,
       description: DESCRIPTIONS.openShare,
     },
-  },
-  'video.help': {
-    hotkey: 'F1',
-    scope: SHORTS_HOTKEY_SCOPE,
-    meta: {
-      name: META.openHelp,
-      group: GROUPS.general,
-      description: DESCRIPTIONS.openHelp,
-    },
-  },
-  'video.help.alt': {
-    hotkey: '?',
-    scope: SHORTS_HOTKEY_SCOPE,
-    meta: {
-      name: META.openHelp,
-      group: GROUPS.general,
-      description: DESCRIPTIONS.openHelp,
-    },
-  },
-  'video.playPause': {
-    hotkey: 'Space',
-    scope: SHORTS_HOTKEY_SCOPE,
-    meta: { name: META.videoPlayPause, group: GROUPS.video },
-  },
-  'video.playPause.alt': {
-    hotkey: 'K',
-    scope: SHORTS_HOTKEY_SCOPE,
-    meta: { name: META.videoPlayPause, group: GROUPS.video },
-  },
-  'video.seekBack': {
-    hotkey: 'J',
-    scope: SHORTS_HOTKEY_SCOPE,
-    meta: { name: META.videoSeekBack, group: GROUPS.video },
-  },
-  'video.seekForward': {
-    hotkey: 'L',
-    scope: SHORTS_HOTKEY_SCOPE,
-    meta: { name: META.videoSeekForward, group: GROUPS.video },
-  },
-  'video.seekBackShort': {
-    hotkey: 'ArrowLeft',
-    scope: SHORTS_HOTKEY_SCOPE,
-    meta: { name: META.videoSeekBackShort, group: GROUPS.video },
-  },
-  'video.seekForwardShort': {
-    hotkey: 'ArrowRight',
-    scope: SHORTS_HOTKEY_SCOPE,
-    meta: { name: META.videoSeekForwardShort, group: GROUPS.video },
-  },
-  'video.volumeUp': {
-    hotkey: 'Shift+ArrowUp',
-    scope: SHORTS_HOTKEY_SCOPE,
-    meta: { name: META.videoVolumeUp, group: GROUPS.video },
-  },
-  'video.volumeDown': {
-    hotkey: 'Shift+ArrowDown',
-    scope: SHORTS_HOTKEY_SCOPE,
-    meta: { name: META.videoVolumeDown, group: GROUPS.video },
-  },
-  'video.mute': {
-    hotkey: 'M',
-    scope: SHORTS_HOTKEY_SCOPE,
-    meta: { name: META.videoMute, group: GROUPS.video },
-  },
-  'video.captions': {
-    hotkey: 'C',
-    scope: SHORTS_HOTKEY_SCOPE,
-    meta: { name: META.videoCaptions, group: GROUPS.video },
-  },
-  'video.fullscreen': {
-    hotkey: 'F',
-    scope: SHORTS_HOTKEY_SCOPE,
-    meta: { name: META.videoFullscreen, group: GROUPS.video },
-  },
-  'video.next': {
-    hotkey: 'ArrowDown',
-    scope: SHORTS_HOTKEY_SCOPE,
-    meta: { name: META.videoNext, group: GROUPS.video },
-  },
-  'video.next.alt': {
-    hotkey: 'N',
-    scope: SHORTS_HOTKEY_SCOPE,
-    meta: { name: META.videoNext, group: GROUPS.video },
-  },
-  'video.previous': {
-    hotkey: 'ArrowUp',
-    scope: SHORTS_HOTKEY_SCOPE,
-    meta: { name: META.videoPrevious, group: GROUPS.video },
-  },
-  'video.previous.alt': {
-    hotkey: 'P',
-    scope: SHORTS_HOTKEY_SCOPE,
-    meta: { name: META.videoPrevious, group: GROUPS.video },
-  },
-  'video.close': {
-    hotkey: 'Escape',
-    scope: SHORTS_HOTKEY_SCOPE,
-    meta: { name: META.videoClose, group: GROUPS.video },
   },
 });
 
