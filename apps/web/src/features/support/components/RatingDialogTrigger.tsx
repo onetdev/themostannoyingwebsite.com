@@ -1,8 +1,15 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { useEffect, useState } from 'react';
 import { usePainPreferencesStore, useRuntimeStore } from '@/stores';
-import { RatingDialog } from './RatingDialog';
+
+// The rating dialog renders a Lottie animation (`@lottiefiles/dotlottie-web`,
+// ~60 KB) and is only mounted once the page-view threshold is reached.
+const RatingDialog = dynamic(
+  () => import('./RatingDialog').then((module) => module.RatingDialog),
+  { ssr: false },
+);
 
 export interface RatingDialogTriggerProps {
   pageViewsThreshold?: number;

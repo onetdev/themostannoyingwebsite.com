@@ -1,7 +1,7 @@
 'use client';
 
-import * as Sentry from '@sentry/nextjs';
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { captureClientException } from '@/core/observability/sentry-client';
 import { scrubMessage, track } from '@/core/telemetry';
 
 export interface ErrorBoundaryFallbackProps {
@@ -42,7 +42,7 @@ export class ErrorBoundary extends Component<
   override componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
     const { name, onError } = this.props;
 
-    Sentry.captureException(error, {
+    captureClientException(error, {
       extra: {
         boundaryName: name ?? 'unnamed',
         componentStack: errorInfo.componentStack,

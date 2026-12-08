@@ -1,10 +1,12 @@
-import * as Sentry from '@sentry/nextjs';
+import { addClientBreadcrumb } from '@/core/observability/sentry-client';
 import type { InteractionEvent } from '../types';
 import { createSentrySink } from './sentry';
 
-jest.mock('@sentry/nextjs', () => ({ addBreadcrumb: jest.fn() }));
+jest.mock('@/core/observability/sentry-client', () => ({
+  addClientBreadcrumb: jest.fn(),
+}));
 
-const addBreadcrumb = Sentry.addBreadcrumb as unknown as jest.Mock;
+const addBreadcrumb = addClientBreadcrumb as unknown as jest.Mock;
 
 type EventOverrides = Partial<Omit<InteractionEvent, 'props'>> & {
   props?: Record<string, unknown>;

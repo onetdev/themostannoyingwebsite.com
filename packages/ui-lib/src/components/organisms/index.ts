@@ -1,7 +1,10 @@
 export * from './Accordion';
 export * from './Card';
 export * from './Carousel';
-export * from './Chart';
+// NOTE: `./Chart` is intentionally NOT exported from this barrel. It pulls in
+// recharts (~300 KB with its d3/redux dependencies), so any importer of
+// `@maw/ui-lib` would otherwise ship a charting library. Import it from
+// `@maw/ui-lib/chart` instead.
 export * from './DelayedMount';
 export * from './Dialog';
 export * from './Field';

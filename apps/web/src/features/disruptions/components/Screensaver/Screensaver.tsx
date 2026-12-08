@@ -1,13 +1,21 @@
 'use client';
 
 import { AnimatePresence, motion } from 'motion/react';
+import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { HotkeysScopeProvider } from '@/core/keyboard';
 import { SCREENSAVER_HOTKEY_SCOPE } from '@/core/keyboard/scopes';
 import { usePainPreferencesStore, useRuntimeStore } from '@/stores';
 import { BouncingLogoScreensaver } from './BouncingLogoScreensaver';
-import { MazeScreensaver } from './MazeScreensaver';
+
+// The maze screensaver carries `ogl` (~50 KB) and its WebGL setup. It only ever
+// paints after the inactivity timer fires, so it must not be part of the
+// initial payload.
+const MazeScreensaver = dynamic(
+  () => import('./MazeScreensaver').then((module) => module.MazeScreensaver),
+  { ssr: false },
+);
 
 export function Screensaver() {
   const isEnabled = usePainPreferencesStore((state) => state.flags.screensaver);

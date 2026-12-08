@@ -6,16 +6,18 @@ import {
   Card,
   CardContent,
   CardHeader,
+  Icon,
+  type IconAliaseKey,
+  Separator,
+} from '@maw/ui-lib';
+import {
   type ChartConfig,
   ChartContainer,
   ChartLegend,
   ChartLegendContent,
   ChartTooltip,
   ChartTooltipContent,
-  Icon,
-  type IconAliaseKey,
-  Separator,
-} from '@maw/ui-lib';
+} from '@maw/ui-lib/chart';
 import { cn } from 'cn';
 import { useLocale, useTranslations } from 'next-intl';
 import type { ComponentProps } from 'react';
