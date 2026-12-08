@@ -1,10 +1,17 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { useEffect, useState } from 'react';
 import { useEvent } from '@/core/react';
 import { useScrollDistanceTrigger } from '@/hooks';
 import { usePainPreferencesStore, useRuntimeStore } from '@/stores';
-import { NewsletterModal } from './NewsletterModal';
+
+// The modal owns the newsletter form (react-hook-form + zod resolver, ~95 KB)
+// and is only mounted after a scroll/popstate trigger.
+const NewsletterModal = dynamic(
+  () => import('./NewsletterModal').then((module) => module.NewsletterModal),
+  { ssr: false },
+);
 
 export interface NewsletterModalTriggerProps {
   scrollDistanceTrigger?: number;

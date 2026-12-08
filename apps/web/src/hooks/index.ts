@@ -21,4 +21,7 @@ export * from './useThemeSwitcher';
 export * from './useTouchScreenListener';
 export * from './useUserActivationListener';
 export * from './useZodAutoConfigurator';
-export * from './useZodFormValidator';
+// NOTE: `./useZodFormValidator` is intentionally NOT exported from this barrel.
+// It imports `@hookform/resolvers` and `react-hook-form` (~50 KB), which would
+// otherwise ride along with every `@/hooks` consumer, including the app layout.
+// Import it from `@/hooks/useZodFormValidator` instead.
