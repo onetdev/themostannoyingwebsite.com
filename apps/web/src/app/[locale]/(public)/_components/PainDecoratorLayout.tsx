@@ -4,19 +4,15 @@ import { AnimatePresence } from 'motion/react';
 import { type ComponentProps, useEffect, useState } from 'react';
 import { GlobalHotkeys } from '@/app/bootstrap/hotkeys/GlobalHotkeys';
 import { SilentErrorBoundary } from '@/core/react';
-import { GlobalShareModal } from '@/core/share/components';
-import {
-  DeadPixel,
-  GlobalStickyVideo,
-  PossessedCursor,
-  Screensaver,
-} from '@/features/disruptions/components';
-import {
-  AdblockerSuspectBar,
-  ContainerPromotionFlaps,
-  WheelOfFortune,
-} from '@/features/marketing/components';
-import { ChatBubble } from '@/features/support/components';
+import { GlobalShareModal } from '@/core/share/components/GlobalShareModal';
+import { DeadPixel } from '@/features/disruptions/components/DeadPixel';
+import { GlobalStickyVideo } from '@/features/disruptions/components/GlobalStickyVideo';
+import { PossessedCursor } from '@/features/disruptions/components/PossessedCursor';
+import { Screensaver } from '@/features/disruptions/components/Screensaver';
+import { AdblockerSuspectBar } from '@/features/marketing/components/AdblockerSuspectBar';
+import { ContainerPromotionFlaps } from '@/features/marketing/components/ContainerPromotionFlaps';
+import { WheelOfFortune } from '@/features/marketing/components/WheelOfFortune';
+import { ChatBubble } from '@/features/support/components/ChatBubble';
 import { usePainPreferencesStore, useUserGrantsStore } from '@/stores';
 import { CookieConsent } from './CookieConsent';
 import { HeaderScrollFade } from './HeaderScrollFade';

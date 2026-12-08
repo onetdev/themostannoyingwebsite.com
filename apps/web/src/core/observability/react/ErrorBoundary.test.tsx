@@ -2,13 +2,13 @@
  * @jest-environment jsdom
  */
 import '@testing-library/jest-dom';
-import * as Sentry from '@sentry/nextjs';
 import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
+import { captureClientException } from '@/core/observability/sentry-client';
 import { ErrorBoundary, SilentErrorBoundary } from './ErrorBoundary';
 
-jest.mock('@sentry/nextjs', () => ({
-  captureException: jest.fn(),
+jest.mock('@/core/observability/sentry-client', () => ({
+  captureClientException: jest.fn(),
 }));
 
 function ProblemChild({ shouldThrow }: { shouldThrow?: boolean }) {
@@ -36,7 +36,7 @@ describe('ErrorBoundary', () => {
     );
 
     expect(screen.getByText('Safe child content')).toBeInTheDocument();
-    expect(Sentry.captureException).not.toHaveBeenCalled();
+    expect(captureClientException).not.toHaveBeenCalled();
   });
 
   it('captures error in Sentry and renders fallback node when error occurs', () => {
@@ -51,7 +51,7 @@ describe('ErrorBoundary', () => {
 
     expect(screen.getByText('Fallback error message')).toBeInTheDocument();
     expect(screen.queryByText('Safe child content')).not.toBeInTheDocument();
-    expect(Sentry.captureException).toHaveBeenCalledWith(
+    expect(captureClientException).toHaveBeenCalledWith(
       expect.any(Error),
       expect.objectContaining({
         extra: expect.objectContaining({
@@ -104,7 +104,7 @@ describe('ErrorBoundary', () => {
     );
 
     expect(container).toBeEmptyDOMElement();
-    expect(Sentry.captureException).toHaveBeenCalled();
+    expect(captureClientException).toHaveBeenCalled();
   });
 
   it('SilentErrorBoundary suppresses errors and returns null while capturing in Sentry', () => {
@@ -115,7 +115,7 @@ describe('ErrorBoundary', () => {
     );
 
     expect(container).toBeEmptyDOMElement();
-    expect(Sentry.captureException).toHaveBeenCalledWith(
+    expect(captureClientException).toHaveBeenCalledWith(
       expect.any(Error),
       expect.objectContaining({
         extra: expect.objectContaining({

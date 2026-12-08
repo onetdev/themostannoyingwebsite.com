@@ -1,9 +1,7 @@
 'use client';
 
-import {
-  renderMarkdown,
-  type SearchResultItem as SearchResultItemType,
-} from '@maw/content-sdk';
+import type { SearchResultItem as SearchResultItemType } from '@maw/content-sdk';
+import { renderMarkdown } from '@maw/content-sdk/helpers/markdown';
 import { Badge } from '@maw/ui-lib';
 import HTMLReactParser from 'html-react-parser';
 import { useTranslations } from 'next-intl';

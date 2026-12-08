@@ -1,7 +1,7 @@
 'use client';
 
-import * as Sentry from '@sentry/nextjs';
 import { useEffect } from 'react';
+import { captureClientException } from '@/core/observability/sentry-client';
 import { ErrorFallback } from '@/core/react';
 
 export default function BareboneErrorPage({
@@ -12,7 +12,7 @@ export default function BareboneErrorPage({
   reset: () => void;
 }) {
   useEffect(() => {
-    Sentry.captureException(error);
+    captureClientException(error);
   }, [error]);
 
   return (

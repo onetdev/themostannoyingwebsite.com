@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { useRouter } from '@/core/i18n/navigation';
-import { useZodFormValidator } from '@/hooks';
+import { useZodFormValidator } from '@/hooks/useZodFormValidator';
 import { type DebugAuthFormData, getDebugAuthFormDataSchema } from '../schemas';
 import { useMonitoringStore } from '../stores';
 

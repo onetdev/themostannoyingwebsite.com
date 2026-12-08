@@ -1,8 +1,8 @@
 'use client';
 
-import * as Sentry from '@sentry/nextjs';
 import { useLocale } from 'next-intl';
 import { useEffect } from 'react';
+import { setClientTag } from '@/core/observability/sentry-client';
 
 /**
  * A client component that configures the locale in Sentry for client-side reports.
@@ -12,7 +12,7 @@ export function SentryLocaleConfigurator() {
   const locale = useLocale();
 
   useEffect(() => {
-    Sentry.setTag('locale', locale);
+    setClientTag('locale', locale);
   }, [locale]);
 
   return null;

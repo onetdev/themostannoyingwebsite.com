@@ -1,4 +1,5 @@
-import { renderMarkdown, toCoverImages } from '@maw/content-sdk';
+import { toCoverImages } from '@maw/content-sdk';
+import { renderMarkdown } from '@maw/content-sdk/helpers/markdown';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
