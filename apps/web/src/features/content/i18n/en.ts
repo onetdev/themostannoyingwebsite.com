@@ -21,6 +21,10 @@ export default {
     description:
       'Every single thing we have ever published, sorted from newest to oldest. Yes, there is more than what fits on the home page.',
     pageInfo: 'Showing {from}–{to} of {total} articles',
+    carousel: {
+      previous: 'Previous articles',
+      next: 'Next articles',
+    },
     emptyTitle: 'No articles yet',
     emptyDescription:
       'The archive is empty in this language. Check back later or switch to another language.',
@@ -101,6 +105,8 @@ export default {
     aiAssisted: 'AI-assisted',
     playbackFailed: 'Video playback failed',
     archiveTitle: 'Shorts',
+    homeDescription:
+      'Short-form clips built to keep you locked in and bedrotting. Open a tile for the full vertical player; on desktop, hover for a muted preview.',
     archiveDescription:
       'A wall of short-form clips. Open a tile to watch the full vertical player; on desktop, hover for a muted preview.',
     emptyTitle: 'No shorts yet',

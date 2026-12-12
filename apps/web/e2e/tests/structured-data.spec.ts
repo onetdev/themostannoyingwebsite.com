@@ -107,9 +107,9 @@ test('plans page exposes an ItemList of Product offers', async ({ page }) => {
 
 test('article page exposes BlogPosting structured data', async ({ page }) => {
   await setupE2eTestState(page);
-  const homePage = getHomePage(page);
-  await homePage.goto();
-  await homePage.coverArticle.locator('a').click();
+  const articlesPage = getArticlesPage(page);
+  await articlesPage.goto();
+  await articlesPage.featuredArticle.locator('a').click();
 
   const articlePage = getArticlePage(page);
   await expect(articlePage.articleItem).toBeVisible();
@@ -127,9 +127,9 @@ test('author profile exposes ProfilePage and Person structured data', async ({
   page,
 }) => {
   await setupE2eTestState(page);
-  const homePage = getHomePage(page);
-  await homePage.goto();
-  await homePage.coverArticle.locator('a').click();
+  const articlesPage = getArticlesPage(page);
+  await articlesPage.goto();
+  await articlesPage.featuredArticle.locator('a').click();
 
   const articlePage = getArticlePage(page);
   await expect(articlePage.articleItem).toBeVisible();
