@@ -1,6 +1,8 @@
 import { buttonVariants, Icon } from '@maw/ui-lib';
+import { cn } from 'cn';
 import { getTranslations } from 'next-intl/server';
 import { PainMeter } from '../PainMeter';
+import styles from './LandingHero.module.css';
 import { ToggleAllExperimentsButton } from './ToggleAllExperimentsButton';
 
 const TICKER_TERMS = [
@@ -28,7 +30,10 @@ export async function LandingHero() {
       data-track-section="content:home:hero"
     >
       <div
-        className="landing-grid-backdrop pointer-events-none absolute inset-0 opacity-20"
+        className={cn(
+          'pointer-events-none absolute inset-0 opacity-20',
+          styles.gridBackdrop,
+        )}
         aria-hidden="true"
       />
 
@@ -64,7 +69,10 @@ export async function LandingHero() {
 
       <div className="border-border relative overflow-hidden border-t py-2">
         <div
-          className="landing-ticker text-muted-foreground flex w-max items-center font-mono text-[10px] tracking-[0.25em] whitespace-nowrap uppercase"
+          className={cn(
+            'text-muted-foreground flex w-max items-center font-mono text-[10px] tracking-[0.25em] whitespace-nowrap uppercase',
+            styles.ticker,
+          )}
           aria-hidden="true"
         >
           {[0, 1].map((copy) => (
