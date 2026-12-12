@@ -32,7 +32,7 @@ export async function LandingHero() {
         aria-hidden="true"
       />
 
-      <div className="relative grid gap-8 px-4 py-10 md:grid-cols-[minmax(0,1fr)_18rem] md:items-end md:px-6 lg:px-8 lg:py-14">
+      <div className="relative grid gap-8 py-10 md:grid-cols-[minmax(0,1fr)_18rem] md:items-end lg:py-14">
         <div className="flex flex-col gap-5">
           <p className="text-muted-foreground font-mono text-[10px] font-bold tracking-[0.3em] uppercase">
             {t('eyebrow')}

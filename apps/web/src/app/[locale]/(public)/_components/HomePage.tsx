@@ -27,30 +27,29 @@ export async function HomePage({ articleList, shorts }: HomePageProps) {
       <ExperimentWall />
       <ExperienceDistrict />
 
-      <div className="col-span-1 flex flex-col gap-2 py-6 lg:col-span-4">
-        <p className="text-muted-foreground font-mono text-[10px] font-bold tracking-[0.3em] uppercase">
-          {t('landing.content.eyebrow')}
-        </p>
-        <div className="flex flex-col gap-1 md:flex-row md:items-end md:justify-between md:gap-6">
-          <h2 className="text-2xl font-black tracking-tight sm:text-3xl">
-            {t('landing.content.title')}
-          </h2>
-          <p className="text-muted-foreground max-w-xl text-sm leading-relaxed">
-            {t('landing.content.description')}
-          </p>
-        </div>
-      </div>
-
       <section
-        className="border-border col-span-1 border-t py-6 lg:col-span-4"
+        className="border-border col-span-1 border-b py-8 lg:col-span-4 lg:py-10"
         data-testid="small-cover-article-list"
         data-track-section="content:home:more"
       >
-        <ArticleCarousel
-          articles={articleList}
-          ctaLabel={t('content.article.viewAllArticles')}
-          ctaTrack="content:home:more:view-all"
-        />
+        <div className="flex flex-col gap-2">
+          <p className="text-muted-foreground font-mono text-[10px] font-bold tracking-[0.3em] uppercase">
+            {t('landing.content.eyebrow')}
+          </p>
+          <h2 className="text-3xl font-black tracking-tight sm:text-4xl">
+            {t('landing.content.title')}
+          </h2>
+          <p className="text-muted-foreground max-w-2xl text-sm leading-relaxed md:text-base">
+            {t('landing.content.description')}
+          </p>
+        </div>
+        <div className="mt-6">
+          <ArticleCarousel
+            articles={articleList}
+            ctaLabel={t('content.article.viewAllArticles')}
+            ctaTrack="content:home:more:view-all"
+          />
+        </div>
       </section>
 
       <HomeShorts shorts={shorts} />

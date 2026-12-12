@@ -80,7 +80,7 @@ export function ExperimentWall() {
       </div>
 
       <div
-        className="text-muted-foreground mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-[10px] tracking-wider uppercase"
+        className="text-muted-foreground mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-[10px] tracking-wider uppercase"
         data-testid="experiment-legend"
       >
         <span className="font-bold">{t('landing.experiments.legend')}</span>

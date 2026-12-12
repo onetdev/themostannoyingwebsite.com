@@ -9,7 +9,7 @@ export interface HomeShortsProps {
 
 /**
  * Home-page shorts shelf. Renders nothing when the Content API has no clips,
- * including the heading band, so the homepage never shows an empty section.
+ * so the homepage never shows an empty section.
  */
 export async function HomeShorts({ shorts }: HomeShortsProps) {
   if (shorts.length === 0) {
@@ -19,21 +19,29 @@ export async function HomeShorts({ shorts }: HomeShortsProps) {
   const t = await getTranslations('content.shorts');
 
   return (
-    <>
-      <div className="border-border col-span-1 my-4 border-t-5 border-b-5 border-double p-5 text-center lg:col-span-4 lg:my-6">
-        <h2 className="text-xl font-light">{t('archiveTitle')}</h2>
+    <section
+      className="col-span-1 py-8 lg:col-span-4 lg:py-10"
+      data-testid="home-shorts"
+      data-track-section="content:home:shorts"
+    >
+      <div className="flex flex-col gap-2">
+        <p className="text-muted-foreground font-mono text-[10px] font-bold tracking-[0.3em] uppercase">
+          {t('homeEyebrow')}
+        </p>
+        <h2 className="text-3xl font-black tracking-tight sm:text-4xl">
+          {t('archiveTitle')}
+        </h2>
+        <p className="text-muted-foreground max-w-2xl text-sm leading-relaxed md:text-base">
+          {t('archiveDescription')}
+        </p>
       </div>
-      <section
-        className="col-span-1 lg:col-span-4"
-        data-testid="home-shorts"
-        data-track-section="content:home:shorts"
-      >
+      <div className="mt-6">
         <ShortCarousel
           shorts={shorts}
           ctaLabel={t('viewAll')}
           ctaTrack="content:home:shorts:view-all"
         />
-      </section>
-    </>
+      </div>
+    </section>
   );
 }
