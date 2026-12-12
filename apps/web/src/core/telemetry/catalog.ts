@@ -68,9 +68,11 @@ export const TELEMETRY_SECTIONS = [
   'content:articles:pagination',
   'content:author',
   'content:document',
-  'content:home:cover',
-  'content:home:latest',
+  'content:home:experiments',
+  'content:home:experiences',
+  'content:home:hero',
   'content:home:more',
+  'content:home:outro',
   'content:home:shorts',
   'content:hot-things',
   'content:paywall',
@@ -100,7 +102,6 @@ export const TELEMETRY_SECTIONS = [
   'navigation:logo',
   'navigation:main',
   'navigation:mobile-menu',
-  'navigation:pain-level',
   'navigation:search',
   'navigation:social',
   'navigation:theme',
@@ -136,7 +137,7 @@ export const SENSITIVE_TELEMETRY_SECTIONS: ReadonlySet<TelemetrySection> =
     'auth:password-reminder',
     'auth:signup',
     'marketing:survey',
-    'navigation:pain-level',
+    'content:home:experiments',
     'settings:grants',
     'settings:pain-preferences',
     'settings:preferences',
@@ -161,7 +162,6 @@ const SENSITIVE_CONTROL_PREFIXES = [
   'survey:',
   'settings:',
   'support:rating',
-  'navigation:pain-level',
 ];
 
 export function isSensitiveTelemetryControl(value: unknown): boolean {

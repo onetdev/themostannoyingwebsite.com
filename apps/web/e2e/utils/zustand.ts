@@ -69,10 +69,10 @@ export async function setUserPreferences(
  * @param page The Playwright page object.
  */
 export async function getPainPreferences(page: Page) {
-  return page.evaluate(() => {
-    const item = localStorage.getItem(PAIN_PREFERENCES_STORAGE_KEY);
+  return page.evaluate((key) => {
+    const item = localStorage.getItem(key);
     return item ? (JSON.parse(item) as { state: PainPreferencesState }) : null;
-  });
+  }, PAIN_PREFERENCES_STORAGE_KEY);
 }
 
 /**

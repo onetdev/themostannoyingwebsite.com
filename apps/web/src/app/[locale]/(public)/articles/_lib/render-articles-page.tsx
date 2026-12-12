@@ -26,10 +26,14 @@ export async function renderArticlesPage({
     return notFound();
   }
 
+  const pageArticles = data.featuredArticle
+    ? [data.featuredArticle, ...data.sidebarArticles, ...data.items]
+    : data.items;
+
   const jsonLd = await buildArticlesJsonLd({
     locale,
     page,
-    articles: data.items,
+    articles: pageArticles,
     offset: data.offset,
   });
 
@@ -38,10 +42,13 @@ export async function renderArticlesPage({
       <JsonLd data={jsonLd} />
       <ArticlesPage
         articles={data.items}
+        featuredArticle={data.featuredArticle}
+        sidebarArticles={data.sidebarArticles}
         currentPage={page}
         pageCount={data.pageCount}
         total={data.total}
-        offset={data.offset}
+        rangeStart={data.rangeStart}
+        rangeEnd={data.rangeEnd}
         hrefForPage={articlesPagination.getPath}
       />
     </PageLayout>

@@ -1,3 +1,4 @@
+export * from './ArticleCarousel';
 export * from './ArticleCategories';
 export * from './ArticleItemPage';
 export * from './ArticleKeywords';

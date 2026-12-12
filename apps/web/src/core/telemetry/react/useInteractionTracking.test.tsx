@@ -335,7 +335,7 @@ describe('useInteractionTracking', () => {
     render(
       <>
         <Harness />
-        <div data-track-section="navigation:pain-level">
+        <div data-track-section="settings:preferences">
           <input
             type="range"
             min="0"
@@ -354,7 +354,7 @@ describe('useInteractionTracking', () => {
     expect(findCall('ui.slider')?.[1]).toEqual({
       control: 'pain-level',
       valueBucket: 50,
-      section: 'navigation:pain-level',
+      section: 'settings:preferences',
     });
   });
 

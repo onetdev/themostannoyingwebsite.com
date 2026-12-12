@@ -35,7 +35,6 @@ export interface PainPreferencesStateActions {
     key: PainPointKey,
     value: boolean | 'indeterminate',
   ) => void;
-  setLevel: (level: number) => void;
   setScreensaverTimeoutSeconds: (timeoutSeconds: number) => void;
   setScreensaverVariant: (variant: ScreensaverVariant) => void;
 }
@@ -48,24 +47,24 @@ const initialStateFlags: PainPreferencesState['flags'] = {
   'pageTitle.inactiveArrayPaged': true,
   'pageTitle.inactiveMarquee': false,
   'pageTitle.randomGlitch': false,
-  'promotions.detectAdblocker': true,
-  'promotions.flaps': true,
+  'promotions.detectAdblocker': false,
+  'promotions.flaps': false,
   'promotions.oneByOne': true,
-  achievementNotifications: true,
+  achievementNotifications: false,
   clipboardMarker: true,
   contentPaywall: true,
-  deadPixel: true,
+  deadPixel: false,
   disableContextMenu: true,
   exitPrompt: true,
   historySpam: true,
   mockChat: true,
-  newsletterModal: true,
+  newsletterModal: false,
   notifications: false,
   possessedCursor: false,
   ratingDialog: true,
   screensaver: true,
   searchDelay: true,
-  stickyVideo: true,
+  stickyVideo: false,
   wheelOfFortune: true,
 };
 
@@ -128,21 +127,6 @@ export const usePainPreferencesStore = create<PainPreferencesStore>()(
             const nextValue =
               value === 'indeterminate' ? initialStateFlags[key] : value;
             const nextFlags = { ...state.flags, [key]: nextValue };
-            return {
-              ...state,
-              flags: nextFlags,
-              publicLevel: calculatePublicLevelMeta(nextFlags),
-            };
-          }),
-        setLevel: (level) =>
-          set((state) => {
-            const nextFlags = { ...state.flags };
-
-            PUBLIC_PAIN_POINT_LIST.forEach((exp, index) => {
-              const shouldEnable = index < level;
-              nextFlags[exp] = shouldEnable;
-            });
-
             return {
               ...state,
               flags: nextFlags,

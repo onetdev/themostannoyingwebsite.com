@@ -175,14 +175,27 @@ test.describe('telemetry scopes', () => {
   test('newsletter modal resolves a section', async ({ page }) => {
     await page.goto('/en');
 
-    await page.evaluate(() => {
-      const bus = (
-        window as Window & {
-          maw?: { _emit?: (event: string, payload?: unknown) => void };
-        }
-      ).maw;
-      bus?._emit?.('ui:newsletter-modal:show');
-    });
+    // The event bridge and the modal listener mount at different points during
+    // hydration. Re-emit until the listener is ready instead of racing it.
+    await page.waitForFunction(() => Boolean(window.maw?._emit));
+
+    await expect
+      .poll(
+        async () => {
+          await page.evaluate(() => {
+            const bus = (
+              window as Window & {
+                maw?: { _emit?: (event: string, payload?: unknown) => void };
+              }
+            ).maw;
+            bus?._emit?.('ui:newsletter-modal:show');
+          });
+
+          return page.locator('[data-slot="dialog-content"]').isVisible();
+        },
+        { timeout: 10000 },
+      )
+      .toBe(true);
 
     await expect(page.locator('[data-slot="dialog-content"]')).toBeVisible();
     await expectScoped(page);
