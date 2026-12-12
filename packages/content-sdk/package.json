@@ -34,7 +34,7 @@
     "@types/node": "catalog:",
     "@types/sanitize-html": "catalog:",
     "jest": "catalog:",
-    "orval": "^8.51.0",
+    "orval": "^8.53.0",
     "typescript": "catalog:"
   }
 }

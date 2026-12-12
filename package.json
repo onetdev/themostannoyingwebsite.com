@@ -39,12 +39,12 @@
     "@biomejs/biome": "catalog:",
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
-    "lefthook": "^2.3.1",
-    "turbo": "^2.11.13",
+    "lefthook": "^2.3.2",
+    "turbo": "^2.11.14",
     "typescript": "catalog:"
   },
   "engines": {
     "node": ">=26"
   },
-  "packageManager": "pnpm@12.26.0"
+  "packageManager": "pnpm@12.29.0"
 }
