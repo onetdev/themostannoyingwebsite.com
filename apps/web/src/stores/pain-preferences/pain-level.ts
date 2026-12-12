@@ -1,7 +1,6 @@
 /**
- * Pain-level rating thresholds shown by the header slider and the home pain
- * card. Values are percentages, descending so the first match is the active
- * clamp.
+ * Pain-level rating thresholds shown by the home pain card. Values are
+ * percentages, descending so the first match is the active clamp.
  */
 export const PAIN_LEVEL_CLAMPS = [
   100, 90, 80, 70, 60, 50, 40, 30, 20, 10, 0,

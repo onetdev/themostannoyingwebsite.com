@@ -48,6 +48,8 @@ export function ExperimentCell({
       data-testid="experiment-cell"
       data-pain-point={item.key}
       data-active={active}
+      // No `data-track`: the wall is registered as a sensitive section, so we
+      // deliberately do not label individual experiment toggles.
     >
       <span className="font-mono text-[10px] leading-none opacity-60 transition-colors duration-150">
         {String(index + 1).padStart(2, '0')}

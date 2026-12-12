@@ -4,9 +4,10 @@ import type { Article, ArticleListItem } from '@maw/content-sdk';
 import { Icon } from '@maw/ui-lib';
 import { cn } from 'cn';
 import { useTranslations } from 'next-intl';
-import { useEffect, useRef, useState } from 'react';
 import { Link } from '@/core/i18n/navigation';
+import { ShelfArrows } from './ShelfArrows';
 import { SmallCoverListItem } from './SmallCoverListItem';
+import { useShelfScroll } from './useShelfScroll';
 
 export interface ArticleCarouselProps {
   articles: (Article | ArticleListItem)[];
@@ -18,12 +19,9 @@ export interface ArticleCarouselProps {
 
 const ITEM_WIDTH = 'w-64 sm:w-72';
 
-const ARROW_CLASS =
-  'absolute top-1/2 z-10 hidden size-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border bg-background/90 text-foreground shadow-md backdrop-blur-sm transition-colors hover:bg-background sm:flex';
-
 /**
  * Single-row, horizontally scrollable shelf of articles with a trailing tile
- * that links to the archive. Mirrors the shorts shelf on the home page.
+ * that links to the archive. Shares its scroll behaviour with the shorts shelf.
  */
 export function ArticleCarousel({
   articles,
@@ -31,56 +29,8 @@ export function ArticleCarousel({
   ctaTrack,
 }: ArticleCarouselProps) {
   const t = useTranslations('content.articles');
-  const trackRef = useRef<HTMLUListElement>(null);
-  const [canScrollBack, setCanScrollBack] = useState(false);
-  const [canScrollForward, setCanScrollForward] = useState(false);
-
-  useEffect(() => {
-    const track = trackRef.current;
-
-    if (!track) {
-      return;
-    }
-
-    const updateScrollState = () => {
-      const maxScroll = track.scrollWidth - track.clientWidth;
-      const position = Math.abs(track.scrollLeft);
-
-      setCanScrollBack(position > 1);
-      setCanScrollForward(position < maxScroll - 1);
-    };
-
-    updateScrollState();
-    track.addEventListener('scroll', updateScrollState, { passive: true });
-
-    const observer =
-      typeof ResizeObserver === 'undefined'
-        ? undefined
-        : new ResizeObserver(updateScrollState);
-    observer?.observe(track);
-
-    return () => {
-      track.removeEventListener('scroll', updateScrollState);
-      observer?.disconnect();
-    };
-  }, []);
-
-  const scroll = (direction: -1 | 1) => {
-    const track = trackRef.current;
-
-    if (!track) {
-      return;
-    }
-
-    const isRtl = getComputedStyle(track).direction === 'rtl';
-    const amount = track.clientWidth * 0.8 * (isRtl ? -1 : 1);
-    const behavior = window.matchMedia('(prefers-reduced-motion: reduce)')
-      .matches
-      ? 'auto'
-      : 'smooth';
-
-    track.scrollBy({ left: direction * amount, behavior });
-  };
+  const { trackRef, canScrollBack, canScrollForward, scroll } =
+    useShelfScroll();
 
   if (articles.length === 0) {
     return null;
@@ -128,34 +78,13 @@ export function ArticleCarousel({
         </li>
       </ul>
 
-      {canScrollBack && (
-        <button
-          type="button"
-          onClick={() => scroll(-1)}
-          className={cn(ARROW_CLASS, 'start-2')}
-          aria-label={t('carousel.previous')}
-        >
-          <Icon
-            icon="chevronLeft"
-            className="size-4 rtl:rotate-180"
-            aria-hidden
-          />
-        </button>
-      )}
-      {canScrollForward && (
-        <button
-          type="button"
-          onClick={() => scroll(1)}
-          className={cn(ARROW_CLASS, 'end-2')}
-          aria-label={t('carousel.next')}
-        >
-          <Icon
-            icon="chevronRight"
-            className="size-4 rtl:rotate-180"
-            aria-hidden
-          />
-        </button>
-      )}
+      <ShelfArrows
+        canScrollBack={canScrollBack}
+        canScrollForward={canScrollForward}
+        onScroll={scroll}
+        previousLabel={t('carousel.previous')}
+        nextLabel={t('carousel.next')}
+      />
     </div>
   );
 }

@@ -1,0 +1,43 @@
+import { cn } from 'cn';
+import type { ReactNode } from 'react';
+
+export interface LandingSectionProps {
+  children: ReactNode;
+  /** Telemetry section id, rendered as `data-track-section`. */
+  trackSection: string;
+  /** Test id for e2e locators. */
+  testId: string;
+  /** Anchor id, e.g. the experiment wall's `#experiments`. */
+  id?: string;
+  className?: string;
+  /** Draw the shared bottom hairline that separates landing sections. */
+  bordered?: boolean;
+}
+
+/**
+ * The full-width band every landing section sits in. Sections that flow into
+ * each other (such as the shorts shelf) opt out of the divider.
+ */
+export function LandingSection({
+  children,
+  trackSection,
+  testId,
+  id,
+  className,
+  bordered = true,
+}: LandingSectionProps) {
+  return (
+    <section
+      id={id}
+      className={cn(
+        'col-span-1 py-8 lg:col-span-4 lg:py-10',
+        bordered && 'border-border border-b',
+        className,
+      )}
+      data-testid={testId}
+      data-track-section={trackSection}
+    >
+      {children}
+    </section>
+  );
+}

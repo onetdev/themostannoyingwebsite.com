@@ -2,6 +2,7 @@ import { Icon } from '@maw/ui-lib';
 import { getTranslations } from 'next-intl/server';
 import { Link } from '@/core/react';
 import { LANDING_EXPERIENCES } from '../../experiences';
+import { LandingSection, SectionHeading } from '../LandingSection';
 
 /**
  * A static directory of the satirical products and side quests, framed as the
@@ -11,22 +12,15 @@ export async function ExperienceBakedIn() {
   const t = await getTranslations();
 
   return (
-    <section
-      className="border-border col-span-1 border-b py-8 lg:col-span-4 lg:py-10"
-      data-testid="experience-district"
-      data-track-section="content:home:experiences"
+    <LandingSection
+      testId="experience-district"
+      trackSection="content:home:experiences"
     >
-      <div className="flex flex-col gap-2">
-        <p className="text-muted-foreground font-mono text-[10px] font-bold tracking-[0.3em] uppercase">
-          {t('landing.experiences.eyebrow')}
-        </p>
-        <h2 className="text-3xl font-black tracking-tight sm:text-4xl">
-          {t('landing.experiences.title')}
-        </h2>
-        <p className="text-muted-foreground max-w-2xl text-sm leading-relaxed md:text-base">
-          {t('landing.experiences.description')}
-        </p>
-      </div>
+      <SectionHeading
+        eyebrow={t('landing.experiences.eyebrow')}
+        title={t('landing.experiences.title')}
+        description={t('landing.experiences.description')}
+      />
 
       <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {LANDING_EXPERIENCES.map((experience, index) => (
@@ -65,6 +59,6 @@ export async function ExperienceBakedIn() {
           </li>
         ))}
       </ul>
-    </section>
+    </LandingSection>
   );
 }

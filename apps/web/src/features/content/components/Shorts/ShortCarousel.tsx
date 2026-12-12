@@ -4,9 +4,10 @@ import type { ShortVideoListItem } from '@maw/content-sdk';
 import { Icon } from '@maw/ui-lib';
 import { cn } from 'cn';
 import { useTranslations } from 'next-intl';
-import { useEffect, useRef, useState } from 'react';
 import { Link } from '@/core/i18n/navigation';
 
+import { ShelfArrows } from '../ShelfArrows';
+import { useShelfScroll } from '../useShelfScroll';
 import { ShortCard } from './ShortCard';
 
 export interface ShortCarouselProps {
@@ -23,9 +24,6 @@ const ITEM_WIDTH = {
   compact: 'w-32 sm:w-36 lg:w-40',
 };
 
-const ARROW_CLASS =
-  'absolute top-1/2 z-10 hidden size-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border bg-background/90 text-foreground shadow-md backdrop-blur-sm transition-colors hover:bg-background sm:flex';
-
 /**
  * Single-row, horizontally scrollable shelf of shorts with a trailing tile
  * that links to the archive. Used by curated surfaces such as home and author
@@ -38,57 +36,9 @@ export function ShortCarousel({
   compact = false,
 }: ShortCarouselProps) {
   const t = useTranslations('content.shorts');
-  const trackRef = useRef<HTMLUListElement>(null);
-  const [canScrollBack, setCanScrollBack] = useState(false);
-  const [canScrollForward, setCanScrollForward] = useState(false);
+  const { trackRef, canScrollBack, canScrollForward, scroll } =
+    useShelfScroll();
   const itemWidth = compact ? ITEM_WIDTH.compact : ITEM_WIDTH.default;
-
-  useEffect(() => {
-    const track = trackRef.current;
-
-    if (!track) {
-      return;
-    }
-
-    const updateScrollState = () => {
-      const maxScroll = track.scrollWidth - track.clientWidth;
-      const position = Math.abs(track.scrollLeft);
-
-      setCanScrollBack(position > 1);
-      setCanScrollForward(position < maxScroll - 1);
-    };
-
-    updateScrollState();
-    track.addEventListener('scroll', updateScrollState, { passive: true });
-
-    const observer =
-      typeof ResizeObserver === 'undefined'
-        ? undefined
-        : new ResizeObserver(updateScrollState);
-    observer?.observe(track);
-
-    return () => {
-      track.removeEventListener('scroll', updateScrollState);
-      observer?.disconnect();
-    };
-  }, []);
-
-  const scroll = (direction: -1 | 1) => {
-    const track = trackRef.current;
-
-    if (!track) {
-      return;
-    }
-
-    const isRtl = getComputedStyle(track).direction === 'rtl';
-    const amount = track.clientWidth * 0.8 * (isRtl ? -1 : 1);
-    const behavior = window.matchMedia('(prefers-reduced-motion: reduce)')
-      .matches
-      ? 'auto'
-      : 'smooth';
-
-    track.scrollBy({ left: direction * amount, behavior });
-  };
 
   if (shorts.length === 0) {
     return null;
@@ -130,34 +80,13 @@ export function ShortCarousel({
         </li>
       </ul>
 
-      {canScrollBack && (
-        <button
-          type="button"
-          onClick={() => scroll(-1)}
-          className={cn(ARROW_CLASS, 'start-2')}
-          aria-label={t('scrollPrevious')}
-        >
-          <Icon
-            icon="chevronLeft"
-            className="size-4 rtl:rotate-180"
-            aria-hidden
-          />
-        </button>
-      )}
-      {canScrollForward && (
-        <button
-          type="button"
-          onClick={() => scroll(1)}
-          className={cn(ARROW_CLASS, 'end-2')}
-          aria-label={t('scrollNext')}
-        >
-          <Icon
-            icon="chevronRight"
-            className="size-4 rtl:rotate-180"
-            aria-hidden
-          />
-        </button>
-      )}
+      <ShelfArrows
+        canScrollBack={canScrollBack}
+        canScrollForward={canScrollForward}
+        onScroll={scroll}
+        previousLabel={t('scrollPrevious')}
+        nextLabel={t('scrollNext')}
+      />
     </div>
   );
 }

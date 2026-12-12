@@ -4,7 +4,7 @@ import { articlesPagination } from './articles-pagination';
 /**
  * The first archive page is a landing surface: one featured cover plus a short
  * sidebar before the regular card grid. They count toward the first page, while
- * every page's grid keeps a full 3×3 block on desktop.
+ * every page's grid keeps a full row count on desktop.
  */
 export const GRID_PAGE_SIZE = articlesPagination.pageSize;
 export const PROMOTED_COUNT = 3;

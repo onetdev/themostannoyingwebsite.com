@@ -18,7 +18,7 @@ export const revalidate = 1800;
  */
 const HOME_SHORTS_LIMIT = 7;
 
-/** Number of latest articles in the home "field notes" carousel. */
+/** Number of latest articles in the home "Contentmaxxing" carousel. */
 const HOME_ARTICLE_LIMIT = 5;
 
 export default async function Page({ params }: NextPageProps) {
@@ -47,7 +47,7 @@ export default async function Page({ params }: NextPageProps) {
     }),
   ]);
 
-  const articleList = articleResponse.items.slice(0, HOME_ARTICLE_LIMIT);
+  const articleList = articleResponse.items;
   // Featured clips lead the shelf; latest clips fill any remaining slots.
   const shorts = [
     ...new Map(

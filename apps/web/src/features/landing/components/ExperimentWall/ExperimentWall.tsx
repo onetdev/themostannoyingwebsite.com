@@ -4,10 +4,10 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { usePainPreferencesStore } from '@/stores';
 import { PAIN_POINT_CATALOG } from '../../pain-points';
+import { LandingSection, SectionHeading } from '../LandingSection';
 import { ExperimentInspector } from './ExperimentInspector';
 import { ExperimentLegend } from './ExperimentLegend';
 import { ExperimentMatrix } from './ExperimentMatrix';
-import { ExperimentWallHeader } from './ExperimentWallHeader';
 
 /**
  * The abstract experiment grid. Every cell is a real pain-point flag, so the
@@ -23,13 +23,17 @@ export function ExperimentWall() {
   const inspectedActive = inspectedItem ? flags[inspectedItem.key] : false;
 
   return (
-    <section
+    <LandingSection
       id="experiments"
-      className="border-border col-span-1 scroll-mt-32 border-b py-8 lg:col-span-4 lg:py-10"
-      data-testid="experiment-wall"
-      data-track-section="content:home:experiments"
+      className="scroll-mt-32"
+      testId="experiment-wall"
+      trackSection="content:home:experiments"
     >
-      <ExperimentWallHeader />
+      <SectionHeading
+        titleId="experiments-title"
+        title={t('landing.experiments.title')}
+        description={t('landing.experiments.description')}
+      />
       <ExperimentLegend />
       <div className="mt-4 lg:flex flex-row items-stretch">
         <ExperimentMatrix onInspect={setInspectedKey} className="flex-1" />
@@ -42,6 +46,6 @@ export function ExperimentWall() {
       <p className="text-muted-foreground mt-3 font-mono text-[10px] leading-relaxed tracking-wider">
         {t('landing.experiments.note')}
       </p>
-    </section>
+    </LandingSection>
   );
 }

@@ -8,7 +8,7 @@ export const getHomePage = (page: Page) => {
   return {
     ...shared,
 
-    smallCoverArticleList: page.getByTestId('small-cover-article-list'),
+    homeArticles: page.getByTestId('home-articles'),
     articleCarousel: page.getByTestId('article-carousel'),
     articleTrack: page.getByTestId('article-carousel').locator('ul'),
     articlesPrevious: page.getByRole('button', { name: 'Previous articles' }),

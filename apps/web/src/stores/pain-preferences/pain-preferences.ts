@@ -35,7 +35,6 @@ export interface PainPreferencesStateActions {
     key: PainPointKey,
     value: boolean | 'indeterminate',
   ) => void;
-  setLevel: (level: number) => void;
   setScreensaverTimeoutSeconds: (timeoutSeconds: number) => void;
   setScreensaverVariant: (variant: ScreensaverVariant) => void;
 }
@@ -128,21 +127,6 @@ export const usePainPreferencesStore = create<PainPreferencesStore>()(
             const nextValue =
               value === 'indeterminate' ? initialStateFlags[key] : value;
             const nextFlags = { ...state.flags, [key]: nextValue };
-            return {
-              ...state,
-              flags: nextFlags,
-              publicLevel: calculatePublicLevelMeta(nextFlags),
-            };
-          }),
-        setLevel: (level) =>
-          set((state) => {
-            const nextFlags = { ...state.flags };
-
-            PUBLIC_PAIN_POINT_LIST.forEach((exp, index) => {
-              const shouldEnable = index < level;
-              nextFlags[exp] = shouldEnable;
-            });
-
             return {
               ...state,
               flags: nextFlags,

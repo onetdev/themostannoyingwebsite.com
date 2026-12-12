@@ -13,7 +13,6 @@ export default {
     coverImage: 'Cover image',
     published: 'Published at {date}',
     readingTime: '{minutes} min read',
-    moreContentScroll: "There's more from the past, scroll!",
     viewAllArticles: 'View all articles',
   },
   articles: {

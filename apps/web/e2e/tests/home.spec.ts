@@ -13,9 +13,9 @@ test('home loads and has articles', { tag: '@sanity' }, async ({ page }) => {
 
   await expect(homePage.activeMenuItem).toHaveText('Home');
 
-  await expect(homePage.smallCoverArticleList).toBeVisible();
+  await expect(homePage.homeArticles).toBeVisible();
 
-  const smallCoverArticleItemsLength = await homePage.smallCoverArticleList
+  const smallCoverArticleItemsLength = await homePage.homeArticles
     .getByTestId('small-cover-article-item')
     .count();
   expect(smallCoverArticleItemsLength).toBeGreaterThanOrEqual(1);

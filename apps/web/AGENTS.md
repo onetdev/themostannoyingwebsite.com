@@ -30,6 +30,7 @@ This document provides specific instructions and context for AI agents working o
   - `content/`: Content API client factory (`createAppContentClient`) and base-URL helpers. Use this factory instead of the raw SDK `createContentClient` so app-wide options stay centralized; browser and server calls go directly to the configured API.
   - `observability/`: Logging and monitoring (Sentry).
 - `src/features/`: Domain-specific modules. **This is where most logic belongs.**
+  - `landing/`: Home-page composition (hero, experiment wall, experience district, outro) plus the pain-point and experience catalogs. `/` is assembled from these in `app/[locale]/(public)/_components/HomePage.tsx`; see `adr/0045-home-landing-experience.md`.
 - `src/hooks/`: Shared, app-wide React hooks.
 - `src/i18n/`: Internationalization.
   - `messages/`: Bundled English translation reference (other locales are served by the Content API).
