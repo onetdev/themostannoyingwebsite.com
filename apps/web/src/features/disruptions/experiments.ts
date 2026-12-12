@@ -1,0 +1,101 @@
+import { defineExperiments } from '@/core/experiments/facade';
+
+/**
+ * Disruption experiments: visual chaos, UI sabotage and browser hijacking
+ * behaviours owned by this feature.
+ */
+export const disruptionExperiments = defineExperiments('disruptions', {
+  screensaver: {
+    category: 'visualChaos',
+    exposure: 'public',
+    defaultEnabled: true,
+    order: 10,
+    labelKey: 'disruptions.experiments.items.screensaver.label',
+    hintKey: 'disruptions.experiments.items.screensaver.hint',
+    shortKey: 'disruptions.experiments.items.screensaver.short',
+  },
+  deadPixel: {
+    category: 'visualChaos',
+    exposure: 'public',
+    defaultEnabled: false,
+    order: 20,
+    labelKey: 'disruptions.experiments.items.deadPixel.label',
+    hintKey: 'disruptions.experiments.items.deadPixel.hint',
+    shortKey: 'disruptions.experiments.items.deadPixel.short',
+  },
+  possessedCursor: {
+    category: 'visualChaos',
+    exposure: 'public',
+    defaultEnabled: false,
+    order: 30,
+    labelKey: 'disruptions.experiments.items.possessedCursor.label',
+    hintKey: 'disruptions.experiments.items.possessedCursor.hint',
+    shortKey: 'disruptions.experiments.items.possessedCursor.short',
+  },
+  stickyVideo: {
+    category: 'visualChaos',
+    exposure: 'public',
+    defaultEnabled: false,
+    order: 40,
+    labelKey: 'disruptions.experiments.items.stickyVideo.label',
+    hintKey: 'disruptions.experiments.items.stickyVideo.hint',
+    shortKey: 'disruptions.experiments.items.stickyVideo.short',
+  },
+  disableContextMenu: {
+    category: 'uiSabotage',
+    exposure: 'public',
+    defaultEnabled: true,
+    order: 10,
+    labelKey: 'disruptions.experiments.items.disableContextMenu.label',
+    hintKey: 'disruptions.experiments.items.disableContextMenu.hint',
+    shortKey: 'disruptions.experiments.items.disableContextMenu.short',
+  },
+  clipboardMarker: {
+    category: 'uiSabotage',
+    exposure: 'public',
+    defaultEnabled: true,
+    order: 20,
+    labelKey: 'disruptions.experiments.items.clipboardMarker.label',
+    hintKey: 'disruptions.experiments.items.clipboardMarker.hint',
+    shortKey: 'disruptions.experiments.items.clipboardMarker.short',
+  },
+  historySpam: {
+    category: 'browserHijacking',
+    exposure: 'public',
+    defaultEnabled: true,
+    order: 20,
+    labelKey: 'disruptions.experiments.items.historySpam.label',
+    hintKey: 'disruptions.experiments.items.historySpam.hint',
+    shortKey: 'disruptions.experiments.items.historySpam.short',
+  },
+  exitPrompt: {
+    category: 'browserHijacking',
+    exposure: 'public',
+    defaultEnabled: true,
+    order: 30,
+    labelKey: 'disruptions.experiments.items.exitPrompt.label',
+    hintKey: 'disruptions.experiments.items.exitPrompt.hint',
+    shortKey: 'disruptions.experiments.items.exitPrompt.short',
+  },
+  'pageTitle.inactiveArrayPaged': {
+    category: 'browserHijacking',
+    exposure: 'public',
+    defaultEnabled: true,
+    order: 10,
+    labelKey: 'disruptions.experiments.items.pageTitleInactiveArrayPaged.label',
+    hintKey: 'disruptions.experiments.items.pageTitleInactiveArrayPaged.hint',
+    shortKey: 'disruptions.experiments.items.pageTitleInactiveArrayPaged.short',
+  },
+  'pageTitle.inactiveMarquee': {
+    category: 'browserHijacking',
+    exposure: 'internal',
+    defaultEnabled: false,
+    order: 80,
+  },
+  'pageTitle.randomGlitch': {
+    category: 'browserHijacking',
+    exposure: 'internal',
+    defaultEnabled: false,
+    order: 90,
+  },
+});

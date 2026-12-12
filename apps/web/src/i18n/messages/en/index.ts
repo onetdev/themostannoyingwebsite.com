@@ -13,6 +13,7 @@ import subscription from '@/features/subscription/i18n/en';
 import support from '@/features/support/i18n/en';
 import user from '@/features/user/i18n/en';
 import common from './common';
+import experiments from './experiments';
 import metadata from './metadata';
 
 export default {
@@ -31,5 +32,6 @@ export default {
   support,
   user,
   common,
+  experiments,
   metadata,
 };

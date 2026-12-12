@@ -123,6 +123,15 @@ export default {
       hint: 'Shows a fake "Wheel of Fortune" modal that gives you absolute useless prizes.',
     },
   },
+  experiments: {
+    items: {
+      notifications: {
+        label: 'Notifications',
+        hint: 'Asks for notification permissions and shows fake notifications.',
+        short: 'NTF',
+      },
+    },
+  },
   mandatoryExperienceFlags: {
     title: 'Mandatory experience',
     dilf: "Donut I'd like to feast on",

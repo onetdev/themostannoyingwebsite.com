@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import config from '@/core/config';
+import { EXPERIMENT_REGISTRY } from '@/core/experiments/registry';
 import type { ScreensaverVariant } from '@/features/disruptions/schemas';
 import { broadcastChannelSync } from '@/stores/utils/sync';
 import {
@@ -43,30 +44,8 @@ export interface PainPreferencesStore
   extends PainPreferencesState,
     PainPreferencesStateActions {}
 
-const initialStateFlags: PainPreferencesState['flags'] = {
-  'pageTitle.inactiveArrayPaged': true,
-  'pageTitle.inactiveMarquee': false,
-  'pageTitle.randomGlitch': false,
-  'promotions.detectAdblocker': false,
-  'promotions.flaps': false,
-  'promotions.oneByOne': true,
-  achievementNotifications: false,
-  clipboardMarker: true,
-  contentPaywall: true,
-  deadPixel: false,
-  disableContextMenu: true,
-  exitPrompt: true,
-  historySpam: true,
-  mockChat: true,
-  newsletterModal: false,
-  notifications: false,
-  possessedCursor: false,
-  ratingDialog: true,
-  screensaver: true,
-  searchDelay: true,
-  stickyVideo: false,
-  wheelOfFortune: true,
-};
+const initialStateFlags: PainPreferencesState['flags'] =
+  EXPERIMENT_REGISTRY.defaults;
 
 const initialState: PainPreferencesState = {
   flags: initialStateFlags,
