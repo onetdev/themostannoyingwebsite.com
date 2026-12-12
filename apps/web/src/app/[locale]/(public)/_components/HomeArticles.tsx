@@ -1,6 +1,6 @@
 import type { Article, ArticleListItem } from '@maw/content-sdk';
 import { getTranslations } from 'next-intl/server';
-import { ArticleCarousel } from '@/features/content/components';
+import { ArticleCarousel } from '@/features/content/components/ArticleCarousel';
 import {
   LandingSection,
   SectionHeading,

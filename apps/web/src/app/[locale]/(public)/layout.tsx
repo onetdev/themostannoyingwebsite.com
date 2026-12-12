@@ -16,7 +16,7 @@ import { routing } from '@/core/i18n/routing';
 import { SiteStructuredData } from '@/core/seo';
 import { getInitialThemeAttribute } from '@/core/theme';
 import { prefetchContentPools } from '@/features/content/services/prefetch-content-pools';
-import { BeggarBanner } from '@/features/funding/components';
+import { BeggarBanner } from '@/features/funding/components/BeggarBanner';
 import { getAppConfigService } from '@/services';
 import { LocaleSuggestion } from './_components/LocaleSuggestion';
 import { PainDecoratorLayout } from './_components/PainDecoratorLayout';

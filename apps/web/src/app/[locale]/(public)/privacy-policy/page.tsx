@@ -1,4 +1,4 @@
-import { renderMarkdown } from '@maw/content-sdk';
+import { renderMarkdown } from '@maw/content-sdk/helpers/markdown';
 import HTMLReactParser from 'html-react-parser';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';

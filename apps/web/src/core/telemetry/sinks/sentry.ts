@@ -1,4 +1,4 @@
-import * as Sentry from '@sentry/nextjs';
+import { addClientBreadcrumb } from '@/core/observability/sentry-client';
 import {
   isSensitiveTelemetryControl,
   isSensitiveTelemetrySection,
@@ -38,7 +38,7 @@ export function createSentrySink(): TelemetrySink {
         return;
       }
 
-      Sentry.addBreadcrumb({
+      addClientBreadcrumb({
         category: `interaction.${event.category}`,
         message: event.name,
         level: event.category === 'error' ? 'warning' : 'info',
