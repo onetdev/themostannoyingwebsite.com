@@ -65,9 +65,6 @@ header keeps.
   component that duplicated the Settings control.
 - **Pros**: Section markup, heading scales, and carousel paging are defined once,
   so the landing sections cannot drift visually or behaviourally.
-- **Cons**: A single flag now has two UI entry points (wall and Settings). The
-  category grouping is expressed in both `pain-points.ts` and the four Settings
-  components; only the landing side is test-guarded, so the Settings groups can
-  drift silently.
+- **Cons**: A single flag now has two UI entry points (wall and Settings). The category grouping was originally expressed in both `pain-points.ts` and the four Settings components; ADR 46 moved grouping, ordering and ownership into `core/experiments`, so both surfaces now derive from one registry.
 - **Cons**: The wall intentionally gives up per-control telemetry, so engagement
   with it is only visible at section level.

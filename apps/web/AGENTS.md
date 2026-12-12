@@ -28,6 +28,7 @@ This document provides specific instructions and context for AI agents working o
   - `analytics/`: Provider-neutral analytics seam (`<Analytics />`, `createAnalyticsSinks()`). The current provider is Umami under `providers/umami`; app layouts and the telemetry composition must not import it directly. The provider is disabled while `NEXT_PUBLIC_UMAMI_WEBSITE_ID` is unset. See `adr/0043-self-hosted-umami-analytics.md`.
   - `seo/`: Structured data (JSON-LD) builders, `JsonLd` renderer, canonical URL helpers, and robots constants. See `adr/0026-structured-data-json-ld.md`.
   - `content/`: Content API client factory (`createAppContentClient`) and base-URL helpers. Use this factory instead of the raw SDK `createContentClient` so app-wide options stay centralized; browser and server calls go directly to the configured API.
+  - `experiments/`: Experiment registry and generic settings surface. Features declare pure definitions in `features/{feature}/experiments.ts`; `registry.ts` is the composition root that derives keys, defaults and ordering. See `adr/0046-experiment-registry.md`.
   - `observability/`: Logging and monitoring (Sentry).
 - `src/features/`: Domain-specific modules. **This is where most logic belongs.**
   - `landing/`: Home-page composition (hero, experiment wall, experience district, outro) plus the pain-point and experience catalogs. `/` is assembled from these in `app/[locale]/(public)/_components/HomePage.tsx`; see `adr/0045-home-landing-experience.md`.
@@ -69,6 +70,7 @@ Only English is bundled: `src/i18n/messages/en/`
 
 - `index.ts`: Aggregates all feature and global translations. Defines `AppTranslationShape`.
 - `common.ts`: Shared UI strings (buttons, labels, common errors).
+- `experiments.ts`: Shared experiment-surface chrome (category labels, settings title, running/off state). Per-experiment copy lives in the owning feature's `i18n/en.ts` under `experiments.items.*`.
 - `metadata.ts`: SEO titles and descriptions.
 
 `languageDetector` is the deliberate exception to "English only": the
@@ -185,6 +187,18 @@ All pages must describe themselves with JSON-LD. The machinery lives in `src/cor
 6.  Add translations in `i18n/`.
 7.  Register its services in `src/core/di/container.base.ts` (client-safe) or `container.server.ts` (server-only).
 
+### Adding a New Experiment
+
+1.  Add the definition to the owning feature's `experiments.ts` with
+    `defineExperiments` (category, exposure, default, order, i18n keys).
+2.  Add its copy to that feature's `i18n/en.ts` under `experiments.items.*`.
+    Use sanitized slugs (`promotionsFlaps`), never dotted flag keys as object
+    keys.
+3.  Do **not** edit the store's flag lists or defaults — both derive from the
+    registry. Public experiments appear on the home wall and in Settings
+    automatically; internal experiments persist a flag without a toggle.
+4.  See `adr/0046-experiment-registry.md`.
+
 ### Adding a New Page
 
 1.  Create route in `src/app/`.
@@ -233,6 +247,7 @@ All pages must describe themselves with JSON-LD. The machinery lives in `src/cor
 - ❌ Inline JSX conditions combining 2+ boolean operators (e.g. `{a && b && !c && <X />}`). Hoist them into a named boolean const immediately before the `return` (e.g. `const showX = a && b && !c;`). Name facts with `is`/`has`/`can` and render gates with `show`.
 - ❌ Nesting loops/iterators more than two levels. Extract the enclosing iteration into a named helper (see root `AGENTS.md` → "Function Shape & Iteration").
 - ❌ Hoisting an inner loop into a function that then needs 5+ parameters. Extract the outer phase, or pass one options object.
+- ❌ Adding a plain boolean flag to `PainPreferencesStore` outside the experiment registry. Declare it in the owning feature's `experiments.ts` so the wall, Settings, defaults and key types stay aligned.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
