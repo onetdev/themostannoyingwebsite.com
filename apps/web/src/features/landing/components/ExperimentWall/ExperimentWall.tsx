@@ -39,8 +39,8 @@ export function ExperimentWall() {
       data-testid="experiment-wall"
       data-track-section="content:home:experiments"
     >
-      <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
-        <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-4 xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] xl:items-end xl:gap-6">
+        <div className="flex flex-col gap-2 xl:contents">
           <h2
             id="experiments-title"
             className="text-3xl font-black tracking-tight sm:text-4xl"
