@@ -54,7 +54,7 @@ catalog:
   "@wrksz/themes": "^2.1.2"
   "jest": "^30.5.2"
   "jest-environment-jsdom": "^30.5.2"
-  "ky": "^2.2.0"
+  "ky": "^2.3.0"
   "marked": "^18.4.1"
   "motion": "^15.0.2"
   "react": "^19.3.1"
