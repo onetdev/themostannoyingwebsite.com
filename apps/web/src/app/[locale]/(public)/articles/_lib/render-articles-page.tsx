@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import { JsonLd } from '@/core/seo';
-import { ArticlesPage } from '@/features/content/components';
+import { ArticlesPage } from '@/features/content/components/ArticlesPage';
 import { PageLayout } from '../../_components/PageLayout';
 import { articlesPagination } from './articles-pagination';
 import { buildArticlesJsonLd } from './build-articles-json-ld';

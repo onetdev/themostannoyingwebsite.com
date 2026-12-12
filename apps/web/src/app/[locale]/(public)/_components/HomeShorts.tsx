@@ -1,7 +1,7 @@
 import type { ShortVideoListItem } from '@maw/content-sdk';
 import { getTranslations } from 'next-intl/server';
 
-import { ShortCarousel } from '@/features/content/components';
+import { ShortCarousel } from '@/features/content/components/Shorts/ShortCarousel';
 import {
   LandingSection,
   SectionHeading,
