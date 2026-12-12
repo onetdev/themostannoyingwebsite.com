@@ -33,9 +33,6 @@ export async function HomePage({ articleList, shorts }: HomePageProps) {
         data-track-section="content:home:more"
       >
         <div className="flex flex-col gap-2">
-          <p className="text-muted-foreground font-mono text-[10px] font-bold tracking-[0.3em] uppercase">
-            {t('landing.content.eyebrow')}
-          </p>
           <h2 className="text-3xl font-black tracking-tight sm:text-4xl">
             {t('landing.content.title')}
           </h2>

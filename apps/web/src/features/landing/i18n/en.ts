@@ -159,10 +159,9 @@ export default {
     },
   },
   content: {
-    eyebrow: 'Field notes',
-    title: 'Dispatches from the annoyance lab',
+    title: 'Contentmaxxing',
     description:
-      'Long-form investigations, fake journalism, and the occasional useful sentence.',
+      'Trending chaos, memes, random slop, and satires of how human existence keeps distilling itself into ever-purer enshittification.',
   },
   outro: {
     eyebrow: 'End of tour',
