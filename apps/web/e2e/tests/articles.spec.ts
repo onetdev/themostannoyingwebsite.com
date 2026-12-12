@@ -12,12 +12,15 @@ test('articles archive shows the full grid and active navigation', {
 
   await expect(articlesPage.activeMenuItem).toHaveText('Articles');
   await expect(articlesPage.headline).toBeVisible();
+  await expect(articlesPage.featuredBlock).toBeVisible();
+  await expect(articlesPage.featuredArticle).toBeVisible();
+  await expect(articlesPage.sidebarItems).toHaveCount(2);
   await expect(articlesPage.articleList).toBeVisible();
   await expect(articlesPage.pageInfo).toContainText('articles');
 
   const itemCount = await articlesPage.articleItems.count();
   expect(itemCount).toBeGreaterThan(0);
-  expect(itemCount).toBeLessThanOrEqual(16);
+  expect(itemCount).toBeLessThanOrEqual(12);
 });
 
 test('articles archive paginates when there is more than one page', async ({
@@ -52,6 +55,7 @@ test('articles archive paginates when there is more than one page', async ({
     'data-disabled',
     'true',
   );
+  await expect(articlesPage.featuredBlock).toHaveCount(0);
 
   const secondPageFirstTitle = await articlesPage.articleItems
     .first()

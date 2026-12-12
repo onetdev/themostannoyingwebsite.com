@@ -1,16 +1,16 @@
 import { expect, test } from '@playwright/test';
 
 import { getArticlePage } from '../pages/ArticlePage';
+import { getArticlesPage } from '../pages/ArticlesPage';
 import { getAuthorPage } from '../pages/AuthorPage';
-import { getHomePage } from '../pages/HomePage';
 import { fetchFirstShort } from '../utils/content-api';
 import { setupE2eTestState } from '../utils/setup';
 
 test('article byline links to the author profile', async ({ page }) => {
   await setupE2eTestState(page);
-  const homePage = getHomePage(page);
-  await homePage.goto();
-  await homePage.coverArticle.locator('a').click();
+  const articlesPage = getArticlesPage(page);
+  await articlesPage.goto();
+  await articlesPage.featuredArticle.locator('a').click();
 
   const articlePage = getArticlePage(page);
   await expect(articlePage.articleItem).toBeVisible();

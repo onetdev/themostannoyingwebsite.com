@@ -9,6 +9,10 @@ export const getArticlesPage = (page: Page) => {
     ...shared,
 
     headline: page.getByRole('heading', { level: 1, name: 'Articles' }),
+    featuredBlock: page.getByTestId('articles-featured'),
+    featuredArticle: page.getByTestId('articles-featured-cover'),
+    sidebar: page.getByTestId('articles-sidebar'),
+    sidebarItems: page.getByTestId('articles-sidebar-item'),
     articleList: page.getByTestId('articles-list'),
     articleItems: page.getByTestId('articles-list-item'),
     pageInfo: page.getByTestId('articles-page-info'),
