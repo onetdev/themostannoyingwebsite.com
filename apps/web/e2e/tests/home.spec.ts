@@ -34,7 +34,7 @@ test('home uses smooth in-page scrolling', async ({ page }) => {
   expect(scrollBehavior).toBe('smooth');
 });
 
-test('hero turn-off disables experiments, updates the rating, and toasts', async ({
+test('hero toggle turns everything off when experiments are running', async ({
   page,
 }) => {
   await setupE2eTestState(page);
@@ -74,13 +74,28 @@ test('hero turn-off disables experiments, updates the rating, and toasts', async
   await expect(page.getByText(/Turned off 7 experiments/)).toBeVisible();
 });
 
+test('hero toggle turns every experiment on when nothing is running', async ({
+  page,
+}) => {
+  await setupE2eTestState(page);
+  const homePage = getHomePage(page);
+  await homePage.goto();
+
+  await expect(homePage.painMeterCount).toHaveText('0');
+
+  await homePage.heroToggleAllOn.click();
+
+  await expect(homePage.painMeterCount).toHaveText('20');
+  await expect(page.getByText(/Turned on all 20 experiments/)).toBeVisible();
+});
+
 test('outro turn-on enables every experiment and toasts', async ({ page }) => {
   await setupE2eTestState(page);
   const homePage = getHomePage(page);
   await homePage.goto();
 
   await expect(homePage.painMeterCount).toHaveText('0');
-  await page.getByRole('button', { name: 'Turn it all on' }).click();
+  await homePage.outroTurnOn.click();
 
   await expect(homePage.painMeterCount).toHaveText('20');
   await expect(page.getByText(/Turned on all 20 experiments/)).toBeVisible();
@@ -111,6 +126,7 @@ test('home presents the landing hero, experiment wall, and experience district',
   await expect(homePage.experienceDistrict).toBeVisible();
   await expect(homePage.experienceCards).toHaveCount(7);
   await expect(homePage.landingOutro).toBeVisible();
+  await expect(homePage.landingOutroWave).toBeVisible();
 });
 
 test('experiment wall toggles a pain point and stores it locally', async ({
@@ -186,15 +202,10 @@ test('home shorts carousel scrolls to the archive tile', async ({
 
   await expect(homePage.shortsNext).toBeVisible();
   await expect(homePage.shortsNext).toHaveCSS('cursor', 'pointer');
-  await expect(
-    homePage.shortsSection.getByTestId('carousel-fade-end'),
-  ).toBeVisible();
+  await expect(homePage.shortsTrack).toHaveCSS('mask-image', /linear-gradient/);
   await homePage.shortsNext.click();
 
   await expect(homePage.shortsPrevious).toBeVisible();
-  await expect(
-    homePage.shortsSection.getByTestId('carousel-fade-start'),
-  ).toBeVisible();
 
   // The shelf length depends on Content API data. Advance the carousel until
   // the trailing archive tile is actually visible instead of assuming one
@@ -234,15 +245,13 @@ test('home article carousel scrolls to the archive tile', async ({ page }) => {
   await expect(homePage.articleCarousel).toBeVisible();
   await expect(homePage.articlesNext).toBeVisible();
   await expect(homePage.articlesNext).toHaveCSS('cursor', 'pointer');
-  await expect(
-    homePage.articleCarousel.getByTestId('carousel-fade-end'),
-  ).toBeVisible();
+  await expect(homePage.articleTrack).toHaveCSS(
+    'mask-image',
+    /linear-gradient/,
+  );
 
   await homePage.articlesNext.click();
   await expect(homePage.articlesPrevious).toBeVisible();
-  await expect(
-    homePage.articleCarousel.getByTestId('carousel-fade-start'),
-  ).toBeVisible();
 
   const isArchiveInViewport = () =>
     homePage.articlesArchiveLink.evaluate((element) => {

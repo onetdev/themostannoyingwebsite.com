@@ -98,7 +98,7 @@ export function ShortCarousel({
     <div className="relative">
       <ul
         ref={trackRef}
-        className="no-scrollbar flex w-full snap-x snap-mandatory gap-2 overflow-x-auto pb-2"
+        className="no-scrollbar scroll-fade-x flex w-full snap-x snap-mandatory gap-2 overflow-x-auto pb-2 [--scroll-fade-size:4rem]"
       >
         {shorts.map((short) => (
           <li key={short.id} className={cn('shrink-0 snap-start', itemWidth)}>
@@ -129,21 +129,6 @@ export function ShortCarousel({
           </Link>
         </li>
       </ul>
-
-      {canScrollBack && (
-        <div
-          className="from-background pointer-events-none absolute inset-y-0 start-0 z-[5] hidden w-16 bg-linear-to-r to-transparent sm:block rtl:bg-linear-to-l"
-          data-testid="carousel-fade-start"
-          aria-hidden="true"
-        />
-      )}
-      {canScrollForward && (
-        <div
-          className="from-background pointer-events-none absolute inset-y-0 end-0 z-[5] hidden w-16 bg-linear-to-l to-transparent sm:block rtl:bg-linear-to-r"
-          data-testid="carousel-fade-end"
-          aria-hidden="true"
-        />
-      )}
 
       {canScrollBack && (
         <button

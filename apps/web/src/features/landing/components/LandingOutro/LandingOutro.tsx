@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 import { FeelingLuckyButton } from './FeelingLuckyButton';
+import { TriangleWave } from './TriangleWave';
 import { TurnOnExperimentsButton } from './TurnOnExperimentsButton';
 
 /**
@@ -11,10 +12,11 @@ export async function LandingOutro() {
 
   return (
     <section
-      className="border-border col-span-1 border-t-5 border-double px-4 py-10 text-center lg:col-span-4 lg:py-14"
+      className="relative col-span-1 px-4 py-10 text-center lg:col-span-4 lg:py-14"
       data-testid="landing-outro"
       data-track-section="content:home:outro"
     >
+      <TriangleWave className="text-border absolute inset-x-0 top-0 h-2 w-full" />
       <p className="text-muted-foreground font-mono text-[10px] font-bold tracking-[0.3em] uppercase">
         {t('eyebrow')}
       </p>

@@ -81,30 +81,4 @@ describe('ExperimentWall', () => {
       'user.optionalPainPoints.clipboardBrandingMark.hint',
     );
   });
-
-  it('turns every experiment off and on from the header actions', () => {
-    render(<ExperimentWall />);
-
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: 'landing.experiments.actions.disableAll',
-      }),
-    );
-    expect(
-      screen
-        .getAllByTestId('experiment-cell')
-        .every((cell) => cell.getAttribute('aria-pressed') === 'false'),
-    ).toBe(true);
-
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: 'landing.experiments.actions.enableAll',
-      }),
-    );
-    expect(
-      screen
-        .getAllByTestId('experiment-cell')
-        .every((cell) => cell.getAttribute('aria-pressed') === 'true'),
-    ).toBe(true);
-  });
 });

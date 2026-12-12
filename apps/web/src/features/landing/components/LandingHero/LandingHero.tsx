@@ -1,7 +1,7 @@
 import { buttonVariants, Icon } from '@maw/ui-lib';
 import { getTranslations } from 'next-intl/server';
 import { PainMeter } from '../PainMeter';
-import { TurnOffExperimentsButton } from './TurnOffExperimentsButton';
+import { ToggleAllExperimentsButton } from './ToggleAllExperimentsButton';
 
 const TICKER_TERMS = [
   'cookieBanners',
@@ -55,7 +55,7 @@ export async function LandingHero() {
               {t('primaryCta')}
               <Icon icon="chevronDown" className="text-xs" />
             </a>
-            <TurnOffExperimentsButton />
+            <ToggleAllExperimentsButton />
           </div>
         </div>
 

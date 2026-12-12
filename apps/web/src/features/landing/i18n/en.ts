@@ -5,11 +5,13 @@ export default {
     description:
       'We rebuilt the dark patterns, growth hacks, and hostile UX that real sites ship on purpose. Flip an experiment on and feel exactly how it works.',
     primaryCta: 'Start the tour',
-    secondaryCta: 'Turn it all off',
+    turnOnCta: 'Turn it all on',
+    turnOffCta: 'Turn it all off',
     toast: {
+      turnedOn:
+        'Turned on all {count, plural, one {# experiment} other {# experiments}}. Bold choice.',
       turnedOff:
         'Turned off {count, plural, one {# experiment} other {# experiments}}. The silence is suspicious.',
-      alreadyOff: 'Everything is already off. Enjoy it while it lasts.',
     },
     meter: {
       label: 'Pain index',
@@ -32,16 +34,11 @@ export default {
     title: 'The experiment wall',
     description:
       'Anti-features wired to the same switches as the settings page. Click a cell to enable it. Some need a search, a copy, or an exit attempt before they reveal themselves.',
-    count: '{active}/{total} active',
     legend: 'Categories',
     note: 'Some experiments only show up when you interact, scroll, search, copy, or try to leave.',
     state: {
       on: 'Running',
       off: 'Off',
-    },
-    actions: {
-      enableAll: 'All on',
-      disableAll: 'All off',
     },
     categories: {
       visualChaos: 'Visual chaos',
@@ -119,7 +116,7 @@ export default {
     },
   },
   experiences: {
-    eyebrow: 'The experience district',
+    eyebrow: 'This line has absolute no meaning',
     title: 'More ways to waste your time',
     description:
       'The products, funnels, and side quests that turn the web into a full-time annoyance.',
