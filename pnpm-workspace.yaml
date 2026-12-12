@@ -37,7 +37,7 @@ catalog:
   "@fortawesome/free-brands-svg-icons": "^7.3.1"
   "@fortawesome/free-solid-svg-icons": "^7.3.1"
   "@fortawesome/react-fontawesome": "^3.5.0"
-  "@playwright/test": "1.65.2"
+  "@playwright/test": "1.66.0"
   "@storybook/addon-docs": "^11.0.5"
   "@storybook/addon-themes": "^11.0.5"
   "@storybook/nextjs-vite": "^11.0.5"
