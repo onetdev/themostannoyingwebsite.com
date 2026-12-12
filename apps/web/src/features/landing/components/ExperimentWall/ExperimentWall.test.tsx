@@ -3,12 +3,43 @@
  */
 import '@testing-library/jest-dom';
 import { fireEvent, render, screen } from '@testing-library/react';
+import type { ComponentProps, ReactNode } from 'react';
 import { usePainPreferencesStore } from '@/stores';
 import { ExperimentWall } from './ExperimentWall';
 
 jest.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
 }));
+
+jest.mock('motion/react', () => {
+  type MotionDivProps = ComponentProps<'div'> & {
+    initial?: unknown;
+    animate?: unknown;
+    exit?: unknown;
+    transition?: unknown;
+  };
+
+  const MotionDiv = ({
+    initial,
+    animate,
+    exit,
+    transition,
+    ...props
+  }: MotionDivProps) => {
+    void initial;
+    void animate;
+    void exit;
+    void transition;
+
+    return <div {...props} />;
+  };
+
+  return {
+    AnimatePresence: ({ children }: { children: ReactNode }) => <>{children}</>,
+    motion: { div: MotionDiv },
+    useReducedMotion: () => false,
+  };
+});
 
 const getCell = (key: string) =>
   document.querySelector<HTMLButtonElement>(`[data-pain-point="${key}"]`);

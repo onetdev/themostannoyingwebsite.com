@@ -2,6 +2,7 @@
 
 import { Button } from '@maw/ui-lib';
 import { cn } from 'cn';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { usePainPreferencesStore } from '@/stores';
@@ -17,6 +18,7 @@ import {
  */
 export function ExperimentWall() {
   const t = useTranslations();
+  const reduceMotion = useReducedMotion();
   const [inspectedKey, setInspectedKey] = useState<string | null>(null);
   const flags = usePainPreferencesStore((state) => state.flags);
   const publicLevel = usePainPreferencesStore((state) => state.publicLevel);
@@ -37,7 +39,7 @@ export function ExperimentWall() {
       data-testid="experiment-wall"
       data-track-section="content:home:experiments"
     >
-      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+      <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
         <div className="flex flex-col gap-2">
           <h2
             id="experiments-title"
@@ -76,7 +78,7 @@ export function ExperimentWall() {
         </div>
       </div>
 
-      <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,22rem)] lg:items-start">
+      <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(16rem,1fr)] lg:items-start">
         <div>
           <div
             className="text-muted-foreground flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-[10px] tracking-wider uppercase"
@@ -99,7 +101,7 @@ export function ExperimentWall() {
 
           <fieldset
             aria-labelledby="experiments-title"
-            className="m-0 mt-4 grid min-w-0 grid-cols-5 gap-1.5 border-0 p-0 sm:grid-cols-10"
+            className="m-0 mt-4 grid min-w-0 grid-cols-5 gap-1 border-0 p-0 sm:grid-cols-[repeat(auto-fit,minmax(2.5rem,1fr))]"
           >
             {PAIN_POINT_CATALOG.map((item, index) => {
               const active = flags[item.key];
@@ -123,7 +125,7 @@ export function ExperimentWall() {
                   onMouseEnter={() => setInspectedKey(item.key)}
                   onFocus={() => setInspectedKey(item.key)}
                   className={cn(
-                    'group relative flex aspect-square min-h-11 flex-col justify-between overflow-hidden rounded-sm border p-1.5 text-start transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring/60',
+                    'group relative flex aspect-square min-h-10 flex-col justify-between overflow-hidden rounded-sm border p-1.5 text-start transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring/60',
                     active
                       ? 'border-primary bg-primary text-primary-foreground'
                       : 'border-border bg-card/40 text-muted-foreground hover:border-primary/60 hover:bg-accent hover:text-foreground',
@@ -153,44 +155,55 @@ export function ExperimentWall() {
 
         <aside className="flex flex-col gap-3">
           <div
-            className="border-border bg-card/50 flex min-h-40 flex-col gap-3 rounded-sm border p-4"
+            className="border-border bg-card/50 flex min-h-40 flex-col rounded-sm border p-4"
             data-testid="experiment-inspector"
           >
-            {inspectedItem ? (
-              <>
-                <p className="text-muted-foreground font-mono text-[10px] font-bold tracking-[0.2em] uppercase">
-                  {t('landing.experiments.inspector.category')}:{' '}
-                  {t(
-                    `landing.experiments.categories.${inspectedItem.category}`,
-                  )}{' '}
-                  · {t(inspectedItem.shortKey)}
-                </p>
-                <h3 className="text-base leading-tight font-bold">
-                  {t(inspectedItem.labelKey)}
-                </h3>
-                <p className="text-muted-foreground text-sm leading-relaxed">
-                  {t(inspectedItem.hintKey)}
-                </p>
-                <div className="mt-auto flex items-center gap-2">
-                  <span
-                    className={cn(
-                      'size-2 rounded-full',
-                      PAIN_POINT_CATEGORY_CLASSES[inspectedItem.category],
-                    )}
-                    aria-hidden="true"
-                  />
-                  <span className="font-mono text-xs font-bold tracking-[0.2em] uppercase">
-                    {inspectedActive
-                      ? t('landing.experiments.state.on')
-                      : t('landing.experiments.state.off')}
-                  </span>
-                </div>
-              </>
-            ) : (
-              <p className="text-muted-foreground my-auto max-w-3xl text-sm leading-relaxed">
-                {t('landing.experiments.inspector.empty')}
-              </p>
-            )}
+            <AnimatePresence initial={false} mode="wait">
+              <motion.div
+                key={inspectedItem?.key ?? 'empty'}
+                initial={reduceMotion ? false : { opacity: 0, y: 4 }}
+                animate={reduceMotion ? undefined : { opacity: 1, y: 0 }}
+                exit={reduceMotion ? undefined : { opacity: 0, y: -4 }}
+                transition={{ duration: 0.16, ease: 'easeOut' }}
+                className="flex flex-1 flex-col gap-3"
+              >
+                {inspectedItem ? (
+                  <>
+                    <p className="text-muted-foreground font-mono text-[10px] font-bold tracking-[0.2em] uppercase">
+                      {t('landing.experiments.inspector.category')}:{' '}
+                      {t(
+                        `landing.experiments.categories.${inspectedItem.category}`,
+                      )}{' '}
+                      · {t(inspectedItem.shortKey)}
+                    </p>
+                    <h3 className="text-base leading-tight font-bold">
+                      {t(inspectedItem.labelKey)}
+                    </h3>
+                    <p className="text-muted-foreground text-sm leading-relaxed">
+                      {t(inspectedItem.hintKey)}
+                    </p>
+                    <div className="mt-auto flex items-center gap-2">
+                      <span
+                        className={cn(
+                          'size-2 rounded-full',
+                          PAIN_POINT_CATEGORY_CLASSES[inspectedItem.category],
+                        )}
+                        aria-hidden="true"
+                      />
+                      <span className="font-mono text-xs font-bold tracking-[0.2em] uppercase">
+                        {inspectedActive
+                          ? t('landing.experiments.state.on')
+                          : t('landing.experiments.state.off')}
+                      </span>
+                    </div>
+                  </>
+                ) : (
+                  <p className="text-muted-foreground my-auto max-w-3xl text-sm leading-relaxed">
+                    {t('landing.experiments.inspector.empty')}
+                  </p>
+                )}
+              </motion.div>
+            </AnimatePresence>
           </div>
 
           <p className="text-muted-foreground font-mono text-[10px] leading-relaxed tracking-wider">
