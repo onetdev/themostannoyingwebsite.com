@@ -256,8 +256,8 @@ catalogs:
       specifier: ^2.2.0
       version: 2.2.0
     marked:
-      specifier: ^18.4.0
-      version: 18.4.0
+      specifier: ^18.4.1
+      version: 18.4.1
     motion:
       specifier: ^15.0.2
       version: 15.0.2
@@ -617,7 +617,7 @@ importers:
         version: 2.2.0
       marked:
         specifier: 'catalog:'
-        version: 18.4.0
+        version: 18.4.1
       sanitize-html:
         specifier: 'catalog:'
         version: 2.18.2
@@ -656,8 +656,8 @@ importers:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@26.6.12)(supports-color@8.1.1)
       orval:
-        specifier: ^8.51.0
-        version: 8.51.0(@modelcontextprotocol/server@2.4.0)(@tanstack/react-query@5.108.5(@types/react@19.3.3)(react@19.3.1))(zod@4.6.7)
+        specifier: ^8.53.0
+        version: 8.53.0(@modelcontextprotocol/server@2.4.0)(@tanstack/react-query@5.108.5(@types/react@19.3.3)(react@19.3.1))(zod@4.6.7)
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -665,8 +665,8 @@ importers:
   packages/logger:
     dependencies:
       tslog:
-        specifier: ^5.5.0
-        version: 5.5.0
+        specifier: ^5.5.1
+        version: 5.5.1
     devDependencies:
       '@biomejs/biome':
         specifier: 'catalog:'
@@ -2250,14 +2250,14 @@ packages:
     resolution: {integrity: sha512-gLyJlPHPZYdAk1JENA9LeHejZe1Ti77/pTeFm/nMXmQH/HFZlcS/O2XJB+L8fkbrNSqhdtlvjBVjxwUYanNH5Q==}
     engines: {node: '>=8.0.0'}
 
-  '@orval/angular@8.51.0':
-    resolution: {integrity: sha512-gS15KWdpa0G/c4Oc1yFLAPPujaLmf4rYOs4RJoz/2pyfsiWtuGDFVEOkv2Yr7EqEAordI/HSrIA+DAP+3ij4rA==}
+  '@orval/angular@8.53.0':
+    resolution: {integrity: sha512-WEUKXnb4ergKD3JbUijHtVMjWnOQMTdYQANwhCyvxtBpIZF15O1OkuGB58M6I94PAWRqG22jbVX6HI71E57H7w==}
 
-  '@orval/axios@8.51.0':
-    resolution: {integrity: sha512-hJt89BUsrdWF6ulHQPlPGfLROfRw84+y/SHj++opWXwybQGKZH15n2RRHmUL8TxpqXHSelut7lzneBbMV38TMg==}
+  '@orval/axios@8.53.0':
+    resolution: {integrity: sha512-eUcBgg0TmQPOZFc3lRvyCEdHo2pkEaKZYniaXNY7dh4pt8fV+2e2gu4+bTGLi5S3wD8hy5iu35SHQAPbFZV34w==}
 
-  '@orval/core@8.51.0':
-    resolution: {integrity: sha512-lI3eKYhX1GZJA3YwlLHOY8sMNECwycWSgLC0TFefw0ZZsDP73FvRPAVSS1O9dbehrU/5iCnDG6PNth4srcKsVA==}
+  '@orval/core@8.53.0':
+    resolution: {integrity: sha512-JTyy7E81y1j7Zhalu1yRLen2KPTfEvzEZ+afmVqIDV8doQF5fDqURaUnFunWYhrmNKtemhS7jmnVmKTmMQgumg==}
     peerDependencies:
       '@faker-js/faker': '>=8'
       '@modelcontextprotocol/server': '>=2'
@@ -2267,30 +2267,30 @@ packages:
       '@modelcontextprotocol/server':
         optional: true
 
-  '@orval/effect@8.51.0':
-    resolution: {integrity: sha512-bYMf6JbyRwuSWXgeaCDObehhFYXsqVve8it/ntXduDs7QcV4b33/N89TbhPOQRb0QtVjvLXN3gXAUXWQNFw31w==}
+  '@orval/effect@8.53.0':
+    resolution: {integrity: sha512-OHlv08en76wPI/T6T8rvUZa9DRrj+6Du5imAx4D1tlDh96e1FZq/DSlAO45aVorafvYwwuvVk8EFa9MgWOW48g==}
     peerDependencies:
       effect: '>=3'
     peerDependenciesMeta:
       effect:
         optional: true
 
-  '@orval/fetch@8.51.0':
-    resolution: {integrity: sha512-Mo0FUSiKPG+rOK1LrVmpwtZ084Tm1dMHSH3JbHmCftKyqOArAEeIqWpDk5RnA6sq1JxaSNtAFwe2HKMYCko5yg==}
+  '@orval/fetch@8.53.0':
+    resolution: {integrity: sha512-W2jk76fNMpFiUwFOMkSTg02M7mtWx7ankAugB2pAapteoe+/AQ9nxTTb8UdCPLtJMZ7XkLBVK4ISRnBAYeIiEw==}
 
-  '@orval/hono@8.51.0':
-    resolution: {integrity: sha512-FqPfMfXlADCLKuCwmU4hEEu8KEWdd/uxEQnA1OVsjcebe4plf2lGSVLJE0l2ESt89UHoBuFWhmnCK8hSlEGp7g==}
+  '@orval/hono@8.53.0':
+    resolution: {integrity: sha512-EMjn9rBkbjBihHv6ytz5iXuNJKZnWq1pw9WTKb8pmgkgDfeJyGgJbD9En7S6iFqNGeM4LgAmF0Un7D/qoTjsYg==}
 
-  '@orval/mcp@8.51.0':
-    resolution: {integrity: sha512-KQSVy62ax3i+WJobMFyohqS0JslLeZJorixB/XmvFp/qQVV2wvpt0tj5dfpItBI5VUjXTzTwJqJyhCh0Ojp4LA==}
+  '@orval/mcp@8.53.0':
+    resolution: {integrity: sha512-xzuedJIhJhFSSuEe8rILDqyryIPE4MuEPFuD54xd65mWMVTCttIJZsqNnzm39xDhKtCJqAkYL2zotyQspqi51w==}
     peerDependencies:
       '@modelcontextprotocol/server': '>=2'
     peerDependenciesMeta:
       '@modelcontextprotocol/server':
         optional: true
 
-  '@orval/mock@8.51.0':
-    resolution: {integrity: sha512-UIEq1c3X1/gzHdZwmynf4dr5YECrJ7Vjo00CuxoLcJU62hRB0KiXSfT+j/qwk0xbdB2YHQAKF86ti32epRKgQA==}
+  '@orval/mock@8.53.0':
+    resolution: {integrity: sha512-3tONzTbaBDgYwWsuRG83SfBDKW9OZ55MQiMSx9ULZbxpE0P1JFSwLMsz0yc245cLX0RSXQ11LnOVYDH9FF05kQ==}
     peerDependencies:
       '@faker-js/faker': '>=8'
       msw: '>=2'
@@ -2300,16 +2300,16 @@ packages:
       msw:
         optional: true
 
-  '@orval/pinia-colada@8.51.0':
-    resolution: {integrity: sha512-ND0azgKDchjw+eXRhBtg8h1gG9t7pjsXsLDQOEwhjTW24xOslos4U3eAc1s4Nzm9Dde7ntzoROmvQRnj8pPNcg==}
+  '@orval/pinia-colada@8.53.0':
+    resolution: {integrity: sha512-yR9/qRax/lo5Osp026CUCpckraebSAW34zdx/6b/bTkyH6A81abjrdNXGlgUNBuD9cY9MFL6pdcsQwsm7Vh5FA==}
     peerDependencies:
       '@pinia/colada': ^1.4.4
     peerDependenciesMeta:
       '@pinia/colada':
         optional: true
 
-  '@orval/query@8.51.0':
-    resolution: {integrity: sha512-pDQI/RjfbSXhME5AdicehE9Bn2DbcP8vpEvZuO+KGDTD7ZEx8P6b/Wvr3PfuwwwRdchWTIP1sGlCc4WZYb0WQw==}
+  '@orval/query@8.53.0':
+    resolution: {integrity: sha512-LIgMzuwvY3mzWhUmH/ZXfdbTGW0434H5UWKGWNrEwaYl/Oa8fs4gKdqCnCUcXhKhwvj4m8ilJmZRNKB803NoHw==}
     peerDependencies:
       '@tanstack/angular-query': '>=5'
       '@tanstack/angular-query-experimental': '>=5'
@@ -2331,27 +2331,27 @@ packages:
       '@tanstack/vue-query':
         optional: true
 
-  '@orval/solid-start@8.51.0':
-    resolution: {integrity: sha512-isfytYhYzzluTeqcLYYOHr2w/qKfXJLaFbwl8CGpeqHZ40ZhNMlhv7xU170ji3EW8IXQNIFxmEEFOEzDF2f8gw==}
+  '@orval/solid-start@8.53.0':
+    resolution: {integrity: sha512-kN0DdK0aVmG4CrhYjP8sYkl0zYtL6N1ceNMWO1/DcdgH1rmEp7+MBoE3cEUtnjXad+gLp3pBPeZipIN6p1iU7g==}
 
-  '@orval/swr@8.51.0':
-    resolution: {integrity: sha512-RpX1X16qB3UU0Vr4VhX2rvBJaIx8z1XvoKVueE4uAgyw0Le9NDXbaCtEqXikFWpjIvP7OUhveu8OxT3o1WwC8g==}
+  '@orval/swr@8.53.0':
+    resolution: {integrity: sha512-RSFoeesRzP9aSFb0fMdSg+TJo4U3QqwWVCD7H3W7oomLe8Xy9xsOwkVV3AjM4lT9kCzT8eK1NzqHJxGFP5/XtA==}
     peerDependencies:
       swr: '>=2'
     peerDependenciesMeta:
       swr:
         optional: true
 
-  '@orval/valibot@8.51.0':
-    resolution: {integrity: sha512-IfwGuk/s64nVhy8UnyrDNloemC1Kg/6rEZxHA0rEugAAsyZWpC51yrG7Lgi/vQB/FLKAlDyMJE2efauymaag7A==}
+  '@orval/valibot@8.53.0':
+    resolution: {integrity: sha512-1t9pQMxO7iTKJdYx5Q3HPMHZGnOS+Rr+k/o3UMpdEoVerKI6UtXVEKGyTLiRkMB784xLD5lUMIWhTEg7YRbtbA==}
     peerDependencies:
       valibot: '>=1'
     peerDependenciesMeta:
       valibot:
         optional: true
 
-  '@orval/zod@8.51.0':
-    resolution: {integrity: sha512-s3GjsGO3XkZjCM+zwp91/+I8ju/9Xz/HtYSpIQAtxFO2UobMaMdIQSe/oYEM1KYDWpptHBYw+I0PZd/yxqFmZw==}
+  '@orval/zod@8.53.0':
+    resolution: {integrity: sha512-yywfVYqhvdNT+je0OnhefgEuB/lUoQw/0JVBGIqJmK4x1MITh77exFOJRPFZm0IDAJRnwIjHr3O4JEdR0smFjA==}
     peerDependencies:
       zod: '>=3'
     peerDependenciesMeta:
@@ -5649,8 +5649,8 @@ packages:
   markdown-table@3.0.4:
     resolution: {integrity: sha512-wiYz4+JrLyb/DqW2hkFJxP7Vd7JuTDm77fvbM8VfEQdmSMqcImWeeRbHwZjBjIFki/VaMK2BhFi7oUUZeM5bqw==}
 
-  marked@18.4.0:
-    resolution: {integrity: sha512-evbvoaiBPFO2lk2kSkIbrwjPMuX/HjKyefPdZbtwccsJWY91xlLF/SzB5hRsAOwStztmKC09i+IGsUcTYMt//A==}
+  marked@18.4.1:
+    resolution: {integrity: sha512-t0LCLuEv9HH38OZDnLhwUQZ/bwCeg0tK8eY3ssZHKEtiYW0nS5CKWqwETSt/pP6OC46Zwa26S1m5bwbjKTJgPA==}
     engines: {node: '>= 20'}
     hasBin: true
 
@@ -6015,8 +6015,8 @@ packages:
     resolution: {integrity: sha512-weP+BZ8MVNnlCm8c0Qdc1WSWq4Qn7I+9CJGm7Qali6g44e/PUzbjNqJX5NJ9ljlNMosfJvg1fKEGILklK9cwnw==}
     engines: {node: '>=18'}
 
-  orval@8.51.0:
-    resolution: {integrity: sha512-M7lPJi9CUtW9zXBWWFDdN8OucdJLUvHza9oVcp8YNiQyySev9igYT/Jq1ubreGhXFtDDOvq25GzDjR9kZJ4hiw==}
+  orval@8.53.0:
+    resolution: {integrity: sha512-qL70php3Z4OCwJ8jYbh6EI+Yv9eXTjFXHf9ZD9Q4h/Pyw1Q3p8Jg8riIkOyLy+TnHdHSqSjEVuAqXAyatMXaeg==}
     engines: {node: '>=22.18.0'}
     hasBin: true
     peerDependencies:
@@ -6814,8 +6814,8 @@ packages:
   tslib@2.8.1:
     resolution: {integrity: sha512-oJFu94HQb+KVduSUQL7wnpmqnfmLsOA/nAh6b6EH0wCEoK0/mPeXU6c3wKDV83MkOuHPRHtSXKKU99IBazS/2w==}
 
-  tslog@5.5.0:
-    resolution: {integrity: sha512-GgdyKPwUtVMKDSHFtZJg3taWUHyL8pV262AfVlak00gE4qwpCpTEZT1tQ/ZS/FQsiTWqjvAD/viTt1vDmNhQ4A==}
+  tslog@5.5.1:
+    resolution: {integrity: sha512-KXXe8BAxE/DGGmWjjyMlv6h4xcm8phKlD42aCOn4u5GdCc23SzSP6Z5nEa+43R2j9fNQhqlG/EbfYeA621VoUw==}
     engines: {node: '>=22'}
     hasBin: true
 
@@ -8503,21 +8503,21 @@ snapshots:
 
   '@opentelemetry/api@1.9.1': {}
 
-  '@orval/angular@8.51.0(@modelcontextprotocol/server@2.4.0)':
+  '@orval/angular@8.53.0(@modelcontextprotocol/server@2.4.0)':
     dependencies:
-      '@orval/core': 8.51.0(@modelcontextprotocol/server@2.4.0)
+      '@orval/core': 8.53.0(@modelcontextprotocol/server@2.4.0)
     transitivePeerDependencies:
       - '@faker-js/faker'
       - '@modelcontextprotocol/server'
 
-  '@orval/axios@8.51.0(@modelcontextprotocol/server@2.4.0)':
+  '@orval/axios@8.53.0(@modelcontextprotocol/server@2.4.0)':
     dependencies:
-      '@orval/core': 8.51.0(@modelcontextprotocol/server@2.4.0)
+      '@orval/core': 8.53.0(@modelcontextprotocol/server@2.4.0)
     transitivePeerDependencies:
       - '@faker-js/faker'
       - '@modelcontextprotocol/server'
 
-  '@orval/core@8.51.0(@modelcontextprotocol/server@2.4.0)':
+  '@orval/core@8.53.0(@modelcontextprotocol/server@2.4.0)':
     dependencies:
       '@scalar/openapi-types': 0.9.8
       acorn: 8.19.0
@@ -8526,95 +8526,96 @@ snapshots:
       esutils: 2.0.3
       jiti: 2.7.0
       jsesc: 3.1.0
+      oxc-parser: 0.159.0
       tinyglobby: 0.2.17
     optionalDependencies:
       '@modelcontextprotocol/server': 2.4.0
 
-  '@orval/effect@8.51.0(@modelcontextprotocol/server@2.4.0)':
+  '@orval/effect@8.53.0(@modelcontextprotocol/server@2.4.0)':
     dependencies:
-      '@orval/core': 8.51.0(@modelcontextprotocol/server@2.4.0)
+      '@orval/core': 8.53.0(@modelcontextprotocol/server@2.4.0)
     transitivePeerDependencies:
       - '@faker-js/faker'
       - '@modelcontextprotocol/server'
 
-  '@orval/fetch@8.51.0(@modelcontextprotocol/server@2.4.0)':
+  '@orval/fetch@8.53.0(@modelcontextprotocol/server@2.4.0)':
     dependencies:
-      '@orval/core': 8.51.0(@modelcontextprotocol/server@2.4.0)
+      '@orval/core': 8.53.0(@modelcontextprotocol/server@2.4.0)
     transitivePeerDependencies:
       - '@faker-js/faker'
       - '@modelcontextprotocol/server'
 
-  '@orval/hono@8.51.0(@modelcontextprotocol/server@2.4.0)(zod@4.6.7)':
+  '@orval/hono@8.53.0(@modelcontextprotocol/server@2.4.0)(zod@4.6.7)':
     dependencies:
-      '@orval/core': 8.51.0(@modelcontextprotocol/server@2.4.0)
-      '@orval/zod': 8.51.0(@modelcontextprotocol/server@2.4.0)(zod@4.6.7)
+      '@orval/core': 8.53.0(@modelcontextprotocol/server@2.4.0)
+      '@orval/zod': 8.53.0(@modelcontextprotocol/server@2.4.0)(zod@4.6.7)
       oxc-parser: 0.159.0
     transitivePeerDependencies:
       - '@faker-js/faker'
       - '@modelcontextprotocol/server'
       - zod
 
-  '@orval/mcp@8.51.0(@modelcontextprotocol/server@2.4.0)(zod@4.6.7)':
+  '@orval/mcp@8.53.0(@modelcontextprotocol/server@2.4.0)(zod@4.6.7)':
     dependencies:
-      '@orval/core': 8.51.0(@modelcontextprotocol/server@2.4.0)
-      '@orval/fetch': 8.51.0(@modelcontextprotocol/server@2.4.0)
-      '@orval/zod': 8.51.0(@modelcontextprotocol/server@2.4.0)(zod@4.6.7)
+      '@orval/core': 8.53.0(@modelcontextprotocol/server@2.4.0)
+      '@orval/fetch': 8.53.0(@modelcontextprotocol/server@2.4.0)
+      '@orval/zod': 8.53.0(@modelcontextprotocol/server@2.4.0)(zod@4.6.7)
     optionalDependencies:
       '@modelcontextprotocol/server': 2.4.0
     transitivePeerDependencies:
       - '@faker-js/faker'
       - zod
 
-  '@orval/mock@8.51.0(@modelcontextprotocol/server@2.4.0)':
+  '@orval/mock@8.53.0(@modelcontextprotocol/server@2.4.0)':
     dependencies:
-      '@orval/core': 8.51.0(@modelcontextprotocol/server@2.4.0)
+      '@orval/core': 8.53.0(@modelcontextprotocol/server@2.4.0)
     transitivePeerDependencies:
       - '@modelcontextprotocol/server'
 
-  '@orval/pinia-colada@8.51.0(@modelcontextprotocol/server@2.4.0)':
+  '@orval/pinia-colada@8.53.0(@modelcontextprotocol/server@2.4.0)':
     dependencies:
-      '@orval/axios': 8.51.0(@modelcontextprotocol/server@2.4.0)
-      '@orval/core': 8.51.0(@modelcontextprotocol/server@2.4.0)
-      '@orval/fetch': 8.51.0(@modelcontextprotocol/server@2.4.0)
+      '@orval/axios': 8.53.0(@modelcontextprotocol/server@2.4.0)
+      '@orval/core': 8.53.0(@modelcontextprotocol/server@2.4.0)
+      '@orval/fetch': 8.53.0(@modelcontextprotocol/server@2.4.0)
     transitivePeerDependencies:
       - '@faker-js/faker'
       - '@modelcontextprotocol/server'
 
-  '@orval/query@8.51.0(@modelcontextprotocol/server@2.4.0)(@tanstack/react-query@5.108.5(@types/react@19.3.3)(react@19.3.1))':
+  '@orval/query@8.53.0(@modelcontextprotocol/server@2.4.0)(@tanstack/react-query@5.108.5(@types/react@19.3.3)(react@19.3.1))':
     dependencies:
-      '@orval/core': 8.51.0(@modelcontextprotocol/server@2.4.0)
-      '@orval/fetch': 8.51.0(@modelcontextprotocol/server@2.4.0)
+      '@orval/core': 8.53.0(@modelcontextprotocol/server@2.4.0)
+      '@orval/fetch': 8.53.0(@modelcontextprotocol/server@2.4.0)
     optionalDependencies:
       '@tanstack/react-query': 5.108.5(@types/react@19.3.3)(react@19.3.1)
     transitivePeerDependencies:
       - '@faker-js/faker'
       - '@modelcontextprotocol/server'
 
-  '@orval/solid-start@8.51.0(@modelcontextprotocol/server@2.4.0)':
+  '@orval/solid-start@8.53.0(@modelcontextprotocol/server@2.4.0)':
     dependencies:
-      '@orval/core': 8.51.0(@modelcontextprotocol/server@2.4.0)
+      '@orval/core': 8.53.0(@modelcontextprotocol/server@2.4.0)
     transitivePeerDependencies:
       - '@faker-js/faker'
       - '@modelcontextprotocol/server'
 
-  '@orval/swr@8.51.0(@modelcontextprotocol/server@2.4.0)':
+  '@orval/swr@8.53.0(@modelcontextprotocol/server@2.4.0)':
     dependencies:
-      '@orval/core': 8.51.0(@modelcontextprotocol/server@2.4.0)
-      '@orval/fetch': 8.51.0(@modelcontextprotocol/server@2.4.0)
+      '@orval/core': 8.53.0(@modelcontextprotocol/server@2.4.0)
+      '@orval/fetch': 8.53.0(@modelcontextprotocol/server@2.4.0)
     transitivePeerDependencies:
       - '@faker-js/faker'
       - '@modelcontextprotocol/server'
 
-  '@orval/valibot@8.51.0(@modelcontextprotocol/server@2.4.0)':
+  '@orval/valibot@8.53.0(@modelcontextprotocol/server@2.4.0)':
     dependencies:
-      '@orval/core': 8.51.0(@modelcontextprotocol/server@2.4.0)
+      '@orval/core': 8.53.0(@modelcontextprotocol/server@2.4.0)
     transitivePeerDependencies:
       - '@faker-js/faker'
       - '@modelcontextprotocol/server'
 
-  '@orval/zod@8.51.0(@modelcontextprotocol/server@2.4.0)(zod@4.6.7)':
+  '@orval/zod@8.53.0(@modelcontextprotocol/server@2.4.0)(zod@4.6.7)':
     dependencies:
-      '@orval/core': 8.51.0(@modelcontextprotocol/server@2.4.0)
+      '@orval/core': 8.53.0(@modelcontextprotocol/server@2.4.0)
       acorn: 8.19.0
       eslint-scope: 9.1.2
       globals: 17.14.0
@@ -11493,7 +11494,7 @@ snapshots:
 
   markdown-table@3.0.4: {}
 
-  marked@18.4.0: {}
+  marked@18.4.1: {}
 
   mdast-util-find-and-replace@3.0.3:
     dependencies:
@@ -12133,23 +12134,23 @@ snapshots:
       string-width: 7.2.0
       strip-ansi: 7.2.0
 
-  orval@8.51.0(@modelcontextprotocol/server@2.4.0)(@tanstack/react-query@5.108.5(@types/react@19.3.3)(react@19.3.1))(zod@4.6.7):
+  orval@8.53.0(@modelcontextprotocol/server@2.4.0)(@tanstack/react-query@5.108.5(@types/react@19.3.3)(react@19.3.1))(zod@4.6.7):
     dependencies:
       '@commander-js/extra-typings': 15.0.0(commander@15.1.0)
-      '@orval/angular': 8.51.0(@modelcontextprotocol/server@2.4.0)
-      '@orval/axios': 8.51.0(@modelcontextprotocol/server@2.4.0)
-      '@orval/core': 8.51.0(@modelcontextprotocol/server@2.4.0)
-      '@orval/effect': 8.51.0(@modelcontextprotocol/server@2.4.0)
-      '@orval/fetch': 8.51.0(@modelcontextprotocol/server@2.4.0)
-      '@orval/hono': 8.51.0(@modelcontextprotocol/server@2.4.0)(zod@4.6.7)
-      '@orval/mcp': 8.51.0(@modelcontextprotocol/server@2.4.0)(zod@4.6.7)
-      '@orval/mock': 8.51.0(@modelcontextprotocol/server@2.4.0)
-      '@orval/pinia-colada': 8.51.0(@modelcontextprotocol/server@2.4.0)
-      '@orval/query': 8.51.0(@modelcontextprotocol/server@2.4.0)(@tanstack/react-query@5.108.5(@types/react@19.3.3)(react@19.3.1))
-      '@orval/solid-start': 8.51.0(@modelcontextprotocol/server@2.4.0)
-      '@orval/swr': 8.51.0(@modelcontextprotocol/server@2.4.0)
-      '@orval/valibot': 8.51.0(@modelcontextprotocol/server@2.4.0)
-      '@orval/zod': 8.51.0(@modelcontextprotocol/server@2.4.0)(zod@4.6.7)
+      '@orval/angular': 8.53.0(@modelcontextprotocol/server@2.4.0)
+      '@orval/axios': 8.53.0(@modelcontextprotocol/server@2.4.0)
+      '@orval/core': 8.53.0(@modelcontextprotocol/server@2.4.0)
+      '@orval/effect': 8.53.0(@modelcontextprotocol/server@2.4.0)
+      '@orval/fetch': 8.53.0(@modelcontextprotocol/server@2.4.0)
+      '@orval/hono': 8.53.0(@modelcontextprotocol/server@2.4.0)(zod@4.6.7)
+      '@orval/mcp': 8.53.0(@modelcontextprotocol/server@2.4.0)(zod@4.6.7)
+      '@orval/mock': 8.53.0(@modelcontextprotocol/server@2.4.0)
+      '@orval/pinia-colada': 8.53.0(@modelcontextprotocol/server@2.4.0)
+      '@orval/query': 8.53.0(@modelcontextprotocol/server@2.4.0)(@tanstack/react-query@5.108.5(@types/react@19.3.3)(react@19.3.1))
+      '@orval/solid-start': 8.53.0(@modelcontextprotocol/server@2.4.0)
+      '@orval/swr': 8.53.0(@modelcontextprotocol/server@2.4.0)
+      '@orval/valibot': 8.53.0(@modelcontextprotocol/server@2.4.0)
+      '@orval/zod': 8.53.0(@modelcontextprotocol/server@2.4.0)(zod@4.6.7)
       '@scalar/json-magic': 0.16.1
       '@scalar/openapi-parser': 0.29.26
       '@scalar/openapi-types': 0.9.8
@@ -13137,7 +13138,7 @@ snapshots:
 
   tslib@2.8.1: {}
 
-  tslog@5.5.0: {}
+  tslog@5.5.1: {}
 
   tsx@4.23.15:
     dependencies:

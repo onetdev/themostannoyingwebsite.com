@@ -3,7 +3,7 @@
  * Do not edit manually.
  * The Most Annoying Website - Headless Content API
  * REST API serving multi-language YAML articles, authors, short videos, static pages, categories, UI translation bundles, dynamic content pools, survey questions, prize wheel segments, newsletter steps, spam samples, donation data, full-text search, and transformed raster image assets from SQLite.
- * OpenAPI spec version: 2.3.3
+ * OpenAPI spec version: 2.3.4
  */
 import * as zod from 'zod';
 
