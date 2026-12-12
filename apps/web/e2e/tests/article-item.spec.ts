@@ -23,7 +23,11 @@ test('article can be view from the home page', { tag: '@smoke' }, async ({
   const homePage = getHomePage(page);
   await homePage.goto();
 
-  await homePage.coverArticle.locator('a').click();
+  await homePage.smallCoverArticleList
+    .getByTestId('small-cover-article-item')
+    .first()
+    .locator('a')
+    .click();
 
   await expect(page).toHaveURL(/\/en\/articles\/.*/, { timeout: 2000 });
 

@@ -24,7 +24,7 @@ const ITEM_WIDTH = {
 };
 
 const ARROW_CLASS =
-  'absolute top-1/2 z-10 hidden size-9 -translate-y-1/2 items-center justify-center rounded-full border bg-background/90 text-foreground shadow-md backdrop-blur-sm transition-colors hover:bg-background sm:flex';
+  'absolute top-1/2 z-10 hidden size-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border bg-background/90 text-foreground shadow-md backdrop-blur-sm transition-colors hover:bg-background sm:flex';
 
 /**
  * Single-row, horizontally scrollable shelf of shorts with a trailing tile

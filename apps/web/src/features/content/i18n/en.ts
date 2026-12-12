@@ -21,6 +21,10 @@ export default {
     description:
       'Every single thing we have ever published, sorted from newest to oldest. Yes, there is more than what fits on the home page.',
     pageInfo: 'Showing {from}–{to} of {total} articles',
+    carousel: {
+      previous: 'Previous articles',
+      next: 'Next articles',
+    },
     emptyTitle: 'No articles yet',
     emptyDescription:
       'The archive is empty in this language. Check back later or switch to another language.',

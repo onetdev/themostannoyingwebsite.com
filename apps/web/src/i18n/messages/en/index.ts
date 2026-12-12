@@ -6,6 +6,7 @@ import content from '@/features/content/i18n/en';
 import disruptions from '@/features/disruptions/i18n/en';
 import funding from '@/features/funding/i18n/en';
 import hotkeys from '@/features/hotkeys/i18n/en';
+import landing from '@/features/landing/i18n/en';
 import marketing from '@/features/marketing/i18n/en';
 import monitoring from '@/features/monitoring/i18n/en';
 import subscription from '@/features/subscription/i18n/en';
@@ -23,6 +24,7 @@ export default {
   funding,
   hotkeys,
   humanVerification,
+  landing,
   marketing,
   monitoring,
   subscription,

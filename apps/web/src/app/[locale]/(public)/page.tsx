@@ -18,6 +18,9 @@ export const revalidate = 1800;
  */
 const HOME_SHORTS_LIMIT = 7;
 
+/** Number of latest articles in the home "field notes" carousel. */
+const HOME_ARTICLE_LIMIT = 5;
+
 export default async function Page({ params }: NextPageProps) {
   const { locale } = await params;
   const appLocale = assertAppLocale(locale);
@@ -25,34 +28,26 @@ export default async function Page({ params }: NextPageProps) {
   const articleService = getArticleService(container);
   const shortVideoService = getShortVideoService(container);
 
-  const [coverResponse, articlePool, featuredShorts, latestShorts] =
-    await Promise.all([
-      articleService.list({
-        is_featured: true,
-        lang: appLocale,
-        limit: 1,
-      }),
-      articleService.list({
-        is_featured: false,
-        lang: appLocale,
-        limit: 14,
-      }),
-      shortVideoService.list({
-        is_featured: true,
-        lang: appLocale,
-        limit: HOME_SHORTS_LIMIT,
-        order: 'desc',
-      }),
-      shortVideoService.list({
-        lang: appLocale,
-        limit: HOME_SHORTS_LIMIT,
-        order: 'desc',
-      }),
-    ]);
+  const [articleResponse, featuredShorts, latestShorts] = await Promise.all([
+    articleService.list({
+      is_featured: false,
+      lang: appLocale,
+      limit: HOME_ARTICLE_LIMIT,
+    }),
+    shortVideoService.list({
+      is_featured: true,
+      lang: appLocale,
+      limit: HOME_SHORTS_LIMIT,
+      order: 'desc',
+    }),
+    shortVideoService.list({
+      lang: appLocale,
+      limit: HOME_SHORTS_LIMIT,
+      order: 'desc',
+    }),
+  ]);
 
-  const coverArticle = coverResponse.items[0];
-  const denseArticleList = articlePool.items.slice(0, 2);
-  const smallCoverArticleList = articlePool.items.slice(2, 14);
+  const articleList = articleResponse.items.slice(0, HOME_ARTICLE_LIMIT);
   // Featured clips lead the shelf; latest clips fill any remaining slots.
   const shorts = [
     ...new Map(
@@ -68,11 +63,7 @@ export default async function Page({ params }: NextPageProps) {
     ...seoContext,
     name: seoContext.siteName,
     description: seoContext.description,
-    posts: [
-      ...(coverArticle ? [coverArticle] : []),
-      ...denseArticleList,
-      ...smallCoverArticleList,
-    ].map((article) => ({
+    posts: articleList.map((article) => ({
       path: `articles/${article.slug}`,
       headline: article.title,
       description: article.summary,
@@ -88,12 +79,7 @@ export default async function Page({ params }: NextPageProps) {
       role="main"
     >
       <JsonLd data={blogSchema} />
-      <HomePage
-        coverArticle={coverArticle}
-        denseArticleList={denseArticleList}
-        smallCoverArticleList={smallCoverArticleList}
-        shorts={shorts}
-      />
+      <HomePage articleList={articleList} shorts={shorts} />
     </PageLayout>
   );
 }

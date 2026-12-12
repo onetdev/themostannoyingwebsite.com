@@ -54,3 +54,45 @@ html[data-possessed-cursor] {
     transform: scaleX(0.8);
   }
 }
+
+/* Landing hero: a quiet technical grid and an anti-pattern ticker. Both are
+   decorative, so they are CSS-only and the ticker stops for reduced motion. */
+.landing-grid-backdrop {
+  background-image:
+    linear-gradient(to right, var(--border) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--border) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: linear-gradient(to bottom, black, transparent 85%);
+}
+
+/* In-page anchors on the landing page glide instead of jumping. Scoped to the
+   home page because the hero only renders there. */
+html:has([data-testid="landing-hero"]) {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:has([data-testid="landing-hero"]) {
+    scroll-behavior: auto;
+  }
+}
+
+@keyframes landing-ticker {
+  from {
+    transform: translateX(0);
+  }
+
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.landing-ticker {
+  animation: landing-ticker 36s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-ticker {
+    animation: none;
+  }
+}
