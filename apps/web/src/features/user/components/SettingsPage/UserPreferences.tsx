@@ -19,9 +19,9 @@ import {
   ThemeSelect,
 } from '@maw/ui-lib';
 import { useLocale, useTranslations } from 'next-intl';
+import { SettingsField } from '@/components/SettingsField';
 import { useLanguageSwitcher, useThemeSwitcher } from '@/hooks';
 import { useRuntimeStore, useUserPreferencesStore } from '@/stores';
-import { SettingsField } from './SettingsField';
 
 export function UserPreferences() {
   const preference = useUserPreferencesStore();

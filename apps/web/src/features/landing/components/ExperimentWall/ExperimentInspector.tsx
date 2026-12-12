@@ -3,6 +3,7 @@
 import { cn } from 'cn';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useTranslations } from 'next-intl';
+import { getExperimentCategory } from '@/core/experiments';
 import type { PainPointCatalogItem } from '../../pain-points';
 import { PAIN_POINT_CATEGORY_CLASSES } from '../../pain-points';
 
@@ -39,7 +40,7 @@ export function ExperimentInspector({
               <>
                 <p className="text-muted-foreground font-mono text-[10px] font-bold tracking-[0.2em] uppercase">
                   {t('landing.experiments.inspector.category')}:{' '}
-                  {t(`landing.experiments.categories.${item.category}`)} ·{' '}
+                  {t(getExperimentCategory(item.category).labelKey)} ·{' '}
                   {t(item.shortKey)}
                 </p>
                 <h3 className="text-base leading-tight font-bold">
@@ -58,8 +59,8 @@ export function ExperimentInspector({
                   />
                   <span className="font-mono text-xs font-bold tracking-[0.2em] uppercase">
                     {active
-                      ? t('landing.experiments.state.on')
-                      : t('landing.experiments.state.off')}
+                      ? t('experiments.state.on')
+                      : t('experiments.state.off')}
                   </span>
                 </div>
               </>

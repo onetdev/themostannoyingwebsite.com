@@ -22,9 +22,7 @@ export function ExperimentCell({
 }: ExperimentCellProps) {
   const t = useTranslations();
   const label = `${t(item.labelKey)} — ${
-    active
-      ? t('landing.experiments.state.on')
-      : t('landing.experiments.state.off')
+    active ? t('experiments.state.on') : t('experiments.state.off')
   }`;
 
   return (

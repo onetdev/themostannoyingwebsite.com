@@ -1,65 +1,41 @@
 'use client';
 
-import {
-  Button,
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@maw/ui-lib';
-import { cn } from 'cn';
-import { useTranslations } from 'next-intl';
+import { ExperimentSettings } from '@/core/experiments/components';
+import { ScreensaverSettings } from '@/features/disruptions/components/Screensaver/ScreensaverSettings';
 import { usePainPreferencesStore } from '@/stores';
-import { BrowserHijacking } from './BrowserHijacking';
-import { Interruptions } from './Interruptions';
-import { UiSabotage } from './UiSabotage';
-import { VisualChaos } from './VisualChaos';
 
 type PainPreferencesProps = {
   className?: string;
   listClassName?: string;
 };
 
+/**
+ * Connects the registry-driven settings surface to the pain-preferences store.
+ * The only feature-specific panel lives here, so `core/experiments` can stay
+ * panel-agnostic.
+ */
 export function PainPreferences({
   className = '',
   listClassName = '',
 }: PainPreferencesProps) {
-  const painPreferences = usePainPreferencesStore();
-  const t = useTranslations();
+  const flags = usePainPreferencesStore((state) => state.flags);
+  const setFlagIndeterminate = usePainPreferencesStore(
+    (state) => state.setFlagIndeterminate,
+  );
+  const allEnable = usePainPreferencesStore((state) => state.allEnable);
+  const allDisable = usePainPreferencesStore((state) => state.allDisable);
 
   return (
-    <Card
+    <ExperimentSettings
       className={className}
-      data-testid="pain-preferences"
-      data-track-section="settings:pain-preferences"
-    >
-      <CardHeader>
-        <CardTitle>{t('user.optionalPainPoints.title')}</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div className={cn('flex flex-col gap-4', listClassName)}>
-          <VisualChaos />
-          <UiSabotage />
-          <Interruptions />
-          <BrowserHijacking />
-        </div>
-      </CardContent>
-      <CardFooter className="flex flex-wrap items-center gap-3 border-t">
-        <Button
-          data-track="settings:pain-preferences:enable-all"
-          onClick={painPreferences.allEnable}
-        >
-          {t('common.action.enableAll')}
-        </Button>
-        <Button
-          variant="secondary"
-          data-track="settings:pain-preferences:disable-all"
-          onClick={painPreferences.allDisable}
-        >
-          {t('common.action.disableAll')}
-        </Button>
-      </CardFooter>
-    </Card>
+      listClassName={listClassName}
+      flags={flags}
+      onToggle={setFlagIndeterminate}
+      onEnableAll={allEnable}
+      onDisableAll={allDisable}
+      renderExtra={(entry, enabled) =>
+        entry.key === 'screensaver' && enabled ? <ScreensaverSettings /> : null
+      }
+    />
   );
 }

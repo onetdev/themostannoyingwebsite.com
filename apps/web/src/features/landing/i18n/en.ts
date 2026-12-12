@@ -36,82 +36,10 @@ export default {
       'Anti-features wired to the same switches as the settings page. Click a cell to toggle it. Some need a search, a copy, or an exit attempt before they reveal themselves.',
     legend: 'Categories',
     note: 'Some experiments only show up when you interact, scroll, search, copy, or try to leave.',
-    state: {
-      on: 'Running',
-      off: 'Off',
-    },
-    categories: {
-      visualChaos: 'Visual chaos',
-      uiSabotage: 'UI sabotage',
-      interruptions: 'Interruptions',
-      browserHijacking: 'Browser hijacking',
-    },
     inspector: {
       empty:
         'Hover or focus a cell to inspect it. Click to toggle. Every setting is saved locally, just like on the settings page.',
       category: 'Category',
-    },
-    items: {
-      screensaver: {
-        short: 'SCR',
-      },
-      deadPixel: {
-        short: 'PXL',
-      },
-      possessedCursor: {
-        short: 'CUR',
-      },
-      stickyVideo: {
-        short: 'VID',
-      },
-      promotionsFlaps: {
-        short: 'FLP',
-      },
-      promotionsOneByOne: {
-        short: '1x1',
-      },
-      disableContextMenu: {
-        short: 'RBT',
-      },
-      clipboardMarker: {
-        short: 'CPY',
-      },
-      searchDelay: {
-        short: 'SRC',
-      },
-      historySpam: {
-        short: 'HST',
-      },
-      newsletterModal: {
-        short: 'NWS',
-      },
-      wheelOfFortune: {
-        short: 'WHL',
-      },
-      exitPrompt: {
-        short: 'EXT',
-      },
-      contentPaywall: {
-        short: 'PAY',
-      },
-      promotionsDetectAdblocker: {
-        short: 'ADB',
-      },
-      mockChat: {
-        short: 'CHT',
-      },
-      ratingDialog: {
-        short: 'RAT',
-      },
-      pageTitleInactiveArrayPaged: {
-        short: 'TTL',
-      },
-      notifications: {
-        short: 'NTF',
-      },
-      achievementNotifications: {
-        short: 'ACH',
-      },
     },
   },
   experiences: {

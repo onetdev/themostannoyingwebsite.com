@@ -10,7 +10,7 @@ import {
 } from '@maw/ui-lib';
 import { useTranslations } from 'next-intl';
 
-import { SettingsField } from './SettingsField';
+import { SettingsField } from '@/components/SettingsField';
 
 export function MandatoryExperienceInfo() {
   const t = useTranslations();

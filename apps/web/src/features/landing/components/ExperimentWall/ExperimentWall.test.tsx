@@ -4,7 +4,7 @@
 import '@testing-library/jest-dom';
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { ComponentProps, ReactNode } from 'react';
-import { usePainPreferencesStore } from '@/stores';
+import { PUBLIC_PAIN_POINT_LIST, usePainPreferencesStore } from '@/stores';
 import { ExperimentWall } from './ExperimentWall';
 
 jest.mock('next-intl', () => ({
@@ -52,7 +52,9 @@ describe('ExperimentWall', () => {
   it('renders one cell for every public experiment', () => {
     render(<ExperimentWall />);
 
-    expect(screen.getAllByTestId('experiment-cell')).toHaveLength(20);
+    expect(screen.getAllByTestId('experiment-cell')).toHaveLength(
+      PUBLIC_PAIN_POINT_LIST.length,
+    );
   });
 
   it('toggles the underlying pain-point flag when a cell is clicked', () => {
@@ -75,10 +77,10 @@ describe('ExperimentWall', () => {
     const inspector = screen.getByTestId('experiment-inspector');
 
     expect(inspector).toHaveTextContent(
-      'user.optionalPainPoints.clipboardBrandingMark.label',
+      'disruptions.experiments.items.clipboardMarker.label',
     );
     expect(inspector).toHaveTextContent(
-      'user.optionalPainPoints.clipboardBrandingMark.hint',
+      'disruptions.experiments.items.clipboardMarker.hint',
     );
   });
 });

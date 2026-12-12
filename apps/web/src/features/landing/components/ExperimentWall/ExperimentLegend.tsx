@@ -17,15 +17,15 @@ export function ExperimentLegend() {
     >
       <span className="font-bold">{t('landing.experiments.legend')}</span>
       {PAIN_POINT_CATEGORIES.map((category) => (
-        <span key={category} className="flex items-center gap-1.5">
+        <span key={category.id} className="flex items-center gap-1.5">
           <span
             className={cn(
               'size-2 rounded-[1px]',
-              PAIN_POINT_CATEGORY_CLASSES[category],
+              PAIN_POINT_CATEGORY_CLASSES[category.id],
             )}
             aria-hidden="true"
           />
-          {t(`landing.experiments.categories.${category}`)}
+          {t(category.labelKey)}
         </span>
       ))}
     </div>
