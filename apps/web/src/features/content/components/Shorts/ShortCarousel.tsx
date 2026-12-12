@@ -131,6 +131,21 @@ export function ShortCarousel({
       </ul>
 
       {canScrollBack && (
+        <div
+          className="from-background pointer-events-none absolute inset-y-0 start-0 z-[5] hidden w-16 bg-linear-to-r to-transparent sm:block rtl:bg-linear-to-l"
+          data-testid="carousel-fade-start"
+          aria-hidden="true"
+        />
+      )}
+      {canScrollForward && (
+        <div
+          className="from-background pointer-events-none absolute inset-y-0 end-0 z-[5] hidden w-16 bg-linear-to-l to-transparent sm:block rtl:bg-linear-to-r"
+          data-testid="carousel-fade-end"
+          aria-hidden="true"
+        />
+      )}
+
+      {canScrollBack && (
         <button
           type="button"
           onClick={() => scroll(-1)}

@@ -162,9 +162,15 @@ test('home shorts carousel scrolls to the archive tile', async ({
 
   await expect(homePage.shortsNext).toBeVisible();
   await expect(homePage.shortsNext).toHaveCSS('cursor', 'pointer');
+  await expect(
+    homePage.shortsSection.getByTestId('carousel-fade-end'),
+  ).toBeVisible();
   await homePage.shortsNext.click();
 
   await expect(homePage.shortsPrevious).toBeVisible();
+  await expect(
+    homePage.shortsSection.getByTestId('carousel-fade-start'),
+  ).toBeVisible();
 
   // The shelf length depends on Content API data. Advance the carousel until
   // the trailing archive tile is actually visible instead of assuming one
@@ -204,9 +210,15 @@ test('home article carousel scrolls to the archive tile', async ({ page }) => {
   await expect(homePage.articleCarousel).toBeVisible();
   await expect(homePage.articlesNext).toBeVisible();
   await expect(homePage.articlesNext).toHaveCSS('cursor', 'pointer');
+  await expect(
+    homePage.articleCarousel.getByTestId('carousel-fade-end'),
+  ).toBeVisible();
 
   await homePage.articlesNext.click();
   await expect(homePage.articlesPrevious).toBeVisible();
+  await expect(
+    homePage.articleCarousel.getByTestId('carousel-fade-start'),
+  ).toBeVisible();
 
   const isArchiveInViewport = () =>
     homePage.articlesArchiveLink.evaluate((element) => {
