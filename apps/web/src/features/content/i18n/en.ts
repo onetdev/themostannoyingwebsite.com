@@ -105,7 +105,8 @@ export default {
     aiAssisted: 'AI-assisted',
     playbackFailed: 'Video playback failed',
     archiveTitle: 'Shorts',
-    homeEyebrow: 'Short form',
+    homeDescription:
+      'Short-form clips built to keep you locked in and bedrotting. Open a tile for the full vertical player; on desktop, hover for a muted preview.',
     archiveDescription:
       'A wall of short-form clips. Open a tile to watch the full vertical player; on desktop, hover for a muted preview.',
     emptyTitle: 'No shorts yet',

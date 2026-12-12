@@ -25,14 +25,11 @@ export async function HomeShorts({ shorts }: HomeShortsProps) {
       data-track-section="content:home:shorts"
     >
       <div className="flex flex-col gap-2">
-        <p className="text-muted-foreground font-mono text-[10px] font-bold tracking-[0.3em] uppercase">
-          {t('homeEyebrow')}
-        </p>
         <h2 className="text-3xl font-black tracking-tight sm:text-4xl">
           {t('archiveTitle')}
         </h2>
         <p className="text-muted-foreground max-w-2xl text-sm leading-relaxed md:text-base">
-          {t('archiveDescription')}
+          {t('homeDescription')}
         </p>
       </div>
       <div className="mt-6">
