@@ -184,3 +184,14 @@ export const PAIN_POINT_CATEGORY_CLASSES: Record<PainPointCategory, string> = {
   interruptions: 'bg-warning',
   browserHijacking: 'bg-error',
 };
+
+/**
+ * Full-cell treatment used while an experiment is active. Keeping the
+ * foreground token paired with each background keeps labels readable.
+ */
+export const PAIN_POINT_ACTIVE_CLASSES: Record<PainPointCategory, string> = {
+  visualChaos: 'bg-tertiary text-tertiary-foreground',
+  uiSabotage: 'bg-primary-alt text-primary-foreground',
+  interruptions: 'bg-warning text-warning-foreground',
+  browserHijacking: 'bg-error text-error-foreground',
+};
