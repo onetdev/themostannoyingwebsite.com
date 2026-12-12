@@ -165,10 +165,15 @@ export default {
   },
   outro: {
     eyebrow: 'End of tour',
-    title: 'You made it to the end. That is the problem.',
+    title: 'You are now onboard. Now explore!',
     description:
-      'You can leave now, or turn every experiment off and pretend the web is still a nice place.',
-    virginCta: 'Turn it all off',
-    settingsCta: 'Tune the pain',
+      "Imagine that you are a kid again and I'm your friend inviting you to play. Let me grab your hand and follow me.",
+    turnOnCta: 'Turn it all on',
+    luckyCta: "I'm feeling lucky",
+    toast: {
+      turnedOn:
+        'Turned on all {count, plural, one {# experiment} other {# experiments}}. Bold choice.',
+      alreadyOn: 'Everything is already on. Bold choice.',
+    },
   },
 };

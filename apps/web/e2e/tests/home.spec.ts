@@ -74,6 +74,30 @@ test('hero turn-off disables experiments, updates the rating, and toasts', async
   await expect(page.getByText(/Turned off 7 experiments/)).toBeVisible();
 });
 
+test('outro turn-on enables every experiment and toasts', async ({ page }) => {
+  await setupE2eTestState(page);
+  const homePage = getHomePage(page);
+  await homePage.goto();
+
+  await expect(homePage.painMeterCount).toHaveText('0');
+  await page.getByRole('button', { name: 'Turn it all on' }).click();
+
+  await expect(homePage.painMeterCount).toHaveText('20');
+  await expect(page.getByText(/Turned on all 20 experiments/)).toBeVisible();
+});
+
+test('outro lucky button opens a random page', async ({ page }) => {
+  await setupE2eTestState(page);
+  const homePage = getHomePage(page);
+  await homePage.goto();
+
+  await page.getByRole('button', { name: "I'm feeling lucky" }).click();
+
+  await expect(page).toHaveURL(
+    /\/(articles|shorts|dilf|only-spams|hot-things|flaim-a-phone|games\/egg-tower|plans|achievements|about|donate|search|settings|virgin)\/?$/,
+  );
+});
+
 test('home presents the landing hero, experiment wall, and experience district', async ({
   page,
 }) => {
