@@ -29,10 +29,9 @@ export default {
     },
   },
   experiments: {
-    eyebrow: 'Live experiments',
     title: 'The experiment wall',
     description:
-      'Twenty anti-features wired to the same switches as the settings page. Click a cell to enable it. Some need a search, a copy, or an exit attempt before they reveal themselves.',
+      'Anti-features wired to the same switches as the settings page. Click a cell to enable it. Some need a search, a copy, or an exit attempt before they reveal themselves.',
     count: '{active}/{total} active',
     legend: 'Categories',
     note: 'Some experiments only show up when you interact, scroll, search, copy, or try to leave.',

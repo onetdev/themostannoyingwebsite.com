@@ -39,9 +39,6 @@ export function ExperimentWall() {
     >
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div className="flex flex-col gap-2">
-          <p className="text-muted-foreground font-mono text-[10px] font-bold tracking-[0.3em] uppercase">
-            {t('landing.experiments.eyebrow')}
-          </p>
           <h2
             id="experiments-title"
             className="text-3xl font-black tracking-tight sm:text-4xl"
@@ -79,122 +76,128 @@ export function ExperimentWall() {
         </div>
       </div>
 
-      <div
-        className="text-muted-foreground mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-[10px] tracking-wider uppercase"
-        data-testid="experiment-legend"
-      >
-        <span className="font-bold">{t('landing.experiments.legend')}</span>
-        {PAIN_POINT_CATEGORIES.map((category) => (
-          <span key={category} className="flex items-center gap-1.5">
-            <span
-              className={cn(
-                'size-2 rounded-[1px]',
-                PAIN_POINT_CATEGORY_CLASSES[category],
-              )}
-              aria-hidden="true"
-            />
-            {t(`landing.experiments.categories.${category}`)}
-          </span>
-        ))}
-      </div>
+      <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,22rem)] lg:items-start">
+        <div>
+          <div
+            className="text-muted-foreground flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-[10px] tracking-wider uppercase"
+            data-testid="experiment-legend"
+          >
+            <span className="font-bold">{t('landing.experiments.legend')}</span>
+            {PAIN_POINT_CATEGORIES.map((category) => (
+              <span key={category} className="flex items-center gap-1.5">
+                <span
+                  className={cn(
+                    'size-2 rounded-[1px]',
+                    PAIN_POINT_CATEGORY_CLASSES[category],
+                  )}
+                  aria-hidden="true"
+                />
+                {t(`landing.experiments.categories.${category}`)}
+              </span>
+            ))}
+          </div>
 
-      <fieldset
-        aria-labelledby="experiments-title"
-        className="m-0 mt-4 grid min-w-0 grid-cols-[repeat(auto-fill,minmax(3.5rem,1fr))] gap-1.5 border-0 p-0"
-      >
-        {PAIN_POINT_CATALOG.map((item, index) => {
-          const active = flags[item.key];
-          const label = `${t(item.labelKey)} — ${
-            active
-              ? t('landing.experiments.state.on')
-              : t('landing.experiments.state.off')
-          }`;
-
-          return (
-            <button
-              key={item.key}
-              type="button"
-              aria-pressed={active}
-              aria-label={label}
-              title={t(item.labelKey)}
-              onClick={() => {
-                setFlagIndeterminate(item.key, !active);
-                setInspectedKey(item.key);
-              }}
-              onMouseEnter={() => setInspectedKey(item.key)}
-              onFocus={() => setInspectedKey(item.key)}
-              className={cn(
-                'group relative flex aspect-square min-h-11 flex-col justify-between overflow-hidden rounded-sm border p-1.5 text-start transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring/60',
+          <fieldset
+            aria-labelledby="experiments-title"
+            className="m-0 mt-4 grid min-w-0 grid-cols-5 gap-1.5 border-0 p-0 sm:grid-cols-10"
+          >
+            {PAIN_POINT_CATALOG.map((item, index) => {
+              const active = flags[item.key];
+              const label = `${t(item.labelKey)} — ${
                 active
-                  ? 'border-primary bg-primary text-primary-foreground'
-                  : 'border-border bg-card/40 text-muted-foreground hover:border-primary/60 hover:bg-accent hover:text-foreground',
-              )}
-              data-testid="experiment-cell"
-              data-pain-point={item.key}
-              data-active={active}
-            >
-              <span
-                className={cn(
-                  'absolute inset-x-0 top-0 h-0.5',
-                  PAIN_POINT_CATEGORY_CLASSES[item.category],
-                )}
-                aria-hidden="true"
-              />
-              <span className="font-mono text-[10px] leading-none opacity-60">
-                {String(index + 1).padStart(2, '0')}
-              </span>
-              <span className="font-mono text-[10px] leading-none font-bold tracking-wide">
-                {t(item.shortKey)}
-              </span>
-            </button>
-          );
-        })}
-      </fieldset>
-
-      <div
-        className="border-border bg-card/50 mt-3 flex min-h-28 flex-col justify-center gap-3 rounded-sm border p-3 md:min-h-24 md:flex-row md:items-center md:justify-between md:p-4"
-        data-testid="experiment-inspector"
-      >
-        {inspectedItem ? (
-          <>
-            <div className="flex min-w-0 flex-col gap-1">
-              <p className="text-muted-foreground font-mono text-[10px] font-bold tracking-[0.2em] uppercase">
-                {t('landing.experiments.inspector.category')}:{' '}
-                {t(`landing.experiments.categories.${inspectedItem.category}`)}{' '}
-                · {t(inspectedItem.shortKey)}
-              </p>
-              <h3 className="text-base leading-tight font-bold">
-                {t(inspectedItem.labelKey)}
-              </h3>
-              <p className="text-muted-foreground text-sm leading-relaxed">
-                {t(inspectedItem.hintKey)}
-              </p>
-            </div>
-            <div className="flex shrink-0 items-center gap-2">
-              <span
-                className={cn(
-                  'size-2 rounded-full',
-                  PAIN_POINT_CATEGORY_CLASSES[inspectedItem.category],
-                )}
-                aria-hidden="true"
-              />
-              <span className="font-mono text-xs font-bold tracking-[0.2em] uppercase">
-                {inspectedActive
                   ? t('landing.experiments.state.on')
-                  : t('landing.experiments.state.off')}
-              </span>
-            </div>
-          </>
-        ) : (
-          <p className="text-muted-foreground max-w-3xl text-sm leading-relaxed">
-            {t('landing.experiments.inspector.empty')}
-          </p>
-        )}
-      </div>
+                  : t('landing.experiments.state.off')
+              }`;
 
-      <p className="text-muted-foreground mt-3 font-mono text-[10px] leading-relaxed tracking-wider">
-        {t('landing.experiments.note')}
-      </p>
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  aria-pressed={active}
+                  aria-label={label}
+                  title={t(item.labelKey)}
+                  onClick={() => {
+                    setFlagIndeterminate(item.key, !active);
+                    setInspectedKey(item.key);
+                  }}
+                  onMouseEnter={() => setInspectedKey(item.key)}
+                  onFocus={() => setInspectedKey(item.key)}
+                  className={cn(
+                    'group relative flex aspect-square min-h-11 flex-col justify-between overflow-hidden rounded-sm border p-1.5 text-start transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring/60',
+                    active
+                      ? 'border-primary bg-primary text-primary-foreground'
+                      : 'border-border bg-card/40 text-muted-foreground hover:border-primary/60 hover:bg-accent hover:text-foreground',
+                  )}
+                  data-testid="experiment-cell"
+                  data-pain-point={item.key}
+                  data-active={active}
+                >
+                  <span
+                    className={cn(
+                      'absolute inset-x-0 top-0 h-0.5',
+                      PAIN_POINT_CATEGORY_CLASSES[item.category],
+                    )}
+                    aria-hidden="true"
+                  />
+                  <span className="font-mono text-[10px] leading-none opacity-60">
+                    {String(index + 1).padStart(2, '0')}
+                  </span>
+                  <span className="font-mono text-[10px] leading-none font-bold tracking-wide">
+                    {t(item.shortKey)}
+                  </span>
+                </button>
+              );
+            })}
+          </fieldset>
+        </div>
+
+        <aside className="flex flex-col gap-3">
+          <div
+            className="border-border bg-card/50 flex min-h-40 flex-col gap-3 rounded-sm border p-4"
+            data-testid="experiment-inspector"
+          >
+            {inspectedItem ? (
+              <>
+                <p className="text-muted-foreground font-mono text-[10px] font-bold tracking-[0.2em] uppercase">
+                  {t('landing.experiments.inspector.category')}:{' '}
+                  {t(
+                    `landing.experiments.categories.${inspectedItem.category}`,
+                  )}{' '}
+                  · {t(inspectedItem.shortKey)}
+                </p>
+                <h3 className="text-base leading-tight font-bold">
+                  {t(inspectedItem.labelKey)}
+                </h3>
+                <p className="text-muted-foreground text-sm leading-relaxed">
+                  {t(inspectedItem.hintKey)}
+                </p>
+                <div className="mt-auto flex items-center gap-2">
+                  <span
+                    className={cn(
+                      'size-2 rounded-full',
+                      PAIN_POINT_CATEGORY_CLASSES[inspectedItem.category],
+                    )}
+                    aria-hidden="true"
+                  />
+                  <span className="font-mono text-xs font-bold tracking-[0.2em] uppercase">
+                    {inspectedActive
+                      ? t('landing.experiments.state.on')
+                      : t('landing.experiments.state.off')}
+                  </span>
+                </div>
+              </>
+            ) : (
+              <p className="text-muted-foreground my-auto max-w-3xl text-sm leading-relaxed">
+                {t('landing.experiments.inspector.empty')}
+              </p>
+            )}
+          </div>
+
+          <p className="text-muted-foreground font-mono text-[10px] leading-relaxed tracking-wider">
+            {t('landing.experiments.note')}
+          </p>
+        </aside>
+      </div>
     </section>
   );
 }
