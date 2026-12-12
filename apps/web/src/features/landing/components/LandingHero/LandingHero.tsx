@@ -23,7 +23,7 @@ export async function LandingHero() {
 
   return (
     <section
-      className="border-border relative col-span-1 overflow-hidden border-y-5 border-double lg:col-span-4"
+      className="border-border relative col-span-1 overflow-hidden border-b-5 border-double lg:col-span-4"
       data-testid="landing-hero"
       data-track-section="content:home:hero"
     >
