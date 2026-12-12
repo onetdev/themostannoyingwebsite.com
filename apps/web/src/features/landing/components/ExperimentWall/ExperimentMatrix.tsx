@@ -1,14 +1,20 @@
 'use client';
 
+import { cn } from 'cn';
 import { usePainPreferencesStore } from '@/stores';
 import { PAIN_POINT_CATALOG } from '../../pain-points';
 import { ExperimentCell } from './ExperimentCell';
+import styles from './ExperimentMatrix.module.css';
 
 export interface ExperimentMatrixProps {
   onInspect: (key: string) => void;
+  className: string | undefined;
 }
 
-export function ExperimentMatrix({ onInspect }: ExperimentMatrixProps) {
+export function ExperimentMatrix({
+  onInspect,
+  className,
+}: ExperimentMatrixProps) {
   const flags = usePainPreferencesStore((state) => state.flags);
   const setFlagIndeterminate = usePainPreferencesStore(
     (state) => state.setFlagIndeterminate,
@@ -17,8 +23,19 @@ export function ExperimentMatrix({ onInspect }: ExperimentMatrixProps) {
   return (
     <fieldset
       aria-labelledby="experiments-title"
-      className="experiment-matrix m-0 grid min-w-0 grid-cols-5 gap-0 border p-0 sm:aspect-[10/3] sm:grid-cols-10 sm:grid-rows-3"
+      className={cn(
+        `experiment-matrix relative m-0 grid min-w-0 grid-cols-5 gap-0 border-s border-t border-border p-0 sm:grid-cols-10 lg:aspect-10/3 lg:grid-rows-3 lg:border-b`,
+        className,
+      )}
     >
+      <div
+        aria-hidden="true"
+        className={`${styles.shadow} pointer-events-none absolute inset-0 z-0 hidden overflow-hidden lg:grid lg:grid-cols-10 lg:grid-rows-3`}
+      >
+        {Array.from({ length: 10 }, (_, index) => (
+          <span key={index} />
+        ))}
+      </div>
       {PAIN_POINT_CATALOG.map((item, index) => (
         <ExperimentCell
           key={item.key}

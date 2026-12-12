@@ -6,7 +6,7 @@ import type {
 import { getTranslations } from 'next-intl/server';
 import { ArticleCarousel } from '@/features/content/components';
 import {
-  ExperienceDistrict,
+  ExperienceBakedIn,
   ExperimentWall,
   LandingHero,
   LandingOutro,
@@ -25,7 +25,7 @@ export async function HomePage({ articleList, shorts }: HomePageProps) {
     <>
       <LandingHero />
       <ExperimentWall />
-      <ExperienceDistrict />
+      <ExperienceBakedIn />
 
       <section
         className="border-border col-span-1 border-b py-8 lg:col-span-4 lg:py-10"

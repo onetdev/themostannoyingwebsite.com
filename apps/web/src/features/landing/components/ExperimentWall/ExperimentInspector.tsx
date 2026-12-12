@@ -9,19 +9,21 @@ import { PAIN_POINT_CATEGORY_CLASSES } from '../../pain-points';
 export interface ExperimentInspectorProps {
   item: PainPointCatalogItem | null;
   active: boolean;
+  className: string | undefined;
 }
 
 export function ExperimentInspector({
   item,
   active,
+  className,
 }: ExperimentInspectorProps) {
   const t = useTranslations();
   const reduceMotion = useReducedMotion();
 
   return (
-    <aside className="flex h-full flex-col">
+    <aside className={cn('flex flex-col', className)}>
       <div
-        className="border-border bg-card/50 flex h-full min-h-40 flex-col border p-4 sm:min-h-0"
+        className="border-border bg-card/50 flex h-full min-h-40 flex-col border border-t-0 p-4 sm:min-h-0 lg:border-t lg:border-s-0"
         data-testid="experiment-inspector"
       >
         <AnimatePresence initial={false} mode="wait">

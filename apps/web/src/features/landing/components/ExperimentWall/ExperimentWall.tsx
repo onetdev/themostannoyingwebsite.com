@@ -31,9 +31,13 @@ export function ExperimentWall() {
     >
       <ExperimentWallHeader />
       <ExperimentLegend />
-      <div className="mt-4 grid lg:grid-cols-2 lg:items-stretch">
-        <ExperimentMatrix onInspect={setInspectedKey} />
-        <ExperimentInspector item={inspectedItem} active={inspectedActive} />
+      <div className="mt-4 lg:flex flex-row items-stretch">
+        <ExperimentMatrix onInspect={setInspectedKey} className="flex-1" />
+        <ExperimentInspector
+          item={inspectedItem}
+          active={inspectedActive}
+          className="flex-1"
+        />
       </div>
       <p className="text-muted-foreground mt-3 font-mono text-[10px] leading-relaxed tracking-wider">
         {t('landing.experiments.note')}

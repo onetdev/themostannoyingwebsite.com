@@ -186,12 +186,15 @@ export const PAIN_POINT_CATEGORY_CLASSES: Record<PainPointCategory, string> = {
 };
 
 /**
- * Full-cell treatment used while an experiment is active. Keeping the
- * foreground token paired with each background keeps labels readable.
+ * Full-cell treatment used while an experiment is active. The fill is painted
+ * by the cell's `::before` layer (inset by the border width) so the translucent
+ * border composites over the neutral card surface instead of the category
+ * colour. Keeping the foreground token paired with each background keeps
+ * labels readable.
  */
 export const PAIN_POINT_ACTIVE_CLASSES: Record<PainPointCategory, string> = {
-  visualChaos: 'bg-tertiary text-tertiary-foreground',
-  uiSabotage: 'bg-primary-alt text-primary-foreground',
-  interruptions: 'bg-warning text-warning-foreground',
-  browserHijacking: 'bg-error text-error-foreground',
+  visualChaos: 'text-tertiary-foreground before:bg-tertiary',
+  uiSabotage: 'text-primary-foreground before:bg-primary-alt',
+  interruptions: 'text-warning-foreground before:bg-warning',
+  browserHijacking: 'text-error-foreground before:bg-error',
 };

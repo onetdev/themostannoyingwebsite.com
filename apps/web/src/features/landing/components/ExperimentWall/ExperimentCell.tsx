@@ -40,19 +40,19 @@ export function ExperimentCell({
       onMouseEnter={() => onInspect(item.key)}
       onFocus={() => onInspect(item.key)}
       className={cn(
-        'group relative flex aspect-square min-h-10 flex-col justify-between overflow-hidden border p-1.5 text-start transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring/60 sm:aspect-auto sm:h-full -ml-px -mt-px',
+        'group relative z-10 flex aspect-square min-h-10 cursor-pointer flex-col justify-between overflow-hidden border-e border-b p-1.5 text-start transition-[background-color,border-color] duration-150 outline-none focus-visible:z-30 focus-visible:ring-2 focus-visible:ring-ring/60 lg:aspect-auto lg:h-full',
         active
-          ? `border-border ${PAIN_POINT_ACTIVE_CLASSES[item.category]}`
-          : 'border-border text-muted-foreground hover:border-primary/60 hover:bg-accent hover:text-foreground',
+          ? `border-border bg-card before:absolute before:inset-0 before:-z-10 ${PAIN_POINT_ACTIVE_CLASSES[item.category]}`
+          : 'border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground hover:shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-primary)_60%,transparent)]',
       )}
       data-testid="experiment-cell"
       data-pain-point={item.key}
       data-active={active}
     >
-      <span className="font-mono text-[10px] leading-none opacity-60">
+      <span className="font-mono text-[10px] leading-none opacity-60 transition-colors duration-150">
         {String(index + 1).padStart(2, '0')}
       </span>
-      <span className="font-mono text-[10px] leading-none font-bold tracking-wide">
+      <span className="font-mono text-[10px] leading-none font-bold tracking-wide transition-colors duration-150">
         {t(item.shortKey)}
       </span>
     </button>

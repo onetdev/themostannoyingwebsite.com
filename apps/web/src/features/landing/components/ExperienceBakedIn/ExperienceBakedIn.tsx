@@ -7,7 +7,7 @@ import { LANDING_EXPERIENCES } from '../../experiences';
  * A static directory of the satirical products and side quests, framed as the
  * "district" of the website so the home page represents more than articles.
  */
-export async function ExperienceDistrict() {
+export async function ExperienceBakedIn() {
   const t = await getTranslations();
 
   return (

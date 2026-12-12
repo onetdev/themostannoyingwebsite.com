@@ -1,0 +1,18 @@
+/* Decorative notebook layer behind the interactive cells. Only rendered when
+   the layout is side-by-side and the matrix reserves an empty third row; its
+   first-row cells draw the vertical rules down into that empty row, and the
+   layer clips its own 500% lines so the fieldset can keep visible overflow. */
+.shadow > span {
+  position: relative;
+}
+
+.shadow > span::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  width: 1px;
+  height: 500%;
+  background: var(--border);
+  pointer-events: none;
+}
