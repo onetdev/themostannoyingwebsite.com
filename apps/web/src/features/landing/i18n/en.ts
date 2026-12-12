@@ -9,7 +9,7 @@ export default {
     turnOffCta: 'Turn it all off',
     toast: {
       turnedOn:
-        'Turned on all {count, plural, one {# experiment} other {# experiments}}. Bold choice.',
+        'Turned on {count, plural, one {# experiment} other {all # experiments}}. Bold choice.',
       turnedOff:
         'Turned off {count, plural, one {# experiment} other {# experiments}}. The silence is suspicious.',
     },
@@ -33,7 +33,7 @@ export default {
   experiments: {
     title: 'The experiment wall',
     description:
-      'Anti-features wired to the same switches as the settings page. Click a cell to enable it. Some need a search, a copy, or an exit attempt before they reveal themselves.',
+      'Anti-features wired to the same switches as the settings page. Click a cell to toggle it. Some need a search, a copy, or an exit attempt before they reveal themselves.',
     legend: 'Categories',
     note: 'Some experiments only show up when you interact, scroll, search, copy, or try to leave.',
     state: {
@@ -48,9 +48,8 @@ export default {
     },
     inspector: {
       empty:
-        'Hover or focus a cell to inspect it. Click to toggle. Every switch is stored locally, just like the settings page.',
+        'Hover or focus a cell to inspect it. Click to toggle. Every setting is saved locally, just like on the settings page.',
       category: 'Category',
-      status: 'Status',
     },
     items: {
       screensaver: {
@@ -116,7 +115,7 @@ export default {
     },
   },
   experiences: {
-    eyebrow: 'This line has absolute no meaning',
+    eyebrow: 'This line has absolutely no meaning',
     title: 'More ways to waste your time',
     description:
       'The products, funnels, and side quests that turn the web into a full-time annoyance.',
@@ -144,7 +143,7 @@ export default {
       },
       eggTower: {
         blurb:
-          'An engagement-bait mini game designed to keep you stacking instead of leaving.',
+          'An engagement-bait minigame designed to keep you stacking instead of leaving.',
       },
       hotThings: {
         blurb: 'A trend feed that is always on fire and never actually useful.',
@@ -162,14 +161,14 @@ export default {
   },
   outro: {
     eyebrow: 'End of tour',
-    title: 'You are now onboard. Now explore!',
+    title: 'You are on board. Now explore!',
     description:
-      "Imagine that you are a kid again and I'm your friend inviting you to play. Let me grab your hand and follow me.",
+      "Imagine that you are a kid again and I'm your friend inviting you to play. Let me grab your hand. Follow me.",
     turnOnCta: 'Turn it all on',
     luckyCta: "I'm feeling lucky",
     toast: {
       turnedOn:
-        'Turned on all {count, plural, one {# experiment} other {# experiments}}. Bold choice.',
+        'Turned on {count, plural, one {# experiment} other {all # experiments}}. Bold choice.',
       alreadyOn: 'Everything is already on. Bold choice.',
     },
   },
