@@ -1,3 +1,5 @@
 [tools]
-node = "26.14.0"
-"npm:pnpm" = "12.26.0"
+node = "26.15.0"
+# allow_builds lets aube run pnpm's own install.js, which links the native
+# binary over the shell placeholder. Without it every pnpm call starts Node first.
+"npm:pnpm" = { version = "12.29.0", allow_builds = ["pnpm"] }
