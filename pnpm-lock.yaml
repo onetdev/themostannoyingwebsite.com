@@ -429,8 +429,8 @@ importers:
         specifier: ^11.23.0
         version: 11.23.0(next@16.5.0(@babel/core@7.29.7(supports-color@8.1.1))(@opentelemetry/api@1.9.1)(@playwright/test@1.66.0)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2))(react@19.3.1)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(less@4.9.1(supports-color@8.1.1))(sass@1.108.2)(stylus@0.64.0(supports-color@8.1.1))(tsx@4.23.15)(yaml@2.9.1))
       '@tanstack/react-hotkeys':
-        specifier: 0.32.0
-        version: 0.32.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 0.37.0
+        version: 0.37.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tanstack/react-query':
         specifier: ^5.108.5
         version: 5.108.5(@types/react@19.3.3)(react@19.3.1)
@@ -3680,15 +3680,15 @@ packages:
   '@tailwindcss/postcss@4.3.5':
     resolution: {integrity: sha512-FAV37Tlx9wBiT/hkfgVD0Q6CWsP2oUX3lf28nrfjW8+ksILjnpuFulUqWDfNR4/ZiEHHDRBX8DUTzD1Rys687A==}
 
-  '@tanstack/hotkeys@0.44.0':
-    resolution: {integrity: sha512-ckyr+6EcPXeo/qWn5pU5V0IK5Oq1b7AFp52NVtnOXEmfnyImcQTdZnUWRJPPv+EDE+H3LiH7D9F/NKT8dVjACQ==}
+  '@tanstack/hotkeys@0.49.0':
+    resolution: {integrity: sha512-3aZbEBJeI7grV1YZetoyJFyEMBPFf8fu/JmQoxVtE4ka7AwUAv+ER6VLpJHmnqXkRUnWOxfQh/EKmR8gwpHfMw==}
     engines: {node: '>=20'}
 
   '@tanstack/query-core@5.108.5':
     resolution: {integrity: sha512-jdRxvdXnM+BnmwRtKUjeSeML/Tqi/Nwe4tzMe9OtnQAZNGDe3fi2W2OeC3Tj1v77o5BtOEJQgjMKXVz+OOxKFQ==}
 
-  '@tanstack/react-hotkeys@0.32.0':
-    resolution: {integrity: sha512-cHMKyN3JxZx5BscpyjTXKt8CJq6RbMty9b38Fz2xACXITLh5wagShh/jw/KcaBvC6FjmVq/02CbkUKKur0oC4A==}
+  '@tanstack/react-hotkeys@0.37.0':
+    resolution: {integrity: sha512-BGd53JM58b8+OtsE9+O2RTUSaVZHQW9xs6fIGAZdPWvi6HVfu5JhsICIUjAONslr3JZuhmGB3ro7zMvOwZaazA==}
     engines: {node: '>=20'}
     peerDependencies:
       react: '>=18.0.0'
@@ -9547,13 +9547,13 @@ snapshots:
       postcss: 8.5.35
       tailwindcss: 4.3.5
 
-  '@tanstack/hotkeys@0.44.0': {}
+  '@tanstack/hotkeys@0.49.0': {}
 
   '@tanstack/query-core@5.108.5': {}
 
-  '@tanstack/react-hotkeys@0.32.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@tanstack/react-hotkeys@0.37.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@tanstack/hotkeys': 0.44.0
+      '@tanstack/hotkeys': 0.49.0
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 

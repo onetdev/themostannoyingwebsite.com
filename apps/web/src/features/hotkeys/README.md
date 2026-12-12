@@ -81,7 +81,7 @@ The Shorts player is the reference scoped surface:
 
 ## Library
 
-`@tanstack/react-hotkeys@0.30.1` is pinned exactly. It provides the registry,
+`@tanstack/react-hotkeys@0.37.0` is pinned exactly. It provides the registry,
 scopes, sequences, `Mod` resolution, platform display formatting, and the
 character-key suspension setting. It is headless: all UI is composed from
 `@maw/ui-lib`.
