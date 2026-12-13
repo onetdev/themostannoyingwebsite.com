@@ -2,7 +2,7 @@
 
 import { toast } from '@maw/ui-lib';
 import { useTranslations } from 'next-intl';
-import config from '@/core/config';
+import config from '@/config';
 import { useEvent } from '@/core/react';
 import { useAudio } from '@/hooks';
 import { useExperimentPreferencesStore } from '@/stores';

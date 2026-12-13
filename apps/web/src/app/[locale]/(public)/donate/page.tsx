@@ -1,7 +1,7 @@
 import { PageHeadline } from '@maw/ui-lib';
 import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
-import config from '@/core/config';
+import config from '@/config';
 import { buildDonateAction, JsonLd, WebPageStructuredData } from '@/core/seo';
 import { ShareButton } from '@/core/share/components';
 import { DonationPage } from '@/features/funding/components';

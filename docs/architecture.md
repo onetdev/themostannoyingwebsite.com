@@ -51,7 +51,6 @@ The Next.js App Router directory. It handles routing, layouts, and global styles
 
 System-level infrastructure used across the application.
 
-- `config`: Environment and application configuration.
 - `di`: Dependency Injection primitives and React integration.
 - `events`: Global event emitter for cross-feature communication.
 - `http`: HTTP client (Ky) and React Query setup.
@@ -60,6 +59,12 @@ System-level infrastructure used across the application.
 - `observability`: Logging and error tracking (Sentry).
 
 Core code should remain **framework-agnostic where possible**.
+
+### `config`
+
+Environment parsing and application configuration. `src/config/env.ts` is the
+only module allowed to read `process.env`; everything else receives typed
+configuration or injects `AppConfig`.
 
 ### `features`
 

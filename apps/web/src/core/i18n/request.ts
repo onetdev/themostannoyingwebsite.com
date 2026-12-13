@@ -3,6 +3,7 @@ import * as Sentry from '@sentry/nextjs';
 import * as rootParams from 'next/root-params';
 import { getRequestConfig } from 'next-intl/server';
 
+import { env } from '@/config/env';
 import { assertAppLocale } from './app-locale';
 import { loadMessages } from './load-messages';
 
@@ -56,7 +57,7 @@ export default getRequestConfig(async ({ locale: explicitLocale }) => {
       Sentry.captureException(error, {
         tags: { scope: 'i18n.message', locale },
       });
-      if (process.env.NODE_ENV !== 'production') {
+      if (!env.isProduction) {
         logger.warn(error);
       }
     },

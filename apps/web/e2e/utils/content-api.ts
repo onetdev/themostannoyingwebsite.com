@@ -1,6 +1,6 @@
 import type { APIRequestContext } from '@playwright/test';
 
-import { resolveContentApiBaseUrl } from '@/core/content';
+import { env } from '@/config/env';
 
 export interface FirstShort {
   slug: string;
@@ -20,7 +20,7 @@ export async function fetchFirstShort(
   request: APIRequestContext,
 ): Promise<FirstShort | undefined> {
   const response = await request.get(
-    `${resolveContentApiBaseUrl()}/api/v1/short-videos?lang=en&limit=1`,
+    `${env.contentApiBaseUrl}/api/v1/short-videos?lang=en&limit=1`,
   );
 
   if (!response.ok()) {

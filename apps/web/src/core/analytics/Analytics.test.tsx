@@ -5,7 +5,7 @@ import { render, screen } from '@testing-library/react';
 
 import { Analytics } from './Analytics';
 
-jest.mock('@/core/config', () => ({
+jest.mock('@/config', () => ({
   __esModule: true,
   default: { deploymentMeta: { environment: 'preview' } },
 }));

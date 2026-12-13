@@ -2,7 +2,7 @@ import type { LanguageCode } from '@maw/content-sdk';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
-import config from '@/core/config';
+import config from '@/config';
 import { getDependencyContainer } from '@/core/di';
 import { assertAppLocale } from '@/core/i18n/app-locale';
 import { buildBreadcrumbList, buildShortVideo, JsonLd } from '@/core/seo';

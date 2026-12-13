@@ -1,5 +1,5 @@
 import { injectable } from 'inversify';
-import config from '@/core/config';
+import config from '@/config';
 import { type AppConfig, AppConfigSchema } from '@/schemas/app-config';
 
 // TODO: Rather than importing config in here, we should configure singleton

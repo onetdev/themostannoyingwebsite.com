@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import config from '@/core/config';
+import config from '@/config';
 
 const cursors = config.disruptions.possessedCursor.cursors;
 

@@ -1,35 +1,21 @@
-/**
- * Self-hosted Umami analytics configuration (ADR 43).
- *
- * The URL is optional and falls back to the project instance; the website ID is
- * the enable switch. When it is missing, neither the tracker script nor the
- * telemetry sink is mounted, so a misconfigured deployment stays silent instead
- * of sending events to an unknown website.
- */
-export const DEFAULT_UMAMI_URL = 'https://stats.themostannoyingwebsite.com';
+import { type AppEnvironment, DEFAULT_UMAMI_URL, env } from '@/config/env';
 
-function normalizeUrl(value: string | undefined): string | undefined {
-  const trimmed = value?.trim();
-  if (!trimmed) {
-    return undefined;
-  }
+export { DEFAULT_UMAMI_URL };
 
-  return trimmed.replace(/\/+$/, '');
+export function getUmamiWebsiteId(
+  environment: AppEnvironment = env,
+): string | undefined {
+  return environment.umami.websiteId;
 }
 
-export function getUmamiWebsiteId(): string | undefined {
-  const value = process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID?.trim();
-  return value || undefined;
+export function isUmamiConfigured(environment: AppEnvironment = env): boolean {
+  return getUmamiWebsiteId(environment) !== undefined;
 }
 
-export function isUmamiConfigured(): boolean {
-  return getUmamiWebsiteId() !== undefined;
+export function getUmamiUrl(environment: AppEnvironment = env): string {
+  return environment.umami.url;
 }
 
-export function getUmamiUrl(): string {
-  return normalizeUrl(process.env.NEXT_PUBLIC_UMAMI_URL) ?? DEFAULT_UMAMI_URL;
-}
-
-export function getUmamiScriptSrc(): string {
-  return `${getUmamiUrl()}/script.js`;
+export function getUmamiScriptSrc(environment: AppEnvironment = env): string {
+  return `${getUmamiUrl(environment)}/script.js`;
 }

@@ -1,5 +1,5 @@
 import { getTranslations } from 'next-intl/server';
-import config from '@/core/config';
+import config from '@/config';
 import i18nConfig from '@/root/i18n.config';
 
 export interface SeoContext {

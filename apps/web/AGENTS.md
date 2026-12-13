@@ -20,7 +20,6 @@ This document provides specific instructions and context for AI agents working o
 - `src/app/`: Next.js App Router.
   - `bootstrap/`: Application root providers and DI container initialization.
 - `src/core/`: Foundation logic.
-  - `config/`: App configuration (environment, deployment meta).
   - `di/`: Dependency Injection core (InversifyJS setup, base symbols).
   - `events/`: Global event bus (Emittery).
   - `http/`: HTTP client and API abstractions.
@@ -30,6 +29,7 @@ This document provides specific instructions and context for AI agents working o
   - `content/`: Content API client factory (`createAppContentClient`) and base-URL helpers. Use this factory instead of the raw SDK `createContentClient` so app-wide options stay centralized; browser and server calls go directly to the configured API.
   - `experiments/`: Experiment registry and generic settings surface. Features declare pure definitions in `features/{feature}/experiments.ts`; `registry.ts` is the composition root that derives keys, defaults and ordering. See `adr/0046-experiment-registry.md`.
   - `observability/`: Logging and monitoring (Sentry).
+- `src/config/`: Application configuration and the single validated environment reader (`src/config/env.ts`). No other module may read `process.env`.
 - `src/features/`: Domain-specific modules. **This is where most logic belongs.**
   - `landing/`: Home-page composition (hero, experiment wall, experience district, outro) plus the pain-point and experience catalogs. `/` is assembled from these in `app/[locale]/(public)/_components/HomePage.tsx`; see `adr/0045-home-landing-experience.md`.
 - `src/hooks/`: Shared, app-wide React hooks.
@@ -213,6 +213,14 @@ All pages must describe themselves with JSON-LD. The machinery lives in `src/cor
 ---
 
 ## 📏 Standards & Linting
+
+### Environment Access
+
+- `process.env` is read **only** in `src/config/env.ts`.
+- `src/instrumentation.ts` is the sole exception (`NEXT_RUNTIME` selects the Next.js runtime config).
+- Never read env in features, utilities, providers, services, or workspace packages.
+- Add new values to the env schema and expose them through `AppConfig` or the typed `env` object.
+- Public values must use explicit `process.env.NEXT_PUBLIC_*` property reads so Next.js can inline them into the client bundle.
 
 - **Formatting**: We use **Biome**. Run `pnpm lint:fix` before finishing.
 - **Naming**:

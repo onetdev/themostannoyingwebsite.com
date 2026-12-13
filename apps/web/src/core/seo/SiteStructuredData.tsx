@@ -1,4 +1,4 @@
-import config from '@/core/config';
+import config from '@/config';
 import { buildSiteGraph } from './builders';
 import { getSeoContext } from './context';
 import { JsonLd } from './JsonLd';

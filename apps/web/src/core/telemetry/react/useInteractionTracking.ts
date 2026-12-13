@@ -2,6 +2,7 @@
 
 import { useLocale } from 'next-intl';
 import { useEffect } from 'react';
+import { env } from '@/config/env';
 import { usePathname } from '@/core/i18n/navigation';
 import { telemetry, track } from '..';
 import type { TelemetrySection } from '../catalog';
@@ -314,7 +315,7 @@ function warnUnscopedAction(
   action: Element,
   section: TelemetrySection | undefined,
 ): void {
-  if (section || process.env.NODE_ENV !== 'development') {
+  if (section || !env.isDevelopment) {
     return;
   }
   if (warnedUnscopedActions.has(action)) {

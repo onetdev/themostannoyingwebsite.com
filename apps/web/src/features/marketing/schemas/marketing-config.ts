@@ -1,5 +1,5 @@
 import * as z from 'zod';
-import { LocaleResourceSchema } from '@/schemas';
+import { LocaleResourceSchema } from '@/schemas/locale-resource';
 
 export const MarketingConfigSchema = z.object({
   assets: z.object({

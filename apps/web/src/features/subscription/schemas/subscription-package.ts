@@ -1,5 +1,5 @@
 import * as z from 'zod';
-import { TranslationKeySchema } from '@/schemas';
+import { TranslationKeySchema } from '@/schemas/app-translation';
 import { BillingCycleSchema } from './billing-cycle';
 
 export const SubscriptionPackageSchema = z.object({

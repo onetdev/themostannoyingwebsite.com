@@ -3,6 +3,7 @@
  */
 import { render } from '@testing-library/react';
 import Script from 'next/script';
+import { parseEnv } from '@/config/env';
 
 import { UmamiAnalytics } from './UmamiAnalytics';
 
@@ -13,19 +14,18 @@ jest.mock('next/script', () => ({
 
 const scriptMock = Script as unknown as jest.Mock;
 
-const originalUrl = process.env.NEXT_PUBLIC_UMAMI_URL;
-const originalWebsiteId = process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID;
+function environmentWith(overrides: Record<string, string | undefined> = {}) {
+  return parseEnv({ NODE_ENV: 'test', ...overrides });
+}
 
-function restoreEnv(
-  key: 'NEXT_PUBLIC_UMAMI_URL' | 'NEXT_PUBLIC_UMAMI_WEBSITE_ID',
-  value: string | undefined,
-): void {
-  if (value === undefined) {
-    delete process.env[key];
-    return;
-  }
-
-  process.env[key] = value;
+function configuredEnvironment(
+  overrides: Record<string, string | undefined> = {},
+) {
+  return environmentWith({
+    NEXT_PUBLIC_UMAMI_URL: 'https://stats.example.com/',
+    NEXT_PUBLIC_UMAMI_WEBSITE_ID: 'website-1',
+    ...overrides,
+  });
 }
 
 function setNavigatorValue(key: 'globalPrivacyControl', value: unknown): void {
@@ -48,16 +48,16 @@ describe('UmamiAnalytics', () => {
   afterEach(() => {
     infoSpy.mockRestore();
     warnSpy.mockRestore();
-    restoreEnv('NEXT_PUBLIC_UMAMI_URL', originalUrl);
-    restoreEnv('NEXT_PUBLIC_UMAMI_WEBSITE_ID', originalWebsiteId);
     setNavigatorValue('globalPrivacyControl', undefined);
   });
 
   it('renders the tracker with the self-hosted configuration', () => {
-    process.env.NEXT_PUBLIC_UMAMI_URL = 'https://stats.example.com/';
-    process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID = 'website-1';
-
-    render(<UmamiAnalytics environment="preview" />);
+    render(
+      <UmamiAnalytics
+        environment="preview"
+        runtimeEnvironment={configuredEnvironment()}
+      />,
+    );
 
     expect(scriptMock.mock.calls[0]?.[0]).toEqual(
       expect.objectContaining({
@@ -76,18 +76,20 @@ describe('UmamiAnalytics', () => {
   });
 
   it('renders nothing when the website id is missing', () => {
-    delete process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID;
+    const environment = environmentWith({
+      NEXT_PUBLIC_UMAMI_URL: 'https://stats.example.com',
+    });
 
-    const { container } = render(<UmamiAnalytics />);
+    const { container } = render(
+      <UmamiAnalytics runtimeEnvironment={environment} />,
+    );
 
     expect(scriptMock).not.toHaveBeenCalled();
     expect(container).toBeEmptyDOMElement();
   });
 
   it('logs why analytics is disabled', () => {
-    delete process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID;
-
-    render(<UmamiAnalytics />);
+    render(<UmamiAnalytics runtimeEnvironment={environmentWith()} />);
 
     expect(infoSpy).toHaveBeenCalledWith(
       '[analytics] disabled: NEXT_PUBLIC_UMAMI_WEBSITE_ID is not set',
@@ -95,10 +97,12 @@ describe('UmamiAnalytics', () => {
   });
 
   it('logs the tracking status on mount', () => {
-    process.env.NEXT_PUBLIC_UMAMI_URL = 'https://stats.example.com';
-    process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID = 'website-1';
-
-    render(<UmamiAnalytics environment="preview" />);
+    render(
+      <UmamiAnalytics
+        environment="preview"
+        runtimeEnvironment={configuredEnvironment()}
+      />,
+    );
 
     expect(infoSpy).toHaveBeenCalledWith(
       '[analytics] enabled',
@@ -115,10 +119,9 @@ describe('UmamiAnalytics', () => {
   });
 
   it('logs a privacy opt-out', () => {
-    process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID = 'website-1';
     setNavigatorValue('globalPrivacyControl', true);
 
-    render(<UmamiAnalytics />);
+    render(<UmamiAnalytics runtimeEnvironment={configuredEnvironment()} />);
 
     expect(infoSpy).toHaveBeenCalledWith(
       '[analytics] enabled',
@@ -130,9 +133,7 @@ describe('UmamiAnalytics', () => {
   });
 
   it('logs when the tracker script is ready', () => {
-    process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID = 'website-1';
-
-    render(<UmamiAnalytics />);
+    render(<UmamiAnalytics runtimeEnvironment={configuredEnvironment()} />);
 
     const props = scriptMock.mock.calls[0]?.[0] as { onReady?: () => void };
     infoSpy.mockClear();
@@ -142,9 +143,7 @@ describe('UmamiAnalytics', () => {
   });
 
   it('warns when the tracker script fails to load', () => {
-    process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID = 'website-1';
-
-    render(<UmamiAnalytics />);
+    render(<UmamiAnalytics runtimeEnvironment={configuredEnvironment()} />);
 
     const props = scriptMock.mock.calls[0]?.[0] as { onError?: () => void };
     props.onError?.();
