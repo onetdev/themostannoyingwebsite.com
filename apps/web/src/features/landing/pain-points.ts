@@ -1,17 +1,8 @@
 import {
-  EXPERIMENT_CATEGORIES,
   EXPERIMENT_REGISTRY,
   type ExperimentCategory,
   type ExperimentKey,
 } from '@/core/experiments';
-
-/**
- * Categories match the groups used by the Settings page. The shared catalog in
- * `core/experiments` keeps the wall and the settings toggles aligned.
- */
-export const PAIN_POINT_CATEGORIES = EXPERIMENT_CATEGORIES;
-
-export type PainPointCategory = ExperimentCategory;
 
 export type PainPointCatalogItem = {
   /** Flag key in the experiment preferences store. */
@@ -40,7 +31,7 @@ export const PAIN_POINT_CATALOG: readonly PainPointCatalogItem[] =
  * Category colour edges. These use the existing semantic status tokens so the
  * wall follows the active theme without adding new palette variables.
  */
-export const PAIN_POINT_CATEGORY_CLASSES: Record<PainPointCategory, string> = {
+export const PAIN_POINT_CATEGORY_CLASSES: Record<ExperimentCategory, string> = {
   visualChaos: 'bg-tertiary',
   uiSabotage: 'bg-primary-alt',
   interruptions: 'bg-warning',
@@ -54,7 +45,7 @@ export const PAIN_POINT_CATEGORY_CLASSES: Record<PainPointCategory, string> = {
  * colour. Keeping the foreground token paired with each background keeps
  * labels readable.
  */
-export const PAIN_POINT_ACTIVE_CLASSES: Record<PainPointCategory, string> = {
+export const PAIN_POINT_ACTIVE_CLASSES: Record<ExperimentCategory, string> = {
   visualChaos: 'text-tertiary-foreground before:bg-tertiary',
   uiSabotage: 'text-primary-foreground before:bg-primary-alt',
   interruptions: 'text-warning-foreground before:bg-warning',

@@ -3,7 +3,7 @@ import { defineExperiments } from '@/core/experiments/facade';
 /**
  * Achievement experiments: the unlock toast owned by this feature.
  */
-export const achievementExperiments = defineExperiments('achievements', {
+export const achievementExperiments = defineExperiments({
   achievementNotifications: {
     category: 'browserHijacking',
     exposure: 'public',

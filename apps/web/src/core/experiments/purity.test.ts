@@ -36,3 +36,23 @@ describe('experiment fragments', () => {
     ).toBe(true);
   });
 });
+
+describe('experiment registry', () => {
+  it('imports feature fragments from leaf paths', () => {
+    const registryFile = path.resolve(
+      process.cwd(),
+      'src/core/experiments/registry.ts',
+    );
+    const source = fs.readFileSync(registryFile, 'utf8');
+    const featureImports = [...source.matchAll(IMPORT_PATTERN)]
+      .map((match) => match[1])
+      .filter((specifier) => specifier.startsWith('@/features/'));
+
+    expect(featureImports.length).toBeGreaterThan(0);
+    expect(
+      featureImports.every((specifier) =>
+        /^@\/features\/[^/]+\/experiments$/.test(specifier),
+      ),
+    ).toBe(true);
+  });
+});

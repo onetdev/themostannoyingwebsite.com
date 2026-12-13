@@ -4,7 +4,7 @@ import { defineExperiments } from '@/core/experiments/facade';
  * Support experiments: the fake help and feedback surfaces owned by this
  * feature.
  */
-export const supportExperiments = defineExperiments('support', {
+export const supportExperiments = defineExperiments({
   mockChat: {
     category: 'interruptions',
     exposure: 'public',

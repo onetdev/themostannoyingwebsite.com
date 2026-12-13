@@ -27,7 +27,7 @@ export type ExperimentCategoryDescriptor =
 
 export type ExperimentCategory = ExperimentCategoryDescriptor['id'];
 
-export const EXPERIMENT_CATEGORY_BY_ID: ReadonlyMap<
+const EXPERIMENT_CATEGORY_BY_ID: ReadonlyMap<
   ExperimentCategory,
   ExperimentCategoryDescriptor
 > = new Map(
@@ -81,24 +81,13 @@ export type ExperimentDefinition =
   | PublicExperimentDefinition
   | InternalExperimentDefinition;
 
-export type ExperimentContribution<
-  Id extends string = string,
-  Definitions extends Record<string, ExperimentDefinition> = Record<
-    string,
-    ExperimentDefinition
-  >,
-> = {
-  id: Id;
-  definitions: Definitions;
-};
-
 /**
- * Declares one feature's experiment contribution. The helper keeps the literal
- * keys and the owner id so the registry can derive the full key union.
+ * Declares one feature's experiment definitions. The registry object key is the
+ * owner, so the fragment never repeats it. The helper keeps the literal keys
+ * for the registry's key union.
  */
 export function defineExperiments<
-  const Id extends string,
   const Definitions extends Record<string, ExperimentDefinition>,
->(id: Id, definitions: Definitions): ExperimentContribution<Id, Definitions> {
-  return { id, definitions };
+>(definitions: Definitions): Definitions {
+  return definitions;
 }

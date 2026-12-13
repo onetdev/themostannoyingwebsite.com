@@ -3,7 +3,7 @@ import { defineExperiments } from '@/core/experiments/facade';
 /**
  * Content experiments: reading and search friction owned by this feature.
  */
-export const contentExperiments = defineExperiments('content', {
+export const contentExperiments = defineExperiments({
   searchDelay: {
     category: 'uiSabotage',
     exposure: 'public',

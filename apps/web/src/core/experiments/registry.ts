@@ -28,14 +28,11 @@ const contributions = {
 type Contributions = typeof contributions;
 
 export type ExperimentKey = {
-  [Id in keyof Contributions]: keyof Contributions[Id]['definitions'];
+  [Id in keyof Contributions]: keyof Contributions[Id];
 }[keyof Contributions];
-
-export type ExperimentOwner = keyof Contributions;
 
 export type ExperimentEntry = {
   key: ExperimentKey;
-  owner: ExperimentOwner;
   definition: ExperimentDefinition;
 };
 
@@ -47,10 +44,19 @@ const categoryOrder = new Map<ExperimentCategory, number>(
   EXPERIMENT_CATEGORIES.map((category, index) => [category.id, index] as const),
 );
 
+function categoryRank(category: ExperimentCategory): number {
+  const rank = categoryOrder.get(category);
+
+  if (rank === undefined) {
+    throw new Error(`Unknown experiment category "${category}"`);
+  }
+
+  return rank;
+}
+
 function compareExperiments(a: ExperimentEntry, b: ExperimentEntry): number {
   const categoryDelta =
-    (categoryOrder.get(a.definition.category) ?? 0) -
-    (categoryOrder.get(b.definition.category) ?? 0);
+    categoryRank(a.definition.category) - categoryRank(b.definition.category);
 
   if (categoryDelta !== 0) {
     return categoryDelta;
@@ -66,19 +72,10 @@ function compareExperiments(a: ExperimentEntry, b: ExperimentEntry): number {
 function flattenContributions(): ExperimentEntry[] {
   const entries: ExperimentEntry[] = [];
 
-  for (const owner of Object.keys(contributions) as ExperimentOwner[]) {
-    const contribution = contributions[owner];
-
-    if (contribution.id !== owner) {
-      throw new Error(
-        `Experiment contribution "${contribution.id}" is registered as "${owner}"`,
-      );
-    }
-
-    for (const [key, definition] of Object.entries(contribution.definitions)) {
+  for (const contribution of Object.values(contributions)) {
+    for (const [key, definition] of Object.entries(contribution)) {
       entries.push({
         key: key as ExperimentKey,
-        owner,
         definition: definition as ExperimentDefinition,
       });
     }
@@ -96,7 +93,7 @@ function flattenContributions(): ExperimentEntry[] {
   return entries.sort(compareExperiments);
 }
 
-export function isPublicExperiment(
+function isPublicExperiment(
   entry: ExperimentEntry,
 ): entry is PublicExperimentEntry {
   return entry.definition.exposure === 'public';
@@ -113,26 +110,13 @@ const defaults = all.reduce(
 );
 
 /**
- * The single source of truth for experiment keys, defaults, ordering and
- * ownership. The store derives its flag list from this and both the home wall
- * and the settings surface render the public slice.
+ * The single source of truth for experiment keys, defaults and ordering. The
+ * store derives its flag list from this and both the home wall and the settings
+ * surface render the public slice.
  */
 export const EXPERIMENT_REGISTRY = {
   all,
   public: all.filter(isPublicExperiment),
   internal: all.filter((entry) => !isPublicExperiment(entry)),
   defaults,
-  byKey: new Map<ExperimentKey, ExperimentEntry>(
-    all.map((entry) => [entry.key, entry]),
-  ),
 } as const;
-
-export function getExperiment(key: ExperimentKey): ExperimentEntry {
-  const entry = EXPERIMENT_REGISTRY.byKey.get(key);
-
-  if (!entry) {
-    throw new Error(`Unknown experiment key "${key}"`);
-  }
-
-  return entry;
-}

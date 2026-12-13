@@ -4,7 +4,7 @@ import { defineExperiments } from '@/core/experiments/facade';
  * Marketing experiments: promotional chrome and interruption funnels owned by
  * this feature.
  */
-export const marketingExperiments = defineExperiments('marketing', {
+export const marketingExperiments = defineExperiments({
   'promotions.flaps': {
     category: 'visualChaos',
     exposure: 'public',

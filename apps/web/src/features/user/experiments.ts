@@ -3,7 +3,7 @@ import { defineExperiments } from '@/core/experiments/facade';
 /**
  * User experiments: browser-level nudges owned by the user feature.
  */
-export const userExperiments = defineExperiments('user', {
+export const userExperiments = defineExperiments({
   notifications: {
     category: 'browserHijacking',
     exposure: 'public',

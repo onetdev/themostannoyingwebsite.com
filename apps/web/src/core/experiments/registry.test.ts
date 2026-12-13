@@ -4,12 +4,7 @@ import {
   type ExperimentCategory,
   getExperimentCategory,
 } from './facade';
-import {
-  EXPERIMENT_REGISTRY,
-  type ExperimentKey,
-  getExperiment,
-  isPublicExperiment,
-} from './registry';
+import { EXPERIMENT_REGISTRY, type ExperimentKey } from './registry';
 
 function resolveMessage(path: string): unknown {
   return path.split('.').reduce<unknown>((value, part) => {
@@ -19,6 +14,16 @@ function resolveMessage(path: string): unknown {
 
     return (value as Record<string, unknown>)[part];
   }, en);
+}
+
+function categoryOf(key: ExperimentKey) {
+  const entry = EXPERIMENT_REGISTRY.all.find((item) => item.key === key);
+
+  if (!entry) {
+    throw new Error(`Unknown experiment "${key}"`);
+  }
+
+  return entry.definition.category;
 }
 
 describe('EXPERIMENT_REGISTRY', () => {
@@ -32,8 +37,16 @@ describe('EXPERIMENT_REGISTRY', () => {
     expect(
       EXPERIMENT_REGISTRY.public.length + EXPERIMENT_REGISTRY.internal.length,
     ).toBe(EXPERIMENT_REGISTRY.all.length);
-    expect(EXPERIMENT_REGISTRY.public.every(isPublicExperiment)).toBe(true);
-    expect(EXPERIMENT_REGISTRY.internal.some(isPublicExperiment)).toBe(false);
+    expect(
+      EXPERIMENT_REGISTRY.public.every(
+        (entry) => entry.definition.exposure === 'public',
+      ),
+    ).toBe(true);
+    expect(
+      EXPERIMENT_REGISTRY.internal.some(
+        (entry) => entry.definition.exposure === 'public',
+      ),
+    ).toBe(false);
   });
 
   it('provides a default for every experiment', () => {
@@ -63,15 +76,19 @@ describe('EXPERIMENT_REGISTRY', () => {
   });
 
   it('keeps the documented category membership', () => {
-    expect(getExperiment('historySpam').definition.category).toBe(
-      'browserHijacking',
-    );
-    expect(getExperiment('exitPrompt').definition.category).toBe(
-      'browserHijacking',
-    );
-    expect(getExperiment('promotions.oneByOne').definition.category).toBe(
-      'interruptions',
-    );
+    expect(categoryOf('historySpam')).toBe('browserHijacking');
+    expect(categoryOf('exitPrompt')).toBe('browserHijacking');
+    expect(categoryOf('promotions.oneByOne')).toBe('interruptions');
+  });
+
+  it('uses a unique order inside each category', () => {
+    for (const category of EXPERIMENT_CATEGORIES) {
+      const orders = EXPERIMENT_REGISTRY.public
+        .filter((entry) => entry.definition.category === category.id)
+        .map((entry) => entry.definition.order);
+
+      expect(new Set(orders).size).toBe(orders.length);
+    }
   });
 
   it('exposes typed category descriptors', () => {
@@ -108,14 +125,5 @@ describe('EXPERIMENT_REGISTRY', () => {
     );
 
     expect(new Set(codes).size).toBe(codes.length);
-  });
-
-  it('looks entries up by key and fails loudly for unknown keys', () => {
-    const entry = EXPERIMENT_REGISTRY.public[0];
-
-    expect(getExperiment(entry.key)).toBe(entry);
-    expect(() => getExperiment('nope' as ExperimentKey)).toThrow(
-      'Unknown experiment key "nope"',
-    );
   });
 });

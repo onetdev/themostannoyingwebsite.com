@@ -4,7 +4,7 @@ import { defineExperiments } from '@/core/experiments/facade';
  * Disruption experiments: visual chaos, UI sabotage and browser hijacking
  * behaviours owned by this feature.
  */
-export const disruptionExperiments = defineExperiments('disruptions', {
+export const disruptionExperiments = defineExperiments({
   screensaver: {
     category: 'visualChaos',
     exposure: 'public',
