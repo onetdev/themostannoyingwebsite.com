@@ -54,12 +54,11 @@ Cross-cutting runtime infrastructure and adapters used across the application.
 - `di`: Dependency Injection primitives and React integration.
 - `events`: Global event emitter for cross-feature communication.
 - `http`: HTTP client (Ky) and React Query setup.
-- `i18n`: Internationalization routing and engine.
 - `navigation`: Type-safe navigation helpers.
 - `observability`: Logging and error tracking (Sentry).
 - `utils`: App-only pure helpers (currency conversion/formatting, media element teardown). Cross-package primitives belong in `packages/utils`.
 
-Core code should remain **framework-agnostic where possible**.
+Platform code should remain **framework-agnostic where possible**.
 
 ### `config`
 

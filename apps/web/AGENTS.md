@@ -23,13 +23,19 @@ This document provides specific instructions and context for AI agents working o
   - `di/`: Dependency Injection core (InversifyJS setup, base symbols).
   - `events/`: Global event bus (Emittery).
   - `http/`: HTTP client and API abstractions.
+  - `keyboard/`: Global keyboard facade, providers and contribution contract.
+  - `navigation/`: Localization-aware routing and navigation helpers.
+  - `theme/`: Theme preference and document theme helpers.
   - `telemetry/`: Typed interaction telemetry (catalog, tracker, sinks, auto-capture). New surfaces must be registered in `TELEMETRY_SECTIONS` and annotated with `data-track-section`. See `adr/0037-user-interaction-telemetry.md`.
   - `analytics/`: Provider-neutral analytics seam (`<Analytics />`, `createAnalyticsSinks()`). The current provider is Umami under `providers/umami`; app layouts and the telemetry composition must not import it directly. The provider is disabled while `NEXT_PUBLIC_UMAMI_WEBSITE_ID` is unset. See `adr/0043-self-hosted-umami-analytics.md`.
   - `seo/`: Structured data (JSON-LD) builders, `JsonLd` renderer, canonical URL helpers, and robots constants. See `adr/0026-structured-data-json-ld.md`.
-  - `content/`: removed. The Content API client is composed in `platform/di/container.base.ts` with `api.contentBaseUrl`. Services inject `PlatformSymbols.ContentApiClient`, client hooks use `useInjection`, and server loaders use `getServerContentApiClient()`. Never call `createContentClient` outside the DI container; build scripts and E2E helpers are the only composition edges.
+  - `share/`: Cross-cutting share affordance (native share sheet and global modal fallback).
   - `experiments/`: Experiment registry and generic settings surface. Features declare pure definitions in `features/{feature}/experiments.ts`; `registry.ts` is the composition root that derives keys, defaults and ordering. See `adr/0046-experiment-registry.md`.
   - `observability/`: Logging and monitoring (Sentry).
   - `utils/`: App-only pure helpers with no DI, state or React lifecycle (`currency` conversion/formatting, media element teardown). Cross-package primitives belong in `packages/utils`.
+
+The Content API client is composed in `platform/di/container.base.ts` with `api.contentBaseUrl`; inject `PlatformSymbols.ContentApiClient`, use `useInjection` in client hooks, or `getServerContentApiClient()` in server loaders.
+
 - `src/config/`: Application configuration and the single validated environment reader (`src/config/env.ts`). No other module may read `process.env`.
 - `src/features/`: Domain-specific modules. **This is where most logic belongs.**
   - `landing/`: Home-page composition (hero, experiment wall, experience district, outro) plus the pain-point and experience catalogs. `/` is assembled from these in `app/[locale]/(public)/_components/HomePage.tsx`; see `adr/0045-home-landing-experience.md`.
@@ -37,7 +43,6 @@ This document provides specific instructions and context for AI agents working o
 - `src/i18n/`: Internationalization.
   - `messages/`: Bundled English translation reference (other locales are served by the Content API).
   - `runtime/`: Request config, routing, navigation, locale cookie, message loading and formatting helpers.
-- `src/platform/navigation/`: Localization-aware routing and navigation logic.
 - `src/schemas/`: Shared Zod validation schemas.
 - `src/services/`: Global business logic (e.g., `AppService`).
 - `src/stores/`: Global state management (Zustand).
