@@ -3,7 +3,13 @@
 import { Field, FieldLabel, FieldTitle, InfoTooltip } from '@maw/ui-lib';
 import { cn } from 'cn';
 import { useTranslations } from 'next-intl';
-import { type ReactNode, useId } from 'react';
+import {
+  cloneElement,
+  isValidElement,
+  type ReactElement,
+  type ReactNode,
+  useId,
+} from 'react';
 
 export type SettingsFieldProps = {
   label: string;
@@ -28,6 +34,7 @@ export function SettingsField({
 }: SettingsFieldProps) {
   const t = useTranslations();
   const id = useId();
+  const labelId = `${id}-label`;
 
   if (children === undefined) {
     return (
@@ -41,14 +48,21 @@ export function SettingsField({
     );
   }
 
+  const control = children(id);
+  const labelledControl = isValidElement(control)
+    ? cloneElement(control as ReactElement<{ 'aria-labelledby'?: string }>, {
+        'aria-labelledby': labelId,
+      })
+    : control;
+
   return (
     <Field
       orientation="horizontal"
       data-disabled={disabled || undefined}
       className={cn('w-fit max-w-full gap-3', className)}
     >
-      {children(id)}
-      <FieldLabel htmlFor={id} className="font-normal">
+      {labelledControl}
+      <FieldLabel id={labelId} htmlFor={id} className="font-normal">
         {label}
       </FieldLabel>
       {info && (

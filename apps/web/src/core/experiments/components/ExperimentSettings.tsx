@@ -25,6 +25,10 @@ import {
 
 type ExperimentFlags = Readonly<Partial<Record<ExperimentKey, boolean>>>;
 
+const EXPERIMENT_GROUPS = groupExperimentsByCategory(
+  EXPERIMENT_REGISTRY.public,
+);
+
 export type ExperimentSettingsProps = {
   flags: ExperimentFlags;
   /** Whether the store has rehydrated; exposed for E2E waits. */
@@ -53,7 +57,7 @@ export function ExperimentSettings({
   renderExtra,
 }: ExperimentSettingsProps) {
   const t = useTranslations();
-  const groups = groupExperimentsByCategory(EXPERIMENT_REGISTRY.public);
+  const groups = EXPERIMENT_GROUPS;
 
   return (
     <Card
@@ -87,7 +91,6 @@ export function ExperimentSettings({
                           <FormSwitch
                             id={id}
                             name={entry.key}
-                            aria-label={label}
                             checked={enabled}
                             onCheckedChange={(value) =>
                               onToggle(entry.key, value)

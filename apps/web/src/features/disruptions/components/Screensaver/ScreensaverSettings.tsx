@@ -23,7 +23,15 @@ const variantOptions = ['bouncingLogo', 'maze'] as const;
  * interfaces.
  */
 export function ScreensaverSettings() {
-  const painPreferences = useExperimentPreferencesStore();
+  const screensaver = useExperimentPreferencesStore(
+    (state) => state.screensaver,
+  );
+  const setScreensaverTimeoutSeconds = useExperimentPreferencesStore(
+    (state) => state.setScreensaverTimeoutSeconds,
+  );
+  const setScreensaverVariant = useExperimentPreferencesStore(
+    (state) => state.setScreensaverVariant,
+  );
   const t = useTranslations('disruptions.experiments.items.screensaver');
 
   return (
@@ -39,14 +47,12 @@ export function ScreensaverSettings() {
               value,
               label: t(`variant.options.${value}`),
             }))}
-            value={painPreferences.screensaver.variant}
+            value={screensaver.variant}
             onValueChange={(value) => {
               if (value == null) {
                 return;
               }
-              painPreferences.setScreensaverVariant(
-                value as ScreensaverVariant,
-              );
+              setScreensaverVariant(value as ScreensaverVariant);
             }}
           >
             <SelectTrigger className="w-full">
@@ -77,12 +83,12 @@ export function ScreensaverSettings() {
               value,
               label: t(`timer.options.${value}`),
             }))}
-            value={painPreferences.screensaver.timeoutSeconds.toString()}
+            value={screensaver.timeoutSeconds.toString()}
             onValueChange={(value) => {
               if (value == null) {
                 return;
               }
-              painPreferences.setScreensaverTimeoutSeconds(parseInt(value, 10));
+              setScreensaverTimeoutSeconds(parseInt(value, 10));
             }}
           >
             <SelectTrigger className="w-full">
