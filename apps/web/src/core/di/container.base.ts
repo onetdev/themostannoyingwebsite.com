@@ -12,7 +12,8 @@ import { DonationService } from '@/features/funding/services';
 import { DI as DIDonation } from '@/features/funding/types';
 import { SubscriptionPlansService } from '@/features/subscription/services';
 import { DI as DISubscription } from '@/features/subscription/types';
-import { AppService } from '@/services';
+import { AppConfigService } from '@/services/AppConfigService';
+import { AppService } from '@/services/AppService';
 
 /**
  * Registers the client-safe bindings shared by the browser and server
@@ -24,6 +25,11 @@ import { AppService } from '@/services';
  */
 export function configureBaseContainer(container: Container) {
   container.bind(CoreSymbols.HttpClient).to(HttpClient).inSingletonScope();
+  container.bind(CoreSymbols.AppConfig).toConstantValue(config);
+  container
+    .bind(CoreSymbols.AppConfigService)
+    .to(AppConfigService)
+    .inSingletonScope();
   container
     .bind(CoreSymbols.ContentApiClient)
     .toDynamicValue(() =>

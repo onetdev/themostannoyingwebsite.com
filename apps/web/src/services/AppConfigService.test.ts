@@ -1,12 +1,12 @@
 import 'reflect-metadata';
 import config from '@/config';
-import { AppConfigService } from './AppConfigService';
+import { getAppConfigService } from './get-app-config-service';
 
 describe('AppConfigService', () => {
-  let service: AppConfigService;
+  let service: ReturnType<typeof getAppConfigService>;
 
   beforeEach(() => {
-    service = new AppConfigService();
+    service = getAppConfigService();
   });
 
   it('should return all config', () => {
