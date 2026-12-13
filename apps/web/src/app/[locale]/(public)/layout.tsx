@@ -8,6 +8,7 @@ import { type PropsWithChildren, Suspense } from 'react';
 import { ClientObserverProvider } from '@/app/bootstrap/ClientObserverProvider';
 import { ClientRootProviderContainer } from '@/app/bootstrap/ClientRootProviderContainer';
 import { NavigationProgress } from '@/components/NavigationProgress';
+import { getAppConfigService } from '@/config/get-app-config-service';
 import { prefetchContentPools } from '@/features/content/services/prefetch-content-pools';
 import { BeggarBanner } from '@/features/funding/components/BeggarBanner';
 import { Analytics } from '@/platform/analytics';
@@ -17,7 +18,6 @@ import { LANGUAGE_DETECTOR_MESSAGES } from '@/platform/i18n/language-detector-me
 import { routing } from '@/platform/i18n/routing';
 import { SiteStructuredData } from '@/platform/seo';
 import { getInitialThemeAttribute } from '@/platform/theme';
-import { getAppConfigService } from '@/services';
 import { LocaleSuggestion } from './_components/LocaleSuggestion';
 import { PainDecoratorLayout } from './_components/PainDecoratorLayout';
 import { PublicBackdrop } from './_components/PublicBackdrop';

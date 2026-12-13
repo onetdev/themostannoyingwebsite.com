@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
 import type { Languages } from 'next/dist/lib/metadata/types/alternative-urls-types';
+import { getAppConfigService } from '@/config/get-app-config-service';
 import {
   getArticleService,
   getAuthorService,
@@ -8,7 +9,6 @@ import {
 import { getDependencyContainer } from '@/platform/di';
 import { absoluteUrl } from '@/platform/seo/absolute-url';
 import i18nConfig from '@/root/i18n.config';
-import { getAppConfigService } from '@/services';
 
 const config = getAppConfigService().getDeploymentMeta();
 

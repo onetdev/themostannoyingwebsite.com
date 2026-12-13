@@ -1,6 +1,7 @@
 import { createContentClient } from '@maw/content-sdk/client';
 import type { Container } from 'inversify';
 import { config } from '@/config';
+import { AppConfigService } from '@/config/AppConfigService';
 import { AchievementBankService } from '@/features/achievements/services';
 import { DI as DIAchievements } from '@/features/achievements/types';
 import { FakeAuthRepository } from '@/features/auth/repositories';
@@ -12,7 +13,6 @@ import { SubscriptionPlansService } from '@/features/subscription/services';
 import { DI as DISubscription } from '@/features/subscription/types';
 import { PlatformSymbols } from '@/platform/di/symbols';
 import { HttpClient } from '@/platform/http/HttpClient';
-import { AppConfigService } from '@/services/AppConfigService';
 import { AppService } from '@/services/AppService';
 
 /**

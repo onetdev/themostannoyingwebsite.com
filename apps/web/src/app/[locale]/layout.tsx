@@ -3,9 +3,8 @@ import '@/reflect-metadata';
 import type { Metadata, Viewport } from 'next';
 import { getTranslations } from 'next-intl/server';
 import type { PropsWithChildren } from 'react';
-
+import { getAppConfigService } from '@/config/get-app-config-service';
 import { INDEX_ROBOTS } from '@/platform/seo';
-import { getAppConfigService } from '@/services';
 
 const config = getAppConfigService().getAll();
 

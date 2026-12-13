@@ -2,9 +2,9 @@ import { clsx } from 'cn';
 import { getTranslations } from 'next-intl/server';
 import type { ComponentProps } from 'react';
 import { FOOTER_NAVIGATION_LINKS } from '@/app/navigation';
+import { getAppConfigService } from '@/config/get-app-config-service';
 import { HotkeysDialogTrigger } from '@/features/hotkeys/components';
 import { Link } from '@/platform/react';
-import { getAppConfigService } from '@/services';
 import { AppLanguageSwitcher } from './AppLanguageSwitcher';
 
 export type AppFooterProps = {
