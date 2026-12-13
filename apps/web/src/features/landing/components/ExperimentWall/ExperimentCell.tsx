@@ -53,7 +53,7 @@ export function ExperimentCell({
         {String(index + 1).padStart(2, '0')}
       </span>
       <span className="font-mono text-[10px] leading-none font-bold tracking-wide transition-colors duration-150">
-        {t(item.shortKey)}
+        {item.shortCode}
       </span>
     </button>
   );

@@ -41,7 +41,7 @@ export function ExperimentInspector({
                 <p className="text-muted-foreground font-mono text-[10px] font-bold tracking-[0.2em] uppercase">
                   {t('landing.experiments.inspector.category')}:{' '}
                   {t(getExperimentCategory(item.category).labelKey)} ·{' '}
-                  {t(item.shortKey)}
+                  {item.shortCode}
                 </p>
                 <h3 className="text-base leading-tight font-bold">
                   {t(item.labelKey)}

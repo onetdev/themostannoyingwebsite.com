@@ -108,7 +108,6 @@ export default {
       achievementNotifications: {
         label: 'Achievement notifications',
         hint: 'Displays a notification whenever you unlock a new achievement. Progress is always tracked in the background.',
-        short: 'ACH',
       },
     },
   },

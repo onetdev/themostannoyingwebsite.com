@@ -14,13 +14,13 @@ export const PAIN_POINT_CATEGORIES = EXPERIMENT_CATEGORIES;
 export type PainPointCategory = ExperimentCategory;
 
 export type PainPointCatalogItem = {
-  /** Flag key in the pain preferences store. */
+  /** Flag key in the experiment preferences store. */
   key: ExperimentKey;
   category: ExperimentCategory;
   labelKey: AppTranslationKey;
   hintKey: AppTranslationKey;
   /** Short mono code rendered inside the experiment cell. */
-  shortKey: AppTranslationKey;
+  shortCode: string;
 };
 
 /**
@@ -33,7 +33,7 @@ export const PAIN_POINT_CATALOG: readonly PainPointCatalogItem[] =
     category: definition.category,
     labelKey: definition.labelKey,
     hintKey: definition.hintKey,
-    shortKey: definition.shortKey,
+    shortCode: definition.shortCode,
   }));
 
 /**

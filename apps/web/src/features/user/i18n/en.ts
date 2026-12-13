@@ -22,7 +22,6 @@ export default {
       notifications: {
         label: 'Notifications',
         hint: 'Asks for notification permissions and shows fake notifications.',
-        short: 'NTF',
       },
     },
   },

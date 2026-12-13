@@ -133,12 +133,10 @@ export default {
       searchDelay: {
         label: 'Artificial search delay',
         hint: 'Adds a fake, long loading delay to all searches.',
-        short: 'SRC',
       },
       contentPaywall: {
         label: 'Content paywall',
         hint: 'Shows a fake paywall overlay on some content, you can still reveal the content for free.',
-        short: 'PAY',
       },
     },
   },

@@ -54,15 +54,18 @@ type ExperimentBase = {
 };
 
 /**
- * An experiment the visitor can see and toggle. `labelKey`, `hintKey` and
- * `shortKey` point at the owning feature's i18n namespace.
+ * An experiment the visitor can see and toggle. `labelKey` and `hintKey` point
+ * at the owning feature's i18n namespace.
  */
 export type PublicExperimentDefinition = ExperimentBase & {
   exposure: 'public';
   labelKey: AppTranslationKey;
   hintKey: AppTranslationKey;
-  /** Short mono code rendered inside the home experiment cell. */
-  shortKey: AppTranslationKey;
+  /**
+   * Short code rendered inside the home experiment cell. Must match
+   * `/^[A-Z]{4}$/` and be unique; the registry tests enforce both.
+   */
+  shortCode: string;
 };
 
 /**

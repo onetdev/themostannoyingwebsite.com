@@ -92,9 +92,23 @@ describe('EXPERIMENT_REGISTRY', () => {
     ({ definition }) => {
       expect(typeof resolveMessage(definition.labelKey)).toBe('string');
       expect(typeof resolveMessage(definition.hintKey)).toBe('string');
-      expect(typeof resolveMessage(definition.shortKey)).toBe('string');
     },
   );
+
+  it.each(EXPERIMENT_REGISTRY.public)(
+    'uses a four-letter short code for $key',
+    ({ definition }) => {
+      expect(definition.shortCode).toMatch(/^[A-Z]{4}$/);
+    },
+  );
+
+  it('uses unique short codes', () => {
+    const codes = EXPERIMENT_REGISTRY.public.map(
+      ({ definition }) => definition.shortCode,
+    );
+
+    expect(new Set(codes).size).toBe(codes.length);
+  });
 
   it('looks entries up by key and fails loudly for unknown keys', () => {
     const entry = EXPERIMENT_REGISTRY.public[0];

@@ -11,6 +11,6 @@ export const userExperiments = defineExperiments('user', {
     order: 40,
     labelKey: 'user.experiments.items.notifications.label',
     hintKey: 'user.experiments.items.notifications.hint',
-    shortKey: 'user.experiments.items.notifications.short',
+    shortCode: 'NOTF',
   },
 });

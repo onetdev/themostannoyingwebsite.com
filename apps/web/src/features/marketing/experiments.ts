@@ -12,7 +12,7 @@ export const marketingExperiments = defineExperiments('marketing', {
     order: 50,
     labelKey: 'marketing.experiments.items.promotionsFlaps.label',
     hintKey: 'marketing.experiments.items.promotionsFlaps.hint',
-    shortKey: 'marketing.experiments.items.promotionsFlaps.short',
+    shortCode: 'FLAP',
   },
   'promotions.oneByOne': {
     category: 'interruptions',
@@ -21,7 +21,7 @@ export const marketingExperiments = defineExperiments('marketing', {
     order: 30,
     labelKey: 'marketing.experiments.items.promotionsOneByOne.label',
     hintKey: 'marketing.experiments.items.promotionsOneByOne.hint',
-    shortKey: 'marketing.experiments.items.promotionsOneByOne.short',
+    shortCode: 'FLAM',
   },
   newsletterModal: {
     category: 'interruptions',
@@ -30,7 +30,7 @@ export const marketingExperiments = defineExperiments('marketing', {
     order: 10,
     labelKey: 'marketing.experiments.items.newsletterModal.label',
     hintKey: 'marketing.experiments.items.newsletterModal.hint',
-    shortKey: 'marketing.experiments.items.newsletterModal.short',
+    shortCode: 'NEWS',
   },
   wheelOfFortune: {
     category: 'interruptions',
@@ -39,7 +39,7 @@ export const marketingExperiments = defineExperiments('marketing', {
     order: 20,
     labelKey: 'marketing.experiments.items.wheelOfFortune.label',
     hintKey: 'marketing.experiments.items.wheelOfFortune.hint',
-    shortKey: 'marketing.experiments.items.wheelOfFortune.short',
+    shortCode: 'WHEL',
   },
   'promotions.detectAdblocker': {
     category: 'interruptions',
@@ -48,6 +48,6 @@ export const marketingExperiments = defineExperiments('marketing', {
     order: 50,
     labelKey: 'marketing.experiments.items.promotionsDetectAdblocker.label',
     hintKey: 'marketing.experiments.items.promotionsDetectAdblocker.hint',
-    shortKey: 'marketing.experiments.items.promotionsDetectAdblocker.short',
+    shortCode: 'ADBL',
   },
 });

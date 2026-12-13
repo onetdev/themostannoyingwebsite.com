@@ -12,7 +12,7 @@ export const disruptionExperiments = defineExperiments('disruptions', {
     order: 10,
     labelKey: 'disruptions.experiments.items.screensaver.label',
     hintKey: 'disruptions.experiments.items.screensaver.hint',
-    shortKey: 'disruptions.experiments.items.screensaver.short',
+    shortCode: 'SCRN',
   },
   deadPixel: {
     category: 'visualChaos',
@@ -21,7 +21,7 @@ export const disruptionExperiments = defineExperiments('disruptions', {
     order: 20,
     labelKey: 'disruptions.experiments.items.deadPixel.label',
     hintKey: 'disruptions.experiments.items.deadPixel.hint',
-    shortKey: 'disruptions.experiments.items.deadPixel.short',
+    shortCode: 'PIXL',
   },
   possessedCursor: {
     category: 'visualChaos',
@@ -30,7 +30,7 @@ export const disruptionExperiments = defineExperiments('disruptions', {
     order: 30,
     labelKey: 'disruptions.experiments.items.possessedCursor.label',
     hintKey: 'disruptions.experiments.items.possessedCursor.hint',
-    shortKey: 'disruptions.experiments.items.possessedCursor.short',
+    shortCode: 'CURS',
   },
   stickyVideo: {
     category: 'visualChaos',
@@ -39,7 +39,7 @@ export const disruptionExperiments = defineExperiments('disruptions', {
     order: 40,
     labelKey: 'disruptions.experiments.items.stickyVideo.label',
     hintKey: 'disruptions.experiments.items.stickyVideo.hint',
-    shortKey: 'disruptions.experiments.items.stickyVideo.short',
+    shortCode: 'VIDS',
   },
   disableContextMenu: {
     category: 'uiSabotage',
@@ -48,7 +48,7 @@ export const disruptionExperiments = defineExperiments('disruptions', {
     order: 10,
     labelKey: 'disruptions.experiments.items.disableContextMenu.label',
     hintKey: 'disruptions.experiments.items.disableContextMenu.hint',
-    shortKey: 'disruptions.experiments.items.disableContextMenu.short',
+    shortCode: 'CTXM',
   },
   clipboardMarker: {
     category: 'uiSabotage',
@@ -57,7 +57,7 @@ export const disruptionExperiments = defineExperiments('disruptions', {
     order: 20,
     labelKey: 'disruptions.experiments.items.clipboardMarker.label',
     hintKey: 'disruptions.experiments.items.clipboardMarker.hint',
-    shortKey: 'disruptions.experiments.items.clipboardMarker.short',
+    shortCode: 'CLIP',
   },
   historySpam: {
     category: 'browserHijacking',
@@ -66,7 +66,7 @@ export const disruptionExperiments = defineExperiments('disruptions', {
     order: 20,
     labelKey: 'disruptions.experiments.items.historySpam.label',
     hintKey: 'disruptions.experiments.items.historySpam.hint',
-    shortKey: 'disruptions.experiments.items.historySpam.short',
+    shortCode: 'HIST',
   },
   exitPrompt: {
     category: 'browserHijacking',
@@ -75,7 +75,7 @@ export const disruptionExperiments = defineExperiments('disruptions', {
     order: 30,
     labelKey: 'disruptions.experiments.items.exitPrompt.label',
     hintKey: 'disruptions.experiments.items.exitPrompt.hint',
-    shortKey: 'disruptions.experiments.items.exitPrompt.short',
+    shortCode: 'EXIT',
   },
   'pageTitle.inactiveArrayPaged': {
     category: 'browserHijacking',
@@ -84,7 +84,7 @@ export const disruptionExperiments = defineExperiments('disruptions', {
     order: 10,
     labelKey: 'disruptions.experiments.items.pageTitleInactiveArrayPaged.label',
     hintKey: 'disruptions.experiments.items.pageTitleInactiveArrayPaged.hint',
-    shortKey: 'disruptions.experiments.items.pageTitleInactiveArrayPaged.short',
+    shortCode: 'TITL',
   },
   'pageTitle.inactiveMarquee': {
     category: 'browserHijacking',

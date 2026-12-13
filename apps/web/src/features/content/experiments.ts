@@ -11,7 +11,7 @@ export const contentExperiments = defineExperiments('content', {
     order: 30,
     labelKey: 'content.experiments.items.searchDelay.label',
     hintKey: 'content.experiments.items.searchDelay.hint',
-    shortKey: 'content.experiments.items.searchDelay.short',
+    shortCode: 'SRCH',
   },
   contentPaywall: {
     category: 'interruptions',
@@ -20,6 +20,6 @@ export const contentExperiments = defineExperiments('content', {
     order: 40,
     labelKey: 'content.experiments.items.contentPaywall.label',
     hintKey: 'content.experiments.items.contentPaywall.hint',
-    shortKey: 'content.experiments.items.contentPaywall.short',
+    shortCode: 'PAYW',
   },
 });

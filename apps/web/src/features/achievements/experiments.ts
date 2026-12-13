@@ -11,6 +11,6 @@ export const achievementExperiments = defineExperiments('achievements', {
     order: 50,
     labelKey: 'achievements.experiments.items.achievementNotifications.label',
     hintKey: 'achievements.experiments.items.achievementNotifications.hint',
-    shortKey: 'achievements.experiments.items.achievementNotifications.short',
+    shortCode: 'ACHV',
   },
 });
