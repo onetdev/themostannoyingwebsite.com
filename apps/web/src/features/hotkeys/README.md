@@ -15,14 +15,14 @@ lives in `platform/keyboard`; the app-level composition lives in
 
 ## Where shortcuts live
 
-| Contribution             | Definitions                                     | Bindings                                   |
-| ------------------------ | ----------------------------------------------- | ------------------------------------------ |
-| App navigation (`nav.*`) | `app/bootstrap/hotkeys/navigation.ts`           | `navigation-bindings.tsx`                  |
-| Help                     | `features/hotkeys/contributions/help.ts`        | `help-bindings.tsx`                        |
-| Search                   | `features/content/hotkeys/search.ts`            | `search-bindings.ts`                       |
-| Theme                    | `platform/theme/hotkeys.ts`                     | `hotkeys-bindings.tsx`                     |
-| Share                    | `platform/share/hotkeys.ts`                     | `hotkeys-bindings.ts`                      |
-| Shorts video             | `features/content/components/Shorts/hotkeys.ts` | `useShortsHotkeys` inside the shorts scope |
+| Contribution             | Definitions                              | Bindings                                   |
+| ------------------------ | ---------------------------------------- | ------------------------------------------ |
+| App navigation (`nav.*`) | `app/bootstrap/hotkeys/navigation.ts`    | `navigation-bindings.tsx`                  |
+| Help                     | `features/hotkeys/contributions/help.ts` | `help-bindings.tsx`                        |
+| Search                   | `features/search/hotkeys/search.ts`      | `search-bindings.ts`                       |
+| Theme                    | `platform/theme/hotkeys.ts`              | `hotkeys-bindings.tsx`                     |
+| Share                    | `platform/share/hotkeys.ts`              | `hotkeys-bindings.ts`                      |
+| Shorts video             | `features/shorts/hotkeys.ts`             | `useShortsHotkeys` inside the shorts scope |
 
 `app/bootstrap/hotkeys/registry.ts` merges every contribution's definitions into
 the typed `appHotkeys`. `HotkeyBindings` mounts the global contribution
@@ -32,7 +32,8 @@ preferences.
 
 Action copy follows ownership:
 
-- `content.hotkeys.*` — search and video controls.
+- `search.hotkeys.*` — search focus actions.
+- `shorts.hotkeys.*` — video player controls.
 - `common.hotkeys.*` — app navigation, theme, and share.
 - `hotkeys.*` — dialog chrome, settings, statuses, notices, and the help action.
 

@@ -81,6 +81,11 @@ export default {
     },
     subscribe: 'Subscribe Now',
   },
+  hotThings: {
+    playVideo: 'Play video',
+    videoPlaybackFailed: 'Video playback failed',
+    pictureOfYou: 'Picture of you',
+  },
   experiments: {
     promotionsFlaps: {
       label: 'Background ad flaps',

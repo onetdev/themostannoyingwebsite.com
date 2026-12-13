@@ -6,6 +6,10 @@ export const MarketingConfigSchema = z.object({
     dilfFlapsAd: z.string(),
     wanAPhoneAd: z.union([z.string(), LocaleResourceSchema]),
     dilfFullImage: z.string(),
+    hotThings: z.object({
+      placeholder: z.string(),
+      vtt: z.union([z.string(), LocaleResourceSchema]),
+    }),
   }),
 });
 

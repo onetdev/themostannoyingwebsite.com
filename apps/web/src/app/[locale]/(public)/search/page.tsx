@@ -1,7 +1,7 @@
 import type { LanguageCode } from '@maw/content-sdk';
 import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
-import { SearchPage } from '@/features/content/components';
+import { SearchPage } from '@/features/search/components';
 import { ContentPoolsBoundary } from '@/platform/content-pools/server';
 import { NOINDEX_ROBOTS } from '@/platform/seo/robots';
 import { PageLayout } from '../_components/PageLayout';

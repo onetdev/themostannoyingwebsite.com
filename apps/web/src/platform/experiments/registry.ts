@@ -1,7 +1,8 @@
 import { achievementExperiments } from '@/features/achievements/experiments';
-import { contentExperiments } from '@/features/content/experiments';
 import { disruptionExperiments } from '@/features/disruptions/experiments';
+import { editorialExperiments } from '@/features/editorial/experiments';
 import { marketingExperiments } from '@/features/marketing/experiments';
+import { searchExperiments } from '@/features/search/experiments';
 import { supportExperiments } from '@/features/support/experiments';
 import { userExperiments } from '@/features/user/experiments';
 import {
@@ -20,7 +21,8 @@ import { assertValidShortCodes } from './validate-short-codes';
 const contributions = {
   disruptions: disruptionExperiments,
   marketing: marketingExperiments,
-  content: contentExperiments,
+  editorial: editorialExperiments,
+  search: searchExperiments,
   support: supportExperiments,
   user: userExperiments,
   achievements: achievementExperiments,

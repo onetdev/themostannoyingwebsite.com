@@ -39,6 +39,10 @@ The Content API client is composed in `platform/di/container.base.ts` with `api.
 
 - `src/config/`: Application configuration and the single validated environment reader (`src/config/env.ts`). No other module may read `process.env`.
 - `src/features/`: Domain-specific modules. **This is where most logic belongs.**
+  - `editorial/`: Articles, authors, the archive, and the fake content paywall.
+  - `search/`: Site-wide search form/page, URL state, and search hotkeys.
+  - `shorts/`: Short-form video archive, player, and `ShortVideoService`.
+  - `support/`: Contact/chat/rating plus the legal document loaders (`legal/`).
   - `landing/`: Home-page composition (hero, experiment wall, experience district, outro) plus the pain-point and experience catalogs. `/` is assembled from these in `app/[locale]/(public)/_components/HomePage.tsx`; see `adr/0045-home-landing-experience.md`.
 - `src/hooks/`: Shared, app-wide React hooks.
 - `src/i18n/`: Internationalization.

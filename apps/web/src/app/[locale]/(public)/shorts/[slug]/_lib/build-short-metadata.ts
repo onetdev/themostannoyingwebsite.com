@@ -1,6 +1,6 @@
 import type { ShortVideo } from '@maw/content-sdk';
 import type { Metadata } from 'next';
-import { selectShortMedia } from '@/features/content/components/Shorts/short-media';
+import { selectShortMedia } from '@/features/shorts/utils/short-media';
 import i18nConfig from '@/root/i18n.config';
 
 export interface BuildShortMetadataInput {

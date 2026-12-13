@@ -1,7 +1,7 @@
 'use client';
 
-import { searchHotkeys } from '@/features/content/hotkeys/search-bindings';
 import { helpHotkeys } from '@/features/hotkeys/contributions/help-bindings';
+import { searchHotkeys } from '@/features/search/hotkeys/search-bindings';
 import { useAppHotkeys } from '@/platform/keyboard';
 import { shareHotkeys } from '@/platform/share/hotkeys-bindings';
 import { themeHotkeys } from '@/platform/theme/hotkeys-bindings';

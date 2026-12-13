@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
-import { HotThingsPage } from '@/features/content/components';
+import { HotThingsPage } from '@/features/marketing/components';
 import { WebPageStructuredData } from '@/platform/seo';
 import { PageLayout } from '../_components/PageLayout';
 

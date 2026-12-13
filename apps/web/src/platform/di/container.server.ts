@@ -1,14 +1,12 @@
 import type { Container } from 'inversify';
 import { CommentService } from '@/features/comments/services';
 import { DI as DIComments } from '@/features/comments/types';
-import {
-  ArticleService,
-  AuthorService,
-  ShortVideoService,
-} from '@/features/content/services';
-import { DI as DIContent } from '@/features/content/types';
+import { ArticleService, AuthorService } from '@/features/editorial/services';
+import { DI as DIEditorial } from '@/features/editorial/types';
 import { OnlySpamsService } from '@/features/marketing/services';
 import { DI as DIMarketing } from '@/features/marketing/types';
+import { ShortVideoService } from '@/features/shorts/services';
+import { DI as DIShorts } from '@/features/shorts/types';
 import { configureBaseContainer } from './container.base';
 
 /**
@@ -22,12 +20,15 @@ export function configureServerContainer(container: Container) {
   configureBaseContainer(container);
 
   container
-    .bind(DIContent.ArticleService)
+    .bind(DIEditorial.ArticleService)
     .to(ArticleService)
     .inSingletonScope();
-  container.bind(DIContent.AuthorService).to(AuthorService).inSingletonScope();
   container
-    .bind(DIContent.ShortVideoService)
+    .bind(DIEditorial.AuthorService)
+    .to(AuthorService)
+    .inSingletonScope();
+  container
+    .bind(DIShorts.ShortVideoService)
     .to(ShortVideoService)
     .inSingletonScope();
   container

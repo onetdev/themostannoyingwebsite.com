@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { ShortsPage } from '@/features/content/components';
+import { ShortsPage } from '@/features/shorts/components';
 import { JsonLd } from '@/platform/seo';
 import { PageLayout } from '../../_components/PageLayout';
 import { buildShortsJsonLd } from './build-shorts-json-ld';
