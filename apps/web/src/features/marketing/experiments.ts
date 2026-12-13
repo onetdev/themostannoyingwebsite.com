@@ -1,4 +1,4 @@
-import { defineExperiments } from '@/core/experiments/facade';
+import { defineExperiments } from '@/platform/experiments/facade';
 
 /**
  * Marketing experiments: promotional chrome and interruption funnels owned by

@@ -3,8 +3,6 @@
 import { CopyMarker } from '@maw/ui-lib';
 import { useTranslations } from 'next-intl';
 import { type PropsWithChildren, useEffect } from 'react';
-import { emit } from '@/core/events/event-bus';
-import { SilentErrorBoundary } from '@/core/react';
 import { PageTitleGlitch } from '@/features/disruptions/components/PageTitleGlitch';
 import {
   useDisableContextMenu,
@@ -16,6 +14,8 @@ import { useAdblockerDetector } from '@/features/marketing/hooks';
 import { useEventHistoryListener } from '@/features/monitoring/hooks';
 import { RatingDialogTrigger } from '@/features/support/components/RatingDialogTrigger';
 import { NotificationPromptTrigger } from '@/features/user/components/NotificationPromptTigger';
+import { emit } from '@/platform/events/event-bus';
+import { SilentErrorBoundary } from '@/platform/react';
 import { useExperimentPreferencesStore, useUserGrantsStore } from '@/stores';
 
 export function ClientPainContainer({ children }: PropsWithChildren) {

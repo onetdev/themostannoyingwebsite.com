@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 import {
   getExperimentCategory,
   type PublicExperimentEntry,
-} from '@/core/experiments';
+} from '@/platform/experiments';
 import { EXPERIMENT_CATEGORY_CLASSES } from '../../experiment-wall';
 
 export interface ExperimentInspectorProps {

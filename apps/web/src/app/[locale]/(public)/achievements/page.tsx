@@ -2,11 +2,15 @@ import { PageHeadline } from '@maw/ui-lib';
 import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { config } from '@/config';
-import { getDependencyContainer } from '@/core/di';
-import { buildSimpleItemList, JsonLd, WebPageStructuredData } from '@/core/seo';
-import { ShareButton } from '@/core/share/components';
 import { AchievementList } from '@/features/achievements/components';
 import { getAchievementBankService } from '@/features/achievements/services';
+import { getDependencyContainer } from '@/platform/di';
+import {
+  buildSimpleItemList,
+  JsonLd,
+  WebPageStructuredData,
+} from '@/platform/seo';
+import { ShareButton } from '@/platform/share/components';
 import { PageLayout } from '../_components/PageLayout';
 
 export const revalidate = 1800;

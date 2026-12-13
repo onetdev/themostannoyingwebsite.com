@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect } from 'react';
-import { emit } from '@/core/events/event-bus';
+import { emit } from '@/platform/events/event-bus';
 import { useExperimentPreferencesStore } from '@/stores';
 
 export function useDisableContextMenu() {

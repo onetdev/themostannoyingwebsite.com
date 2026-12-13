@@ -3,7 +3,7 @@
 import { Button } from '@maw/ui-lib';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
-import { emit } from '@/core/events/event-bus';
+import { emit } from '@/platform/events/event-bus';
 import type { EmailSample, Testimonial } from '../../types';
 import { EmailSampleCarousel } from './EmailSampleCarousel';
 import { ParallaxDecorationBlocks } from './ParallaxDecorationBlocks';

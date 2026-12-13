@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect } from 'react';
-import { useLogger } from '@/core/react';
+import { useLogger } from '@/platform/react';
 
 /**
  * Manages the page title dynamically, capturing the base title

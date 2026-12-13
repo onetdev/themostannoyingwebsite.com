@@ -21,9 +21,9 @@ import {
   PERSONAL_NAVIGATION_LINKS,
   SITE_NAVIGATION_LINKS,
 } from '@/app/navigation';
-import { Link } from '@/core/react';
-import { track } from '@/core/telemetry';
 import { useLangDir } from '@/hooks';
+import { Link } from '@/platform/react';
+import { track } from '@/platform/telemetry';
 import type { RouteAlias } from '@/schemas';
 import { useRuntimeStore } from '@/stores';
 

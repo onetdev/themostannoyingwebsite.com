@@ -4,8 +4,8 @@ import { Badge, Button, Icon } from '@maw/ui-lib';
 import { cn } from 'cn';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
-import { Link } from '@/core/i18n/navigation';
 import { EGG_TOWER_PROMO } from '@/features/marketing/egg-tower';
+import { Link } from '@/i18n/runtime/navigation';
 import { useExperimentPreferencesStore, useRuntimeStore } from '@/stores';
 
 /**

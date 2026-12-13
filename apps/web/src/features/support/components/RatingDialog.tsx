@@ -14,7 +14,7 @@ import {
 } from '@maw/ui-lib';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { useAppConfigContext } from '@/core/react';
+import { useAppConfigContext } from '@/platform/react';
 
 export interface RatingDialogProps {
   isOpen: boolean;

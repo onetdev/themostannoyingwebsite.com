@@ -3,7 +3,7 @@
 import type { ThemeSelectValue } from '@maw/ui-lib';
 import { useTheme } from '@wrksz/themes/client';
 import { useTranslations } from 'next-intl';
-import { type TelemetrySection, track } from '@/core/telemetry';
+import { type TelemetrySection, track } from '@/platform/telemetry';
 
 const THEME_CONTROL = 'navigation:theme';
 

@@ -4,7 +4,7 @@ import { sleep } from '@maw/utils/promise';
 import { useTranslations } from 'next-intl';
 import { useEffect } from 'react';
 import { useLatest } from 'react-use';
-import { emit } from '@/core/events/event-bus';
+import { emit } from '@/platform/events/event-bus';
 import type { useAdminTerminal } from './useAdminTerminal';
 
 // I know this is just a gag, but having this here is feels wrong on

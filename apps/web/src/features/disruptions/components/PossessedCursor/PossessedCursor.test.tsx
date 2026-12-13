@@ -3,8 +3,8 @@
  */
 import '@testing-library/jest-dom';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { emit } from '@/core/events/event-bus';
-import { useAppConfigContext } from '@/core/react';
+import { emit } from '@/platform/events/event-bus';
+import { useAppConfigContext } from '@/platform/react';
 import { useExperimentPreferencesStore, useRuntimeStore } from '@/stores';
 import { PossessedCursor } from './PossessedCursor';
 
@@ -59,11 +59,11 @@ jest.mock('motion/react', () => {
   };
 });
 
-jest.mock('@/core/events/event-bus', () => ({
+jest.mock('@/platform/events/event-bus', () => ({
   emit: jest.fn(),
 }));
 
-jest.mock('@/core/react', () => ({
+jest.mock('@/platform/react', () => ({
   useAppConfigContext: jest.fn(),
 }));
 

@@ -13,7 +13,7 @@ jest.mock('next-intl', () => ({
   useLocale: () => 'en-US',
 }));
 
-jest.mock('@/core/i18n/navigation', () => {
+jest.mock('@/i18n/runtime/navigation', () => {
   const React = jest.requireActual('react');
 
   return {

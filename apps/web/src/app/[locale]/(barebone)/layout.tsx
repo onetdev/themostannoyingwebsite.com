@@ -6,13 +6,13 @@ import { notFound } from 'next/navigation';
 import { hasLocale, NextIntlClientProvider } from 'next-intl';
 import type { PropsWithChildren } from 'react';
 import { ClientRootProviderContainer } from '@/app/bootstrap/ClientRootProviderContainer';
-import { Analytics } from '@/core/analytics';
-import { getLangDir } from '@/core/i18n/get-lang-dir';
-import { routing } from '@/core/i18n/routing';
-import { SiteStructuredData } from '@/core/seo';
-import { getInitialThemeAttribute } from '@/core/theme';
+import { getAppConfigService } from '@/config/get-app-config-service';
 import { prefetchContentPools } from '@/features/content/services/prefetch-content-pools';
-import { getAppConfigService } from '@/services';
+import { getLangDir } from '@/i18n/runtime/get-lang-dir';
+import { routing } from '@/i18n/runtime/routing';
+import { Analytics } from '@/platform/analytics';
+import { SiteStructuredData } from '@/platform/seo';
+import { getInitialThemeAttribute } from '@/platform/theme';
 
 const config = getAppConfigService().getAll();
 

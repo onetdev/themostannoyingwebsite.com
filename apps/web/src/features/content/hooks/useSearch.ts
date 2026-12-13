@@ -6,8 +6,8 @@ import type {
 } from '@maw/content-sdk';
 import { useLocale } from 'next-intl';
 import { useCallback, useEffect, useState } from 'react';
-import { useEvent } from '@/core/react';
 import { useSearchQuery } from '@/features/content/hooks';
+import { useEvent } from '@/platform/react';
 
 export type SearchFilter =
   | 'all'

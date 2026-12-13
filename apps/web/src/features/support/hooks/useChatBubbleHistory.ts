@@ -3,10 +3,10 @@
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useMount } from 'react-use';
-import { emit } from '@/core/events/event-bus';
-import { useAppConfigContext } from '@/core/react';
 import { usePool } from '@/features/content/hooks';
 import { useAudio, useSendNotification } from '@/hooks';
+import { emit } from '@/platform/events/event-bus';
+import { useAppConfigContext } from '@/platform/react';
 import { useRuntimeStore } from '@/stores';
 import type { ChatMessage, ChatMessageType } from '../schemas';
 

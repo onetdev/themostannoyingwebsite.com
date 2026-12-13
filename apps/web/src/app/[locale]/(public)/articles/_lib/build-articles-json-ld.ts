@@ -5,7 +5,7 @@ import {
   buildWebPage,
   getSeoContext,
   type JsonLdNode,
-} from '@/core/seo';
+} from '@/platform/seo';
 import { articlesPagination } from './articles-pagination';
 
 export interface BuildArticlesJsonLdInput {

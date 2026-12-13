@@ -13,16 +13,16 @@ jest.mock('next-intl', () => ({
   useLocale: () => 'en',
 }));
 
-jest.mock('@/core/i18n/locale-cookie', () => ({
+jest.mock('@/i18n/runtime/locale-cookie', () => ({
   persistLocaleCookie: (locale: string) => mockPersistLocaleCookie(locale),
 }));
 
-jest.mock('@/core/i18n/navigation', () => ({
+jest.mock('@/i18n/runtime/navigation', () => ({
   useRouter: () => ({ push: mockPush }),
   usePathname: () => '/articles/',
 }));
 
-jest.mock('@/core/telemetry', () => ({
+jest.mock('@/platform/telemetry', () => ({
   track: (name: string, props: Record<string, unknown>) =>
     mockTrack(name, props),
 }));

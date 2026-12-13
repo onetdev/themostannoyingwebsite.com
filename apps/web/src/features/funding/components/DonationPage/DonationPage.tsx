@@ -1,8 +1,8 @@
 import type { LanguageCode } from '@maw/content-sdk';
 import { Separator } from '@maw/ui-lib';
 import { getLocale, getTranslations } from 'next-intl/server';
-import { getServerContentApiClient } from '@/core/di/server';
-import { getAppConfigService } from '@/services';
+import { getAppConfigService } from '@/config/get-app-config-service';
+import { getServerContentApiClient } from '@/platform/di/server';
 import { getCurrencyRates } from '../../services/get-currency-rates';
 import { getDonationSummary } from '../../services/get-donation-summary';
 import { DONATION_BASE_CURRENCY } from '../../types';

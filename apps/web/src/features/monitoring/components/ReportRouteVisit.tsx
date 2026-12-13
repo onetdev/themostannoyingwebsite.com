@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { emit } from '@/core/events/event-bus';
+import { emit } from '@/platform/events/event-bus';
 import type { RouteAlias } from '@/schemas';
 
 interface ReportRouteVisitProps {

@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
-import { loadLocaleMdx } from '@/core/i18n/load-locale-mdx';
-import { WebPageStructuredData } from '@/core/seo';
-import { ShareButton } from '@/core/share/components';
+import { loadLocaleMdx } from '@/i18n/runtime/load-locale-mdx';
+import { WebPageStructuredData } from '@/platform/seo';
+import { ShareButton } from '@/platform/share/components';
 import { DocumentPage } from '../_components/DocumentPage';
 import { PageLayout } from '../_components/PageLayout';
 import { TranslationDisclaimer } from '../_components/TranslationDisclaimer';

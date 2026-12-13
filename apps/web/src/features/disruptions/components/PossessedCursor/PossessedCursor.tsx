@@ -3,8 +3,8 @@
 import { randomInt, randomNumber } from '@maw/utils/random';
 import { AnimatePresence } from 'motion/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { emit } from '@/core/events/event-bus';
-import { useAppConfigContext } from '@/core/react';
+import { emit } from '@/platform/events/event-bus';
+import { useAppConfigContext } from '@/platform/react';
 import { useExperimentPreferencesStore, useRuntimeStore } from '@/stores';
 import type { CursorPreset } from '../../schemas';
 import {

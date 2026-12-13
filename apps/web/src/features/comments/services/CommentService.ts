@@ -8,8 +8,8 @@ import type {
   ShortVideoListItem,
 } from '@maw/content-sdk';
 import { type Container, inject, injectable } from 'inversify';
-import { CoreSymbols } from '@/core/di/symbols';
 import { getContentPool } from '@/features/content/services/get-content-pool';
+import { PlatformSymbols } from '@/platform/di/symbols';
 import i18nConfig from '@/root/i18n.config';
 import type { Comment } from '../schemas';
 import { DI, type CommentService as ICommentService } from '../types';
@@ -26,7 +26,7 @@ interface CommentPool {
 
 @injectable()
 export class CommentService implements ICommentService {
-  @inject(CoreSymbols.ContentApiClient)
+  @inject(PlatformSymbols.ContentApiClient)
   private client!: ContentApiClient;
 
   private async getRangomGeneratorPool(locale: string): Promise<CommentPool> {

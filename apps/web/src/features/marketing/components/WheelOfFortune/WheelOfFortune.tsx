@@ -9,7 +9,7 @@ import {
 } from '@maw/ui-lib';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { useEvent } from '@/core/react';
+import { useEvent } from '@/platform/react';
 import { ModalContent } from './ModalContent';
 import { WheelOfFortuneTrigger } from './WheelOfFortuneTrigger';
 

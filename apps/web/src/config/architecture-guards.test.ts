@@ -13,7 +13,7 @@ const ENV_READER = path.join(SRC_ROOT, 'config', 'env.ts');
 const NEXT_RUNTIME_READER = path.join(SRC_ROOT, 'instrumentation.ts');
 const CONTENT_CLIENT_COMPOSITION = path.join(
   SRC_ROOT,
-  'core',
+  'platform',
   'di',
   'container.base.ts',
 );

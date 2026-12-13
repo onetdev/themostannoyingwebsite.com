@@ -2,7 +2,7 @@ import type {
   AppHotkeyStatus,
   HotkeyPlatform,
   RegisteredAppHotkeyListItem,
-} from '@/core/keyboard';
+} from '@/platform/keyboard';
 
 export type PlatformFilter = 'auto' | HotkeyPlatform;
 

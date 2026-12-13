@@ -2,7 +2,7 @@
 
 import NextError from 'next/error';
 import { useEffect } from 'react';
-import { captureClientException } from '@/core/observability/sentry-client';
+import { captureClientException } from '@/platform/observability/sentry-client';
 
 export default function GlobalError({
   error,

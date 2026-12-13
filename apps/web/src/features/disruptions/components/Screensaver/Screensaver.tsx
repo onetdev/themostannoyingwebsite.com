@@ -4,8 +4,8 @@ import { AnimatePresence, motion } from 'motion/react';
 import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
-import { HotkeysScopeProvider } from '@/core/keyboard';
-import { SCREENSAVER_HOTKEY_SCOPE } from '@/core/keyboard/scopes';
+import { HotkeysScopeProvider } from '@/platform/keyboard';
+import { SCREENSAVER_HOTKEY_SCOPE } from '@/platform/keyboard/scopes';
 import { useExperimentPreferencesStore, useRuntimeStore } from '@/stores';
 import { BouncingLogoScreensaver } from './BouncingLogoScreensaver';
 

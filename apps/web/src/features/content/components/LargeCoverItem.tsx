@@ -6,7 +6,7 @@ import {
 import { cn } from 'cn';
 import Image from 'next/image';
 import type { ComponentProps } from 'react';
-import { Link } from '@/core/i18n/navigation';
+import { Link } from '@/i18n/runtime/navigation';
 import { ArticleCategories } from './ArticleCategories';
 import { CoverPlaceholder } from './CoverPlaceholder';
 

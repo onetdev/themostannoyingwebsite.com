@@ -1,5 +1,8 @@
 # ADR 46: Experiment Registry and Feature-Owned Experiment Toggles
 
+> Update: the composition root moved from `core/experiments` to
+> `platform/experiments` in ADR 47. Behavior is unchanged.
+
 ## Status
 
 Accepted.

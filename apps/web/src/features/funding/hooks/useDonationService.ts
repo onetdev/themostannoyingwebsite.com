@@ -1,6 +1,6 @@
 'use client';
 
-import { useDiContext } from '@/core/react';
+import { useDiContext } from '@/platform/react';
 import { DI, type DonationService } from '../types';
 
 export const useDonationService = (): DonationService => {

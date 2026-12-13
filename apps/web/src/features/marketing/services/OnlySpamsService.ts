@@ -3,8 +3,8 @@ import 'server-only';
 import type { ContentApiClient, LanguageCode } from '@maw/content-sdk';
 import { mulberry32, stringToSeed } from '@maw/utils/random';
 import { type Container, inject, injectable } from 'inversify';
-import { CoreSymbols } from '@/core/di/symbols';
 import { getContentPool } from '@/features/content/services/get-content-pool';
+import { PlatformSymbols } from '@/platform/di/symbols';
 import i18nConfig from '@/root/i18n.config';
 import {
   DI,
@@ -14,7 +14,7 @@ import {
 
 @injectable()
 export class OnlySpamsService implements IOnlySpamsService {
-  @inject(CoreSymbols.ContentApiClient)
+  @inject(PlatformSymbols.ContentApiClient)
   private client!: ContentApiClient;
 
   async getData(locale: string): Promise<OnlySpamsData> {

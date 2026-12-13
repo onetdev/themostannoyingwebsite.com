@@ -4,16 +4,16 @@
 import '@testing-library/jest-dom';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { useEffect, useRef } from 'react';
-import { HotkeysProvider } from '@/core/keyboard';
+import { HotkeysProvider } from '@/platform/keyboard';
 import {
   SearchFocusProvider,
   useSearchFocus,
-} from '@/core/keyboard/search-focus';
+} from '@/platform/keyboard/search-focus';
 import { searchHotkeys } from './search-bindings';
 
 const mockRouter = { push: jest.fn() };
 
-jest.mock('@/core/i18n/navigation', () => ({
+jest.mock('@/i18n/runtime/navigation', () => ({
   useRouter: () => mockRouter,
 }));
 

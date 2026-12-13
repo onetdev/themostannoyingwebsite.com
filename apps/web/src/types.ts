@@ -1,7 +1,7 @@
 import type Emittery from 'emittery';
 import type { MessageKeys, NestedKeyOf } from 'next-intl';
-import type { InteractionEvent } from '@/core/telemetry/types';
 import type englishShape from '@/i18n/messages/en';
+import type { InteractionEvent } from '@/platform/telemetry/types';
 import type i18nConfig from '@/root/i18n.config';
 import type { RouteAlias } from './schemas';
 

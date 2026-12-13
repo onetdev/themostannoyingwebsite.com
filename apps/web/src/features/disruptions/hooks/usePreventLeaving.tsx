@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useEffect } from 'react';
 import { useBeforeUnload } from 'react-use';
-import { emit } from '@/core/events/event-bus';
+import { emit } from '@/platform/events/event-bus';
 import { useExperimentPreferencesStore } from '@/stores';
 
 export function usePreventLeaving() {

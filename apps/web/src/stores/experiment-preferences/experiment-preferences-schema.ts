@@ -1,8 +1,8 @@
 import * as z from 'zod';
-import { EXPERIMENT_REGISTRY } from '@/core/experiments/registry';
 import { ScreensaverVariantSchema } from '@/features/disruptions/schemas';
+import { EXPERIMENT_REGISTRY } from '@/platform/experiments/registry';
 
-export type { ExperimentKey } from '@/core/experiments/registry';
+export type { ExperimentKey } from '@/platform/experiments/registry';
 
 export const EXPERIMENT_KEYS = EXPERIMENT_REGISTRY.all.map(({ key }) => key);
 

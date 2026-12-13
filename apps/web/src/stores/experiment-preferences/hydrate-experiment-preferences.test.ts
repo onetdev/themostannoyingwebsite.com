@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-import { EXPERIMENT_REGISTRY } from '@/core/experiments/registry';
+import { EXPERIMENT_REGISTRY } from '@/platform/experiments/registry';
 import {
   hydrateExperimentFlags,
   hydrateExperimentPreferences,

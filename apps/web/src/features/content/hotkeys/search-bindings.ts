@@ -1,9 +1,12 @@
 'use client';
 
 import { useCallback } from 'react';
-import { useRouter } from '@/core/i18n/navigation';
-import { defineHotkeyContribution, useGuardedHotkeys } from '@/core/keyboard';
-import { useSearchFocus } from '@/core/keyboard/search-focus';
+import { useRouter } from '@/i18n/runtime/navigation';
+import {
+  defineHotkeyContribution,
+  useGuardedHotkeys,
+} from '@/platform/keyboard';
+import { useSearchFocus } from '@/platform/keyboard/search-focus';
 import { searchHotkeyDefinitions } from './search';
 
 export const searchHotkeys = defineHotkeyContribution(

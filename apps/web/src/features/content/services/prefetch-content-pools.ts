@@ -1,7 +1,7 @@
 import type { LanguageCode } from '@maw/content-sdk';
 import { type DehydratedState, dehydrate } from '@tanstack/react-query';
-import { getServerContentApiClient } from '@/core/di/server';
-import { getQueryClient } from '@/core/http/react/query-client';
+import { getServerContentApiClient } from '@/platform/di/server';
+import { getQueryClient } from '@/platform/http/react/query-client';
 import type { ContentPoolType } from '../types';
 import { contentPoolQueryOptions } from './content-pool-query';
 import { normalizeDehydratedState } from './normalize-dehydrated-state';

@@ -9,8 +9,8 @@ import {
 } from '@maw/ui-lib';
 import { clsx } from 'cn';
 import { useLocale, useTranslations } from 'next-intl';
-import type { TelemetrySection } from '@/core/telemetry';
 import { useLanguageSwitcher } from '@/hooks';
+import type { TelemetrySection } from '@/platform/telemetry';
 
 interface AppLanguageSwitcherProps {
   className?: string;

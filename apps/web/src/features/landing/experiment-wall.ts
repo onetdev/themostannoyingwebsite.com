@@ -1,4 +1,4 @@
-import type { ExperimentCategory } from '@/core/experiments';
+import type { ExperimentCategory } from '@/platform/experiments';
 
 /**
  * Category colour edges. These use the existing semantic status tokens so the

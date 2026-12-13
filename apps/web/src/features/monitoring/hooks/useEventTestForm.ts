@@ -1,9 +1,9 @@
 'use client';
 
 import { useForm } from 'react-hook-form';
-import { emit } from '@/core/events/event-bus';
-import { useLogger } from '@/core/react';
 import { useZodFormValidator } from '@/hooks/useZodFormValidator';
+import { emit } from '@/platform/events/event-bus';
+import { useLogger } from '@/platform/react';
 import { type EventTestFormData, getEventTestFormDataSchema } from '../schemas';
 
 export const signupFormDefaultValues: EventTestFormData = {

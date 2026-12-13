@@ -2,7 +2,10 @@
 
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { EXPERIMENT_REGISTRY, type ExperimentKey } from '@/core/experiments';
+import {
+  EXPERIMENT_REGISTRY,
+  type ExperimentKey,
+} from '@/platform/experiments';
 import { useExperimentPreferencesStore } from '@/stores';
 import { LandingSection, SectionHeading } from '../LandingSection';
 import { ExperimentInspector } from './ExperimentInspector';

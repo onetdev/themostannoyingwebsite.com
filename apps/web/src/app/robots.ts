@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next';
 
-import { getAppConfigService } from '@/services';
+import { getAppConfigService } from '@/config/get-app-config-service';
 
 export default function robots(): MetadataRoute.Robots {
   const { publicUrl } = getAppConfigService().getDeploymentMeta();

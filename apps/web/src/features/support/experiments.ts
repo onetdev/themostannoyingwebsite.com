@@ -1,4 +1,4 @@
-import { defineExperiments } from '@/core/experiments/facade';
+import { defineExperiments } from '@/platform/experiments/facade';
 
 /**
  * Support experiments: the fake help and feedback surfaces owned by this

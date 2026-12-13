@@ -1,7 +1,7 @@
 'use client';
 
-import { ExperimentSettings } from '@/core/experiments/components';
 import { ScreensaverSettings } from '@/features/disruptions/components/Screensaver/ScreensaverSettings';
+import { ExperimentSettings } from '@/platform/experiments/components';
 import { useExperimentPreferencesStore } from '@/stores';
 
 type ExperimentPreferencesProps = {
@@ -11,7 +11,7 @@ type ExperimentPreferencesProps = {
 
 /**
  * Connects the registry-driven settings surface to the experiment preferences store.
- * The only feature-specific panel lives here, so `core/experiments` can stay
+ * The only feature-specific panel lives here, so `platform/experiments` can stay
  * panel-agnostic.
  */
 export function ExperimentPreferences({

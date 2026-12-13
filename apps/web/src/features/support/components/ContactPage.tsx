@@ -7,8 +7,8 @@ import {
   Separator,
 } from '@maw/ui-lib';
 import { getTranslations } from 'next-intl/server';
-import { ShareButton } from '@/core/share/components';
-import { getAppConfigService } from '@/services';
+import { getAppConfigService } from '@/config/get-app-config-service';
+import { ShareButton } from '@/platform/share/components';
 import { ContactForm } from './ContactForm';
 
 export async function ContactPage() {

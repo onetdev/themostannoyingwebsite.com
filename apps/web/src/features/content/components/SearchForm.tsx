@@ -11,10 +11,10 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from 'cn';
 import { useTranslations } from 'next-intl';
 import { type SubmitEventHandler, useEffect, useRef } from 'react';
-import { emit } from '@/core/events/event-bus';
-import { useRouter } from '@/core/i18n/navigation';
-import { useSearchFocus } from '@/core/keyboard/search-focus';
-import type { TelemetrySection } from '@/core/telemetry';
+import { useRouter } from '@/i18n/runtime/navigation';
+import { emit } from '@/platform/events/event-bus';
+import { useSearchFocus } from '@/platform/keyboard/search-focus';
+import type { TelemetrySection } from '@/platform/telemetry';
 
 const searchFormVariants = cva('', {
   variants: {

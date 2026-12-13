@@ -9,7 +9,7 @@ import {
   DialogTitle,
 } from '@maw/ui-lib';
 import { useTranslations } from 'next-intl';
-import { useEvent } from '@/core/react';
+import { useEvent } from '@/platform/react';
 
 type ManualModalProps = {
   visible?: boolean;

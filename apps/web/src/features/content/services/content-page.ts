@@ -7,7 +7,7 @@ import {
   type Page,
 } from '@maw/content-sdk';
 import { cache } from 'react';
-import { getServerContentApiClient } from '@/core/di/server';
+import { getServerContentApiClient } from '@/platform/di/server';
 
 /** Content API page slugs rendered as localized long-form documents. */
 export const CONTENT_PAGE_SLUGS = {

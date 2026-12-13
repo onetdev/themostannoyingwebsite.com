@@ -2,7 +2,7 @@
 
 import { cn } from 'cn';
 import { useTranslations } from 'next-intl';
-import { EXPERIMENT_CATEGORIES } from '@/core/experiments';
+import { EXPERIMENT_CATEGORIES } from '@/platform/experiments';
 import { EXPERIMENT_CATEGORY_CLASSES } from '../../experiment-wall';
 
 export function ExperimentLegend() {

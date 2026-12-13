@@ -1,6 +1,9 @@
 'use client';
 
-import { defineHotkeyContribution, useGuardedHotkeys } from '@/core/keyboard';
+import {
+  defineHotkeyContribution,
+  useGuardedHotkeys,
+} from '@/platform/keyboard';
 import { useRuntimeStore } from '@/stores';
 import { helpHotkeyDefinitions } from './help';
 
