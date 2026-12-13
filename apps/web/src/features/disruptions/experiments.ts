@@ -86,6 +86,15 @@ export const disruptionExperiments = defineExperiments({
     hintKey: 'disruptions.experiments.pageTitleInactiveArrayPaged.hint',
     shortCode: 'TITL',
   },
+  notifications: {
+    category: 'browserHijacking',
+    exposure: 'public',
+    defaultEnabled: false,
+    order: 40,
+    labelKey: 'disruptions.experiments.notifications.label',
+    hintKey: 'disruptions.experiments.notifications.hint',
+    shortCode: 'NOTF',
+  },
   'pageTitle.inactiveMarquee': {
     category: 'browserHijacking',
     exposure: 'internal',

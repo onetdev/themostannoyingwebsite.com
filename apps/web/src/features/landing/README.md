@@ -19,7 +19,7 @@ owns the sections, not the route.
   shelves in the app composition layer.
 - **PainMeter**: Percentage/rating readout derived from
   `ExperimentPreferencesStore.publicLevel`. The rating copy lives in the global
-  `user.painPreferences` namespace.
+  `experiments.painLevels` namespace.
 
 ## Catalogs
 

@@ -7,6 +7,13 @@ export default {
     promoLabel: 'Game teaser',
     openLabel: 'See the Egg Tower game',
   },
+  notification: {
+    modal: {
+      title: 'Oh no, where is the notification permission!?!',
+      description:
+        "We would like to send you notifications sometimes. You can give notification permission to this website from your browser's settings. Could you? 🙏🥺🙏",
+    },
+  },
   experiments: {
     screensaver: {
       label: 'Screensaver',
@@ -60,6 +67,10 @@ export default {
     pageTitleInactiveArrayPaged: {
       label: 'Alternating title when tab is inactive',
       hint: 'Changes the tab title to something attention-grabbing when the tab is inactive.',
+    },
+    notifications: {
+      label: 'Notifications',
+      hint: 'Asks for notification permissions and shows fake notifications.',
     },
   },
 };

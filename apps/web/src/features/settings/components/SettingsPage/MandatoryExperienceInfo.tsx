@@ -20,12 +20,12 @@ export function MandatoryExperienceInfo() {
       data-track-section="settings:mandatory"
     >
       <CardHeader>
-        <CardTitle>{t('user.mandatoryExperienceFlags.title')}</CardTitle>
+        <CardTitle>{t('settings.mandatoryExperienceFlags.title')}</CardTitle>
       </CardHeader>
       <CardContent>
         <FieldGroup className="gap-3">
           <SettingsField
-            label={t('user.mandatoryExperienceFlags.unreasonableContent')}
+            label={t('settings.mandatoryExperienceFlags.unreasonableContent')}
             disabled
           >
             {(id) => (
@@ -38,7 +38,7 @@ export function MandatoryExperienceInfo() {
             )}
           </SettingsField>
           <SettingsField
-            label={t('user.mandatoryExperienceFlags.impossibleLogin')}
+            label={t('settings.mandatoryExperienceFlags.impossibleLogin')}
             disabled
           >
             {(id) => (
@@ -51,7 +51,7 @@ export function MandatoryExperienceInfo() {
             )}
           </SettingsField>
           <SettingsField
-            label={t('user.mandatoryExperienceFlags.impossibleSignup')}
+            label={t('settings.mandatoryExperienceFlags.impossibleSignup')}
             disabled
           >
             {(id) => (
@@ -65,7 +65,7 @@ export function MandatoryExperienceInfo() {
           </SettingsField>
           <SettingsField
             label={t(
-              'user.mandatoryExperienceFlags.impossiblePasswordReminder',
+              'settings.mandatoryExperienceFlags.impossiblePasswordReminder',
             )}
             disabled
           >
@@ -79,7 +79,7 @@ export function MandatoryExperienceInfo() {
             )}
           </SettingsField>
           <SettingsField
-            label={t('user.mandatoryExperienceFlags.flaimYourPhone')}
+            label={t('settings.mandatoryExperienceFlags.flaimYourPhone')}
             disabled
           >
             {(id) => (
@@ -92,7 +92,7 @@ export function MandatoryExperienceInfo() {
             )}
           </SettingsField>
           <SettingsField
-            label={t('user.mandatoryExperienceFlags.fakeAiSubscription')}
+            label={t('settings.mandatoryExperienceFlags.fakeAiSubscription')}
             disabled
           >
             {(id) => (
@@ -105,7 +105,7 @@ export function MandatoryExperienceInfo() {
             )}
           </SettingsField>
           <SettingsField
-            label={t('user.mandatoryExperienceFlags.fakeComments')}
+            label={t('settings.mandatoryExperienceFlags.fakeComments')}
             disabled
           >
             {(id) => (
@@ -118,7 +118,7 @@ export function MandatoryExperienceInfo() {
             )}
           </SettingsField>
           <SettingsField
-            label={t('user.mandatoryExperienceFlags.dilf')}
+            label={t('settings.mandatoryExperienceFlags.dilf')}
             disabled
           >
             {(id) => (
@@ -126,7 +126,7 @@ export function MandatoryExperienceInfo() {
             )}
           </SettingsField>
           <SettingsField
-            label={t('user.mandatoryExperienceFlags.flaimYourPhone')}
+            label={t('settings.mandatoryExperienceFlags.flaimYourPhone')}
             disabled
           >
             {(id) => (

@@ -9,12 +9,14 @@ Provides the UI and logic for user authentication-related pages. This feature is
 - **Zod-Powered Forms**: All forms are implemented with `react-hook-form` and `zod` for validation, but the validation rules are often nonsensical or overly restrictive to prevent successful submission.
 - **Auth Hooks**: Features custom hooks like `useLoginForm`, `useSignupForm`, and `usePasswordReminderForm` that manage the simulated submission lifecycle and generate frustrating error messages.
 - **In-Memory Logic**: Any "state" or simulated services are purely in-memory and do not persist across page reloads.
+- **MyProfilePage**: The fake `/user/profile` placeholder for the identity area.
 
 ## Pages
 
-- `/login`: Standard login form with unavoidable errors.
-- `/signup`: Multi-field registration form with impossible validation.
-- `/password-reminder`: Form that pretends to send reset links but instead redirects or fails.
+- `/user/login`: Standard login form with unavoidable errors.
+- `/user/signup`: Multi-field registration form with impossible validation.
+- `/user/password-reminder`: Form that pretends to send reset links but instead redirects or fails.
+- `/user/profile`: Fake profile placeholder.
 - `/admin`: Terminal interface for "administrative access."
 
 ## Out of Scope
