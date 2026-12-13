@@ -74,8 +74,8 @@ Examples:
 
 ```
 features/
-user
-funding
+settings
+donation
 comments
 achievements
 ```

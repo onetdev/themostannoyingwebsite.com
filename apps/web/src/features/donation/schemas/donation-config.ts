@@ -1,6 +1,6 @@
 import * as z from 'zod';
 
-export const FundingConfigSchema = z.object({
+export const DonationConfigSchema = z.object({
   assets: z.object({
     beforeImage: z.string(),
     afterImage: z.string(),
@@ -17,4 +17,4 @@ export const FundingConfigSchema = z.object({
   alternativeOptionsUrl: z.string(),
 });
 
-export type FundingConfig = z.infer<typeof FundingConfigSchema>;
+export type DonationConfig = z.infer<typeof DonationConfigSchema>;

@@ -2,7 +2,7 @@ import { PageHeadline } from '@maw/ui-lib';
 import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { config } from '@/config';
-import { DonationPage } from '@/features/funding/components';
+import { DonationPage } from '@/features/donation/components';
 import {
   buildDonateAction,
   JsonLd,
@@ -36,9 +36,9 @@ export default async function Page() {
     name: t('metadata.donate.title'),
     description: t('metadata.donate.description'),
     targets: [
-      config.funding.buyMeACoffeeUrl,
-      config.funding.paypalUrl,
-      config.funding.alternativeOptionsUrl,
+      config.donation.buyMeACoffeeUrl,
+      config.donation.paypalUrl,
+      config.donation.alternativeOptionsUrl,
     ],
   });
 

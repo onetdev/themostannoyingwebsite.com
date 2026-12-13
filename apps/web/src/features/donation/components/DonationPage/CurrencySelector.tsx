@@ -41,7 +41,7 @@ export function CurrencySelector({
     <ToggleGroup
       className={cn('bg-muted rounded-lg p-1', className)}
       value={[currency]}
-      aria-label={t('funding.currency.label')}
+      aria-label={t('donation.currency.label')}
       data-track-control="donation:currency"
       data-track-section="funding:donation"
       onValueChange={(value) => {

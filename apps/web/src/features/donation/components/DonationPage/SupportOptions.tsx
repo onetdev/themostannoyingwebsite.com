@@ -12,7 +12,7 @@ import {
   toBaseAmount,
   toDisplayAmount,
 } from '@/platform/utils/currency';
-import type { FundingConfig } from '../../schemas';
+import type { DonationConfig } from '../../schemas';
 import {
   DONATION_BASE_CURRENCY,
   DONATION_CRYPTO_CODES,
@@ -55,7 +55,7 @@ function SupportLink({ href, icon, label }: SupportLinkProps) {
 }
 
 export type SupportOptionsProps = {
-  funding: FundingConfig;
+  donation: DonationConfig;
   tiers: readonly DonationTier[];
   rates?: readonly DonationRate[];
   /** Base currency the rates are relative to; falls back to the bundled EUR base. */
@@ -79,7 +79,7 @@ function roundToCurrency(
  * their QR codes in a popover with an estimate derived from the base amount.
  */
 export function SupportOptions({
-  funding,
+  donation,
   tiers,
   rates,
   baseCurrency = DONATION_BASE_CURRENCY,
@@ -146,8 +146,8 @@ export function SupportOptions({
 
   const paypalHref =
     displayAmount > 0
-      ? `${funding.paypalUrl}/${displayAmount}${currency}`
-      : funding.paypalUrl;
+      ? `${donation.paypalUrl}/${displayAmount}${currency}`
+      : donation.paypalUrl;
 
   const btcAmount = convertAmount(baseAmount, 'BTC', {
     base: baseCurrency,
@@ -159,7 +159,7 @@ export function SupportOptions({
   });
   const cryptoAmountLabel = (value: number, symbol: string) =>
     value > 0
-      ? t('funding.crypto.amountLabel', {
+      ? t('donation.crypto.amountLabel', {
           amount: value.toFixed(8),
           symbol,
         })
@@ -203,7 +203,7 @@ export function SupportOptions({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-muted-foreground text-xs font-semibold tracking-[0.2em] uppercase">
-          {t('funding.tiers.heading')}
+          {t('donation.tiers.heading')}
         </h3>
         {showCurrencySelector && (
           <CurrencySelector
@@ -225,41 +225,41 @@ export function SupportOptions({
 
       <div className="grid grid-cols-2 gap-3">
         <SupportLink
-          href={funding.buyMeACoffeeUrl}
+          href={donation.buyMeACoffeeUrl}
           icon="mugHot"
-          label={t('funding.buyMeACoffee')}
+          label={t('donation.buyMeACoffee')}
         />
         <SupportLink
           href={paypalHref}
           icon="paypal"
-          label={t('funding.payPal')}
+          label={t('donation.payPal')}
         />
         <CryptoDonationButton
           data-testid="crypto-wallet-btc"
-          label={t('funding.crypto.bitcoin')}
+          label={t('donation.crypto.bitcoin')}
           icon="bitcoin"
-          address={funding.btcWallet.address}
-          qrValue={buildBitcoinUri(funding.btcWallet.address, btcAmount)}
+          address={donation.btcWallet.address}
+          qrValue={buildBitcoinUri(donation.btcWallet.address, btcAmount)}
           amountLabel={cryptoAmountLabel(btcAmount, 'BTC')}
-          network={funding.btcWallet.network}
+          network={donation.btcWallet.network}
         />
         <CryptoDonationButton
           data-testid="crypto-wallet-eth"
-          label={t('funding.crypto.ethereum')}
+          label={t('donation.crypto.ethereum')}
           icon="ethereum"
-          address={funding.ethWallet.address}
-          qrValue={buildEthereumUri(funding.ethWallet.address, ethAmount)}
+          address={donation.ethWallet.address}
+          qrValue={buildEthereumUri(donation.ethWallet.address, ethAmount)}
           amountLabel={cryptoAmountLabel(ethAmount, 'ETH')}
         />
       </div>
 
       <Link
-        href={funding.alternativeOptionsUrl}
+        href={donation.alternativeOptionsUrl}
         target="_blank"
         className="text-center text-sm"
         data-track="donation:alternative-options"
       >
-        {t('funding.alternativeOptionsLink')}
+        {t('donation.alternativeOptionsLink')}
       </Link>
     </section>
   );

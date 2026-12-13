@@ -3,7 +3,7 @@
  */
 import '@testing-library/jest-dom';
 import { fireEvent, render, screen } from '@testing-library/react';
-import type { FundingConfig } from '../../schemas';
+import type { DonationConfig } from '../../schemas';
 import type { DonationRate, DonationTier } from '../../types';
 import { buildBitcoinUri } from '../../utils/crypto-uri';
 import { SupportOptions } from './SupportOptions';
@@ -35,7 +35,7 @@ jest.mock('../../utils/crypto-uri', () => ({
 
 const mockedBuildBitcoinUri = jest.mocked(buildBitcoinUri);
 
-const funding: FundingConfig = {
+const donation: DonationConfig = {
   assets: { beforeImage: '/before.webp', afterImage: '/after.webp' },
   buyMeACoffeeUrl: 'https://buymeacoffee.com/onetdev',
   paypalUrl: 'https://paypal.me/onetdev',
@@ -49,15 +49,15 @@ const tiers: DonationTier[] = [
     id: 'coffee',
     amount: { value: 5, currency: 'EUR' },
     emoji: '☕',
-    labelKey: 'funding.tiers.coffee',
-    blurbKey: 'funding.tiers.coffeeBlurb',
+    labelKey: 'donation.tiers.coffee',
+    blurbKey: 'donation.tiers.coffeeBlurb',
   },
   {
     id: 'kebab',
     amount: { value: 15, currency: 'EUR' },
     emoji: '🥙',
-    labelKey: 'funding.tiers.kebab',
-    blurbKey: 'funding.tiers.kebabBlurb',
+    labelKey: 'donation.tiers.kebab',
+    blurbKey: 'donation.tiers.kebabBlurb',
   },
 ];
 
@@ -72,7 +72,7 @@ const rates: DonationRate[] = [
 function renderSupportOptions() {
   return render(
     <SupportOptions
-      funding={funding}
+      donation={donation}
       tiers={tiers}
       rates={rates}
       locale="en-US"
@@ -81,7 +81,7 @@ function renderSupportOptions() {
 }
 
 function paypalLink() {
-  return screen.getByRole('link', { name: 'translated:funding.payPal' });
+  return screen.getByRole('link', { name: 'translated:donation.payPal' });
 }
 
 describe('SupportOptions', () => {

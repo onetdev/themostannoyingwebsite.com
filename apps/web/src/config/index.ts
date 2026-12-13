@@ -48,7 +48,7 @@ export const config: AppConfig = {
       articleCoverPlaceholder: '/assets/cover-placeholder.svg',
     },
   },
-  funding: {
+  donation: {
     assets: {
       beforeImage: '/assets/donation/before.webp',
       afterImage: '/assets/donation/after.webp',

@@ -37,9 +37,9 @@ export class DonationService implements IDonationService {
     const messageKey = MESSAGE_KEYS[messageIndex];
 
     return {
-      messageKey: `funding.beggingBanner.messages.${messageKey}`,
-      prefixKey: 'funding.beggingBanner.prefix',
-      linkTextKey: 'funding.beggingBanner.linkText',
+      messageKey: `donation.beggingBanner.messages.${messageKey}`,
+      prefixKey: 'donation.beggingBanner.prefix',
+      linkTextKey: 'donation.beggingBanner.linkText',
     };
   }
 

@@ -1,12 +1,12 @@
 import type { DonationSummary } from '@maw/content-sdk';
 import type { CurrencyRate } from '@/platform/utils/currency';
-import type fundingEnLocale from './i18n/en';
+import type donationEnLocale from './i18n/en';
 
 export const DI = {
   DonationService: Symbol.for('DonationService'),
 };
 
-export type FundingI18nShape = typeof fundingEnLocale;
+export type DonationI18nShape = typeof donationEnLocale;
 
 /**
  * Fallback base currency used when the currency endpoint's `base` is
@@ -35,17 +35,10 @@ export const DONATION_FALLBACK_RATES: readonly CurrencyRate[] = [
   { code: 'ETH', rate: 0.000323 },
 ];
 
-/**
- * The content-API donation summary consumed by the donation page. Every
- * monetary value is a currency-tagged amount, so conversion is a frontend
- * display concern handled by `@/platform/utils/currency`.
- */
-export type FundingDonationSummary = DonationSummary;
-
 /** A preset support tier (its `amount` carries its own currency). */
 export type DonationTier = DonationSummary['tiers'][number];
 
-/** A funding goal shown as progress on the hero (its amount carries its own currency). */
+/** A donation goal shown as progress on the hero (its amount carries its own currency). */
 export type DonationGoal = DonationSummary['goal'];
 
 /** A currency-tagged amount as served by the Content API. */

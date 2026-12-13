@@ -2,8 +2,8 @@ import * as z from 'zod';
 import { AchievementsConfigSchema } from '@/features/achievements/schemas';
 import { CaptchaConfigSchema } from '@/features/captcha/schemas';
 import { DisruptionsConfigSchema } from '@/features/disruptions/schemas';
+import { DonationConfigSchema } from '@/features/donation/schemas';
 import { EditorialConfigSchema } from '@/features/editorial/schemas';
-import { FundingConfigSchema } from '@/features/funding/schemas';
 import { MarketingConfigSchema } from '@/features/marketing/schemas';
 import { SubscriptionConfigSchema } from '@/features/subscription/schemas';
 import { SupportConfigSchema } from '@/features/support/schemas';
@@ -24,7 +24,7 @@ export const AppConfigSchema = z.object({
   captcha: CaptchaConfigSchema,
   disruptions: DisruptionsConfigSchema,
   editorial: EditorialConfigSchema,
-  funding: FundingConfigSchema,
+  donation: DonationConfigSchema,
   marketing: MarketingConfigSchema,
   subscription: SubscriptionConfigSchema,
   support: SupportConfigSchema,

@@ -1,6 +1,10 @@
 'use client';
 
-import type { DonationStat, DonationSupporter } from '@maw/content-sdk';
+import type {
+  DonationStat,
+  DonationSummary,
+  DonationSupporter,
+} from '@maw/content-sdk';
 import {
   Badge,
   Card,
@@ -23,7 +27,6 @@ import { useLocale, useTranslations } from 'next-intl';
 import type { ComponentProps } from 'react';
 import { useMemo } from 'react';
 import { Bar, BarChart, CartesianGrid, ReferenceLine, XAxis } from 'recharts';
-import type { FundingDonationSummary } from '../../types';
 
 const SUPPORTER_MEDALS: Record<DonationSupporter['tier'], string> = {
   gold: '🥇',
@@ -32,9 +35,9 @@ const SUPPORTER_MEDALS: Record<DonationSupporter['tier'], string> = {
 };
 
 const SUPPORTER_LABEL_KEYS: Record<string, AppTranslationKey> = {
-  kidney: 'funding.topSupporterKidney',
-  liver: 'funding.topSupporterLiver',
-  heart: 'funding.topSupporterHeart',
+  kidney: 'donation.topSupporterKidney',
+  liver: 'donation.topSupporterLiver',
+  heart: 'donation.topSupporterHeart',
 };
 
 const TREND_ICONS: Record<DonationStat['trend']['direction'], IconAliaseKey> = {
@@ -65,9 +68,9 @@ const TREND_DIRECTION_LABEL_KEYS: Record<
   DonationStat['trend']['direction'],
   AppTranslationKey
 > = {
-  up: 'funding.impactStats.trend.increased',
-  down: 'funding.impactStats.trend.decreased',
-  stagnant: 'funding.impactStats.trend.stagnant',
+  up: 'donation.impactStats.trend.increased',
+  down: 'donation.impactStats.trend.decreased',
+  stagnant: 'donation.impactStats.trend.stagnant',
 };
 
 const STAT_ICONS: Record<string, IconAliaseKey> = {
@@ -127,7 +130,7 @@ function formatStatValue(locale: string, stat: DonationStat): string {
   );
 }
 
-function buildChartData(summary: FundingDonationSummary, locale: string) {
+function buildChartData(summary: DonationSummary, locale: string) {
   const monthFormatter = new Intl.DateTimeFormat(locale, {
     month: 'short',
     timeZone: 'UTC',
@@ -228,12 +231,12 @@ function SupportersPodium({
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <p className="font-semibold">{t('funding.topSupporters')}</p>
+        <p className="font-semibold">{t('donation.topSupporters')}</p>
         <p
           className="text-muted-foreground text-sm"
           data-testid="impact-supporters-description"
         >
-          {t('funding.impactStats.supporters.description', {
+          {t('donation.impactStats.supporters.description', {
             count: supporterCount,
           })}
         </p>
@@ -264,7 +267,7 @@ function SupportersPodium({
   );
 }
 
-function MonthlyChart({ summary }: { summary: FundingDonationSummary }) {
+function MonthlyChart({ summary }: { summary: DonationSummary }) {
   const t = useTranslations();
   const locale = useLocale();
   const { monthlyData } = useMemo(
@@ -274,11 +277,11 @@ function MonthlyChart({ summary }: { summary: FundingDonationSummary }) {
 
   const config = {
     donations: {
-      label: t('funding.impactStats.series.donations'),
+      label: t('donation.impactStats.series.donations'),
       color: 'var(--chart-2)',
     },
     expenses: {
-      label: t('funding.impactStats.series.expenses'),
+      label: t('donation.impactStats.series.expenses'),
       color: 'var(--chart-3)',
     },
   } satisfies ChartConfig;
@@ -287,10 +290,10 @@ function MonthlyChart({ summary }: { summary: FundingDonationSummary }) {
     <div className="flex flex-col gap-4">
       <div>
         <p className="font-semibold">
-          {t('funding.impactStats.monthly.title')}
+          {t('donation.impactStats.monthly.title')}
         </p>
         <p className="text-muted-foreground text-sm">
-          {t('funding.impactStats.monthly.description')}
+          {t('donation.impactStats.monthly.description')}
         </p>
       </div>
       <ChartContainer
@@ -319,7 +322,7 @@ function MonthlyChart({ summary }: { summary: FundingDonationSummary }) {
 
 export type ImpactStatsProps = {
   className?: string;
-  summary: FundingDonationSummary;
+  summary: DonationSummary;
 };
 
 /**
@@ -333,9 +336,9 @@ export function ImpactStats({ className, summary }: ImpactStatsProps) {
   return (
     <Card id="impact" className={cn(className, 'scroll-mt-24')}>
       <CardHeader>
-        <h2 className="text-2xl">{t('funding.impactStats.heading')}</h2>
+        <h2 className="text-2xl">{t('donation.impactStats.heading')}</h2>
         <p className="text-muted-foreground text-sm">
-          {t('funding.impactStats.description')}
+          {t('donation.impactStats.description')}
         </p>
       </CardHeader>
       <CardContent className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_auto_1fr_auto_1fr] md:gap-6">

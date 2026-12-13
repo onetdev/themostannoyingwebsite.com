@@ -3,9 +3,9 @@ import 'server-only';
 import {
   CONTENT_CACHE_TAGS,
   type ContentApiClient,
+  type DonationSummary,
   type LanguageCode,
 } from '@maw/content-sdk';
-import type { FundingDonationSummary } from '../types';
 
 const DONATION_REVALIDATE_SECONDS = 1800;
 
@@ -17,7 +17,7 @@ const DONATION_REVALIDATE_SECONDS = 1800;
 export async function fetchDonationSummary(
   client: ContentApiClient,
   lang: LanguageCode,
-): Promise<FundingDonationSummary> {
+): Promise<DonationSummary> {
   return client.donations.getSummary(lang, {
     next: {
       revalidate: DONATION_REVALIDATE_SECONDS,
@@ -34,7 +34,7 @@ export async function fetchDonationSummary(
 export async function getDonationSummary(
   client: ContentApiClient,
   lang: LanguageCode,
-): Promise<FundingDonationSummary | undefined> {
+): Promise<DonationSummary | undefined> {
   try {
     return await fetchDonationSummary(client, lang);
   } catch {

@@ -4,8 +4,8 @@ import humanVerification from '@/features/captcha/i18n/en';
 import comments from '@/features/comments/i18n/en';
 import debug from '@/features/debug/i18n/en';
 import disruptions from '@/features/disruptions/i18n/en';
+import donation from '@/features/donation/i18n/en';
 import editorial from '@/features/editorial/i18n/en';
-import funding from '@/features/funding/i18n/en';
 import hotkeys from '@/features/hotkeys/i18n/en';
 import landing from '@/features/landing/i18n/en';
 import marketing from '@/features/marketing/i18n/en';
@@ -24,7 +24,7 @@ export default {
   comments,
   disruptions,
   editorial,
-  funding,
+  donation,
   hotkeys,
   humanVerification,
   landing,
