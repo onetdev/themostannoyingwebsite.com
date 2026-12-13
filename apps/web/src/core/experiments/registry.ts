@@ -10,6 +10,7 @@ import {
   type ExperimentDefinition,
   type PublicExperimentDefinition,
 } from './facade';
+import { assertValidShortCodes } from './validate-short-codes';
 
 /**
  * Cross-feature composition root. Every fragment here must stay pure data:
@@ -97,6 +98,8 @@ function isPublicExperiment(
 }
 
 const all = flattenContributions();
+
+assertValidShortCodes(all.filter(isPublicExperiment));
 
 const defaults = all.reduce(
   (accumulator, { defaultEnabled, key }) => {

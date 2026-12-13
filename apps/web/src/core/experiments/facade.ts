@@ -63,7 +63,7 @@ export type PublicExperimentDefinition = ExperimentBase & {
   hintKey: AppTranslationKey;
   /**
    * Short code rendered inside the home experiment cell. Must match
-   * `/^[A-Z]{4}$/` and be unique; the registry tests enforce both.
+   * `/^[A-Z]{4}$/` and be unique; the registry rejects invalid codes at load.
    */
   shortCode: string;
 };
