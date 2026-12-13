@@ -6,7 +6,7 @@ import {
   useAppHotkeyList,
   useFormatForDisplay,
   useHotkeyScopesState,
-} from '@/core/keyboard';
+} from '@/platform/keyboard';
 import { useUserPreferencesStore } from '@/stores';
 import {
   buildHotkeyRows,

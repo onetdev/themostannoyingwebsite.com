@@ -17,7 +17,7 @@ jest.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
 }));
 
-jest.mock('@/core/events/event-bus', () => ({
+jest.mock('@/platform/events/event-bus', () => ({
   emit: jest.fn(),
 }));
 

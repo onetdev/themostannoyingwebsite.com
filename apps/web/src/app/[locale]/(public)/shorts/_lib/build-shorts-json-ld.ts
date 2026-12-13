@@ -5,7 +5,7 @@ import {
   buildWebPage,
   getSeoContext,
   type JsonLdNode,
-} from '@/core/seo';
+} from '@/platform/seo';
 import { shortsPagination } from './shorts-pagination';
 
 export interface BuildShortsJsonLdInput {

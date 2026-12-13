@@ -11,8 +11,8 @@ import {
 } from '@testing-library/react';
 import { createElement, type PropsWithChildren } from 'react';
 import { appHotkeys } from '@/app/bootstrap/hotkeys/registry';
-import { SHORTS_HOTKEY_SCOPE } from '@/core/keyboard/scopes';
 import { SHORTS_ENTRY_STORAGE_KEY } from '@/features/content/shorts-entry';
+import { SHORTS_HOTKEY_SCOPE } from '@/platform/keyboard/scopes';
 import { useShortPlayer } from './use-short-player';
 
 const wrapper = ({ children }: PropsWithChildren) =>
@@ -42,7 +42,7 @@ const mockRouter = {
   push: jest.fn(),
 };
 
-jest.mock('@/core/i18n/navigation', () => ({
+jest.mock('@/platform/i18n/navigation', () => ({
   useRouter: () => mockRouter,
 }));
 

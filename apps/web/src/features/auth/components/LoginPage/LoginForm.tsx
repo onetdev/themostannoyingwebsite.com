@@ -3,8 +3,8 @@
 import { Button, FieldError, LoaderDots, PageHeadline } from '@maw/ui-lib';
 import { useTranslations } from 'next-intl';
 import { FormProvider } from 'react-hook-form';
-import { Link, useNavigationProvider } from '@/core/react';
 import { CaptchaField } from '@/features/captcha/components';
+import { Link, useNavigationProvider } from '@/platform/react';
 import { useLoginForm } from '../../hooks';
 import { EmailField, PasswordField, RememberMeField } from '../_fields';
 

@@ -3,8 +3,6 @@
 import { AnimatePresence } from 'motion/react';
 import { type ComponentProps, useEffect, useState } from 'react';
 import { GlobalHotkeys } from '@/app/bootstrap/hotkeys/GlobalHotkeys';
-import { SilentErrorBoundary } from '@/core/react';
-import { GlobalShareModal } from '@/core/share/components/GlobalShareModal';
 import { DeadPixel } from '@/features/disruptions/components/DeadPixel';
 import { GlobalStickyVideo } from '@/features/disruptions/components/GlobalStickyVideo';
 import { PossessedCursor } from '@/features/disruptions/components/PossessedCursor';
@@ -13,6 +11,8 @@ import { AdblockerSuspectBar } from '@/features/marketing/components/AdblockerSu
 import { ContainerPromotionFlaps } from '@/features/marketing/components/ContainerPromotionFlaps';
 import { WheelOfFortune } from '@/features/marketing/components/WheelOfFortune';
 import { ChatBubble } from '@/features/support/components/ChatBubble';
+import { SilentErrorBoundary } from '@/platform/react';
+import { GlobalShareModal } from '@/platform/share/components/GlobalShareModal';
 import { useExperimentPreferencesStore, useUserGrantsStore } from '@/stores';
 import { CookieConsent } from './CookieConsent';
 import { HeaderScrollFade } from './HeaderScrollFade';

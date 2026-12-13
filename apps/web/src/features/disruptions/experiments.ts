@@ -1,4 +1,4 @@
-import { defineExperiments } from '@/core/experiments/facade';
+import { defineExperiments } from '@/platform/experiments/facade';
 
 /**
  * Disruption experiments: visual chaos, UI sabotage and browser hijacking

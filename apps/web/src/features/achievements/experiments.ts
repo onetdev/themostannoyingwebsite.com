@@ -1,4 +1,4 @@
-import { defineExperiments } from '@/core/experiments/facade';
+import { defineExperiments } from '@/platform/experiments/facade';
 
 /**
  * Achievement experiments: the unlock toast owned by this feature.

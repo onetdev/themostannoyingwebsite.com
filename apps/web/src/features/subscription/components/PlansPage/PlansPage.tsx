@@ -3,9 +3,9 @@
 import { PageHeadline } from '@maw/ui-lib';
 import { useTranslations } from 'next-intl';
 import { useCallback, useState } from 'react';
-import { emit } from '@/core/events/event-bus';
-import { Link } from '@/core/react';
-import { ShareButton } from '@/core/share/components';
+import { emit } from '@/platform/events/event-bus';
+import { Link } from '@/platform/react';
+import { ShareButton } from '@/platform/share/components';
 import type {
   BillingCycle,
   SubscriptionFeature,

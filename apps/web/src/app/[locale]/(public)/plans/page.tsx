@@ -3,11 +3,11 @@ import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
 
 import { config } from '@/config';
-import { getDependencyContainer } from '@/core/di';
-import { buildPlanList, JsonLd } from '@/core/seo';
 import { ContentPoolsBoundary } from '@/features/content/components/ContentPoolsBoundary';
 import { PlansPage } from '@/features/subscription/components';
 import { getSubscriptionPlansService } from '@/features/subscription/services';
+import { getDependencyContainer } from '@/platform/di';
+import { buildPlanList, JsonLd } from '@/platform/seo';
 import { PageLayout } from '../_components/PageLayout';
 
 export const revalidate = 1800;

@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect } from 'react';
-import { captureClientException } from '@/core/observability/sentry-client';
-import { ErrorFallback } from '@/core/react';
+import { captureClientException } from '@/platform/observability/sentry-client';
+import { ErrorFallback } from '@/platform/react';
 import { PageLayout } from '../_components/PageLayout';
 
 export default function SearchErrorPage({

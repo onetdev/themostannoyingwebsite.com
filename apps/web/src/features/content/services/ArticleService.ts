@@ -10,13 +10,13 @@ import {
   type LanguageCode,
 } from '@maw/content-sdk';
 import { type Container, inject, injectable } from 'inversify';
-import { CoreSymbols } from '@/core/di/symbols';
+import { PlatformSymbols } from '@/platform/di/symbols';
 
 import { DI, type ArticleService as IArticleService } from '../types';
 
 @injectable()
 export class ArticleService implements IArticleService {
-  @inject(CoreSymbols.ContentApiClient)
+  @inject(PlatformSymbols.ContentApiClient)
   private client!: ContentApiClient;
 
   public async getBySlug(

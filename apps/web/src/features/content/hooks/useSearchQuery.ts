@@ -7,8 +7,8 @@ import type {
 } from '@maw/content-sdk';
 import { randomNumber } from '@maw/utils/random';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { CoreSymbols } from '@/core/di/symbols';
-import { useInjection } from '@/core/react';
+import { PlatformSymbols } from '@/platform/di/symbols';
+import { useInjection } from '@/platform/react';
 import { useExperimentPreferencesStore } from '@/stores';
 
 export const SEARCH_PAGE_SIZE = 10;
@@ -26,7 +26,7 @@ export type SearchQueryParams = Omit<
 
 export function useSearchQuery(params: SearchQueryParams) {
   const contentClient = useInjection<ContentApiClient>(
-    CoreSymbols.ContentApiClient,
+    PlatformSymbols.ContentApiClient,
   );
   const delayEnabled = useExperimentPreferencesStore(
     (state) => state.flags.searchDelay,

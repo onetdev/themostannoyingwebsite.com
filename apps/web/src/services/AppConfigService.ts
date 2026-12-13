@@ -1,5 +1,5 @@
 import { inject, injectable } from 'inversify';
-import { CoreSymbols } from '@/core/di/symbols';
+import { PlatformSymbols } from '@/platform/di/symbols';
 import type { AppConfig } from '@/schemas/app-config';
 
 /**
@@ -11,7 +11,7 @@ import type { AppConfig } from '@/schemas/app-config';
  */
 @injectable()
 export class AppConfigService {
-  @inject(CoreSymbols.AppConfig)
+  @inject(PlatformSymbols.AppConfig)
   private config!: AppConfig;
 
   getAll(): AppConfig {

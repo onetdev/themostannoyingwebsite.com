@@ -4,7 +4,7 @@ import type { Metadata, Viewport } from 'next';
 import { getTranslations } from 'next-intl/server';
 import type { PropsWithChildren } from 'react';
 
-import { INDEX_ROBOTS } from '@/core/seo';
+import { INDEX_ROBOTS } from '@/platform/seo';
 import { getAppConfigService } from '@/services';
 
 const config = getAppConfigService().getAll();

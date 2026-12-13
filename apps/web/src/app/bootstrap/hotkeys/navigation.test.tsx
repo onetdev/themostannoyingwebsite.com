@@ -3,12 +3,12 @@
  */
 import '@testing-library/jest-dom';
 import { fireEvent, render } from '@testing-library/react';
-import { HotkeysProvider } from '@/core/keyboard';
+import { HotkeysProvider } from '@/platform/keyboard';
 import { navigationHotkeys } from './navigation-bindings';
 
 const mockRouter = { push: jest.fn() };
 
-jest.mock('@/core/i18n/navigation', () => ({
+jest.mock('@/platform/i18n/navigation', () => ({
   useRouter: () => mockRouter,
 }));
 

@@ -12,12 +12,12 @@ import {
   type WheelEvent,
 } from 'react';
 import { MawLogo } from '@/components/MawLogo';
-import { Link } from '@/core/i18n/navigation';
-import { HotkeysScopeProvider } from '@/core/keyboard';
-import { SHORTS_HOTKEY_SCOPE } from '@/core/keyboard/scopes';
 import { ShortsCommentsPanel } from '@/features/comments/components';
 import type { Comment } from '@/features/comments/schemas';
 import { countComments } from '@/features/comments/utils';
+import { Link } from '@/platform/i18n/navigation';
+import { HotkeysScopeProvider } from '@/platform/keyboard';
+import { SHORTS_HOTKEY_SCOPE } from '@/platform/keyboard/scopes';
 
 import { ShortPlayerBackdrop } from './ShortPlayerBackdrop';
 import { ShortPlayerOverlay } from './ShortPlayerOverlay';

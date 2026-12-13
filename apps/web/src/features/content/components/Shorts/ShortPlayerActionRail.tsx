@@ -3,7 +3,7 @@
 import type { ShortVideoListItem } from '@maw/content-sdk';
 import { cn } from 'cn';
 import { useTranslations } from 'next-intl';
-import { useShareAction } from '@/core/share/hooks';
+import { useShareAction } from '@/platform/share/hooks';
 
 import { ShortPlayerActionButton } from './ShortPlayerActionButton';
 

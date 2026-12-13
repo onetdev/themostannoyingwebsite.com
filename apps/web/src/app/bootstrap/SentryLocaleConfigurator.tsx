@@ -2,7 +2,7 @@
 
 import { useLocale } from 'next-intl';
 import { useEffect } from 'react';
-import { setClientTag } from '@/core/observability/sentry-client';
+import { setClientTag } from '@/platform/observability/sentry-client';
 
 /**
  * A client component that configures the locale in Sentry for client-side reports.

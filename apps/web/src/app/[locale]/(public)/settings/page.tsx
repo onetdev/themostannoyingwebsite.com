@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
-import { WebPageStructuredData } from '@/core/seo';
 import { SettingsPage } from '@/features/user/components';
+import { WebPageStructuredData } from '@/platform/seo';
 import { PageLayout } from '../_components/PageLayout';
 
 export const revalidate = 1800;

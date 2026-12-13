@@ -3,9 +3,9 @@
 import type { ShortVideoListItem } from '@maw/content-sdk';
 import type { CarouselApi } from '@maw/ui-lib';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useRouter } from '@/core/i18n/navigation';
 import { takeShortsEntry } from '@/features/content/shorts-entry';
 import { useMediaTeardown } from '@/hooks/useMediaTeardown';
+import { useRouter } from '@/platform/i18n/navigation';
 import { useRuntimeStore, useUserPreferencesStore } from '@/stores';
 import { useShortUrlSync } from './use-short-url-sync';
 import { useShortsHotkeys } from './use-shorts-hotkeys';

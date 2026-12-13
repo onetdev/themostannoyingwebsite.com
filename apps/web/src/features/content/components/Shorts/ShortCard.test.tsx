@@ -50,7 +50,7 @@ jest.mock('next/image', () => ({
   ),
 }));
 
-jest.mock('@/core/i18n/navigation', () => ({
+jest.mock('@/platform/i18n/navigation', () => ({
   Link: ({
     href,
     children,

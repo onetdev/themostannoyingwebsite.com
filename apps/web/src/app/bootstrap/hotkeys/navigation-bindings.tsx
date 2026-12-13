@@ -1,5 +1,8 @@
-import { useRouter } from '@/core/i18n/navigation';
-import { defineHotkeyContribution, useGuardedHotkeys } from '@/core/keyboard';
+import { useRouter } from '@/platform/i18n/navigation';
+import {
+  defineHotkeyContribution,
+  useGuardedHotkeys,
+} from '@/platform/keyboard';
 import { navigationHotkeyDefinitions } from './navigation';
 
 export const navigationHotkeys = defineHotkeyContribution(

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
-import { NOINDEX_ROBOTS } from '@/core/seo/robots';
 import { SpecialUnsubscriptionDeal } from '@/features/subscription/components';
+import { NOINDEX_ROBOTS } from '@/platform/seo/robots';
 import { PageLayout } from '../../_components/PageLayout';
 
 export async function generateMetadata({

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import {
   clearMediaSession,
   releaseMediaElement,
-} from '@/core/utils/media/media-teardown';
+} from '@/platform/utils/media/media-teardown';
 
 /**
  * Tracks media elements by key and releases them when they unmount or when the

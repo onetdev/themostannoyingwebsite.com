@@ -1,5 +1,5 @@
-import { getClientDependencyContainer } from '@/core/di/client';
-import { CoreSymbols } from '@/core/di/symbols';
+import { getClientDependencyContainer } from '@/platform/di/client';
+import { PlatformSymbols } from '@/platform/di/symbols';
 import type { AppConfigService } from './AppConfigService';
 
 /**
@@ -11,6 +11,6 @@ import type { AppConfigService } from './AppConfigService';
  */
 export function getAppConfigService(): AppConfigService {
   return getClientDependencyContainer().get<AppConfigService>(
-    CoreSymbols.AppConfigService,
+    PlatformSymbols.AppConfigService,
   );
 }

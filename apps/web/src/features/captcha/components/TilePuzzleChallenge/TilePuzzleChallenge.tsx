@@ -4,7 +4,7 @@ import { randomInt } from '@maw/utils/random';
 import { clsx } from 'cn';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { useAppConfigContext } from '@/core/react';
+import { useAppConfigContext } from '@/platform/react';
 import { useTilePuzzleChallengeData } from '../../hooks/useTilePuzzleData';
 import { TilePuzzle } from './TilePuzzle';
 

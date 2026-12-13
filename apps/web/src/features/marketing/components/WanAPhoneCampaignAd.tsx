@@ -4,9 +4,9 @@ import { FadeIn } from '@maw/ui-lib';
 import { AnimatePresence } from 'motion/react';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
-import { Link } from '@/core/i18n/navigation';
-import { useAppConfigContext, useLogger } from '@/core/react';
 import { useLocaleResource } from '@/hooks';
+import { Link } from '@/platform/i18n/navigation';
+import { useAppConfigContext, useLogger } from '@/platform/react';
 import { useExperimentPreferencesStore } from '@/stores';
 
 export type WanAPhoneCampaignAdProps = {

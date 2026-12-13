@@ -38,7 +38,7 @@ Donation data is served by the Content API's dedicated endpoint
     currency never moves the crypto estimate.
   - Labels stay i18n keys resolved by the frontend, and one shared `formatMoney`
     helper is used everywhere. The conversion/formatting helpers live in the
-    donation-independent `@/core/currency` module (explicit base currency + rate
+    donation-independent `@/platform/utils/currency` module (explicit base currency + rate
     table), so other features can reuse them for their own monetary figures.
 
 ## Key Highlights

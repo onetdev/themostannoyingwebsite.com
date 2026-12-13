@@ -4,7 +4,7 @@ import type { ShortVideoListItem } from '@maw/content-sdk';
 import { Icon } from '@maw/ui-lib';
 import { cn } from 'cn';
 import { useTranslations } from 'next-intl';
-import { Link } from '@/core/i18n/navigation';
+import { Link } from '@/platform/i18n/navigation';
 
 import { ShelfArrows } from '../ShelfArrows';
 import { useShelfScroll } from '../useShelfScroll';

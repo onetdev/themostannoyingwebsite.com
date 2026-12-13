@@ -1,6 +1,6 @@
 import { Icon } from '@maw/ui-lib';
 import { getTranslations } from 'next-intl/server';
-import { Link } from '@/core/react';
+import { Link } from '@/platform/react';
 import { LANDING_EXPERIENCES } from '../../experiences';
 import { LandingSection, SectionHeading } from '../LandingSection';
 

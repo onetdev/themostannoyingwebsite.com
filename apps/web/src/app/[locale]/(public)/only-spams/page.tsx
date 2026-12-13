@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
-import { getDependencyContainer } from '@/core/di';
-import { WebPageStructuredData } from '@/core/seo';
 import { OnlySpamsPage } from '@/features/marketing/components';
 import { getOnlySpamsService } from '@/features/marketing/services';
+import { getDependencyContainer } from '@/platform/di';
+import { WebPageStructuredData } from '@/platform/seo';
 import { PageLayout } from '../_components/PageLayout';
 
 export const revalidate = 1800;

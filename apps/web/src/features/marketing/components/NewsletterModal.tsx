@@ -17,9 +17,9 @@ import { randomNumber } from '@maw/utils/random';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Controller } from 'react-hook-form';
-import { Link } from '@/core/i18n/navigation';
-import { useEvent } from '@/core/react';
 import { usePool } from '@/features/content/hooks';
+import { Link } from '@/platform/i18n/navigation';
+import { useEvent } from '@/platform/react';
 import { useNewsletterForm } from '../hooks';
 import type { NewsletterConfirmation } from '../types';
 

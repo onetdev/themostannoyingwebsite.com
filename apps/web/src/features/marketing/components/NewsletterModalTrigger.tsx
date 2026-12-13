@@ -2,8 +2,8 @@
 
 import dynamic from 'next/dynamic';
 import { useEffect, useState } from 'react';
-import { useEvent } from '@/core/react';
 import { useScrollDistanceTrigger } from '@/hooks';
+import { useEvent } from '@/platform/react';
 import { useExperimentPreferencesStore, useRuntimeStore } from '@/stores';
 
 // The modal owns the newsletter form (react-hook-form + zod resolver, ~95 KB)

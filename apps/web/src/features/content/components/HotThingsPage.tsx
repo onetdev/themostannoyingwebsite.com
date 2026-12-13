@@ -4,10 +4,10 @@ import { Icon, PageHeadline } from '@maw/ui-lib';
 import Image from 'next/image';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
-import { useAppConfigContext, useLogger } from '@/core/react';
-import { ShareButton } from '@/core/share/components';
 import { useLocaleResource } from '@/hooks';
 import { LANGUAGE_NATIVE_NAME_MAP } from '@/i18n/language-native-name-map';
+import { useAppConfigContext, useLogger } from '@/platform/react';
+import { ShareButton } from '@/platform/share/components';
 
 export function HotThingsPage() {
   const config = useAppConfigContext();

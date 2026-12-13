@@ -1,9 +1,9 @@
 import type { LanguageCode } from '@maw/content-sdk';
 import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
-import { NOINDEX_ROBOTS } from '@/core/seo/robots';
 import { ContentPoolsBoundary } from '@/features/content/components/ContentPoolsBoundary';
 import { CancellationPage } from '@/features/subscription/components';
+import { NOINDEX_ROBOTS } from '@/platform/seo/robots';
 import { PageLayout } from '../../_components/PageLayout';
 
 export async function generateMetadata({

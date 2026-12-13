@@ -1,13 +1,12 @@
 import type { MetadataRoute } from 'next';
 import type { Languages } from 'next/dist/lib/metadata/types/alternative-urls-types';
-
-import { getDependencyContainer } from '@/core/di';
-import { absoluteUrl } from '@/core/seo/absolute-url';
 import {
   getArticleService,
   getAuthorService,
   getShortVideoService,
 } from '@/features/content/services';
+import { getDependencyContainer } from '@/platform/di';
+import { absoluteUrl } from '@/platform/seo/absolute-url';
 import i18nConfig from '@/root/i18n.config';
 import { getAppConfigService } from '@/services';
 

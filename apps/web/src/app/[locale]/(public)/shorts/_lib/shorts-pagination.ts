@@ -1,4 +1,4 @@
-import { createPagination } from '@/core/navigation/pagination';
+import { createPagination } from '@/platform/navigation/pagination';
 
 export const shortsPagination = createPagination({
   pageSize: 24,

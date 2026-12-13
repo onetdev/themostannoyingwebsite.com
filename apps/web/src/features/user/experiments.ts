@@ -1,4 +1,4 @@
-import { defineExperiments } from '@/core/experiments/facade';
+import { defineExperiments } from '@/platform/experiments/facade';
 
 /**
  * User experiments: browser-level nudges owned by the user feature.

@@ -3,14 +3,14 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { config } from '@/config';
-import { getDependencyContainer } from '@/core/di';
-import { assertAppLocale } from '@/core/i18n/app-locale';
-import { buildBreadcrumbList, buildShortVideo, JsonLd } from '@/core/seo';
 import { getCommentService } from '@/features/comments/services';
 import { ShortsPlayer } from '@/features/content/components';
 import { selectShortMedia } from '@/features/content/components/Shorts/short-media';
 import { getShortVideoService } from '@/features/content/services';
 import { ReportRouteVisit } from '@/features/monitoring/components';
+import { getDependencyContainer } from '@/platform/di';
+import { assertAppLocale } from '@/platform/i18n/app-locale';
+import { buildBreadcrumbList, buildShortVideo, JsonLd } from '@/platform/seo';
 import { buildShortMetadata } from './_lib/build-short-metadata';
 import { ensureShortInFeed } from './_lib/ensure-short-in-feed';
 

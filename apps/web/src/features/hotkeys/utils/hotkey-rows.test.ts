@@ -3,7 +3,7 @@ import type {
   RegisteredAppHotkeyListItem,
 } from '@tanstack/react-hotkeys';
 import { appHotkeys } from '@/app/bootstrap/hotkeys/registry';
-import { SHORTS_HOTKEY_SCOPE } from '@/core/keyboard/scopes';
+import { SHORTS_HOTKEY_SCOPE } from '@/platform/keyboard/scopes';
 import {
   buildHotkeyRows,
   type HotkeyGroupData,

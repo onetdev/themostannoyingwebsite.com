@@ -3,14 +3,14 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { config } from '@/config';
-import { getDependencyContainer } from '@/core/di';
-import { buildAuthor, buildBreadcrumbList, JsonLd } from '@/core/seo';
 import { AuthorPage } from '@/features/content/components';
 import {
   getArticleService,
   getAuthorService,
   getShortVideoService,
 } from '@/features/content/services';
+import { getDependencyContainer } from '@/platform/di';
+import { buildAuthor, buildBreadcrumbList, JsonLd } from '@/platform/seo';
 import i18nConfig from '@/root/i18n.config';
 import { PageLayout } from '../../_components/PageLayout';
 

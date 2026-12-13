@@ -30,7 +30,7 @@ jest.mock('next/image', () => ({
   ),
 }));
 
-jest.mock('@/core/i18n/navigation', () => ({
+jest.mock('@/platform/i18n/navigation', () => ({
   Link: ({ href, children }: { href: string; children: React.ReactNode }) => (
     <a href={href}>{children}</a>
   ),
@@ -47,7 +47,7 @@ jest.mock('./PartitionalLockedContent', () => ({
   ),
 }));
 
-jest.mock('@/core/share/components', () => ({
+jest.mock('@/platform/share/components', () => ({
   ShareButton: () => <button type="button">Share</button>,
 }));
 

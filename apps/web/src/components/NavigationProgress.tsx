@@ -3,14 +3,14 @@
 import { clsx } from 'cn';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { shouldTrackNavigation } from '@/core/navigation/progress/detect';
+import { shouldTrackNavigation } from '@/platform/navigation/progress/detect';
 import {
   completeNavigation,
   getNavigationProgressServerSnapshot,
   getNavigationProgressSnapshot,
   startNavigation,
   subscribeToNavigationProgress,
-} from '@/core/navigation/progress/store';
+} from '@/platform/navigation/progress/store';
 
 type Phase = 'idle' | 'pending' | 'trickling' | 'completing' | 'fading';
 
@@ -36,7 +36,7 @@ const currentSearch = (searchParams: URLSearchParams): string =>
  * Navigation start is inferred because the App Router has no router events:
  * - plain internal anchor clicks (capture phase, before Next handles them)
  * - browser back/forward (`popstate`)
- * - programmatic `router.push`/`replace` via `@/core/i18n/navigation`
+ * - programmatic `router.push`/`replace` via `@/platform/i18n/navigation`
  *
  * Completion is observed from a real route change, with a safety timeout for
  * blocked or same-URL navigations.

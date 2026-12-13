@@ -3,7 +3,7 @@
  */
 import '@testing-library/jest-dom';
 import { render } from '@testing-library/react';
-import { SearchFocusProvider } from '@/core/keyboard/search-focus';
+import { SearchFocusProvider } from '@/platform/keyboard/search-focus';
 
 import { SearchForm, type SearchFormProps } from './SearchForm';
 
@@ -11,11 +11,11 @@ jest.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
 }));
 
-jest.mock('@/core/i18n/navigation', () => ({
+jest.mock('@/platform/i18n/navigation', () => ({
   useRouter: () => ({ push: jest.fn() }),
 }));
 
-jest.mock('@/core/events/event-bus', () => ({
+jest.mock('@/platform/events/event-bus', () => ({
   emit: jest.fn(),
 }));
 

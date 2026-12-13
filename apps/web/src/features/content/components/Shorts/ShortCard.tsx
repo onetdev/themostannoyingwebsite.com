@@ -7,10 +7,10 @@ import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import type { ComponentProps } from 'react';
 import { useRef, useState } from 'react';
-import { Link, usePathname } from '@/core/i18n/navigation';
 import { rememberShortsEntry } from '@/features/content/shorts-entry';
 import { useCanHover } from '@/hooks/useCanHover';
 import { useIntersectionObserver } from '@/hooks/useIntersectionObserver';
+import { Link, usePathname } from '@/platform/i18n/navigation';
 import { useRuntimeStore } from '@/stores';
 
 import { formatShortDuration } from './short-duration';

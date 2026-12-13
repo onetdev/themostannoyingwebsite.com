@@ -17,7 +17,7 @@ jest.mock('@maw/content-sdk', () => ({
   renderMarkdown: (text: string) => text,
 }));
 
-jest.mock('@/core/i18n/navigation', () => ({
+jest.mock('@/platform/i18n/navigation', () => ({
   usePathname: () => '/search',
   Link: ({
     href,

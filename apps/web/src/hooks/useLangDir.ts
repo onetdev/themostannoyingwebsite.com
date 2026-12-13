@@ -1,5 +1,5 @@
 import { useLocale } from 'next-intl';
-import { getLangDir } from '@/core/i18n/get-lang-dir';
+import { getLangDir } from '@/platform/i18n/get-lang-dir';
 
 export function useLangDir() {
   const locale = useLocale();

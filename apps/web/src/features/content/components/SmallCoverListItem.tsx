@@ -7,7 +7,7 @@ import { TiltCard } from '@maw/ui-lib';
 import { cn } from 'cn';
 import Image from 'next/image';
 import type { ComponentProps, ElementType } from 'react';
-import { Link } from '@/core/i18n/navigation';
+import { Link } from '@/platform/i18n/navigation';
 import { ArticleCategories } from './ArticleCategories';
 import { ArticleMeta } from './ArticleMeta';
 import { CoverPlaceholder } from './CoverPlaceholder';

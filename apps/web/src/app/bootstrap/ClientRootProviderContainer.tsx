@@ -7,17 +7,17 @@ import {
   QueryClientProvider,
 } from '@tanstack/react-query';
 import { type PropsWithChildren, useState } from 'react';
-import { getClientDependencyContainer } from '@/core/di/client';
-import { KeyboardProvider } from '@/core/keyboard';
-import { SearchFocusProvider } from '@/core/keyboard/search-focus';
+import { AchievementManager } from '@/features/achievements/providers';
+import { getClientDependencyContainer } from '@/platform/di/client';
+import { KeyboardProvider } from '@/platform/keyboard';
+import { SearchFocusProvider } from '@/platform/keyboard/search-focus';
 import {
   AppConfigProvider,
   DiContextProvider,
   getQueryClient,
   SilentErrorBoundary,
-} from '@/core/react';
-import { TelemetryProvider } from '@/core/telemetry/react';
-import { AchievementManager } from '@/features/achievements/providers';
+} from '@/platform/react';
+import { TelemetryProvider } from '@/platform/telemetry/react';
 import type { AppConfig } from '@/schemas/app-config';
 import { ClientNavigationConfigurator } from './ClientNavigationConfigurator';
 import { ClientPainContainer } from './ClientPainProvider';

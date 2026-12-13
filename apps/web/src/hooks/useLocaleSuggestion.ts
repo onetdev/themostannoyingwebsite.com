@@ -3,10 +3,10 @@
 import * as ct from 'countries-and-timezones';
 import { useLocale } from 'next-intl';
 import { useEffect, useMemo, useState } from 'react';
-import { useLanguageDetectorMessages } from '@/core/i18n/LanguageDetectorMessagesProvider';
-import { persistLocaleCookie } from '@/core/i18n/locale-cookie';
 import { COUNTRY_LANGUAGE_MAP } from '@/i18n/country-language-map';
 import { SUPPORTED_LANGUAGES } from '@/i18n/supported-locales';
+import { useLanguageDetectorMessages } from '@/platform/i18n/LanguageDetectorMessagesProvider';
+import { persistLocaleCookie } from '@/platform/i18n/locale-cookie';
 import i18nConfig from '@/root/i18n.config';
 import { useUserPreferencesStore } from '@/stores';
 import { useLanguageSwitcher } from './useLanguageSwitcher';

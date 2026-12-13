@@ -2,7 +2,10 @@
 
 import { cn } from 'cn';
 import { useTranslations } from 'next-intl';
-import type { ExperimentKey, PublicExperimentEntry } from '@/core/experiments';
+import type {
+  ExperimentKey,
+  PublicExperimentEntry,
+} from '@/platform/experiments';
 import { EXPERIMENT_ACTIVE_CLASSES } from '../../experiment-wall';
 
 export interface ExperimentCellProps {

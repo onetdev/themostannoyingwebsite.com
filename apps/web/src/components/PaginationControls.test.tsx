@@ -21,7 +21,7 @@ jest.mock('next-intl/server', () => ({
   getLocale: async () => 'en',
 }));
 
-jest.mock('@/core/i18n/navigation', () => ({
+jest.mock('@/platform/i18n/navigation', () => ({
   Link: ({
     href,
     children,

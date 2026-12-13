@@ -10,8 +10,8 @@ import {
 } from '@maw/ui-lib';
 import { getTranslations } from 'next-intl/server';
 import { PaginationControls } from '@/components/PaginationControls';
-import { ShareButton } from '@/core/share/components';
 import { WanAPhoneCampaignAd } from '@/features/marketing/components';
+import { ShareButton } from '@/platform/share/components';
 import { LargeCoverItem } from './LargeCoverItem';
 import { SmallCoverListItem } from './SmallCoverListItem';
 import { TextListItem } from './TextListItem';

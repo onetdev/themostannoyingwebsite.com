@@ -3,7 +3,7 @@
 import { Button } from '@maw/ui-lib';
 import { useTranslations } from 'next-intl';
 
-import { Link } from '@/core/i18n/navigation';
+import { Link } from '@/platform/i18n/navigation';
 import { useUserGrantsStore } from '@/stores';
 
 /**

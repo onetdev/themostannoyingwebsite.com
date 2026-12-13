@@ -1,7 +1,10 @@
 'use client';
 
 import { cn } from 'cn';
-import { EXPERIMENT_REGISTRY, type ExperimentKey } from '@/core/experiments';
+import {
+  EXPERIMENT_REGISTRY,
+  type ExperimentKey,
+} from '@/platform/experiments';
 import { useExperimentPreferencesStore } from '@/stores';
 import { ExperimentCell } from './ExperimentCell';
 import styles from './ExperimentMatrix.module.css';

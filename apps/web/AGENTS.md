@@ -15,18 +15,18 @@ This document provides specific instructions and context for AI agents working o
 - **Dependencies:** Derive third-party API usage from the installed docs, not
   training data — see root `AGENTS.md` → "Third-Party Dependencies".
 
-### Core Directories
+### Directory Map
 
 - `src/app/`: Next.js App Router.
   - `bootstrap/`: Application root providers and DI container initialization.
-- `src/core/`: Foundation logic.
+- `src/platform/`: Cross-cutting runtime infrastructure and adapters.
   - `di/`: Dependency Injection core (InversifyJS setup, base symbols).
   - `events/`: Global event bus (Emittery).
   - `http/`: HTTP client and API abstractions.
   - `telemetry/`: Typed interaction telemetry (catalog, tracker, sinks, auto-capture). New surfaces must be registered in `TELEMETRY_SECTIONS` and annotated with `data-track-section`. See `adr/0037-user-interaction-telemetry.md`.
   - `analytics/`: Provider-neutral analytics seam (`<Analytics />`, `createAnalyticsSinks()`). The current provider is Umami under `providers/umami`; app layouts and the telemetry composition must not import it directly. The provider is disabled while `NEXT_PUBLIC_UMAMI_WEBSITE_ID` is unset. See `adr/0043-self-hosted-umami-analytics.md`.
   - `seo/`: Structured data (JSON-LD) builders, `JsonLd` renderer, canonical URL helpers, and robots constants. See `adr/0026-structured-data-json-ld.md`.
-  - `content/`: removed. The Content API client is composed in `core/di/container.base.ts` with `api.contentBaseUrl`. Services inject `CoreSymbols.ContentApiClient`, client hooks use `useInjection`, and server loaders use `getServerContentApiClient()`. Never call `createContentClient` outside the DI container; build scripts and E2E helpers are the only composition edges.
+  - `content/`: removed. The Content API client is composed in `platform/di/container.base.ts` with `api.contentBaseUrl`. Services inject `PlatformSymbols.ContentApiClient`, client hooks use `useInjection`, and server loaders use `getServerContentApiClient()`. Never call `createContentClient` outside the DI container; build scripts and E2E helpers are the only composition edges.
   - `experiments/`: Experiment registry and generic settings surface. Features declare pure definitions in `features/{feature}/experiments.ts`; `registry.ts` is the composition root that derives keys, defaults and ordering. See `adr/0046-experiment-registry.md`.
   - `observability/`: Logging and monitoring (Sentry).
   - `utils/`: App-only pure helpers with no DI, state or React lifecycle (`currency` conversion/formatting, media element teardown). Cross-package primitives belong in `packages/utils`.
@@ -36,7 +36,7 @@ This document provides specific instructions and context for AI agents working o
 - `src/hooks/`: Shared, app-wide React hooks.
 - `src/i18n/`: Internationalization.
   - `messages/`: Bundled English translation reference (other locales are served by the Content API).
-- `src/core/navigation/`: Localization-aware routing and navigation logic.
+- `src/platform/navigation/`: Localization-aware routing and navigation logic.
 - `src/schemas/`: Shared Zod validation schemas.
 - `src/services/`: Global business logic (e.g., `AppService`).
 - `src/stores/`: Global state management (Zustand).
@@ -77,7 +77,7 @@ Only English is bundled: `src/i18n/messages/en/`
 `languageDetector` is the deliberate exception to "English only": the
 language-suggestion toast must render in the _suggested_ language, so every
 locale's copy is bundled as a special object in
-`src/core/i18n/language-detector-messages.ts` and excluded from the namespace map
+`src/platform/i18n/language-detector-messages.ts` and excluded from the namespace map
 (and the Content API sync). See `adr/0028-english-translation-reference-sync.md`.
 
 ### 2. Feature Translations (`src/features/{feature}/i18n/en.ts`)
@@ -87,13 +87,13 @@ directories or `variants.ts` files — variant data lives in the Content API.
 
 ### 3. Runtime Message Loading
 
-- `src/core/i18n/request.ts` calls `loadMessages()` (`src/core/i18n/load-messages.ts`).
+- `src/platform/i18n/request.ts` calls `loadMessages()` (`src/platform/i18n/load-messages.ts`).
 - For `en`, the bundled bundle is returned directly.
 - For every other locale, `client.translations.getByLang(locale)` is fetched and
   deep-merged over the English bundle; on failure the English bundle is returned
   and the failure is logged/reported to Sentry.
 - Every layout/page reads the locale from the request config, which resolves the
-  `[locale]` segment through **`next/root-params`** in `src/core/i18n/request.ts`.
+  `[locale]` segment through **`next/root-params`** in `src/platform/i18n/request.ts`.
   Do **not** add `setRequestLocale` — it is deprecated in the installed
   next-intl and `next/root-params` supersedes it (verify in
   `node_modules/next-intl`) — and do **not** add a pass-through
@@ -146,29 +146,29 @@ endpoints dispatched behind the same abstraction.
 
 ## 🔎 Structured Data (JSON-LD)
 
-All pages must describe themselves with JSON-LD. The machinery lives in `src/core/seo/` (see `adr/0026-structured-data-json-ld.md`).
+All pages must describe themselves with JSON-LD. The machinery lives in `src/platform/seo/` (see `adr/0026-structured-data-json-ld.md`).
 
-- **Builders** (`core/seo/builders/`) are pure functions returning `schema-dts` typed nodes; pass resolved strings/URLs in, never `next-intl` or config.
+- **Builders** (`platform/seo/builders/`) are pure functions returning `schema-dts` typed nodes; pass resolved strings/URLs in, never `next-intl` or config.
 - **Render** with the server component `JsonLd` (native `<script type="application/ld+json">`, escaped). Use arrays to emit several nodes; they are wrapped in `@graph`.
 - **Site-wide** `Organization` + `WebSite` are emitted once per document by `SiteStructuredData`, mounted inside `<body>` by the document-bearing route-group layouts (`(public)`, `(barebone)`). The `[locale]` layout is a pass-through, so never render structured data (or any other document-level element) there. Do not duplicate them per page.
-- **Urls** must go through `core/seo/absolute-url.ts` (`absoluteUrl`, `absoluteAssetUrl`, `siteId`) so canonical, trailing-slashed, locale-prefixed URLs stay consistent with `trailingSlash: true`. Path segments are URL-encoded; already-absolute assets (incl. protocol-relative and `data:`/`blob:`) are left untouched.
+- **Urls** must go through `platform/seo/absolute-url.ts` (`absoluteUrl`, `absoluteAssetUrl`, `siteId`) so canonical, trailing-slashed, locale-prefixed URLs stay consistent with `trailingSlash: true`. Path segments are URL-encoded; already-absolute assets (incl. protocol-relative and `data:`/`blob:`) are left untouched.
 - **Canonical**: structured data `@id`/`url` must match the page's declared canonical. Articles are **self-canonical per locale** with `hreflang` alternates (including `x-default`); the `Organization` node keeps a locale-independent brand `name` (from the default locale) because it shares one `@id` across locales, while `WebSite` stays localized.
 - **Search**: the site-wide `SearchAction` targets `/search?q={search_term_string}`; keep `SearchForm`/`useSearch` on `?q=` (the `#query=` fragment is a legacy fallback).
 - **Static pages**: render `<WebPageStructuredData locale path namespace type? />`.
 - **Content pages**: call the matching builder (`buildArticle`, `buildBlog`, `buildPlanList`, `buildDonateAction`, `buildSimpleItemList`) from the existing data fetch.
-- **Indexability**: import `INDEX_ROBOTS` / `NOINDEX_ROBOTS` from `core/seo/robots`. Auth, profile, admin, search, and funnel pages are `noindex` (but `follow`) and must stay out of `sitemap.ts`; `/api/`, `/*/debug`, and `/*/admin` are also disallowed in `app/robots.ts`.
+- **Indexability**: import `INDEX_ROBOTS` / `NOINDEX_ROBOTS` from `platform/seo/robots`. Auth, profile, admin, search, and funnel pages are `noindex` (but `follow`) and must stay out of `sitemap.ts`; `/api/`, `/*/debug`, and `/*/admin` are also disallowed in `app/robots.ts`.
 - **Tests**: unit-test new builders (`*.test.ts`) and add/extend Playwright assertions in `e2e/tests/structured-data.spec.ts`.
 
 ---
 
 ## 💉 Dependency Injection (InversifyJS)
 
-1.  **Define Symbol**: In `features/{feature}/types.ts`, add to the `DI` object. Cross-cutting infra symbols live in `core/di/symbols.ts` (`CoreSymbols`).
+1.  **Define Symbol**: In `features/{feature}/types.ts`, add to the `DI` object. Cross-cutting infra symbols live in `platform/di/symbols.ts` (`PlatformSymbols`).
 2.  **Implementation**: Create the class in `services/`, mark with `@injectable()`.
 3.  **Registration**:
-    - Bind the symbol in `core/di/container.base.ts` when the service is client-safe and shared by both environments.
-    - Bind it in `core/di/container.server.ts` when the service `import 'server-only'`.
-4.  **Consumption**: In client components use `useInjection(DI.Symbol)` (from `core/di/react`) or a dedicated hook such as `useMyService()`. In server code resolve from `getDependencyContainer()`.
+    - Bind the symbol in `platform/di/container.base.ts` when the service is client-safe and shared by both environments.
+    - Bind it in `platform/di/container.server.ts` when the service `import 'server-only'`.
+4.  **Consumption**: In client components use `useInjection(DI.Symbol)` (from `platform/di/react`) or a dedicated hook such as `useMyService()`. In server code resolve from `getDependencyContainer()`.
 
 > The client and server containers are intentionally distinct — the browser container
 > (`getClientDependencyContainer()`) must never register `server-only` services. See
@@ -186,7 +186,7 @@ All pages must describe themselves with JSON-LD. The machinery lives in `src/cor
 4.  Implement business logic in `services/`.
 5.  Create UI in `components/`.
 6.  Add translations in `i18n/`.
-7.  Register its services in `src/core/di/container.base.ts` (client-safe) or `container.server.ts` (server-only).
+7.  Register its services in `src/platform/di/container.base.ts` (client-safe) or `container.server.ts` (server-only).
 
 ### Adding a New Experiment
 
@@ -209,7 +209,7 @@ All pages must describe themselves with JSON-LD. The machinery lives in `src/cor
 2.  Implement `generateMetadata` using `getTranslations({ locale, namespace: 'metadata.xxx' })`.
 3.  Keep `page.tsx` lean; handle SEO metadata, fetch data, and pass to a Feature component.
 4.  Wrap content in `PageLayout`.
-5.  Add structured data via `src/core/seo` (see below).
+5.  Add structured data via `src/platform/seo` (see below).
 
 ---
 
@@ -260,7 +260,7 @@ All pages must describe themselves with JSON-LD. The machinery lives in `src/cor
 - ❌ Nesting loops/iterators more than two levels. Extract the enclosing iteration into a named helper (see root `AGENTS.md` → "Function Shape & Iteration").
 - ❌ Hoisting an inner loop into a function that then needs 5+ parameters. Extract the outer phase, or pass one options object.
 - ❌ Adding a plain boolean flag to `ExperimentPreferencesStore` outside the experiment registry. Declare it in the owning feature's `experiments.ts` so the wall, Settings, defaults and key types stay aligned.
-- ❌ Constructing `ContentApiClient` or calling `createContentClient` outside `core/di/container.base.ts`. Inject `CoreSymbols.ContentApiClient`, use `useInjection` in client hooks, or `getServerContentApiClient()` in server loaders.
+- ❌ Constructing `ContentApiClient` or calling `createContentClient` outside `platform/di/container.base.ts`. Inject `PlatformSymbols.ContentApiClient`, use `useInjection` in client hooks, or `getServerContentApiClient()` in server loaders.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

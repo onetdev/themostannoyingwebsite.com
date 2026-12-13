@@ -3,8 +3,8 @@ import styles from '@maw/ui-lib/content.module.css';
 import { cn } from 'cn';
 import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
-import { WebPageStructuredData } from '@/core/seo';
-import { ShareButton } from '@/core/share/components';
+import { WebPageStructuredData } from '@/platform/seo';
+import { ShareButton } from '@/platform/share/components';
 import { NarrowPageLayout } from '../_components/NarrowPageLayout';
 import DisableAllOnMount from './disable-all-on-mount';
 

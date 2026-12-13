@@ -16,7 +16,7 @@ jest.mock('next-intl', () => ({
   useLocale: () => 'en',
 }));
 
-jest.mock('@/core/i18n/navigation', () => ({
+jest.mock('@/platform/i18n/navigation', () => ({
   useRouter: () => ({ back: jest.fn(), push: jest.fn() }),
   Link: ({
     href,
@@ -32,7 +32,7 @@ jest.mock('@/core/i18n/navigation', () => ({
   ),
 }));
 
-jest.mock('@/core/share/hooks', () => ({
+jest.mock('@/platform/share/hooks', () => ({
   useShareAction: () => jest.fn(),
 }));
 

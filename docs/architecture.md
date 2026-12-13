@@ -34,7 +34,7 @@ Typical structure inside the app:
 ```
 src/
 app/
-core/
+platform/
 features/
 services/
 hooks/
@@ -47,9 +47,9 @@ stores/
 
 The Next.js App Router directory. It handles routing, layouts, and global styles. It also contains the `bootstrap` folder, which initializes the application's runtime (DI container, global providers).
 
-### `core`
+### `platform`
 
-System-level infrastructure used across the application.
+Cross-cutting runtime infrastructure and adapters used across the application.
 
 - `di`: Dependency Injection primitives and React integration.
 - `events`: Global event emitter for cross-feature communication.
@@ -101,7 +101,7 @@ Reusable React hooks that are not tied to a single feature.
 
 ### `i18n`
 
-Global translation messages (`src/i18n/messages/en/`: `index.ts`, `common.ts`, `metadata.ts`). The `languageDetector` copy is the deliberate exception: it is bundled as a cross-language object in `src/core/i18n/language-detector-messages.ts` and excluded from the namespace map (see `adr/0028-english-translation-reference-sync.md`).
+Global translation messages (`src/i18n/messages/en/`: `index.ts`, `common.ts`, `metadata.ts`). The `languageDetector` copy is the deliberate exception: it is bundled as a cross-language object in `src/platform/i18n/language-detector-messages.ts` and excluded from the namespace map (see `adr/0028-english-translation-reference-sync.md`).
 
 ### `schemas`
 

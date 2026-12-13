@@ -2,8 +2,8 @@
 
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
-import { useRouter } from '@/core/i18n/navigation';
 import { useZodFormValidator } from '@/hooks/useZodFormValidator';
+import { useRouter } from '@/platform/i18n/navigation';
 import { type DebugAuthFormData, getDebugAuthFormDataSchema } from '../schemas';
 import { useMonitoringStore } from '../stores';
 

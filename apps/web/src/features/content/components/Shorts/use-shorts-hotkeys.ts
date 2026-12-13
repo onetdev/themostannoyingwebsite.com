@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback } from 'react';
-import { useAppHotkeys, useHotkeys } from '@/core/keyboard';
+import { useAppHotkeys, useHotkeys } from '@/platform/keyboard';
 import { useRuntimeStore } from '@/stores';
 
 const INTERACTIVE_SELECTOR =

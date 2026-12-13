@@ -2,7 +2,7 @@
 
 import { Badge, Button, Card, Separator } from '@maw/ui-lib';
 import { useTranslations } from 'next-intl';
-import { emit } from '@/core/events/event-bus';
+import { emit } from '@/platform/events/event-bus';
 
 interface EmailSampleCardProps {
   subject: string;

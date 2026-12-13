@@ -4,8 +4,8 @@
 import '@testing-library/jest-dom';
 import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import { appHotkeys } from '@/app/bootstrap/hotkeys/registry';
-import { HotkeysProvider } from '@/core/keyboard';
-import { SHORTS_HOTKEY_SCOPE } from '@/core/keyboard/scopes';
+import { HotkeysProvider } from '@/platform/keyboard';
+import { SHORTS_HOTKEY_SCOPE } from '@/platform/keyboard/scopes';
 import { useRuntimeStore } from '@/stores';
 import {
   type ShortsHotkeyActions,

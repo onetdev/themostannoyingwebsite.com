@@ -3,8 +3,8 @@
 import { toast } from '@maw/ui-lib';
 import { useTranslations } from 'next-intl';
 import { config } from '@/config';
-import { useEvent } from '@/core/react';
 import { useAudio } from '@/hooks';
+import { useEvent } from '@/platform/react';
 import { useExperimentPreferencesStore } from '@/stores';
 import { useAchievementBankService } from '../hooks';
 import { useAchievementsStore } from '../stores';

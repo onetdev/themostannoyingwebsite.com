@@ -2,10 +2,10 @@ import type { LanguageCode } from '@maw/content-sdk';
 import { PageHeadline } from '@maw/ui-lib';
 import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
-import { WebPageStructuredData } from '@/core/seo';
-import { ShareButton } from '@/core/share/components';
 import { ContentPoolsBoundary } from '@/features/content/components/ContentPoolsBoundary';
 import { FlaimSurveyPage } from '@/features/marketing/components';
+import { WebPageStructuredData } from '@/platform/seo';
+import { ShareButton } from '@/platform/share/components';
 import { PageLayout } from '../_components/PageLayout';
 
 export const revalidate = 1800;

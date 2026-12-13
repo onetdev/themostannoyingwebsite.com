@@ -5,7 +5,7 @@ import { clsx } from 'cn';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { MawLogo } from '@/components/MawLogo';
-import { emit } from '@/core/events/event-bus';
+import { emit } from '@/platform/events/event-bus';
 
 const HUE_ROTATION_CHANCE = 0.1;
 const VELOCITY = 3;

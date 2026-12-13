@@ -4,8 +4,8 @@ import type { Point2d } from '@maw/utils/math';
 import { randomInt, randomNumber } from '@maw/utils/random';
 import { clsx } from 'cn';
 import { useCallback, useEffect, useState } from 'react';
-import { emit } from '@/core/events/event-bus';
-import { useAppConfigContext } from '@/core/react';
+import { emit } from '@/platform/events/event-bus';
+import { useAppConfigContext } from '@/platform/react';
 
 interface DeadPixelPoint extends Point2d {
   isRainbow: boolean;

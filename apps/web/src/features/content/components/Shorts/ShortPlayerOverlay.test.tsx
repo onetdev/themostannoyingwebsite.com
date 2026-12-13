@@ -13,7 +13,7 @@ jest.mock('next-intl', () => ({
     values?.name ? `${key}:${values.name}` : key,
 }));
 
-jest.mock('@/core/i18n/navigation', () => ({
+jest.mock('@/platform/i18n/navigation', () => ({
   Link: ({
     href,
     children,
@@ -28,7 +28,7 @@ jest.mock('@/core/i18n/navigation', () => ({
   ),
 }));
 
-jest.mock('@/core/share/hooks', () => ({
+jest.mock('@/platform/share/hooks', () => ({
   useShareAction: () => jest.fn(),
 }));
 

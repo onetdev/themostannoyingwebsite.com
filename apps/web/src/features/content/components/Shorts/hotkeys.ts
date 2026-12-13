@@ -1,5 +1,5 @@
-import { defineHotkeyContribution } from '@/core/keyboard';
-import { SHORTS_HOTKEY_SCOPE } from '@/core/keyboard/scopes';
+import { defineHotkeyContribution } from '@/platform/keyboard';
+import { SHORTS_HOTKEY_SCOPE } from '@/platform/keyboard/scopes';
 
 const GENERAL_GROUP = 'hotkeys.groups.general';
 const VIDEO_GROUP = 'hotkeys.groups.video';

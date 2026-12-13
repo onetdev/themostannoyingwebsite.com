@@ -15,7 +15,7 @@ jest.mock('@/features/content/hooks', () => ({
   usePool: () => mockPrizes,
 }));
 
-jest.mock('@/core/events/event-bus', () => ({
+jest.mock('@/platform/events/event-bus', () => ({
   emit: jest.fn(),
 }));
 

@@ -5,8 +5,8 @@ import { renderMarkdown } from '@maw/content-sdk/helpers/markdown';
 import { Badge } from '@maw/ui-lib';
 import HTMLReactParser from 'html-react-parser';
 import { useTranslations } from 'next-intl';
-import { Link, usePathname } from '@/core/i18n/navigation';
 import { rememberShortsEntry } from '@/features/content/shorts-entry';
+import { Link, usePathname } from '@/platform/i18n/navigation';
 
 export interface SearchResultItemProps {
   item: SearchResultItemType;

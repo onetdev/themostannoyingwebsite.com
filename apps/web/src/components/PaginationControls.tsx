@@ -9,13 +9,13 @@ import {
 } from '@maw/ui-lib';
 import { getLocale, getTranslations } from 'next-intl/server';
 import type { ComponentProps } from 'react';
-import { getLangDir } from '@/core/i18n/get-lang-dir';
-import { Link } from '@/core/i18n/navigation';
+import { getLangDir } from '@/platform/i18n/get-lang-dir';
+import { Link } from '@/platform/i18n/navigation';
 import {
   getPaginationItems,
   type PaginationItemValue,
-} from '@/core/navigation/pagination';
-import type { TelemetrySection } from '@/core/telemetry';
+} from '@/platform/navigation/pagination';
+import type { TelemetrySection } from '@/platform/telemetry';
 
 export type PaginationControlsProps = Omit<
   ComponentProps<typeof Pagination>,

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEvent } from '@/core/react';
+import { useEvent } from '@/platform/react';
 import { useRuntimeStore } from '@/stores';
 import { HotkeysDialog } from './HotkeysDialog';
 

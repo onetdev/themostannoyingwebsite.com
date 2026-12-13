@@ -3,7 +3,7 @@
  */
 import '@testing-library/jest-dom';
 import { fireEvent, render } from '@testing-library/react';
-import { HotkeysProvider } from '@/core/keyboard';
+import { HotkeysProvider } from '@/platform/keyboard';
 import { useRuntimeStore } from '@/stores';
 import { helpHotkeys } from './help-bindings';
 
