@@ -5,6 +5,7 @@ import {
 } from '@/features/achievements/stores';
 import {
   EXPERIMENT_PREFERENCES_STORAGE_KEY,
+  EXPERIMENT_PREFERENCES_VERSION,
   type ExperimentPreferencesState,
   USER_GRANTS_STORAGE_KEY,
   USER_PREFERENCES_STORAGE_KEY,
@@ -24,7 +25,7 @@ export async function setExperimentPreferences(
 ) {
   const valueToStore = {
     state,
-    version: 1, // This version must match the one in the store config
+    version: EXPERIMENT_PREFERENCES_VERSION,
   };
 
   await page.addInitScript(

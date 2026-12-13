@@ -88,6 +88,9 @@ export const getSettingsPage = (page: Page) => {
 
     goto: async () => {
       await page.goto('/en/settings');
+      await page
+        .locator('[data-testid="pain-preferences"][data-hydrated="true"]')
+        .waitFor();
     },
   };
 };

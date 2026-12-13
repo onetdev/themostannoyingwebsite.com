@@ -6,14 +6,22 @@ import { EXPERIMENT_REGISTRY } from '@/core/experiments/registry';
 import type { ScreensaverVariant } from '@/features/disruptions/schemas';
 import { broadcastChannelSync } from '@/stores/utils/sync';
 import {
+  EXPERIMENT_KEYS,
   type ExperimentKey,
   type ExperimentPreferencesState,
-  ExperimentPreferencesStateSchema,
+  PersistedExperimentFlagsSchema,
+  PersistedScreensaverSchema,
   PUBLIC_EXPERIMENT_KEYS,
 } from './experiment-preferences-schema';
 
 export const EXPERIMENT_PREFERENCES_STORAGE_KEY =
   'zustand-pain-preferences-storage';
+export const EXPERIMENT_PREFERENCES_VERSION = 6;
+
+type PersistedExperimentPreferences = {
+  flags: Record<string, boolean>;
+  screensaver: ExperimentPreferencesState['screensaver'];
+};
 
 function calculatePublicLevelMeta(
   experimentFlags: ExperimentPreferencesState['flags'],
@@ -37,18 +45,22 @@ export interface ExperimentPreferencesActions {
     key: ExperimentKey,
     value: boolean | 'indeterminate',
   ) => void;
+  setIsReady: (isReady: boolean) => void;
   setScreensaverTimeoutSeconds: (timeoutSeconds: number) => void;
   setScreensaverVariant: (variant: ScreensaverVariant) => void;
 }
 
 export interface ExperimentPreferencesStore
   extends ExperimentPreferencesState,
-    ExperimentPreferencesActions {}
+    ExperimentPreferencesActions {
+  isReady: boolean;
+}
 
-const initialStateFlags: ExperimentPreferencesState['flags'] =
-  EXPERIMENT_REGISTRY.defaults;
+const initialStateFlags: ExperimentPreferencesState['flags'] = {
+  ...EXPERIMENT_REGISTRY.defaults,
+};
 
-const initialState: ExperimentPreferencesState = {
+const initialState: ExperimentPreferencesState & { isReady: boolean } = {
   flags: initialStateFlags,
   publicLevel: calculatePublicLevelMeta(initialStateFlags),
   screensaver: {
@@ -56,7 +68,58 @@ const initialState: ExperimentPreferencesState = {
     variant: config.disruptions.screensaver
       .defaultVariant as ScreensaverVariant,
   },
+  isReady: false,
 };
+
+/**
+ * Rebuilds the flag map from registry defaults plus any known persisted values.
+ * Unknown keys are dropped, missing keys fall back to defaults, and malformed
+ * payloads fall back to a fully default map.
+ */
+export function hydrateExperimentFlags(
+  value: unknown,
+): ExperimentPreferencesState['flags'] {
+  const flags = { ...EXPERIMENT_REGISTRY.defaults };
+  const parsed = PersistedExperimentFlagsSchema.safeParse(value);
+
+  if (!parsed.success) {
+    return flags;
+  }
+
+  for (const key of EXPERIMENT_KEYS) {
+    const stored = parsed.data[key];
+
+    if (typeof stored === 'boolean') {
+      flags[key] = stored;
+    }
+  }
+
+  return flags;
+}
+
+/**
+ * Persist merge for both initial hydration and version migrations. The derived
+ * public level is never trusted from storage; it is always recomputed from the
+ * merged flags.
+ */
+export function hydrateExperimentPreferences(
+  persisted: unknown,
+  current: ExperimentPreferencesStore,
+): ExperimentPreferencesStore {
+  const stored =
+    typeof persisted === 'object' && persisted !== null
+      ? (persisted as Record<string, unknown>)
+      : {};
+  const flags = hydrateExperimentFlags(stored.flags);
+  const screensaver = PersistedScreensaverSchema.safeParse(stored.screensaver);
+
+  return {
+    ...current,
+    flags,
+    publicLevel: calculatePublicLevelMeta(flags),
+    screensaver: screensaver.success ? screensaver.data : current.screensaver,
+  };
+}
 
 export const useExperimentPreferencesStore =
   create<ExperimentPreferencesStore>()(
@@ -68,11 +131,9 @@ export const useExperimentPreferencesStore =
         allDisable: () =>
           set((state) => {
             const newFlags = { ...state.flags };
-            (Object.keys(initialStateFlags) as ExperimentKey[]).forEach(
-              (key) => {
-                newFlags[key] = false;
-              },
-            );
+            for (const key of EXPERIMENT_KEYS) {
+              newFlags[key] = false;
+            }
             return {
               ...state,
               flags: newFlags,
@@ -115,6 +176,7 @@ export const useExperimentPreferencesStore =
               publicLevel: calculatePublicLevelMeta(nextFlags),
             };
           }),
+        setIsReady: (isReady) => set({ isReady }),
         setScreensaverTimeoutSeconds: (timeoutSeconds) =>
           set(({ screensaver, ...stateRest }) => ({
             ...stateRest,
@@ -129,24 +191,17 @@ export const useExperimentPreferencesStore =
       {
         name: EXPERIMENT_PREFERENCES_STORAGE_KEY,
         storage: createJSONStorage(() => localStorage),
-        version: 5,
-        migrate: (persistedState, _version) => {
-          const sanitizedSchema =
-            ExperimentPreferencesStateSchema.strip().parse(persistedState);
-
-          const flags = {
-            ...initialStateFlags,
-            ...sanitizedSchema.flags,
-          };
-
-          return {
-            flags,
-            publicLevel: calculatePublicLevelMeta(flags),
-            screensaver: {
-              ...initialState.screensaver,
-              ...sanitizedSchema.screensaver,
-            },
-          } satisfies ExperimentPreferencesState;
+        version: EXPERIMENT_PREFERENCES_VERSION,
+        partialize: (state) => ({
+          flags: state.flags,
+          screensaver: state.screensaver,
+        }),
+        merge: (persistedState, currentState) =>
+          hydrateExperimentPreferences(persistedState, currentState),
+        migrate: (persistedState) =>
+          persistedState as PersistedExperimentPreferences,
+        onRehydrateStorage: (state) => () => {
+          state.setIsReady(true);
         },
       },
     ),

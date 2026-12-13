@@ -17,6 +17,7 @@ export function ExperimentWall() {
   const t = useTranslations();
   const [inspectedKey, setInspectedKey] = useState<string | null>(null);
   const flags = useExperimentPreferencesStore((state) => state.flags);
+  const isReady = useExperimentPreferencesStore((state) => state.isReady);
 
   const inspectedItem =
     PAIN_POINT_CATALOG.find((item) => item.key === inspectedKey) ?? null;
@@ -27,6 +28,7 @@ export function ExperimentWall() {
       id="experiments"
       className="scroll-mt-32"
       testId="experiment-wall"
+      hydrated={isReady}
       trackSection="content:home:experiments"
     >
       <SectionHeading

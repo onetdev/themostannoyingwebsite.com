@@ -1,8 +1,5 @@
 import { expect, test } from '@playwright/test';
-import {
-  EXPERIMENT_PREFERENCES_STORAGE_KEY,
-  PUBLIC_EXPERIMENT_KEYS,
-} from '@/stores';
+import { EXPERIMENT_PREFERENCES_STORAGE_KEY } from '@/stores';
 import { getVirginPage } from '../pages/VirginPage';
 import { setupE2eTestState } from '../utils/setup';
 
@@ -60,14 +57,11 @@ test('visiting virgin page should turn off all pain points', async ({
       newsletterModal: false,
       notifications: false,
       possessedCursor: false,
+      ratingDialog: false,
       screensaver: false,
       searchDelay: false,
       stickyVideo: false,
       wheelOfFortune: false,
-    },
-    publicLevel: {
-      current: 0,
-      max: PUBLIC_EXPERIMENT_KEYS.length,
     },
     screensaver: {
       timeoutSeconds: expect.any(Number),

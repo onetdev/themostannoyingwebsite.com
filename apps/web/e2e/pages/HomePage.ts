@@ -43,6 +43,9 @@ export const getHomePage = (page: Page) => {
 
     goto: async () => {
       await page.goto('/en');
+      await page
+        .locator('[data-testid="experiment-wall"][data-hydrated="true"]')
+        .waitFor();
     },
   };
 };

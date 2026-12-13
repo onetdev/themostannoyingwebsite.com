@@ -27,6 +27,8 @@ type ExperimentFlags = Readonly<Partial<Record<ExperimentKey, boolean>>>;
 
 export type ExperimentSettingsProps = {
   flags: ExperimentFlags;
+  /** Whether the store has rehydrated; exposed for E2E waits. */
+  hydrated?: boolean;
   onToggle: (key: ExperimentKey, value: boolean | 'indeterminate') => void;
   onEnableAll: () => void;
   onDisableAll: () => void;
@@ -43,6 +45,7 @@ export type ExperimentSettingsProps = {
 export function ExperimentSettings({
   className = '',
   flags,
+  hydrated = false,
   listClassName = '',
   onDisableAll,
   onEnableAll,
@@ -56,6 +59,7 @@ export function ExperimentSettings({
     <Card
       className={className}
       data-testid="pain-preferences"
+      data-hydrated={hydrated ? 'true' : undefined}
       data-track-section="settings:pain-preferences"
     >
       <CardHeader>

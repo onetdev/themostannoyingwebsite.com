@@ -19,6 +19,7 @@ export function ExperimentPreferences({
   listClassName = '',
 }: ExperimentPreferencesProps) {
   const flags = useExperimentPreferencesStore((state) => state.flags);
+  const isReady = useExperimentPreferencesStore((state) => state.isReady);
   const setFlagIndeterminate = useExperimentPreferencesStore(
     (state) => state.setFlagIndeterminate,
   );
@@ -30,6 +31,7 @@ export function ExperimentPreferences({
       className={className}
       listClassName={listClassName}
       flags={flags}
+      hydrated={isReady}
       onToggle={setFlagIndeterminate}
       onEnableAll={allEnable}
       onDisableAll={allDisable}
