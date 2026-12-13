@@ -27,11 +27,14 @@ export function useNavigationHistoryClutter() {
 
     const hashValuesToSkip = [undefined, '', '#'];
     if (hashValuesToSkip.includes(window.location.hash)) {
+      // Keep the search string: dropping it would erase shareable page state
+      // such as the search query when the decoy entries replace the URL.
+      const currentUrl = `${location.pathname}${location.search}`;
       const urls = [
-        `${location.pathname}#hey-back-nav-blocked-nyenyenye`,
-        `${location.pathname}#footer`,
-        `${location.pathname}#header`,
-        location.pathname,
+        `${currentUrl}#hey-back-nav-blocked-nyenyenye`,
+        `${currentUrl}#footer`,
+        `${currentUrl}#header`,
+        currentUrl,
       ];
 
       urls.map((url) => history.pushState(window.history.state, '', url));
