@@ -3,12 +3,12 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { config } from '@/config';
-import { AuthorPage } from '@/features/content/components';
+import { AuthorPage } from '@/features/editorial/components';
 import {
   getArticleService,
   getAuthorService,
-  getShortVideoService,
-} from '@/features/content/services';
+} from '@/features/editorial/services';
+import { getShortVideoService } from '@/features/shorts/services';
 import { getDependencyContainer } from '@/platform/di';
 import { buildAuthor, buildBreadcrumbList, JsonLd } from '@/platform/seo';
 import i18nConfig from '@/root/i18n.config';

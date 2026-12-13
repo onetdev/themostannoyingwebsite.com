@@ -1,6 +1,6 @@
 import type { Article, ArticleListItem } from '@maw/content-sdk';
 import { getTranslations } from 'next-intl/server';
-import { ArticleCarousel } from '@/features/content/components/ArticleCarousel';
+import { ArticleCarousel } from '@/features/editorial/components';
 import {
   LandingSection,
   SectionHeading,
@@ -30,7 +30,7 @@ export async function HomeArticles({ articles }: HomeArticlesProps) {
       <div className="mt-6">
         <ArticleCarousel
           articles={articles}
-          ctaLabel={t('content.article.viewAllArticles')}
+          ctaLabel={t('editorial.article.viewAllArticles')}
           ctaTrack="content:home:more:view-all"
         />
       </div>

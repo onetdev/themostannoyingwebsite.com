@@ -1,8 +1,8 @@
 import * as z from 'zod';
 import { AchievementsConfigSchema } from '@/features/achievements/schemas';
 import { CaptchaConfigSchema } from '@/features/captcha/schemas';
-import { ContentConfigSchema } from '@/features/content/schemas';
 import { DisruptionsConfigSchema } from '@/features/disruptions/schemas';
+import { EditorialConfigSchema } from '@/features/editorial/schemas';
 import { FundingConfigSchema } from '@/features/funding/schemas';
 import { MarketingConfigSchema } from '@/features/marketing/schemas';
 import { SubscriptionConfigSchema } from '@/features/subscription/schemas';
@@ -22,8 +22,8 @@ export const AppConfigSchema = z.object({
   // Feature specific config
   achievements: AchievementsConfigSchema,
   captcha: CaptchaConfigSchema,
-  content: ContentConfigSchema,
   disruptions: DisruptionsConfigSchema,
+  editorial: EditorialConfigSchema,
   funding: FundingConfigSchema,
   marketing: MarketingConfigSchema,
   subscription: SubscriptionConfigSchema,

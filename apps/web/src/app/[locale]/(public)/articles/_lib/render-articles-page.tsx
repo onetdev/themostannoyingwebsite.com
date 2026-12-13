@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { ArticlesPage } from '@/features/content/components/ArticlesPage';
+import { ArticlesPage } from '@/features/editorial/components';
 import { JsonLd } from '@/platform/seo';
 import { PageLayout } from '../../_components/PageLayout';
 import { articlesPagination } from './articles-pagination';

@@ -7,7 +7,7 @@ jest.mock('next-intl/server', () => ({
   getTranslations: async () => (key: string) => key,
 }));
 
-jest.mock('@/features/content/components/Shorts/ShortCarousel', () => ({
+jest.mock('@/features/shorts/components', () => ({
   ShortCarousel: () => <div data-testid="short-carousel" />,
 }));
 

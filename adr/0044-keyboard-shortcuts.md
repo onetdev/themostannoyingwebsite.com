@@ -37,9 +37,9 @@ cooldown in `pnpm-workspace.yaml`.
    the code that handles them: app navigation in
    `app/bootstrap/hotkeys/navigation.ts`, help in
    `features/hotkeys/contributions/help.ts`, search in
-   `features/content/hotkeys/search.ts`, theme in `core/theme/hotkeys.ts`,
-   share in `core/share/hotkeys.ts`, and the shorts player in
-   `features/content/components/Shorts/hotkeys.ts`.
+   `features/search/hotkeys/search.ts`, theme in `platform/theme/hotkeys.ts`,
+   share in `platform/share/hotkeys.ts`, and the shorts player in
+   `features/shorts/hotkeys.ts`.
    `app/bootstrap/hotkeys/registry.ts` spreads those definitions into one
    `defineAppHotkeys` call, and `HotkeyBindings` mounts each contribution's
    global bindings. The help dialog is generated from `useAppHotkeyList()`
@@ -55,8 +55,9 @@ cooldown in `pnpm-workspace.yaml`.
    hooks, contribution types, the root/scoped providers, and the overlay guard.
    A Biome `noRestrictedImports` rule enforces the boundary.
 
-   Action copy follows the same ownership: `content.hotkeys` for search and
-   video controls, `common.hotkeys` for app navigation/theme/share, and
+   Action copy follows the same ownership: `search.hotkeys` and
+   `shorts.hotkeys` for search/video controls, `common.hotkeys` for app
+   navigation/theme/share, and
    `hotkeys` only for the dialog chrome, settings, statuses, notices, and the
    help action. The hotkeys feature no longer owns other features' labels.
 

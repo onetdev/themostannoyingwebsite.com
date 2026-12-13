@@ -1,6 +1,6 @@
 import type { ArticleListItem } from '@maw/content-sdk';
 import { cache } from 'react';
-import { getArticleService } from '@/features/content/services';
+import { getArticleService } from '@/features/editorial/services';
 import { getDependencyContainer } from '@/platform/di';
 import {
   getArticlesPageCount,

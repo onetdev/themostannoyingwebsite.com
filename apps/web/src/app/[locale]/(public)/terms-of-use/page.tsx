@@ -3,10 +3,7 @@ import HTMLReactParser from 'html-react-parser';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getFormatter, getTranslations } from 'next-intl/server';
-import {
-  CONTENT_PAGE_SLUGS,
-  loadContentPage,
-} from '@/features/content/services';
+import { CONTENT_PAGE_SLUGS, loadContentPage } from '@/features/support/legal';
 import { assertAppLocale } from '@/i18n/runtime/app-locale';
 import { WebPageStructuredData } from '@/platform/seo';
 import { ShareButton } from '@/platform/share/components';

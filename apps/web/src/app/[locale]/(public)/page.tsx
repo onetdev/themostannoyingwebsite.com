@@ -1,7 +1,5 @@
-import {
-  getArticleService,
-  getShortVideoService,
-} from '@/features/content/services';
+import { getArticleService } from '@/features/editorial/services';
+import { getShortVideoService } from '@/features/shorts/services';
 import { assertAppLocale } from '@/i18n/runtime/app-locale';
 import { getDependencyContainer } from '@/platform/di';
 import { buildBlog, getSeoContext, JsonLd } from '@/platform/seo';

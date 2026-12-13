@@ -2,7 +2,7 @@ import { Button, Icon } from '@maw/ui-lib';
 import { clsx } from 'cn';
 import { getTranslations } from 'next-intl/server';
 import type { ComponentProps } from 'react';
-import { SearchForm } from '@/features/content/components/SearchForm';
+import { SearchForm } from '@/features/search/components';
 import { Link } from '@/i18n/runtime/navigation';
 import type { RouteAlias } from '@/schemas';
 import { AppLanguageSwitcher } from '../AppLanguageSwitcher';

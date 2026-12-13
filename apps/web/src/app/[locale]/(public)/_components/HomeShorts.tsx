@@ -1,11 +1,10 @@
 import type { ShortVideoListItem } from '@maw/content-sdk';
 import { getTranslations } from 'next-intl/server';
-
-import { ShortCarousel } from '@/features/content/components/Shorts/ShortCarousel';
 import {
   LandingSection,
   SectionHeading,
 } from '@/features/landing/components/LandingSection';
+import { ShortCarousel } from '@/features/shorts/components';
 
 export interface HomeShortsProps {
   shorts: ShortVideoListItem[];
@@ -20,7 +19,7 @@ export async function HomeShorts({ shorts }: HomeShortsProps) {
     return null;
   }
 
-  const t = await getTranslations('content.shorts');
+  const t = await getTranslations('shorts');
 
   return (
     <LandingSection

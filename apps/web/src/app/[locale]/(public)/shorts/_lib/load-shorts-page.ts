@@ -1,6 +1,6 @@
 import type { ShortVideoListItem } from '@maw/content-sdk';
 import { cache } from 'react';
-import { getShortVideoService } from '@/features/content/services';
+import { getShortVideoService } from '@/features/shorts/services';
 import { getDependencyContainer } from '@/platform/di';
 import { shortsPagination } from './shorts-pagination';
 
