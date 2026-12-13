@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test';
 
-import { allDisabledPainPreferencesState } from '../fixtures/pain-preferences';
+import { allDisabledExperimentPreferencesState } from '../fixtures/experiment-preferences';
 import { getSearchPage } from '../pages/SearchPage';
 import { fetchFirstShort } from '../utils/content-api';
 import { setupE2eTestState } from '../utils/setup';
-import { setPainPreferences } from '../utils/zustand';
+import { setExperimentPreferences } from '../utils/zustand';
 
 test('search page loads', { tag: '@smoke' }, async ({ page }) => {
   await setupE2eTestState(page);
@@ -175,9 +175,12 @@ test('a new query resets the filter to all', async ({ page }) => {
 test('shows the skeleton only when the artificial search delay is enabled', async ({
   page,
 }) => {
-  await setPainPreferences(page, {
-    ...allDisabledPainPreferencesState,
-    flags: { ...allDisabledPainPreferencesState.flags, searchDelay: true },
+  await setExperimentPreferences(page, {
+    ...allDisabledExperimentPreferencesState,
+    flags: {
+      ...allDisabledExperimentPreferencesState.flags,
+      searchDelay: true,
+    },
   });
   const searchPage = getSearchPage(page);
   await searchPage.goto();

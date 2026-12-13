@@ -2,10 +2,12 @@
 
 import { useEffect } from 'react';
 
-import { usePainPreferencesStore } from '@/stores';
+import { useExperimentPreferencesStore } from '@/stores';
 
 export default function DisableAllOnMount() {
-  const allDisabled = usePainPreferencesStore((state) => state.allDisable);
+  const allDisabled = useExperimentPreferencesStore(
+    (state) => state.allDisable,
+  );
 
   useEffect(() => {
     allDisabled();

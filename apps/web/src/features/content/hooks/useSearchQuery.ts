@@ -7,7 +7,7 @@ import type {
 import { randomNumber } from '@maw/utils/random';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { createAppContentClient } from '@/core/content';
-import { usePainPreferencesStore } from '@/stores';
+import { useExperimentPreferencesStore } from '@/stores';
 
 export const SEARCH_PAGE_SIZE = 10;
 
@@ -25,7 +25,7 @@ export type SearchQueryParams = Omit<
 const contentClient = createAppContentClient();
 
 export function useSearchQuery(params: SearchQueryParams) {
-  const delayEnabled = usePainPreferencesStore(
+  const delayEnabled = useExperimentPreferencesStore(
     (state) => state.flags.searchDelay,
   );
 

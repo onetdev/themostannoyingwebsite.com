@@ -2,13 +2,15 @@
 
 import { useEffect, useState } from 'react';
 
-import { usePainPreferencesStore } from '@/stores';
+import { useExperimentPreferencesStore } from '@/stores';
 
 // This NEEDS user interaction first, otherwise it won't work at all.
 // Also, this can't really have a cleanup function either.
 export function useNavigationHistoryClutter() {
   const [isInited, setIsInited] = useState(false);
-  const enabled = usePainPreferencesStore((state) => state.flags.historySpam);
+  const enabled = useExperimentPreferencesStore(
+    (state) => state.flags.historySpam,
+  );
 
   // const onPopState = useCallback((event: PopStateEvent) => {
   //   const prevent = event.state && event.state.preventNavigation;

@@ -1,18 +1,18 @@
 import { expect, test } from '@playwright/test';
 
-import { allDisabledPainPreferencesState } from '../fixtures/pain-preferences';
+import { allDisabledExperimentPreferencesState } from '../fixtures/experiment-preferences';
 import { acceptedUserGrantsState } from '../fixtures/user-grants';
 import {
   setAchievements,
-  setPainPreferences,
+  setExperimentPreferences,
   setUserGrants,
 } from '../utils/zustand';
 
 test.beforeEach(async ({ page }) => {
-  await setPainPreferences(page, {
-    ...allDisabledPainPreferencesState,
+  await setExperimentPreferences(page, {
+    ...allDisabledExperimentPreferencesState,
     flags: {
-      ...allDisabledPainPreferencesState.flags,
+      ...allDisabledExperimentPreferencesState.flags,
       achievementNotifications: true,
       possessedCursor: true,
     },

@@ -6,7 +6,7 @@ import {
 } from '@maw/utils/browser';
 import { useRef, useState } from 'react';
 import { useScrollDistanceTrigger } from '@/hooks';
-import { usePainPreferencesStore, useUserGrantsStore } from '@/stores';
+import { useExperimentPreferencesStore, useUserGrantsStore } from '@/stores';
 import { NotificationManualModal } from './NotificationManualModal';
 
 export type NotificationPromptTriggerProps = {
@@ -17,7 +17,9 @@ export function NotificationPromptTrigger({
 }: NotificationPromptTriggerProps) {
   const initialState = useRef(getNotificationPermissionState()).current;
   const [manualModalVisible, setManualModalVisible] = useState(false);
-  const enabled = usePainPreferencesStore((state) => state.flags.notifications);
+  const enabled = useExperimentPreferencesStore(
+    (state) => state.flags.notifications,
+  );
   const syncPermissions = useUserGrantsStore((state) => state.syncPermissions);
 
   useScrollDistanceTrigger({

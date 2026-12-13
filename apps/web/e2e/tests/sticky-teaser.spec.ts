@@ -1,15 +1,15 @@
 import { expect, test } from '@playwright/test';
 
-import { allDisabledPainPreferencesState } from '../fixtures/pain-preferences';
+import { allDisabledExperimentPreferencesState } from '../fixtures/experiment-preferences';
 import { setupE2eTestState } from '../utils/setup';
-import { setPainPreferences } from '../utils/zustand';
+import { setExperimentPreferences } from '../utils/zustand';
 
 test('sticky teaser links to the Egg Tower page', async ({ page }) => {
   await setupE2eTestState(page);
-  await setPainPreferences(page, {
-    ...allDisabledPainPreferencesState,
+  await setExperimentPreferences(page, {
+    ...allDisabledExperimentPreferencesState,
     flags: {
-      ...allDisabledPainPreferencesState.flags,
+      ...allDisabledExperimentPreferencesState.flags,
       stickyVideo: true,
     },
   });
@@ -47,10 +47,10 @@ test('sticky teaser sits beside the chat bubble when both are enabled', async ({
   page,
 }) => {
   await setupE2eTestState(page);
-  await setPainPreferences(page, {
-    ...allDisabledPainPreferencesState,
+  await setExperimentPreferences(page, {
+    ...allDisabledExperimentPreferencesState,
     flags: {
-      ...allDisabledPainPreferencesState.flags,
+      ...allDisabledExperimentPreferencesState.flags,
       mockChat: true,
       stickyVideo: true,
     },

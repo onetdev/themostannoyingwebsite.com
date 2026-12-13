@@ -6,48 +6,49 @@ import { EXPERIMENT_REGISTRY } from '@/core/experiments/registry';
 import type { ScreensaverVariant } from '@/features/disruptions/schemas';
 import { broadcastChannelSync } from '@/stores/utils/sync';
 import {
-  type PainPointKey,
-  type PainPreferencesState,
-  PainPreferencesStateSchema,
-  PUBLIC_PAIN_POINT_LIST,
-} from './pain-preferences-schema';
+  type ExperimentKey,
+  type ExperimentPreferencesState,
+  ExperimentPreferencesStateSchema,
+  PUBLIC_EXPERIMENT_KEYS,
+} from './experiment-preferences-schema';
 
-export const PAIN_PREFERENCES_STORAGE_KEY = 'zustand-pain-preferences-storage';
+export const EXPERIMENT_PREFERENCES_STORAGE_KEY =
+  'zustand-pain-preferences-storage';
 
 function calculatePublicLevelMeta(
-  painPointFlags: PainPreferencesState['flags'],
-): PainPreferencesState['publicLevel'] {
-  const current = PUBLIC_PAIN_POINT_LIST.reduce(
-    (acc, exp) => acc + (painPointFlags[exp] ? 1 : 0),
+  experimentFlags: ExperimentPreferencesState['flags'],
+): ExperimentPreferencesState['publicLevel'] {
+  const current = PUBLIC_EXPERIMENT_KEYS.reduce(
+    (acc, exp) => acc + (experimentFlags[exp] ? 1 : 0),
     0,
   );
 
   return {
     current,
-    max: PUBLIC_PAIN_POINT_LIST.length,
+    max: PUBLIC_EXPERIMENT_KEYS.length,
   };
 }
 
-export interface PainPreferencesStateActions {
+export interface ExperimentPreferencesActions {
   allDisable: () => void;
   allEnable: () => void;
-  setFlag: (key: PainPointKey, value: boolean) => void;
+  setFlag: (key: ExperimentKey, value: boolean) => void;
   setFlagIndeterminate: (
-    key: PainPointKey,
+    key: ExperimentKey,
     value: boolean | 'indeterminate',
   ) => void;
   setScreensaverTimeoutSeconds: (timeoutSeconds: number) => void;
   setScreensaverVariant: (variant: ScreensaverVariant) => void;
 }
 
-export interface PainPreferencesStore
-  extends PainPreferencesState,
-    PainPreferencesStateActions {}
+export interface ExperimentPreferencesStore
+  extends ExperimentPreferencesState,
+    ExperimentPreferencesActions {}
 
-const initialStateFlags: PainPreferencesState['flags'] =
+const initialStateFlags: ExperimentPreferencesState['flags'] =
   EXPERIMENT_REGISTRY.defaults;
 
-const initialState: PainPreferencesState = {
+const initialState: ExperimentPreferencesState = {
   flags: initialStateFlags,
   publicLevel: calculatePublicLevelMeta(initialStateFlags),
   screensaver: {
@@ -57,15 +58,17 @@ const initialState: PainPreferencesState = {
   },
 };
 
-export const usePainPreferencesStore = create<PainPreferencesStore>()(
-  persist(
-    broadcastChannelSync<PainPreferencesStore>(PAIN_PREFERENCES_STORAGE_KEY)(
-      (set) => ({
+export const useExperimentPreferencesStore =
+  create<ExperimentPreferencesStore>()(
+    persist(
+      broadcastChannelSync<ExperimentPreferencesStore>(
+        EXPERIMENT_PREFERENCES_STORAGE_KEY,
+      )((set) => ({
         ...initialState,
         allDisable: () =>
           set((state) => {
             const newFlags = { ...state.flags };
-            (Object.keys(initialStateFlags) as PainPointKey[]).forEach(
+            (Object.keys(initialStateFlags) as ExperimentKey[]).forEach(
               (key) => {
                 newFlags[key] = false;
               },
@@ -79,7 +82,7 @@ export const usePainPreferencesStore = create<PainPreferencesStore>()(
         allEnable: () => {
           set((state) => {
             const nextFlags = { ...state.flags };
-            PUBLIC_PAIN_POINT_LIST.forEach((key) => {
+            PUBLIC_EXPERIMENT_KEYS.forEach((key) => {
               nextFlags[key] = true;
             });
             return {
@@ -99,7 +102,7 @@ export const usePainPreferencesStore = create<PainPreferencesStore>()(
             };
           }),
         setFlagIndeterminate: (
-          key: PainPointKey,
+          key: ExperimentKey,
           value: boolean | 'indeterminate',
         ) =>
           set((state) => {
@@ -122,30 +125,29 @@ export const usePainPreferencesStore = create<PainPreferencesStore>()(
             ...stateRest,
             screensaver: { ...screensaver, variant },
           })),
-      }),
-    ),
-    {
-      name: PAIN_PREFERENCES_STORAGE_KEY,
-      storage: createJSONStorage(() => localStorage),
-      version: 5,
-      migrate: (persistedState, _version) => {
-        const sanitizedSchema =
-          PainPreferencesStateSchema.strip().parse(persistedState);
+      })),
+      {
+        name: EXPERIMENT_PREFERENCES_STORAGE_KEY,
+        storage: createJSONStorage(() => localStorage),
+        version: 5,
+        migrate: (persistedState, _version) => {
+          const sanitizedSchema =
+            ExperimentPreferencesStateSchema.strip().parse(persistedState);
 
-        const flags = {
-          ...initialStateFlags,
-          ...sanitizedSchema.flags,
-        };
+          const flags = {
+            ...initialStateFlags,
+            ...sanitizedSchema.flags,
+          };
 
-        return {
-          flags,
-          publicLevel: calculatePublicLevelMeta(flags),
-          screensaver: {
-            ...initialState.screensaver,
-            ...sanitizedSchema.screensaver,
-          },
-        } satisfies PainPreferencesState;
+          return {
+            flags,
+            publicLevel: calculatePublicLevelMeta(flags),
+            screensaver: {
+              ...initialState.screensaver,
+              ...sanitizedSchema.screensaver,
+            },
+          } satisfies ExperimentPreferencesState;
+        },
       },
-    },
-  ),
-);
+    ),
+  );

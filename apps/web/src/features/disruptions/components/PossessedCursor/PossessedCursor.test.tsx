@@ -5,7 +5,7 @@ import '@testing-library/jest-dom';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { emit } from '@/core/events/event-bus';
 import { useAppConfigContext } from '@/core/react';
-import { usePainPreferencesStore, useRuntimeStore } from '@/stores';
+import { useExperimentPreferencesStore, useRuntimeStore } from '@/stores';
 import { PossessedCursor } from './PossessedCursor';
 
 jest.mock('motion/react', () => {
@@ -68,7 +68,7 @@ jest.mock('@/core/react', () => ({
 }));
 
 jest.mock('@/stores', () => ({
-  usePainPreferencesStore: jest.fn(),
+  useExperimentPreferencesStore: jest.fn(),
   useRuntimeStore: jest.fn(),
 }));
 
@@ -113,7 +113,7 @@ const mockStores = ({
   isEnabled?: boolean;
   isTouch?: boolean;
 }) => {
-  (usePainPreferencesStore as unknown as jest.Mock).mockImplementation(
+  (useExperimentPreferencesStore as unknown as jest.Mock).mockImplementation(
     (selector: (state: unknown) => unknown) =>
       selector({ flags: { possessedCursor: isEnabled } }),
   );

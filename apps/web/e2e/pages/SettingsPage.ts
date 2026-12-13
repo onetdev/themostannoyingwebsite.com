@@ -4,81 +4,84 @@ import { getSharedLocators } from './shared/Shared';
 
 export const getSettingsPage = (page: Page) => {
   const shared = getSharedLocators(page);
-  const painPreferencesSection = page.getByTestId('pain-preferences');
+  const experimentPreferencesSection = page.getByTestId('pain-preferences');
 
   return {
     ...shared,
 
     headline: page.getByRole('heading', { name: 'Settings' }),
 
-    painPreferenceFlags: {
-      section: painPreferencesSection,
-      disableAllButton: painPreferencesSection.getByRole('button', {
+    experimentPreferences: {
+      section: experimentPreferencesSection,
+      disableAllButton: experimentPreferencesSection.getByRole('button', {
         name: 'Disable all',
       }),
-      enableAllButton: painPreferencesSection.getByRole('button', {
+      enableAllButton: experimentPreferencesSection.getByRole('button', {
         name: 'Enable all',
       }),
-      togglesAll: painPreferencesSection.getByRole('switch'),
-      togglesChecked: painPreferencesSection.getByRole('switch', {
+      togglesAll: experimentPreferencesSection.getByRole('switch'),
+      togglesChecked: experimentPreferencesSection.getByRole('switch', {
         checked: true,
       }),
-      togglesUnchecked: painPreferencesSection.getByRole('switch', {
+      togglesUnchecked: experimentPreferencesSection.getByRole('switch', {
         checked: false,
       }),
-      detectAdblocker: painPreferencesSection.getByRole('switch', {
+      detectAdblocker: experimentPreferencesSection.getByRole('switch', {
         name: 'Detect adblocker',
       }),
-      backgroundAdFlap: painPreferencesSection.getByRole('switch', {
+      backgroundAdFlap: experimentPreferencesSection.getByRole('switch', {
         name: 'Background ad flaps',
       }),
-      oneByOne: painPreferencesSection.getByRole('switch', {
+      oneByOne: experimentPreferencesSection.getByRole('switch', {
         name: 'Flaim a phone survey campaign',
       }),
-      clipboardMarker: painPreferencesSection.getByRole('switch', {
+      clipboardMarker: experimentPreferencesSection.getByRole('switch', {
         name: 'Clipboard branding mark',
       }),
-      contentPaywall: painPreferencesSection.getByRole('switch', {
+      contentPaywall: experimentPreferencesSection.getByRole('switch', {
         name: 'Content paywall',
       }),
-      deadPixel: painPreferencesSection.getByRole('switch', {
+      deadPixel: experimentPreferencesSection.getByRole('switch', {
         name: 'Dead pixels',
       }),
-      disableContextMenu: painPreferencesSection.getByRole('switch', {
+      disableContextMenu: experimentPreferencesSection.getByRole('switch', {
         name: 'Disable context (right click) menu',
       }),
-      exitPrompt: painPreferencesSection.getByRole('switch', {
+      exitPrompt: experimentPreferencesSection.getByRole('switch', {
         name: 'Exit prompt',
       }),
-      historySpam: painPreferencesSection.getByRole('switch', {
+      historySpam: experimentPreferencesSection.getByRole('switch', {
         name: 'Browser History spam',
       }),
-      mockChat: painPreferencesSection.getByRole('switch', {
+      mockChat: experimentPreferencesSection.getByRole('switch', {
         name: 'Mock support chat',
       }),
-      newsletterModal: painPreferencesSection.getByRole('switch', {
+      newsletterModal: experimentPreferencesSection.getByRole('switch', {
         name: 'Newsletter popup modal',
       }),
-      notifications: painPreferencesSection.getByRole('switch', {
+      notifications: experimentPreferencesSection.getByRole('switch', {
         name: 'Notifications',
       }),
-      possessedCursor: painPreferencesSection.getByRole('switch', {
+      possessedCursor: experimentPreferencesSection.getByRole('switch', {
         name: 'Possessed cursor',
       }),
-      pageTitleInactiveArrayPaged: painPreferencesSection.getByRole('switch', {
-        name: 'Alternating title when tab is inactive',
-      }),
-      searchDelay: painPreferencesSection.getByRole('switch', {
+      pageTitleInactiveArrayPaged: experimentPreferencesSection.getByRole(
+        'switch',
+        {
+          name: 'Alternating title when tab is inactive',
+        },
+      ),
+      searchDelay: experimentPreferencesSection.getByRole('switch', {
         name: 'Artificial search delay',
       }),
-      searchDelayLabel: painPreferencesSection.getByText(
+      searchDelayLabel: experimentPreferencesSection.getByText(
         'Artificial search delay',
         { exact: true },
       ),
-      wheelOfFortune: painPreferencesSection.getByRole('switch', {
+      wheelOfFortune: experimentPreferencesSection.getByRole('switch', {
         name: 'Wheel of fortune',
       }),
-      stickyVideo: painPreferencesSection.getByRole('switch', {
+      stickyVideo: experimentPreferencesSection.getByRole('switch', {
         name: 'Sticky video player',
       }),
     },

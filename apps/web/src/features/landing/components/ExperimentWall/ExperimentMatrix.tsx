@@ -1,7 +1,7 @@
 'use client';
 
 import { cn } from 'cn';
-import { usePainPreferencesStore } from '@/stores';
+import { useExperimentPreferencesStore } from '@/stores';
 import { PAIN_POINT_CATALOG } from '../../pain-points';
 import { ExperimentCell } from './ExperimentCell';
 import styles from './ExperimentMatrix.module.css';
@@ -15,8 +15,8 @@ export function ExperimentMatrix({
   onInspect,
   className,
 }: ExperimentMatrixProps) {
-  const flags = usePainPreferencesStore((state) => state.flags);
-  const setFlagIndeterminate = usePainPreferencesStore(
+  const flags = useExperimentPreferencesStore((state) => state.flags);
+  const setFlagIndeterminate = useExperimentPreferencesStore(
     (state) => state.setFlagIndeterminate,
   );
 

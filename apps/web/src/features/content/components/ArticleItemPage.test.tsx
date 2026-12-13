@@ -37,7 +37,7 @@ jest.mock('@/core/i18n/navigation', () => ({
 }));
 
 jest.mock('@/stores', () => ({
-  usePainPreferencesStore: (selector: (state: unknown) => unknown) =>
+  useExperimentPreferencesStore: (selector: (state: unknown) => unknown) =>
     selector({ flags: { contentPaywall: false } }),
 }));
 

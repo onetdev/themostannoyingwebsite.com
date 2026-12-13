@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test';
-import { allDisabledPainPreferencesState } from '../fixtures/pain-preferences';
+import { allDisabledExperimentPreferencesState } from '../fixtures/experiment-preferences';
 import { acceptedUserGrantsState } from '../fixtures/user-grants';
 import {
-  setPainPreferences,
+  setExperimentPreferences,
   setUserGrants,
   setUserPreferences,
 } from './zustand';
@@ -13,7 +13,7 @@ import {
  * @param page The Playwright page object.
  */
 export async function setupE2eTestState(page: Page) {
-  await setPainPreferences(page, allDisabledPainPreferencesState);
+  await setExperimentPreferences(page, allDisabledExperimentPreferencesState);
   await setUserGrants(page, acceptedUserGrantsState);
   await setUserPreferences(page, {
     hotkeysEnabled: true,

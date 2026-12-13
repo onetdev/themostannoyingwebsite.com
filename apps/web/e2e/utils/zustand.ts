@@ -4,8 +4,8 @@ import {
   type AchievementsState,
 } from '@/features/achievements/stores';
 import {
-  PAIN_PREFERENCES_STORAGE_KEY,
-  type PainPreferencesState,
+  EXPERIMENT_PREFERENCES_STORAGE_KEY,
+  type ExperimentPreferencesState,
   USER_GRANTS_STORAGE_KEY,
   USER_PREFERENCES_STORAGE_KEY,
   type UserGrantsState,
@@ -13,14 +13,14 @@ import {
 } from '@/stores';
 
 /**
- * Sets the state for the pain preferences store in localStorage.
+ * Sets the state for the experiment preferences store in localStorage.
  * This script runs before the page loads.
  * @param page The Playwright page object.
  * @param state A partial state to merge with the initial state.
  */
-export async function setPainPreferences(
+export async function setExperimentPreferences(
   page: Page,
-  state: PainPreferencesState,
+  state: ExperimentPreferencesState,
 ) {
   const valueToStore = {
     state,
@@ -32,7 +32,7 @@ export async function setPainPreferences(
       window.localStorage.setItem(key, value);
     },
     {
-      key: PAIN_PREFERENCES_STORAGE_KEY,
+      key: EXPERIMENT_PREFERENCES_STORAGE_KEY,
       value: JSON.stringify(valueToStore),
     },
   );
@@ -65,14 +65,16 @@ export async function setUserPreferences(
 }
 
 /**
- * Gets the state for the pain preferences store from localStorage.
+ * Gets the state for the experiment preferences store from localStorage.
  * @param page The Playwright page object.
  */
-export async function getPainPreferences(page: Page) {
+export async function getExperimentPreferences(page: Page) {
   return page.evaluate((key) => {
     const item = localStorage.getItem(key);
-    return item ? (JSON.parse(item) as { state: PainPreferencesState }) : null;
-  }, PAIN_PREFERENCES_STORAGE_KEY);
+    return item
+      ? (JSON.parse(item) as { state: ExperimentPreferencesState })
+      : null;
+  }, EXPERIMENT_PREFERENCES_STORAGE_KEY);
 }
 
 /**

@@ -2,7 +2,7 @@
 
 import { cn } from 'cn';
 import { useTranslations } from 'next-intl';
-import { getPainLevelClamp, usePainPreferencesStore } from '@/stores';
+import { getPainLevelClamp, useExperimentPreferencesStore } from '@/stores';
 
 /**
  * Compact live readout of how many public experiments are currently enabled.
@@ -11,7 +11,9 @@ import { getPainLevelClamp, usePainPreferencesStore } from '@/stores';
 export function PainMeter() {
   const t = useTranslations('landing.hero.meter');
   const tPreferences = useTranslations('user.painPreferences');
-  const publicLevel = usePainPreferencesStore((state) => state.publicLevel);
+  const publicLevel = useExperimentPreferencesStore(
+    (state) => state.publicLevel,
+  );
 
   const percentage = Math.round(
     (publicLevel.current / Math.max(publicLevel.max, 1)) * 100,

@@ -2,7 +2,7 @@
 
 import { Button, toast } from '@maw/ui-lib';
 import { useTranslations } from 'next-intl';
-import { usePainPreferencesStore } from '@/stores';
+import { useExperimentPreferencesStore } from '@/stores';
 
 /**
  * Closing call to action that enables every public experiment and reports the
@@ -10,8 +10,10 @@ import { usePainPreferencesStore } from '@/stores';
  */
 export function TurnOnExperimentsButton() {
   const t = useTranslations('landing.outro');
-  const publicLevel = usePainPreferencesStore((state) => state.publicLevel);
-  const allEnable = usePainPreferencesStore((state) => state.allEnable);
+  const publicLevel = useExperimentPreferencesStore(
+    (state) => state.publicLevel,
+  );
+  const allEnable = useExperimentPreferencesStore((state) => state.allEnable);
 
   const handleClick = () => {
     const alreadyOn = publicLevel.current >= publicLevel.max;

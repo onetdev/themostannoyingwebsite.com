@@ -11,7 +11,7 @@ import {
   SelectValue,
 } from '@maw/ui-lib';
 import { useTranslations } from 'next-intl';
-import { usePainPreferencesStore } from '@/stores';
+import { useExperimentPreferencesStore } from '@/stores';
 import type { ScreensaverVariant } from '../../schemas';
 
 const timeoutOptions = ['15', '30', '60', '300', '900'] as const;
@@ -23,7 +23,7 @@ const variantOptions = ['bouncingLogo', 'maze'] as const;
  * interfaces.
  */
 export function ScreensaverSettings() {
-  const painPreferences = usePainPreferencesStore();
+  const painPreferences = useExperimentPreferencesStore();
   const t = useTranslations('disruptions.experiments.items.screensaver');
 
   return (

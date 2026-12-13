@@ -34,7 +34,7 @@ jest.mock('@/stores', () => ({
   useRuntimeStore: (
     selector: (state: { systemReducedMotion: boolean }) => unknown,
   ) => selector({ systemReducedMotion: mockReducedMotion }),
-  usePainPreferencesStore: (
+  useExperimentPreferencesStore: (
     selector: (state: { flags: { mockChat: boolean } }) => unknown,
   ) => selector({ flags: { mockChat } }),
 }));

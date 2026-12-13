@@ -1,17 +1,17 @@
 import { expect, test } from '@playwright/test';
 
-import { allDisabledPainPreferencesState } from '../fixtures/pain-preferences';
+import { allDisabledExperimentPreferencesState } from '../fixtures/experiment-preferences';
 import { acceptedUserGrantsState } from '../fixtures/user-grants';
 import { getHomePage } from '../pages/HomePage';
 import { getChatBubble } from '../pages/shared/ChatBubble';
-import { setPainPreferences, setUserGrants } from '../utils/zustand';
+import { setExperimentPreferences, setUserGrants } from '../utils/zustand';
 
 test.beforeEach(async ({ page }) => {
   // The chat bubble is a pain widget, so it must be explicitly enabled.
-  await setPainPreferences(page, {
-    ...allDisabledPainPreferencesState,
+  await setExperimentPreferences(page, {
+    ...allDisabledExperimentPreferencesState,
     flags: {
-      ...allDisabledPainPreferencesState.flags,
+      ...allDisabledExperimentPreferencesState.flags,
       mockChat: true,
     },
   });

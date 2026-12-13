@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { usePainPreferencesStore } from '@/stores';
+import { useExperimentPreferencesStore } from '@/stores';
 import { PAIN_POINT_CATALOG } from '../../pain-points';
 import { LandingSection, SectionHeading } from '../LandingSection';
 import { ExperimentInspector } from './ExperimentInspector';
@@ -16,7 +16,7 @@ import { ExperimentMatrix } from './ExperimentMatrix';
 export function ExperimentWall() {
   const t = useTranslations();
   const [inspectedKey, setInspectedKey] = useState<string | null>(null);
-  const flags = usePainPreferencesStore((state) => state.flags);
+  const flags = useExperimentPreferencesStore((state) => state.flags);
 
   const inspectedItem =
     PAIN_POINT_CATALOG.find((item) => item.key === inspectedKey) ?? null;

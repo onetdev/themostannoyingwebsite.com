@@ -7,7 +7,7 @@ import { useTranslations } from 'next-intl';
 import { Link } from '@/core/i18n/navigation';
 import { useAppConfigContext, useLogger } from '@/core/react';
 import { useLocaleResource } from '@/hooks';
-import { usePainPreferencesStore } from '@/stores';
+import { useExperimentPreferencesStore } from '@/stores';
 
 export type WanAPhoneCampaignAdProps = {
   size?: number;
@@ -18,7 +18,7 @@ export function WanAPhoneCampaignAd({ size = 1024 }: WanAPhoneCampaignAdProps) {
   const config = useAppConfigContext();
   const { resolve, locale } = useLocaleResource();
   const t = useTranslations();
-  const enabled = usePainPreferencesStore(
+  const enabled = useExperimentPreferencesStore(
     (state) => state.flags['promotions.oneByOne'],
   );
   const resolvedAssetUri = resolve(config.marketing.assets.wanAPhoneAd);

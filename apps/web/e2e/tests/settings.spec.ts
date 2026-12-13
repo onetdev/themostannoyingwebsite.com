@@ -18,26 +18,29 @@ test('pain point flags can be toggled and persisted', async ({ page }) => {
   await setupE2eTestState(page);
   const settingsPage = getSettingsPage(page);
   await settingsPage.goto();
-  const toggleCount = await settingsPage.painPreferenceFlags.togglesAll.count();
+  const toggleCount =
+    await settingsPage.experimentPreferences.togglesAll.count();
   expect(toggleCount).toBeGreaterThan(0);
 
-  await settingsPage.painPreferenceFlags.disableAllButton.click();
+  await settingsPage.experimentPreferences.disableAllButton.click();
 
-  await expect(settingsPage.painPreferenceFlags.togglesUnchecked).toHaveCount(
+  await expect(settingsPage.experimentPreferences.togglesUnchecked).toHaveCount(
     toggleCount,
   );
-  await expect(settingsPage.painPreferenceFlags.togglesChecked).toHaveCount(0);
+  await expect(settingsPage.experimentPreferences.togglesChecked).toHaveCount(
+    0,
+  );
 
-  await settingsPage.painPreferenceFlags.enableAllButton.click();
+  await settingsPage.experimentPreferences.enableAllButton.click();
 
   // Enabling all pain points will likely result in multiple dialogs opening
   // which can block selector visibility.
   signalDismissDialog(page);
 
-  await expect(settingsPage.painPreferenceFlags.togglesUnchecked).toHaveCount(
+  await expect(settingsPage.experimentPreferences.togglesUnchecked).toHaveCount(
     0,
   );
-  await expect(settingsPage.painPreferenceFlags.togglesChecked).toHaveCount(
+  await expect(settingsPage.experimentPreferences.togglesChecked).toHaveCount(
     toggleCount,
   );
 });
@@ -47,11 +50,11 @@ test('setting row label toggles its control', async ({ page }) => {
   const settingsPage = getSettingsPage(page);
   await settingsPage.goto();
 
-  const toggle = settingsPage.painPreferenceFlags.searchDelay;
+  const toggle = settingsPage.experimentPreferences.searchDelay;
   await expect(toggle).toBeVisible();
   const wasChecked = await toggle.isChecked();
 
-  await settingsPage.painPreferenceFlags.searchDelayLabel.click();
+  await settingsPage.experimentPreferences.searchDelayLabel.click();
 
   await expect(toggle).toBeChecked({ checked: !wasChecked });
 });
@@ -63,7 +66,7 @@ test('possessed cursor applies and restores the custom cursor', async ({
   const settingsPage = getSettingsPage(page);
   await settingsPage.goto();
 
-  const toggle = settingsPage.painPreferenceFlags.possessedCursor;
+  const toggle = settingsPage.experimentPreferences.possessedCursor;
   await expect(toggle).not.toBeChecked();
 
   await toggle.click();

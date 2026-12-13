@@ -10,7 +10,7 @@ import { Link } from '@/core/i18n/navigation';
 import { ShareButton } from '@/core/share/components';
 import { CommentSection } from '@/features/comments/components';
 import type { Comment } from '@/features/comments/schemas/comment';
-import { usePainPreferencesStore } from '@/stores';
+import { useExperimentPreferencesStore } from '@/stores';
 import { ArticleCategoryKeywords } from './ArticleCategoryKeywords';
 import { PartitionalLockedContent } from './PartitionalLockedContent';
 
@@ -37,7 +37,7 @@ export function ArticleItemPage({
       minute: 'numeric',
     },
   );
-  const partitionEnabled = usePainPreferencesStore(
+  const partitionEnabled = useExperimentPreferencesStore(
     (state) => state.flags.contentPaywall,
   );
   const coverImages = toCoverImages(article.featured_image);

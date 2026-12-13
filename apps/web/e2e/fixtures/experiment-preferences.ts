@@ -1,9 +1,9 @@
 import {
-  type PainPreferencesState,
-  PUBLIC_PAIN_POINT_LIST,
-} from '@/stores/pain-preferences';
+  type ExperimentPreferencesState,
+  PUBLIC_EXPERIMENT_KEYS,
+} from '@/stores/experiment-preferences';
 
-const flags: PainPreferencesState['flags'] = {
+const flags: ExperimentPreferencesState['flags'] = {
   'pageTitle.inactiveArrayPaged': false,
   'pageTitle.inactiveMarquee': false,
   'pageTitle.randomGlitch': false,
@@ -28,14 +28,15 @@ const flags: PainPreferencesState['flags'] = {
   wheelOfFortune: false,
 };
 
-export const allDisabledPainPreferencesState: PainPreferencesState = {
-  flags,
-  publicLevel: {
-    current: 0,
-    max: PUBLIC_PAIN_POINT_LIST.length,
-  },
-  screensaver: {
-    timeoutSeconds: 30,
-    variant: 'bouncingLogo',
-  },
-};
+export const allDisabledExperimentPreferencesState: ExperimentPreferencesState =
+  {
+    flags,
+    publicLevel: {
+      current: 0,
+      max: PUBLIC_EXPERIMENT_KEYS.length,
+    },
+    screensaver: {
+      timeoutSeconds: 30,
+      variant: 'bouncingLogo',
+    },
+  };

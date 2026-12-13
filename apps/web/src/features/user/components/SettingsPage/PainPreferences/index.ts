@@ -1,1 +1,0 @@
-export { PainPreferences } from './PainPreferences';

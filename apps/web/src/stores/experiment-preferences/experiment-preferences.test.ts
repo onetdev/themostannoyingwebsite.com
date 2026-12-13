@@ -1,8 +1,8 @@
 /**
  * @jest-environment jsdom
  */
-import { usePainPreferencesStore } from './pain-preferences';
-import { PUBLIC_PAIN_POINT_LIST } from './pain-preferences-schema';
+import { useExperimentPreferencesStore } from './experiment-preferences';
+import { PUBLIC_EXPERIMENT_KEYS } from './experiment-preferences-schema';
 
 /**
  * The defaults are a product decision: they define what a first-time visitor
@@ -26,18 +26,18 @@ const DEFAULT_ACTIVE_PUBLIC_FLAGS = [
 
 describe('pain preference defaults', () => {
   it('activates the expected public experiments', () => {
-    const { flags } = usePainPreferencesStore.getState();
-    const active = PUBLIC_PAIN_POINT_LIST.filter((key) => flags[key]);
+    const { flags } = useExperimentPreferencesStore.getState();
+    const active = PUBLIC_EXPERIMENT_KEYS.filter((key) => flags[key]);
 
     expect([...active].sort()).toEqual([...DEFAULT_ACTIVE_PUBLIC_FLAGS].sort());
   });
 
   it('derives the public level from the same defaults', () => {
-    const { publicLevel } = usePainPreferencesStore.getState();
+    const { publicLevel } = useExperimentPreferencesStore.getState();
 
     expect(publicLevel).toEqual({
       current: DEFAULT_ACTIVE_PUBLIC_FLAGS.length,
-      max: PUBLIC_PAIN_POINT_LIST.length,
+      max: PUBLIC_EXPERIMENT_KEYS.length,
     });
   });
 });
