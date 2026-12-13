@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import type { Article } from '@maw/content-sdk';
+import type { Article, ContentApiClient } from '@maw/content-sdk';
 import { getContentPool } from '@/features/content/services/get-content-pool';
 import { CommentService } from './CommentService';
 import { filterByDate } from './use-cases/filterByDate';
@@ -21,6 +21,7 @@ describe('CommentService', () => {
     // Default to an unreachable API; pools degrade to empty arrays.
     getContentPoolMock.mockResolvedValue(undefined);
     service = new CommentService();
+    Object.assign(service, { client: {} as ContentApiClient });
   });
 
   describe('getByArticle', () => {

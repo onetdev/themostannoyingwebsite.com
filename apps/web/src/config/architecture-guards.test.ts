@@ -11,9 +11,17 @@ import path from 'node:path';
 const SRC_ROOT = path.resolve(process.cwd(), 'src');
 const ENV_READER = path.join(SRC_ROOT, 'config', 'env.ts');
 const NEXT_RUNTIME_READER = path.join(SRC_ROOT, 'instrumentation.ts');
+const CONTENT_CLIENT_COMPOSITION = path.join(
+  SRC_ROOT,
+  'core',
+  'di',
+  'container.base.ts',
+);
 const ALLOWED_ENV_READERS = new Set([ENV_READER, NEXT_RUNTIME_READER]);
 
 const ENV_PATTERN = /\bprocess\.env\b/;
+const CONTENT_CLIENT_PATTERN =
+  /\b(?:createContentClient|createAppContentClient)\b|\bnew ContentApiClient\b/;
 
 function collectSources(): string[] {
   return fs
@@ -35,6 +43,18 @@ describe('environment access', () => {
       }
 
       return ENV_PATTERN.test(fs.readFileSync(file, 'utf8'));
+    });
+
+    expect(offenders).toEqual([]);
+  });
+
+  it('creates the Content API client only in the DI container', () => {
+    const offenders = collectSources().filter((file) => {
+      if (file === CONTENT_CLIENT_COMPOSITION) {
+        return false;
+      }
+
+      return CONTENT_CLIENT_PATTERN.test(fs.readFileSync(file, 'utf8'));
     });
 
     expect(offenders).toEqual([]);

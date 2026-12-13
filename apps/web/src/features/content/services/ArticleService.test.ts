@@ -66,7 +66,8 @@ describe('ArticleService', () => {
       } as unknown as ContentApiClient['articles'],
     };
 
-    service = new ArticleService(mockClient as ContentApiClient);
+    service = new ArticleService();
+    Object.assign(service, { client: mockClient as ContentApiClient });
   });
 
   describe('getBySlug', () => {

@@ -4,6 +4,7 @@ import * as rootParams from 'next/root-params';
 import { getRequestConfig } from 'next-intl/server';
 
 import { env } from '@/config/env';
+import { getServerContentApiClient } from '@/core/di/server';
 import { assertAppLocale } from './app-locale';
 import { loadMessages } from './load-messages';
 
@@ -24,7 +25,7 @@ export default getRequestConfig(async ({ locale: explicitLocale }) => {
     locale,
     messages: await loadMessages(
       locale,
-      undefined,
+      getServerContentApiClient(),
       (error) => {
         logger.warn(
           `Failed to load '${locale}' translations from the Content API; falling back to English.`,

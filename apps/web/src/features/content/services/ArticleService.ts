@@ -9,18 +9,15 @@ import {
   type GetArticleListResponse,
   type LanguageCode,
 } from '@maw/content-sdk';
-import { type Container, injectable } from 'inversify';
-import { createAppContentClient } from '@/core/content';
+import { type Container, inject, injectable } from 'inversify';
+import { CoreSymbols } from '@/core/di/symbols';
 
 import { DI, type ArticleService as IArticleService } from '../types';
 
 @injectable()
 export class ArticleService implements IArticleService {
-  private readonly client: ContentApiClient;
-
-  constructor(...args: [ContentApiClient?]) {
-    this.client = args[0] ?? createAppContentClient();
-  }
+  @inject(CoreSymbols.ContentApiClient)
+  private client!: ContentApiClient;
 
   public async getBySlug(
     slug: string,

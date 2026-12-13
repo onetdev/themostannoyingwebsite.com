@@ -2,8 +2,8 @@ import 'server-only';
 
 import type { ContentApiClient, LanguageCode } from '@maw/content-sdk';
 import { mulberry32, stringToSeed } from '@maw/utils/random';
-import { type Container, injectable } from 'inversify';
-import { createAppContentClient } from '@/core/content';
+import { type Container, inject, injectable } from 'inversify';
+import { CoreSymbols } from '@/core/di/symbols';
 import { getContentPool } from '@/features/content/services/get-content-pool';
 import i18nConfig from '@/root/i18n.config';
 import {
@@ -14,11 +14,8 @@ import {
 
 @injectable()
 export class OnlySpamsService implements IOnlySpamsService {
-  private readonly client: ContentApiClient;
-
-  constructor(...args: [ContentApiClient?]) {
-    this.client = args[0] ?? createAppContentClient();
-  }
+  @inject(CoreSymbols.ContentApiClient)
+  private client!: ContentApiClient;
 
   async getData(locale: string): Promise<OnlySpamsData> {
     const safeLocale = (i18nConfig.locales as readonly string[]).includes(

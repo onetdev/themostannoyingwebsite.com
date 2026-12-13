@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { createContentClient } from '@maw/content-sdk/client';
 import { getLogger } from '@maw/logger';
 import { Command } from 'commander';
 import { env } from '@/config/env';
@@ -34,10 +35,13 @@ const options = program.opts();
 const outputPath = options.output;
 const allowFallback =
   options.allowFallback || process.env.ALLOW_LOCALES_FALLBACK === 'true';
+const contentClient = createContentClient({
+  baseUrl: env.contentApiBaseUrl,
+});
 
 async function resolveLocales(): Promise<LanguageInfo[]> {
   if (allowFallback) {
-    const items = await fetchSupportedLanguages();
+    const items = await fetchSupportedLanguages(contentClient);
     if (items.length <= 1) {
       logger.warn(
         'Content API unavailable; wrote the bundled English-only fallback list.',
@@ -46,7 +50,7 @@ async function resolveLocales(): Promise<LanguageInfo[]> {
     return items;
   }
 
-  const meta = await fetchSupportedLocaleMetaStrict();
+  const meta = await fetchSupportedLocaleMetaStrict(contentClient);
   const items = buildSupportedLanguages(meta);
 
   if (items.length === 0) {

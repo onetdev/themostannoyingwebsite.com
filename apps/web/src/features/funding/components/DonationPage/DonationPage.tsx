@@ -1,6 +1,7 @@
 import type { LanguageCode } from '@maw/content-sdk';
 import { Separator } from '@maw/ui-lib';
 import { getLocale, getTranslations } from 'next-intl/server';
+import { getServerContentApiClient } from '@/core/di/server';
 import { getAppConfigService } from '@/services';
 import { getCurrencyRates } from '../../services/get-currency-rates';
 import { getDonationSummary } from '../../services/get-donation-summary';
@@ -16,9 +17,10 @@ export async function DonationPage() {
   const { funding } = getAppConfigService().getAll();
   const locale = (await getLocale()) as LanguageCode;
   const t = await getTranslations();
+  const contentClient = getServerContentApiClient();
   const [donationSummary, currencyRates] = await Promise.all([
-    getDonationSummary(locale),
-    getCurrencyRates(),
+    getDonationSummary(contentClient, locale),
+    getCurrencyRates(contentClient),
   ]);
   const balance = donationSummary?.totals.balance ?? {
     value: 0,

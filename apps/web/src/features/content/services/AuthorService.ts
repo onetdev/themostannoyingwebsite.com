@@ -8,18 +8,15 @@ import {
   type GetAuthorListQueryParams,
   type LanguageCode,
 } from '@maw/content-sdk';
-import { type Container, injectable } from 'inversify';
-import { createAppContentClient } from '@/core/content';
+import { type Container, inject, injectable } from 'inversify';
+import { CoreSymbols } from '@/core/di/symbols';
 
 import { DI, type AuthorService as IAuthorService } from '../types';
 
 @injectable()
 export class AuthorService implements IAuthorService {
-  private readonly client: ContentApiClient;
-
-  constructor(...args: [ContentApiClient?]) {
-    this.client = args[0] ?? createAppContentClient();
-  }
+  @inject(CoreSymbols.ContentApiClient)
+  private client!: ContentApiClient;
 
   public async getBySlug(
     slug: string,

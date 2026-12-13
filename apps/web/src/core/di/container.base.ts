@@ -1,5 +1,6 @@
+import { createContentClient } from '@maw/content-sdk/client';
 import type { Container } from 'inversify';
-import { createAppContentClient } from '@/core/content';
+import config from '@/config';
 import { CoreSymbols } from '@/core/di/symbols';
 import { HttpClient } from '@/core/http/HttpClient';
 import { AchievementBankService } from '@/features/achievements/services';
@@ -7,7 +8,6 @@ import { DI as DIAchievements } from '@/features/achievements/types';
 import { FakeAuthRepository } from '@/features/auth/repositories';
 import { AuthService } from '@/features/auth/services';
 import { DI as DIAuth } from '@/features/auth/types';
-import { DI as DIContent } from '@/features/content/types';
 import { DonationService } from '@/features/funding/services';
 import { DI as DIDonation } from '@/features/funding/types';
 import { SubscriptionPlansService } from '@/features/subscription/services';
@@ -25,8 +25,10 @@ import { AppService } from '@/services';
 export function configureBaseContainer(container: Container) {
   container.bind(CoreSymbols.HttpClient).to(HttpClient).inSingletonScope();
   container
-    .bind(DIContent.ContentApiClient)
-    .toDynamicValue(() => createAppContentClient())
+    .bind(CoreSymbols.ContentApiClient)
+    .toDynamicValue(() =>
+      createContentClient({ baseUrl: config.api.contentBaseUrl }),
+    )
     .inSingletonScope();
   container.bind(CoreSymbols.AppService).to(AppService).inSingletonScope();
   container
