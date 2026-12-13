@@ -1,5 +1,5 @@
 import { cn } from 'cn';
-import config from '@/config';
+import { config } from '@/config';
 
 export type CoverPlaceholderProps = {
   width: number;

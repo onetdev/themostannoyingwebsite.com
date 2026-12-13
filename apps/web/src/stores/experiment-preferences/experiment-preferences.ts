@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-import config from '@/config';
+import { config } from '@/config';
 import { EXPERIMENT_REGISTRY } from '@/core/experiments/registry';
 import type { ScreensaverVariant } from '@/features/disruptions/schemas';
 import { broadcastChannelSync } from '@/stores/utils/sync';

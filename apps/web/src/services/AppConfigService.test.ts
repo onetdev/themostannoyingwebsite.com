@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import config from '@/config';
+import { config } from '@/config';
 import { getAppConfigService } from './get-app-config-service';
 
 describe('AppConfigService', () => {

@@ -6,8 +6,7 @@ import { render, screen } from '@testing-library/react';
 import { Analytics } from './Analytics';
 
 jest.mock('@/config', () => ({
-  __esModule: true,
-  default: { deploymentMeta: { environment: 'preview' } },
+  config: { deploymentMeta: { environment: 'preview' } },
 }));
 
 jest.mock('./providers/umami/UmamiAnalytics', () => ({

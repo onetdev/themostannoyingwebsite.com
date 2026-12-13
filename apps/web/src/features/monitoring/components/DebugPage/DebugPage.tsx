@@ -9,7 +9,7 @@ import {
   TabsTrigger,
 } from '@maw/ui-lib';
 import { useTranslations } from 'next-intl';
-import config from '@/config';
+import { config } from '@/config';
 import { useAchievementsStore } from '@/features/achievements/stores';
 import { useMonitoringStore } from '@/features/monitoring/stores';
 import {

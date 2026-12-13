@@ -1,5 +1,5 @@
 import { AppConfigSchema } from '@/schemas/app-config';
-import config from './index';
+import { config } from './index';
 
 describe('app config', () => {
   it('matches the runtime schema', () => {

@@ -2,7 +2,7 @@ import type { LanguageCode } from '@maw/content-sdk';
 import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
 
-import config from '@/config';
+import { config } from '@/config';
 import { getDependencyContainer } from '@/core/di';
 import { buildPlanList, JsonLd } from '@/core/seo';
 import { ContentPoolsBoundary } from '@/features/content/components/ContentPoolsBoundary';

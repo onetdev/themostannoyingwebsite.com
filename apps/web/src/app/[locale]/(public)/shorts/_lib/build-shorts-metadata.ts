@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
-import config from '@/config';
+import { config } from '@/config';
 import i18nConfig from '@/root/i18n.config';
 import { shortsPagination } from './shorts-pagination';
 

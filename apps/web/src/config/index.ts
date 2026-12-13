@@ -5,7 +5,7 @@ import type { AppConfig } from '@/schemas/app-config';
 import type { Environment } from '@/schemas/environment';
 import { env } from './env';
 
-const rawConfig: AppConfig = {
+export const config: AppConfig = {
   api: {
     contentBaseUrl: env.contentApiBaseUrl,
   },
@@ -205,7 +205,3 @@ const rawConfig: AppConfig = {
     environment: deploymentMeta.environment as Environment,
   },
 };
-
-const config: AppConfig = rawConfig;
-
-export default config;

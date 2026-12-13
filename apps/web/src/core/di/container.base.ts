@@ -1,6 +1,6 @@
 import { createContentClient } from '@maw/content-sdk/client';
 import type { Container } from 'inversify';
-import config from '@/config';
+import { config } from '@/config';
 import { CoreSymbols } from '@/core/di/symbols';
 import { HttpClient } from '@/core/http/HttpClient';
 import { AchievementBankService } from '@/features/achievements/services';
