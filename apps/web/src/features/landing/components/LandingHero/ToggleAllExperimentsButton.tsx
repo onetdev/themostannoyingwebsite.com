@@ -2,7 +2,7 @@
 
 import { Button, toast } from '@maw/ui-lib';
 import { useTranslations } from 'next-intl';
-import { usePainPreferencesStore } from '@/stores';
+import { useExperimentPreferencesStore } from '@/stores';
 
 /**
  * Hero action that flips every public experiment between all-off and all-on.
@@ -13,9 +13,11 @@ import { usePainPreferencesStore } from '@/stores';
  */
 export function ToggleAllExperimentsButton() {
   const t = useTranslations('landing.hero');
-  const publicLevel = usePainPreferencesStore((state) => state.publicLevel);
-  const allDisable = usePainPreferencesStore((state) => state.allDisable);
-  const allEnable = usePainPreferencesStore((state) => state.allEnable);
+  const publicLevel = useExperimentPreferencesStore(
+    (state) => state.publicLevel,
+  );
+  const allDisable = useExperimentPreferencesStore((state) => state.allDisable);
+  const allEnable = useExperimentPreferencesStore((state) => state.allEnable);
 
   const isAllOff = publicLevel.current === 0;
 

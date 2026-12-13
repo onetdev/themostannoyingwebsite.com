@@ -3,11 +3,11 @@
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect } from 'react';
 import { emit } from '@/core/events/event-bus';
-import { usePainPreferencesStore } from '@/stores';
+import { useExperimentPreferencesStore } from '@/stores';
 
 export function useDisableContextMenu() {
   const t = useTranslations();
-  const isDisabled = usePainPreferencesStore(
+  const isDisabled = useExperimentPreferencesStore(
     (state) => state.flags.disableContextMenu,
   );
   const handleContextMenu = useCallback(

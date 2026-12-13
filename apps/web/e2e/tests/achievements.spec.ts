@@ -1,21 +1,21 @@
 import { expect, test } from '@playwright/test';
-import { allDisabledPainPreferencesState } from '../fixtures/pain-preferences';
+import { allDisabledExperimentPreferencesState } from '../fixtures/experiment-preferences';
 import { getAchievementsPage } from '../pages/AchievementsPage';
 import { getAdminPage } from '../pages/AdminPage';
 import { getHomePage } from '../pages/HomePage';
 import { getPlansPage } from '../pages/PlansPage';
 import { setupE2eTestState } from '../utils/setup';
 import { selectText } from '../utils/ui';
-import { setAchievements, setPainPreferences } from '../utils/zustand';
+import { setAchievements, setExperimentPreferences } from '../utils/zustand';
 
 test.describe('Achievements', () => {
   test.beforeEach(async ({ page }) => {
     await setupE2eTestState(page);
 
-    await setPainPreferences(page, {
-      ...allDisabledPainPreferencesState,
+    await setExperimentPreferences(page, {
+      ...allDisabledExperimentPreferencesState,
       flags: {
-        ...allDisabledPainPreferencesState.flags,
+        ...allDisabledExperimentPreferencesState.flags,
         achievementNotifications: true,
         deadPixel: true,
         wheelOfFortune: true,

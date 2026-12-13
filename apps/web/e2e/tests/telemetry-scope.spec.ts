@@ -1,19 +1,19 @@
 import { expect, type Page, test } from '@playwright/test';
-import type { PainPreferencesState } from '@/stores/pain-preferences';
-import { allDisabledPainPreferencesState } from '../fixtures/pain-preferences';
+import type { ExperimentPreferencesState } from '@/stores/experiment-preferences';
+import { allDisabledExperimentPreferencesState } from '../fixtures/experiment-preferences';
 import { acceptedUserGrantsState } from '../fixtures/user-grants';
 import { fetchFirstShort } from '../utils/content-api';
 import { setupE2eTestState } from '../utils/setup';
-import { setPainPreferences, setUserGrants } from '../utils/zustand';
+import { setExperimentPreferences, setUserGrants } from '../utils/zustand';
 
 const withFlags = (
-  ...names: Array<keyof PainPreferencesState['flags']>
-): PainPreferencesState => {
-  const flags = { ...allDisabledPainPreferencesState.flags };
+  ...names: Array<keyof ExperimentPreferencesState['flags']>
+): ExperimentPreferencesState => {
+  const flags = { ...allDisabledExperimentPreferencesState.flags };
   for (const name of names) {
     flags[name] = true;
   }
-  return { ...allDisabledPainPreferencesState, flags };
+  return { ...allDisabledExperimentPreferencesState, flags };
 };
 
 /**
@@ -215,7 +215,7 @@ test.describe('telemetry scopes', () => {
   });
 
   test('prize wheel modal resolves a section', async ({ page }) => {
-    await setPainPreferences(page, withFlags('wheelOfFortune'));
+    await setExperimentPreferences(page, withFlags('wheelOfFortune'));
     await page.goto('/en');
 
     await page.locator('[data-track="wheel:trigger"]').click();
@@ -224,7 +224,7 @@ test.describe('telemetry scopes', () => {
   });
 
   test('chat bubble panel resolves a section', async ({ page }) => {
-    await setPainPreferences(page, withFlags('mockChat'));
+    await setExperimentPreferences(page, withFlags('mockChat'));
     await page.goto('/en');
 
     await page.locator('[data-testid="chat-bubble-trigger"]').click();

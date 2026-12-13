@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { Link } from '@/core/i18n/navigation';
 import { EGG_TOWER_PROMO } from '@/features/marketing/egg-tower';
-import { usePainPreferencesStore, useRuntimeStore } from '@/stores';
+import { useExperimentPreferencesStore, useRuntimeStore } from '@/stores';
 
 /**
  * Sticky teaser for the Egg Tower game.
@@ -19,7 +19,9 @@ export function GlobalStickyVideo() {
   const systemReducedMotion = useRuntimeStore(
     (state) => state.systemReducedMotion,
   );
-  const chatBubble = usePainPreferencesStore((state) => state.flags.mockChat);
+  const chatBubble = useExperimentPreferencesStore(
+    (state) => state.flags.mockChat,
+  );
   const [mounted, setMounted] = useState(false);
   const [closed, setClosed] = useState(false);
   const [videoFailed, setVideoFailed] = useState(false);

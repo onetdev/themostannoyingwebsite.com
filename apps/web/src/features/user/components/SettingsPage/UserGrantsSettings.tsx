@@ -10,8 +10,8 @@ import {
   Checkbox as FormCheckbox,
 } from '@maw/ui-lib';
 import { useTranslations } from 'next-intl';
+import { SettingsField } from '@/components/SettingsField';
 import { useUserGrantsStore } from '@/stores';
-import { SettingsField } from './SettingsField';
 
 export function UserGrantsSettings() {
   const grant = useUserGrantsStore();

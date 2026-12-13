@@ -1,0 +1,101 @@
+import { defineExperiments } from '@/core/experiments/facade';
+
+/**
+ * Disruption experiments: visual chaos, UI sabotage and browser hijacking
+ * behaviours owned by this feature.
+ */
+export const disruptionExperiments = defineExperiments({
+  screensaver: {
+    category: 'visualChaos',
+    exposure: 'public',
+    defaultEnabled: true,
+    order: 10,
+    labelKey: 'disruptions.experiments.screensaver.label',
+    hintKey: 'disruptions.experiments.screensaver.hint',
+    shortCode: 'SCRN',
+  },
+  deadPixel: {
+    category: 'visualChaos',
+    exposure: 'public',
+    defaultEnabled: false,
+    order: 20,
+    labelKey: 'disruptions.experiments.deadPixel.label',
+    hintKey: 'disruptions.experiments.deadPixel.hint',
+    shortCode: 'PIXL',
+  },
+  possessedCursor: {
+    category: 'visualChaos',
+    exposure: 'public',
+    defaultEnabled: false,
+    order: 30,
+    labelKey: 'disruptions.experiments.possessedCursor.label',
+    hintKey: 'disruptions.experiments.possessedCursor.hint',
+    shortCode: 'CURS',
+  },
+  stickyVideo: {
+    category: 'visualChaos',
+    exposure: 'public',
+    defaultEnabled: false,
+    order: 40,
+    labelKey: 'disruptions.experiments.stickyVideo.label',
+    hintKey: 'disruptions.experiments.stickyVideo.hint',
+    shortCode: 'VIDS',
+  },
+  disableContextMenu: {
+    category: 'interactionSabotage',
+    exposure: 'public',
+    defaultEnabled: true,
+    order: 10,
+    labelKey: 'disruptions.experiments.disableContextMenu.label',
+    hintKey: 'disruptions.experiments.disableContextMenu.hint',
+    shortCode: 'CTXM',
+  },
+  clipboardMarker: {
+    category: 'interactionSabotage',
+    exposure: 'public',
+    defaultEnabled: true,
+    order: 20,
+    labelKey: 'disruptions.experiments.clipboardMarker.label',
+    hintKey: 'disruptions.experiments.clipboardMarker.hint',
+    shortCode: 'CLIP',
+  },
+  historySpam: {
+    category: 'browserHijacking',
+    exposure: 'public',
+    defaultEnabled: true,
+    order: 20,
+    labelKey: 'disruptions.experiments.historySpam.label',
+    hintKey: 'disruptions.experiments.historySpam.hint',
+    shortCode: 'HIST',
+  },
+  exitPrompt: {
+    category: 'browserHijacking',
+    exposure: 'public',
+    defaultEnabled: true,
+    order: 30,
+    labelKey: 'disruptions.experiments.exitPrompt.label',
+    hintKey: 'disruptions.experiments.exitPrompt.hint',
+    shortCode: 'EXIT',
+  },
+  'pageTitle.inactiveArrayPaged': {
+    category: 'browserHijacking',
+    exposure: 'public',
+    defaultEnabled: true,
+    order: 10,
+    labelKey: 'disruptions.experiments.pageTitleInactiveArrayPaged.label',
+    hintKey: 'disruptions.experiments.pageTitleInactiveArrayPaged.hint',
+    shortCode: 'TITL',
+  },
+  'pageTitle.inactiveMarquee': {
+    category: 'browserHijacking',
+    exposure: 'internal',
+    defaultEnabled: false,
+    order: 80,
+  },
+  'pageTitle.randomGlitch': {
+    category: 'browserHijacking',
+    exposure: 'internal',
+    defaultEnabled: false,
+    order: 90,
+  },
+});

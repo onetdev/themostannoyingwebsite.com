@@ -17,7 +17,7 @@ import {
   type SearchFilter,
   useSearch,
 } from '@/features/content/hooks';
-import { usePainPreferencesStore } from '@/stores';
+import { useExperimentPreferencesStore } from '@/stores';
 import { SearchForm } from '../SearchForm';
 import { NoSearchResults } from './NoSearchResults';
 import { SearchEmptyState } from './SearchEmptyState';
@@ -115,7 +115,7 @@ export function SearchPage() {
   const search = useSearch();
   const { type, setType, query, data, isLoading, isError } = search;
   const showResultMeta = !isError && !isLoading && !!query.trim() && !!data;
-  const searchDelayEnabled = usePainPreferencesStore(
+  const searchDelayEnabled = useExperimentPreferencesStore(
     (state) => state.flags.searchDelay,
   );
   const filterLabels: Record<SearchFilter, string> = {

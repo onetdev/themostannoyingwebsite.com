@@ -4,7 +4,10 @@
 import '@testing-library/jest-dom';
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { ComponentProps, ReactNode } from 'react';
-import { usePainPreferencesStore } from '@/stores';
+import {
+  PUBLIC_EXPERIMENT_KEYS,
+  useExperimentPreferencesStore,
+} from '@/stores';
 import { ExperimentWall } from './ExperimentWall';
 
 jest.mock('next-intl', () => ({
@@ -46,13 +49,15 @@ const getCell = (key: string) =>
 
 describe('ExperimentWall', () => {
   beforeEach(() => {
-    usePainPreferencesStore.getState().allDisable();
+    useExperimentPreferencesStore.getState().allDisable();
   });
 
   it('renders one cell for every public experiment', () => {
     render(<ExperimentWall />);
 
-    expect(screen.getAllByTestId('experiment-cell')).toHaveLength(20);
+    expect(screen.getAllByTestId('experiment-cell')).toHaveLength(
+      PUBLIC_EXPERIMENT_KEYS.length,
+    );
   });
 
   it('toggles the underlying pain-point flag when a cell is clicked', () => {
@@ -64,7 +69,9 @@ describe('ExperimentWall', () => {
     fireEvent.click(cell as HTMLButtonElement);
 
     expect(cell).toHaveAttribute('aria-pressed', 'true');
-    expect(usePainPreferencesStore.getState().flags.clipboardMarker).toBe(true);
+    expect(useExperimentPreferencesStore.getState().flags.clipboardMarker).toBe(
+      true,
+    );
   });
 
   it('shows the full label and hint in the inspector on hover', () => {
@@ -75,10 +82,10 @@ describe('ExperimentWall', () => {
     const inspector = screen.getByTestId('experiment-inspector');
 
     expect(inspector).toHaveTextContent(
-      'user.optionalPainPoints.clipboardBrandingMark.label',
+      'disruptions.experiments.clipboardMarker.label',
     );
     expect(inspector).toHaveTextContent(
-      'user.optionalPainPoints.clipboardBrandingMark.hint',
+      'disruptions.experiments.clipboardMarker.hint',
     );
   });
 });

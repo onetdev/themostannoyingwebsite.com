@@ -3,11 +3,14 @@
 import { cn } from 'cn';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useTranslations } from 'next-intl';
-import type { PainPointCatalogItem } from '../../pain-points';
-import { PAIN_POINT_CATEGORY_CLASSES } from '../../pain-points';
+import {
+  getExperimentCategory,
+  type PublicExperimentEntry,
+} from '@/core/experiments';
+import { EXPERIMENT_CATEGORY_CLASSES } from '../../experiment-wall';
 
 export interface ExperimentInspectorProps {
-  item: PainPointCatalogItem | null;
+  item: PublicExperimentEntry | null;
   active: boolean;
   className: string | undefined;
 }
@@ -39,8 +42,8 @@ export function ExperimentInspector({
               <>
                 <p className="text-muted-foreground font-mono text-[10px] font-bold tracking-[0.2em] uppercase">
                   {t('landing.experiments.inspector.category')}:{' '}
-                  {t(`landing.experiments.categories.${item.category}`)} ·{' '}
-                  {t(item.shortKey)}
+                  {t(getExperimentCategory(item.category).labelKey)} ·{' '}
+                  {item.shortCode}
                 </p>
                 <h3 className="text-base leading-tight font-bold">
                   {t(item.labelKey)}
@@ -52,14 +55,14 @@ export function ExperimentInspector({
                   <span
                     className={cn(
                       'size-2 rounded-full',
-                      PAIN_POINT_CATEGORY_CLASSES[item.category],
+                      EXPERIMENT_CATEGORY_CLASSES[item.category],
                     )}
                     aria-hidden="true"
                   />
                   <span className="font-mono text-xs font-bold tracking-[0.2em] uppercase">
                     {active
-                      ? t('landing.experiments.state.on')
-                      : t('landing.experiments.state.off')}
+                      ? t('experiments.state.on')
+                      : t('experiments.state.off')}
                   </span>
                 </div>
               </>

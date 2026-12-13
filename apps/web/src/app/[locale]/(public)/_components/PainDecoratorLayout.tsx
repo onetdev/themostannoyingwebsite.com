@@ -13,7 +13,7 @@ import { AdblockerSuspectBar } from '@/features/marketing/components/AdblockerSu
 import { ContainerPromotionFlaps } from '@/features/marketing/components/ContainerPromotionFlaps';
 import { WheelOfFortune } from '@/features/marketing/components/WheelOfFortune';
 import { ChatBubble } from '@/features/support/components/ChatBubble';
-import { usePainPreferencesStore, useUserGrantsStore } from '@/stores';
+import { useExperimentPreferencesStore, useUserGrantsStore } from '@/stores';
 import { CookieConsent } from './CookieConsent';
 import { HeaderScrollFade } from './HeaderScrollFade';
 
@@ -25,18 +25,22 @@ export function PainDecoratorLayout({
   ...rest
 }: PainDecoratorLayoutProps) {
   const cookieConsent = useUserGrantsStore((state) => state.reviewCompleted);
-  const deadPixel = usePainPreferencesStore((state) => state.flags.deadPixel);
-  const possessedCursor = usePainPreferencesStore(
+  const deadPixel = useExperimentPreferencesStore(
+    (state) => state.flags.deadPixel,
+  );
+  const possessedCursor = useExperimentPreferencesStore(
     (state) => state.flags.possessedCursor,
   );
-  const mockChat = usePainPreferencesStore((state) => state.flags.mockChat);
-  const giftFlaps = usePainPreferencesStore(
+  const mockChat = useExperimentPreferencesStore(
+    (state) => state.flags.mockChat,
+  );
+  const giftFlaps = useExperimentPreferencesStore(
     (state) => state.flags['promotions.flaps'],
   );
-  const stickyVideo = usePainPreferencesStore(
+  const stickyVideo = useExperimentPreferencesStore(
     (state) => state.flags.stickyVideo,
   );
-  const wheelOfFortune = usePainPreferencesStore(
+  const wheelOfFortune = useExperimentPreferencesStore(
     (state) => state.flags.wheelOfFortune,
   );
 

@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 
 import {
-  usePainPreferencesStore,
+  useExperimentPreferencesStore,
   useRuntimeStore,
   useUserGrantsStore,
 } from '@/stores';
@@ -14,7 +14,7 @@ export const useAdblockerDetector = () => {
     (state) => state.setAdblockerSuspected,
   );
   const ppReviewed = useUserGrantsStore((state) => state.reviewCompleted);
-  const enabled = usePainPreferencesStore(
+  const enabled = useExperimentPreferencesStore(
     (state) => state.flags['promotions.detectAdblocker'],
   );
 

@@ -4,11 +4,13 @@ import { useTranslations } from 'next-intl';
 import { useEffect } from 'react';
 import { useBeforeUnload } from 'react-use';
 import { emit } from '@/core/events/event-bus';
-import { usePainPreferencesStore } from '@/stores';
+import { useExperimentPreferencesStore } from '@/stores';
 
 export function usePreventLeaving() {
   const t = useTranslations();
-  const exitPrompt = usePainPreferencesStore((state) => state.flags.exitPrompt);
+  const exitPrompt = useExperimentPreferencesStore(
+    (state) => state.flags.exitPrompt,
+  );
 
   useBeforeUnload(exitPrompt, t('common.app.exitPrompt'));
 

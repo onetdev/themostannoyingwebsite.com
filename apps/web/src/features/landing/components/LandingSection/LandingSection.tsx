@@ -7,6 +7,8 @@ export interface LandingSectionProps {
   trackSection: string;
   /** Test id for e2e locators. */
   testId: string;
+  /** Whether the client store has rehydrated; exposed for E2E waits. */
+  hydrated?: boolean;
   /** Anchor id, e.g. the experiment wall's `#experiments`. */
   id?: string;
   className?: string;
@@ -22,6 +24,7 @@ export function LandingSection({
   children,
   trackSection,
   testId,
+  hydrated = false,
   id,
   className,
   bordered = true,
@@ -35,6 +38,7 @@ export function LandingSection({
         className,
       )}
       data-testid={testId}
+      data-hydrated={hydrated ? 'true' : undefined}
       data-track-section={trackSection}
     >
       {children}

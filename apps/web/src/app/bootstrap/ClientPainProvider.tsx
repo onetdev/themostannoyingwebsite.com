@@ -16,11 +16,11 @@ import { useAdblockerDetector } from '@/features/marketing/hooks';
 import { useEventHistoryListener } from '@/features/monitoring/hooks';
 import { RatingDialogTrigger } from '@/features/support/components/RatingDialogTrigger';
 import { NotificationPromptTrigger } from '@/features/user/components/NotificationPromptTigger';
-import { usePainPreferencesStore, useUserGrantsStore } from '@/stores';
+import { useExperimentPreferencesStore, useUserGrantsStore } from '@/stores';
 
 export function ClientPainContainer({ children }: PropsWithChildren) {
   const t = useTranslations();
-  const clipboardMarker = usePainPreferencesStore(
+  const clipboardMarker = useExperimentPreferencesStore(
     (state) => state.flags.clipboardMarker,
   );
 

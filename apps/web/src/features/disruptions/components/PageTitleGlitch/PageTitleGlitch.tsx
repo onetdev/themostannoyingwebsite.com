@@ -1,7 +1,7 @@
 'use client';
 
 import { usePool } from '@/features/content/hooks';
-import { usePainPreferencesStore, useRuntimeStore } from '@/stores';
+import { useExperimentPreferencesStore, useRuntimeStore } from '@/stores';
 import {
   useArrayPagedTitle,
   useGlitchyTitle,
@@ -14,13 +14,13 @@ import {
  */
 export function PageTitleGlitch() {
   const isVisible = useRuntimeStore((state) => state.document.isVisible);
-  const inactiveMarquee = usePainPreferencesStore(
+  const inactiveMarquee = useExperimentPreferencesStore(
     (state) => state.flags['pageTitle.inactiveMarquee'],
   );
-  const randomGlitch = usePainPreferencesStore(
+  const randomGlitch = useExperimentPreferencesStore(
     (state) => state.flags['pageTitle.randomGlitch'],
   );
-  const inactiveArrayPaged = usePainPreferencesStore(
+  const inactiveArrayPaged = useExperimentPreferencesStore(
     (state) => state.flags['pageTitle.inactiveArrayPaged'],
   );
   const hasInteracted = useRuntimeStore(

@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { HotkeysScopeProvider } from '@/core/keyboard';
 import { SCREENSAVER_HOTKEY_SCOPE } from '@/core/keyboard/scopes';
-import { usePainPreferencesStore, useRuntimeStore } from '@/stores';
+import { useExperimentPreferencesStore, useRuntimeStore } from '@/stores';
 import { BouncingLogoScreensaver } from './BouncingLogoScreensaver';
 
 // The maze screensaver carries `ogl` (~50 KB) and its WebGL setup. It only ever
@@ -18,8 +18,10 @@ const MazeScreensaver = dynamic(
 );
 
 export function Screensaver() {
-  const isEnabled = usePainPreferencesStore((state) => state.flags.screensaver);
-  const { variant, timeoutSeconds } = usePainPreferencesStore(
+  const isEnabled = useExperimentPreferencesStore(
+    (state) => state.flags.screensaver,
+  );
+  const { variant, timeoutSeconds } = useExperimentPreferencesStore(
     (state) => state.screensaver,
   );
   const lastEventAt = useRuntimeStore(

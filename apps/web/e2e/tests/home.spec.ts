@@ -1,10 +1,13 @@
 import { expect, test } from '@playwright/test';
 
-import { allDisabledPainPreferencesState } from '../fixtures/pain-preferences';
+import { allDisabledExperimentPreferencesState } from '../fixtures/experiment-preferences';
 import { getHomePage } from '../pages/HomePage';
 import { fetchFirstShort } from '../utils/content-api';
 import { setupE2eTestState } from '../utils/setup';
-import { getPainPreferences, setPainPreferences } from '../utils/zustand';
+import {
+  getExperimentPreferences,
+  setExperimentPreferences,
+} from '../utils/zustand';
 
 test('home loads and has articles', { tag: '@sanity' }, async ({ page }) => {
   await setupE2eTestState(page);
@@ -48,16 +51,16 @@ test('hero toggle turns everything off when experiments are running', async ({
     'promotions.oneByOne',
     'disableContextMenu',
   ] as const;
-  const flags = { ...allDisabledPainPreferencesState.flags };
+  const flags = { ...allDisabledExperimentPreferencesState.flags };
   for (const key of enabledFlags) {
     flags[key] = true;
   }
-  await setPainPreferences(page, {
-    ...allDisabledPainPreferencesState,
+  await setExperimentPreferences(page, {
+    ...allDisabledExperimentPreferencesState,
     flags,
     publicLevel: {
       current: enabledFlags.length,
-      max: allDisabledPainPreferencesState.publicLevel.max,
+      max: allDisabledExperimentPreferencesState.publicLevel.max,
     },
   });
 
@@ -147,7 +150,7 @@ test('experiment wall toggles a pain point and stores it locally', async ({
     'Clipboard branding mark',
   );
 
-  const stored = await getPainPreferences(page);
+  const stored = await getExperimentPreferences(page);
   expect(stored?.state.flags.clipboardMarker).toBe(true);
 });
 

@@ -4,7 +4,7 @@ import dynamic from 'next/dynamic';
 import { useEffect, useState } from 'react';
 import { useEvent } from '@/core/react';
 import { useScrollDistanceTrigger } from '@/hooks';
-import { usePainPreferencesStore, useRuntimeStore } from '@/stores';
+import { useExperimentPreferencesStore, useRuntimeStore } from '@/stores';
 
 // The modal owns the newsletter form (react-hook-form + zod resolver, ~95 KB)
 // and is only mounted after a scroll/popstate trigger.
@@ -20,7 +20,7 @@ export interface NewsletterModalTriggerProps {
 export function NewsletterModalTrigger({
   scrollDistanceTrigger = 450,
 }: NewsletterModalTriggerProps) {
-  const autoTrigger = usePainPreferencesStore(
+  const autoTrigger = useExperimentPreferencesStore(
     (state) => state.flags.newsletterModal,
   );
   const document = useRuntimeStore((state) => state.document);

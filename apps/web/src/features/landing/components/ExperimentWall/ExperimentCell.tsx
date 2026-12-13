@@ -2,15 +2,15 @@
 
 import { cn } from 'cn';
 import { useTranslations } from 'next-intl';
-import type { PainPointCatalogItem } from '../../pain-points';
-import { PAIN_POINT_ACTIVE_CLASSES } from '../../pain-points';
+import type { ExperimentKey, PublicExperimentEntry } from '@/core/experiments';
+import { EXPERIMENT_ACTIVE_CLASSES } from '../../experiment-wall';
 
 export interface ExperimentCellProps {
-  item: PainPointCatalogItem;
+  item: PublicExperimentEntry;
   index: number;
   active: boolean;
-  onToggle: (key: PainPointCatalogItem['key'], value: boolean) => void;
-  onInspect: (key: PainPointCatalogItem['key']) => void;
+  onToggle: (key: ExperimentKey, value: boolean) => void;
+  onInspect: (key: ExperimentKey) => void;
 }
 
 export function ExperimentCell({
@@ -22,9 +22,7 @@ export function ExperimentCell({
 }: ExperimentCellProps) {
   const t = useTranslations();
   const label = `${t(item.labelKey)} — ${
-    active
-      ? t('landing.experiments.state.on')
-      : t('landing.experiments.state.off')
+    active ? t('experiments.state.on') : t('experiments.state.off')
   }`;
 
   return (
@@ -42,7 +40,7 @@ export function ExperimentCell({
       className={cn(
         'group relative z-10 flex aspect-square min-h-10 cursor-pointer flex-col justify-between overflow-hidden border-e border-b p-1.5 text-start transition-[background-color,border-color] duration-150 outline-none focus-visible:z-30 focus-visible:ring-2 focus-visible:ring-ring/60 lg:aspect-auto lg:h-full',
         active
-          ? `border-border bg-card before:absolute before:inset-0 before:-z-10 ${PAIN_POINT_ACTIVE_CLASSES[item.category]}`
+          ? `border-border bg-card before:absolute before:inset-0 before:-z-10 ${EXPERIMENT_ACTIVE_CLASSES[item.category]}`
           : 'border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground hover:shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-primary)_60%,transparent)]',
       )}
       data-testid="experiment-cell"
@@ -55,7 +53,7 @@ export function ExperimentCell({
         {String(index + 1).padStart(2, '0')}
       </span>
       <span className="font-mono text-[10px] leading-none font-bold tracking-wide transition-colors duration-150">
-        {t(item.shortKey)}
+        {item.shortCode}
       </span>
     </button>
   );

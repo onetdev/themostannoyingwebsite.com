@@ -81,4 +81,26 @@ export default {
     },
     subscribe: 'Subscribe Now',
   },
+  experiments: {
+    promotionsFlaps: {
+      label: 'Background ad flaps',
+      hint: 'Shows ad flaps on the sides of the page that can be clicked and leads to marketing pages.',
+    },
+    promotionsOneByOne: {
+      label: 'Flaim a phone survey campaign',
+      hint: 'Displays a funky animated advertisement on the home page leading to Flaim a Phone.',
+    },
+    newsletterModal: {
+      label: 'Newsletter popup modal',
+      hint: 'Periodically shows a newsletter subscription modal, especially when page comes back from inactivity (switching tabs).',
+    },
+    wheelOfFortune: {
+      label: 'Wheel of fortune',
+      hint: 'Shows a fake "Wheel of Fortune" modal that gives you absolute useless prizes.',
+    },
+    promotionsDetectAdblocker: {
+      label: 'Detect adblocker',
+      hint: 'Shows a large red banner if an adblocker is detected.',
+    },
+  },
 };

@@ -13,7 +13,7 @@ import config from '@/core/config';
 import { useAchievementsStore } from '@/features/achievements/stores';
 import { useMonitoringStore } from '@/features/monitoring/stores';
 import {
-  usePainPreferencesStore,
+  useExperimentPreferencesStore,
   useRuntimeStore,
   useUserGrantsStore,
   useUserPreferencesStore,
@@ -28,7 +28,7 @@ export function DebugPage() {
   const t = useTranslations();
   const runtime = useRuntimeStore();
   const monitoring = useMonitoringStore();
-  const painPreferences = usePainPreferencesStore();
+  const painPreferences = useExperimentPreferencesStore();
   const achievements = useAchievementsStore();
   const userPreferences = useUserPreferencesStore();
   const userGrants = useUserGrantsStore();
