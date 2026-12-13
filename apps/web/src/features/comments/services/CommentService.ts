@@ -8,7 +8,7 @@ import type {
   ShortVideoListItem,
 } from '@maw/content-sdk';
 import { type Container, inject, injectable } from 'inversify';
-import { getContentPool } from '@/features/content/services/get-content-pool';
+import { getContentPool } from '@/platform/content-pools/get-content-pool';
 import { PlatformSymbols } from '@/platform/di/symbols';
 import i18nConfig from '@/root/i18n.config';
 import type { Comment } from '../schemas';

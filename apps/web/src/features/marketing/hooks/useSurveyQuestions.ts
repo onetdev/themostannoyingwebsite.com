@@ -2,7 +2,7 @@
 
 import { arrayShuffle } from '@maw/utils/array';
 import { useMemo } from 'react';
-import { usePool } from '@/features/content/hooks';
+import { usePool } from '@/platform/content-pools';
 import type { FlaimSurveyQuestion } from '../schemas';
 
 export function useSurveyQuestions() {

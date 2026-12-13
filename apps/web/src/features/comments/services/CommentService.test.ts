@@ -1,11 +1,11 @@
 import 'reflect-metadata';
 import type { Article, ContentApiClient } from '@maw/content-sdk';
-import { getContentPool } from '@/features/content/services/get-content-pool';
+import { getContentPool } from '@/platform/content-pools/get-content-pool';
 import { CommentService } from './CommentService';
 import { filterByDate } from './use-cases/filterByDate';
 import { generateTree } from './use-cases/generateTree';
 
-jest.mock('@/features/content/services/get-content-pool');
+jest.mock('@/platform/content-pools/get-content-pool');
 jest.mock('./use-cases/generateTree');
 jest.mock('./use-cases/filterByDate');
 

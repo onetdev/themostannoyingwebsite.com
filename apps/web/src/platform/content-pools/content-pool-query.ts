@@ -1,7 +1,7 @@
 import type { ContentApiClient, LanguageCode } from '@maw/content-sdk';
 import { queryOptions } from '@tanstack/react-query';
-import type { ContentPoolItem, ContentPoolType } from '../types';
 import { fetchContentPool } from './get-content-pool';
+import type { ContentPoolItem, ContentPoolType } from './types';
 
 /**
  * Stable React Query key shared by the server-side prefetch and the client

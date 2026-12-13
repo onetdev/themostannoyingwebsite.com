@@ -6,7 +6,7 @@ import {
   type WeightedRandomPoolItem,
 } from '@maw/utils/random';
 import { useCallback, useMemo, useState } from 'react';
-import { usePool } from '@/features/content/hooks';
+import { usePool } from '@/platform/content-pools';
 import { emit } from '@/platform/events/event-bus';
 import type { Item } from '../components/WheelOfFortune/DynamicWheelSvg';
 import { buildPrizePool } from './wheel-prizes';

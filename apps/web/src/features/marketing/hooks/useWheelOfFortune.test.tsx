@@ -11,7 +11,7 @@ let mockPrizes: {
   starred?: boolean;
 }[] = [];
 
-jest.mock('@/features/content/hooks', () => ({
+jest.mock('@/platform/content-pools', () => ({
   usePool: () => mockPrizes,
 }));
 
