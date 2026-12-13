@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
-import { MyProfilePage } from '@/features/user/components';
+import { MyProfilePage } from '@/features/auth/components';
 import { NOINDEX_ROBOTS } from '@/platform/seo/robots';
 import { NarrowPageLayout } from '../../_components/NarrowPageLayout';
 

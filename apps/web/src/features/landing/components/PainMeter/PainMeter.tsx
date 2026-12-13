@@ -10,7 +10,7 @@ import { getPainLevelClamp, useExperimentPreferencesStore } from '@/stores';
  */
 export function PainMeter() {
   const t = useTranslations('landing.hero.meter');
-  const tPreferences = useTranslations('user.painPreferences');
+  const tPreferences = useTranslations('experiments.painLevels');
   const publicLevel = useExperimentPreferencesStore(
     (state) => state.publicLevel,
   );

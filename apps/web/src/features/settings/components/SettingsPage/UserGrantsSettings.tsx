@@ -23,11 +23,14 @@ export function UserGrantsSettings() {
       data-track-section="settings:grants"
     >
       <CardHeader>
-        <CardTitle>{t('user.userGrants.title')}</CardTitle>
+        <CardTitle>{t('settings.userGrants.title')}</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <FieldGroup className="gap-3">
-          <SettingsField label={t('user.userGrants.essentialCookies')} disabled>
+          <SettingsField
+            label={t('settings.userGrants.essentialCookies')}
+            disabled
+          >
             {(id) => (
               <FormCheckbox
                 id={id}
@@ -39,11 +42,11 @@ export function UserGrantsSettings() {
           </SettingsField>
         </FieldGroup>
         <FieldDescription className="py-2">
-          <i>{t('user.userGrants.permissionDisclaimer')}</i>
+          <i>{t('settings.userGrants.permissionDisclaimer')}</i>
         </FieldDescription>
         <FieldGroup className="gap-3">
           <SettingsField
-            label={t('user.userGrants.notificationPermission')}
+            label={t('settings.userGrants.notificationPermission')}
             value={
               grant.permission.notification
                 ? t(`common.state.${grant.permission.notification}`)
@@ -51,7 +54,7 @@ export function UserGrantsSettings() {
             }
           />
           <SettingsField
-            label={t('user.userGrants.locationPermission')}
+            label={t('settings.userGrants.locationPermission')}
             value={
               grant.permission.location
                 ? t(`common.state.${grant.permission.location}`)

@@ -9,7 +9,7 @@ export function MyProfilePage() {
   return (
     <>
       <PageHeadline>{t('common.navigation.profile')}</PageHeadline>
-      <p>{t('user.myProfile.notSupposedToBeHere')}</p>
+      <p>{t('auth.profile.notSupposedToBeHere')}</p>
     </>
   );
 }

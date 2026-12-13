@@ -40,7 +40,7 @@ export function UserPreferences() {
       data-track-section="settings:preferences"
     >
       <CardHeader>
-        <CardTitle>{t('user.userPreferences.title')}</CardTitle>
+        <CardTitle>{t('settings.userPreferences.title')}</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col justify-between gap-3">
         <Field orientation="vertical" className="gap-2 pb-2">
@@ -73,7 +73,7 @@ export function UserPreferences() {
 
         <Field orientation="vertical" className="gap-2 pb-2">
           <FieldLabel className="text-sm font-normal">
-            {t('user.userPreferences.theme')}
+            {t('settings.userPreferences.theme')}
           </FieldLabel>
           <FieldContent>
             <ThemeSelect
@@ -89,8 +89,8 @@ export function UserPreferences() {
 
         <FieldGroup className="gap-3">
           <SettingsField
-            label={t('user.userPreferences.reducedMotion')}
-            info={t('user.userPreferences.reducedMotionHelp')}
+            label={t('settings.userPreferences.reducedMotion')}
+            info={t('settings.userPreferences.reducedMotionHelp')}
             disabled
           >
             {(id) => (
@@ -102,7 +102,7 @@ export function UserPreferences() {
               />
             )}
           </SettingsField>
-          <SettingsField label={t('user.userPreferences.enableSound')}>
+          <SettingsField label={t('settings.userPreferences.enableSound')}>
             {(id) => (
               <FormSwitch
                 id={id}
@@ -159,7 +159,7 @@ export function UserPreferences() {
               />
             )}
           </SettingsField>
-          <SettingsField label={t('user.userPreferences.adultFilter')}>
+          <SettingsField label={t('settings.userPreferences.adultFilter')}>
             {(id) => (
               <FormSwitch
                 id={id}

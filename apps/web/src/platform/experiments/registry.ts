@@ -4,7 +4,6 @@ import { editorialExperiments } from '@/features/editorial/experiments';
 import { marketingExperiments } from '@/features/marketing/experiments';
 import { searchExperiments } from '@/features/search/experiments';
 import { supportExperiments } from '@/features/support/experiments';
-import { userExperiments } from '@/features/user/experiments';
 import {
   EXPERIMENT_CATEGORIES,
   type ExperimentCategory,
@@ -24,7 +23,6 @@ const contributions = {
   editorial: editorialExperiments,
   search: searchExperiments,
   support: supportExperiments,
-  user: userExperiments,
   achievements: achievementExperiments,
 } as const;
 

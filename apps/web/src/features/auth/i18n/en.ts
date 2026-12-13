@@ -19,6 +19,9 @@ export default {
       callToAction: 'Send password reminder',
     },
   },
+  profile: {
+    notSupposedToBeHere: 'Hmm, you are not supposed to be here 😡',
+  },
   admin: {
     terminal: {
       systemBoot: 'System booting...',

@@ -1,22 +1,26 @@
 'use client';
 
-import { ScreensaverSettings } from '@/features/disruptions/components/Screensaver/ScreensaverSettings';
+import type { ReactNode } from 'react';
+import type { ExperimentKey } from '@/platform/experiments';
 import { ExperimentSettings } from '@/platform/experiments/components';
 import { useExperimentPreferencesStore } from '@/stores';
 
 type ExperimentPreferencesProps = {
   className?: string;
   listClassName?: string;
+  /** Feature-owned panels keyed by experiment, composed by the app route. */
+  extras?: Partial<Record<ExperimentKey, ReactNode>>;
 };
 
 /**
- * Connects the registry-driven settings surface to the experiment preferences store.
- * The only feature-specific panel lives here, so `platform/experiments` can stay
- * panel-agnostic.
+ * Connects the registry-driven settings surface to the experiment preferences
+ * store. Feature-specific panels are passed in as `extras` by the app route, so
+ * the settings feature stays free of imports from other features.
  */
 export function ExperimentPreferences({
   className = '',
   listClassName = '',
+  extras,
 }: ExperimentPreferencesProps) {
   const flags = useExperimentPreferencesStore((state) => state.flags);
   const isReady = useExperimentPreferencesStore((state) => state.isReady);
@@ -36,7 +40,7 @@ export function ExperimentPreferences({
       onEnableAll={allEnable}
       onDisableAll={allDisable}
       renderExtra={(entry, enabled) =>
-        entry.key === 'screensaver' && enabled ? <ScreensaverSettings /> : null
+        enabled ? (extras?.[entry.key] ?? null) : null
       }
     />
   );

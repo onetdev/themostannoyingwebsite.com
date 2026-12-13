@@ -32,9 +32,9 @@ export function NotificationManualModal({
         data-track-section="user:notification-prompt"
       >
         <DialogHeader>
-          <DialogTitle>{t('user.notification.modal.title')}</DialogTitle>
+          <DialogTitle>{t('disruptions.notification.modal.title')}</DialogTitle>
           <DialogDescription>
-            {t('user.notification.modal.description')}
+            {t('disruptions.notification.modal.description')}
           </DialogDescription>
         </DialogHeader>
         <Button

@@ -28,17 +28,17 @@ export function RuntimeInfo() {
   return (
     <Card data-testid="runtime-settings" data-track-section="settings:runtime">
       <CardHeader>
-        <CardTitle>{t('user.runtimeInfo.title')}</CardTitle>
+        <CardTitle>{t('settings.runtimeInfo.title')}</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-1">
         <small className="text-muted-foreground">
-          <i>{t('user.runtimeInfo.disclaimer')}</i>
+          <i>{t('settings.runtimeInfo.disclaimer')}</i>
         </small>
         <Table>
           <TableBody>
             <TableRow>
               <TableCellLabel>
-                {t('user.runtimeInfo.startedAgo')}
+                {t('settings.runtimeInfo.startedAgo')}
               </TableCellLabel>
               <TableCellValue>
                 {startedAt ? (
@@ -50,7 +50,7 @@ export function RuntimeInfo() {
             </TableRow>
             <TableRow>
               <TableCellLabel>
-                {t('user.runtimeInfo.visibilitySeconds')}
+                {t('settings.runtimeInfo.visibilitySeconds')}
               </TableCellLabel>
               <TableCellValue>
                 {formatSecondsToHHMMSS(runtime.document.visibilitySeconds)}
@@ -58,7 +58,7 @@ export function RuntimeInfo() {
             </TableRow>
             <TableRow>
               <TableCellLabel>
-                {t('user.runtimeInfo.isDocumentVisible')}
+                {t('settings.runtimeInfo.isDocumentVisible')}
               </TableCellLabel>
               <TableCellValue>
                 {runtime.document.isVisible
@@ -68,7 +68,7 @@ export function RuntimeInfo() {
             </TableRow>
             <TableRow>
               <TableCellLabel>
-                {t('user.runtimeInfo.userActivation')}
+                {t('settings.runtimeInfo.userActivation')}
               </TableCellLabel>
               <TableCellValue>
                 {runtime.userActivation.unlocked
@@ -78,7 +78,7 @@ export function RuntimeInfo() {
             </TableRow>
             <TableRow>
               <TableCellLabel>
-                {t('user.runtimeInfo.lastActivation')}
+                {t('settings.runtimeInfo.lastActivation')}
               </TableCellLabel>
               <TableCellValue>
                 {runtime.userActivation.lastEventAt > 0 ? (
@@ -90,7 +90,7 @@ export function RuntimeInfo() {
             </TableRow>
             <TableRow>
               <TableCellLabel>
-                {t('user.runtimeInfo.navigationCount')}
+                {t('settings.runtimeInfo.navigationCount')}
               </TableCellLabel>
               <TableCellValue>{runtime.navigationCount}</TableCellValue>
             </TableRow>
@@ -98,15 +98,15 @@ export function RuntimeInfo() {
               <TableRow>
                 <TableCellLabel>
                   {runtime.adblockerSuspected
-                    ? t('user.runtimeInfo.adblockerSuspected')
-                    : t('user.runtimeInfo.adblockerNotDetected')}
+                    ? t('settings.runtimeInfo.adblockerSuspected')
+                    : t('settings.runtimeInfo.adblockerNotDetected')}
                 </TableCellLabel>
                 <TableCellValue>✅</TableCellValue>
               </TableRow>
             )}
             <TableRow>
               <TableCellLabel>
-                {t('user.runtimeInfo.flaimSurveyResult')}
+                {t('settings.runtimeInfo.flaimSurveyResult')}
               </TableCellLabel>
               <TableCellValue>
                 {runtime.flaimSurveyResult

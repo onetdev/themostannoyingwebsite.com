@@ -4,6 +4,7 @@ import { CopyMarker } from '@maw/ui-lib';
 import { useTranslations } from 'next-intl';
 import { type PropsWithChildren, useEffect } from 'react';
 import { useEventHistoryListener } from '@/features/debug/hooks';
+import { NotificationPromptTrigger } from '@/features/disruptions/components';
 import { PageTitleGlitch } from '@/features/disruptions/components/PageTitleGlitch';
 import {
   useDisableContextMenu,
@@ -13,7 +14,6 @@ import {
 import { NewsletterModalTrigger } from '@/features/marketing/components/NewsletterModalTrigger';
 import { useAdblockerDetector } from '@/features/marketing/hooks';
 import { RatingDialogTrigger } from '@/features/support/components/RatingDialogTrigger';
-import { NotificationPromptTrigger } from '@/features/user/components/NotificationPromptTigger';
 import { emit } from '@/platform/events/event-bus';
 import { SilentErrorBoundary } from '@/platform/react';
 import { useExperimentPreferencesStore, useUserGrantsStore } from '@/stores';
