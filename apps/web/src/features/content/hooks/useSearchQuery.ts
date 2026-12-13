@@ -43,11 +43,18 @@ export function useSearchQuery(params: SearchQueryParams) {
         );
       }
 
-      const response = await contentClient.search.query({
-        ...params,
-        limit: SEARCH_PAGE_SIZE,
-        offset: typeof pageParam === 'number' ? pageParam : 0,
-      });
+      const response = await contentClient.search.query(
+        {
+          ...params,
+          limit: SEARCH_PAGE_SIZE,
+          offset: typeof pageParam === 'number' ? pageParam : 0,
+        },
+        // A CORS-denied 403 reaches the browser without readable response
+        // headers, so the SDK can only surface it as a network error. Retrying
+        // that in ky (and again in React Query) cannot succeed; a search is
+        // user-triggered, so fail fast and let the visitor resubmit.
+        { retry: 0 },
+      );
 
       return {
         items: response.items,
@@ -65,5 +72,6 @@ export function useSearchQuery(params: SearchQueryParams) {
       return loaded < lastPage.total ? loaded : undefined;
     },
     enabled: !!params.q,
+    retry: false,
   });
 }

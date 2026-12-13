@@ -100,6 +100,26 @@ test('does not retry a 403 search response', async ({ page }) => {
   expect(requestCount).toBe(1);
 });
 
+test('does not retry a search request that fails like a CORS denial', async ({
+  page,
+}) => {
+  let attempts = 0;
+  await page.route('**/api/v1/search*', (route) => {
+    attempts += 1;
+    // Same browser-visible failure as a CORS-denied response: fetch rejects
+    // without a readable status.
+    return route.abort('failed');
+  });
+  await setupE2eTestState(page);
+  const searchPage = getSearchPage(page);
+  await searchPage.goto();
+
+  await searchPage.search('the');
+
+  await expect(searchPage.errorAlert).toBeVisible({ timeout: 10_000 });
+  expect(attempts).toBe(1);
+});
+
 test('reads only query parameters and ignores the retired hash fragment', async ({
   page,
 }) => {
