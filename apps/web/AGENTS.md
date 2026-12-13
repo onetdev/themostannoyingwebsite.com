@@ -70,7 +70,7 @@ Only English is bundled: `src/i18n/messages/en/`
 
 - `index.ts`: Aggregates all feature and global translations. Defines `AppTranslationShape`.
 - `common.ts`: Shared UI strings (buttons, labels, common errors).
-- `experiments.ts`: Shared experiment-surface chrome (category labels, settings title, running/off state). Per-experiment copy lives in the owning feature's `i18n/en.ts` under `experiments.items.*`.
+- `experiments.ts`: Shared experiment-surface chrome (category labels, settings title, running/off state). Per-experiment labels and hints live in the owning feature's `i18n/en.ts` under `experiments.items.*`; `shortCode` lives in the definition.
 - `metadata.ts`: SEO titles and descriptions.
 
 `languageDetector` is the deliberate exception to "English only": the
@@ -190,13 +190,16 @@ All pages must describe themselves with JSON-LD. The machinery lives in `src/cor
 ### Adding a New Experiment
 
 1.  Add the definition to the owning feature's `experiments.ts` with
-    `defineExperiments` (category, exposure, default, order, i18n keys).
-2.  Add its copy to that feature's `i18n/en.ts` under `experiments.items.*`.
-    Use sanitized slugs (`promotionsFlaps`), never dotted flag keys as object
-    keys.
+    `defineExperiments` (category, exposure, default, order, copy keys, and a
+    unique four-letter A–Z `shortCode`). The registry object key is the owner.
+2.  Add its label and hint to that feature's `i18n/en.ts` under
+    `experiments.items.*`. Use sanitized slugs (`promotionsFlaps`), never dotted
+    flag keys as object keys. `shortCode` is a literal, not a translation key.
 3.  Do **not** edit the store's flag lists or defaults — both derive from the
     registry. Public experiments appear on the home wall and in Settings
-    automatically; internal experiments persist a flag without a toggle.
+    automatically; internal experiments persist a flag without a toggle. Added
+    or removed experiments survive existing localStorage state because
+    rehydration merges over registry defaults.
 4.  See `adr/0046-experiment-registry.md`.
 
 ### Adding a New Page
@@ -247,7 +250,7 @@ All pages must describe themselves with JSON-LD. The machinery lives in `src/cor
 - ❌ Inline JSX conditions combining 2+ boolean operators (e.g. `{a && b && !c && <X />}`). Hoist them into a named boolean const immediately before the `return` (e.g. `const showX = a && b && !c;`). Name facts with `is`/`has`/`can` and render gates with `show`.
 - ❌ Nesting loops/iterators more than two levels. Extract the enclosing iteration into a named helper (see root `AGENTS.md` → "Function Shape & Iteration").
 - ❌ Hoisting an inner loop into a function that then needs 5+ parameters. Extract the outer phase, or pass one options object.
-- ❌ Adding a plain boolean flag to `PainPreferencesStore` outside the experiment registry. Declare it in the owning feature's `experiments.ts` so the wall, Settings, defaults and key types stay aligned.
+- ❌ Adding a plain boolean flag to `ExperimentPreferencesStore` outside the experiment registry. Declare it in the owning feature's `experiments.ts` so the wall, Settings, defaults and key types stay aligned.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

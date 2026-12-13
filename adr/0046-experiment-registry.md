@@ -31,29 +31,37 @@ surface over the same flags.
 
 1. **Each feature owns a pure experiment fragment.** A feature declares its
    experiments in `features/{feature}/experiments.ts` with
-   `defineExperiments(owner, definitions)`. A definition carries the flag key
+   `defineExperiments(definitions)`. The registry object key is the owner, so a
+   fragment never repeats its owner id. A definition carries the flag key
    (implicit object key), category, default-enabled value, display order,
-   exposure and — for public experiments — the translation keys.
+   exposure and — for public experiments — the copy keys and a four-letter
+   short code.
 
 2. **The composition root lives in `core/experiments`.** `registry.ts` imports
    every fragment, rejects duplicate keys at module load, sorts by the canonical
    category order and then by the explicit per-category `order`, and exposes
-   `EXPERIMENT_REGISTRY.all`, `.public`, `.internal`, `.defaults` and `.byKey`.
-   `core/experiments/facade.ts` holds the types and the define helper and never
-   imports a feature.
+   flattened entries (`key` plus the definition fields) through
+   `EXPERIMENT_REGISTRY.all`, `.public`, `.internal` and `.defaults`.
+   `core/experiments/facade.ts` holds the types, category descriptors and the
+   define helper and never imports a feature.
 
 3. **Fragments are pure data.** They may import only the core facade. They must
    not import the store, React, services or a feature barrel. This is what
    prevents the `feature → store → registry → feature` cycle; a source-scanning
-   test enforces it. The registry imports leaf fragment paths, never a feature
-   barrel.
+   test enforces fragment purity and the registry's leaf-import rule.
 
-4. **The store derives its key space from the registry.** The public/private
-   lists, defaults and `publicLevel` math come from the registry. The persisted
-   storage key and state shape are unchanged, so no migration is required.
-   `publicLevel` still counts public experiments only, `allEnable` still enables
-   public experiments, and `allDisable` still clears every flag (including
-   internal ones).
+4. **The store derives its key space from the registry.** The store is
+   `ExperimentPreferencesStore` in `stores/experiment-preferences`. The
+   public/private lists, defaults and `publicLevel` math come from the registry.
+   Only `flags` and `screensaver` are persisted (version 6); rehydration merges
+   them over the registry defaults, drops unknown keys, falls back on malformed
+   screensaver data, and recomputes the derived `publicLevel`. New or removed
+   experiments therefore survive existing localStorage state without a manual
+   migration. The legacy storage key string, `data-testid="pain-preferences"`,
+   the `settings:pain-preferences` telemetry section and the pain-index product
+   copy are kept for compatibility. `allEnable` still enables public
+   experiments, and `allDisable` still clears every flag (including internal
+   ones).
 
 5. **Exposure is explicit.** `exposure: 'public'` experiments appear on the home
    wall and in Settings. `exposure: 'internal'` experiments still need a
@@ -67,23 +75,25 @@ surface over the same flags.
    `renderExtra`; only the screensaver currently needs one. No panel registry is
    introduced.
 
-7. **The home wall projects the registry.** `landing/pain-points.ts` keeps only
-   the category colour maps and a projection of the public entries for the wall.
-   It no longer owns keys, ordering, labels or hints.
+7. **The home wall reads the registry directly.** `landing/experiment-wall.ts`
+   keeps only the category colour maps. Entries are flattened, so the wall
+   renders `EXPERIMENT_REGISTRY.public` without a catalog projection, and the
+   inspected key is typed as `ExperimentKey`.
 
 8. **Copy follows ownership.** Shared chrome (category labels, settings title,
    running/off state) lives in the new root `experiments` i18n namespace.
-   Per-experiment labels, hints and short codes live in the owning feature's
-   namespace (for example `disruptions.experiments.items.screensaver.*`).
-   Wall-specific prose stays in `landing.experiments.*`. Translation keys use
-   sanitized slugs (for example `promotionsFlaps`) because `next-intl` splits
-   message paths on dots and flag keys such as `promotions.flaps` cannot be used
-   as object keys.
+   Per-experiment labels and hints live in the owning feature's namespace (for
+   example `disruptions.experiments.items.screensaver.*`). Wall-specific prose
+   stays in `landing.experiments.*`. Translation keys use sanitized slugs (for
+   example `promotionsFlaps`) because `next-intl` splits message paths on dots
+   and flag keys such as `promotions.flaps` cannot be used as object keys.
+   `shortCode` is a literal four-letter A–Z code in the definition, not a
+   translation key; registry tests enforce the format and uniqueness.
 
 9. **Categories are typed descriptors.** `EXPERIMENT_CATEGORIES` holds
    `{ id, labelKey }` entries in canonical order, so grouping order and the
    label key live together and a wrong key fails at compile time. Colour classes
-   stay in `landing/pain-points.ts` because they are presentation-only.
+   stay in `landing/experiment-wall.ts` because they are presentation-only.
 
 10. **Category membership follows how the annoyance manifests.** Visual Chaos is
     what you see, Interaction Sabotage is an action that betrays you,
@@ -100,17 +110,21 @@ typed `defineExperiments` spread does not already provide.
 - **Pros**: Adding an experiment now edits the owning feature fragment and its
   i18n file. Keys, defaults, ordering, the wall and Settings all follow. The
   category grouping can no longer drift between surfaces.
+- **Pros**: Existing localStorage state stays valid when experiments are added
+  or removed; rehydration merges over defaults and recomputes the derived level.
 - **Pros**: The feature owns what the experiment is and says; core owns the
   generic control surface. The settings page no longer hard-codes four
   category components.
 - **Pros**: The registry is data-only, so it stays cheap to import and safe for
-  the store's module graph. A guard test keeps fragments pure.
+  the store's module graph. Guard tests keep fragments pure, registry imports
+  leafy, and short codes unique and correctly formatted.
 - **Cons**: `core/experiments/registry.ts` imports every feature fragment,
   making it a composition root inside `core`. The same pattern already exists in
   `core/di`, but it must not grow into arbitrary feature imports.
 - **Cons**: Moving existing copy into feature namespaces changes Content API
   translation paths. Non-English locales render raw key paths until the API
-  translation sync catches up; English remains the reference.
+  translation sync catches up; English remains the reference. Short codes are
+  literals, so they are not affected.
 - **Cons**: Internal experiments are registered as full definitions even though
   they have no public copy. They still participate in defaults and the store key
   space by design.
