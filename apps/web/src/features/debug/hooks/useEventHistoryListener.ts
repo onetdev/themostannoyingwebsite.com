@@ -1,15 +1,13 @@
 'use client';
 
-import { useMonitoringStore } from '@/features/monitoring/stores';
+import { useDebugStore } from '@/features/debug/stores';
 import { useAllEvents } from '@/platform/react';
 
 export function useEventHistoryListener() {
-  const isHistoryEnabled = useMonitoringStore(
+  const isHistoryEnabled = useDebugStore(
     (state) => state.isEventHistoryEnabled,
   );
-  const pushEventToHistory = useMonitoringStore(
-    (state) => state.pushEventToHistory,
-  );
+  const pushEventToHistory = useDebugStore((state) => state.pushEventToHistory);
 
   useAllEvents(({ name, data }) => {
     if (!isHistoryEnabled) {

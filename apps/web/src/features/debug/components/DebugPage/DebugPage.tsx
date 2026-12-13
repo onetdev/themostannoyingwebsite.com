@@ -11,7 +11,7 @@ import {
 import { useTranslations } from 'next-intl';
 import { config } from '@/config';
 import { useAchievementsStore } from '@/features/achievements/stores';
-import { useMonitoringStore } from '@/features/monitoring/stores';
+import { useDebugStore } from '@/features/debug/stores';
 import { ReportRouteVisit } from '@/platform/events/react/ReportRouteVisit';
 import {
   useExperimentPreferencesStore,
@@ -27,7 +27,7 @@ import { StoreInspector } from './StoreInspector';
 export function DebugPage() {
   const t = useTranslations();
   const runtime = useRuntimeStore();
-  const monitoring = useMonitoringStore();
+  const debug = useDebugStore();
   const painPreferences = useExperimentPreferencesStore();
   const achievements = useAchievementsStore();
   const userPreferences = useUserPreferencesStore();
@@ -44,11 +44,11 @@ export function DebugPage() {
               DEBUG_MODE
             </PageHeadline>
             <span className="font-mono text-xs opacity-50 uppercase tracking-widest hidden sm:inline">
-              {t('monitoring.internalOnly')}
+              {t('debug.internalOnly')}
             </span>
           </div>
           <Button variant="outline" size="sm" onClick={logout}>
-            {t('monitoring.logout')}
+            {t('debug.logout')}
           </Button>
         </div>
 
@@ -61,46 +61,46 @@ export function DebugPage() {
               value="stores"
               className="px-6 py-3 font-medium transition-colors"
             >
-              {t('monitoring.tabs.stores')}
+              {t('debug.tabs.stores')}
             </TabsTrigger>
             <TabsTrigger
               value="events"
               className="px-6 py-3 font-medium transition-colors"
             >
-              {t('monitoring.tabs.events')}
+              {t('debug.tabs.events')}
             </TabsTrigger>
             <TabsTrigger
               value="config"
               className="px-6 py-3 font-medium transition-colors"
             >
-              {t('monitoring.tabs.config')}
+              {t('debug.tabs.config')}
             </TabsTrigger>
           </TabsList>
 
           <TabsContent value="stores">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <StoreInspector
-                title={t('monitoring.storeInspector.runtime')}
+                title={t('debug.storeInspector.runtime')}
                 data={runtime}
               />
               <StoreInspector
-                title={t('monitoring.storeInspector.monitoring')}
-                data={monitoring}
+                title={t('debug.storeInspector.debug')}
+                data={debug}
               />
               <StoreInspector
-                title={t('monitoring.storeInspector.painPreferences')}
+                title={t('debug.storeInspector.painPreferences')}
                 data={painPreferences}
               />
               <StoreInspector
-                title={t('monitoring.storeInspector.achievements')}
+                title={t('debug.storeInspector.achievements')}
                 data={achievements}
               />
               <StoreInspector
-                title={t('monitoring.storeInspector.userPreferences')}
+                title={t('debug.storeInspector.userPreferences')}
                 data={userPreferences}
               />
               <StoreInspector
-                title={t('monitoring.storeInspector.userGrants')}
+                title={t('debug.storeInspector.userGrants')}
                 data={userGrants}
               />
             </div>
@@ -115,7 +115,7 @@ export function DebugPage() {
           <TabsContent value="config">
             <div className="space-y-6">
               <StoreInspector
-                title={t('monitoring.storeInspector.appConfig')}
+                title={t('debug.storeInspector.appConfig')}
                 data={config}
               />
             </div>

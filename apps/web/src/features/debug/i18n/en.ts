@@ -34,7 +34,7 @@ export default {
   },
   storeInspector: {
     runtime: 'Runtime Store',
-    monitoring: 'Monitoring Store',
+    debug: 'Debug Store',
     painPreferences: 'Pain Preferences Store',
     achievements: 'Achievements Store',
     userPreferences: 'User Preferences Store',

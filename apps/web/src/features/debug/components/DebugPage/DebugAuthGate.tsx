@@ -37,20 +37,20 @@ export function DebugAuthGate({ children }: PropsWithChildren) {
     <div className="flex min-h-screen items-center justify-center p-4">
       <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle>{t('monitoring.auth.title')}</CardTitle>
-          <CardDescription>{t('monitoring.auth.description')}</CardDescription>
+          <CardTitle>{t('debug.auth.title')}</CardTitle>
+          <CardDescription>{t('debug.auth.description')}</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit(onLogin)} className="space-y-4">
             <Field>
               <FieldLabel htmlFor="password" required>
-                {t('monitoring.auth.passwordLabel')}
+                {t('debug.auth.passwordLabel')}
               </FieldLabel>
               <FieldContent>
                 <Input
                   id="password"
                   type="password"
-                  placeholder={t('monitoring.auth.passwordPlaceholder')}
+                  placeholder={t('debug.auth.passwordPlaceholder')}
                   autoFocus
                   aria-invalid={!!errors.password}
                   {...register('password')}
@@ -59,7 +59,7 @@ export function DebugAuthGate({ children }: PropsWithChildren) {
               </FieldContent>
             </Field>
             <Button type="submit" className="w-full">
-              {t('monitoring.auth.submit')}
+              {t('debug.auth.submit')}
             </Button>
           </form>
         </CardContent>

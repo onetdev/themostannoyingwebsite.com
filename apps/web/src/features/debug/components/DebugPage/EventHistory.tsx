@@ -16,7 +16,7 @@ import {
   TableRow,
 } from '@maw/ui-lib';
 import { useTranslations } from 'next-intl';
-import { useMonitoringStore } from '@/features/monitoring/stores';
+import { useDebugStore } from '@/features/debug/stores';
 
 export function EventHistory() {
   const t = useTranslations();
@@ -25,7 +25,7 @@ export function EventHistory() {
     isEventHistoryEnabled: isHistoryEnabled,
     setIsEventHistoryEnabled: setIsHistoryEnabled,
     clearEventHistory,
-  } = useMonitoringStore();
+  } = useDebugStore();
 
   return (
     <div className="space-y-4">
@@ -40,7 +40,7 @@ export function EventHistory() {
             htmlFor="enable-history"
             className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
           >
-            {t('monitoring.eventHistory.enable')}
+            {t('debug.eventHistory.enable')}
           </Label>
         </div>
         <Button
@@ -49,14 +49,14 @@ export function EventHistory() {
           onClick={clearEventHistory}
           disabled={eventHistory.length === 0}
         >
-          {t('monitoring.eventHistory.clear')}
+          {t('debug.eventHistory.clear')}
         </Button>
       </div>
 
       <Card>
         <CardHeader className="pb-0">
           <CardTitle className="text-lg">
-            {t('monitoring.eventHistory.title')}
+            {t('debug.eventHistory.title')}
           </CardTitle>
         </CardHeader>
         <CardContent className="p-0 pt-4">
@@ -64,13 +64,13 @@ export function EventHistory() {
             <TableHeader>
               <TableRow>
                 <TableHead className="w-[120px] font-mono text-xs uppercase">
-                  {t('monitoring.eventHistory.table.timestamp')}
+                  {t('debug.eventHistory.table.timestamp')}
                 </TableHead>
                 <TableHead className="w-[200px] font-mono text-xs uppercase">
-                  {t('monitoring.eventHistory.table.type')}
+                  {t('debug.eventHistory.table.type')}
                 </TableHead>
                 <TableHead className="font-mono text-xs uppercase">
-                  {t('monitoring.eventHistory.table.payload')}
+                  {t('debug.eventHistory.table.payload')}
                 </TableHead>
               </TableRow>
             </TableHeader>
@@ -82,8 +82,8 @@ export function EventHistory() {
                     className="h-32 text-center text-muted-foreground italic"
                   >
                     {isHistoryEnabled
-                      ? t('monitoring.eventHistory.empty')
-                      : t('monitoring.eventHistory.disabled')}
+                      ? t('debug.eventHistory.empty')
+                      : t('debug.eventHistory.disabled')}
                   </TableCell>
                 </TableRow>
               ) : (
