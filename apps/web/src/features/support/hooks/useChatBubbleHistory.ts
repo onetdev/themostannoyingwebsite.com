@@ -3,8 +3,8 @@
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useMount } from 'react-use';
-import { usePool } from '@/features/content/hooks';
 import { useAudio, useSendNotification } from '@/hooks';
+import { usePool } from '@/platform/content-pools';
 import { emit } from '@/platform/events/event-bus';
 import { useAppConfigContext } from '@/platform/react';
 import { useRuntimeStore } from '@/stores';

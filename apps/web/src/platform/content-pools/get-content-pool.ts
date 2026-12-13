@@ -4,7 +4,7 @@ import {
   type LanguageCode,
   type RequestOptions,
 } from '@maw/content-sdk';
-import type { ContentPoolItem, ContentPoolType } from '../types';
+import type { ContentPoolItem, ContentPoolType } from './types';
 
 export interface ContentPoolResult<T> {
   items: T[];

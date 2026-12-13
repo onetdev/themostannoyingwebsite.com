@@ -1,4 +1,4 @@
-import type { ContentPoolItem } from '@/features/content/types';
+import type { ContentPoolItem } from '@/platform/content-pools';
 import type marketingEnLocale from './i18n/en';
 
 export const DI = {

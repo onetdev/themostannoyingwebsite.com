@@ -2,7 +2,7 @@
 
 import { arrayShuffle } from '@maw/utils/array';
 import { useCallback, useState } from 'react';
-import { usePool } from './usePool';
+import { usePool } from '@/platform/content-pools';
 
 export function useRecommendedSearches() {
   const topSearchesPool = usePool('top-searches');

@@ -1,6 +1,6 @@
 import { clsx } from 'cn';
 import type { ComponentProps, PropsWithChildren } from 'react';
-import { ReportRouteVisit } from '@/features/monitoring/components';
+import { ReportRouteVisit } from '@/platform/events/react/ReportRouteVisit';
 import type { RouteAlias } from '@/schemas';
 import { AppFooter } from './AppFooter';
 import { AppHeader } from './AppHeader';

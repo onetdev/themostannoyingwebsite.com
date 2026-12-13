@@ -1,6 +1,6 @@
 'use client';
 
-import { usePool } from '@/features/content/hooks';
+import { usePool } from '@/platform/content-pools';
 import { useExperimentPreferencesStore, useRuntimeStore } from '@/stores';
 import {
   useArrayPagedTitle,

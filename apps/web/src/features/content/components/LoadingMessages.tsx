@@ -3,8 +3,8 @@
 import { Marker, MarkerContent, MarkerIcon, Spinner } from '@maw/ui-lib';
 import { cn } from 'cn';
 import { useTranslations } from 'next-intl';
-import { usePool } from '@/features/content/hooks';
 import { useRotatingMessage } from '@/hooks/useRotatingMessage';
+import { usePool } from '@/platform/content-pools';
 
 export interface LoadingMessagesProps {
   className?: string;

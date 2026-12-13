@@ -5,7 +5,7 @@ Provides internal tools for debugging, inspecting application state, and testing
 ## Key Highlights
 
 - **DebugPage**: A developer-only page (accessible via `/debug`) that provides a centralized interface for monitoring state and triggering events.
-- **StoreInspector**: Real-time visualization of Zustand store states (e.g., `RuntimeStore`, `AchievementsStore`, `PainPreferencesStore`), allowing developers to quickly debug feature flags and achievement progress.
+- **StoreInspector**: Real-time visualization of Zustand store states (e.g., `RuntimeStore`, `AchievementsStore`, `ExperimentPreferencesStore`), allowing developers to quickly debug feature flags and achievement progress.
 - **EventHistory**: Displays a chronological log of all global `EventBus` signals that have occurred during the current session.
 - **EventTester**: A tool for manually emitting events onto the global `EventBus` to test achievement unlocks, disruption triggers, and other event-driven behaviors without performing the required actions.
 - **DebugAuthGate**: A simple, persistent authentication layer (`useDebugAuth` hook) that restricts access to the debug tools in non-development environments. The default password is `admin`.

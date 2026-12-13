@@ -15,7 +15,7 @@ jest.mock('next-intl', () => ({
   useTranslations: () => (key: string) => `translated:${key}`,
 }));
 
-jest.mock('@/features/content/hooks', () => ({
+jest.mock('@/platform/content-pools', () => ({
   usePool: () => mockMessages,
 }));
 

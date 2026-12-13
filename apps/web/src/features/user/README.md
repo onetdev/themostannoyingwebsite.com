@@ -4,14 +4,13 @@ Handles user personalization (or depersonalization) settings, notification trigg
 
 ## Key Highlights
 
-- **SettingsPage**: The central hub for configuring "Pain Preferences" and other application behaviors:
-  - **Pain Points Configuration**: Toggle and fine-tune specific annoying features (e.g., `searchDelay`, `adblockerSuspectBar`, `deadPixel`).
+- **SettingsPage**: The central hub for configuring application behavior:
+  - **Experiment Toggles**: Registry-driven switches for the annoying features (e.g., `searchDelay`, `adblockerSuspectBar`, `deadPixel`), including bulk enable/disable.
   - **Runtime & Session View**: Displays technical details about the current session, such as `lastNotifiedAt` or the current `locale`.
-  - **Experience Toggles**: Allows for mass-enabling or mass-disabling of entire "annoyance" categories.
-  - **Audio & Content Settings**: Global settings for sounds and site content presentation.
+  - **Audio & Content Settings**: Global settings for sounds, theme, language, and site content presentation.
 - **MyProfilePage**: A static "placeholder" page that informs the user they "aren't supposed to be here," as the site does not maintain real user profiles.
 - **Notification Prompting**: Features the `NotificationPromptTrigger` and `NotificationManualModal` components that persistently and intrusively ask users to enable browser notifications.
-- **Settings Store**: A persistent Zustand store (`PainPreferencesStore`) that tracks all user settings and persists them in `localStorage`.
+- **Preferences Stores**: `ExperimentPreferencesStore` and `UserPreferencesStore` persist settings in `localStorage`.
 
 ## Configuration UI
 

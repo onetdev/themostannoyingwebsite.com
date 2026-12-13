@@ -2,9 +2,9 @@ import type { LanguageCode } from '@maw/content-sdk';
 import { type DehydratedState, dehydrate } from '@tanstack/react-query';
 import { getServerContentApiClient } from '@/platform/di/server';
 import { getQueryClient } from '@/platform/http/react/query-client';
-import type { ContentPoolType } from '../types';
 import { contentPoolQueryOptions } from './content-pool-query';
 import { normalizeDehydratedState } from './normalize-dehydrated-state';
+import type { ContentPoolType } from './types';
 
 /**
  * Prefetches the given Content API resources into a fresh per-request React

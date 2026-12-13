@@ -12,6 +12,7 @@ import { useTranslations } from 'next-intl';
 import { config } from '@/config';
 import { useAchievementsStore } from '@/features/achievements/stores';
 import { useMonitoringStore } from '@/features/monitoring/stores';
+import { ReportRouteVisit } from '@/platform/events/react/ReportRouteVisit';
 import {
   useExperimentPreferencesStore,
   useRuntimeStore,
@@ -19,7 +20,6 @@ import {
   useUserPreferencesStore,
 } from '@/stores';
 import { useDebugAuth } from '../../hooks';
-import { ReportRouteVisit } from '../ReportRouteVisit';
 import { DebugAuthGate } from './DebugAuthGate';
 import { EventTester } from './EventTester';
 import { StoreInspector } from './StoreInspector';

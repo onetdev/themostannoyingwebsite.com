@@ -3,7 +3,7 @@ import 'server-only';
 import type { ContentApiClient, LanguageCode } from '@maw/content-sdk';
 import { mulberry32, stringToSeed } from '@maw/utils/random';
 import { type Container, inject, injectable } from 'inversify';
-import { getContentPool } from '@/features/content/services/get-content-pool';
+import { getContentPool } from '@/platform/content-pools/get-content-pool';
 import { PlatformSymbols } from '@/platform/di/symbols';
 import i18nConfig from '@/root/i18n.config';
 import {

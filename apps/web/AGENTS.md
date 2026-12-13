@@ -30,6 +30,7 @@ This document provides specific instructions and context for AI agents working o
   - `analytics/`: Provider-neutral analytics seam (`<Analytics />`, `createAnalyticsSinks()`). The current provider is Umami under `providers/umami`; app layouts and the telemetry composition must not import it directly. The provider is disabled while `NEXT_PUBLIC_UMAMI_WEBSITE_ID` is unset. See `adr/0043-self-hosted-umami-analytics.md`.
   - `seo/`: Structured data (JSON-LD) builders, `JsonLd` renderer, canonical URL helpers, and robots constants. See `adr/0026-structured-data-json-ld.md`.
   - `share/`: Cross-cutting share affordance (native share sheet and global modal fallback).
+  - `content-pools/`: Content API pool seam (`usePool`, `getContentPool`, React Query prefetch/hydration, `ContentPoolsBoundary`). Import the client-safe entry from `@/platform/content-pools` and the server entry from `@/platform/content-pools/server`. See `adr/0029-content-resource-model-pools-and-dedicated-endpoints.md`.
   - `experiments/`: Experiment registry and generic settings surface. Features declare pure definitions in `features/{feature}/experiments.ts`; `registry.ts` is the composition root that derives keys, defaults and ordering. See `adr/0046-experiment-registry.md`.
   - `observability/`: Logging and monitoring (Sentry).
   - `utils/`: App-only pure helpers with no DI, state or React lifecycle (`currency` conversion/formatting, media element teardown). Cross-package primitives belong in `packages/utils`.
@@ -132,16 +133,17 @@ endpoints dispatched behind the same abstraction.
 
 - **Services** that need pool data call `getContentPool()` (graceful, returns
   `undefined`) or `fetchContentPool()` (throws) from
-  `src/features/content/services/get-content-pool.ts`. On failure pools degrade
+  `src/platform/content-pools/get-content-pool.ts`. On failure pools degrade
   to empty arrays.
 - **Client components** read pools with `usePool<T>(type)` and must be covered by
   a server prefetch, otherwise they render empty:
-  - Shared pool wiring lives in `content-pool-query.ts` (React Query options,
-    `staleTime`/`gcTime` infinity) and `prefetch-content-pools.ts`.
+  - Shared pool wiring lives in `src/platform/content-pools/content-pool-query.ts`
+    (React Query options, `staleTime`/`gcTime` infinity) and
+    `src/platform/content-pools/prefetch-content-pools.ts`.
   - Global pain-widget pools are prefetched in the locale layouts and hydrated via
     `ClientRootProviderContainer`.
   - Page-scoped pools are wrapped in `ContentPoolsBoundary`
-    (`src/features/content/components/ContentPoolsBoundary.tsx`) so each route
+    (`src/platform/content-pools/ContentPoolsBoundary.tsx`) so each route
     ships only the pools it uses.
 - The query function refuses to run in the browser, keeping all Content API calls
   server-side. Freshness comes from ISR revalidation (`revalidate: 3600`) and

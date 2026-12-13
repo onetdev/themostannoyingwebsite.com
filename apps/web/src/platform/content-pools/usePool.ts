@@ -3,8 +3,8 @@
 import type { LanguageCode } from '@maw/content-sdk';
 import { useQuery } from '@tanstack/react-query';
 import { useLocale } from 'next-intl';
-import { contentPoolQueryOptions } from '../services/content-pool-query';
-import type { ContentPoolItem, ContentPoolType } from '../types';
+import { contentPoolQueryOptions } from './content-pool-query';
+import type { ContentPoolItem, ContentPoolType } from './types';
 
 /**
  * Reads a Content API resource from the hydrated React Query cache.

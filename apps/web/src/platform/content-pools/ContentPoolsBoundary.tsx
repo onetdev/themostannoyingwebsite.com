@@ -1,8 +1,8 @@
 import type { LanguageCode } from '@maw/content-sdk';
 import { HydrationBoundary } from '@tanstack/react-query';
 import type { PropsWithChildren } from 'react';
-import { prefetchContentPools } from '../services/prefetch-content-pools';
-import type { ContentPoolType } from '../types';
+import { prefetchContentPools } from './prefetch-content-pools';
+import type { ContentPoolType } from './types';
 
 export interface ContentPoolsBoundaryProps {
   lang: LanguageCode;

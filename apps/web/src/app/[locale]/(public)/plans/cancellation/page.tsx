@@ -1,8 +1,8 @@
 import type { LanguageCode } from '@maw/content-sdk';
 import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
-import { ContentPoolsBoundary } from '@/features/content/components/ContentPoolsBoundary';
 import { CancellationPage } from '@/features/subscription/components';
+import { ContentPoolsBoundary } from '@/platform/content-pools/server';
 import { NOINDEX_ROBOTS } from '@/platform/seo/robots';
 import { PageLayout } from '../../_components/PageLayout';
 
