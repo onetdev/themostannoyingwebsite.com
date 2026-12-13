@@ -9,8 +9,8 @@ export const achievementExperiments = defineExperiments({
     exposure: 'public',
     defaultEnabled: false,
     order: 50,
-    labelKey: 'achievements.experiments.items.achievementNotifications.label',
-    hintKey: 'achievements.experiments.items.achievementNotifications.hint',
+    labelKey: 'achievements.experiments.achievementNotifications.label',
+    hintKey: 'achievements.experiments.achievementNotifications.hint',
     shortCode: 'ACHV',
   },
 });

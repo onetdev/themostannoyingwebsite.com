@@ -25,15 +25,13 @@ export default {
     thanks: 'Thank you for your feedback!',
   },
   experiments: {
-    items: {
-      mockChat: {
-        label: 'Mock support chat',
-        hint: 'Shows an annoying "human" support chat bubble that only messages you when you close it.',
-      },
-      ratingDialog: {
-        label: 'Rating dialog',
-        hint: 'Shows a rating dialog after a few page views to "help" improve the experience.',
-      },
+    mockChat: {
+      label: 'Mock support chat',
+      hint: 'Shows an annoying "human" support chat bubble that only messages you when you close it.',
+    },
+    ratingDialog: {
+      label: 'Rating dialog',
+      hint: 'Shows a rating dialog after a few page views to "help" improve the experience.',
     },
   },
 };

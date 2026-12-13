@@ -10,8 +10,8 @@ export const supportExperiments = defineExperiments({
     exposure: 'public',
     defaultEnabled: true,
     order: 60,
-    labelKey: 'support.experiments.items.mockChat.label',
-    hintKey: 'support.experiments.items.mockChat.hint',
+    labelKey: 'support.experiments.mockChat.label',
+    hintKey: 'support.experiments.mockChat.hint',
     shortCode: 'CHAT',
   },
   ratingDialog: {
@@ -19,8 +19,8 @@ export const supportExperiments = defineExperiments({
     exposure: 'public',
     defaultEnabled: true,
     order: 70,
-    labelKey: 'support.experiments.items.ratingDialog.label',
-    hintKey: 'support.experiments.items.ratingDialog.hint',
+    labelKey: 'support.experiments.ratingDialog.label',
+    hintKey: 'support.experiments.ratingDialog.hint',
     shortCode: 'RATE',
   },
 });

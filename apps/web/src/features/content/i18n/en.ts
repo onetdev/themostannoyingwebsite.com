@@ -129,15 +129,13 @@ export default {
     pictureOfYou: 'Picture of you',
   },
   experiments: {
-    items: {
-      searchDelay: {
-        label: 'Artificial search delay',
-        hint: 'Adds a fake, long loading delay to all searches.',
-      },
-      contentPaywall: {
-        label: 'Content paywall',
-        hint: 'Shows a fake paywall overlay on some content, you can still reveal the content for free.',
-      },
+    searchDelay: {
+      label: 'Artificial search delay',
+      hint: 'Adds a fake, long loading delay to all searches.',
+    },
+    contentPaywall: {
+      label: 'Content paywall',
+      hint: 'Shows a fake paywall overlay on some content, you can still reveal the content for free.',
     },
   },
 };

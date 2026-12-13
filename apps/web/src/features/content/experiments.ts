@@ -9,8 +9,8 @@ export const contentExperiments = defineExperiments({
     exposure: 'public',
     defaultEnabled: true,
     order: 30,
-    labelKey: 'content.experiments.items.searchDelay.label',
-    hintKey: 'content.experiments.items.searchDelay.hint',
+    labelKey: 'content.experiments.searchDelay.label',
+    hintKey: 'content.experiments.searchDelay.hint',
     shortCode: 'SRCH',
   },
   contentPaywall: {
@@ -18,8 +18,8 @@ export const contentExperiments = defineExperiments({
     exposure: 'public',
     defaultEnabled: true,
     order: 40,
-    labelKey: 'content.experiments.items.contentPaywall.label',
-    hintKey: 'content.experiments.items.contentPaywall.hint',
+    labelKey: 'content.experiments.contentPaywall.label',
+    hintKey: 'content.experiments.contentPaywall.hint',
     shortCode: 'PAYW',
   },
 });

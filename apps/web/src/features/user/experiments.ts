@@ -9,8 +9,8 @@ export const userExperiments = defineExperiments({
     exposure: 'public',
     defaultEnabled: false,
     order: 40,
-    labelKey: 'user.experiments.items.notifications.label',
-    hintKey: 'user.experiments.items.notifications.hint',
+    labelKey: 'user.experiments.notifications.label',
+    hintKey: 'user.experiments.notifications.hint',
     shortCode: 'NOTF',
   },
 });

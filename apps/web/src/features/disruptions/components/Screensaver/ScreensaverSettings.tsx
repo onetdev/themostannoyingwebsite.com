@@ -32,7 +32,7 @@ export function ScreensaverSettings() {
   const setScreensaverVariant = useExperimentPreferencesStore(
     (state) => state.setScreensaverVariant,
   );
-  const t = useTranslations('disruptions.experiments.items.screensaver');
+  const t = useTranslations('disruptions.experiments.screensaver');
 
   return (
     <div className="ml-8 flex flex-col gap-4">

@@ -82,10 +82,10 @@ describe('ExperimentWall', () => {
     const inspector = screen.getByTestId('experiment-inspector');
 
     expect(inspector).toHaveTextContent(
-      'disruptions.experiments.items.clipboardMarker.label',
+      'disruptions.experiments.clipboardMarker.label',
     );
     expect(inspector).toHaveTextContent(
-      'disruptions.experiments.items.clipboardMarker.hint',
+      'disruptions.experiments.clipboardMarker.hint',
     );
   });
 });

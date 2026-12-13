@@ -18,11 +18,9 @@ export default {
     locationPermission: 'Location permission',
   },
   experiments: {
-    items: {
-      notifications: {
-        label: 'Notifications',
-        hint: 'Asks for notification permissions and shows fake notifications.',
-      },
+    notifications: {
+      label: 'Notifications',
+      hint: 'Asks for notification permissions and shows fake notifications.',
     },
   },
   mandatoryExperienceFlags: {
