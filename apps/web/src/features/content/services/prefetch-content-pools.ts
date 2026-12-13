@@ -1,5 +1,6 @@
 import type { LanguageCode } from '@maw/content-sdk';
 import { type DehydratedState, dehydrate } from '@tanstack/react-query';
+import { getServerContentApiClient } from '@/core/di/server';
 import { getQueryClient } from '@/core/http/react/query-client';
 import type { ContentPoolType } from '../types';
 import { contentPoolQueryOptions } from './content-pool-query';
@@ -15,10 +16,11 @@ export async function prefetchContentPools(
   types: readonly ContentPoolType[],
 ): Promise<DehydratedState> {
   const queryClient = getQueryClient();
+  const client = getServerContentApiClient();
 
   await Promise.all(
     types.map((type) =>
-      queryClient.prefetchQuery(contentPoolQueryOptions(lang, type)),
+      queryClient.prefetchQuery(contentPoolQueryOptions(lang, type, client)),
     ),
   );
 

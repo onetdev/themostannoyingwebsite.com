@@ -1,12 +1,14 @@
 'use client';
 
 import type {
+  ContentApiClient,
   GetSearchResultListQueryParams,
   SearchResultItem,
 } from '@maw/content-sdk';
 import { randomNumber } from '@maw/utils/random';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { createAppContentClient } from '@/core/content';
+import { CoreSymbols } from '@/core/di/symbols';
+import { useInjection } from '@/core/react';
 import { useExperimentPreferencesStore } from '@/stores';
 
 export const SEARCH_PAGE_SIZE = 10;
@@ -22,9 +24,10 @@ export type SearchQueryParams = Omit<
   'limit' | 'offset'
 >;
 
-const contentClient = createAppContentClient();
-
 export function useSearchQuery(params: SearchQueryParams) {
+  const contentClient = useInjection<ContentApiClient>(
+    CoreSymbols.ContentApiClient,
+  );
   const delayEnabled = useExperimentPreferencesStore(
     (state) => state.flags.searchDelay,
   );

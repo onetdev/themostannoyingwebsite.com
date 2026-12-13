@@ -3,6 +3,8 @@ import * as Sentry from '@sentry/nextjs';
 import * as rootParams from 'next/root-params';
 import { getRequestConfig } from 'next-intl/server';
 
+import { env } from '@/config/env';
+import { getServerContentApiClient } from '@/core/di/server';
 import { assertAppLocale } from './app-locale';
 import { loadMessages } from './load-messages';
 
@@ -23,7 +25,7 @@ export default getRequestConfig(async ({ locale: explicitLocale }) => {
     locale,
     messages: await loadMessages(
       locale,
-      undefined,
+      getServerContentApiClient(),
       (error) => {
         logger.warn(
           `Failed to load '${locale}' translations from the Content API; falling back to English.`,
@@ -56,7 +58,7 @@ export default getRequestConfig(async ({ locale: explicitLocale }) => {
       Sentry.captureException(error, {
         tags: { scope: 'i18n.message', locale },
       });
-      if (process.env.NODE_ENV !== 'production') {
+      if (!env.isProduction) {
         logger.warn(error);
       }
     },

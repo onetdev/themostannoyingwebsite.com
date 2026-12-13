@@ -4,7 +4,6 @@ import {
   type ContentApiClient,
   type LanguageCode,
 } from '@maw/content-sdk';
-import { createAppContentClient } from '@/core/content';
 import enMessages from '@/i18n/messages/en';
 
 type MessageTree = Record<string, unknown>;
@@ -79,7 +78,7 @@ export function mergeMessages(
  */
 export async function loadMessages(
   locale: AppLocale,
-  client: ContentApiClient = createAppContentClient(),
+  client: ContentApiClient,
   onFallback?: (error: unknown) => void,
   onInvalidMessages?: (keys: string[]) => void,
 ): Promise<MessageTree> {

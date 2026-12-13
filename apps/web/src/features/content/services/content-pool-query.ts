@@ -1,6 +1,5 @@
-import type { LanguageCode } from '@maw/content-sdk';
+import type { ContentApiClient, LanguageCode } from '@maw/content-sdk';
 import { queryOptions } from '@tanstack/react-query';
-import { createAppContentClient } from '@/core/content';
 import type { ContentPoolItem, ContentPoolType } from '../types';
 import { fetchContentPool } from './get-content-pool';
 
@@ -25,6 +24,7 @@ export const contentPoolQueryKey = (
 export function contentPoolQueryOptions<T extends ContentPoolType>(
   lang: LanguageCode,
   type: T,
+  client?: ContentApiClient,
 ) {
   return queryOptions({
     queryKey: contentPoolQueryKey(lang, type),
@@ -36,7 +36,12 @@ export function contentPoolQueryOptions<T extends ContentPoolType>(
         );
       }
 
-      const client = createAppContentClient();
+      if (!client) {
+        throw new Error(
+          `Content pool "${type}" (${lang}) requires a Content API client on the server.`,
+        );
+      }
+
       const pool = await fetchContentPool(client, lang, type);
       return pool.items;
     },

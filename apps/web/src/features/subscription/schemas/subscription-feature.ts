@@ -1,5 +1,5 @@
 import * as z from 'zod';
-import { TranslationKeySchema } from '@/schemas';
+import { TranslationKeySchema } from '@/schemas/app-translation';
 
 export const SubscriptionFeatureSchema = z.object({
   id: z.string(),

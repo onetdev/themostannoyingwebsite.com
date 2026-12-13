@@ -10,8 +10,8 @@ import {
   type ShortVideoListItem,
 } from '@maw/content-sdk';
 import { getLogger } from '@maw/logger';
-import { type Container, injectable } from 'inversify';
-import { createAppContentClient } from '@/core/content';
+import { type Container, inject, injectable } from 'inversify';
+import { CoreSymbols } from '@/core/di/symbols';
 
 import { DI, type ShortVideoService as IShortVideoService } from '../types';
 
@@ -45,11 +45,8 @@ function emptyShortVideoList(
  */
 @injectable()
 export class ShortVideoService implements IShortVideoService {
-  private readonly client: ContentApiClient;
-
-  constructor(...args: [ContentApiClient?]) {
-    this.client = args[0] ?? createAppContentClient();
-  }
+  @inject(CoreSymbols.ContentApiClient)
+  private client!: ContentApiClient;
 
   public async getBySlug(
     slug: string,

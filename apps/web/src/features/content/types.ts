@@ -47,7 +47,6 @@ export interface ShortVideoService {
 export const DI = {
   ArticleService: Symbol.for('ArticleService'),
   AuthorService: Symbol.for('AuthorService'),
-  ContentApiClient: Symbol.for('ContentApiClient'),
   ShortVideoService: Symbol.for('ShortVideoService'),
 };
 

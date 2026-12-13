@@ -40,7 +40,8 @@ describe('ShortVideoService', () => {
       },
     } as unknown as ContentApiClient;
 
-    service = new ShortVideoService(mockClient);
+    service = new ShortVideoService();
+    Object.assign(service, { client: mockClient });
   });
 
   describe('getBySlug', () => {

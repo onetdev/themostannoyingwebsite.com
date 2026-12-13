@@ -2,7 +2,7 @@
 
 import { useLocale } from 'next-intl';
 import { type ComponentProps, useEffect, useState } from 'react';
-import { getCurrencySymbol } from '@/core/currency';
+import { getCurrencySymbol } from '@/core/utils/currency';
 import type { DonationCurrencyAmount } from '../../types';
 import { SlotDigit } from './SlotDigit';
 

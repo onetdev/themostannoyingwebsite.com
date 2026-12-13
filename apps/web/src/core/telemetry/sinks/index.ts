@@ -1,3 +1,4 @@
+import { env } from '@/config/env';
 import { createAnalyticsSinks } from '@/core/analytics/sinks';
 
 import type { TelemetrySink } from '../types';
@@ -5,13 +6,13 @@ import { createBusSink } from './bus';
 import { createConsoleSink } from './console';
 import { createSentrySink } from './sentry';
 
-const isProduction = process.env.NODE_ENV === 'production';
+const isProduction = env.isProduction;
 
 function isConsoleEnabled(): boolean {
   if (!isProduction) {
     return true;
   }
-  return process.env.NEXT_PUBLIC_TELEMETRY_CONSOLE === 'true';
+  return env.telemetry.console;
 }
 
 /**

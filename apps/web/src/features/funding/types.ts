@@ -1,5 +1,5 @@
 import type { DonationSummary } from '@maw/content-sdk';
-import type { CurrencyRate } from '@/core/currency';
+import type { CurrencyRate } from '@/core/utils/currency';
 import type fundingEnLocale from './i18n/en';
 
 export const DI = {
@@ -38,7 +38,7 @@ export const DONATION_FALLBACK_RATES: readonly CurrencyRate[] = [
 /**
  * The content-API donation summary consumed by the donation page. Every
  * monetary value is a currency-tagged amount, so conversion is a frontend
- * display concern handled by `@/core/currency`.
+ * display concern handled by `@/core/utils/currency`.
  */
 export type FundingDonationSummary = DonationSummary;
 
@@ -54,7 +54,7 @@ export type DonationCurrencyAmount = DonationTier['amount'];
 /**
  * A conversion rate relative to the donation base currency, served by the
  * currency endpoint (`client.currency.getRates()`). Structurally identical to the
- * shared `@/core/currency` rate, which is what the conversion helpers consume.
+ * shared `@/core/utils/currency` rate, which is what the conversion helpers consume.
  */
 export type DonationRate = CurrencyRate;
 

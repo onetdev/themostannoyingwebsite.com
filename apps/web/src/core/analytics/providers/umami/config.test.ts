@@ -1,3 +1,4 @@
+import { parseEnv } from '@/config/env';
 import {
   DEFAULT_UMAMI_URL,
   getUmamiScriptSrc,
@@ -6,52 +7,46 @@ import {
   isUmamiConfigured,
 } from './config';
 
-const originalUrl = process.env.NEXT_PUBLIC_UMAMI_URL;
-const originalWebsiteId = process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID;
-
-function restoreEnv(
-  key: 'NEXT_PUBLIC_UMAMI_URL' | 'NEXT_PUBLIC_UMAMI_WEBSITE_ID',
-  value: string | undefined,
-): void {
-  if (value === undefined) {
-    delete process.env[key];
-    return;
-  }
-
-  process.env[key] = value;
+function environmentWith(overrides: Record<string, string | undefined>) {
+  return parseEnv({ NODE_ENV: 'test', ...overrides });
 }
 
 describe('umami config', () => {
-  afterEach(() => {
-    restoreEnv('NEXT_PUBLIC_UMAMI_URL', originalUrl);
-    restoreEnv('NEXT_PUBLIC_UMAMI_WEBSITE_ID', originalWebsiteId);
-  });
-
   it('falls back to the project instance when no URL is configured', () => {
-    delete process.env.NEXT_PUBLIC_UMAMI_URL;
+    const environment = environmentWith({});
 
-    expect(getUmamiUrl()).toBe(DEFAULT_UMAMI_URL);
-    expect(getUmamiScriptSrc()).toBe(`${DEFAULT_UMAMI_URL}/script.js`);
+    expect(getUmamiUrl(environment)).toBe(DEFAULT_UMAMI_URL);
+    expect(getUmamiScriptSrc(environment)).toBe(
+      `${DEFAULT_UMAMI_URL}/script.js`,
+    );
   });
 
   it('trims and normalises the configured URL', () => {
-    process.env.NEXT_PUBLIC_UMAMI_URL = ' https://stats.example.com/ ';
+    const environment = environmentWith({
+      NEXT_PUBLIC_UMAMI_URL: ' https://stats.example.com/ ',
+    });
 
-    expect(getUmamiUrl()).toBe('https://stats.example.com');
-    expect(getUmamiScriptSrc()).toBe('https://stats.example.com/script.js');
+    expect(getUmamiUrl(environment)).toBe('https://stats.example.com');
+    expect(getUmamiScriptSrc(environment)).toBe(
+      'https://stats.example.com/script.js',
+    );
   });
 
   it('treats a blank website id as not configured', () => {
-    process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID = '   ';
+    const environment = environmentWith({
+      NEXT_PUBLIC_UMAMI_WEBSITE_ID: '   ',
+    });
 
-    expect(getUmamiWebsiteId()).toBeUndefined();
-    expect(isUmamiConfigured()).toBe(false);
+    expect(getUmamiWebsiteId(environment)).toBeUndefined();
+    expect(isUmamiConfigured(environment)).toBe(false);
   });
 
   it('trims the configured website id', () => {
-    process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID = ' website-1 ';
+    const environment = environmentWith({
+      NEXT_PUBLIC_UMAMI_WEBSITE_ID: ' website-1 ',
+    });
 
-    expect(getUmamiWebsiteId()).toBe('website-1');
-    expect(isUmamiConfigured()).toBe(true);
+    expect(getUmamiWebsiteId(environment)).toBe('website-1');
+    expect(isUmamiConfigured(environment)).toBe(true);
   });
 });

@@ -5,7 +5,6 @@ import {
   type ContentApiClient,
   type LanguageCode,
 } from '@maw/content-sdk';
-import { createAppContentClient } from '@/core/content';
 import type { FundingDonationSummary } from '../types';
 
 const DONATION_REVALIDATE_SECONDS = 1800;
@@ -33,10 +32,11 @@ export async function fetchDonationSummary(
  * the whole render.
  */
 export async function getDonationSummary(
+  client: ContentApiClient,
   lang: LanguageCode,
 ): Promise<FundingDonationSummary | undefined> {
   try {
-    return await fetchDonationSummary(createAppContentClient(), lang);
+    return await fetchDonationSummary(client, lang);
   } catch {
     return undefined;
   }

@@ -5,10 +5,10 @@ import { act, renderHook } from '@testing-library/react';
 import {
   clearMediaSession,
   releaseMediaElement,
-} from '@/core/media/media-teardown';
+} from '@/core/utils/media/media-teardown';
 import { useMediaTeardown } from './useMediaTeardown';
 
-jest.mock('@/core/media/media-teardown', () => ({
+jest.mock('@/core/utils/media/media-teardown', () => ({
   clearMediaSession: jest.fn(),
   releaseMediaElement: jest.fn(),
 }));

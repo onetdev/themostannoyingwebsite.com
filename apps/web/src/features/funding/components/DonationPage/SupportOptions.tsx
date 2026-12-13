@@ -4,14 +4,14 @@ import { buttonVariants, Icon, type IconAliaseKey } from '@maw/ui-lib';
 import { cn } from 'cn';
 import { useTranslations } from 'next-intl';
 import { type ComponentProps, useState } from 'react';
+import { Link } from '@/core/i18n/navigation';
 import {
   convertAmount,
   getCurrencyDecimals,
   getDisplayCurrencies,
   toBaseAmount,
   toDisplayAmount,
-} from '@/core/currency';
-import { Link } from '@/core/i18n/navigation';
+} from '@/core/utils/currency';
 import type { FundingConfig } from '../../schemas';
 import {
   DONATION_BASE_CURRENCY,

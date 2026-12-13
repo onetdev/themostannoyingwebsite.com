@@ -5,7 +5,6 @@ import {
   type ContentApiClient,
   type CurrencyRatesResponse,
 } from '@maw/content-sdk';
-import { createAppContentClient } from '@/core/content';
 
 const CURRENCY_REVALIDATE_SECONDS = 1800;
 
@@ -30,11 +29,11 @@ export async function fetchCurrencyRates(
  * unreachable so the donation page can degrade to its bundled seed rates
  * instead of failing the whole render.
  */
-export async function getCurrencyRates(): Promise<
-  CurrencyRatesResponse | undefined
-> {
+export async function getCurrencyRates(
+  client: ContentApiClient,
+): Promise<CurrencyRatesResponse | undefined> {
   try {
-    return await fetchCurrencyRates(createAppContentClient());
+    return await fetchCurrencyRates(client);
   } catch {
     return undefined;
   }

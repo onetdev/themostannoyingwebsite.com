@@ -1,7 +1,8 @@
 import fs from 'node:fs';
+import { createContentClient } from '@maw/content-sdk/client';
 import { getLogger } from '@maw/logger';
 import { Command } from 'commander';
-import { resolveContentApiBaseUrl } from '@/core/content';
+import { env } from '@/config/env';
 import i18nConfig from '@/root/i18n.config';
 import {
   buildSupportedLanguages,
@@ -34,10 +35,13 @@ const options = program.opts();
 const outputPath = options.output;
 const allowFallback =
   options.allowFallback || process.env.ALLOW_LOCALES_FALLBACK === 'true';
+const contentClient = createContentClient({
+  baseUrl: env.contentApiBaseUrl,
+});
 
 async function resolveLocales(): Promise<LanguageInfo[]> {
   if (allowFallback) {
-    const items = await fetchSupportedLanguages();
+    const items = await fetchSupportedLanguages(contentClient);
     if (items.length <= 1) {
       logger.warn(
         'Content API unavailable; wrote the bundled English-only fallback list.',
@@ -46,7 +50,7 @@ async function resolveLocales(): Promise<LanguageInfo[]> {
     return items;
   }
 
-  const meta = await fetchSupportedLocaleMetaStrict();
+  const meta = await fetchSupportedLocaleMetaStrict(contentClient);
   const items = buildSupportedLanguages(meta);
 
   if (items.length === 0) {
@@ -64,7 +68,7 @@ async function resolveLocales(): Promise<LanguageInfo[]> {
 
 async function main() {
   logger.info(`🔄 Generating supported locales into '${outputPath}'...`);
-  logger.info(`🌐 Content API backend: ${resolveContentApiBaseUrl()}`);
+  logger.info(`🌐 Content API backend: ${env.contentApiBaseUrl}`);
 
   const items = await resolveLocales();
 
@@ -78,7 +82,7 @@ async function main() {
 
 main().catch((error) => {
   logger.error(
-    `Failed to generate the supported locale list from ${resolveContentApiBaseUrl()}. ` +
+    `Failed to generate the supported locale list from ${env.contentApiBaseUrl}. ` +
       'The Content API must be reachable and serve a compatible schema at build time. ' +
       'Pass --allow-fallback or set ALLOW_LOCALES_FALLBACK=true to write the bundled English-only list instead.',
   );

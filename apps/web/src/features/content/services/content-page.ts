@@ -7,7 +7,7 @@ import {
   type Page,
 } from '@maw/content-sdk';
 import { cache } from 'react';
-import { createAppContentClient } from '@/core/content';
+import { getServerContentApiClient } from '@/core/di/server';
 
 /** Content API page slugs rendered as localized long-form documents. */
 export const CONTENT_PAGE_SLUGS = {
@@ -60,5 +60,5 @@ export async function fetchContentPage(
  */
 export const loadContentPage = cache(
   (slug: ContentPageSlug, locale: AppLocale) =>
-    fetchContentPage(createAppContentClient(), slug, locale),
+    fetchContentPage(getServerContentApiClient(), slug, locale),
 );

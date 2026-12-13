@@ -2,22 +2,11 @@
 
 import Script from 'next/script';
 import { useEffect, useRef } from 'react';
+import { type AppEnvironment, env } from '@/config/env';
 import { hasPrivacyOptOut } from '@/core/telemetry/sinks/privacy';
 import type { Environment } from '@/schemas/environment';
 
 import { getUmamiScriptSrc, getUmamiUrl, getUmamiWebsiteId } from './config';
-
-/**
- * Same gate as the telemetry console sink: development, or production when
- * `NEXT_PUBLIC_TELEMETRY_CONSOLE=true`. The website ID is public (it is a
- * script attribute), so the status line is safe to print.
- */
-const isStatusLogEnabled =
-  process.env.NODE_ENV !== 'production' ||
-  process.env.NEXT_PUBLIC_TELEMETRY_CONSOLE === 'true';
-
-const isTelemetryDisabled =
-  process.env.NEXT_PUBLIC_TELEMETRY_DISABLED === 'true';
 
 export interface UmamiAnalyticsProps {
   /**
@@ -26,6 +15,8 @@ export interface UmamiAnalyticsProps {
    * local traffic from production while sharing one website ID.
    */
   environment?: Environment;
+  /** Runtime environment override, primarily for tests. */
+  runtimeEnvironment?: AppEnvironment;
 }
 
 /**
@@ -40,14 +31,22 @@ export interface UmamiAnalyticsProps {
  * off, and when the script is ready (or blocked). It makes "is analytics
  * working?" answerable from the console without opening the network tab.
  */
-export function UmamiAnalytics({ environment }: UmamiAnalyticsProps) {
-  const websiteId = getUmamiWebsiteId();
+export function UmamiAnalytics({
+  environment,
+  runtimeEnvironment = env,
+}: UmamiAnalyticsProps) {
+  const websiteId = getUmamiWebsiteId(runtimeEnvironment);
+  // Same gate as the telemetry console sink: development, or production when
+  // `NEXT_PUBLIC_TELEMETRY_CONSOLE=true`.
+  const statusLogEnabled =
+    !runtimeEnvironment.isProduction || runtimeEnvironment.telemetry.console;
+  const telemetryDisabled = runtimeEnvironment.telemetry.disabled;
   const hasLoggedStatus = useRef(false);
   const hasLoggedReady = useRef(false);
   const hasLoggedError = useRef(false);
 
   useEffect(() => {
-    if (!isStatusLogEnabled || hasLoggedStatus.current) {
+    if (!statusLogEnabled || hasLoggedStatus.current) {
       return;
     }
     hasLoggedStatus.current = true;
@@ -62,11 +61,11 @@ export function UmamiAnalytics({ environment }: UmamiAnalyticsProps) {
     const privacyOptOut = hasPrivacyOptOut();
     console.info('[analytics] enabled', {
       provider: 'umami',
-      script: getUmamiScriptSrc(),
+      script: getUmamiScriptSrc(runtimeEnvironment),
       websiteId,
       environment,
       pageviews: 'enabled',
-      customEvents: isTelemetryDisabled
+      customEvents: telemetryDisabled
         ? 'disabled (NEXT_PUBLIC_TELEMETRY_DISABLED)'
         : 'enabled',
       privacyOptOut,
@@ -77,14 +76,20 @@ export function UmamiAnalytics({ environment }: UmamiAnalyticsProps) {
         '[analytics] custom events suppressed by globalPrivacyControl/doNotTrack',
       );
     }
-  }, [environment, websiteId]);
+  }, [
+    environment,
+    runtimeEnvironment,
+    statusLogEnabled,
+    telemetryDisabled,
+    websiteId,
+  ]);
 
   if (!websiteId) {
     return null;
   }
 
   const handleReady = () => {
-    if (!isStatusLogEnabled || hasLoggedReady.current) {
+    if (!statusLogEnabled || hasLoggedReady.current) {
       return;
     }
     hasLoggedReady.current = true;
@@ -92,7 +97,7 @@ export function UmamiAnalytics({ environment }: UmamiAnalyticsProps) {
   };
 
   const handleError = () => {
-    if (!isStatusLogEnabled || hasLoggedError.current) {
+    if (!statusLogEnabled || hasLoggedError.current) {
       return;
     }
     hasLoggedError.current = true;
@@ -104,10 +109,10 @@ export function UmamiAnalytics({ environment }: UmamiAnalyticsProps) {
   return (
     <Script
       id="umami-analytics"
-      src={getUmamiScriptSrc()}
+      src={getUmamiScriptSrc(runtimeEnvironment)}
       strategy="afterInteractive"
       data-website-id={websiteId}
-      data-host-url={getUmamiUrl()}
+      data-host-url={getUmamiUrl(runtimeEnvironment)}
       data-performance="true"
       data-exclude-search="true"
       data-exclude-hash="true"

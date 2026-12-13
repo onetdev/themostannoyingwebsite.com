@@ -3,11 +3,11 @@ import { renderMarkdown } from '@maw/content-sdk/helpers/markdown';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
-import config from '@/core/config';
+import { config } from '@/config';
 import { getDependencyContainer } from '@/core/di';
 import { assertAppLocale } from '@/core/i18n/app-locale';
 import { buildArticle, buildBreadcrumbList, JsonLd } from '@/core/seo';
-import { CommentService } from '@/features/comments/services';
+import { getCommentService } from '@/features/comments/services';
 import { ArticleItemPage } from '@/features/content/components';
 import { getArticleService } from '@/features/content/services';
 import i18nConfig from '@/root/i18n.config';
@@ -89,7 +89,9 @@ export default async function Page({ params }: PageProps) {
     return notFound();
   }
 
-  const comments = await new CommentService().getByArticle(datum);
+  const comments = await getCommentService(
+    getDependencyContainer(),
+  ).getByArticle(datum);
   const renderedContent = renderMarkdown(datum.content);
   const navigation = await getTranslations({
     locale: appLocale,

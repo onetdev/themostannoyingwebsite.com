@@ -1,9 +1,10 @@
+import { env } from '@/config/env';
 import { CATEGORY_SAMPLING } from './catalog';
 import { createDefaultSinks } from './sinks';
 import { TelemetryTracker } from './tracker';
 
-const isProduction = process.env.NODE_ENV === 'production';
-const isDisabled = process.env.NEXT_PUBLIC_TELEMETRY_DISABLED === 'true';
+const isProduction = env.isProduction;
+const isDisabled = env.telemetry.disabled;
 
 /**
  * Application-wide tracker. Sinks are keyed by environment: development prints

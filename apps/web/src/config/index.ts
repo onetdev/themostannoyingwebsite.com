@@ -1,9 +1,14 @@
 import deploymentMeta from '@/root/public/deployment-meta.json' with {
   type: 'json',
 };
-import type { AppConfig, Environment } from '@/schemas';
+import type { AppConfig } from '@/schemas/app-config';
+import type { Environment } from '@/schemas/environment';
+import { env } from './env';
 
-const config: AppConfig = {
+export const config: AppConfig = {
+  api: {
+    contentBaseUrl: env.contentApiBaseUrl,
+  },
   defaultColorScheme: 'system' as AppTheme,
   achievements: {
     assets: {
@@ -200,5 +205,3 @@ const config: AppConfig = {
     environment: deploymentMeta.environment as Environment,
   },
 };
-
-export default config;

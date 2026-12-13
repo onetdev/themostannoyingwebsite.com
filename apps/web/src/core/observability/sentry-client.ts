@@ -1,4 +1,5 @@
 import type * as SentrySdkModule from '@sentry/nextjs';
+import { env } from '@/config/env';
 import deploymentMeta from '@/root/public/deployment-meta.json' with {
   type: 'json',
 };
@@ -26,14 +27,14 @@ function initialize(Sentry: SentrySdk): void {
   initialized = true;
 
   Sentry.init({
-    dsn: process.env.NEXT_PUBLIC_SENTRY_CLIENT_DSN,
+    dsn: env.sentry.dsn,
 
     environment: deploymentMeta.environment,
     release: deploymentMeta.release ?? undefined,
     tracesSampleRate: 1,
 
     debug: false,
-    enabled: process.env.NEXT_PUBLIC_SENTRY_ENABLED !== 'false',
+    enabled: env.sentry.enabled,
 
     // The telemetry layer adds semantic interaction breadcrumbs. Sentry's
     // default DOM integration would add a second, less contextual click for the

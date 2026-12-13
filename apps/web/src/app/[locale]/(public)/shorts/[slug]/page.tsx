@@ -2,11 +2,11 @@ import type { LanguageCode } from '@maw/content-sdk';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
-import config from '@/core/config';
+import { config } from '@/config';
 import { getDependencyContainer } from '@/core/di';
 import { assertAppLocale } from '@/core/i18n/app-locale';
 import { buildBreadcrumbList, buildShortVideo, JsonLd } from '@/core/seo';
-import { CommentService } from '@/features/comments/services';
+import { getCommentService } from '@/features/comments/services';
 import { ShortsPlayer } from '@/features/content/components';
 import { selectShortMedia } from '@/features/content/components/Shorts/short-media';
 import { getShortVideoService } from '@/features/content/services';
@@ -59,7 +59,9 @@ export default async function Page({ params }: PageProps) {
     shorts.findIndex((item) => item.id === short.id),
     0,
   );
-  const commentsByShortId = await new CommentService().getByShortVideos(shorts);
+  const commentsByShortId = await getCommentService(
+    getDependencyContainer(),
+  ).getByShortVideos(shorts);
   const media = selectShortMedia(short);
   const posterUrl = media.poster?.url;
 

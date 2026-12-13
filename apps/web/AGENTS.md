@@ -20,16 +20,17 @@ This document provides specific instructions and context for AI agents working o
 - `src/app/`: Next.js App Router.
   - `bootstrap/`: Application root providers and DI container initialization.
 - `src/core/`: Foundation logic.
-  - `config/`: App configuration (environment, deployment meta).
   - `di/`: Dependency Injection core (InversifyJS setup, base symbols).
   - `events/`: Global event bus (Emittery).
   - `http/`: HTTP client and API abstractions.
   - `telemetry/`: Typed interaction telemetry (catalog, tracker, sinks, auto-capture). New surfaces must be registered in `TELEMETRY_SECTIONS` and annotated with `data-track-section`. See `adr/0037-user-interaction-telemetry.md`.
   - `analytics/`: Provider-neutral analytics seam (`<Analytics />`, `createAnalyticsSinks()`). The current provider is Umami under `providers/umami`; app layouts and the telemetry composition must not import it directly. The provider is disabled while `NEXT_PUBLIC_UMAMI_WEBSITE_ID` is unset. See `adr/0043-self-hosted-umami-analytics.md`.
   - `seo/`: Structured data (JSON-LD) builders, `JsonLd` renderer, canonical URL helpers, and robots constants. See `adr/0026-structured-data-json-ld.md`.
-  - `content/`: Content API client factory (`createAppContentClient`) and base-URL helpers. Use this factory instead of the raw SDK `createContentClient` so app-wide options stay centralized; browser and server calls go directly to the configured API.
+  - `content/`: removed. The Content API client is composed in `core/di/container.base.ts` with `api.contentBaseUrl`. Services inject `CoreSymbols.ContentApiClient`, client hooks use `useInjection`, and server loaders use `getServerContentApiClient()`. Never call `createContentClient` outside the DI container; build scripts and E2E helpers are the only composition edges.
   - `experiments/`: Experiment registry and generic settings surface. Features declare pure definitions in `features/{feature}/experiments.ts`; `registry.ts` is the composition root that derives keys, defaults and ordering. See `adr/0046-experiment-registry.md`.
   - `observability/`: Logging and monitoring (Sentry).
+  - `utils/`: App-only pure helpers with no DI, state or React lifecycle (`currency` conversion/formatting, media element teardown). Cross-package primitives belong in `packages/utils`.
+- `src/config/`: Application configuration and the single validated environment reader (`src/config/env.ts`). No other module may read `process.env`.
 - `src/features/`: Domain-specific modules. **This is where most logic belongs.**
   - `landing/`: Home-page composition (hero, experiment wall, experience district, outro) plus the pain-point and experience catalogs. `/` is assembled from these in `app/[locale]/(public)/_components/HomePage.tsx`; see `adr/0045-home-landing-experience.md`.
 - `src/hooks/`: Shared, app-wide React hooks.
@@ -214,6 +215,14 @@ All pages must describe themselves with JSON-LD. The machinery lives in `src/cor
 
 ## 📏 Standards & Linting
 
+### Environment Access
+
+- `process.env` is read **only** in `src/config/env.ts`.
+- `src/instrumentation.ts` is the sole exception (`NEXT_RUNTIME` selects the Next.js runtime config).
+- Never read env in features, utilities, providers, services, or workspace packages.
+- Add new values to the env schema and expose them through `AppConfig` or the typed `env` object.
+- Public values must use explicit `process.env.NEXT_PUBLIC_*` property reads so Next.js can inline them into the client bundle.
+
 - **Formatting**: We use **Biome**. Run `pnpm lint:fix` before finishing.
 - **Naming**:
   - `PascalCase` for Components and Classes.
@@ -251,6 +260,7 @@ All pages must describe themselves with JSON-LD. The machinery lives in `src/cor
 - ❌ Nesting loops/iterators more than two levels. Extract the enclosing iteration into a named helper (see root `AGENTS.md` → "Function Shape & Iteration").
 - ❌ Hoisting an inner loop into a function that then needs 5+ parameters. Extract the outer phase, or pass one options object.
 - ❌ Adding a plain boolean flag to `ExperimentPreferencesStore` outside the experiment registry. Declare it in the owning feature's `experiments.ts` so the wall, Settings, defaults and key types stay aligned.
+- ❌ Constructing `ContentApiClient` or calling `createContentClient` outside `core/di/container.base.ts`. Inject `CoreSymbols.ContentApiClient`, use `useInjection` in client hooks, or `getServerContentApiClient()` in server loaders.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

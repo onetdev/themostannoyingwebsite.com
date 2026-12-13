@@ -12,6 +12,9 @@ import { CommonConfigSchema } from './common-config';
 import { DeploymentMetaSchema } from './deployment-meta';
 
 export const AppConfigSchema = z.object({
+  api: z.object({
+    contentBaseUrl: z.url(),
+  }),
   common: CommonConfigSchema,
   defaultColorScheme: AppThemeSchema,
   deploymentMeta: DeploymentMetaSchema,

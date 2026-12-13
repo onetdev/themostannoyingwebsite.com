@@ -1,37 +1,32 @@
-import { injectable } from 'inversify';
-import config from '@/core/config';
-import { type AppConfig, AppConfigSchema } from '@/schemas/app-config';
+import { inject, injectable } from 'inversify';
+import { CoreSymbols } from '@/core/di/symbols';
+import type { AppConfig } from '@/schemas/app-config';
 
-// TODO: Rather than importing config in here, we should configure singleton
-//       during app start.
+/**
+ * Stateless reader for the validated application config.
+ *
+ * Bound in the client-safe base container, so server services and the
+ * client-reachable accessor share one injection path. The config is validated
+ * once by `src/config/index.test.ts`; `getAll()` must not re-parse it.
+ */
 @injectable()
 export class AppConfigService {
+  @inject(CoreSymbols.AppConfig)
+  private config!: AppConfig;
+
   getAll(): AppConfig {
-    return AppConfigSchema.parse(config);
+    return this.config;
   }
 
   getPublicUrl() {
-    return config.deploymentMeta.publicUrl;
+    return this.config.deploymentMeta.publicUrl;
   }
 
   getDefaultColorScheme() {
-    return config.defaultColorScheme;
+    return this.config.defaultColorScheme;
   }
 
   getDeploymentMeta() {
-    return config.deploymentMeta;
+    return this.config.deploymentMeta;
   }
-}
-
-/**
- * Dependency-free accessor for the stateless config reader.
- *
- * Unlike the feature services, `AppConfigService` has no collaborators to
- * inject and is consumed from components that sit in the client bundle (e.g.
- * the footer reachable from `error.tsx`), so it deliberately does not resolve
- * through the server DI container — doing so would pull `server-only`
- * services across the client boundary.
- */
-export function getAppConfigService(): AppConfigService {
-  return new AppConfigService();
 }

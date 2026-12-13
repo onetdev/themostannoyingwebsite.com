@@ -1,4 +1,4 @@
-export * from './config/react/AppConfig';
+export * from '../config/react/AppConfig';
 export * from './di/react/ReactDi';
 export * from './events/react/useAllEvents';
 export * from './events/react/useEvent';
