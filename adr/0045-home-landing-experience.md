@@ -2,7 +2,9 @@
 
 ## Status
 
-Accepted.
+Accepted. Amended by ADR 46: the wall now reads `EXPERIMENT_REGISTRY.public`,
+`pain-points.ts`/`pain-points.test.ts` no longer exist, and short codes are
+literal definition values rather than landing-owned translations.
 
 ## Context
 
@@ -38,10 +40,10 @@ header keeps.
    not fetch Content API data themselves.
 
 3. **The experiment wall is a second control surface over the same flags.**
-   Every cell maps to a `PUBLIC_PAIN_POINT_LIST` key. Copy is reused from the
-   Settings page (`user.optionalPainPoints.*`); only the short mono codes are
-   landing-owned. `pain-points.test.ts` pins the catalog to the public flag list
-   so a new flag cannot silently miss the wall.
+   Every cell maps to a public entry in `EXPERIMENT_REGISTRY.public`. Copy is
+   reused from the Settings page (`<feature>.experiments.*`); the short mono
+   codes are literals in each owning feature's definition, so they render
+   identically in every locale.
 
 4. **Remove the header pain-level selector.** `PainMeter` in the hero is the
    only level readout. The `setLevel` store action had no remaining caller and

@@ -70,7 +70,7 @@ Only English is bundled: `src/i18n/messages/en/`
 
 - `index.ts`: Aggregates all feature and global translations. Defines `AppTranslationShape`.
 - `common.ts`: Shared UI strings (buttons, labels, common errors).
-- `experiments.ts`: Shared experiment-surface chrome (category labels, settings title, running/off state). Per-experiment labels and hints live in the owning feature's `i18n/en.ts` under `experiments.items.*`; `shortCode` lives in the definition.
+- `experiments.ts`: Shared experiment-surface chrome (category labels, settings title, running/off state). Per-experiment labels and hints live in the owning feature's `i18n/en.ts` under `experiments.<slug>.*`; `shortCode` lives in the definition.
 - `metadata.ts`: SEO titles and descriptions.
 
 `languageDetector` is the deliberate exception to "English only": the
@@ -193,7 +193,7 @@ All pages must describe themselves with JSON-LD. The machinery lives in `src/cor
     `defineExperiments` (category, exposure, default, order, copy keys, and a
     unique four-letter A–Z `shortCode`). The registry object key is the owner.
 2.  Add its label and hint to that feature's `i18n/en.ts` under
-    `experiments.items.*`. Use sanitized slugs (`promotionsFlaps`), never dotted
+    `experiments.<slug>.*`. Use sanitized slugs (`promotionsFlaps`), never dotted
     flag keys as object keys. `shortCode` is a literal, not a translation key.
 3.  Do **not** edit the store's flag lists or defaults — both derive from the
     registry. Public experiments appear on the home wall and in Settings

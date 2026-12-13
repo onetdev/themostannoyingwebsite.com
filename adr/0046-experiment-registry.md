@@ -82,24 +82,34 @@ surface over the same flags.
 
 8. **Copy follows ownership.** Shared chrome (category labels, settings title,
    running/off state) lives in the new root `experiments` i18n namespace.
-   Per-experiment labels and hints live in the owning feature's namespace (for
-   example `disruptions.experiments.items.screensaver.*`). Wall-specific prose
-   stays in `landing.experiments.*`. Translation keys use sanitized slugs (for
-   example `promotionsFlaps`) because `next-intl` splits message paths on dots
-   and flag keys such as `promotions.flaps` cannot be used as object keys.
-   `shortCode` is a literal four-letter A–Z code in the definition, not a
-   translation key; registry tests enforce the format and uniqueness.
+   Per-experiment labels and hints live in the owning feature's namespace under
+   `experiments.<slug>.*` (for example
+   `disruptions.experiments.screensaver.*`). Wall-specific prose stays in
+   `landing.experiments.*`; a feature that later owns experiments must keep its
+   slugs clear of those top-level wall keys. Translation keys use sanitized
+   slugs (for example `promotionsFlaps`) because `next-intl` splits message
+   paths on dots and flag keys such as `promotions.flaps` cannot be used as
+   object keys. `shortCode` is a literal four-letter A–Z code in the definition,
+   not a translation key; the registry rejects malformed or duplicate codes at
+   load.
 
 9. **Categories are typed descriptors.** `EXPERIMENT_CATEGORIES` holds
    `{ id, labelKey }` entries in canonical order, so grouping order and the
    label key live together and a wrong key fails at compile time. Colour classes
    stay in `landing/experiment-wall.ts` because they are presentation-only.
 
-10. **Category membership follows how the annoyance manifests.** Visual Chaos is
-    what you see, Interaction Sabotage is an action that betrays you,
-    Interruptions stop the task, and Browser Hijacking is the browser itself
-    misbehaving. This moved `historySpam` and `exitPrompt` to Browser Hijacking
-    and the Flaim campaign ad to Interruptions.
+10. **Category membership follows the surface the annoyance occupies.** Visual
+    Chaos is ambient or persistent page-level visuals (dead pixels, replaced
+    cursor, background ads, idle screensaver, sticky teaser). Interaction
+    Sabotage is the hostile response to your input (blocked context menu, marked
+    clipboard, artificial search delay). Popups & Overlays
+    (`popupsAndOverlays`) are foreground layers that arrive over content and
+    stop the task. Browser Hijacking is state outside the page body (tab title,
+    history, exit prompt, notification permission). This moved `historySpam` and
+    `exitPrompt` to Browser Hijacking and the Flaim campaign ad to the overlay
+    category. Category ids mirror their labels (`interactionSabotage`,
+    `popupsAndOverlays`), so the surface vocabulary cannot drift between code
+    and copy.
 
 Static contributions are deliberate. A runtime `registerExperiment()` call
 would add import-order and side-effect problems without enabling anything the
@@ -116,15 +126,18 @@ typed `defineExperiments` spread does not already provide.
   generic control surface. The settings page no longer hard-codes four
   category components.
 - **Pros**: The registry is data-only, so it stays cheap to import and safe for
-  the store's module graph. Guard tests keep fragments pure, registry imports
-  leafy, and short codes unique and correctly formatted.
+  the store's module graph. Guard tests keep fragments pure and registry imports
+  leafy, while the registry itself rejects malformed or duplicate short codes at
+  load.
 - **Cons**: `core/experiments/registry.ts` imports every feature fragment,
   making it a composition root inside `core`. The same pattern already exists in
   `core/di`, but it must not grow into arbitrary feature imports.
 - **Cons**: Moving existing copy into feature namespaces changes Content API
-  translation paths. Non-English locales render raw key paths until the API
-  translation sync catches up; English remains the reference. Short codes are
-  literals, so they are not affected.
+  translation paths, and renaming the interaction and overlay category ids
+  changes their label paths. Non-English locales render raw key paths until the
+  API translation sync catches up; English remains the reference. Short codes
+  are literals, so they are not affected; superseded `*.short` rows can linger
+  in the Content API until pruned.
 - **Cons**: Internal experiments are registered as full definitions even though
   they have no public copy. They still participate in defaults and the store key
   space by design.
