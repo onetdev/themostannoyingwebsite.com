@@ -53,9 +53,6 @@ test('shows the no-results state when a query resolves empty', async ({
 test('shows the error alert and suppresses the other states when the search request fails', async ({
   page,
 }) => {
-  // Client-side retries make the final error state take a few seconds.
-  test.setTimeout(45_000);
-
   await page.route('**/api/v1/search*', (route) =>
     route.fulfill({
       status: 400,
@@ -80,6 +77,80 @@ test('shows the error alert and suppresses the other states when the search requ
   await expect(searchPage.noResults).toBeHidden();
   await expect(searchPage.loadingMessages).toBeHidden();
   await expect(searchPage.skeleton).toBeHidden();
+});
+
+test('does not retry a 403 search response', async ({ page }) => {
+  let requestCount = 0;
+  await page.route('**/api/v1/search*', (route) => {
+    requestCount += 1;
+    return route.fulfill({
+      status: 403,
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' },
+      body: JSON.stringify({ error: 'CORS_ORIGIN_DENIED' }),
+    });
+  });
+  await setupE2eTestState(page);
+  const searchPage = getSearchPage(page);
+  await searchPage.goto();
+
+  await searchPage.search('the');
+
+  await expect(searchPage.errorAlert).toBeVisible({ timeout: 10_000 });
+  expect(requestCount).toBe(1);
+});
+
+test('does not retry a search request that fails like a CORS denial', async ({
+  page,
+}) => {
+  let attempts = 0;
+  await page.route('**/api/v1/search*', (route) => {
+    attempts += 1;
+    // Same browser-visible failure as a CORS-denied response: fetch rejects
+    // without a readable status.
+    return route.abort('failed');
+  });
+  await setupE2eTestState(page);
+  const searchPage = getSearchPage(page);
+  await searchPage.goto();
+
+  await searchPage.search('the');
+
+  await expect(searchPage.errorAlert).toBeVisible({ timeout: 10_000 });
+  expect(attempts).toBe(1);
+});
+
+test('reads only query parameters and ignores the retired hash fragment', async ({
+  page,
+}) => {
+  await setupE2eTestState(page);
+  const searchPage = getSearchPage(page);
+
+  await page.goto('/en/search#query=the');
+  await expect(searchPage.emptyState).toBeVisible();
+  await expect(page).toHaveURL(/#query=the$/);
+
+  await page.goto('/en/search?q=the#query=privacy');
+  await expect(searchPage.resultItems.first()).toBeVisible();
+  await expect(searchPage.resultMeta).toHaveText(/found \d+ results/);
+});
+
+test('keeps the search query when the history clutter experiment is enabled', async ({
+  page,
+}) => {
+  await setupE2eTestState(page);
+  await setExperimentPreferences(page, {
+    ...allDisabledExperimentPreferencesState,
+    flags: {
+      ...allDisabledExperimentPreferencesState.flags,
+      historySpam: true,
+    },
+  });
+  const searchPage = getSearchPage(page);
+
+  await page.goto('/en/search?q=the');
+  await expect(searchPage.resultItems.first()).toBeVisible();
+  await expect(page).toHaveURL(/[?&]q=the/);
 });
 
 test('filters results by content type', async ({ page }) => {
@@ -153,7 +224,7 @@ test('page results link to their static page', async ({ page }) => {
   await searchPage.search('privacy');
   await expect(searchPage.pageResults.first()).toBeVisible();
 
-  await searchPage.pageResults.first().getByRole('link').click();
+  await searchPage.pageResults.first().locator('h4').getByRole('link').click();
   await expect(page).toHaveURL(/\/en\/privacy-policy\/$/);
 });
 

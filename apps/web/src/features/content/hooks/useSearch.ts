@@ -1,87 +1,21 @@
 'use client';
 
-import type {
-  GetSearchResultListQueryParams,
-  LanguageCode,
-} from '@maw/content-sdk';
+import type { LanguageCode } from '@maw/content-sdk';
 import { useLocale } from 'next-intl';
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchQuery } from '@/features/content/hooks';
 import { useEvent } from '@/platform/react';
-
-export type SearchFilter =
-  | 'all'
-  | NonNullable<GetSearchResultListQueryParams['type']>;
-
-export const SEARCH_FILTERS: readonly SearchFilter[] = [
-  'all',
-  'article',
-  'short-video',
-  'page',
-];
-
-interface SearchState {
-  query: string;
-  type: SearchFilter;
-}
-
-export const isSearchFilter = (value: unknown): value is SearchFilter =>
-  typeof value === 'string' &&
-  (SEARCH_FILTERS as readonly string[]).includes(value);
-
-/**
- * Maps the pre-rename `type=short` search links to the API's `short-video`
- * discriminator so bookmarks and shared URLs keep working.
- */
-const normalizeSearchFilter = (value: unknown): SearchFilter => {
-  if (value === 'short') {
-    return 'short-video';
-  }
-
-  return isSearchFilter(value) ? value : 'all';
-};
-
-const buildSearchUrl = ({ query, type }: SearchState): string => {
-  const params = new URLSearchParams();
-
-  if (query) {
-    params.set('q', query);
-  }
-
-  if (type !== 'all') {
-    params.set('type', type);
-  }
-
-  const search = params.toString();
-
-  return `${window.location.pathname}${search ? `?${search}` : ''}`;
-};
-
-const readSearchState = (): SearchState => {
-  if (typeof window === 'undefined') {
-    return { query: '', type: 'all' };
-  }
-
-  const searchParams = new URLSearchParams(window.location.search);
-  const hashParams = new URLSearchParams(
-    window.location.hash?.replace(/^#/, ''),
-  );
-  const rawType = searchParams.get('type');
-
-  return {
-    // `?q=` is the canonical form (also used by the SearchAction); the
-    // `#query=` fragment stays supported for older links.
-    query: searchParams.get('q') ?? hashParams.get('query') ?? '',
-    type: normalizeSearchFilter(rawType),
-  };
-};
+import {
+  buildSearchUrl,
+  EMPTY_SEARCH_STATE,
+  readSearchState,
+  type SearchFilter,
+  type SearchState,
+} from './search-url';
 
 export function useSearch() {
   const locale = useLocale();
-  const [search, setSearch] = useState<SearchState>({
-    query: '',
-    type: 'all',
-  });
+  const [search, setSearch] = useState<SearchState>(EMPTY_SEARCH_STATE);
   const {
     data,
     isLoading,
@@ -105,32 +39,26 @@ export function useSearch() {
   const setType = useCallback(
     (type: SearchFilter) => {
       setSearch((current) => ({ ...current, type }));
-
-      if (typeof window !== 'undefined') {
-        window.history.replaceState(
-          null,
-          '',
-          buildSearchUrl({ query: search.query, type }),
-        );
-      }
+      window.history.replaceState(
+        null,
+        '',
+        buildSearchUrl(window.location.pathname, { query: search.query, type }),
+      );
     },
     [search.query],
   );
 
   const onRecommendedClick = useCallback((query: string) => {
     setSearch({ query, type: 'all' });
-
-    if (typeof window !== 'undefined') {
-      window.history.replaceState(
-        null,
-        '',
-        buildSearchUrl({ query, type: 'all' }),
-      );
-    }
+    window.history.replaceState(
+      null,
+      '',
+      buildSearchUrl(window.location.pathname, { query, type: 'all' }),
+    );
   }, []);
 
   useEffect(() => {
-    const applyUrl = () => setSearch(readSearchState());
+    const applyUrl = () => setSearch(readSearchState(window.location.search));
 
     applyUrl();
     window.addEventListener('popstate', applyUrl);
