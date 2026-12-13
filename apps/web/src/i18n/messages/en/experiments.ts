@@ -5,8 +5,8 @@
 export default {
   categories: {
     visualChaos: 'Visual Chaos',
-    uiSabotage: 'Interaction Sabotage',
-    interruptions: 'Interruptions',
+    interactionSabotage: 'Interaction Sabotage',
+    popupsAndOverlays: 'Popups & Overlays',
     browserHijacking: 'Browser Hijacking',
   },
   settings: {

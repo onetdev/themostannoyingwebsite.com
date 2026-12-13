@@ -6,8 +6,8 @@ import type { ExperimentCategory } from '@/core/experiments';
  */
 export const EXPERIMENT_CATEGORY_CLASSES: Record<ExperimentCategory, string> = {
   visualChaos: 'bg-tertiary',
-  uiSabotage: 'bg-primary-alt',
-  interruptions: 'bg-warning',
+  interactionSabotage: 'bg-primary-alt',
+  popupsAndOverlays: 'bg-warning',
   browserHijacking: 'bg-error',
 };
 
@@ -20,7 +20,7 @@ export const EXPERIMENT_CATEGORY_CLASSES: Record<ExperimentCategory, string> = {
  */
 export const EXPERIMENT_ACTIVE_CLASSES: Record<ExperimentCategory, string> = {
   visualChaos: 'text-tertiary-foreground before:bg-tertiary',
-  uiSabotage: 'text-primary-foreground before:bg-primary-alt',
-  interruptions: 'text-warning-foreground before:bg-warning',
+  interactionSabotage: 'text-primary-foreground before:bg-primary-alt',
+  popupsAndOverlays: 'text-warning-foreground before:bg-warning',
   browserHijacking: 'text-error-foreground before:bg-error',
 };

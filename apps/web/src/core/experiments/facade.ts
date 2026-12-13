@@ -9,12 +9,12 @@ export const EXPERIMENT_CATEGORIES = [
     labelKey: 'experiments.categories.visualChaos',
   },
   {
-    id: 'uiSabotage',
-    labelKey: 'experiments.categories.uiSabotage',
+    id: 'interactionSabotage',
+    labelKey: 'experiments.categories.interactionSabotage',
   },
   {
-    id: 'interruptions',
-    labelKey: 'experiments.categories.interruptions',
+    id: 'popupsAndOverlays',
+    labelKey: 'experiments.categories.popupsAndOverlays',
   },
   {
     id: 'browserHijacking',

@@ -15,7 +15,7 @@ export const marketingExperiments = defineExperiments({
     shortCode: 'FLAP',
   },
   'promotions.oneByOne': {
-    category: 'interruptions',
+    category: 'popupsAndOverlays',
     exposure: 'public',
     defaultEnabled: true,
     order: 30,
@@ -24,7 +24,7 @@ export const marketingExperiments = defineExperiments({
     shortCode: 'FLAM',
   },
   newsletterModal: {
-    category: 'interruptions',
+    category: 'popupsAndOverlays',
     exposure: 'public',
     defaultEnabled: false,
     order: 10,
@@ -33,7 +33,7 @@ export const marketingExperiments = defineExperiments({
     shortCode: 'NEWS',
   },
   wheelOfFortune: {
-    category: 'interruptions',
+    category: 'popupsAndOverlays',
     exposure: 'public',
     defaultEnabled: true,
     order: 20,
@@ -42,7 +42,7 @@ export const marketingExperiments = defineExperiments({
     shortCode: 'WHEL',
   },
   'promotions.detectAdblocker': {
-    category: 'interruptions',
+    category: 'popupsAndOverlays',
     exposure: 'public',
     defaultEnabled: false,
     order: 50,

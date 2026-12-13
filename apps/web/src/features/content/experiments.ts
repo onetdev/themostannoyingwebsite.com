@@ -5,7 +5,7 @@ import { defineExperiments } from '@/core/experiments/facade';
  */
 export const contentExperiments = defineExperiments({
   searchDelay: {
-    category: 'uiSabotage',
+    category: 'interactionSabotage',
     exposure: 'public',
     defaultEnabled: true,
     order: 30,
@@ -14,7 +14,7 @@ export const contentExperiments = defineExperiments({
     shortCode: 'SRCH',
   },
   contentPaywall: {
-    category: 'interruptions',
+    category: 'popupsAndOverlays',
     exposure: 'public',
     defaultEnabled: true,
     order: 40,

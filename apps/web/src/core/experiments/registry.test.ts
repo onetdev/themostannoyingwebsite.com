@@ -74,7 +74,7 @@ describe('EXPERIMENT_REGISTRY', () => {
   it('keeps the documented category membership', () => {
     expect(categoryOf('historySpam')).toBe('browserHijacking');
     expect(categoryOf('exitPrompt')).toBe('browserHijacking');
-    expect(categoryOf('promotions.oneByOne')).toBe('interruptions');
+    expect(categoryOf('promotions.oneByOne')).toBe('popupsAndOverlays');
   });
 
   it('uses a unique order inside each category', () => {
@@ -88,8 +88,8 @@ describe('EXPERIMENT_REGISTRY', () => {
   });
 
   it('exposes typed category descriptors', () => {
-    expect(getExperimentCategory('uiSabotage').labelKey).toBe(
-      'experiments.categories.uiSabotage',
+    expect(getExperimentCategory('interactionSabotage').labelKey).toBe(
+      'experiments.categories.interactionSabotage',
     );
     expect(() => getExperimentCategory('nope' as ExperimentCategory)).toThrow(
       'Unknown experiment category "nope"',

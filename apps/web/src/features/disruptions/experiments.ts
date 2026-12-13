@@ -42,7 +42,7 @@ export const disruptionExperiments = defineExperiments({
     shortCode: 'VIDS',
   },
   disableContextMenu: {
-    category: 'uiSabotage',
+    category: 'interactionSabotage',
     exposure: 'public',
     defaultEnabled: true,
     order: 10,
@@ -51,7 +51,7 @@ export const disruptionExperiments = defineExperiments({
     shortCode: 'CTXM',
   },
   clipboardMarker: {
-    category: 'uiSabotage',
+    category: 'interactionSabotage',
     exposure: 'public',
     defaultEnabled: true,
     order: 20,

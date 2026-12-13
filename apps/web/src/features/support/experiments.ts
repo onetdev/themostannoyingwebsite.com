@@ -6,7 +6,7 @@ import { defineExperiments } from '@/core/experiments/facade';
  */
 export const supportExperiments = defineExperiments({
   mockChat: {
-    category: 'interruptions',
+    category: 'popupsAndOverlays',
     exposure: 'public',
     defaultEnabled: true,
     order: 60,
@@ -15,7 +15,7 @@ export const supportExperiments = defineExperiments({
     shortCode: 'CHAT',
   },
   ratingDialog: {
-    category: 'interruptions',
+    category: 'popupsAndOverlays',
     exposure: 'public',
     defaultEnabled: true,
     order: 70,
