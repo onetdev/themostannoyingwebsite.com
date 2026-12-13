@@ -3,7 +3,7 @@
 import { cn } from 'cn';
 import { useTranslations } from 'next-intl';
 import { EXPERIMENT_CATEGORIES } from '@/core/experiments';
-import { PAIN_POINT_CATEGORY_CLASSES } from '../../pain-points';
+import { EXPERIMENT_CATEGORY_CLASSES } from '../../experiment-wall';
 
 export function ExperimentLegend() {
   const t = useTranslations();
@@ -19,7 +19,7 @@ export function ExperimentLegend() {
           <span
             className={cn(
               'size-2 rounded-[1px]',
-              PAIN_POINT_CATEGORY_CLASSES[category.id],
+              EXPERIMENT_CATEGORY_CLASSES[category.id],
             )}
             aria-hidden="true"
           />

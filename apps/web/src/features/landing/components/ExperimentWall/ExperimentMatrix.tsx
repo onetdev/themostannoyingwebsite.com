@@ -1,13 +1,13 @@
 'use client';
 
 import { cn } from 'cn';
+import { EXPERIMENT_REGISTRY, type ExperimentKey } from '@/core/experiments';
 import { useExperimentPreferencesStore } from '@/stores';
-import { PAIN_POINT_CATALOG } from '../../pain-points';
 import { ExperimentCell } from './ExperimentCell';
 import styles from './ExperimentMatrix.module.css';
 
 export interface ExperimentMatrixProps {
-  onInspect: (key: string) => void;
+  onInspect: (key: ExperimentKey) => void;
   className: string | undefined;
 }
 
@@ -36,7 +36,7 @@ export function ExperimentMatrix({
           <span key={index} />
         ))}
       </div>
-      {PAIN_POINT_CATALOG.map((item, index) => (
+      {EXPERIMENT_REGISTRY.public.map((item, index) => (
         <ExperimentCell
           key={item.key}
           item={item}

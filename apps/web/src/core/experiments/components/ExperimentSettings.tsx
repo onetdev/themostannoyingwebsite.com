@@ -78,14 +78,11 @@ export function ExperimentSettings({
               <FieldGroup className="gap-3">
                 {items.map((entry) => {
                   const enabled = Boolean(flags[entry.key]);
-                  const label = t(entry.definition.labelKey);
+                  const label = t(entry.labelKey);
 
                   return (
                     <Fragment key={entry.key}>
-                      <SettingsField
-                        label={label}
-                        info={t(entry.definition.hintKey)}
-                      >
+                      <SettingsField label={label} info={t(entry.hintKey)}>
                         {(id) => (
                           <FormSwitch
                             id={id}

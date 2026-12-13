@@ -3,12 +3,14 @@
 import { cn } from 'cn';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useTranslations } from 'next-intl';
-import { getExperimentCategory } from '@/core/experiments';
-import type { PainPointCatalogItem } from '../../pain-points';
-import { PAIN_POINT_CATEGORY_CLASSES } from '../../pain-points';
+import {
+  getExperimentCategory,
+  type PublicExperimentEntry,
+} from '@/core/experiments';
+import { EXPERIMENT_CATEGORY_CLASSES } from '../../experiment-wall';
 
 export interface ExperimentInspectorProps {
-  item: PainPointCatalogItem | null;
+  item: PublicExperimentEntry | null;
   active: boolean;
   className: string | undefined;
 }
@@ -53,7 +55,7 @@ export function ExperimentInspector({
                   <span
                     className={cn(
                       'size-2 rounded-full',
-                      PAIN_POINT_CATEGORY_CLASSES[item.category],
+                      EXPERIMENT_CATEGORY_CLASSES[item.category],
                     )}
                     aria-hidden="true"
                   />

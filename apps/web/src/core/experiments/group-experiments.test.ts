@@ -16,7 +16,7 @@ describe('groupExperimentsByCategory', () => {
 
     for (const group of groups) {
       const expected = EXPERIMENT_REGISTRY.public
-        .filter((entry) => entry.definition.category === group.category.id)
+        .filter((entry) => entry.category === group.category.id)
         .map(({ key }) => key);
 
       expect(group.items.map(({ key }) => key)).toEqual(expected);
@@ -28,6 +28,6 @@ describe('groupExperimentsByCategory', () => {
     const groups = groupExperimentsByCategory([first]);
 
     expect(groups).toHaveLength(1);
-    expect(groups[0].category.id).toBe(first.definition.category);
+    expect(groups[0].category.id).toBe(first.category);
   });
 });

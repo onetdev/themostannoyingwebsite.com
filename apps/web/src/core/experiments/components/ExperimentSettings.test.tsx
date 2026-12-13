@@ -72,9 +72,7 @@ describe('ExperimentSettings', () => {
     const { onToggle } = renderSettings();
     const entry = EXPERIMENT_REGISTRY.public[0];
 
-    fireEvent.click(
-      screen.getByRole('switch', { name: entry.definition.labelKey }),
-    );
+    fireEvent.click(screen.getByRole('switch', { name: entry.labelKey }));
 
     expect(onToggle).toHaveBeenCalledWith(entry.key, expect.any(Boolean));
   });

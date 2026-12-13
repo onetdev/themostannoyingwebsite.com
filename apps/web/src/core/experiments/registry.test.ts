@@ -23,7 +23,7 @@ function categoryOf(key: ExperimentKey) {
     throw new Error(`Unknown experiment "${key}"`);
   }
 
-  return entry.definition.category;
+  return entry.category;
 }
 
 describe('EXPERIMENT_REGISTRY', () => {
@@ -38,15 +38,13 @@ describe('EXPERIMENT_REGISTRY', () => {
       EXPERIMENT_REGISTRY.public.length + EXPERIMENT_REGISTRY.internal.length,
     ).toBe(EXPERIMENT_REGISTRY.all.length);
     expect(
-      EXPERIMENT_REGISTRY.public.every(
-        (entry) => entry.definition.exposure === 'public',
-      ),
+      EXPERIMENT_REGISTRY.public.every((entry) => entry.exposure === 'public'),
     ).toBe(true);
     expect(
-      EXPERIMENT_REGISTRY.internal.some(
-        (entry) => entry.definition.exposure === 'public',
+      EXPERIMENT_REGISTRY.internal.every(
+        (entry) => entry.exposure === 'internal',
       ),
-    ).toBe(false);
+    ).toBe(true);
   });
 
   it('provides a default for every experiment', () => {
@@ -59,15 +57,13 @@ describe('EXPERIMENT_REGISTRY', () => {
     const expected = [...EXPERIMENT_REGISTRY.all].sort((a, b) => {
       const categoryDelta =
         EXPERIMENT_CATEGORIES.findIndex(
-          (category) => category.id === a.definition.category,
+          (category) => category.id === a.category,
         ) -
         EXPERIMENT_CATEGORIES.findIndex(
-          (category) => category.id === b.definition.category,
+          (category) => category.id === b.category,
         );
 
-      return categoryDelta !== 0
-        ? categoryDelta
-        : a.definition.order - b.definition.order;
+      return categoryDelta !== 0 ? categoryDelta : a.order - b.order;
     });
 
     expect(EXPERIMENT_REGISTRY.all.map(({ key }) => key)).toEqual(
@@ -84,8 +80,8 @@ describe('EXPERIMENT_REGISTRY', () => {
   it('uses a unique order inside each category', () => {
     for (const category of EXPERIMENT_CATEGORIES) {
       const orders = EXPERIMENT_REGISTRY.public
-        .filter((entry) => entry.definition.category === category.id)
-        .map((entry) => entry.definition.order);
+        .filter((entry) => entry.category === category.id)
+        .map((entry) => entry.order);
 
       expect(new Set(orders).size).toBe(orders.length);
     }
@@ -104,25 +100,20 @@ describe('EXPERIMENT_REGISTRY', () => {
     expect(typeof resolveMessage(category.labelKey)).toBe('string');
   });
 
-  it.each(EXPERIMENT_REGISTRY.public)(
-    'resolves the copy for $key',
-    ({ definition }) => {
-      expect(typeof resolveMessage(definition.labelKey)).toBe('string');
-      expect(typeof resolveMessage(definition.hintKey)).toBe('string');
-    },
-  );
+  it.each(EXPERIMENT_REGISTRY.public)('resolves the copy for $key', (entry) => {
+    expect(typeof resolveMessage(entry.labelKey)).toBe('string');
+    expect(typeof resolveMessage(entry.hintKey)).toBe('string');
+  });
 
   it.each(EXPERIMENT_REGISTRY.public)(
     'uses a four-letter short code for $key',
-    ({ definition }) => {
-      expect(definition.shortCode).toMatch(/^[A-Z]{4}$/);
+    (entry) => {
+      expect(entry.shortCode).toMatch(/^[A-Z]{4}$/);
     },
   );
 
   it('uses unique short codes', () => {
-    const codes = EXPERIMENT_REGISTRY.public.map(
-      ({ definition }) => definition.shortCode,
-    );
+    const codes = EXPERIMENT_REGISTRY.public.map((entry) => entry.shortCode);
 
     expect(new Set(codes).size).toBe(codes.length);
   });

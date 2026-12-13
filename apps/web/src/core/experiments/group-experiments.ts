@@ -19,8 +19,6 @@ export function groupExperimentsByCategory(
 ): ExperimentCategoryGroup[] {
   return EXPERIMENT_CATEGORIES.map((category) => ({
     category,
-    items: experiments.filter(
-      (entry) => entry.definition.category === category.id,
-    ),
+    items: experiments.filter((entry) => entry.category === category.id),
   })).filter((group) => group.items.length > 0);
 }

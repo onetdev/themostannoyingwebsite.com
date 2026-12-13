@@ -33,12 +33,10 @@ export type ExperimentKey = {
 
 export type ExperimentEntry = {
   key: ExperimentKey;
-  definition: ExperimentDefinition;
-};
+} & ExperimentDefinition;
 
-export type PublicExperimentEntry = ExperimentEntry & {
-  definition: PublicExperimentDefinition;
-};
+export type PublicExperimentEntry = ExperimentEntry &
+  PublicExperimentDefinition;
 
 const categoryOrder = new Map<ExperimentCategory, number>(
   EXPERIMENT_CATEGORIES.map((category, index) => [category.id, index] as const),
@@ -55,15 +53,14 @@ function categoryRank(category: ExperimentCategory): number {
 }
 
 function compareExperiments(a: ExperimentEntry, b: ExperimentEntry): number {
-  const categoryDelta =
-    categoryRank(a.definition.category) - categoryRank(b.definition.category);
+  const categoryDelta = categoryRank(a.category) - categoryRank(b.category);
 
   if (categoryDelta !== 0) {
     return categoryDelta;
   }
 
-  if (a.definition.order !== b.definition.order) {
-    return a.definition.order - b.definition.order;
+  if (a.order !== b.order) {
+    return a.order - b.order;
   }
 
   return a.key.localeCompare(b.key);
@@ -76,7 +73,7 @@ function flattenContributions(): ExperimentEntry[] {
     for (const [key, definition] of Object.entries(contribution)) {
       entries.push({
         key: key as ExperimentKey,
-        definition: definition as ExperimentDefinition,
+        ...(definition as ExperimentDefinition),
       });
     }
   }
@@ -96,14 +93,14 @@ function flattenContributions(): ExperimentEntry[] {
 function isPublicExperiment(
   entry: ExperimentEntry,
 ): entry is PublicExperimentEntry {
-  return entry.definition.exposure === 'public';
+  return entry.exposure === 'public';
 }
 
 const all = flattenContributions();
 
 const defaults = all.reduce(
-  (accumulator, { definition, key }) => {
-    accumulator[key] = definition.defaultEnabled;
+  (accumulator, { defaultEnabled, key }) => {
+    accumulator[key] = defaultEnabled;
     return accumulator;
   },
   {} as Record<ExperimentKey, boolean>,
