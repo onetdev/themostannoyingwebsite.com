@@ -18,9 +18,9 @@ describe('DonationService', () => {
       const result = service.getBeggingBannerData(0);
 
       expect(result).toEqual({
-        messageKey: 'funding.beggingBanner.messages.catJudging',
-        prefixKey: 'funding.beggingBanner.prefix',
-        linkTextKey: 'funding.beggingBanner.linkText',
+        messageKey: 'donation.beggingBanner.messages.catJudging',
+        prefixKey: 'donation.beggingBanner.prefix',
+        linkTextKey: 'donation.beggingBanner.linkText',
       });
     });
 
@@ -31,11 +31,11 @@ describe('DonationService', () => {
       const month2 = service.getBeggingBannerData(2);
 
       expect(month0.messageKey).toBe(
-        'funding.beggingBanner.messages.catJudging',
+        'donation.beggingBanner.messages.catJudging',
       );
-      expect(month1.messageKey).toBe('funding.beggingBanner.messages.rentDue');
+      expect(month1.messageKey).toBe('donation.beggingBanner.messages.rentDue');
       expect(month2.messageKey).toBe(
-        'funding.beggingBanner.messages.codeTherapy',
+        'donation.beggingBanner.messages.codeTherapy',
       );
     });
 
@@ -44,12 +44,12 @@ describe('DonationService', () => {
       // Month 7 (August) should wrap around (7 % 7 = 0)
       const month7 = service.getBeggingBannerData(7);
       expect(month7.messageKey).toBe(
-        'funding.beggingBanner.messages.catJudging',
+        'donation.beggingBanner.messages.catJudging',
       );
 
       // Month 8 (September) should be index 1 (8 % 7 = 1)
       const month8 = service.getBeggingBannerData(8);
-      expect(month8.messageKey).toBe('funding.beggingBanner.messages.rentDue');
+      expect(month8.messageKey).toBe('donation.beggingBanner.messages.rentDue');
     });
 
     it('should use current month when no month is provided', () => {

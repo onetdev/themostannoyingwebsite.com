@@ -75,7 +75,7 @@ export function CryptoDonationButton({
         >
           <PopoverTitle className="sr-only">{label}</PopoverTitle>
           <PopoverDescription className="sr-only">
-            {t('funding.crypto.qrHint')}
+            {t('donation.crypto.qrHint')}
           </PopoverDescription>
 
           <div className="rounded-2xl bg-white p-4" data-testid="crypto-qr">
@@ -88,7 +88,7 @@ export function CryptoDonationButton({
 
           {network && (
             <p className="text-muted-foreground text-sm">
-              {t('funding.crypto.network', { network })}
+              {t('donation.crypto.network', { network })}
             </p>
           )}
 
@@ -104,8 +104,8 @@ export function CryptoDonationButton({
             data-track="donation:crypto-copy"
           >
             {copied
-              ? t('funding.crypto.copyFeedback')
-              : t('funding.crypto.copyAction')}
+              ? t('donation.crypto.copyFeedback')
+              : t('donation.crypto.copyAction')}
           </Button>
 
           {/*
@@ -114,7 +114,7 @@ export function CryptoDonationButton({
             same result as an audible status message.
           */}
           <span role="status" aria-live="polite" className="sr-only">
-            {copied ? t('funding.crypto.copyFeedback') : ''}
+            {copied ? t('donation.crypto.copyFeedback') : ''}
           </span>
         </PopoverContent>
       </Popover>

@@ -18,38 +18,38 @@ type FaqItem = {
 const FAQ_ITEMS: FaqItem[] = [
   {
     id: 'balance',
-    questionKey: 'funding.faq.items.balance.question',
-    answerKey: 'funding.faq.items.balance.answer',
+    questionKey: 'donation.faq.items.balance.question',
+    answerKey: 'donation.faq.items.balance.answer',
   },
   {
     id: 'money',
-    questionKey: 'funding.faq.items.money.question',
-    answerKey: 'funding.moneyUsageDescription',
+    questionKey: 'donation.faq.items.money.question',
+    answerKey: 'donation.moneyUsageDescription',
   },
   {
     id: 'sponsors',
-    questionKey: 'funding.faq.items.sponsors.question',
-    answerKey: 'funding.description',
+    questionKey: 'donation.faq.items.sponsors.question',
+    answerKey: 'donation.description',
   },
   {
     id: 'rights',
-    questionKey: 'funding.faq.items.rights.question',
-    answerKey: 'funding.faq.items.rights.answer',
+    questionKey: 'donation.faq.items.rights.question',
+    answerKey: 'donation.faq.items.rights.answer',
   },
   {
     id: 'soul',
-    questionKey: 'funding.faq.items.soul.question',
-    answerKey: 'funding.faq.items.soul.answer',
+    questionKey: 'donation.faq.items.soul.question',
+    answerKey: 'donation.faq.items.soul.answer',
   },
   {
     id: 'donate',
-    questionKey: 'funding.faq.items.donate.question',
-    answerKey: 'funding.faq.items.donate.answer',
+    questionKey: 'donation.faq.items.donate.question',
+    answerKey: 'donation.faq.items.donate.answer',
   },
   {
     id: 'account',
-    questionKey: 'funding.faq.items.account.question',
-    answerKey: 'funding.faq.items.account.answer',
+    questionKey: 'donation.faq.items.account.question',
+    answerKey: 'donation.faq.items.account.answer',
   },
 ];
 
@@ -65,7 +65,7 @@ export function DonationFaq({ className }: DonationFaqProps) {
       className={cn('flex flex-col gap-2', className)}
       data-track-section="funding:faq"
     >
-      <h2>{t('funding.faq.heading')}</h2>
+      <h2>{t('donation.faq.heading')}</h2>
       <Accordion className="w-full">
         {FAQ_ITEMS.map((item) => (
           <AccordionItem key={item.id} value={item.id}>

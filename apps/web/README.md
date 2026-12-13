@@ -8,7 +8,7 @@ The application is organized into several distinct layers to ensure maintainabil
 
 - `src/app/`: Next.js App Router structure, handling global layouts, routing, and server-side metadata generation. It includes `src/app/bootstrap/` for global providers (DI, QueryClient, Themes) and initialization logic.
 - `src/platform/`: Cross-cutting runtime infrastructure and adapters (HTTP client, events, navigation, DI primitives, keyboard, share, SEO, experiments, telemetry, content pools).
-- `src/features/`: Domain-specific modules (e.g., `auth`, `funding`, `disruptions`). Each feature encapsulates its own components (including full-page UI), hooks, services, repositories, and translation data.
+- `src/features/`: Domain-specific modules (e.g., `auth`, `donation`, `disruptions`). Each feature encapsulates its own components (including full-page UI), hooks, services, repositories, and translation data.
 - `src/config/`: Validated environment reader and application configuration.
 - `src/services/`: Global business logic layer (e.g., `AppService`, `AppConfigService`), managed via Dependency Injection.
 - `src/i18n/`: Global translations and metadata labels.

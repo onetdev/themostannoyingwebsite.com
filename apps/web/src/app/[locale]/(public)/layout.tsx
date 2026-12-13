@@ -9,7 +9,7 @@ import { ClientObserverProvider } from '@/app/bootstrap/ClientObserverProvider';
 import { ClientRootProviderContainer } from '@/app/bootstrap/ClientRootProviderContainer';
 import { NavigationProgress } from '@/components/NavigationProgress';
 import { getAppConfigService } from '@/config/get-app-config-service';
-import { BeggarBanner } from '@/features/funding/components/BeggarBanner';
+import { BeggarBanner } from '@/features/donation/components/BeggarBanner';
 import { getLangDir } from '@/i18n/runtime/get-lang-dir';
 import { LanguageDetectorMessagesProvider } from '@/i18n/runtime/LanguageDetectorMessagesProvider';
 import { LANGUAGE_DETECTOR_MESSAGES } from '@/i18n/runtime/language-detector-messages';

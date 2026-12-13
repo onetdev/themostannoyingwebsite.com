@@ -112,8 +112,8 @@ function CustomAmountInput({
         onChange={(event) => updateAmount(event.target.value)}
         onFocus={activate}
         onClick={activate}
-        placeholder={t('funding.tiers.amountPlaceholder')}
-        aria-label={`${t('funding.tiers.amountPlaceholder')} (${currency})`}
+        placeholder={t('donation.tiers.amountPlaceholder')}
+        aria-label={`${t('donation.tiers.amountPlaceholder')} (${currency})`}
         data-testid="tier-custom-input"
         className={cn(
           'focus-visible:border-ring focus-visible:ring-ring/50 h-full min-h-10 w-full rounded-lg border px-3 pr-14 text-sm outline-none transition-colors focus-visible:ring-[3px]',

@@ -14,7 +14,7 @@ import { ImpactStats } from './ImpactStats';
 import { SupportOptions } from './SupportOptions';
 
 export async function DonationPage() {
-  const { funding } = getAppConfigService().getAll();
+  const { donation } = getAppConfigService().getAll();
   const locale = (await getLocale()) as LanguageCode;
   const t = await getTranslations();
   const contentClient = getServerContentApiClient();
@@ -40,7 +40,7 @@ export async function DonationPage() {
       <div className="flex flex-col gap-6">
         <section className="flex flex-col items-start gap-4 text-left">
           <p className="text-muted-foreground text-sm font-semibold tracking-[0.2em] uppercase">
-            {t('funding.balanceEyebrow')}
+            {t('donation.balanceEyebrow')}
           </p>
           <DonationCounter
             balance={balance}
@@ -55,7 +55,7 @@ export async function DonationPage() {
       <Separator className="flex w-full flex-col lg:hidden" />
 
       <SupportOptions
-        funding={funding}
+        donation={donation}
         tiers={donationSummary?.tiers ?? []}
         rates={currencyRates?.rates}
         baseCurrency={currencyRates?.base ?? DONATION_BASE_CURRENCY}
@@ -65,17 +65,17 @@ export async function DonationPage() {
       <Separator className="md:flex w-full flex-col lg:col-span-2" />
 
       <section className="flex w-full flex-col gap-4">
-        <h2>{t('funding.beforeAfter.heading')}</h2>
+        <h2>{t('donation.beforeAfter.heading')}</h2>
         <BeforeAfterSlider
-          beforeSrc={funding.assets.beforeImage}
-          afterSrc={funding.assets.afterImage}
-          beforeLabel={t('funding.beforeAfter.before')}
-          afterLabel={t('funding.beforeAfter.after')}
-          sliderLabel={t('funding.beforeAfter.sliderLabel')}
+          beforeSrc={donation.assets.beforeImage}
+          afterSrc={donation.assets.afterImage}
+          beforeLabel={t('donation.beforeAfter.before')}
+          afterLabel={t('donation.beforeAfter.after')}
+          sliderLabel={t('donation.beforeAfter.sliderLabel')}
           data-testid="before-after-slider"
         />
         <p className="text-muted-foreground text-center text-sm">
-          {t('funding.beforeAfter.caption')}
+          {t('donation.beforeAfter.caption')}
         </p>
       </section>
 
@@ -86,9 +86,9 @@ export async function DonationPage() {
       )}
 
       <section className="lg:col-span-2">
-        <h2 className="text-base font-semibold">{t('funding.disclaimer')}</h2>
+        <h2 className="text-base font-semibold">{t('donation.disclaimer')}</h2>
         <p className="text-muted-foreground mt-2 text-xs leading-relaxed">
-          {tRich('funding.disclaimerDetails')}
+          {tRich('donation.disclaimerDetails')}
         </p>
       </section>
     </div>

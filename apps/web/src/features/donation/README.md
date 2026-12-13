@@ -1,4 +1,4 @@
-# Funding Feature
+# Donation Feature
 
 Manages the site's donation information and funneling user traffic towards various support mechanisms.
 

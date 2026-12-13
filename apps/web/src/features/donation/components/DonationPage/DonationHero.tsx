@@ -1,13 +1,13 @@
 'use client';
 
+import type { DonationSummary } from '@maw/content-sdk';
 import { buttonVariants, Icon } from '@maw/ui-lib';
 import { cn } from 'cn';
 import { useTranslations } from 'next-intl';
 import { useShareAction } from '@/platform/share/hooks';
-import type { FundingDonationSummary } from '../../types';
 
 export type DonationHeroProps = {
-  summary?: FundingDonationSummary;
+  summary?: DonationSummary;
   className?: string;
 };
 
@@ -58,16 +58,16 @@ export function DonationHero({ summary, className }: DonationHeroProps) {
         </span>
         {t(
           isNegative
-            ? 'funding.hero.statusNegative'
-            : 'funding.hero.statusPositive',
+            ? 'donation.hero.statusNegative'
+            : 'donation.hero.statusPositive',
         )}
       </span>
 
       <h2 className="max-w-[28ch] text-2xl text-balance md:text-3xl">
-        {t('funding.hero.headline')}
+        {t('donation.hero.headline')}
       </h2>
       <p className="text-muted-foreground max-w-prose text-sm">
-        {t('funding.hero.subhead')}
+        {t('donation.hero.subhead')}
       </p>
 
       <div className="flex flex-wrap items-center justify-start gap-3">
@@ -84,7 +84,7 @@ export function DonationHero({ summary, className }: DonationHeroProps) {
           className={buttonVariants({ size: 'lg', className: 'lg:hidden' })}
         >
           <Icon icon="handHoldingDollar" aria-hidden />
-          {t('funding.hero.primaryCta')}
+          {t('donation.hero.primaryCta')}
         </a>
         <button
           type="button"
@@ -93,14 +93,14 @@ export function DonationHero({ summary, className }: DonationHeroProps) {
           data-track="donation:hero-share"
         >
           <Icon icon="share" aria-hidden />
-          {t('funding.hero.shareCta')}
+          {t('donation.hero.shareCta')}
         </button>
         <a
           href="#impact"
           className="text-sm font-medium"
           data-track="donation:hero-impact"
         >
-          {t('funding.hero.impactCta')}
+          {t('donation.hero.impactCta')}
         </a>
       </div>
     </section>

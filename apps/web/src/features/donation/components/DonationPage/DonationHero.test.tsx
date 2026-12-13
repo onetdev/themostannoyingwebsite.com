@@ -2,9 +2,9 @@
  * @jest-environment jsdom
  */
 import '@testing-library/jest-dom';
+import type { DonationSummary } from '@maw/content-sdk';
 import { render, screen } from '@testing-library/react';
 
-import type { FundingDonationSummary } from '../../types';
 import { DonationHero } from './DonationHero';
 
 jest.mock('next-intl', () => ({
@@ -18,7 +18,7 @@ jest.mock('@/platform/share/hooks', () => ({
 const summaryWithBalance = (balance: number) =>
   ({
     totals: { balance: { value: balance, currency: 'EUR' } },
-  }) as unknown as FundingDonationSummary;
+  }) as unknown as DonationSummary;
 
 describe('DonationHero', () => {
   it('renders a decorative sonar pulse on the status dot', () => {
@@ -36,7 +36,7 @@ describe('DonationHero', () => {
 
     expect(screen.getByTestId('hero-status-pulse')).toHaveClass('bg-error');
     expect(
-      screen.getByText('translated:funding.hero.statusNegative'),
+      screen.getByText('translated:donation.hero.statusNegative'),
     ).toBeVisible();
   });
 
@@ -45,7 +45,7 @@ describe('DonationHero', () => {
 
     expect(screen.getByTestId('hero-status-pulse')).toHaveClass('bg-success');
     expect(
-      screen.getByText('translated:funding.hero.statusPositive'),
+      screen.getByText('translated:donation.hero.statusPositive'),
     ).toBeVisible();
   });
 });
