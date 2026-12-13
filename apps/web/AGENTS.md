@@ -216,6 +216,13 @@ All pages must describe themselves with JSON-LD. The machinery lives in `src/pla
 
 ## 📏 Standards & Linting
 
+### Platform Boundary
+
+- `src/platform/` is cross-cutting runtime infrastructure and adapters.
+- It contains no product routes, feature UI, feature copy, environment parsing or generic cross-package helpers.
+- Features may import platform. Platform may import features only through `platform/di` and `platform/experiments`; those are the explicit composition roots.
+- App config lives in `src/config`; i18n lives in `src/i18n`; app-only pure helpers live in `platform/utils`; cross-package primitives live in `packages/utils`.
+
 ### Environment Access
 
 - `process.env` is read **only** in `src/config/env.ts`.
