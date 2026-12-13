@@ -82,6 +82,21 @@ test('shows the error alert and suppresses the other states when the search requ
   await expect(searchPage.skeleton).toBeHidden();
 });
 
+test('reads only query parameters and ignores the retired hash fragment', async ({
+  page,
+}) => {
+  await setupE2eTestState(page);
+  const searchPage = getSearchPage(page);
+
+  await page.goto('/en/search#query=the');
+  await expect(searchPage.emptyState).toBeVisible();
+  await expect(page).toHaveURL(/#query=the$/);
+
+  await page.goto('/en/search?q=the#query=privacy');
+  await expect(searchPage.resultItems.first()).toBeVisible();
+  await expect(searchPage.resultMeta).toHaveText(/found \d+ results/);
+});
+
 test('filters results by content type', async ({ page }) => {
   await setupE2eTestState(page);
   const searchPage = getSearchPage(page);
