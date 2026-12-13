@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form';
 import { useZodFormValidator } from '@/hooks/useZodFormValidator';
 import { useRouter } from '@/i18n/runtime/navigation';
 import { type DebugAuthFormData, getDebugAuthFormDataSchema } from '../schemas';
-import { useMonitoringStore } from '../stores';
+import { useDebugStore } from '../stores';
 
 const DEBUG_PASSWORD = 'idontwanttobug';
 const STORAGE_KEY = 'maw-debug-authorized';
@@ -16,7 +16,7 @@ export const debugAuthFormDefaultValues: DebugAuthFormData = {
 
 export function useDebugAuth() {
   const router = useRouter();
-  const { isAuthorized, setIsAuthorized } = useMonitoringStore();
+  const { isAuthorized, setIsAuthorized } = useDebugStore();
   const resolver = useZodFormValidator(getDebugAuthFormDataSchema);
   const methods = useForm<DebugAuthFormData>({
     resolver,

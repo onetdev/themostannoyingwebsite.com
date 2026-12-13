@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-export interface MonitoringState {
+export interface DebugState {
   eventHistory: {
     timestamp: number;
     type: keyof AppEvents;
@@ -10,7 +10,7 @@ export interface MonitoringState {
   isAuthorized: boolean;
 }
 
-export interface MonitoringStateActions {
+export interface DebugStateActions {
   pushEventToHistory: (
     type: keyof AppEvents,
     payload: AppEvents[keyof AppEvents],
@@ -20,17 +20,15 @@ export interface MonitoringStateActions {
   setIsAuthorized: (isAuthorized: boolean) => void;
 }
 
-export interface MonitoringStore
-  extends MonitoringState,
-    MonitoringStateActions {}
+export interface DebugStore extends DebugState, DebugStateActions {}
 
-const initialState: MonitoringState = {
+const initialState: DebugState = {
   eventHistory: [],
   isEventHistoryEnabled: false,
   isAuthorized: false,
 };
 
-export const useMonitoringStore = create<MonitoringStore>((set) => ({
+export const useDebugStore = create<DebugStore>((set) => ({
   ...initialState,
   pushEventToHistory: (type, payload) =>
     set((state) => ({

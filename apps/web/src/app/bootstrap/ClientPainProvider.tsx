@@ -3,6 +3,7 @@
 import { CopyMarker } from '@maw/ui-lib';
 import { useTranslations } from 'next-intl';
 import { type PropsWithChildren, useEffect } from 'react';
+import { useEventHistoryListener } from '@/features/debug/hooks';
 import { PageTitleGlitch } from '@/features/disruptions/components/PageTitleGlitch';
 import {
   useDisableContextMenu,
@@ -11,7 +12,6 @@ import {
 } from '@/features/disruptions/hooks';
 import { NewsletterModalTrigger } from '@/features/marketing/components/NewsletterModalTrigger';
 import { useAdblockerDetector } from '@/features/marketing/hooks';
-import { useEventHistoryListener } from '@/features/monitoring/hooks';
 import { RatingDialogTrigger } from '@/features/support/components/RatingDialogTrigger';
 import { NotificationPromptTrigger } from '@/features/user/components/NotificationPromptTigger';
 import { emit } from '@/platform/events/event-bus';
