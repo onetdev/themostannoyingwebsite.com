@@ -7,7 +7,7 @@ import {
   formatMoney,
   getCurrencyDecimals,
   toDisplayAmount,
-} from '@/core/currency';
+} from '@/core/utils/currency';
 import type {
   DonationCurrencyAmount,
   DonationRate,

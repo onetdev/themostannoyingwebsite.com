@@ -29,6 +29,7 @@ This document provides specific instructions and context for AI agents working o
   - `content/`: removed. The Content API client is composed in `core/di/container.base.ts` with `api.contentBaseUrl`. Services inject `CoreSymbols.ContentApiClient`, client hooks use `useInjection`, and server loaders use `getServerContentApiClient()`. Never call `createContentClient` outside the DI container; build scripts and E2E helpers are the only composition edges.
   - `experiments/`: Experiment registry and generic settings surface. Features declare pure definitions in `features/{feature}/experiments.ts`; `registry.ts` is the composition root that derives keys, defaults and ordering. See `adr/0046-experiment-registry.md`.
   - `observability/`: Logging and monitoring (Sentry).
+  - `utils/`: App-only pure helpers with no DI, state or React lifecycle (`currency` conversion/formatting, media element teardown). Cross-package primitives belong in `packages/utils`.
 - `src/config/`: Application configuration and the single validated environment reader (`src/config/env.ts`). No other module may read `process.env`.
 - `src/features/`: Domain-specific modules. **This is where most logic belongs.**
   - `landing/`: Home-page composition (hero, experiment wall, experience district, outro) plus the pain-point and experience catalogs. `/` is assembled from these in `app/[locale]/(public)/_components/HomePage.tsx`; see `adr/0045-home-landing-experience.md`.
