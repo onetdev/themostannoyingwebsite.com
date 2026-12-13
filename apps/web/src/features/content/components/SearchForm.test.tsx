@@ -11,7 +11,7 @@ jest.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
 }));
 
-jest.mock('@/platform/i18n/navigation', () => ({
+jest.mock('@/i18n/runtime/navigation', () => ({
   useRouter: () => ({ push: jest.fn() }),
 }));
 

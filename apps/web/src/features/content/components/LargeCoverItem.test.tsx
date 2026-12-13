@@ -2,7 +2,7 @@ import type { ArticleListItem } from '@maw/content-sdk';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { LargeCoverItem } from './LargeCoverItem';
 
-jest.mock('@/platform/i18n/navigation', () => ({
+jest.mock('@/i18n/runtime/navigation', () => ({
   Link: ({ href, children }: { href: string; children: React.ReactNode }) => (
     <a href={href}>{children}</a>
   ),

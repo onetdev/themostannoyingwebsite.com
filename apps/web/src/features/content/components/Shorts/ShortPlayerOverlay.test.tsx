@@ -13,7 +13,7 @@ jest.mock('next-intl', () => ({
     values?.name ? `${key}:${values.name}` : key,
 }));
 
-jest.mock('@/platform/i18n/navigation', () => ({
+jest.mock('@/i18n/runtime/navigation', () => ({
   Link: ({
     href,
     children,

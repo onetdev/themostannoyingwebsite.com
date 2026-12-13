@@ -4,7 +4,7 @@ import { buttonVariants, Icon, type IconAliaseKey } from '@maw/ui-lib';
 import { cn } from 'cn';
 import { useTranslations } from 'next-intl';
 import { type ComponentProps, useState } from 'react';
-import { Link } from '@/platform/i18n/navigation';
+import { Link } from '@/i18n/runtime/navigation';
 import {
   convertAmount,
   getCurrencyDecimals,

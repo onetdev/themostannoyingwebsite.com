@@ -65,7 +65,7 @@ i18n:
       - apps/web/i18n.config.ts
       - apps/web/scripts/build-locales.ts
       - apps/web/scripts/compare-translations.ts
-      - apps/web/src/platform/i18n/**
+      - apps/web/src/i18n/runtime/**
       - apps/web/src/features/**/i18n/**
       - apps/web/src/i18n/**
 storybook:

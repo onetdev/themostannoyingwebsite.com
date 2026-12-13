@@ -2,7 +2,7 @@
 
 import type { UrlObject } from 'node:url';
 import type { ComponentProps } from 'react';
-import { Link as TranslatedLink } from '@/platform/i18n/navigation';
+import { Link as TranslatedLink } from '@/i18n/runtime/navigation';
 import { useNavigationProvider } from './NavigationContext';
 
 export type LinkProps =

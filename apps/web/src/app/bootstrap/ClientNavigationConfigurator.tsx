@@ -1,7 +1,7 @@
 'use client';
 
 import type { PropsWithChildren } from 'react';
-import { useRouter } from '@/platform/i18n/navigation';
+import { useRouter } from '@/i18n/runtime/navigation';
 import { NavigationProvider as NavigationProviderBase } from '@/platform/react';
 import { resolvePathForRouteAlias } from './navigation';
 

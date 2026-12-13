@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
-import { loadLocaleMdx } from '@/platform/i18n/load-locale-mdx';
+import { loadLocaleMdx } from '@/i18n/runtime/load-locale-mdx';
 import { WebPageStructuredData } from '@/platform/seo';
 import { ShareButton } from '@/platform/share/components';
 import { DocumentPage } from '../_components/DocumentPage';

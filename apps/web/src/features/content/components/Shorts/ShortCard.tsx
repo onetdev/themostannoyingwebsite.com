@@ -10,7 +10,7 @@ import { useRef, useState } from 'react';
 import { rememberShortsEntry } from '@/features/content/shorts-entry';
 import { useCanHover } from '@/hooks/useCanHover';
 import { useIntersectionObserver } from '@/hooks/useIntersectionObserver';
-import { Link, usePathname } from '@/platform/i18n/navigation';
+import { Link, usePathname } from '@/i18n/runtime/navigation';
 import { useRuntimeStore } from '@/stores';
 
 import { formatShortDuration } from './short-duration';

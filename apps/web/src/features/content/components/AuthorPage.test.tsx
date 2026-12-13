@@ -11,7 +11,7 @@ jest.mock('@/platform/share/components', () => ({
   ShareButton: () => null,
 }));
 
-jest.mock('@/platform/i18n/navigation', () => ({
+jest.mock('@/i18n/runtime/navigation', () => ({
   Link: ({ href, children }: { href: string; children: React.ReactNode }) => (
     <a href={href}>{children}</a>
   ),

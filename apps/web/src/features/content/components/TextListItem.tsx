@@ -1,7 +1,7 @@
 import type { Article, ArticleListItem } from '@maw/content-sdk';
 import { cn } from 'cn';
 import type { ComponentProps } from 'react';
-import { Link } from '@/platform/i18n/navigation';
+import { Link } from '@/i18n/runtime/navigation';
 import { ArticleMeta } from './ArticleMeta';
 
 export type TextListItemProps = ComponentProps<'article'> & {

@@ -13,11 +13,11 @@ jest.mock('next-intl', () => ({
   useLocale: () => 'en',
 }));
 
-jest.mock('@/platform/i18n/locale-cookie', () => ({
+jest.mock('@/i18n/runtime/locale-cookie', () => ({
   persistLocaleCookie: (locale: string) => mockPersistLocaleCookie(locale),
 }));
 
-jest.mock('@/platform/i18n/navigation', () => ({
+jest.mock('@/i18n/runtime/navigation', () => ({
   useRouter: () => ({ push: mockPush }),
   usePathname: () => '/articles/',
 }));

@@ -5,7 +5,7 @@ import type { CarouselApi } from '@maw/ui-lib';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { takeShortsEntry } from '@/features/content/shorts-entry';
 import { useMediaTeardown } from '@/hooks/useMediaTeardown';
-import { useRouter } from '@/platform/i18n/navigation';
+import { useRouter } from '@/i18n/runtime/navigation';
 import { useRuntimeStore, useUserPreferencesStore } from '@/stores';
 import { useShortUrlSync } from './use-short-url-sync';
 import { useShortsHotkeys } from './use-shorts-hotkeys';

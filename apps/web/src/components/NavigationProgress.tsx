@@ -36,7 +36,7 @@ const currentSearch = (searchParams: URLSearchParams): string =>
  * Navigation start is inferred because the App Router has no router events:
  * - plain internal anchor clicks (capture phase, before Next handles them)
  * - browser back/forward (`popstate`)
- * - programmatic `router.push`/`replace` via `@/platform/i18n/navigation`
+ * - programmatic `router.push`/`replace` via `@/i18n/runtime/navigation`
  *
  * Completion is observed from a real route change, with a safety timeout for
  * blocked or same-URL navigations.

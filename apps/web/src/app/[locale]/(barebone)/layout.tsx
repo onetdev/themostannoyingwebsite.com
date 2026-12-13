@@ -8,9 +8,9 @@ import type { PropsWithChildren } from 'react';
 import { ClientRootProviderContainer } from '@/app/bootstrap/ClientRootProviderContainer';
 import { getAppConfigService } from '@/config/get-app-config-service';
 import { prefetchContentPools } from '@/features/content/services/prefetch-content-pools';
+import { getLangDir } from '@/i18n/runtime/get-lang-dir';
+import { routing } from '@/i18n/runtime/routing';
 import { Analytics } from '@/platform/analytics';
-import { getLangDir } from '@/platform/i18n/get-lang-dir';
-import { routing } from '@/platform/i18n/routing';
 import { SiteStructuredData } from '@/platform/seo';
 import { getInitialThemeAttribute } from '@/platform/theme';
 

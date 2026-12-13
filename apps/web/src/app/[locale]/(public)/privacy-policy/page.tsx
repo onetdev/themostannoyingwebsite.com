@@ -7,7 +7,7 @@ import {
   CONTENT_PAGE_SLUGS,
   loadContentPage,
 } from '@/features/content/services';
-import { assertAppLocale } from '@/platform/i18n/app-locale';
+import { assertAppLocale } from '@/i18n/runtime/app-locale';
 import { WebPageStructuredData } from '@/platform/seo';
 import { ShareButton } from '@/platform/share/components';
 import { DocumentPage } from '../_components/DocumentPage';

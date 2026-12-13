@@ -2,7 +2,7 @@
 
 import { Button } from '@maw/ui-lib';
 import { useTranslations } from 'next-intl';
-import { useRouter } from '@/platform/i18n/navigation';
+import { useRouter } from '@/i18n/runtime/navigation';
 
 const LUCKY_ROUTES = [
   '/articles',

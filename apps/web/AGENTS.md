@@ -36,6 +36,7 @@ This document provides specific instructions and context for AI agents working o
 - `src/hooks/`: Shared, app-wide React hooks.
 - `src/i18n/`: Internationalization.
   - `messages/`: Bundled English translation reference (other locales are served by the Content API).
+  - `runtime/`: Request config, routing, navigation, locale cookie, message loading and formatting helpers.
 - `src/platform/navigation/`: Localization-aware routing and navigation logic.
 - `src/schemas/`: Shared Zod validation schemas.
 - `src/services/`: Global business logic (e.g., `AppService`).
@@ -77,7 +78,7 @@ Only English is bundled: `src/i18n/messages/en/`
 `languageDetector` is the deliberate exception to "English only": the
 language-suggestion toast must render in the _suggested_ language, so every
 locale's copy is bundled as a special object in
-`src/platform/i18n/language-detector-messages.ts` and excluded from the namespace map
+`src/i18n/runtime/language-detector-messages.ts` and excluded from the namespace map
 (and the Content API sync). See `adr/0028-english-translation-reference-sync.md`.
 
 ### 2. Feature Translations (`src/features/{feature}/i18n/en.ts`)
@@ -87,13 +88,13 @@ directories or `variants.ts` files — variant data lives in the Content API.
 
 ### 3. Runtime Message Loading
 
-- `src/platform/i18n/request.ts` calls `loadMessages()` (`src/platform/i18n/load-messages.ts`).
+- `src/i18n/runtime/request.ts` calls `loadMessages()` (`src/i18n/runtime/load-messages.ts`).
 - For `en`, the bundled bundle is returned directly.
 - For every other locale, `client.translations.getByLang(locale)` is fetched and
   deep-merged over the English bundle; on failure the English bundle is returned
   and the failure is logged/reported to Sentry.
 - Every layout/page reads the locale from the request config, which resolves the
-  `[locale]` segment through **`next/root-params`** in `src/platform/i18n/request.ts`.
+  `[locale]` segment through **`next/root-params`** in `src/i18n/runtime/request.ts`.
   Do **not** add `setRequestLocale` — it is deprecated in the installed
   next-intl and `next/root-params` supersedes it (verify in
   `node_modules/next-intl`) — and do **not** add a pass-through

@@ -1,6 +1,6 @@
 import { useTranslations } from 'next-intl';
 
-import { Link } from '@/platform/i18n/navigation';
+import { Link } from '@/i18n/runtime/navigation';
 
 export function TextLogo() {
   const t = useTranslations();

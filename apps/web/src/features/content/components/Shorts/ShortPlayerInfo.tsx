@@ -3,7 +3,7 @@
 import type { ShortVideoListItem } from '@maw/content-sdk';
 import { Badge, Icon } from '@maw/ui-lib';
 import { useTranslations } from 'next-intl';
-import { Link } from '@/platform/i18n/navigation';
+import { Link } from '@/i18n/runtime/navigation';
 import { ShortPlayerProgress } from './ShortPlayerProgress';
 import { formatShortDuration } from './short-duration';
 

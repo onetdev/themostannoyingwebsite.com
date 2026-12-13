@@ -5,7 +5,7 @@ import { AnimatePresence } from 'motion/react';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import { useLocaleResource } from '@/hooks';
-import { Link } from '@/platform/i18n/navigation';
+import { Link } from '@/i18n/runtime/navigation';
 import { useAppConfigContext, useLogger } from '@/platform/react';
 import { useExperimentPreferencesStore } from '@/stores';
 

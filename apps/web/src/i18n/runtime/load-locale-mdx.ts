@@ -1,4 +1,4 @@
-import { routing } from '@/platform/i18n/routing';
+import { routing } from '@/i18n/runtime/routing';
 
 /**
  * Dynamically loads MDX content for a given locale with a fallback mechanism.

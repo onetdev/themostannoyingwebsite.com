@@ -4,7 +4,7 @@ import type { Article, ArticleListItem } from '@maw/content-sdk';
 import { Icon } from '@maw/ui-lib';
 import { cn } from 'cn';
 import { useTranslations } from 'next-intl';
-import { Link } from '@/platform/i18n/navigation';
+import { Link } from '@/i18n/runtime/navigation';
 import { ShelfArrows } from './ShelfArrows';
 import { SmallCoverListItem } from './SmallCoverListItem';
 import { useShelfScroll } from './useShelfScroll';

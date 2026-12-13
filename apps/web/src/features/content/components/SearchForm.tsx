@@ -11,8 +11,8 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from 'cn';
 import { useTranslations } from 'next-intl';
 import { type SubmitEventHandler, useEffect, useRef } from 'react';
+import { useRouter } from '@/i18n/runtime/navigation';
 import { emit } from '@/platform/events/event-bus';
-import { useRouter } from '@/platform/i18n/navigation';
 import { useSearchFocus } from '@/platform/keyboard/search-focus';
 import type { TelemetrySection } from '@/platform/telemetry';
 

@@ -8,7 +8,7 @@ import Image from 'next/image';
 import { useFormatter, useTranslations } from 'next-intl';
 import { CommentSection } from '@/features/comments/components';
 import type { Comment } from '@/features/comments/schemas/comment';
-import { Link } from '@/platform/i18n/navigation';
+import { Link } from '@/i18n/runtime/navigation';
 import { ShareButton } from '@/platform/share/components';
 import { useExperimentPreferencesStore } from '@/stores';
 import { ArticleCategoryKeywords } from './ArticleCategoryKeywords';

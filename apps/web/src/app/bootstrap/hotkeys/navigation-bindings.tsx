@@ -1,4 +1,4 @@
-import { useRouter } from '@/platform/i18n/navigation';
+import { useRouter } from '@/i18n/runtime/navigation';
 import {
   defineHotkeyContribution,
   useGuardedHotkeys,

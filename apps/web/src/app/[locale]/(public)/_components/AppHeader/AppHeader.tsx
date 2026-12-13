@@ -3,7 +3,7 @@ import { clsx } from 'cn';
 import { getTranslations } from 'next-intl/server';
 import type { ComponentProps } from 'react';
 import { SearchForm } from '@/features/content/components/SearchForm';
-import { Link } from '@/platform/i18n/navigation';
+import { Link } from '@/i18n/runtime/navigation';
 import type { RouteAlias } from '@/schemas';
 import { AppLanguageSwitcher } from '../AppLanguageSwitcher';
 import { AppNavigationDesktop } from './AppNavigationDesktop';

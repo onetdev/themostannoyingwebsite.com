@@ -9,8 +9,8 @@ import {
 } from '@maw/ui-lib';
 import { getLocale, getTranslations } from 'next-intl/server';
 import type { ComponentProps } from 'react';
-import { getLangDir } from '@/platform/i18n/get-lang-dir';
-import { Link } from '@/platform/i18n/navigation';
+import { getLangDir } from '@/i18n/runtime/get-lang-dir';
+import { Link } from '@/i18n/runtime/navigation';
 import {
   getPaginationItems,
   type PaginationItemValue,

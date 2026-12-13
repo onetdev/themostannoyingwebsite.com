@@ -2,13 +2,13 @@ import {
   getArticleService,
   getShortVideoService,
 } from '@/features/content/services';
+import { assertAppLocale } from '@/i18n/runtime/app-locale';
 import { getDependencyContainer } from '@/platform/di';
-import { assertAppLocale } from '@/platform/i18n/app-locale';
 import { buildBlog, getSeoContext, JsonLd } from '@/platform/seo';
 import { HomePage } from './_components/HomePage';
 import { PageLayout } from './_components/PageLayout';
 
-export { generateStaticParams } from '@/platform/i18n/routing';
+export { generateStaticParams } from '@/i18n/runtime/routing';
 
 export const revalidate = 1800;
 

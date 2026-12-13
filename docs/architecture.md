@@ -101,7 +101,7 @@ Reusable React hooks that are not tied to a single feature.
 
 ### `i18n`
 
-Global translation messages (`src/i18n/messages/en/`: `index.ts`, `common.ts`, `metadata.ts`). The `languageDetector` copy is the deliberate exception: it is bundled as a cross-language object in `src/platform/i18n/language-detector-messages.ts` and excluded from the namespace map (see `adr/0028-english-translation-reference-sync.md`).
+Global translation messages (`src/i18n/messages/en/`: `index.ts`, `common.ts`, `metadata.ts`). Runtime i18n (request config, routing, navigation, locale cookie, message loading and formatting) lives in `src/i18n/runtime/`. The `languageDetector` copy is the deliberate exception: it is bundled as a cross-language object in `src/i18n/runtime/language-detector-messages.ts` and excluded from the namespace map (see `adr/0028-english-translation-reference-sync.md`).
 
 ### `schemas`
 

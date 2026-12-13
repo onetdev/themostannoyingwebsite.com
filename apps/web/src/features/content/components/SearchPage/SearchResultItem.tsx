@@ -6,7 +6,7 @@ import { Badge } from '@maw/ui-lib';
 import HTMLReactParser from 'html-react-parser';
 import { useTranslations } from 'next-intl';
 import { rememberShortsEntry } from '@/features/content/shorts-entry';
-import { Link, usePathname } from '@/platform/i18n/navigation';
+import { Link, usePathname } from '@/i18n/runtime/navigation';
 
 export interface SearchResultItemProps {
   item: SearchResultItemType;

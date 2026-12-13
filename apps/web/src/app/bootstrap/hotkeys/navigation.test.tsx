@@ -8,7 +8,7 @@ import { navigationHotkeys } from './navigation-bindings';
 
 const mockRouter = { push: jest.fn() };
 
-jest.mock('@/platform/i18n/navigation', () => ({
+jest.mock('@/i18n/runtime/navigation', () => ({
   useRouter: () => mockRouter,
 }));
 

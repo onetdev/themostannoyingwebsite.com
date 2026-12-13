@@ -2,7 +2,7 @@
 
 import { useLocale } from 'next-intl';
 import { useEffect } from 'react';
-import { usePathname } from '@/platform/i18n/navigation';
+import { usePathname } from '@/i18n/runtime/navigation';
 import { track } from '..';
 import {
   IMPRESSION_THRESHOLDS,

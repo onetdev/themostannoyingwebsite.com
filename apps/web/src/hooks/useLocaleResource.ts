@@ -1,7 +1,7 @@
 'use client';
 
 import { useLocale } from 'next-intl';
-import { routing } from '@/platform/i18n/routing';
+import { routing } from '@/i18n/runtime/routing';
 import type { LocaleResource } from '@/schemas';
 
 export function useLocaleResource() {

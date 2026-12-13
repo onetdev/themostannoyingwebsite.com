@@ -15,7 +15,7 @@ import { MawLogo } from '@/components/MawLogo';
 import { ShortsCommentsPanel } from '@/features/comments/components';
 import type { Comment } from '@/features/comments/schemas';
 import { countComments } from '@/features/comments/utils';
-import { Link } from '@/platform/i18n/navigation';
+import { Link } from '@/i18n/runtime/navigation';
 import { HotkeysScopeProvider } from '@/platform/keyboard';
 import { SHORTS_HOTKEY_SCOPE } from '@/platform/keyboard/scopes';
 

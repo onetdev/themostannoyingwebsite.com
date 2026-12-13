@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { ReportRouteVisit } from '@/features/monitoring/components';
-import { useRouter } from '@/platform/i18n/navigation';
+import { useRouter } from '@/i18n/runtime/navigation';
 import styles from './AdminAuthPage.module.css';
 import { useAdminTerminal } from './useAdminTerminal';
 import { useAdminTerminalAuthFlow } from './useAdminTerminalAuthFlow';

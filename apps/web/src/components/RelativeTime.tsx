@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   formatRelativeTime,
   getRelativeTimeRefreshIntervalMs,
-} from '@/platform/i18n/format-relative-time';
+} from '@/i18n/runtime/format-relative-time';
 
 export type RelativeTimeProps = {
   className?: string;

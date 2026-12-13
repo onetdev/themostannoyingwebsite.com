@@ -3,7 +3,7 @@
 import { FadeIn } from '@maw/ui-lib';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
-import { Link } from '@/platform/i18n/navigation';
+import { Link } from '@/i18n/runtime/navigation';
 import { useAppConfigContext } from '@/platform/react';
 
 export function ContainerPromotionFlaps() {

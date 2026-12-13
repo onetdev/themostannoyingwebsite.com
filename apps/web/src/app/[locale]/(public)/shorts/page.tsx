@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { assertAppLocale } from '@/platform/i18n/app-locale';
+import { assertAppLocale } from '@/i18n/runtime/app-locale';
 import { buildShortsMetadata } from './_lib/build-shorts-metadata';
 import { renderShortsPage } from './_lib/render-shorts-page';
 

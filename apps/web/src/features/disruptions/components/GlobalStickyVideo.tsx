@@ -5,7 +5,7 @@ import { cn } from 'cn';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { EGG_TOWER_PROMO } from '@/features/marketing/egg-tower';
-import { Link } from '@/platform/i18n/navigation';
+import { Link } from '@/i18n/runtime/navigation';
 import { useExperimentPreferencesStore, useRuntimeStore } from '@/stores';
 
 /**

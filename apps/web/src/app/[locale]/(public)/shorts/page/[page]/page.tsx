@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
-import { assertAppLocale } from '@/platform/i18n/app-locale';
+import { assertAppLocale } from '@/i18n/runtime/app-locale';
 import { buildShortsMetadata } from '../../_lib/build-shorts-metadata';
 import { loadShortsPage } from '../../_lib/load-shorts-page';
 import { renderShortsPage } from '../../_lib/render-shorts-page';

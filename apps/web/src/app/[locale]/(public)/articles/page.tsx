@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { assertAppLocale } from '@/platform/i18n/app-locale';
+import { assertAppLocale } from '@/i18n/runtime/app-locale';
 import { buildArticlesMetadata } from './_lib/build-articles-metadata';
 import { loadArticlesPage } from './_lib/load-articles-page';
 import { renderArticlesPage } from './_lib/render-articles-page';

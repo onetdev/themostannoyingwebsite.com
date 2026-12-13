@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { usePathname } from '@/i18n/runtime/navigation';
 import { emit } from '@/platform/events/event-bus';
-import { usePathname } from '@/platform/i18n/navigation';
 import { useRuntimeStore } from '@/stores';
 
 export const useNavigationStats = () => {

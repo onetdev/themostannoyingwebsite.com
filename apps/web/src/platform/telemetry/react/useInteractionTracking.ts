@@ -3,7 +3,7 @@
 import { useLocale } from 'next-intl';
 import { useEffect } from 'react';
 import { env } from '@/config/env';
-import { usePathname } from '@/platform/i18n/navigation';
+import { usePathname } from '@/i18n/runtime/navigation';
 import { telemetry, track } from '..';
 import type { TelemetrySection } from '../catalog';
 import { bucketLength, safePath, scrubMessage } from '../redact';

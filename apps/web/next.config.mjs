@@ -74,7 +74,7 @@ const nextConfig = {
 };
 
 const withNextIntl = createNextIntlPlugin({
-  requestConfig: './src/platform/i18n/request.ts',
+  requestConfig: './src/i18n/runtime/request.ts',
 });
 
 /** @type {import('@next/mdx').NextMDXOptions} **/

@@ -1,9 +1,9 @@
 'use client';
 
 import { useLocale } from 'next-intl';
+import { persistLocaleCookie } from '@/i18n/runtime/locale-cookie';
+import { usePathname, useRouter } from '@/i18n/runtime/navigation';
 import { SUPPORTED_LANGUAGES } from '@/i18n/supported-locales';
-import { persistLocaleCookie } from '@/platform/i18n/locale-cookie';
-import { usePathname, useRouter } from '@/platform/i18n/navigation';
 import { type TelemetrySection, track } from '@/platform/telemetry';
 
 const LANGUAGE_CONTROL = 'navigation:language';

@@ -9,7 +9,7 @@ jest.mock('next-intl', () => ({
   useLocale: () => 'en',
 }));
 
-jest.mock('@/platform/i18n/navigation', () => ({
+jest.mock('@/i18n/runtime/navigation', () => ({
   usePathname: () => '/',
 }));
 
