@@ -6,6 +6,7 @@ import {
   countFilledFields,
   countFormFields,
   findUnscopedActions,
+  findUnscopedImpressions,
   getLinkKind,
   isSensitiveField,
   isTrackingSuppressed,
@@ -16,7 +17,10 @@ import {
   requiredImpressionRatio,
   resolveActionLabel,
   resolveFormKey,
-  resolveImpressionKey,
+  resolveImpressionElement,
+  resolveImpressionIdentity,
+  resolveImpressionIndex,
+  resolveImpressionItemKey,
   resolveResourceKind,
   resolveSection,
   resolveSegmentedSelection,
@@ -63,12 +67,13 @@ describe('capture helpers', () => {
     expect(readRangeBucket(Number.NaN, 0, 100)).toBe(0);
   });
 
-  it('resolves sections, forms and impression keys', () => {
+  it('resolves sections, forms and impression identities', () => {
     document.body.innerHTML = `
       <section data-track-section="content:article">
         <form id="comment-form"><input name="body" aria-invalid="true" /></form>
         <div data-track-impression="carousel:card" data-track-index="3"></div>
         <div data-track-impression="hero" data-track-key="front"></div>
+        <div data-track-impression="plain"></div>
       </section>
     `;
 
@@ -76,16 +81,51 @@ describe('capture helpers', () => {
     const form = document.querySelector('form');
     const indexed = document.querySelector('[data-track-index]');
     const keyed = document.querySelector('[data-track-key]');
+    const plain = document.querySelector('[data-track-impression="plain"]');
 
     expect(resolveSection(input as Element)).toBe('content:article');
     expect(resolveFormKey(form as HTMLFormElement)).toBe('comment-form');
-    expect(resolveImpressionKey(indexed as Element)).toBe(
+    expect(resolveImpressionElement(indexed as Element)).toBe('carousel:card');
+    expect(resolveImpressionItemKey(indexed as Element)).toBeUndefined();
+    expect(resolveImpressionIndex(indexed as Element)).toBe(3);
+    expect(resolveImpressionIdentity(indexed as Element)).toBe(
       'content:article:carousel:card:3',
     );
-    expect(resolveImpressionKey(keyed as Element)).toBe(
+    expect(resolveImpressionElement(keyed as Element)).toBe('hero');
+    expect(resolveImpressionItemKey(keyed as Element)).toBe('front');
+    expect(resolveImpressionIdentity(keyed as Element)).toBe(
       'content:article:hero:front',
     );
+    expect(resolveImpressionIdentity(plain as Element)).toBe(
+      'content:article:plain',
+    );
     expect(collectInvalidFields(form as HTMLFormElement)).toEqual(['body']);
+  });
+
+  it('finds impression elements that would emit without a section', () => {
+    document.body.innerHTML = `
+      <section data-track-section="content:shorts">
+        <div id="scoped" data-track-impression="shorts:card"></div>
+        <div data-track-ignore>
+          <div id="ignored" data-track-impression="shorts:ignored"></div>
+        </div>
+      </section>
+      <main>
+        <div id="unscoped" data-track-impression="home:hero"></div>
+      </main>
+      <footer data-track-section="not:a:section">
+        <div id="unknown-section" data-track-impression="home:outro"></div>
+      </footer>
+      <div hidden>
+        <div id="visually-hidden" data-track-impression="home:hidden"></div>
+      </div>
+    `;
+
+    const unscoped = findUnscopedImpressions(document).map(
+      (element) => element.id,
+    );
+
+    expect(unscoped).toEqual(['unscoped', 'unknown-section']);
   });
 
   it('keeps anonymous forms distinct', () => {

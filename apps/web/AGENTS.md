@@ -26,7 +26,7 @@ This document provides specific instructions and context for AI agents working o
   - `keyboard/`: Global keyboard facade, providers and contribution contract.
   - `navigation/`: Localization-aware routing and navigation helpers.
   - `theme/`: Theme preference and document theme helpers.
-  - `telemetry/`: Typed interaction telemetry (catalog, tracker, sinks, auto-capture). New surfaces must be registered in `TELEMETRY_SECTIONS` and annotated with `data-track-section`. See `adr/0037-user-interaction-telemetry.md`.
+  - `telemetry/`: Typed interaction telemetry (catalog, tracker, sinks, auto-capture). New surfaces must be registered in `TELEMETRY_SECTIONS` and annotated with `data-track-section`; impressions use `data-track-impression`. Reporting recipes live in `docs/analytics.md`. See `adr/0037-user-interaction-telemetry.md` and `adr/0048-analytics-reporting-model.md`.
   - `analytics/`: Provider-neutral analytics seam (`<Analytics />`, `createAnalyticsSinks()`). The current provider is Umami under `providers/umami`; app layouts and the telemetry composition must not import it directly. The provider is disabled while `NEXT_PUBLIC_UMAMI_WEBSITE_ID` is unset. See `adr/0043-self-hosted-umami-analytics.md`.
   - `seo/`: Structured data (JSON-LD) builders, `JsonLd` renderer, canonical URL helpers, and robots constants. See `adr/0026-structured-data-json-ld.md`.
   - `share/`: Cross-cutting share affordance (native share sheet and global modal fallback).

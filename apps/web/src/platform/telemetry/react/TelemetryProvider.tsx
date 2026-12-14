@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import { telemetry } from '..';
 import { useTelemetryBusBridge } from '../bus-bridge';
-import { findUnscopedActions } from './capture';
+import { findUnscopedActions, findUnscopedImpressions } from './capture';
 import { useImpressionTracking } from './useImpressionTracking';
 import { useInteractionTracking } from './useInteractionTracking';
 import { useWebVitalsTracking } from './useWebVitalsTracking';
@@ -21,6 +21,7 @@ function installDebugHandle(): void {
     isEnabled: telemetry.isEnabled,
     flush: telemetry.flush,
     auditScopes: () => findUnscopedActions(document),
+    auditImpressions: () => findUnscopedImpressions(document),
   };
 }
 

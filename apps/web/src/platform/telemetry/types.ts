@@ -79,8 +79,11 @@ export interface TelemetryEventPropsMap {
   // Impressions
   /** Emitted once an annotated element has been visible for 500 ms. */
   'impression.element': {
-    key: string;
+    /** `data-track-impression` label, e.g. `article:cover`. */
+    element: string;
     section?: TelemetrySection;
+    /** Stable item identity from `data-track-key`, e.g. a short id. */
+    key?: string;
     index?: number;
     ratio: number;
   };

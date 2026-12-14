@@ -438,15 +438,26 @@ export function resolveImpressionIndex(element: Element): number | undefined {
   return Number.isFinite(parsed) ? parsed : undefined;
 }
 
+/** Semantic label from `data-track-impression` (e.g. `article:cover`). */
+export function resolveImpressionElement(element: Element): string {
+  return element.getAttribute('data-track-impression') || 'element';
+}
+
+/** Stable item identity from `data-track-key`, e.g. a carousel item id. */
+export function resolveImpressionItemKey(element: Element): string | undefined {
+  return element.getAttribute('data-track-key') ?? undefined;
+}
+
 /**
- * Stable identity for an impression: section + explicit `data-track-key`, then
- * the index. Without either, the label alone is used (one impression per label
- * per section per route).
+ * Internal dedupe identity for an impression: section + label + explicit
+ * `data-track-key`, then the index. Without either identity, the label alone is
+ * used (one impression per label per section per route). This composite is
+ * never sent; the analytics payload uses `element` and `key` separately.
  */
-export function resolveImpressionKey(element: Element): string {
+export function resolveImpressionIdentity(element: Element): string {
   const section = resolveSection(element) ?? 'unscoped';
-  const label = element.getAttribute('data-track-impression') || 'element';
-  const key = element.getAttribute('data-track-key');
+  const label = resolveImpressionElement(element);
+  const key = resolveImpressionItemKey(element);
   if (key) {
     return `${section}:${label}:${key}`;
   }
@@ -454,6 +465,21 @@ export function resolveImpressionKey(element: Element): string {
   return index === undefined
     ? `${section}:${label}`
     : `${section}:${label}:${index}`;
+}
+
+/**
+ * Impression elements that would emit without a `section`. Mirrors
+ * `findUnscopedActions` so impressions keep the same surface attribution.
+ */
+export function findUnscopedImpressions(
+  root: ParentNode = document,
+): Element[] {
+  return Array.from(root.querySelectorAll('[data-track-impression]')).filter(
+    (element) =>
+      !element.closest(TRACK_IGNORE_SELECTOR) &&
+      !element.closest('[hidden],[inert]') &&
+      resolveSection(element) === undefined,
+  );
 }
 
 /** Fraction of an element that must be visible before it counts as impressed. */

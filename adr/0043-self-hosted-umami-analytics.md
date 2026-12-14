@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (amends [ADR 37](0037-user-interaction-telemetry.md) and [ADR 17](0017-observability-sentry-instrumentation.md)).
+Accepted (amends [ADR 37](0037-user-interaction-telemetry.md) and [ADR 17](0017-observability-sentry-instrumentation.md); amended by [ADR 48](0048-analytics-reporting-model.md)).
 
 ## Context
 

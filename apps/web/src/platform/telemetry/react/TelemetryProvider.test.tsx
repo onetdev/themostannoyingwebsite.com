@@ -55,6 +55,7 @@ describe('TelemetryProvider', () => {
 
     expect(window.maw?.tracker).toBeDefined();
     expect(window.maw?.tracker?.isEnabled()).toBe(true);
+    expect(typeof window.maw?.tracker?.auditImpressions).toBe('function');
     expect(window.maw?.tracker?.history().map((event) => event.name)).toEqual([
       'nav.route-view',
     ]);

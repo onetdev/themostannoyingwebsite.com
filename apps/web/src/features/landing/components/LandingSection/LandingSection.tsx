@@ -5,6 +5,8 @@ export interface LandingSectionProps {
   children: ReactNode;
   /** Telemetry section id, rendered as `data-track-section`. */
   trackSection: string;
+  /** Optional impression label, rendered as `data-track-impression`. */
+  trackImpression?: string;
   /** Test id for e2e locators. */
   testId: string;
   /** Whether the client store has rehydrated; exposed for E2E waits. */
@@ -23,6 +25,7 @@ export interface LandingSectionProps {
 export function LandingSection({
   children,
   trackSection,
+  trackImpression,
   testId,
   hydrated = false,
   id,
@@ -40,6 +43,7 @@ export function LandingSection({
       data-testid={testId}
       data-hydrated={hydrated ? 'true' : undefined}
       data-track-section={trackSection}
+      data-track-impression={trackImpression}
     >
       {children}
     </section>

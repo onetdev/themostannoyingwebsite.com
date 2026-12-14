@@ -15,6 +15,7 @@ export async function LandingOutro() {
       className="relative col-span-1 px-4 py-10 text-center lg:col-span-4 lg:py-14"
       data-testid="landing-outro"
       data-track-section="content:home:outro"
+      data-track-impression="home:outro"
     >
       <TriangleWave className="text-border absolute inset-x-0 top-0 h-2 w-full" />
       <p className="text-muted-foreground font-mono text-[10px] font-bold tracking-[0.3em] uppercase">

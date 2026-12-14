@@ -2,14 +2,17 @@
 
 import { useLocale } from 'next-intl';
 import { useEffect } from 'react';
+import { env } from '@/config/env';
 import { usePathname } from '@/i18n/runtime/navigation';
 import { track } from '..';
 import {
   IMPRESSION_THRESHOLDS,
   isTrackingSuppressed,
   requiredImpressionRatio,
+  resolveImpressionElement,
+  resolveImpressionIdentity,
   resolveImpressionIndex,
-  resolveImpressionKey,
+  resolveImpressionItemKey,
   resolveSection,
   TRACK_IGNORE_SELECTOR,
 } from './capture';
@@ -30,10 +33,29 @@ interface DwellContext {
   clearDwell: (element: Element) => void;
 }
 
-function emitImpression(element: Element, key: string, ratio: number): void {
+/** Warn once per element so a repeated scroll does not flood the console. */
+const warnedUnscopedImpressions = new WeakSet<Element>();
+
+function warnUnscopedImpression(element: Element): void {
+  if (!env.isDevelopment) {
+    return;
+  }
+  if (resolveSection(element) || warnedUnscopedImpressions.has(element)) {
+    return;
+  }
+  warnedUnscopedImpressions.add(element);
+  console.warn(
+    '[telemetry] Impression captured without a data-track-section scope.',
+    element,
+  );
+}
+
+function emitImpression(element: Element, ratio: number): void {
+  warnUnscopedImpression(element);
   track('impression.element', {
-    key,
+    element: resolveImpressionElement(element),
     section: resolveSection(element),
+    key: resolveImpressionItemKey(element),
     index: resolveImpressionIndex(element),
     ratio,
   });
@@ -64,8 +86,8 @@ function startDwell(
   ) {
     return;
   }
-  const key = resolveImpressionKey(element);
-  if (context.seen.has(key)) {
+  const identity = resolveImpressionIdentity(element);
+  if (context.seen.has(identity)) {
     return;
   }
 
@@ -85,14 +107,14 @@ function startDwell(
     context.dwells.delete(element);
     if (
       document.visibilityState !== 'visible' ||
-      context.seen.has(key) ||
+      context.seen.has(identity) ||
       !element.isConnected
     ) {
       return;
     }
 
-    context.seen.add(key);
-    emitImpression(element, key, Number(current.ratio.toFixed(2)));
+    context.seen.add(identity);
+    emitImpression(element, Number(current.ratio.toFixed(2)));
   }, MIN_VISIBLE_MS);
 
   context.dwells.set(element, {

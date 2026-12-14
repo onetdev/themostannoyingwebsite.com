@@ -33,6 +33,10 @@ them.
 | Global handlers      | `window.error`, `unhandledrejection`, resource load failures                                                                                                                               | `useInteractionTracking.ts`       |
 | Call sites           | `HttpClient`, `ErrorBoundary`, React Query cache                                                                                                                                           | those modules                     |
 
+`session.start` fires once per tab at provider mount, not once per Umami
+session, and may be queued until the tracker script loads. Start funnels from
+the page step instead; see [the reporting guide](../../../../../docs/analytics.md).
+
 ### Page identity
 
 `PageLayout` renders `<main data-route-alias={route}>`. The tracker reads that
@@ -71,9 +75,10 @@ keeps the next-intl pathname unchanged.
   itself (`<DialogContent data-track-section="…">`, `SheetContent`,
   `PopoverContent`, `SelectContent`, `NavigationMenuContent`) or on a custom
   toast wrapper.
-- In development an unscoped click logs a warning; `window.maw.tracker.auditScopes()`
-  returns every action/control under the current document that would emit
-  without a section. The e2e sweep asserts the same across public routes.
+- In development an unscoped click or impression logs a warning once per
+  element; `window.maw.tracker.auditScopes()` and `auditImpressions()` return
+  every action/control or impression element under the current document that
+  would emit without a section. The e2e sweep asserts both across public routes.
 - `data-track` adds a semantic `trackKey` (and names dialog opens/closes). It
   works on links as well as buttons.
 - `data-track-key` adds the stable identity of the clicked item (`key`), and
@@ -95,12 +100,14 @@ keeps the next-intl pathname unchanged.
   rendered by a controlled component), so `ui.slider` reports a stable `control`
   value instead of `control: 'input'`. Its `valueBucket` is the filled portion of
   the control's own `min`–`max` range in 10 % steps, never the raw value.
-- `data-track-impression` opts an element into impression tracking; `data-track-key`
-  makes it stable across reorders, `data-track-index` is the fallback identity.
-  The identity also includes the nearest section. An impression is emitted once,
-  after 500 ms of qualifying visibility: half of the element's own area, or half
-  the viewport for elements taller than the viewport (article bodies, long
-  carousels). Dwell timers are paused while the document is hidden.
+- `data-track-impression` opts an element into impression tracking and sets the
+  semantic `element` label (e.g. `article:cover`). `data-track-key` adds the
+  optional item identity as `key`; `data-track-index` is the fallback identity
+  as `index`. Dedupe uses the nearest section plus label plus identity, and an
+  impression is emitted once, after 500 ms of qualifying visibility: half of the
+  element's own area, or half the viewport for elements taller than the viewport
+  (article bodies, long carousels). Dwell timers are paused while the document
+  is hidden. The nearest section is required and audited like actions.
 - `data-track-form` names a form and opts its text fields into `input.change`.
 - `data-track-input` opts a single text field in.
 - `data-track-ignore` suppresses capture for a subtree on every path: clicks,
@@ -196,6 +203,13 @@ Events emitted before the `afterInteractive` tracker script installs
 `window.umami` are queued in memory (bounded) and drained by the page-hide
 flush. A blocked script simply means the queue is dropped.
 
+Properties are the reporting dimensions: event names stay mechanisms, while
+`section`, `element`, `achievementId`, `form`, `kind` and friends distinguish
+the rows. Recipes, property tables and report-type limits live in
+[docs/analytics.md](../../../../../docs/analytics.md). They need Umami 3.5.x
+(per-step funnel property filters since 3.1, Event properties board since
+3.5.1); Journeys and Goals match names only.
+
 ### Transport
 
 The transport is the self-hosted Umami collector named in
@@ -218,6 +232,7 @@ window.maw.tracker.history(); // newest-first, last 200 events
 window.maw.tracker.setEnabled(false);
 window.maw.tracker.flush();
 window.maw.tracker.auditScopes(); // actions/controls missing a section
+window.maw.tracker.auditImpressions(); // impression elements missing a section
 ```
 
 Events also appear in `/debug` → Event history as `telemetry:event` entries once
@@ -255,7 +270,8 @@ The status lines follow the console sink gate: development, or production with
 - `sections.test.ts` — every rendered or prop-passed section is declared, and every
   declared section is rendered.
 - `react/capture.test.ts` — pure DOM/URL helpers, privacy guards, form counting,
-  segmented and select option resolution, impression ratios.
+  segmented and select option resolution, impression resolvers, ratios and
+  scope audit.
 - `react/useInteractionTracking.test.tsx` — delegation, links, forms, abandonment,
   credential fields, ignores, bfcache, suppression.
 - `react/useImpressionTracking.test.tsx` — dwell timing, tall elements, dedupe,
