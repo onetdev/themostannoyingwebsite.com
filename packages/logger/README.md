@@ -17,6 +17,6 @@ logger.error('Something annoyingly broke');
 
 ## Consumers
 
-- The web app resolves it in `src/core/i18n/request.ts`, the localized static
-  pages, and the client-side `useLogger` hook
-  (`apps/web/src/core/observability/react/useLogger.ts`).
+- The web app resolves it in `apps/web/src/i18n/runtime/request.ts`, the
+  localized static pages, and the client-side `useLogger` hook
+  (`apps/web/src/platform/observability/react/useLogger.ts`).

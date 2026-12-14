@@ -37,14 +37,25 @@ This document provides specific instructions and context for AI agents working o
 
 The Content API client is composed in `platform/di/container.base.ts` with `api.contentBaseUrl`; inject `PlatformSymbols.ContentApiClient`, use `useInjection` in client hooks, or `getServerContentApiClient()` in server loaders.
 
-- `src/config/`: Application configuration and the single validated environment reader (`src/config/env.ts`). No other module may read `process.env`.
+- `src/config/`: Application configuration and the single validated environment reader (`src/config/env.ts`). No other application module may read `process.env` (see Environment Access below).
 - `src/features/`: Domain-specific modules. **This is where most logic belongs.**
+  - `achievements/`: Achievement registry, progress tracking and unlock toasts.
+  - `auth/`: Fake login/signup/password-reminder flows, the admin terminal and the profile placeholder.
+  - `captcha/`: The intentionally frustrating "Proof of Humanity" challenges.
+  - `comments/`: Deterministic comment threads and the reply composer.
+  - `debug/`: Internal `/debug` store inspector, event history/tester and auth gate.
+  - `disruptions/`: Intrusive browser/UI disruptions and the screensaver experiments.
+  - `donation/`: Donation page, tiers, supporters, currency display and the beggar banner.
   - `editorial/`: Articles, authors, the archive, and the fake content paywall.
-  - `search/`: Site-wide search form/page, URL state, and search hotkeys.
-  - `shorts/`: Short-form video archive, player, and `ShortVideoService`.
-  - `support/`: Contact/chat/rating plus the legal document loaders (`legal/`).
-  - `settings/`: The `/settings` page and its preference, permission, experiment and runtime panels.
+  - `hotkeys/`: The keyboard-shortcut dialog, help contribution and footer trigger.
   - `landing/`: Home-page composition (hero, experiment wall, experience district, outro) plus the pain-point and experience catalogs. `/` is assembled from these in `app/[locale]/(public)/_components/HomePage.tsx`; see `adr/0045-home-landing-experience.md`.
+  - `marketing/`: Promotions, fake ads, survey/newsletter flows and campaign pages.
+  - `search/`: Site-wide search form/page, URL state, and search hotkeys.
+  - `settings/`: The `/settings` page and its preference, permission, experiment and runtime panels.
+  - `shorts/`: Short-form video archive, player, and `ShortVideoService`.
+  - `subscription/`: Plan comparison, cancellation flow and fake purchase social proof.
+  - `support/`: Contact/chat/rating plus the legal document loaders (`legal/`).
+- `src/components/`: Shared app-level UI not owned by a feature (e.g. `MawLogo`, `PaginationControls`, `RelativeTime`, `SettingsField`, `Shelf`).
 - `src/hooks/`: Shared, app-wide React hooks.
 - `src/i18n/`: Internationalization.
   - `messages/`: Bundled English translation reference (other locales are served by the Content API).
@@ -85,6 +96,7 @@ Only English is bundled: `src/i18n/messages/en/`
 - `common.ts`: Shared UI strings (buttons, labels, common errors).
 - `experiments.ts`: Shared experiment-surface chrome (category labels, settings title, running/off state). Per-experiment labels and hints live in the owning feature's `i18n/en.ts` under `experiments.<slug>.*`; `shortCode` lives in the definition.
 - `metadata.ts`: SEO titles and descriptions.
+- `language-detector.ts`: English reference copy for the language-suggestion toast, bundled cross-language through `src/i18n/runtime/language-detector-messages.ts`.
 
 `languageDetector` is the deliberate exception to "English only": the
 language-suggestion toast must render in the _suggested_ language, so every
@@ -168,7 +180,7 @@ All pages must describe themselves with JSON-LD. The machinery lives in `src/pla
 - **Canonical**: structured data `@id`/`url` must match the page's declared canonical. Articles are **self-canonical per locale** with `hreflang` alternates (including `x-default`); the `Organization` node keeps a locale-independent brand `name` (from the default locale) because it shares one `@id` across locales, while `WebSite` stays localized.
 - **Search**: the site-wide `SearchAction` targets `/search?q={search_term_string}`; `SearchForm`/`useSearch` use `?q=` and `?type=` exclusively. The `#query=` fragment from the retired fake search is no longer supported.
 - **Static pages**: render `<WebPageStructuredData locale path namespace type? />`.
-- **Content pages**: call the matching builder (`buildArticle`, `buildBlog`, `buildPlanList`, `buildDonateAction`, `buildSimpleItemList`) from the existing data fetch.
+- **Content pages**: call the matching builder (`buildArticle`, `buildAuthor`, `buildBlog`, `buildPlanList`, `buildDonateAction`, `buildShortVideo`, `buildSimpleItemList`) from the existing data fetch.
 - **Indexability**: import `INDEX_ROBOTS` / `NOINDEX_ROBOTS` from `platform/seo/robots`. Auth, profile, admin, search, and funnel pages are `noindex` (but `follow`) and must stay out of `sitemap.ts`; `/api/`, `/*/debug`, and `/*/admin` are also disallowed in `app/robots.ts`.
 - **Tests**: unit-test new builders (`*.test.ts`) and add/extend Playwright assertions in `e2e/tests/structured-data.spec.ts`.
 
@@ -261,9 +273,10 @@ All pages must describe themselves with JSON-LD. The machinery lives in `src/pla
 - **Validation**: Every new feature or bug fix **MUST** have a corresponding test.
 - **Local origin**: `playwright.config.ts` uses `baseURL = http://127.0.0.1:3000`
   by default. The deployed Content API rejects `127.0.0.1` and `localhost`, and
-  browser-side calls go directly to `NEXT_PUBLIC_API_URL`. Override with
-  `PLAYWRIGHT_BASE_URL=http://local.themostannoyingwebsite.com:3000` for any spec
-  that depends on a browser-side Content API call (search, comments, feeds).
+  browser-side calls go directly to `NEXT_PUBLIC_API_URL`. Run
+  `PLAYWRIGHT_BASE_URL=http://local.themostannoyingwebsite.com:3000 pnpm exec playwright test`
+  from this package for any spec that depends on a browser-side Content API call
+  (search, comments, feeds).
 - **Sequencing**: type check → Biome → targeted Jest → production build → E2E.
   See root `AGENTS.md` → "Local Verification Playbook".
 

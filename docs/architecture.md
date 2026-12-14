@@ -36,6 +36,8 @@ src/
 app/
 platform/
 features/
+components/
+config/
 services/
 hooks/
 i18n/
@@ -55,7 +57,15 @@ Cross-cutting runtime infrastructure and adapters used across the application.
 - `events`: Global event emitter for cross-feature communication.
 - `http`: HTTP client (Ky) and React Query setup.
 - `navigation`: Type-safe navigation helpers.
+- `keyboard`: Global keyboard facade, providers and contribution contract.
+- `theme`: Theme preference and document theme helpers.
+- `analytics`: Provider-neutral analytics seam (currently Umami).
+- `telemetry`: Typed interaction telemetry, sinks and auto-capture.
 - `observability`: Logging and error tracking (Sentry).
+- `seo`: Structured data builders, canonical URL helpers and robots constants.
+- `share`: Native share sheet and global modal fallback.
+- `experiments`: Experiment registry and generic settings surface.
+- `content-pools`: Content API pool seam (`usePool`, prefetch and hydration).
 - `utils`: App-only pure helpers (currency conversion/formatting, media element teardown). Cross-package primitives belong in `packages/utils`.
 
 Platform code should remain **framework-agnostic where possible**.
@@ -63,8 +73,9 @@ Platform code should remain **framework-agnostic where possible**.
 ### `config`
 
 Environment parsing and application configuration. `src/config/env.ts` is the
-only module allowed to read `process.env`; everything else receives typed
-configuration or injects `AppConfig`.
+only application module allowed to read `process.env`; everything else receives
+typed configuration or injects `AppConfig`. `src/instrumentation.ts` is the
+documented exception, because `NEXT_RUNTIME` selects the Next.js runtime config.
 
 ### `features`
 
@@ -90,6 +101,13 @@ Features are self-contained and typically include:
 - `types.ts`: Internal types and DI symbols.
 - `README.md`: Feature documentation.
 
+### `components`
+
+Shared, app-level UI that is not tied to a single feature (for example
+`MawLogo`, `PaginationControls`, `RelativeTime`, `SettingsField` and `Shelf`).
+Route-group-specific shared UI lives in the matching `_components` folder under
+`src/app/`.
+
 ### `services`
 
 Global business logic that is not tied to a single feature (e.g., `AppService`).
@@ -100,7 +118,7 @@ Reusable React hooks that are not tied to a single feature.
 
 ### `i18n`
 
-Global translation messages (`src/i18n/messages/en/`: `index.ts`, `common.ts`, `metadata.ts`). Runtime i18n (request config, routing, navigation, locale cookie, message loading and formatting) lives in `src/i18n/runtime/`. The `languageDetector` copy is the deliberate exception: it is bundled as a cross-language object in `src/i18n/runtime/language-detector-messages.ts` and excluded from the namespace map (see `adr/0028-english-translation-reference-sync.md`).
+Global translation messages (`src/i18n/messages/en/`: `index.ts`, `common.ts`, `experiments.ts`, `metadata.ts` and `language-detector.ts`). Runtime i18n (request config, routing, navigation, locale cookie, message loading and formatting) lives in `src/i18n/runtime/`. The `languageDetector` copy is the deliberate exception: it is bundled as a cross-language object in `src/i18n/runtime/language-detector-messages.ts` and excluded from the namespace map (see `adr/0028-english-translation-reference-sync.md`).
 
 ### `schemas`
 
@@ -112,7 +130,11 @@ Global client-side state management using Zustand.
 
 ## Instrumentation & Observability
 
-The app uses `instrumentation.ts` and `instrumentation-client.ts` to initialize Sentry and other monitoring tools at the earliest possible moment in the lifecycle.
+The app uses `instrumentation.ts` and `instrumentation-client.ts` to initialize
+Sentry and other monitoring tools at the earliest possible moment in the
+lifecycle. Interaction telemetry is composed through `src/platform/telemetry`,
+and analytics through the provider-neutral `src/platform/analytics` seam
+(currently self-hosted Umami).
 
 ## Shared Packages
 
@@ -138,12 +160,13 @@ Shared configuration presets (TypeScript, Jest, etc).
 
 Strongly typed client SDK used to retrieve:
 
-- articles
-- authors
-- static pages
-- taxonomy tags
-- responsive image variants
-- short-form clips with media, cues, and subtitle tracks
+- articles, authors and static pages
+- search results
+- taxonomy tags and responsive image variants
+- content pools and structured campaign resources (survey, prize wheel, newsletter and spam samples)
+- donation summaries and currency rates
+- UI translations and supported locales
+- short-form clips with media, cues and subtitle tracks
 
 Content is hosted externally by the headless Content API.
 

@@ -33,4 +33,4 @@ See [references/guidelines.md](references/guidelines.md) for detailed placement 
 
 - **Prefer namespaces**: Group related strings under a namespace to avoid flat, monolithic translation files.
 - **Content pools / API data**: Never bundle variant arrays; read them from the Content API (`getContentPool` / `usePool`) with server-side prefetch. See `adr/0029-content-resource-model-pools-and-dedicated-endpoints.md`.
-- **Static rendering**: the locale is resolved from `next/root-params` in `src/core/i18n/request.ts`. Do not add `setRequestLocale` (deprecated in the installed next-intl; verify in `node_modules/next-intl`) or a pass-through `app/layout.tsx`.
+- **Static rendering**: the locale is resolved from `next/root-params` in `src/i18n/runtime/request.ts`. Do not add `setRequestLocale` (deprecated in the installed next-intl; verify in `node_modules/next-intl`) or a pass-through `src/app/layout.tsx`.

@@ -1,11 +1,16 @@
 # Utility function collection
 
-Central cross-package and app collection of non standard utility functions for strings, arrays, math, colors and many more.
+Central cross-package collection of non-standard utility functions for strings, arrays, math, colors and many more. App-only helpers that are specific to the web app live in `apps/web/src/platform/utils` instead.
 
 ## Installation
 
-Just run the following command and you should be good to go.
+`@maw/utils` is a private workspace package. Reference it with the workspace
+protocol from the consuming package:
 
-```bash
-pnpm i @maw/utils
+```json
+{
+  "dependencies": {
+    "@maw/utils": "workspace:*"
+  }
+}
 ```

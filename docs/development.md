@@ -26,7 +26,7 @@ updates. Major bumps are intentionally excluded and should be handled with the
 `dependency-upgrade` skill; use `audit-resolve` for security advisories. Security
 updates still open immediately when GitHub raises an advisory.
 
-Running the Development Server
+## Running the Development Server
 
 ```bash
 pnpm dev
@@ -35,7 +35,7 @@ pnpm dev
 Open:
 
 ```
-https://localhost:3000
+https://local.themostannoyingwebsite.com:3000
 ```
 
 HTTPS is required because some browser APIs used by the project only work in secure contexts.
@@ -76,7 +76,8 @@ accepts localhost, and Chromium permits the mixed-content localhost request.
 
 Playwright reads the origin from `PLAYWRIGHT_BASE_URL`; without it, specs that
 trigger browser-side Content API calls will see CORS failures rather than app
-errors.
+errors. Run `pnpm --filter @maw/web exec playwright test` when setting it from
+the repository root, so the variable reaches the Playwright process.
 
 ## Deployments
 
@@ -94,13 +95,16 @@ To allow another long-lived branch, add it to `git.deploymentEnabled` in
 Common workspace scripts:
 
 ```
-pnpm dev       – run development server
-pnpm build     – build all packages
-pnpm test      – run unit tests
-pnpm test:e2e  – run end-to-end tests (set PLAYWRIGHT_BASE_URL to the local hostname)
-pnpm lint      – run Biome
-pnpm lint:fix  - run Biome and apply safe fixes
-pnpm next experimental-analyze - analyze bundle size (in apps/web)
+pnpm dev             – run development server
+pnpm build           – build all packages
+pnpm build:metadata  – regenerate deployment metadata, the web manifest and locales
+pnpm orval           – regenerate the Content SDK from the OpenAPI spec
+pnpm audit:registry  – audit the UI component registry
+pnpm test            – run unit tests
+pnpm test:e2e        – run end-to-end tests (set PLAYWRIGHT_BASE_URL to the local hostname)
+pnpm lint            – run Biome
+pnpm lint:fix        – run Biome and apply safe fixes
+pnpm --filter @maw/web exec next experimental-analyze – analyze bundle size
 ```
 
 ## Storybook
@@ -173,6 +177,8 @@ This project includes **agentic skills** to streamline development workflows for
   - **Trigger**: "Commit these changes"
 - **git-pr-sync** – Reviews branch commits, composes PR documentation, and opens or updates a draft PR via the GitHub CLI.
   - **Trigger**: "Sync the PR"
+- **pr-review** – Reviews a PR or branch diff for correctness, security, compatibility, performance, overengineering and test gaps, with prioritized findings.
+  - **Trigger**: "Review this PR"
 - **i18n-assistant** – Extracts and manages translations for UI strings using `next-intl`.
   - **Trigger**: "Translate/extract UI strings"
 - **adr-writer** – Drafts and manages Architectural Decision Records in `adr/`.
@@ -193,6 +199,8 @@ matches a skill's description.
 
 ## Pull Requests
 
-Pull requests automatically create preview deployments via Vercel.
+Pull requests run the static checks workflow (lint, type check, unit tests and
+build). Playwright runs manually through workflow dispatch.
 
-Commits to main trigger production deployment.
+Vercel does not build a preview for every PR branch: previews come from
+`develop`, and `main` deploys to production. See [Deployments](#deployments).

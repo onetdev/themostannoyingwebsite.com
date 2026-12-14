@@ -8,14 +8,20 @@ In order to use the shared JEST config you will need to do the following steps i
 
 ### 1. Install dependencies
 
-This will need quie a few deps but I guess it is what it is. Please keep the `@catalog:` versions since we use pnpm's workspace catalog to keep versions synced across the monorepo.
+This needs quite a few dev dependencies. `@maw/config-jest` is a private
+workspace package, so reference it with the workspace protocol. Keep the
+`catalog:` versions since we use pnpm's workspace catalog to keep versions synced
+across the monorepo.
 
-```bash
-pnpm i -D \
-  @maw/config-jest \
-  @types/jest@catalog: \
-  jest@catalog: \
-  typescript@catalog:
+```json
+{
+  "devDependencies": {
+    "@maw/config-jest": "workspace:*",
+    "@types/jest": "catalog:",
+    "jest": "catalog:",
+    "typescript": "catalog:"
+  }
+}
 ```
 
 ### 2. Add config
