@@ -25,6 +25,25 @@ test('home loads and has articles', { tag: '@sanity' }, async ({ page }) => {
   expect(smallCoverArticleItemsLength).toBeLessThanOrEqual(5);
 });
 
+test('home landing surfaces opt into impression tracking', async ({ page }) => {
+  await setupE2eTestState(page);
+  const homePage = getHomePage(page);
+  await homePage.goto();
+
+  await expect(homePage.landingHero).toHaveAttribute(
+    'data-track-impression',
+    'home:hero',
+  );
+  await expect(homePage.experimentWall).toHaveAttribute(
+    'data-track-impression',
+    'home:experiment-wall',
+  );
+  await expect(homePage.landingOutro).toHaveAttribute(
+    'data-track-impression',
+    'home:outro',
+  );
+});
+
 test('home uses smooth in-page scrolling', async ({ page }) => {
   await setupE2eTestState(page);
   const homePage = getHomePage(page);

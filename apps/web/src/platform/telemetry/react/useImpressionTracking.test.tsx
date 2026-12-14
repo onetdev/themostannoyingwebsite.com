@@ -113,8 +113,9 @@ describe('useImpressionTracking', () => {
     });
     expect(trackMock).toHaveBeenCalledTimes(1);
     expect(trackMock).toHaveBeenCalledWith('impression.element', {
-      key: 'content:article:article:cover:hello',
+      element: 'article:cover',
       section: 'content:article',
+      key: 'hello',
       index: 0,
       ratio: 0.8,
     });
@@ -149,7 +150,9 @@ describe('useImpressionTracking', () => {
       expect(trackMock).toHaveBeenCalledWith(
         'impression.element',
         expect.objectContaining({
-          key: 'content:article:article:cover:hello',
+          element: 'article:cover',
+          section: 'content:article',
+          key: 'hello',
         }),
       );
     } finally {

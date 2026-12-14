@@ -34,6 +34,7 @@ export function ExperimentWall() {
       testId="experiment-wall"
       hydrated={isReady}
       trackSection="content:home:experiments"
+      trackImpression="home:experiment-wall"
     >
       <SectionHeading
         titleId="experiments-title"
