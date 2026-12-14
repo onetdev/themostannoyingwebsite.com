@@ -15,7 +15,10 @@ Use this skill to maintain a historical record of architectural decisions in the
     - Use the template in `references/template.md`.
     - File naming convention: `NNNN-kebab-case-title.md`.
     - Content must be clear, objective, and emphasize **why** the decision was made over other alternatives.
-4.  **Review Status**: Mark as `Proposed` initially unless the decision has already been implemented, in which case mark as `Accepted`.
+4.  **Update the Index**: Add the new record to the table in `adr/README.md`
+    (number, linked file name, title and status), and update the status of any
+    record it supersedes or amends.
+5.  **Review Status**: Mark as `Proposed` initially unless the decision has already been implemented, in which case mark as `Accepted`.
 
 ## Principles
 

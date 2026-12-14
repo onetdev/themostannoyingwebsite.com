@@ -5,9 +5,9 @@ This folder contains some of the assets used in the project.
 ### Where do we use exports?
 
 - `appicon.af` -> `apps/web/public/assets/appicon.png`: Application ison, indirectly also being used for favicon and splash screen through manifest generator.
-- `banner-default.af` -> `apps/web/public/assets/banner-default.png`: Optimized banner for Facebook
+- `banner-social-default.af` -> `apps/web/public/assets/banner-default.png`: Optimized banner for Facebook
 - `banner-github.af` -> `apps/web/public/assets/banner-github.png`: Optimized banner for GitHub
-- `logo-bouncing.af` -> `apps/web/src/features/disruptions/components/Screensaver/BouncingLogoScreensaver/BouncyLogo.tsx`: Exported as SVG but used as JSX with multi color props.
+- `logo-bouncing.af` -> `apps/web/src/components/MawLogo.tsx`: Exported as SVG and used as JSX with multi-colour `fill`/`arrowFill` props.
 - `merch-sticker-1.af` -> This project file doesn't have any export in the project but it is being used for an offline project.
 - `only-spams.af` -> `apps/web/public/assets/images/only-spams.svg`: Internal branding asset for a specific newsletter
 

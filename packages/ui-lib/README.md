@@ -4,10 +4,17 @@ Contains all the higher-level components without direct dependency on Next.js â€
 
 ## Installation
 
-### 1. Install the package
+### 1. Add the package
 
-```bash
-pnpm add @maw/ui-lib
+`@maw/ui-lib` is a private workspace package. Reference it with the workspace
+protocol from the consuming package:
+
+```json
+{
+  "dependencies": {
+    "@maw/ui-lib": "workspace:*"
+  }
+}
 ```
 
 ### 2. Configuring Tailwind CSS

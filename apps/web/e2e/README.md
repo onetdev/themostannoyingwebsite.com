@@ -1,90 +1,71 @@
-# A little e2e guide for web
+# Web E2E tests
 
-## What is being covered?
+Playwright suite for the `apps/web` application.
 
-### 🧪 1. Smoke Tests
+## Layout
 
-> “Does the app load without crashing?”
+```text
+e2e/
+├── fixtures/   # Reusable experiment and user-grant state
+├── pages/      # Page objects (HomePage, ArticlePage, SearchPage, ...)
+├── tests/      # One spec per route or cross-cutting concern
+└── utils/      # Content API, setup, UI and Zustand helpers
+```
 
-- Purpose: Verify that the critical routes/pages/components render and function at a high level.
-- Examples:
-  - Can I load the home page?
-  - Does the login page show up?
-  - Does the dashboard load for a logged-in user?
+## What is covered
 
-🟢 Fast, surface-level. First line of defense.
+- Route specs for the home page, articles, authors, search, shorts, plans,
+  donation, settings, about/achievements, admin, legal pages and marketing
+  campaign pages.
+- Cross-cutting specs for layout/navigation, theme, hotkeys, structured data,
+  interaction telemetry scopes, possessed cursor, sticky teaser and the chat
+  bubble.
+- The specs assume the app is already built or running. Most of the suite calls
+  the configured Content API; the search specs stub `/api/v1/search` where
+  deterministic results are required.
 
-### 🔍 2. Sanity Tests
+## Running
 
-> “Does this specific feature work in isolation?”
+The configuration lives in `apps/web/playwright.config.ts`. Its `webServer` runs
+`pnpm run start` (`next start`) at `http://127.0.0.1:3000` and reuses an existing
+server on that port. Build the app first (`pnpm --filter @maw/web build`) unless
+a server is already running.
 
-- Similar to smoke tests, but focused on a specific feature or module.
-- Less shallow than smoke tests, but still not exhaustive.
-- Examples:
-  - Can I open the modal and close it again?
-  - Is the main navigation bar functional?
+From the repository root:
 
-🔧 Often used after a deployment or build.
+```bash
+pnpm test:e2e
+```
 
-### ⚙️ 3. Happy Path Tests
+From `apps/web`, or with Playwright flags:
 
-> “Does the feature work under normal conditions?”
+```bash
+pnpm exec playwright test --headed
+pnpm exec playwright test --ui
+```
 
-- Simulates typical user behavior under expected conditions.
-- Examples:
-  - Sign up > verify email > login > update profile.
-  - Add item to cart > checkout > see confirmation page.
+### Local origin and CORS
 
-✅ These should pass most of the time unless there’s a major bug.
+The deployed Content API rejects `127.0.0.1` and `localhost`, and browser-side
+calls go directly to `NEXT_PUBLIC_API_URL`. For specs that depend on a
+browser-side Content API call (search, comments and feeds), run the app on the
+allowlisted hostname and point Playwright at it:
 
-### ❌ 4. Negative Path Tests (Error handling)
+```bash
+PLAYWRIGHT_BASE_URL=http://local.themostannoyingwebsite.com:3000 \
+  pnpm --filter @maw/web exec playwright test
+```
 
-> “What happens when users do the wrong thing?”
+See [Content API and CORS](../../../docs/development.md#content-api-and-cors) for
+the `/etc/hosts` entry.
 
-- Tests unusual or invalid scenarios to ensure graceful error handling.
-- Examples:
-  - Try to submit a form with missing required fields.
-  - Navigate to a route that doesn’t exist.
-  - Upload an invalid file format.
+### Browsers and reports
 
-🧯Important for robustness.
+```bash
+pnpm exec playwright install
+pnpm exec playwright show-report
+```
 
-### 🔁 5. Regression Tests
-
-> “Did we break anything old with this new code?”
-
-- Re-run previously passing tests after a new release or feature merge.
-- Can overlap with smoke/happy path/negative tests.
-
-♻️ Usually automated in CI.
-
-### 🔐 6. Security & Auth Flow Tests
-
-> “Is user access restricted and protected correctly?”
-
-- Test that:
-- Authenticated pages are inaccessible without login.
-- Roles (admin/user) get the right access.
-- Tokens expire or refresh as expected.
-
-🛡️ Often overlooked but critical.
-
-### 🔄 7. Workflow / Scenario Tests
-
-> “Can the user complete an entire business process?”
-
-- End-to-end multi-step flows.
-- Examples:
-  - A full booking flow.
-  - A multi-page checkout with payment.
-  - Invite → accept invite → create content → share.
-
-🎯 High value but slower and more brittle.
-
-## What is not being tested? (might change in the future)
-
-### 🧱 Visual Regression Tests (Optional but E2E-adjacent)
-
-- Tools like Percy or Playwright’s screenshot diffs.
-- Checks for unintended visual UI changes.
-- Not logic-based, but useful for spotting layout/UI issues.
+The config captures screenshots and videos for inspection on every local run
+(only on failure in CI). It does not run screenshot-diff visual regression
+tests.

@@ -121,11 +121,12 @@ Things you'll need to work with the project effectively:
 - Aim to follow [git-flow](https://www.atlassian.com/git/tutorials/comparing-workflows/gitflow-workflow) during branching.
 - Node.js and pnpm; both versions are pinned in `mise.toml` and provisioned with `mise install`. A plain Node install works too, but keep pnpm in sync with the `packageManager` field in `package.json`.
 - The latest Visual Studio Code, it's also recommended to install all the recommended packages too.
+- The allowlisted local hostname: add `127.0.0.1 local.themostannoyingwebsite.com` to `/etc/hosts` and follow the [Content API and CORS](docs/development.md#content-api-and-cors) setup. `localhost` cannot call the deployed APIs, so browser-side search, comments and feeds will fail without it.
 
 1. Clone the repo on develop branch `git clone -b develop https://github.com/onetdev/themostannoyingwebsite.com.git`
 2. Checkout to your feature branch `git checkout -b feat/your-branch`
 3. Install dependencies (see README for detailed installation)
-4. Run `pnpm run dev` which will compile assets and start a development server.
+4. Run `pnpm run dev` which will compile assets and start a development server at `https://local.themostannoyingwebsite.com:3000`.
 5. Make your changes
 6. Commit & push your code
 7. Open a PR (we have a default PR message and various validators in place)

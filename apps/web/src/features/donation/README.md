@@ -50,13 +50,13 @@ Donation data is served by the Content API's dedicated endpoint
   amount-aware provider links.
 - **BeforeAfterSlider**: Standalone draggable comparison component (`inset()` clip over two layers) placed below the FAQ; imagery is passed in so it can be swapped without touching the component.
 - **BeggarBanner**: A prominent, non-dismissible alert at the top of the site that encourages users to donate. Its visibility is often linked to the first 10 days of each month to simulate "real-world" funding urgency.
-- **DonationService**: An injectable service that provides calculated estimates for the project's financial status and determines if the `BeggarBanner` should be displayed.
+- **DonationService**: An injectable service that selects the `BeggarBanner` copy and decides when the banner is shown. Financial figures come from the Content API.
 - **Crypto Donations**: `SupportOptions` lists classic and crypto methods; the BTC/ETH buttons reveal a dynamically generated QR code, network and copy-to-clipboard address inside a `Popover`.
 
 ## Service Details
 
-- `isBannerActive()`: Returns a boolean indicating if the beggar banner should currently be shown.
-- `getCostEstimation()`: Provides the estimated monthly hosting and maintenance costs of the platform.
+- `getBeggingBannerData(month?)`: Returns the deterministic banner copy keys for the current (or supplied) month.
+- `shouldShowBeggingBanner(currentDate?)`: Returns whether the banner should be shown (1st–10th of the month).
 
 ## Out of Scope
 
