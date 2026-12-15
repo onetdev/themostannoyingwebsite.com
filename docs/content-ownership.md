@@ -113,9 +113,10 @@ Present today:
 
 - About owns the mission/origin story, safety and control summary, "what's real
   vs. simulated" cheat sheet, editorial boundaries, start-here orientation,
-  categorized experience overview, cross-generational audience positioning,
-  the emotional impact/catharsis narrative ("The Real Part"), who's behind it,
-  how it's built, concrete contribution paths, and cross-promo mention.
+  categorized experience overview, contemporary pop/internet-culture satire
+  overview, cross-generational audience positioning, the emotional
+  impact/catharsis narrative ("The Real Part"), who's behind it, how it's
+  built, concrete contribution paths, and cross-promo mention.
 - Privacy Policy and Terms of Use are Content API documents rendered with
   `DocumentPage`, last-updated metadata, and translation disclaimer.
 - Donate owns funding content and its donation-specific FAQ/disclaimer.
