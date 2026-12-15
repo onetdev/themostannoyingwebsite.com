@@ -1,6 +1,6 @@
-import { PageHeadline } from '@maw/ui-lib';
 import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
+import { PageHeader } from '@/components/PageHeader';
 import { config } from '@/config';
 import { DonationPage } from '@/features/donation/components';
 import {
@@ -8,7 +8,6 @@ import {
   JsonLd,
   WebPageStructuredData,
 } from '@/platform/seo';
-import { ShareButton } from '@/platform/share/components';
 import { PageLayout } from '../_components/PageLayout';
 
 export const revalidate = 1800;
@@ -43,19 +42,17 @@ export default async function Page() {
   });
 
   return (
-    <PageLayout route="donate" role="main">
+    <PageLayout route="donate" role="main" width="fluid">
       <WebPageStructuredData
         locale={locale}
         path="donate"
         namespace="metadata.donate"
       />
       <JsonLd data={donateActionSchema} />
-      <PageHeadline
-        className="mx-auto w-full"
-        actions={<ShareButton section="funding:donation" />}
-      >
-        {t('common.navigation.donate')}
-      </PageHeadline>
+      <PageHeader
+        title={t('common.navigation.donate')}
+        share="funding:donation"
+      />
       <DonationPage />
     </PageLayout>
   );

@@ -22,7 +22,7 @@ export default async function Page() {
   const locale = (await getLocale()) as AppLocale;
 
   return (
-    <PageLayout route="contact" role="main">
+    <PageLayout route="contact" role="main" width="standard">
       <WebPageStructuredData
         locale={locale}
         path="contact"

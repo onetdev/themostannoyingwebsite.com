@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { SignupPage } from '@/features/auth/components';
 import { NOINDEX_ROBOTS } from '@/platform/seo/robots';
-import { NarrowPageLayout } from '../../_components/NarrowPageLayout';
+import { PageLayout } from '../../_components/PageLayout';
 
 export const revalidate = 1800;
 
@@ -24,13 +24,14 @@ export async function generateMetadata({
 
 export default function Page() {
   return (
-    <NarrowPageLayout
+    <PageLayout
       route="user.signup"
       navigationHighlightRoute="user.login"
-      maxWidthClassName="max-w-[900px]"
+      width="standard"
+      verticalAlign="center"
       role="main"
     >
       <SignupPage />
-    </NarrowPageLayout>
+    </PageLayout>
   );
 }

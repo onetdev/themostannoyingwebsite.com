@@ -1,11 +1,11 @@
 'use client';
 
-import { Card, PageHeadline } from '@maw/ui-lib';
+import { Card } from '@maw/ui-lib';
 import { useTranslations } from 'next-intl';
 import { useCallback, useState } from 'react';
 import { FormProvider } from 'react-hook-form';
+import { PageHeader } from '@/components/PageHeader';
 import { useNavigationProvider } from '@/platform/react';
-import { ShareButton } from '@/platform/share/components';
 import { useCancellationForm } from '../../hooks';
 import { ConfirmationStep } from './steps/ConfirmationStep';
 import { EmailStep } from './steps/EmailStep';
@@ -93,15 +93,14 @@ export function CancellationPage() {
   return (
     <FormProvider {...methods}>
       <div
-        className="mx-auto mt-10 w-full max-w-2xl print:m-0 print:max-w-full"
+        className="w-full print:m-0 print:max-w-full"
         data-track-section="subscription:cancellation"
       >
-        <PageHeadline
+        <PageHeader
+          title={t('title')}
           className="print:hidden"
-          actions={<ShareButton section="subscription:cancellation" />}
-        >
-          {t('title')}
-        </PageHeadline>
+          share="subscription:cancellation"
+        />
         <Card className="p-6 print:border-0 print:bg-transparent print:p-0 print:shadow-none">
           {renderStep()}
         </Card>

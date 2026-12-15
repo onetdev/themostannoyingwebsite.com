@@ -3,12 +3,11 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
-  PageHeadline,
   Separator,
 } from '@maw/ui-lib';
 import { getTranslations } from 'next-intl/server';
+import { PageHeader } from '@/components/PageHeader';
 import { getAppConfigService } from '@/config/get-app-config-service';
-import { ShareButton } from '@/platform/share/components';
 import { ContactForm } from './ContactForm';
 
 export async function ContactPage() {
@@ -17,15 +16,13 @@ export async function ContactPage() {
 
   return (
     <>
-      <PageHeadline
-        className="mx-auto w-full max-w-screen-lg"
-        actions={<ShareButton section="support:contact" />}
-      >
-        {t('common.navigation.contact')}
-      </PageHeadline>
+      <PageHeader
+        title={t('common.navigation.contact')}
+        share="support:contact"
+      />
 
       <div
-        className="mx-auto mt-10 grid w-full max-w-screen-lg grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-16"
+        className="grid w-full grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-16"
         data-track-section="support:contact"
       >
         <div className="flex flex-col gap-6">

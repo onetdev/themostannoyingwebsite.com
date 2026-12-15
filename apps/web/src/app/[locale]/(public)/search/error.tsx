@@ -17,7 +17,7 @@ export default function SearchErrorPage({
   }, [error]);
 
   return (
-    <PageLayout route="search" role="main">
+    <PageLayout route="search" role="main" width="standard">
       <ErrorFallback size="md" onRetry={reset} error={error} showHome={true} />
     </PageLayout>
   );

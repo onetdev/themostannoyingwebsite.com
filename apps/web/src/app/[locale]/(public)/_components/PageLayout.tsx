@@ -1,3 +1,4 @@
+import { PageContainer, type PageContainerWidth } from '@maw/ui-lib';
 import { clsx } from 'cn';
 import type { ComponentProps, PropsWithChildren } from 'react';
 import { ReportRouteVisit } from '@/platform/events/react/ReportRouteVisit';
@@ -20,6 +21,16 @@ type PageLayoutProps = PropsWithChildren<
      */
     navigationHighlightRoute?: RouteAlias;
     autoPadding?: boolean;
+    /**
+     * Semantic content width. Omit for free-form pages that intentionally own
+     * their full-width layout (home, games, novelty/funnel pages).
+     */
+    width?: PageContainerWidth;
+    /**
+     * Centers short content between the header and footer. Taller content
+     * naturally top-aligns and scrolls instead of clipping.
+     */
+    verticalAlign?: 'start' | 'center';
   } & Pick<ComponentProps<'main'>, 'role' | 'className'>
 >;
 
@@ -28,10 +39,29 @@ export function PageLayout({
   route,
   navigationHighlightRoute,
   autoPadding = true,
+  width,
+  verticalAlign = 'start',
   className,
   ...rest
 }: PageLayoutProps) {
   const localClassName = autoPadding ? `px-1` : '';
+  const isVerticallyCentered = verticalAlign === 'center';
+  const centeredContentClassName = isVerticallyCentered
+    ? 'my-auto py-8'
+    : undefined;
+  const content = width ? (
+    <PageContainer
+      width={width}
+      padded={!isVerticallyCentered}
+      className={centeredContentClassName}
+    >
+      {children}
+    </PageContainer>
+  ) : isVerticallyCentered ? (
+    <div className={centeredContentClassName}>{children}</div>
+  ) : (
+    children
+  );
 
   return (
     <>
@@ -41,13 +71,18 @@ export function PageLayout({
         className="mb-4"
       />
       <main
-        className={clsx(className, localClassName, 'mx-gutter flex-1')}
+        className={clsx(
+          className,
+          localClassName,
+          'mx-gutter flex-1',
+          isVerticallyCentered && 'flex flex-col',
+        )}
         {...rest}
         // Every telemetry envelope on the page inherits the alias, so route
         // identity does not depend on each surface reporting it separately.
         data-route-alias={route}
       >
-        {children}
+        {content}
       </main>
       <AppFooter className="mt-12" />
     </>

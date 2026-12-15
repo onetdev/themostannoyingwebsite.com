@@ -233,7 +233,10 @@ All pages must describe themselves with JSON-LD. The machinery lives in `src/pla
 1.  Create route in `src/app/`.
 2.  Implement `generateMetadata` using `getTranslations({ locale, namespace: 'metadata.xxx' })`.
 3.  Keep `page.tsx` lean; handle SEO metadata, fetch data, and pass to a Feature component.
-4.  Wrap content in `PageLayout`.
+4.  Wrap content in `PageLayout` and declare its semantic `width` (`narrow`,
+    `reading`, `standard`, `document`, `wide`, or `fluid`) unless it is an
+    intentionally free-form page. Use `PageHeader` for the title block instead
+    of styling a one-off heading. See `docs/page-layouts.md`.
 5.  Add structured data via `src/platform/seo` (see below).
 
 ---

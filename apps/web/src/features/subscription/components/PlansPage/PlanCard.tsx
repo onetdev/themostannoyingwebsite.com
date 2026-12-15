@@ -69,25 +69,23 @@ export function PlanCard({
     <Card
       data-testid={`plan-card-${plan.key}`}
       className={cn(
-        'hover:border-primary relative flex w-full max-w-sm shrink-0 flex-col overflow-hidden border-2 transition-colors',
+        'hover:border-primary relative mx-auto flex h-full w-full max-w-sm flex-col overflow-hidden border-2 transition-colors lg:max-w-none',
         isSelected ? 'border-primary' : 'border-border',
       )}
     >
-      {plan.isPopular && (
-        <>
-          <div
-            className={cn(
-              'bg-primary text-primary-foreground absolute top-0 w-full px-3 py-2 text-center text-xs font-bold tracking-wider uppercase shadow-sm',
-              isSelected
-                ? 'bg-primary text-primary-foreground'
-                : 'bg-muted text-muted-foreground',
-            )}
-          >
-            {t('subscription.landing.mostPopular')}
-          </div>
-          <Separator />
-        </>
-      )}
+      <div
+        aria-hidden={!plan.isPopular || undefined}
+        className={cn(
+          'flex h-8 shrink-0 -mt-6 -mb-6 items-center justify-center px-3 text-center text-xs font-bold tracking-wider uppercase',
+          plan.isPopular
+            ? isSelected
+              ? 'bg-primary text-primary-foreground shadow-sm'
+              : 'bg-muted text-muted-foreground'
+            : 'invisible',
+        )}
+      >
+        {plan.isPopular ? t('subscription.landing.mostPopular') : null}
+      </div>
       <CardHeader>
         <div className="mb-2 text-4xl">{plan.icon}</div>
         <CardTitle>{t(plan.titleKey)}</CardTitle>
