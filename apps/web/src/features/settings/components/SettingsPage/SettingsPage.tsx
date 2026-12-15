@@ -1,33 +1,34 @@
+import { buttonVariants, Icon } from '@maw/ui-lib';
 import { getTranslations } from 'next-intl/server';
-import type { ReactNode } from 'react';
 import { PageHeader } from '@/components/PageHeader';
-import type { ExperimentKey } from '@/platform/experiments';
-import { ExperimentPreferences } from './ExperimentPreferences';
+import { Link } from '@/platform/react';
 import { MandatoryExperienceInfo } from './MandatoryExperienceInfo';
 import { RuntimeInfo } from './RuntimeInfo';
 import { UserGrantsSettings } from './UserGrantsSettings';
 import { UserPreferences } from './UserPreferences';
 
-export type SettingsPageProps = {
-  /** Feature-owned experiment panels, composed by the route. */
-  experimentExtras?: Partial<Record<ExperimentKey, ReactNode>>;
-};
-
-export async function SettingsPage({ experimentExtras }: SettingsPageProps) {
+export async function SettingsPage() {
   const t = await getTranslations();
 
   return (
     <>
       <PageHeader title={t('common.navigation.settings')} />
 
+      <div className="mb-6 flex justify-start">
+        <Link
+          hrefFor="experiments"
+          data-slot="button"
+          className={buttonVariants({ variant: 'outline', size: 'sm' })}
+          data-track="settings:experiments-link"
+        >
+          <Icon icon="flask" />
+          {t('settings.experimentsLink')}
+        </Link>
+      </div>
+
       <div className="grid gap-3 md:grid-cols-2">
         <UserPreferences />
         <UserGrantsSettings />
-        <ExperimentPreferences
-          className="md:col-span-2"
-          listClassName="grid gap-3 grid-cols-1 md:gap-x-10 md:grid-cols-2 lg:grid-cols-3"
-          extras={experimentExtras}
-        />
         <MandatoryExperienceInfo />
         <RuntimeInfo />
       </div>

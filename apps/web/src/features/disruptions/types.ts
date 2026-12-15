@@ -11,6 +11,7 @@ declare global {
     'possessed-cursor:caught': {
       cursorId: string;
     };
+    'screensaver:preview-requested': never;
     'screensaver:maze:stepped': {
       passedSpecialCell: boolean;
     };

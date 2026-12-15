@@ -1,4 +1,5 @@
 export default {
+  experimentsLink: 'Looking for experiments settings?',
   userPreferences: {
     title: 'Preferences',
     colorScheme: 'Theme / Color scheme',

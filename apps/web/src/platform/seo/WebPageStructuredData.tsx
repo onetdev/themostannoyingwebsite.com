@@ -14,6 +14,7 @@ export type WebPageMetadataNamespace =
   | 'metadata.contact'
   | 'metadata.dilf'
   | 'metadata.donate'
+  | 'metadata.experiments'
   | 'metadata.hotThings'
   | 'metadata.onlySpams'
   | 'metadata.privacyPolicy'

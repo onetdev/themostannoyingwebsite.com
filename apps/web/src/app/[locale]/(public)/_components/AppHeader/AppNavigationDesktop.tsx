@@ -62,6 +62,7 @@ export function AppNavigationDesktop({
             />
           }
           active={active}
+          aria-current={active ? 'page' : undefined}
           aria-label={t(item.labelKey)}
           title={t(item.labelKey)}
           className={cn(
@@ -90,6 +91,7 @@ export function AppNavigationDesktop({
             />
           }
           active={active}
+          aria-current={active ? 'page' : undefined}
           aria-label={t(item.labelKey)}
           title={t(item.labelKey)}
           className="link-as-inherit flex-row items-center gap-2 whitespace-nowrap data-active:font-bold"

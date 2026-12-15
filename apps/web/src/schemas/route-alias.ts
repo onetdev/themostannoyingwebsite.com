@@ -11,6 +11,7 @@ const RouteAliasList = [
   'debug',
   'dilf',
   'donate',
+  'experiments',
   'flaim-a-phone',
   'games.egg-tower',
   'home',

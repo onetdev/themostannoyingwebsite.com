@@ -35,6 +35,9 @@ export default {
           '900': '15 minutes',
         },
       },
+      previewNow: 'Preview now',
+      disabledHint:
+        'Enable the screensaver experiment to change these options.',
     },
     deadPixel: {
       label: 'Dead pixels',

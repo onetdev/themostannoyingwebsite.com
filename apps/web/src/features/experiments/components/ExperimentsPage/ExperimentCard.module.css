@@ -1,0 +1,59 @@
+.glow {
+  --glow-color: var(--primary);
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1.5s ease;
+  mask-image: radial-gradient(
+    ellipse at center,
+    transparent 32%,
+    rgb(0 0 0 / 0.35) 58%,
+    black 100%
+  );
+}
+
+.card:hover .glow {
+  opacity: 1;
+}
+
+.glowSweep {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 250%;
+  aspect-ratio: 1;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    color-mix(in oklab, var(--glow-color) 8%, transparent) 65deg,
+    color-mix(in oklab, var(--glow-color) 19%, transparent) 110deg,
+    color-mix(in oklab, var(--glow-color) 8%, transparent) 155deg,
+    transparent 220deg,
+    transparent 360deg
+  );
+  animation: glow-sweep 12s linear infinite;
+  animation-play-state: paused;
+}
+
+.card:hover .glowSweep {
+  animation-play-state: running;
+}
+
+@keyframes glow-sweep {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glowSweep {
+    animation: none;
+  }
+}

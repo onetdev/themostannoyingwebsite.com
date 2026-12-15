@@ -5,7 +5,7 @@ export const getHeader = (page: Page) => {
 
   return {
     header,
-    activeMenuItem: header.locator('[aria-current="page"]'),
+    activeMenuItem: page.locator('[aria-current="page"]'),
     searchForm: header.getByRole('search'),
     themeSelect: header.getByTestId('theme-select'),
 
@@ -20,6 +20,8 @@ export const getHeader = (page: Page) => {
       contact: header.getByRole('link', { name: 'Contact' }),
 
       // Account menu
+      achievements: header.getByRole('link', { name: 'Achievements' }),
+      experiments: page.getByRole('link', { name: 'Experiments', exact: true }),
       settings: header.getByRole('link', { name: 'Settings' }),
       login: header.getByRole('link', { name: 'Login' }),
     },

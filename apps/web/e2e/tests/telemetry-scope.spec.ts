@@ -28,6 +28,7 @@ const ROUTES = [
   '/en/contact',
   '/en/dilf',
   '/en/donate',
+  '/en/experiments',
   '/en/flaim-a-phone',
   '/en/hot-things',
   '/en/only-spams',

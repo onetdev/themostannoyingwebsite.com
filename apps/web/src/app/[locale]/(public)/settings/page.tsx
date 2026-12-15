@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
-import { ScreensaverSettings } from '@/features/disruptions/components';
 import { SettingsPage } from '@/features/settings/components';
 import { WebPageStructuredData } from '@/platform/seo';
 import { PageLayout } from '../_components/PageLayout';
@@ -29,9 +28,7 @@ export default async function Settings() {
         path="settings"
         namespace="metadata.settings"
       />
-      <SettingsPage
-        experimentExtras={{ screensaver: <ScreensaverSettings /> }}
-      />
+      <SettingsPage />
     </PageLayout>
   );
 }

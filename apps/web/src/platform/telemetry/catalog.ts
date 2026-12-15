@@ -83,6 +83,7 @@ export const TELEMETRY_SECTIONS = [
   'content:virgin',
   'disruptions:sticky-video',
   'error:fallback',
+  'experiments:page',
   'funding:before-after',
   'funding:beggar-banner',
   'funding:donation',
@@ -108,7 +109,6 @@ export const TELEMETRY_SECTIONS = [
   'navigation:toc',
   'settings:grants',
   'settings:mandatory',
-  'settings:pain-preferences',
   'settings:preferences',
   'settings:runtime',
   'share:modal',
@@ -138,8 +138,8 @@ export const SENSITIVE_TELEMETRY_SECTIONS: ReadonlySet<TelemetrySection> =
     'auth:signup',
     'marketing:survey',
     'content:home:experiments',
+    'experiments:page',
     'settings:grants',
-    'settings:pain-preferences',
     'settings:preferences',
     'support:rating',
   ]);
@@ -159,6 +159,7 @@ export function isSensitiveTelemetrySection(
  */
 const SENSITIVE_CONTROL_PREFIXES = [
   'auth:',
+  'experiments:',
   'survey:',
   'settings:',
   'support:rating',
