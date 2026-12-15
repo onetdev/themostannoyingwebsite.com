@@ -12,7 +12,17 @@ export const getAboutPage = (page: Page) => {
 
     tableOfContents: page.getByRole('navigation', { name: 'On this page' }),
 
-    crossPromoMention: page.getByText(/Want to cross-promote MAW/),
+    crossPromoMention: page.getByText(/want to cross-promote MAW/i),
+
+    realityCheckHeading: page.getByRole('heading', {
+      name: /What.s Real vs\. Simulated/,
+    }),
+
+    boundariesHeading: page.getByRole('heading', {
+      name: /What We Won.t Build/,
+    }),
+
+    boundariesContent: page.getByText(/No real malware/),
 
     goto: async () => {
       await page.goto('/en/about');

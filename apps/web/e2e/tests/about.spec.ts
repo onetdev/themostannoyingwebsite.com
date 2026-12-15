@@ -33,3 +33,13 @@ test('about page mentions cross-promotions', async ({ page }) => {
 
   await expect(aboutPage.crossPromoMention).toBeVisible();
 });
+
+test('about page explains what is real and what is not', async ({ page }) => {
+  await setupE2eTestState(page);
+  const aboutPage = getAboutPage(page);
+  await aboutPage.goto();
+
+  await expect(aboutPage.realityCheckHeading).toBeVisible();
+  await expect(aboutPage.boundariesHeading).toBeVisible();
+  await expect(aboutPage.boundariesContent).toBeVisible();
+});
