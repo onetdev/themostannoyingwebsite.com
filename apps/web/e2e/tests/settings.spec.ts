@@ -36,6 +36,7 @@ test('locked account data links to the login page', async ({ page }) => {
   const fields = page.getByTestId('account-fields');
   await expect(fields).toHaveAttribute('inert', '');
   await expect(fields).toHaveAttribute('aria-hidden', 'true');
+  await expect(fields.locator('input')).toHaveCount(7);
 
   await settingsPage.accountLoginLink.click();
   await expect(page).toHaveURL(/\/en\/user\/login\/?$/);

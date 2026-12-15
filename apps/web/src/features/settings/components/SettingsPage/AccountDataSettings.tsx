@@ -10,8 +10,41 @@ import {
   Input,
   Label,
 } from '@maw/ui-lib';
+import { cn } from 'cn';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/platform/react';
+
+type AccountFieldProps = {
+  id: string;
+  name: string;
+  label: string;
+  placeholder: string;
+  type?: string;
+  className?: string;
+};
+
+function AccountField({
+  id,
+  name,
+  label,
+  placeholder,
+  type = 'text',
+  className,
+}: AccountFieldProps) {
+  return (
+    <div className={cn('flex flex-col gap-2', className)}>
+      <Label htmlFor={id}>{label}</Label>
+      <Input
+        id={id}
+        name={name}
+        type={type}
+        readOnly
+        tabIndex={-1}
+        placeholder={placeholder}
+      />
+    </div>
+  );
+}
 
 export function AccountDataSettings() {
   const t = useTranslations();
@@ -25,49 +58,57 @@ export function AccountDataSettings() {
       <CardContent>
         <div className="relative overflow-hidden rounded-lg">
           <div
-            className="flex flex-col gap-4 p-3 opacity-60 blur-[2px] select-none"
+            className="grid gap-4 p-3 opacity-60 blur-[2px] select-none sm:grid-cols-2"
             aria-hidden="true"
             inert
             data-testid="account-fields"
           >
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="account-display-name">
-                {t('settings.account.displayName')}
-              </Label>
-              <Input
-                id="account-display-name"
-                name="display_name"
-                readOnly
-                tabIndex={-1}
-                placeholder={t('settings.account.displayNamePlaceholder')}
-              />
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="account-email">
-                {t('settings.account.email')}
-              </Label>
-              <Input
-                id="account-email"
-                name="email"
-                type="email"
-                readOnly
-                tabIndex={-1}
-                placeholder={t('settings.account.emailPlaceholder')}
-              />
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="account-password">
-                {t('settings.account.password')}
-              </Label>
-              <Input
-                id="account-password"
-                name="password"
-                type="password"
-                readOnly
-                tabIndex={-1}
-                placeholder={t('settings.account.passwordPlaceholder')}
-              />
-            </div>
+            <AccountField
+              id="account-display-name"
+              name="display_name"
+              label={t('settings.account.displayName')}
+              placeholder={t('settings.account.displayNamePlaceholder')}
+            />
+            <AccountField
+              id="account-email"
+              name="email"
+              type="email"
+              label={t('settings.account.email')}
+              placeholder={t('settings.account.emailPlaceholder')}
+            />
+            <AccountField
+              id="account-phone"
+              name="phone"
+              type="tel"
+              label={t('settings.account.phone')}
+              placeholder={t('settings.account.phonePlaceholder')}
+            />
+            <AccountField
+              id="account-date-of-birth"
+              name="date_of_birth"
+              label={t('settings.account.dateOfBirth')}
+              placeholder={t('settings.account.dateOfBirthPlaceholder')}
+            />
+            <AccountField
+              id="account-shipping-address"
+              name="shipping_address"
+              label={t('settings.account.shippingAddress')}
+              placeholder={t('settings.account.shippingAddressPlaceholder')}
+              className="sm:col-span-2"
+            />
+            <AccountField
+              id="account-password"
+              name="password"
+              type="password"
+              label={t('settings.account.password')}
+              placeholder={t('settings.account.passwordPlaceholder')}
+            />
+            <AccountField
+              id="account-card-number"
+              name="card_number"
+              label={t('settings.account.cardNumber')}
+              placeholder={t('settings.account.cardNumberPlaceholder')}
+            />
           </div>
 
           <Link
