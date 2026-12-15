@@ -1,10 +1,9 @@
-import { buttonVariants, Icon } from '@maw/ui-lib';
 import { getTranslations } from 'next-intl/server';
 import { PageHeader } from '@/components/PageHeader';
-import { Link } from '@/platform/react';
-import { MandatoryExperienceInfo } from './MandatoryExperienceInfo';
-import { RuntimeInfo } from './RuntimeInfo';
-import { UserGrantsSettings } from './UserGrantsSettings';
+import { AccountDataSettings } from './AccountDataSettings';
+import { ExperienceOverview } from './ExperienceOverview';
+import { NonNegotiableInfo } from './NonNegotiableInfo';
+import { PrivacyDataSettings } from './PrivacyDataSettings';
 import { UserPreferences } from './UserPreferences';
 
 export async function SettingsPage() {
@@ -14,23 +13,18 @@ export async function SettingsPage() {
     <>
       <PageHeader title={t('common.navigation.settings')} />
 
-      <div className="mb-6 flex justify-start">
-        <Link
-          hrefFor="experiments"
-          data-slot="button"
-          className={buttonVariants({ variant: 'outline', size: 'sm' })}
-          data-track="settings:experiments-link"
-        >
-          <Icon icon="flask" />
-          {t('settings.experimentsLink')}
-        </Link>
-      </div>
-
-      <div className="grid gap-3 md:grid-cols-2">
-        <UserPreferences />
-        <UserGrantsSettings />
-        <MandatoryExperienceInfo />
-        <RuntimeInfo />
+      <div className="flex flex-col gap-4">
+        <ExperienceOverview />
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]">
+          <div className="flex min-w-0 flex-col gap-4">
+            <AccountDataSettings />
+            <UserPreferences />
+          </div>
+          <div className="flex min-w-0 flex-col gap-4">
+            <NonNegotiableInfo />
+            <PrivacyDataSettings />
+          </div>
+        </div>
       </div>
     </>
   );
