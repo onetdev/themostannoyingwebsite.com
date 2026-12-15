@@ -1,4 +1,4 @@
-import { PageHeadline } from '@maw/ui-lib';
+import { PageHeader } from '@maw/ui-lib';
 import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { config } from '@/config';
@@ -43,19 +43,17 @@ export default async function Page() {
   });
 
   return (
-    <PageLayout route="donate" role="main">
+    <PageLayout route="donate" role="main" width="fluid">
       <WebPageStructuredData
         locale={locale}
         path="donate"
         namespace="metadata.donate"
       />
       <JsonLd data={donateActionSchema} />
-      <PageHeadline
-        className="mx-auto w-full"
+      <PageHeader
+        title={t('common.navigation.donate')}
         actions={<ShareButton section="funding:donation" />}
-      >
-        {t('common.navigation.donate')}
-      </PageHeadline>
+      />
       <DonationPage />
     </PageLayout>
   );

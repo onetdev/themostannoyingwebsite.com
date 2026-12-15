@@ -4,7 +4,7 @@ import {
   Alert,
   AlertDescription,
   Button,
-  PageHeadline,
+  PageHeader,
   Separator,
   ToggleGroup,
   ToggleGroupItem,
@@ -126,13 +126,11 @@ export function SearchPage() {
   };
 
   return (
-    <div
-      className="mx-auto w-full max-w-4xl"
-      data-track-section="content:search"
-    >
-      <PageHeadline actions={<ShareButton section="content:search" />}>
-        {tNavigation('search')}
-      </PageHeadline>
+    <div data-track-section="content:search">
+      <PageHeader
+        title={tNavigation('search')}
+        actions={<ShareButton section="content:search" />}
+      />
       <SearchForm
         size="lg"
         className="w-full"

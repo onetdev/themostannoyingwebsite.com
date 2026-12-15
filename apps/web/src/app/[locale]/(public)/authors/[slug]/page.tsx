@@ -125,7 +125,12 @@ export default async function Page({ params }: PageProps) {
   );
 
   return (
-    <PageLayout route="author.single" role="main" data-testid="author-item">
+    <PageLayout
+      route="author.single"
+      role="main"
+      width="wide"
+      data-testid="author-item"
+    >
       <JsonLd data={[authorSchema, breadcrumbSchema]} />
       <AuthorPage
         author={author}

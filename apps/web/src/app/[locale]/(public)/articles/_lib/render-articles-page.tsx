@@ -38,7 +38,7 @@ export async function renderArticlesPage({
   });
 
   return (
-    <PageLayout route="articles" role="main">
+    <PageLayout route="articles" role="main" width="fluid">
       <JsonLd data={jsonLd} />
       <ArticlesPage
         articles={data.items}

@@ -1,4 +1,4 @@
-import { PageHeadline } from '@maw/ui-lib';
+import { PageHeader } from '@maw/ui-lib';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import type { ExperimentKey } from '@/platform/experiments';
@@ -18,7 +18,7 @@ export async function SettingsPage({ experimentExtras }: SettingsPageProps) {
 
   return (
     <>
-      <PageHeadline>{t('common.navigation.settings')}</PageHeadline>
+      <PageHeader title={t('common.navigation.settings')} />
 
       <div className="grid gap-3 md:grid-cols-2">
         <UserPreferences />

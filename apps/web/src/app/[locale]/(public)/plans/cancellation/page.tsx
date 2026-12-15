@@ -26,7 +26,7 @@ export default async function Page() {
   const locale = (await getLocale()) as LanguageCode;
 
   return (
-    <PageLayout route="plans.cancellation" role="main">
+    <PageLayout route="plans.cancellation" role="main" width="standard">
       <ContentPoolsBoundary lang={locale} types={['cancellation-reasons']}>
         <CancellationPage />
       </ContentPoolsBoundary>

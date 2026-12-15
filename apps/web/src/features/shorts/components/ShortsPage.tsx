@@ -6,7 +6,7 @@ import {
   EmptyMedia,
   EmptyTitle,
   Icon,
-  PageHeadline,
+  PageHeader,
 } from '@maw/ui-lib';
 import { getTranslations } from 'next-intl/server';
 import { PaginationControls } from '@/components/PaginationControls';
@@ -37,17 +37,12 @@ export async function ShortsPage({
   const showPagination = pageCount > 1;
 
   return (
-    <div
-      data-testid="shorts-page"
-      data-track-section="content:shorts"
-      className="mx-auto w-full max-w-7xl"
-    >
-      <PageHeadline actions={<ShareButton section="content:shorts" />}>
-        {t('archiveTitle')}
-      </PageHeadline>
-      <p className="text-muted-foreground mb-4 max-w-3xl text-lg">
-        {t('archiveDescription')}
-      </p>
+    <div data-testid="shorts-page" data-track-section="content:shorts">
+      <PageHeader
+        title={t('archiveTitle')}
+        description={t('archiveDescription')}
+        actions={<ShareButton section="content:shorts" />}
+      />
       {hasShorts && (
         <>
           <p

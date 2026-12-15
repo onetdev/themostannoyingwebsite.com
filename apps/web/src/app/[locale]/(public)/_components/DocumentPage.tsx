@@ -1,6 +1,5 @@
-import { PageHeadline } from '@maw/ui-lib';
+import { PageContainer, PageHeadline } from '@maw/ui-lib';
 import styles from '@maw/ui-lib/content.module.css';
-import { clsx } from 'cn';
 import type { ReactNode } from 'react';
 import { TableOfContents } from './TableOfContents';
 
@@ -38,8 +37,9 @@ export function DocumentPage({
   children,
 }: DocumentPageProps) {
   return (
-    <div
-      className={clsx('mx-auto w-full max-w-document', className)}
+    <PageContainer
+      width="document"
+      className={className}
       data-track-section="content:document"
     >
       <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_14rem] xl:items-start xl:gap-12">
@@ -63,6 +63,6 @@ export function DocumentPage({
           <TableOfContents className="sticky top-24 mt-2 hidden xl:block" />
         )}
       </div>
-    </div>
+    </PageContainer>
   );
 }

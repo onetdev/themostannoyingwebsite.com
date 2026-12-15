@@ -25,7 +25,7 @@ export default async function Page() {
   const locale = (await getLocale()) as LanguageCode;
 
   return (
-    <PageLayout route="search" role="main">
+    <PageLayout route="search" role="main" width="standard">
       <ContentPoolsBoundary
         lang={locale}
         types={['top-searches', 'loading-messages']}

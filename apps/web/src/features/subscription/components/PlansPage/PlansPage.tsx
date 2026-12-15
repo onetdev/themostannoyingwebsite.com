@@ -1,6 +1,6 @@
 'use client';
 
-import { PageHeadline } from '@maw/ui-lib';
+import { PageHeader } from '@maw/ui-lib';
 import { useTranslations } from 'next-intl';
 import { useCallback, useState } from 'react';
 import { emit } from '@/platform/events/event-bus';
@@ -62,12 +62,10 @@ export function PlansPage({
   return (
     <>
       <PurchaseProofToast plans={plans} {...socialProofConfig} />
-      <PageHeadline
-        className="mb-6"
+      <PageHeader
+        title={t('subscription.landing.headline')}
         actions={<ShareButton section="subscription:plans" />}
-      >
-        {t('subscription.landing.headline')}
-      </PageHeadline>
+      />
 
       <div className="mb-8 flex flex-col items-center gap-5 md:flex-row md:items-baseline md:justify-between">
         <div>

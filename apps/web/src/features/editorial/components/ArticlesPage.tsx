@@ -6,7 +6,7 @@ import {
   EmptyMedia,
   EmptyTitle,
   Icon,
-  PageHeadline,
+  PageHeader,
 } from '@maw/ui-lib';
 import { getTranslations } from 'next-intl/server';
 import { PaginationControls } from '@/components/PaginationControls';
@@ -55,12 +55,11 @@ export async function ArticlesPage({
 
   return (
     <div data-testid="articles-page" data-track-section="content:articles">
-      <PageHeadline actions={<ShareButton section="content:articles" />}>
-        {t('headline')}
-      </PageHeadline>
-      <p className="text-muted-foreground mb-6 max-w-3xl text-lg">
-        {t('description')}
-      </p>
+      <PageHeader
+        title={t('headline')}
+        description={t('description')}
+        actions={<ShareButton section="content:articles" />}
+      />
 
       {featuredArticle && (
         <div

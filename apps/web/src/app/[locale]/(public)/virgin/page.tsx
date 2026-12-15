@@ -5,7 +5,7 @@ import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { WebPageStructuredData } from '@/platform/seo';
 import { ShareButton } from '@/platform/share/components';
-import { NarrowPageLayout } from '../_components/NarrowPageLayout';
+import { PageLayout } from '../_components/PageLayout';
 import DisableAllOnMount from './disable-all-on-mount';
 
 export const revalidate = 1800;
@@ -27,10 +27,11 @@ async function Page() {
   const locale = (await getLocale()) as AppLocale;
 
   return (
-    <NarrowPageLayout
+    <PageLayout
       route="virgin"
       role="main"
-      maxWidthClassName="max-w-screen-md"
+      width="reading"
+      verticalAlign="center"
     >
       <WebPageStructuredData
         locale={locale}
@@ -47,7 +48,7 @@ async function Page() {
       <div className={cn(styles.content, styles.contentFlush)}>
         <p>{t('common.app.virgin.description')}</p>
       </div>
-    </NarrowPageLayout>
+    </PageLayout>
   );
 }
 export default Page;

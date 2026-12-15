@@ -33,7 +33,7 @@ export async function renderShortsPage({
   });
 
   return (
-    <PageLayout route="shorts" role="main">
+    <PageLayout route="shorts" role="main" width="fluid">
       <JsonLd data={jsonLd} />
       <ShortsPage
         shorts={data.items}

@@ -57,7 +57,7 @@ export default async function Page() {
   });
 
   return (
-    <PageLayout route="plans" role="main">
+    <PageLayout route="plans" role="main" width="wide">
       <JsonLd data={planListSchema} />
       <ContentPoolsBoundary
         lang={locale}

@@ -124,7 +124,12 @@ export default async function Page({ params }: PageProps) {
   );
 
   return (
-    <PageLayout route="article.single" role="main" data-testid="article-item">
+    <PageLayout
+      route="article.single"
+      role="main"
+      width="fluid"
+      data-testid="article-item"
+    >
       <JsonLd data={[articleSchema, breadcrumbSchema]} />
       <ArticleItemPage
         article={datum}

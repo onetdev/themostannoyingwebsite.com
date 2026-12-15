@@ -17,7 +17,7 @@ export default function ErrorPage({
   }, [error]);
 
   return (
-    <PageLayout role="main">
+    <PageLayout role="main" width="standard">
       <ErrorFallback size="lg" onRetry={reset} error={error} showHome={true} />
     </PageLayout>
   );
