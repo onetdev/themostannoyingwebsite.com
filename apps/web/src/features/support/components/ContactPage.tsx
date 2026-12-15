@@ -44,6 +44,17 @@ export async function ContactPage() {
               ),
             })}
           </p>
+          <section
+            id="cross-promo"
+            className="border-border bg-muted/40 scroll-mt-24 rounded-lg border p-4"
+          >
+            <h2 className="mb-1 text-base font-semibold">
+              {t('support.contact.crossPromo.title')}
+            </h2>
+            <p className="text-muted-foreground text-sm leading-relaxed">
+              {t('support.contact.crossPromo.body')}
+            </p>
+          </section>
           <div className="hidden lg:block">
             <Separator className="my-4" />
             <p className="text-muted-foreground text-sm italic">

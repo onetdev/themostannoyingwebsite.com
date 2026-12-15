@@ -1,4 +1,10 @@
 export default {
+  contact: {
+    crossPromo: {
+      title: 'Cross-promotions & collaborations',
+      body: 'Want to cross-promote MAW, swap links, or team up on something delightfully annoying? Hit us up using the form or email above and tell us what you have in mind.',
+    },
+  },
   chatBubble: {
     trigger: 'Open chat',
     triggerClose: 'Close chat',

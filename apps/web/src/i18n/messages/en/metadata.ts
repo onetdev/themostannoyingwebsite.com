@@ -24,7 +24,7 @@ export default {
   about: {
     title: 'About us',
     description:
-      'Discover the story behind this website, its origins, and the passionate creators and contributors who bring it to life.',
+      "Learn what The Most Annoying Website is, what's real vs. simulated, who it's for, and how it roasts hostile UX and contemporary internet culture in a safe, switchable playground.",
   },
   contact: {
     title: 'Contact',
