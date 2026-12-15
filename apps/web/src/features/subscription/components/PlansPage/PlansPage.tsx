@@ -66,7 +66,7 @@ export function PlansPage({
         share="subscription:plans"
       />
 
-      <div className="mb-8 flex flex-col items-center gap-5 md:flex-row md:items-baseline md:justify-between">
+      <div className="mb-8 flex flex-col items-center gap-4 md:min-h-10 md:flex-row md:items-center md:justify-between">
         <div>
           {urgencyConfig && (
             <UrgencyCountdown onTick={onUrgencyTick} {...urgencyConfig} />
@@ -79,7 +79,7 @@ export function PlansPage({
       </div>
 
       <div
-        className="mb-12 flex flex-wrap justify-center gap-6 pb-6"
+        className="mb-10 grid grid-cols-1 gap-6 lg:grid-cols-3"
         data-track-section="subscription:plans"
       >
         {plans.map((plan) => {
@@ -100,14 +100,14 @@ export function PlansPage({
         })}
       </div>
 
-      <div className="mb-20 overflow-x-auto">
+      <div className="mb-10 overflow-x-auto">
         <PlanComparison features={features} plans={plans} />
       </div>
 
       <Disclaimer />
 
       <div
-        className="mt-12 flex justify-center pb-10"
+        className="mt-8 flex justify-center"
         data-track-section="subscription:plans"
       >
         <Link
