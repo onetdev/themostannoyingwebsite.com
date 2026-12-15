@@ -6,6 +6,7 @@ import { getArticlePage } from '../pages/ArticlePage';
 import { getArticlesPage } from '../pages/ArticlesPage';
 import { getAuthorPage } from '../pages/AuthorPage';
 import { getDonatePage } from '../pages/DonatePage';
+import { getExperimentsPage } from '../pages/ExperimentsPage';
 import { getHomePage } from '../pages/HomePage';
 import { getPlansPage } from '../pages/PlansPage';
 import { getSearchPage } from '../pages/SearchPage';
@@ -147,6 +148,18 @@ test('author profile exposes ProfilePage and Person structured data', async ({
   const person = profile?.mainEntity as Record<string, unknown> | undefined;
   expect(person?.['@type']).toBe('Person');
   expect(typeof person?.name).toBe('string');
+});
+
+test('experiments page exposes WebPage structured data', async ({ page }) => {
+  await setupE2eTestState(page);
+  await getExperimentsPage(page).goto();
+
+  const nodes = await getJsonLdNodes(page);
+  const webPage = findByType(nodes, 'WebPage');
+
+  expect(webPage).toBeDefined();
+  expect(webPage?.['@id']).toMatch(/\/en\/experiments\/$/);
+  expect(webPage?.inLanguage).toBe('en');
 });
 
 test('search page is marked noindex', async ({ page }) => {

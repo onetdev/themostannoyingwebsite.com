@@ -170,6 +170,7 @@ async function sitemap(): Promise<MetadataRoute.Sitemap> {
     'contact',
     'dilf',
     'donate',
+    'experiments',
     'flaim-a-phone',
     'hot-things',
     'only-spams',

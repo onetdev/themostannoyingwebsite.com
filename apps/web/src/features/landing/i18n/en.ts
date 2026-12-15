@@ -33,12 +33,12 @@ export default {
   experiments: {
     title: 'The experiment wall',
     description:
-      'Anti-features wired to the same switches as the settings page. Click a cell to toggle it. Some need a search, a copy, or an exit attempt before they reveal themselves.',
+      'Anti-features wired to the same switches as the experiments page. Click a cell to toggle it. Some need a search, a copy, or an exit attempt before they reveal themselves.',
     legend: 'Categories',
     note: 'Some experiments only show up when you interact, scroll, search, copy, or try to leave.',
     inspector: {
       empty:
-        'Hover or focus a cell to inspect it. Click to toggle. Every setting is saved locally, just like on the settings page.',
+        'Hover or focus a cell to inspect it. Click to toggle. Every setting is saved locally, just like on the experiments page.',
       category: 'Category',
     },
   },

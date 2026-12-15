@@ -48,6 +48,7 @@ only after reviewing the page against the families below.
 | `/authors/[slug]`                                            | wide               |                                                  |
 | `/contact`                                                   | standard           |                                                  |
 | `/donate`                                                    | fluid              | Full-width donation grid and media               |
+| `/experiments`                                               | wide               |                                                  |
 | `/flaim-a-phone`                                             | standard           | `verticalAlign="center"`                         |
 | `/games/egg-tower`                                           | reading            |                                                  |
 | `/plans`                                                     | wide               |                                                  |

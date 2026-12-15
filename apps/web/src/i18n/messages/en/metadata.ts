@@ -41,6 +41,11 @@ export default {
     description:
       'Your support makes a world of difference! Contribute here to help us continue creating amazing experiences.',
   },
+  experiments: {
+    title: 'Experiments',
+    description:
+      'Every optional pain point in one place. Filter the experiments by category, toggle individual annoyances, or turn them all on at once.',
+  },
   wanPhone: {
     title: 'Flaim a phone',
     description:
