@@ -6,9 +6,14 @@
  * These are static values that don't change with theme
  */
 @theme static {
-  /* Content width tokens (drive `max-w-measure` / `max-w-document`).
-   * `measure` is the single source of truth for the readable text column,
-   * `document` is the outer wrapper that adds room for a table of contents. */
+  /* Page and content width tokens.
+   * These are the only approved outer page widths: forms, reading pages,
+   * standard content, documents with a TOC, and wide indexes/galleries.
+   * `measure` is the single source of truth for the readable text column;
+   * `document` adds room for a table of contents. */
+  --container-page-narrow: 32rem;
+  --container-page-standard: 64rem;
+  --container-page-wide: 80rem;
   --container-measure: 48rem;
   --container-document: 72rem;
 
