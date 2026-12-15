@@ -109,7 +109,6 @@ export const TELEMETRY_SECTIONS = [
   'navigation:toc',
   'settings:grants',
   'settings:mandatory',
-  'settings:pain-preferences',
   'settings:preferences',
   'settings:runtime',
   'share:modal',
@@ -141,7 +140,6 @@ export const SENSITIVE_TELEMETRY_SECTIONS: ReadonlySet<TelemetrySection> =
     'content:home:experiments',
     'experiments:page',
     'settings:grants',
-    'settings:pain-preferences',
     'settings:preferences',
     'support:rating',
   ]);

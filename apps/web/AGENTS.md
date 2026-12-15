@@ -47,11 +47,12 @@ The Content API client is composed in `platform/di/container.base.ts` with `api.
   - `disruptions/`: Intrusive browser/UI disruptions and the screensaver experiments.
   - `donation/`: Donation page, tiers, supporters, currency display and the beggar banner.
   - `editorial/`: Articles, authors, the archive, and the fake content paywall.
+  - `experiments/`: The standalone `/experiments` page with expanded experiment cards, category filtering, bulk actions, and feature-owned experiment panels.
   - `hotkeys/`: The keyboard-shortcut dialog, help contribution and footer trigger.
   - `landing/`: Home-page composition (hero, experiment wall, experience district, outro) plus the pain-point and experience catalogs. `/` is assembled from these in `app/[locale]/(public)/_components/HomePage.tsx`; see `adr/0045-home-landing-experience.md`.
   - `marketing/`: Promotions, fake ads, survey/newsletter flows and campaign pages.
   - `search/`: Site-wide search form/page, URL state, and search hotkeys.
-  - `settings/`: The `/settings` page and its preference, permission, experiment and runtime panels.
+  - `settings/`: The `/settings` page and its preference, permission, mandatory-experience and runtime panels.
   - `shorts/`: Short-form video archive, player, and `ShortVideoService`.
   - `subscription/`: Plan comparison, cancellation flow and fake purchase social proof.
   - `support/`: Contact/chat/rating plus the legal document loaders (`legal/`).
@@ -222,8 +223,9 @@ All pages must describe themselves with JSON-LD. The machinery lives in `src/pla
     `experiments.<slug>.*`. Use sanitized slugs (`promotionsFlaps`), never dotted
     flag keys as object keys. `shortCode` is a literal, not a translation key.
 3.  Do **not** edit the store's flag lists or defaults — both derive from the
-    registry. Public experiments appear on the home wall and in Settings
-    automatically; internal experiments persist a flag without a toggle. Added
+    registry. Public experiments appear on the home wall and the `/experiments`
+    page automatically; internal experiments persist a flag without a toggle.
+    Added
     or removed experiments survive existing localStorage state because
     rehydration merges over registry defaults.
 4.  See `adr/0046-experiment-registry.md`.
@@ -295,7 +297,7 @@ All pages must describe themselves with JSON-LD. The machinery lives in `src/pla
 - ❌ Inline JSX conditions combining 2+ boolean operators (e.g. `{a && b && !c && <X />}`). Hoist them into a named boolean const immediately before the `return` (e.g. `const showX = a && b && !c;`). Name facts with `is`/`has`/`can` and render gates with `show`.
 - ❌ Nesting loops/iterators more than two levels. Extract the enclosing iteration into a named helper (see root `AGENTS.md` → "Function Shape & Iteration").
 - ❌ Hoisting an inner loop into a function that then needs 5+ parameters. Extract the outer phase, or pass one options object.
-- ❌ Adding a plain boolean flag to `ExperimentPreferencesStore` outside the experiment registry. Declare it in the owning feature's `experiments.ts` so the wall, Settings, defaults and key types stay aligned.
+- ❌ Adding a plain boolean flag to `ExperimentPreferencesStore` outside the experiment registry. Declare it in the owning feature's `experiments.ts` so the wall, experiments page, defaults and key types stay aligned.
 - ❌ Constructing `ContentApiClient` or calling `createContentClient` outside `platform/di/container.base.ts`. Inject `PlatformSymbols.ContentApiClient`, use `useInjection` in client hooks, or `getServerContentApiClient()` in server loaders.
 
 <!-- BEGIN:nextjs-agent-rules -->

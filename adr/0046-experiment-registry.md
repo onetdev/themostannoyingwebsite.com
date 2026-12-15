@@ -2,6 +2,12 @@
 
 > Update: the composition root moved from `core/experiments` to
 > `platform/experiments` in ADR 47. Behavior is unchanged.
+>
+> Update: experiment toggles moved out of Settings into the standalone
+> `features/experiments` page (`/experiments`), which renders expanded cards and
+> a category filter. `ExperimentSettings` and `groupExperimentsByCategory` were
+> removed; the registry and store behavior are unchanged. The settings page
+> links to `/experiments` instead.
 
 ## Status
 
