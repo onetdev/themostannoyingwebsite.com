@@ -1,4 +1,3 @@
-import createMDX from '@next/mdx';
 import { withSentryConfig } from '@sentry/nextjs/config';
 import createNextIntlPlugin from 'next-intl/plugin';
 
@@ -32,7 +31,7 @@ const nextConfig = {
       },
     ],
   },
-  pageExtensions: ['js', 'jsx', 'md', 'mdx', 'ts', 'tsx'],
+  pageExtensions: ['js', 'jsx', 'ts', 'tsx'],
   experimental: {
     // Root layout lives at `[locale]`, so unmatched URLs need a global 404.
     globalNotFound: true,
@@ -77,17 +76,4 @@ const withNextIntl = createNextIntlPlugin({
   requestConfig: './src/i18n/runtime/request.ts',
 });
 
-/** @type {import('@next/mdx').NextMDXOptions} **/
-const mdxConfig = {
-  options: {
-    remarkPlugins: ['remark-gfm'],
-    rehypePlugins: [],
-  },
-};
-
-const withMDX = createMDX(mdxConfig);
-
-export default withSentryConfig(
-  withNextIntl(withMDX(nextConfig)),
-  sentryConfig,
-);
+export default withSentryConfig(withNextIntl(nextConfig), sentryConfig);

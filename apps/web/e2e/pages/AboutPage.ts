@@ -10,6 +10,8 @@ export const getAboutPage = (page: Page) => {
 
     headline: page.getByRole('heading', { name: 'About' }),
 
+    lastUpdated: page.locator('time'),
+
     tableOfContents: page.getByRole('navigation', { name: 'On this page' }),
 
     crossPromoMention: page.getByText(/want to cross-promote MAW/i),

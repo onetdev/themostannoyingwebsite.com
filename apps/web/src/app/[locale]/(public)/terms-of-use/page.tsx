@@ -1,13 +1,12 @@
-import { renderMarkdown } from '@maw/content-sdk/helpers/markdown';
-import HTMLReactParser from 'html-react-parser';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getFormatter, getTranslations } from 'next-intl/server';
-import { CONTENT_PAGE_SLUGS, loadContentPage } from '@/features/support/legal';
 import { assertAppLocale } from '@/i18n/runtime/app-locale';
+import { CONTENT_PAGE_SLUGS, loadContentPage } from '@/platform/content-pages';
 import { WebPageStructuredData } from '@/platform/seo';
 import { ShareButton } from '@/platform/share/components';
 import { DocumentPage } from '../_components/DocumentPage';
+import { MarkdownContent } from '../_components/MarkdownContent';
 import { PageLayout } from '../_components/PageLayout';
 import { TranslationDisclaimer } from '../_components/TranslationDisclaimer';
 
@@ -61,7 +60,7 @@ export default async function Page({ params }: NextPageProps) {
         }
       >
         <TranslationDisclaimer currentLocale={appLocale} href="/terms-of-use" />
-        {HTMLReactParser(renderMarkdown(page.content))}
+        <MarkdownContent content={page.content} />
       </DocumentPage>
     </PageLayout>
   );
