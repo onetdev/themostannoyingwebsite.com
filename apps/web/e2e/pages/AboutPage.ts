@@ -14,9 +14,15 @@ export const getAboutPage = (page: Page) => {
 
     crossPromoMention: page.getByText(/want to cross-promote MAW/i),
 
+    crossPromoLink: page
+      .locator('li', { hasText: 'Cross-promote:' })
+      .getByRole('link', { name: 'Contact page' }),
+
     realityCheckHeading: page.getByRole('heading', {
       name: /What.s Real vs\. Simulated/,
     }),
+
+    realityCheckTable: page.getByRole('table'),
 
     boundariesHeading: page.getByRole('heading', {
       name: /What We Won.t Build/,

@@ -86,12 +86,12 @@ export async function DonationPage() {
         <ImpactStats summary={donationSummary} className="lg:col-span-2" />
       )}
 
-      <section className="border-border lg:col-span-2 rounded-lg border p-4">
+      <div className="border-border lg:col-span-2 rounded-lg border p-4">
         <p className="text-muted-foreground text-sm leading-relaxed">
           {t.rich('donation.crossPromo', {
             linkTag: (chunks) => (
               <Link
-                hrefFor="contact"
+                hrefFor={{ raw: '/contact#cross-promo' }}
                 className="text-primary font-medium hover:underline"
               >
                 {chunks}
@@ -99,7 +99,7 @@ export async function DonationPage() {
             ),
           })}
         </p>
-      </section>
+      </div>
 
       <section className="lg:col-span-2">
         <h2 className="text-base font-semibold">{t('donation.disclaimer')}</h2>
