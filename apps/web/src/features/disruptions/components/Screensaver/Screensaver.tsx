@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
+import { useEvent } from '@/platform/events/react/useEvent';
 import { HotkeysScopeProvider } from '@/platform/keyboard';
 import { SCREENSAVER_HOTKEY_SCOPE } from '@/platform/keyboard/scopes';
 import { useExperimentPreferencesStore, useRuntimeStore } from '@/stores';
@@ -30,6 +31,9 @@ export function Screensaver() {
   const isTouch = useRuntimeStore((state) => state.isTouch);
   const t = useTranslations();
   const [isActive, setActive] = useState(false);
+  const [isPreviewing, setIsPreviewing] = useState(false);
+
+  useEvent('screensaver:preview-requested', () => setIsPreviewing(true));
 
   useEffect(() => {
     if (!isEnabled || lastEventAt <= 0) {
@@ -50,7 +54,14 @@ export function Screensaver() {
     return () => clearTimeout(timer);
   }, [lastEventAt, timeoutSeconds, isEnabled]);
 
-  const showScreensaver = isActive && isEnabled;
+  const showScreensaver = isPreviewing || (isActive && isEnabled);
+
+  const handleExit = () => {
+    setIsPreviewing(false);
+    if (isActive) {
+      setActive(false);
+    }
+  };
 
   return (
     <AnimatePresence>
@@ -61,6 +72,9 @@ export function Screensaver() {
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
           className="fixed inset-0 z-1000 cursor-none overflow-hidden bg-black"
+          data-testid="screensaver-overlay"
+          data-preview={isPreviewing ? 'true' : undefined}
+          onClick={handleExit}
         >
           <HotkeysScopeProvider scope={SCREENSAVER_HOTKEY_SCOPE} exclusive>
             {variant === 'maze' ? (
