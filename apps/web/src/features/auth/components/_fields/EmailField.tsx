@@ -11,9 +11,14 @@ import { useFormContext } from 'react-hook-form';
 interface EmailFieldProps {
   fieldName?: string;
   required?: boolean;
+  readOnly?: boolean;
 }
 
-export function EmailField({ fieldName = 'email', required }: EmailFieldProps) {
+export function EmailField({
+  fieldName = 'email',
+  required,
+  readOnly,
+}: EmailFieldProps) {
   const t = useTranslations();
   const {
     formState: { errors },
@@ -28,8 +33,9 @@ export function EmailField({ fieldName = 'email', required }: EmailFieldProps) {
       <FieldContent>
         <Input
           type="email"
-          className="w-full"
+          className={readOnly ? 'w-full bg-muted/40' : 'w-full'}
           id={fieldName}
+          readOnly={readOnly}
           aria-invalid={!!errors[fieldName]}
           {...register(fieldName)}
         />

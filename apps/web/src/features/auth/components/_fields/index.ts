@@ -15,3 +15,4 @@ export * from './PasswordField';
 export * from './PhoneNumberField';
 export * from './RememberMeField';
 export * from './UsernameField';
+export * from './VerificationCodeField';
