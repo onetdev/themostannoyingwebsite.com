@@ -24,6 +24,12 @@ export const getAboutPage = (page: Page) => {
 
     boundariesContent: page.getByText(/No real malware/),
 
+    audienceHeading: page.getByRole('heading', { name: 'Who This Is For' }),
+
+    realPartHeading: page.getByRole('heading', { name: 'The Real Part' }),
+
+    realPartContent: page.getByText(/feeds that never end/),
+
     goto: async () => {
       await page.goto('/en/about');
     },

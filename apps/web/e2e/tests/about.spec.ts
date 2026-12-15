@@ -43,3 +43,15 @@ test('about page explains what is real and what is not', async ({ page }) => {
   await expect(aboutPage.boundariesHeading).toBeVisible();
   await expect(aboutPage.boundariesContent).toBeVisible();
 });
+
+test('about page speaks to both older and younger internet users', async ({
+  page,
+}) => {
+  await setupE2eTestState(page);
+  const aboutPage = getAboutPage(page);
+  await aboutPage.goto();
+
+  await expect(aboutPage.audienceHeading).toBeVisible();
+  await expect(aboutPage.realPartHeading).toBeVisible();
+  await expect(aboutPage.realPartContent).toBeVisible();
+});
