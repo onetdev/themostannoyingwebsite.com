@@ -46,7 +46,7 @@ only; the canonical copy lives with the owner.
 | Translation disclaimer                                                           | —             | Shared                    | —                            | Shared                  | Shared             | Document pages                                      |
 | Footer disclaimers (author, GitHub, AI disclosure, privacy-first, no warranties) | Shared        | Shared                    | Shared                       | Shared                  | Shared             | `common.app.*` + `AppFooter`                        |
 | Cookie notice with privacy/settings links                                        | Shared        | Shared                    | Shared                       | Shared                  | Shared             | Global consent notice                               |
-| Permissions and experiment controls                                              | Shared link   | —                         | —                            | Link                    | —                  | Settings                                            |
+| Permissions and experiment controls                                              | Shared link   | Link                      | —                            | Link                    | —                  | Settings                                            |
 | Disable-all escape hatch                                                         | Shared link   | Link                      | —                            | —                       | —                  | `/virgin`                                           |
 
 ## Not owned here
@@ -103,8 +103,8 @@ matching sentence when they are next synced.
 2. Shared phrases live in shared components or `common.ts`; page-specific copy
    lives in the owning feature's `i18n/en.ts`, MDX, or Content API document.
 3. Link to legal documents instead of copying clauses.
-4. Replace feature lists with pointers to Home rather than keeping a second
-   inventory on About.
+4. Keep About to a high-level categorized summary with a pointer to Home rather
+   than maintaining an exhaustive second inventory.
 5. If a page starts owning a second responsibility, update this document first.
 
 ## Current state and open gaps
