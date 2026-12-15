@@ -5,16 +5,18 @@ without suppressing intentionally chaotic content.
 
 ## Width tokens
 
-Approved outer widths live in `packages/ui-lib/src/styles/base/utilities.css`:
+Approved outer widths live in `packages/ui-lib/src/styles/base/utilities.css`.
+They keep semantic page names while deriving their values from Tailwind's
+container scale rather than duplicating literals:
 
-| Token    | Class                 | Width           | Use                                                |
-| -------- | --------------------- | --------------- | -------------------------------------------------- |
-| narrow   | `max-w-page-narrow`   | 32rem           | Short forms, auth, profile                         |
-| reading  | `max-w-measure`       | 48rem           | Single reading column, small games                 |
-| standard | `max-w-page-standard` | 64rem           | Search, settings, contact, achievements, funnels   |
-| document | `max-w-document`      | 72rem           | Long-form legal/about pages with a TOC             |
-| wide     | `max-w-page-wide`     | 80rem           | Plans, authors                                     |
-| fluid    | `max-w-none`          | available width | Content-heavy pages and grids that need full width |
+| Token    | Source token      | Class                 | Width           | Use                                                |
+| -------- | ----------------- | --------------------- | --------------- | -------------------------------------------------- |
+| narrow   | `--container-lg`  | `max-w-page-narrow`   | 32rem           | Short forms, auth, profile                         |
+| reading  | `--container-3xl` | `max-w-measure`       | 48rem           | Single reading column, small games                 |
+| standard | `--container-5xl` | `max-w-page-standard` | 64rem           | Search, settings, contact, achievements, funnels   |
+| document | `--container-6xl` | `max-w-document`      | 72rem           | Long-form legal/about pages with a TOC             |
+| wide     | `--container-7xl` | `max-w-page-wide`     | 80rem           | Plans, authors                                     |
+| fluid    | none              | `max-w-none`          | available width | Content-heavy pages and grids that need full width |
 
 Use `PageContainer` for feature-owned page content and `PageLayout width={...}`
 for route-level pages. Both apply the same horizontal centering and vertical

@@ -1,3 +1,4 @@
+/* biome-ignore-all lint/correctness/noUnknownFunction: Tailwind resolves theme() at build time. */
 @reference "tailwindcss";
 
 /**
@@ -9,13 +10,15 @@
   /* Page and content width tokens.
    * These are the only approved outer page widths: forms, reading pages,
    * standard content, documents with a TOC, and wide indexes/galleries.
+   * They derive from Tailwind's container scale so the semantic page sizes
+   * stay aligned with the design system instead of duplicating literals.
    * `measure` is the single source of truth for the readable text column;
    * `document` adds room for a table of contents. */
-  --container-page-narrow: 32rem;
-  --container-page-standard: 64rem;
-  --container-page-wide: 80rem;
-  --container-measure: 48rem;
-  --container-document: 72rem;
+  --container-page-narrow: theme(--container-lg);
+  --container-page-standard: theme(--container-5xl);
+  --container-page-wide: theme(--container-7xl);
+  --container-measure: theme(--container-3xl);
+  --container-document: theme(--container-6xl);
 
   /* Height utilities */
   --max-height-clamp-300-screen-half: min(300px, 50vh);
