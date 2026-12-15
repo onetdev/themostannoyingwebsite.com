@@ -15,9 +15,13 @@ const ITEM_KEYS = [
   'impossiblePasswordReminder',
   'flaimYourPhone',
   'fakeAiSubscription',
+  'fakeUrgencyCountdowns',
+  'fakePurchaseNotifications',
   'fakeComments',
   'madeUpNewsletter',
   'dilf',
+  'donationBegBanner',
+  'captchaChallenges',
 ] as const;
 
 export async function NonNegotiableInfo() {

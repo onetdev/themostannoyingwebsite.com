@@ -59,6 +59,25 @@ test('experience overview reflects disabled experiments', async ({ page }) => {
   ).toBeDisabled();
 });
 
+test('non-negotiable list includes the mandatory annoyances', async ({
+  page,
+}) => {
+  await setupE2eTestState(page);
+  const settingsPage = getSettingsPage(page);
+  await settingsPage.goto();
+
+  const list = page.getByTestId('non-negotiable-settings');
+  for (const label of [
+    'Fake urgency countdowns',
+    'Fake purchase notifications',
+    'Monthly donation beg banner',
+    'Mandatory captcha challenges',
+  ]) {
+    await expect(list.getByText(label)).toBeVisible();
+  }
+  await expect(list.getByText('Flaim your phone')).toHaveCount(1);
+});
+
 test('session diagnostics start collapsed and can be expanded', async ({
   page,
 }) => {

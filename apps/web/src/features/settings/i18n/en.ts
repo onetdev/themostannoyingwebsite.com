@@ -75,9 +75,13 @@ export default {
     description:
       'Some annoyances are load-bearing. These stay on, whatever the other switches say.',
     items: {
+      captchaChallenges: 'Mandatory captcha challenges',
       dilf: "Donut I'd like to feast on",
+      donationBegBanner: 'Monthly donation beg banner',
       fakeAiSubscription: 'Fake AI subscription plans',
       fakeComments: 'Fake comments',
+      fakePurchaseNotifications: 'Fake purchase notifications',
+      fakeUrgencyCountdowns: 'Fake urgency countdowns',
       flaimYourPhone: 'Flaim your phone',
       impossibleLogin: 'Impossible login',
       impossiblePasswordReminder: 'Impossible password reminder',
