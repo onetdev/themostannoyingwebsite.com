@@ -55,11 +55,11 @@ test('page content should span the floating header width', async ({ page }) => {
   );
 });
 
-test('narrow pages center their column horizontally', async ({ page }) => {
+test('centered pages center their column horizontally', async ({ page }) => {
   await setupE2eTestState(page);
   await page.goto('/en/user/login');
 
-  const column = page.locator('[data-narrow-content]');
+  const column = page.locator('[data-page-container="standard"]');
   await expect(column).toBeVisible();
 
   const mainBox = await page.locator('main').boundingBox();
@@ -69,7 +69,7 @@ test('narrow pages center their column horizontally', async ({ page }) => {
   expect(columnBox).not.toBeNull();
 
   if (!mainBox || !columnBox) {
-    throw new Error('Unable to measure the narrow layout boxes');
+    throw new Error('Unable to measure the centered layout boxes');
   }
 
   const startGap = columnBox.x - mainBox.x;
@@ -81,22 +81,22 @@ test('narrow pages center their column horizontally', async ({ page }) => {
   expect(startGap).toBeCloseTo(endGap, 0);
 });
 
-test('narrow pages cap their column width on desktop', async ({ page }) => {
+test('standard pages cap their column width on desktop', async ({ page }) => {
   await setupE2eTestState(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/en/user/signup');
 
-  const column = page.locator('[data-narrow-content]');
+  const column = page.locator('[data-page-container="standard"]');
   await expect(column).toBeVisible();
 
   const columnBox = await column.boundingBox();
 
   expect(columnBox).not.toBeNull();
   if (!columnBox) {
-    throw new Error('Unable to measure the narrow layout column');
+    throw new Error('Unable to measure the standard layout column');
   }
 
-  // Signup uses a wider 900px column on desktop, but still well below the
-  // viewport width so it stays centered.
-  expect(columnBox.width).toBeCloseTo(900, 0);
+  // Standard pages use the 5xl container token and stay well below the viewport
+  // width so they remain centered on desktop.
+  expect(columnBox.width).toBeCloseTo(1024, 0);
 });
