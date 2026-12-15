@@ -25,7 +25,7 @@ export function AccountDataSettings() {
       <CardContent>
         <div className="relative overflow-hidden rounded-lg">
           <div
-            className="flex flex-col gap-4 opacity-60 blur-[2px] select-none"
+            className="flex flex-col gap-4 p-3 opacity-60 blur-[2px] select-none"
             aria-hidden="true"
             inert
             data-testid="account-fields"
