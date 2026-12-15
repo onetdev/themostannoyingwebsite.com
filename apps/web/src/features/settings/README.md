@@ -1,19 +1,26 @@
 # Settings Feature
 
-The central configuration surface for the site: preferences, browser
-permissions, mandatory experiences and session info. Experiment toggles live on
-the standalone `/experiments` page, linked from the settings header.
+The central configuration surface for the site: experiment overview, account
+data (locked behind login), preferences, privacy and local-data controls, and
+the editorial list of non-negotiable annoyances. Experiment toggles live on the
+standalone `/experiments` page.
 
 ## Key Highlights
 
-- **SettingsPage**: The `/settings` page layout and panel grid.
-- **UserPreferences**: Language, theme, motion, sound and content preferences.
-- **UserGrantsSettings**: Read-only view of browser permissions and consent.
-- **Experiments link**: Outlined CTA in the header that navigates to
-  `/experiments`.
-- **MandatoryExperienceInfo**: The list of experiences that cannot be disabled.
-- **RuntimeInfo**: Session diagnostics such as focus time, navigation count and
-  adblocker/survey state.
+- **SettingsPage**: The `/settings` page layout: a full-width experience
+  overview, a main column of settings cards, and an editorial aside.
+- **ExperienceOverview**: Running experiment count, link to `/experiments` and
+  a persistent "Disable all" action.
+- **AccountDataSettings**: Blurred profile inputs behind a full-card link to the
+  impossible login flow.
+- **UserPreferences**: Language and appearance, content, sound, keyboard
+  shortcuts and read-only motion status.
+- **PrivacyDataSettings**: Local-storage explanation, "Clear local data"
+  confirmation, and read-only browser permission statuses.
+- **SessionDiagnostics**: Collapsed-by-default debug information for the current
+  browser session (focus time, navigation count, survey and adblocker state).
+- **NonNegotiableInfo**: The read-only list of annoyances that cannot be turned
+  off, shown as editorial content instead of disabled checkboxes.
 
 ## Out of Scope
 

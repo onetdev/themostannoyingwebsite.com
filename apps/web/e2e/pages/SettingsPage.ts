@@ -9,8 +9,9 @@ export const getSettingsPage = (page: Page) => {
     ...shared,
 
     headline: page.getByRole('heading', { name: 'Settings' }),
-    experimentsLink: page.getByRole('link', {
-      name: 'Looking for experiments settings?',
+    experimentsLink: page.getByRole('link', { name: 'Manage experiments' }),
+    accountLoginLink: page.getByRole('link', {
+      name: /You must be logged in to edit your data/,
     }),
 
     goto: async () => {

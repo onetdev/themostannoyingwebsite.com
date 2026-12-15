@@ -1,39 +1,73 @@
 export default {
-  experimentsLink: 'Looking for experiments settings?',
+  experience: {
+    title: 'Experience',
+    description: 'The optional annoyances are yours to tune.',
+    manage: 'Manage experiments',
+  },
+  account: {
+    title: 'Your data',
+    description: 'The personal details we definitely have about you.',
+    displayName: 'Display name',
+    email: 'Email address',
+    phone: 'Phone number',
+    dateOfBirth: 'Date of birth',
+    shippingAddress: 'Shipping address',
+    password: 'Password',
+    cardNumber: 'Card number',
+    displayNamePlaceholder: 'Jane Doe',
+    emailPlaceholder: 'jane@example.com',
+    phonePlaceholder: '+1 555 0100',
+    dateOfBirthPlaceholder: '01/01/1990',
+    shippingAddressPlaceholder: '123 Nowhere Lane, Apt 0',
+    passwordPlaceholder: '••••••••••',
+    cardNumberPlaceholder: '4242 4242 4242 4242',
+    lockedTitle: 'You must be logged in to edit your data.',
+    lockedAction: 'Go to login',
+  },
   userPreferences: {
     title: 'Preferences',
-    colorScheme: 'Theme / Color scheme',
+    appearance: 'Language & appearance',
+    content: 'Content',
+    sound: 'Sound',
+    keyboard: 'Keyboard shortcuts',
+    motion: 'Motion',
     theme: 'Theme',
     reducedMotion: 'Reduced motion',
+    reducedMotionValueOn: 'On (device)',
+    reducedMotionValueOff: 'Off (device)',
     reducedMotionHelp:
-      'Can be changed in your OS/Browser settings, you might need to reload the page after changing it.',
-    enableSound: 'Sound',
-    adultFilter: 'Filter adult contents',
+      'Follows your device and browser settings. Change it there; you might need to reload the page.',
+    enableSound: 'Enable sound',
+    adultFilter: 'Filter adult content',
+    viewShortcuts: 'View all shortcuts',
   },
-  userGrants: {
-    title: 'Consent and permissions',
-    permissionDisclaimer:
-      "Browser permissions are managed by your browser; you can change them in your browser's site settings.",
-    essentialCookies: 'Essential cookies and storage (always on)',
-    notificationPermission: 'Notification permission',
-    locationPermission: 'Location permission',
+  privacy: {
+    title: 'Privacy & data',
+    description:
+      'What lives in this browser, and what the browser keeps to itself.',
+    localData: {
+      title: 'Stored on this device',
+      description:
+        'Your preferences, experiment choices, achievements, and progress are stored only in this browser. Nothing is tied to an account.',
+      clear: 'Clear local data',
+      confirmTitle: 'Clear all local data?',
+      confirmDescription:
+        'This removes your preferences, experiment choices, achievements, and progress stored in this browser. Browser permissions are not changed. This cannot be undone.',
+      confirmAction: 'Clear everything',
+    },
+    browser: {
+      title: 'Browser permissions',
+      description:
+        "Browser permissions are managed by your browser. You can change them in your browser's site settings.",
+      notification: 'Notification permission',
+      location: 'Location permission',
+    },
   },
-  mandatoryExperienceFlags: {
-    title: 'Mandatory experience',
-    dilf: "Donut I'd like to feast on",
-    fakeAiSubscription: 'Fake AI subscription plans',
-    fakeComments: 'Fake comments',
-    flaimYourPhone: 'Flaim your phone',
-    impossibleLogin: 'Impossible login',
-    impossiblePasswordReminder: 'Impossible password reminder',
-    impossibleSignup: 'Impossible signup',
-    madeUpNewsletter: 'Made up premium newsletter promo',
-    unreasonableContent: 'Unreasonable content',
-  },
-  runtimeInfo: {
-    title: 'About this session',
+  sessionDiagnostics: {
+    title: 'Session diagnostics',
+    description: 'Debug information for this browser session.',
     disclaimer:
-      'Information listed below serves as debug information for the current browser session (if you refresh the page, everything will reset). Behind the scenes these valeus also have huge impact on what and how happens.',
+      'Refreshing the page resets these values. Behind the scenes, they also shape what happens and how.',
     startedAgo: 'Session started',
     visibilitySeconds: 'Time spent in focus',
     isDocumentVisible: 'Currently in focus',
@@ -43,5 +77,22 @@ export default {
     flaimSurveyResult: 'Flaim survey result',
     adblockerSuspected: 'Adblocker suspected',
     adblockerNotDetected: 'Adblocker not detected',
+  },
+  nonNegotiable: {
+    title: "What you can't turn off",
+    description:
+      'Some annoyances are load-bearing. These stay on, whatever the other switches say.',
+    items: {
+      aiSubscriptionPlansForNothing: 'AI subscription plans for nothing',
+      captchaChallenges: 'Mandatory captcha challenges',
+      commentsFromNobody: "Comments from people who aren't here",
+      countdownsForExpiredDeals: 'Countdowns for deals that already expired',
+      dilf: "Donut I'd like to feast on",
+      donationBegBanner: 'Monthly donation beg banner',
+      flaimYourPhone: 'Flaim your phone',
+      madeUpNewsletter: 'Made up premium newsletter promo',
+      purchaseNotificationsFromNobody: 'Purchase notifications from nobody',
+      unreasonableContent: 'Unreasonable content',
+    },
   },
 };
