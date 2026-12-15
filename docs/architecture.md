@@ -65,6 +65,7 @@ Cross-cutting runtime infrastructure and adapters used across the application.
 - `seo`: Structured data builders, canonical URL helpers and robots constants.
 - `share`: Native share sheet and global modal fallback.
 - `experiments`: Experiment registry and generic settings surface.
+- `content-pages`: Content API long-form document loader shared by the document pages.
 - `content-pools`: Content API pool seam (`usePool`, prefetch and hydration).
 - `utils`: App-only pure helpers (currency conversion/formatting, media element teardown). Cross-package primitives belong in `packages/utils`.
 
@@ -72,10 +73,14 @@ Platform code should remain **framework-agnostic where possible**.
 
 ### `config`
 
-Environment parsing and application configuration. `src/config/env.ts` is the
-only application module allowed to read `process.env`; everything else receives
-typed configuration or injects `AppConfig`. `src/instrumentation.ts` is the
-documented exception, because `NEXT_RUNTIME` selects the Next.js runtime config.
+Environment parsing and application configuration. Within `src/`,
+`src/config/env.ts` is the only application module allowed to read
+`process.env`; everything else receives typed configuration or injects
+`AppConfig`. `src/instrumentation.ts` is the documented in-app exception,
+because `NEXT_RUNTIME` selects the Next.js runtime config. Root-level
+bootstrap, build and test files outside `src/` (Sentry bootstrap configs,
+deployment metadata, Playwright config and build scripts) are composition
+edges and may read their own environment.
 
 ### `features`
 

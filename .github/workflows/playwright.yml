@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       testMatch:
-        description: 'Test match pattern with regex support'
+        description: "Test match pattern with regex support"
         required: false
-        default: ''
+        default: ""
 
 env:
   NODE_VERSION: 26
@@ -28,27 +28,27 @@ jobs:
     env:
       NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
     steps:
-    - uses: actions/checkout@v7
-    - uses: pnpm/setup@v3
-      with:
-        runtime: node@${{ env.NODE_VERSION }}
-        cache: true
-        require-lockfile: true
-    - name: Build the project
-      run: pnpm run build --filter='!@maw/ui-docs'
-    - name: Install Playwright Browsers
-      run: pnpm --filter '@maw/web' exec playwright install --with-deps
-    - name: Run Playwright tests for Web
-      run: |
+      - uses: actions/checkout@v7
+      - uses: pnpm/setup@v3
+        with:
+          runtime: node@${{ env.NODE_VERSION }}
+          cache: true
+          require-lockfile: true
+      - name: Build the project
+        run: pnpm run build --filter='!@maw/ui-docs'
+      - name: Install Playwright Browsers
+        run: pnpm --filter '@maw/web' exec playwright install --with-deps
+      - name: Run Playwright tests for Web
+        run: |
           TEST_MATCH="${{ github.event.inputs.testMatch }}"
           if [ -n "$TEST_MATCH" ]; then
             pnpm --filter '@maw/web' run test:e2e -- "$TEST_MATCH"
           else
             pnpm --filter '@maw/web' run test:e2e
           fi
-    - uses: actions/upload-artifact@v7
-      if: ${{ !cancelled() }}
-      with:
-        name: playwright-report
-        path: apps/web/playwright-report/
-        retention-days: 30
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report
+          path: apps/web/playwright-report/
+          retention-days: 30

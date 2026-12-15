@@ -26,7 +26,7 @@ export function DonationHero({ summary, className }: DonationHeroProps) {
   return (
     <section
       className={cn('flex flex-col items-start gap-4 text-left', className)}
-      data-track-section="funding:hero"
+      data-track-section="donation:hero"
     >
       <span
         className={cn(
@@ -88,7 +88,7 @@ export function DonationHero({ summary, className }: DonationHeroProps) {
         </a>
         <button
           type="button"
-          onClick={() => share({ surface: 'funding:hero' })}
+          onClick={() => share({ surface: 'donation:hero' })}
           className={buttonVariants({ variant: 'outline', size: 'lg' })}
           data-track="donation:hero-share"
         >

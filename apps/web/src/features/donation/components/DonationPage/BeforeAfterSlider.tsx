@@ -41,7 +41,7 @@ export function BeforeAfterSlider({
         'group relative aspect-[16/9] w-full overflow-hidden rounded-xl select-none',
         className,
       )}
-      data-track-section="funding:before-after"
+      data-track-section="donation:before-after"
       {...rest}
     >
       <Image

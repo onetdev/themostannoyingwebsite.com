@@ -15,7 +15,7 @@ import {
 } from './experiment-preferences-schema';
 
 export const EXPERIMENT_PREFERENCES_STORAGE_KEY =
-  'zustand-pain-preferences-storage';
+  'zustand-experiment-preferences-storage';
 export const EXPERIMENT_PREFERENCES_VERSION = 6;
 
 type PersistedExperimentPreferences = {

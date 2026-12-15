@@ -43,7 +43,7 @@ export function CurrencySelector({
       value={[currency]}
       aria-label={t('donation.currency.label')}
       data-track-control="donation:currency"
-      data-track-section="funding:donation"
+      data-track-section="donation:page"
       onValueChange={(value) => {
         const next = value[0];
         if (next) {

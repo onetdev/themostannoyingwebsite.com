@@ -51,7 +51,7 @@ keeps the next-intl pathname unchanged.
 ### Annotating a surface
 
 ```tsx
-<section data-track-section="funding:donation">
+<section data-track-section="donation:page">
   <button data-track="donation:tier" data-track-key={tier.id}>…</button>
 </section>
 

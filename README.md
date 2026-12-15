@@ -103,7 +103,7 @@ for the one-time `/etc/hosts` entry and `NEXT_PUBLIC_API_URL` setup.
 ### Run Storybook (UI Documentation)
 
 ```bash
-pnpm dev --filter ui-docs
+pnpm --filter @maw/ui-docs dev
 # then open: http://localhost:6006
 ```
 
@@ -142,6 +142,9 @@ Additional development documentation:
 docs/development.md
 docs/testing.md
 docs/i18n.md
+docs/analytics.md
+docs/content-ownership.md
+docs/page-layouts.md
 ```
 
 Architecture decisions are documented in:

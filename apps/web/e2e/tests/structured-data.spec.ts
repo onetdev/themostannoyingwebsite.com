@@ -120,7 +120,7 @@ test('article page exposes BlogPosting structured data', async ({ page }) => {
   expect(posting).toBeDefined();
   expect(typeof posting?.headline).toBe('string');
   expect(posting?.publisher).toEqual({
-    '@id': 'https://www.themostannoyingwebsite.com/#organization',
+    '@id': 'https://themostannoyingwebsite.com/#organization',
   });
 });
 
@@ -178,7 +178,7 @@ test('donate page exposes a DonateAction', async ({ page }) => {
 
   expect(donate).toBeDefined();
   expect(donate?.recipient).toEqual({
-    '@id': 'https://www.themostannoyingwebsite.com/#organization',
+    '@id': 'https://themostannoyingwebsite.com/#organization',
   });
 });
 

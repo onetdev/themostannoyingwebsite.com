@@ -1,6 +1,7 @@
 # ADR 35: Dedicated Currency Rates Endpoint
 
 ## Status
+
 Accepted
 
 Amends [ADR 33](0033-donation-exchange-rates.md) (rates were served inside the
@@ -9,6 +10,7 @@ donation summary) and [ADR 34](0034-donation-currency-offer-and-fixed-eur-figure
 summary).
 
 ## Context
+
 ADR 32/33/34 layered display-currency conversion onto the donation summary:
 `GET /api/v1/donation/:lang` returned both the donation figures (totals, monthly
 history, stats, supporters, tiers and goal) and a `rates` table. The two have
@@ -17,7 +19,7 @@ different natures and lifecycles:
 - The donation summary is language-scoped, largely static content, and cached per
   locale.
 - The rates are locale-independent, refreshed daily from Frankfurter/ECB and
-  CoinGecko, and are the *offer* the currency picker is built from.
+  CoinGecko, and are the _offer_ the currency picker is built from.
 
 Bundling them coupled every donation consumer to the exchange-rate machinery,
 made "which currencies are offered" implicit inside a donation payload, and left
@@ -53,6 +55,7 @@ path segment.
     `CURRENCY_RATES_LIVE`; the default (live enabled) is unchanged.
 
 ## Consequences
+
 - **Pros**: Rates and donation figures evolve, cache and fail independently; the
   currency offer becomes a first-class, donation-independent resource; consumers
   that never show money stop receiving a rate table.

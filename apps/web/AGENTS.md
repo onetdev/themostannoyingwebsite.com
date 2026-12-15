@@ -255,8 +255,8 @@ All pages must describe themselves with JSON-LD. The machinery lives in `src/pla
 
 ### Environment Access
 
-- `process.env` is read **only** in `src/config/env.ts`.
-- `src/instrumentation.ts` is the sole exception (`NEXT_RUNTIME` selects the Next.js runtime config).
+- Within `src/`, `process.env` is read **only** in `src/config/env.ts`; `src/instrumentation.ts` is the sole in-app exception (`NEXT_RUNTIME` selects the Next.js runtime config).
+- Root-level bootstrap, build and test files outside `src/` (`sentry.server.config.ts`, `sentry.edge.config.ts`, `deployment-meta.mjs`, `next-sentry.config.mjs`, `playwright.config.ts`, and `scripts/*`) are composition edges and may read their own runtime/build/test environment.
 - Never read env in features, utilities, providers, services, or workspace packages.
 - Add new values to the env schema and expose them through `AppConfig` or the typed `env` object.
 - Public values must use explicit `process.env.NEXT_PUBLIC_*` property reads so Next.js can inline them into the client bundle.

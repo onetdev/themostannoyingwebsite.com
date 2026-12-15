@@ -1,9 +1,11 @@
 # ADR 38: Three-State Theme Preference Selector with System Default
 
 ## Status
+
 Accepted (supersedes the binary header toggle from [ADR 27](0027-theme-management-wrksz-themes.md))
 
 ## Context
+
 Dark mode shipped as a binary switch: the header rendered `DarkModeToggle`, the
 settings page rendered a "Dark mode" switch, and the document default was a
 hardcoded `dark` color scheme. Both controls could only express `light` or
@@ -29,6 +31,7 @@ Two constraints shape the change:
   bootstrap script remains the authority.
 
 ## Decision
+
 Replace both binary controls with a three-state selector and make `system` the
 default.
 
@@ -63,6 +66,7 @@ default.
     reference, so other locales fall back until the Content API is synced.
 
 ## Consequences
+
 - **Pros**: Visitors can follow the OS preference, and an explicit choice still
   wins and persists under the existing `theme` storage key.
 - **Pros**: The settings UI now shows the actual three-state preference instead

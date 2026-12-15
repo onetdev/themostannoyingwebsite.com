@@ -63,13 +63,16 @@ export function DonationFaq({ className }: DonationFaqProps) {
   return (
     <section
       className={cn('flex flex-col gap-2', className)}
-      data-track-section="funding:faq"
+      data-track-section="donation:faq"
     >
       <h2>{t('donation.faq.heading')}</h2>
       <Accordion className="w-full">
         {FAQ_ITEMS.map((item) => (
           <AccordionItem key={item.id} value={item.id}>
-            <AccordionTrigger data-track="funding:faq" data-track-key={item.id}>
+            <AccordionTrigger
+              data-track="donation:faq"
+              data-track-key={item.id}
+            >
               {t(item.questionKey)}
             </AccordionTrigger>
             <AccordionContent className="text-muted-foreground">

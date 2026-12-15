@@ -1,6 +1,7 @@
 # ADR 25: API-Only Variant Pools with SSR React Query Hydration
 
 ## Status
+
 Superseded by [ADR 29](0029-content-resource-model-pools-and-dedicated-endpoints.md).
 
 > The delivery architecture described here (API-only pools, server prefetch, React
@@ -9,6 +10,7 @@ Superseded by [ADR 29](0029-content-resource-model-pools-and-dedicated-endpoints
 > it references were replaced by the pools + dedicated-endpoint model in ADR 29.
 
 ## Context
+
 ADR 22 moved non-English translations to the Content API but deliberately kept the bundled **English** variant arrays (fake names, comments, testimonials, quiz questions, social-proof data, etc.) as a runtime fallback. In practice this left variant data duplicated in two places:
 
 - The headless Content API (`client.variants.getByType(lang, type)`), used by `CommentService`, `OnlySpamsService`, and the plans page.
@@ -19,6 +21,7 @@ Two problems followed. First, the duplication inflated the repo and the client m
 At the same time we wanted to keep Content API traffic controllable: no browser calls during normal runtime, and the ability to refresh content by revalidating the static build when the Content API publishes a new release.
 
 ## Decision
+
 Treat the Content API as the **only** source for variant pools, for every locale including English, and deliver them to client components through server-rendered data.
 
 1.  **No bundled variants.** Remove every variant array from the repository, including English: the dedicated `variants.ts` files and the inline message keys that held pools. Non-variant UI strings remain bundled English as the reference shape and fallback (ADR 22 point 1 still applies).
@@ -30,6 +33,7 @@ Treat the Content API as the **only** source for variant pools, for every locale
 7.  **Locale allowlist unchanged.** `i18nConfig.locales` remains the allowlist; the API locale catalog is filtered through it (`buildSupportedLanguages`), so extra API locales are never surfaced.
 
 ## Consequences
+
 - **Pros**: Single source of truth for variant data; the repository and the client message bundle no longer carry ~450 lines plus inline pools of duplicated content.
 - **Pros**: Zero Content API calls from the browser at runtime; all pool traffic is server-side and cacheable, with ISR revalidation and proactive invalidation deciding freshness.
 - **Pros**: Per-route prefetch keeps hydration payloads scoped, and React Query dedupes shared pools (e.g. `names`) across widgets on the same page.

@@ -12,13 +12,14 @@ current content gaps. Update it before giving a page a second responsibility.
 
 | Surface        | Route             | Owns                                                                          |
 | -------------- | ----------------- | ----------------------------------------------------------------------------- |
-| Home           | `/`               | Positioning, experiment wall, toggles, site discovery                         |
+| Home           | `/`               | Positioning, experiment wall visibility, site discovery                       |
+| Experiments    | `/experiments`    | Experiment toggles, enable/disable all, category filtering, feature panels    |
 | About          | `/about`          | Mission, origin, people, contribution and collaboration narrative             |
 | Donate         | `/donate`         | Funding rationale, payment methods, donor FAQ, donation disclaimers           |
 | Privacy Policy | `/privacy-policy` | Data collection, storage, analytics, user rights                              |
 | Terms of Use   | `/terms-of-use`   | Legal terms, warranties, liability, IP, parody notice                         |
 | Contact        | `/contact`        | Contact channels, bug/idea reports, cross-promo and collaboration CTA         |
-| Settings       | `/settings`       | Experiment, preference, permission, and runtime controls                      |
+| Settings       | `/settings`       | Preference, permission, and runtime controls; experiment overview             |
 | Disable-all    | `/virgin`         | Escape hatch that disables all experiences and explains how to re-enable them |
 
 ## Responsibility matrix
@@ -26,28 +27,29 @@ current content gaps. Update it before giving a page a second responsibility.
 `Dedicated` means the canonical owner. `Shared` means a brief mention or link
 only; the canonical copy lives with the owner.
 
-| Responsibility                                                                   | Home          | About                     | Donate                       | Privacy                 | Terms              | Canonical owner                                     |
-| -------------------------------------------------------------------------------- | ------------- | ------------------------- | ---------------------------- | ----------------------- | ------------------ | --------------------------------------------------- |
-| Positioning / "what this is"                                                     | Dedicated     | Shared summary + link     | —                            | —                       | —                  | Home for the pitch; About for mission/story         |
-| Experiment wall, toggles, turn all on/off                                        | Dedicated     | Link only                 | —                            | —                       | —                  | Home                                                |
-| Experience catalog / "what you'll find"                                          | Dedicated     | Short curated pointer     | —                            | —                       | —                  | Home                                                |
-| Origin, mission, who's behind it, contributors                                   | —             | Dedicated                 | Brief FAQ answer             | —                       | —                  | About                                               |
-| Start-here orientation / how to use the site                                     | Entry point   | Dedicated quick guide     | —                            | —                       | —                  | Home + About                                        |
-| Safety / "what this isn't" narrative                                             | Short framing | Dedicated summary + links | —                            | Detailed data practices | Legal liability    | About for narrative; Privacy/Terms for legal text   |
-| Plain-language "what's real vs. simulated"                                       | —             | Dedicated cheat sheet     | Payment-specific reality     | Data practices detail   | Legal declarations | About for orientation; Privacy/Terms for legal text |
-| Editorial boundaries ("what we won't build")                                     | —             | Dedicated                 | —                            | —                       | —                  | About                                               |
-| Data collection, storage, analytics, rights                                      | —             | Link only                 | —                            | Dedicated               | Cross-reference    | Privacy Policy                                      |
-| Legal terms, warranties, liability, IP, parody notice                            | —             | Link only                 | Donation-specific disclaimer | Cross-reference         | Dedicated          | Terms of Use                                        |
-| Donation methods, tiers, crypto, funding use, balance, donor FAQ                 | —             | Link only                 | Dedicated                    | —                       | —                  | Donate                                              |
-| Donation-specific legal/tax disclaimer                                           | —             | —                         | Dedicated                    | —                       | Cross-reference    | Donate                                              |
-| Contact channels, bug/idea reporting                                             | —             | Link                      | Link                         | —                       | —                  | Contact                                             |
-| Cross-promo / collaboration CTA                                                  | —             | Brief mention + link      | Brief mention + link         | —                       | —                  | Contact                                             |
-| Last-updated date                                                                | —             | Dedicated                 | —                            | Dedicated               | Dedicated          | Document pages                                      |
-| Translation disclaimer                                                           | —             | Shared                    | —                            | Shared                  | Shared             | Document pages                                      |
-| Footer disclaimers (author, GitHub, AI disclosure, privacy-first, no warranties) | Shared        | Shared                    | Shared                       | Shared                  | Shared             | `common.app.*` + `AppFooter`                        |
-| Cookie notice with privacy/settings links                                        | Shared        | Shared                    | Shared                       | Shared                  | Shared             | Global consent notice                               |
-| Permissions and experiment controls                                              | Shared link   | Link                      | —                            | Link                    | —                  | Settings                                            |
-| Disable-all escape hatch                                                         | Shared link   | Link                      | —                            | —                       | —                  | `/virgin`                                           |
+| Responsibility                                                                   | Home                         | About                     | Donate                       | Privacy                 | Terms              | Canonical owner                                     |
+| -------------------------------------------------------------------------------- | ---------------------------- | ------------------------- | ---------------------------- | ----------------------- | ------------------ | --------------------------------------------------- |
+| Positioning / "what this is"                                                     | Dedicated                    | Shared summary + link     | —                            | —                       | —                  | Home for the pitch; About for mission/story         |
+| Experiment wall (discovery)                                                      | Dedicated                    | Link only                 | —                            | —                       | —                  | Home                                                |
+| Experiment controls, toggles, turn all on/off                                    | Shared wall + inline toggles | Link only                 | —                            | —                       | —                  | Experiments                                         |
+| Experience catalog / "what you'll find"                                          | Dedicated                    | Short curated pointer     | —                            | —                       | —                  | Home                                                |
+| Origin, mission, who's behind it, contributors                                   | —                            | Dedicated                 | Brief FAQ answer             | —                       | —                  | About                                               |
+| Start-here orientation / how to use the site                                     | Entry point                  | Dedicated quick guide     | —                            | —                       | —                  | Home + About                                        |
+| Safety / "what this isn't" narrative                                             | Short framing                | Dedicated summary + links | —                            | Detailed data practices | Legal liability    | About for narrative; Privacy/Terms for legal text   |
+| Plain-language "what's real vs. simulated"                                       | —                            | Dedicated cheat sheet     | Payment-specific reality     | Data practices detail   | Legal declarations | About for orientation; Privacy/Terms for legal text |
+| Editorial boundaries ("what we won't build")                                     | —                            | Dedicated                 | —                            | —                       | —                  | About                                               |
+| Data collection, storage, analytics, rights                                      | —                            | Link only                 | —                            | Dedicated               | Cross-reference    | Privacy Policy                                      |
+| Legal terms, warranties, liability, IP, parody notice                            | —                            | Link only                 | Donation-specific disclaimer | Cross-reference         | Dedicated          | Terms of Use                                        |
+| Donation methods, tiers, crypto, funding use, balance, donor FAQ                 | —                            | Link only                 | Dedicated                    | —                       | —                  | Donate                                              |
+| Donation-specific legal/tax disclaimer                                           | —                            | —                         | Dedicated                    | —                       | Cross-reference    | Donate                                              |
+| Contact channels, bug/idea reporting                                             | —                            | Link                      | Link                         | —                       | —                  | Contact                                             |
+| Cross-promo / collaboration CTA                                                  | —                            | Brief mention + link      | Brief mention + link         | —                       | —                  | Contact                                             |
+| Last-updated date                                                                | —                            | Dedicated                 | —                            | Dedicated               | Dedicated          | Document pages                                      |
+| Translation disclaimer                                                           | —                            | Shared                    | —                            | Shared                  | Shared             | Document pages                                      |
+| Footer disclaimers (author, GitHub, AI disclosure, privacy-first, no warranties) | Shared                       | Shared                    | Shared                       | Shared                  | Shared             | `common.app.*` + `AppFooter`                        |
+| Cookie notice with privacy/settings links                                        | Shared                       | Shared                    | Shared                       | Shared                  | Shared             | Global consent notice                               |
+| Permissions and preference controls                                              | Shared link                  | Link                      | —                            | Link                    | —                  | Settings                                            |
+| Disable-all escape hatch                                                         | Shared link                  | Link                      | —                            | —                       | —                  | `/virgin`                                           |
 
 ## Not owned here
 
@@ -120,6 +122,9 @@ Present today:
 - About, Privacy Policy, and Terms of Use are Content API documents rendered
   with `DocumentPage`, last-updated metadata, and translation disclaimer.
 - Donate owns funding content and its donation-specific FAQ/disclaimer.
+- Experiments owns the complete experiment controls, enable/disable all, and
+  category filtering. Home shows the discovery wall with inline toggles.
+  Settings shows an experiment overview with a quick "Disable all" shortcut.
 - Contact owns the contact form, direct email, GitHub issue link, and the
   canonical cross-promo callout.
 - Cross-promo is mentioned on Contact, About, and Donate.

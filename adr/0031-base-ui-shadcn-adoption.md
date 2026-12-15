@@ -1,6 +1,7 @@
 # ADR 31: Base UI shadcn Adoption and Behavior-Preserving Migration
 
 ## Status
+
 Accepted
 
 Amends the primitive-library and folder details of
@@ -8,6 +9,7 @@ Amends the primitive-library and folder details of
 there still stands.
 
 ## Context
+
 `@maw/ui-lib` is the design system and the only place shadcn/ui is installed. Its
 components were migrated from Radix to **Base UI** (`@base-ui/react`), but the shadcn
 CLI configuration was left behind:
@@ -54,7 +56,7 @@ erase those behaviors.
 5.  **Preserve intentionally annoying behavior, but reintroduce it explicitly.** The
     project's whole point is to be annoying, so deliberate friction is a feature.
     When a swap changes behavior, the change is reviewed for lost intentional
-    friction and, if that friction is deliberate, re-added *on top of* the shadcn
+    friction and, if that friction is deliberate, re-added _on top of_ the shadcn
     component (an animation wrapper, a controlled handler) rather than by forking
     the component.
 
@@ -63,6 +65,7 @@ erase those behaviors.
     added when the chat migration lands.
 
 ## Consequences
+
 - **Pros**: One consistent Base UI foundation; no risk of re-introducing Radix or
   duplicating primitive libraries.
 - **Pros**: Far less bespoke UI to maintain — messages, overlays, toggles, sliders and

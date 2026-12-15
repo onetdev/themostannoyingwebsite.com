@@ -52,8 +52,9 @@ domain code less obvious.
 
 8. **Config access is environment-specific.** Server services resolve
    `AppConfigService` through the base container; client components keep using
-   `AppConfigProvider`/`useAppConfigContext`; build-time metadata uses the
-   static config export.
+   `AppConfigProvider`/`useAppConfigContext`; build-time metadata reads its
+   build environment in `deployment-meta.mjs` before the generated static config
+   exists, and the app runtime uses the static config export.
 
 ## Consequences
 

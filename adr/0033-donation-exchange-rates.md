@@ -1,6 +1,7 @@
 # ADR 33: Live Donation Exchange Rates from Frankfurter and CoinGecko
 
 ## Status
+
 Accepted
 
 Extends [ADR 32](0032-donation-tiers-goal-and-currency-display.md).
@@ -11,6 +12,7 @@ Extends [ADR 32](0032-donation-tiers-goal-and-currency-display.md).
 > longer holds.
 
 ## Context
+
 ADR 32 introduced a static `rates` table in the content repo (approximate,
 hand-maintained values) purely as a frontend display concern: fiat amounts are
 converted for the visitor's locale and tier presets are charm-rounded. It also
@@ -19,7 +21,7 @@ the selected amount.
 
 Hand-maintained rates drift, and crypto drifts fastest — a stale `BTC` rate puts a
 wrong amount into a scanned payment QR code. The donation figures are fictional,
-but the *conversion* should still track reality closely enough to be useful.
+but the _conversion_ should still track reality closely enough to be useful.
 
 ## Decision
 
@@ -55,6 +57,7 @@ but the *conversion* should still track reality closely enough to be useful.
     introducing a secret to the content-repo environment.
 
 ## Consequences
+
 - **Pros**: Rates (including crypto) stay close to reality, so display conversion
   and crypto payment amounts are trustworthy; no secrets to manage; the frontend
   and its fallback table are unchanged.
