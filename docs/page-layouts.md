@@ -24,8 +24,11 @@ page rhythm (`py-6 md:py-8`). Short task pages opt into vertical centering with
 `PageLayout verticalAlign="center"`, which uses the same width tokens and
 naturally top-aligns when content grows taller than the viewport.
 
-Use `PageHeader` for the standard page-title block: title, description, share
-actions, and the gap before the first section. Free-form pages should not use
+Use the app-level `PageHeader` (`@/components/PageHeader`) for the standard
+page-title block: title, description, share action, and the gap before the first
+section. Pass the telemetry surface with `share="section:name"` rather than
+wiring a `ShareButton` into `actions`. The generic `ui-lib` header still accepts
+custom `actions` for non-share controls. Free-form pages should not use
 `PageContainer`; they may still use `PageHeader` when a standard title block
 fits their content.
 

@@ -6,12 +6,11 @@ import {
   EmptyMedia,
   EmptyTitle,
   Icon,
-  PageHeader,
 } from '@maw/ui-lib';
 import { getTranslations } from 'next-intl/server';
+import { PageHeader } from '@/components/PageHeader';
 import { PaginationControls } from '@/components/PaginationControls';
 import { WanAPhoneCampaignAd } from '@/features/marketing/components';
-import { ShareButton } from '@/platform/share/components';
 import { LargeCoverItem } from './LargeCoverItem';
 import { SmallCoverListItem } from './SmallCoverListItem';
 import { TextListItem } from './TextListItem';
@@ -58,7 +57,7 @@ export async function ArticlesPage({
       <PageHeader
         title={t('headline')}
         description={t('description')}
-        actions={<ShareButton section="content:articles" />}
+        share="content:articles"
       />
 
       {featuredArticle && (

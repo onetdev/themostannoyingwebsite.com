@@ -1,6 +1,6 @@
-import { PageHeader } from '@maw/ui-lib';
 import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
+import { PageHeader } from '@/components/PageHeader';
 import { config } from '@/config';
 import { AchievementList } from '@/features/achievements/components';
 import { getAchievementBankService } from '@/features/achievements/services';
@@ -10,7 +10,6 @@ import {
   JsonLd,
   WebPageStructuredData,
 } from '@/platform/seo';
-import { ShareButton } from '@/platform/share/components';
 import { PageLayout } from '../_components/PageLayout';
 
 export const revalidate = 1800;
@@ -59,7 +58,7 @@ export default async function AchievementsPage() {
       <PageHeader
         title={t('title')}
         description={t('description')}
-        actions={<ShareButton section="achievements:list" />}
+        share="achievements:list"
       />
 
       <AchievementList />

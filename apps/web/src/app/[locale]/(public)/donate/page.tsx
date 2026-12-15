@@ -1,6 +1,6 @@
-import { PageHeader } from '@maw/ui-lib';
 import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
+import { PageHeader } from '@/components/PageHeader';
 import { config } from '@/config';
 import { DonationPage } from '@/features/donation/components';
 import {
@@ -8,7 +8,6 @@ import {
   JsonLd,
   WebPageStructuredData,
 } from '@/platform/seo';
-import { ShareButton } from '@/platform/share/components';
 import { PageLayout } from '../_components/PageLayout';
 
 export const revalidate = 1800;
@@ -52,7 +51,7 @@ export default async function Page() {
       <JsonLd data={donateActionSchema} />
       <PageHeader
         title={t('common.navigation.donate')}
-        actions={<ShareButton section="funding:donation" />}
+        share="funding:donation"
       />
       <DonationPage />
     </PageLayout>

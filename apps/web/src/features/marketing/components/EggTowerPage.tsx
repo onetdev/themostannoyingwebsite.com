@@ -1,6 +1,7 @@
-import { Badge, PageHeader } from '@maw/ui-lib';
+import { Badge } from '@maw/ui-lib';
 import Image from 'next/image';
 import { getTranslations } from 'next-intl/server';
+import { PageHeader } from '@/components/PageHeader';
 import { EGG_TOWER_PROMO } from '@/features/marketing/egg-tower';
 
 /**

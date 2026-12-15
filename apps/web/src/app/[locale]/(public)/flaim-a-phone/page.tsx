@@ -1,11 +1,10 @@
 import type { LanguageCode } from '@maw/content-sdk';
-import { PageHeader } from '@maw/ui-lib';
 import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
+import { PageHeader } from '@/components/PageHeader';
 import { FlaimSurveyPage } from '@/features/marketing/components';
 import { ContentPoolsBoundary } from '@/platform/content-pools/server';
 import { WebPageStructuredData } from '@/platform/seo';
-import { ShareButton } from '@/platform/share/components';
 import { PageLayout } from '../_components/PageLayout';
 
 export const revalidate = 1800;
@@ -40,7 +39,7 @@ export default async function Page() {
       />
       <PageHeader
         title={t('marketing.wanPhone.title')}
-        actions={<ShareButton section="marketing:survey" />}
+        share="marketing:survey"
       />
       <ContentPoolsBoundary lang={locale} types={['survey']}>
         <FlaimSurveyPage

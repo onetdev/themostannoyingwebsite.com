@@ -1,6 +1,6 @@
-import { PageHeader } from '@maw/ui-lib';
 import { useTranslations } from 'next-intl';
 
+import { PageHeader } from '@/components/PageHeader';
 import { PageLayout } from './_components/PageLayout';
 
 export const generateMetadata = () => {

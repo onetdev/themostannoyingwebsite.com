@@ -1,11 +1,10 @@
 'use client';
 
-import { PageHeader } from '@maw/ui-lib';
 import { useTranslations } from 'next-intl';
 import { useCallback, useState } from 'react';
+import { PageHeader } from '@/components/PageHeader';
 import { emit } from '@/platform/events/event-bus';
 import { Link } from '@/platform/react';
-import { ShareButton } from '@/platform/share/components';
 import type {
   BillingCycle,
   SubscriptionFeature,
@@ -64,7 +63,7 @@ export function PlansPage({
       <PurchaseProofToast plans={plans} {...socialProofConfig} />
       <PageHeader
         title={t('subscription.landing.headline')}
-        actions={<ShareButton section="subscription:plans" />}
+        share="subscription:plans"
       />
 
       <div className="mb-8 flex flex-col items-center gap-5 md:flex-row md:items-baseline md:justify-between">

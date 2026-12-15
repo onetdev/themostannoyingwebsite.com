@@ -1,6 +1,6 @@
-import { PageHeader } from '@maw/ui-lib';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
+import { PageHeader } from '@/components/PageHeader';
 import type { ExperimentKey } from '@/platform/experiments';
 import { ExperimentPreferences } from './ExperimentPreferences';
 import { MandatoryExperienceInfo } from './MandatoryExperienceInfo';

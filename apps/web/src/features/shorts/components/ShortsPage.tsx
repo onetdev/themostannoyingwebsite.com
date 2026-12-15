@@ -6,11 +6,10 @@ import {
   EmptyMedia,
   EmptyTitle,
   Icon,
-  PageHeader,
 } from '@maw/ui-lib';
 import { getTranslations } from 'next-intl/server';
+import { PageHeader } from '@/components/PageHeader';
 import { PaginationControls } from '@/components/PaginationControls';
-import { ShareButton } from '@/platform/share/components';
 
 import { ShortGrid } from './ShortGrid';
 
@@ -41,7 +40,7 @@ export async function ShortsPage({
       <PageHeader
         title={t('archiveTitle')}
         description={t('archiveDescription')}
-        actions={<ShareButton section="content:shorts" />}
+        share="content:shorts"
       />
       {hasShorts && (
         <>

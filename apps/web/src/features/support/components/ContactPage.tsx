@@ -3,12 +3,11 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
-  PageHeader,
   Separator,
 } from '@maw/ui-lib';
 import { getTranslations } from 'next-intl/server';
+import { PageHeader } from '@/components/PageHeader';
 import { getAppConfigService } from '@/config/get-app-config-service';
-import { ShareButton } from '@/platform/share/components';
 import { ContactForm } from './ContactForm';
 
 export async function ContactPage() {
@@ -19,7 +18,7 @@ export async function ContactPage() {
     <>
       <PageHeader
         title={t('common.navigation.contact')}
-        actions={<ShareButton section="support:contact" />}
+        share="support:contact"
       />
 
       <div

@@ -4,19 +4,18 @@ import {
   Alert,
   AlertDescription,
   Button,
-  PageHeader,
   Separator,
   ToggleGroup,
   ToggleGroupItem,
 } from '@maw/ui-lib';
 import { useTranslations } from 'next-intl';
+import { PageHeader } from '@/components/PageHeader';
 import {
   isSearchFilter,
   SEARCH_FILTERS,
   type SearchFilter,
   useSearch,
 } from '@/features/search/hooks';
-import { ShareButton } from '@/platform/share/components';
 import { useExperimentPreferencesStore } from '@/stores';
 import { SearchForm } from '../SearchForm';
 import { NoSearchResults } from './NoSearchResults';
@@ -127,10 +126,7 @@ export function SearchPage() {
 
   return (
     <div data-track-section="content:search">
-      <PageHeader
-        title={tNavigation('search')}
-        actions={<ShareButton section="content:search" />}
-      />
+      <PageHeader title={tNavigation('search')} share="content:search" />
       <SearchForm
         size="lg"
         className="w-full"
