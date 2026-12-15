@@ -178,7 +178,7 @@ export function SupportTiers({
   return (
     <div
       className={cn('flex flex-col gap-3', className)}
-      data-track-section="funding:donation"
+      data-track-section="donation:page"
     >
       <div className="grid grid-cols-2 gap-3">
         {tiers.map((tier) => {

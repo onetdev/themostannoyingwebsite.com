@@ -219,7 +219,7 @@ describe('useInteractionTracking', () => {
     render(
       <>
         <Harness />
-        <div data-track-section="funding:donation">
+        <div data-track-section="donation:page">
           <button
             type="button"
             data-track="donation:tier"
@@ -242,7 +242,7 @@ describe('useInteractionTracking', () => {
     expect(findCall('ui.click')?.[1]).toMatchObject({
       trackKey: 'donation:tier',
       optionValue: 'premium',
-      section: 'funding:donation',
+      section: 'donation:page',
       label: 'Select premium tier',
     });
 
@@ -250,7 +250,7 @@ describe('useInteractionTracking', () => {
     fireEvent.click(screen.getByText('Disable all'));
     expect(findCall('ui.click')?.[1]).toMatchObject({
       trackKey: 'settings:pain-preferences:disable-all',
-      section: 'funding:donation',
+      section: 'donation:page',
     });
   });
 

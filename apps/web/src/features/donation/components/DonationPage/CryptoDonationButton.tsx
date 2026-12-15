@@ -71,7 +71,7 @@ export function CryptoDonationButton({
         </PopoverTrigger>
         <PopoverContent
           className="items-center gap-3 text-center"
-          data-track-section="funding:providers"
+          data-track-section="donation:providers"
         >
           <PopoverTitle className="sr-only">{label}</PopoverTitle>
           <PopoverDescription className="sr-only">

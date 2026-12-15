@@ -16,7 +16,7 @@ export function BeggarBanner() {
   return (
     <div
       className="bg-error text-error-foreground relative z-50 w-full shadow-lg"
-      data-track-section="funding:beggar-banner"
+      data-track-section="donation:beggar-banner"
     >
       <div className="container mx-auto flex items-center justify-between gap-4 px-gutter py-5">
         <div className="flex-1">

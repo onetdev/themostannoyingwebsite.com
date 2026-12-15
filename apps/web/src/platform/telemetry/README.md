@@ -50,12 +50,8 @@ keeps the next-intl pathname unchanged.
 
 ### Annotating a surface
 
-> **Legacy section prefix:** `funding:*` section ids predate the donation
-> rename and stay stable so existing Umami reports keep working. Action keys
-> use the `donation:*` prefix.
-
 ```tsx
-<section data-track-section="funding:donation">
+<section data-track-section="donation:page">
   <button data-track="donation:tier" data-track-key={tier.id}>…</button>
 </section>
 

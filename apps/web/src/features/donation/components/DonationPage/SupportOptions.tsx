@@ -198,7 +198,7 @@ export function SupportOptions({
     <section
       id="support"
       className={cn('flex scroll-mt-24 flex-col gap-4', className)}
-      data-track-section="funding:providers"
+      data-track-section="donation:providers"
       {...rest}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">

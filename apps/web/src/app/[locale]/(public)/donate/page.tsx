@@ -49,10 +49,7 @@ export default async function Page() {
         namespace="metadata.donate"
       />
       <JsonLd data={donateActionSchema} />
-      <PageHeader
-        title={t('common.navigation.donate')}
-        share="funding:donation"
-      />
+      <PageHeader title={t('common.navigation.donate')} share="donation:page" />
       <DonationPage />
     </PageLayout>
   );
