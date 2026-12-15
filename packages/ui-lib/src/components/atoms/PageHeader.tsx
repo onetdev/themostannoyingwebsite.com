@@ -1,15 +1,14 @@
 import { cn } from 'cn';
-import type { ReactNode } from 'react';
+import type { PropsWithChildren, ReactNode } from 'react';
 import { PageHeadline } from './PageHeadline';
 
-type PageHeaderProps = {
+type PageHeaderProps = PropsWithChildren<{
   title: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
   align?: 'start' | 'center';
   className?: string;
-  children?: ReactNode;
-};
+}>;
 
 /**
  * Shared page-title block. Keeps the headline, description, and optional
