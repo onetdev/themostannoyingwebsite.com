@@ -55,6 +55,21 @@ export default {
       location: 'Location permission',
     },
   },
+  sessionDiagnostics: {
+    title: 'Session diagnostics',
+    description: 'Debug information for this browser session.',
+    disclaimer:
+      'Refreshing the page resets these values. Behind the scenes, they also shape what happens and how.',
+    startedAgo: 'Session started',
+    visibilitySeconds: 'Time spent in focus',
+    isDocumentVisible: 'Currently in focus',
+    navigationCount: 'Navigation count',
+    userActivation: 'Initial user action',
+    lastActivation: 'Last user activity',
+    flaimSurveyResult: 'Flaim survey result',
+    adblockerSuspected: 'Adblocker suspected',
+    adblockerNotDetected: 'Adblocker not detected',
+  },
   nonNegotiable: {
     title: "What you can't turn off",
     description:

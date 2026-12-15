@@ -112,6 +112,7 @@ export const TELEMETRY_SECTIONS = [
   'settings:non-negotiable',
   'settings:preferences',
   'settings:privacy',
+  'settings:session-diagnostics',
   'share:modal',
   'subscription:cancellation',
   'subscription:plans',

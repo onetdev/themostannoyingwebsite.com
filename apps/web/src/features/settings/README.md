@@ -17,6 +17,8 @@ standalone `/experiments` page.
   shortcuts and read-only motion status.
 - **PrivacyDataSettings**: Local-storage explanation, "Clear local data"
   confirmation, and read-only browser permission statuses.
+- **SessionDiagnostics**: Collapsed-by-default debug information for the current
+  browser session (focus time, navigation count, survey and adblocker state).
 - **NonNegotiableInfo**: The read-only list of annoyances that cannot be turned
   off, shown as editorial content instead of disabled checkboxes.
 

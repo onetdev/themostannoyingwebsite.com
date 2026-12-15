@@ -59,6 +59,28 @@ test('experience overview reflects disabled experiments', async ({ page }) => {
   ).toBeDisabled();
 });
 
+test('session diagnostics start collapsed and can be expanded', async ({
+  page,
+}) => {
+  await setupE2eTestState(page);
+  const settingsPage = getSettingsPage(page);
+  await settingsPage.goto();
+
+  const diagnostics = page.getByTestId('session-diagnostics');
+  const trigger = diagnostics.getByRole('button', {
+    name: /Session diagnostics/,
+  });
+
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  await expect(diagnostics.getByText('Navigation count')).toBeHidden();
+
+  await trigger.click();
+
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+  await expect(diagnostics.getByText('Navigation count')).toBeVisible();
+  await expect(diagnostics.getByText('Flaim survey result')).toBeVisible();
+});
+
 test('clearing local data removes stored values and reloads', async ({
   page,
 }) => {

@@ -4,6 +4,7 @@ import { AccountDataSettings } from './AccountDataSettings';
 import { ExperienceOverview } from './ExperienceOverview';
 import { NonNegotiableInfo } from './NonNegotiableInfo';
 import { PrivacyDataSettings } from './PrivacyDataSettings';
+import { SessionDiagnostics } from './SessionDiagnostics';
 import { UserPreferences } from './UserPreferences';
 
 export async function SettingsPage() {
@@ -23,6 +24,7 @@ export async function SettingsPage() {
           <div className="flex min-w-0 flex-col gap-4">
             <NonNegotiableInfo />
             <PrivacyDataSettings />
+            <SessionDiagnostics />
           </div>
         </div>
       </div>
