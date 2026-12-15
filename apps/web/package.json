@@ -5,7 +5,7 @@
   "type": "module",
   "sideEffects": false,
   "scripts": {
-    "build": "pnpm run clean:devtools-workspace && pnpm run build:deployment-meta && pnpm run build:locales && next build",
+    "build": "pnpm run clean:devtools-workspace && pnpm run build:metadata && next build",
     "build:metadata": "pnpm run build:deployment-meta && pnpm run build:web-manifest && pnpm run build:locales",
     "build:deployment-meta": "tsx ./scripts/build-deployment-meta.ts",
     "build:devtools-workspace": "tsx ./scripts/build-devtools-workspace.ts",

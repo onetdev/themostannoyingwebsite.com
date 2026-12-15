@@ -118,7 +118,7 @@ apps/ui-docs
 Run:
 
 ```bash
-pnpm dev --filter ui-docs
+pnpm --filter @maw/ui-docs dev
 ```
 
 ## Code Quality
