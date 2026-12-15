@@ -18,8 +18,8 @@ export async function SettingsPage() {
         <ExperienceOverview />
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]">
           <div className="flex min-w-0 flex-col gap-4">
-            <AccountDataSettings />
             <UserPreferences />
+            <AccountDataSettings />
           </div>
           <div className="flex min-w-0 flex-col gap-4">
             <NonNegotiableInfo />
