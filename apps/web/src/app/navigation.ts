@@ -81,6 +81,27 @@ export const SITE_NAVIGATION_FLAT_LINKS: NavItem[] =
 export const PERSONAL_NAVIGATION_LINKS: NavItem[] = [
   {
     hideLabel: true,
+    icon: 'login' as const,
+    id: 'user.login',
+    labelKey: 'common.navigation.login',
+    hrefFor: 'user.login',
+  },
+  {
+    hideLabel: true,
+    icon: 'settings' as const,
+    id: 'settings',
+    labelKey: 'common.navigation.settings',
+    hrefFor: 'settings',
+  },
+  {
+    hideLabel: true,
+    icon: 'flask' as const,
+    id: 'experiments',
+    labelKey: 'common.navigation.experiments',
+    hrefFor: 'experiments',
+  },
+  {
+    hideLabel: true,
     icon: 'trophy' as const,
     id: 'achievements',
     labelKey: 'common.navigation.achievements',
@@ -92,19 +113,6 @@ export const PERSONAL_NAVIGATION_LINKS: NavItem[] = [
     id: 'global-share',
     labelKey: 'common.action.share',
     hrefFor: { raw: '#share' },
-  },
-  {
-    hideLabel: true,
-    icon: 'settings' as const,
-    id: 'settings',
-    labelKey: 'common.navigation.settings',
-    hrefFor: 'settings',
-  },
-  {
-    icon: 'login' as const,
-    id: 'user.login',
-    labelKey: 'common.navigation.login',
-    hrefFor: 'user.login',
   },
 ];
 

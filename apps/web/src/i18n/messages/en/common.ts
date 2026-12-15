@@ -169,6 +169,7 @@ export default {
     dilf: 'DILF',
     donate: 'Donate',
     eggTower: 'Egg Tower',
+    experiments: 'Experiments',
     explore: 'Explore',
     flaimAPhone: 'Flaim a Phone!',
     home: 'Home',

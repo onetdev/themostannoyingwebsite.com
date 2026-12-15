@@ -26,6 +26,7 @@ const routeAliasToPathMap: Record<RouteAlias, string> = {
   contact: '/contact',
   dilf: '/dilf',
   donate: '/donate',
+  experiments: '/experiments',
   home: '/',
   plans: '/plans',
   search: '/search',
