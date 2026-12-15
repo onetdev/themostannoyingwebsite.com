@@ -54,4 +54,5 @@ test('about page speaks to both older and younger internet users', async ({
   await expect(aboutPage.audienceHeading).toBeVisible();
   await expect(aboutPage.realPartHeading).toBeVisible();
   await expect(aboutPage.realPartContent).toBeVisible();
+  await expect(aboutPage.cultureSatireContent).toBeVisible();
 });

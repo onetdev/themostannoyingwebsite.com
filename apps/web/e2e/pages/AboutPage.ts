@@ -30,6 +30,10 @@ export const getAboutPage = (page: Page) => {
 
     realPartContent: page.getByText(/feeds that never end/),
 
+    cultureSatireContent: page.getByText(
+      /Pop-culture and internet-culture satire/,
+    ),
+
     goto: async () => {
       await page.goto('/en/about');
     },
