@@ -12,6 +12,8 @@ export const getAboutPage = (page: Page) => {
 
     tableOfContents: page.getByRole('navigation', { name: 'On this page' }),
 
+    crossPromoMention: page.getByText(/Want to cross-promote MAW/),
+
     goto: async () => {
       await page.goto('/en/about');
     },

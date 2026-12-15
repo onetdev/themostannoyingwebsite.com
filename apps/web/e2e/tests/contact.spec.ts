@@ -43,3 +43,18 @@ test('alternative email link is present', async ({ page }) => {
     'mailto:info@themostannoyingwebsite.com',
   );
 });
+
+test('cross-promo callout is visible', async ({ page }) => {
+  const contactPage = getContactPage(page);
+  await contactPage.goto();
+
+  await expect(contactPage.crossPromo).toBeVisible();
+  await expect(
+    contactPage.crossPromo.getByRole('heading', {
+      name: 'Cross-promotions & collaborations',
+    }),
+  ).toBeVisible();
+  await expect(contactPage.crossPromo).toContainText(
+    /Want to cross-promote MAW/,
+  );
+});

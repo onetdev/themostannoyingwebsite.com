@@ -25,3 +25,11 @@ test('about page renders a table of contents for its sections', async ({
     aboutPage.tableOfContents.getByRole('link', { name: 'Contributing' }),
   ).toBeVisible();
 });
+
+test('about page mentions cross-promotions', async ({ page }) => {
+  await setupE2eTestState(page);
+  const aboutPage = getAboutPage(page);
+  await aboutPage.goto();
+
+  await expect(aboutPage.crossPromoMention).toBeVisible();
+});

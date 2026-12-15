@@ -3,6 +3,7 @@ import { Separator } from '@maw/ui-lib';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { getAppConfigService } from '@/config/get-app-config-service';
 import { getServerContentApiClient } from '@/platform/di/server';
+import { Link } from '@/platform/react';
 import { getCurrencyRates } from '../../services/get-currency-rates';
 import { getDonationSummary } from '../../services/get-donation-summary';
 import { DONATION_BASE_CURRENCY } from '../../types';
@@ -84,6 +85,21 @@ export async function DonationPage() {
       {donationSummary && (
         <ImpactStats summary={donationSummary} className="lg:col-span-2" />
       )}
+
+      <section className="border-border lg:col-span-2 rounded-lg border p-4">
+        <p className="text-muted-foreground text-sm leading-relaxed">
+          {t.rich('donation.crossPromo', {
+            linkTag: (chunks) => (
+              <Link
+                hrefFor="contact"
+                className="text-primary font-medium hover:underline"
+              >
+                {chunks}
+              </Link>
+            ),
+          })}
+        </p>
+      </section>
 
       <section className="lg:col-span-2">
         <h2 className="text-base font-semibold">{t('donation.disclaimer')}</h2>

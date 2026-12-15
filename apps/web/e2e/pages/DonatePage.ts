@@ -67,6 +67,7 @@ export const getDonatePage = (page: Page) => {
     alternativeOptionsLink: page.getByRole('link', {
       name: 'Click here for other means of supporting 😏',
     }),
+    crossPromoLink: page.getByRole('link', { name: 'Hit us up' }),
 
     goto: async () => {
       await page.goto('/en/donate');
