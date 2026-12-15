@@ -84,6 +84,7 @@ export const TELEMETRY_SECTIONS = [
   'disruptions:sticky-video',
   'error:fallback',
   'experiments:page',
+  // Retained for analytics continuity after the funding -> donation rename.
   'funding:before-after',
   'funding:beggar-banner',
   'funding:donation',

@@ -31,5 +31,3 @@ export NEXT_PUBLIC_API_URL=https://dev.api.themostannoyingwebsite.com
 # https://stats.themostannoyingwebsite.com.
 export NEXT_PUBLIC_UMAMI_URL=https://stats.themostannoyingwebsite.com
 export NEXT_PUBLIC_UMAMI_WEBSITE_ID=
-
-export ASDF_NODEJS_AUTO_ENABLE_COREPACK=true

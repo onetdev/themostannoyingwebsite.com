@@ -1,14 +1,17 @@
 # ADR 21: Git Governance and Automated Quality Gates with Lefthook and Commitlint
 
 ## Status
+
 Accepted
 
 ## Context
+
 In a Turborepo monorepo with multiple packages, active cross-feature development, and automated contributions from both human engineers and AI coding agents, inconsistent commit messages, unformatted code, and broken builds can quickly pollute git history and degrade developer productivity.
 
 Relying solely on CI pipelines to catch formatting, linting, and commit conventions results in slow feedback loops and frequent rework. We needed fast, automated client-side gates that guarantee that any commit entering the repository meets our code quality and commit standards.
 
 ## Decision
+
 We adopted **Lefthook** as our git hook manager, combined with **Commitlint** and Conventional Commits:
 
 1. **Pre-Commit Hook**:
@@ -23,5 +26,6 @@ We adopted **Lefthook** as our git hook manager, combined with **Commitlint** an
    - Standardized via the `git-commit` skill to ensure AI agents consistently craft high-quality Conventional Commit messages matching the commitlint specification and commit locally without pushing.
 
 ## Consequences
+
 - **Pros**: Catches errors immediately on the developer's machine before CI runs; ensures clean and uniform git history for automated changelog generation; fast execution thanks to Lefthook (Go-based) and Biome.
 - **Cons**: Pre-push builds and tests can introduce slight delays when pushing large refactors; requires local installation of hooks via `pnpm prepare` (`lefthook install`).

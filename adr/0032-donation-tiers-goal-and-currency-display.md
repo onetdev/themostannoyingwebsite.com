@@ -1,6 +1,7 @@
 # ADR 32: Donation Tiers, Goal, and Currency as a Display Concern
 
 ## Status
+
 Accepted
 
 Amends [ADR 30](0030-donation-data-served-by-the-content-api.md) (live balance) and
@@ -8,6 +9,7 @@ builds on [ADR 29](0029-content-resource-model-pools-and-dedicated-endpoints.md)
 (dedicated Content API endpoints).
 
 ## Context
+
 ADR 30 moved donation data to a dedicated Content API endpoint
 (`GET /api/v1/donation/:lang`) and made the balance a static derivation of the monthly
 history. Two consequences of that decision aged badly:
@@ -79,6 +81,7 @@ tier amounts when they are no longer in whole euros?
     stays legible.
 
 ## Consequences
+
 - **Pros**: The balance is honest again and grows with time, restoring the joke that
   motivated the original accrual formula while keeping the numbers in the content repo
   (single owner, no web redeploy to change them).

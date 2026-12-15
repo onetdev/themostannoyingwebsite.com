@@ -7,7 +7,7 @@ For project details, please see the [`README.md`](https://github.com/onetdev/the
 The application is organized into several distinct layers to ensure maintainability and testability:
 
 - `src/app/`: Next.js App Router structure, handling global layouts, routing, and server-side metadata generation. It includes `src/app/bootstrap/` for global providers (DI, QueryClient, Themes) and initialization logic.
-- `src/platform/`: Cross-cutting runtime infrastructure and adapters (DI, events, HTTP/query, navigation, keyboard, theme, analytics, telemetry, observability, SEO, share, experiments and content pools).
+- `src/platform/`: Cross-cutting runtime infrastructure and adapters (DI, events, HTTP/query, navigation, keyboard, theme, analytics, telemetry, observability, SEO, share, experiments, content pages and content pools).
 - `src/features/`: Domain-specific modules (e.g., `auth`, `donation`, `disruptions`). Each feature encapsulates its own components (including full-page UI), hooks, services, optional repositories, and translation data.
 - `src/components/`: Shared app-level UI that is not tied to a single feature (e.g., `MawLogo`, `PaginationControls`, `Shelf`).
 - `src/config/`: Validated environment reader and application configuration, including `AppConfigService`.

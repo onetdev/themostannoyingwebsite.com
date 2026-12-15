@@ -13,7 +13,7 @@ multi-ecosystem-groups:
     schedule:
       interval: weekly
       day: monday
-      time: '06:00'
+      time: "06:00"
       timezone: Europe/Berlin
     labels:
       - dependencies
@@ -27,9 +27,9 @@ updates:
     directory: /
     multi-ecosystem-group: weekly-rollup
     patterns:
-      - '*'
+      - "*"
     allow:
-      - dependency-name: '*'
+      - dependency-name: "*"
         update-types:
           - version-update:semver-minor
           - version-update:semver-patch
@@ -40,9 +40,9 @@ updates:
     directory: /
     multi-ecosystem-group: weekly-rollup
     patterns:
-      - '*'
+      - "*"
     allow:
-      - dependency-name: '*'
+      - dependency-name: "*"
         update-types:
           - version-update:semver-minor
           - version-update:semver-patch

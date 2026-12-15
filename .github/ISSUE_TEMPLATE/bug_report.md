@@ -1,4 +1,5 @@
 ---
+
 name: 🐛 Bug Report
 description: Report something that is broken or behaving incorrectly
 title: "[Bug]: "
@@ -14,9 +15,9 @@ assignees: []
 
 <!-- How can we reliably trigger the issue? -->
 
-1. 
-2. 
-3. 
+1.
+2.
+3.
 
 ## Expected Behavior
 

@@ -1,6 +1,7 @@
 # ADR 30: Donation Data Served by the Content API
 
 ## Status
+
 Accepted
 
 Extends [ADR 29](0029-content-resource-model-pools-and-dedicated-endpoints.md).
@@ -15,6 +16,7 @@ Extends [ADR 29](0029-content-resource-model-pools-and-dedicated-endpoints.md).
 > amounts and applies charm rounding for tier presets.
 
 ## Context
+
 The donation page mixed three sources of truth:
 
 - The funding numbers (`costStartEpoch`, `costDailyAvgInEuro`, `totalDonationInEuro`)
@@ -84,6 +86,7 @@ there.
     served and the graph always reconciles with `totals`.
 
 ## Consequences
+
 - **Pros**: Donation figures, supporter data and the balance formula have a single
   owner; changing them no longer requires a web-app release.
 - **Pros**: All donation content is cacheable and revalidated through the Content

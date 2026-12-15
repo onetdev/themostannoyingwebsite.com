@@ -14,6 +14,7 @@ import {
   PUBLIC_EXPERIMENT_KEYS,
 } from './experiment-preferences-schema';
 
+/** Persisted key kept for backward compatibility with existing local storage state. */
 export const EXPERIMENT_PREFERENCES_STORAGE_KEY =
   'zustand-pain-preferences-storage';
 export const EXPERIMENT_PREFERENCES_VERSION = 6;
