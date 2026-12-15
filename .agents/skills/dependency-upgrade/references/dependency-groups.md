@@ -37,7 +37,6 @@ Never bundle two risky bumps into one verification run.
 - `ky`
 - `@lottiefiles/dotlottie-react` (pre-1.0: treat every minor as breaking)
 - `html-react-parser`
-- `@mdx-js/loader`, `@mdx-js/react`
 
 ## Group 2: TypeScript & Tooling
 
@@ -80,7 +79,7 @@ Never bundle two risky bumps into one verification run.
 
 ## Group 7: Other Dependencies
 
-- `marked`, `sanitize-html`, `@types/sanitize-html`, `remark-gfm`
+- `marked`, `sanitize-html`, `@types/sanitize-html`
 - `tslog`, `commander`
 - `orval` (regenerate `packages/content-sdk/src/generated/**` afterwards)
 - `path-to-regexp` (ESM-only since v9)

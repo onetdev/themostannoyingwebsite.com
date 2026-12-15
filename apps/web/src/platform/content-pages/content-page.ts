@@ -11,6 +11,7 @@ import { getServerContentApiClient } from '@/platform/di/server';
 
 /** Content API page slugs rendered as localized long-form documents. */
 export const CONTENT_PAGE_SLUGS = {
+  about: 'about',
   privacyPolicy: 'privacy-policy',
   termsOfUse: 'terms-of-use',
 } as const;

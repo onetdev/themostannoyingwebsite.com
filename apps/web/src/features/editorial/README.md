@@ -28,5 +28,6 @@ paywall.
 - Search (`search` feature).
 - Short-form video (`shorts` feature); the author page composes its carousel
   from the shorts feature.
-- Legal document pages (`support/legal`).
+- Long-form document pages (`/about`, `/privacy-policy`, `/terms-of-use`) loaded
+  through `platform/content-pages`.
 - Comment generation (`comments` feature); editorial only embeds the section.

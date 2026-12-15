@@ -30,6 +30,7 @@ This document provides specific instructions and context for AI agents working o
   - `analytics/`: Provider-neutral analytics seam (`<Analytics />`, `createAnalyticsSinks()`). The current provider is Umami under `providers/umami`; app layouts and the telemetry composition must not import it directly. The provider is disabled while `NEXT_PUBLIC_UMAMI_WEBSITE_ID` is unset. See `adr/0043-self-hosted-umami-analytics.md`.
   - `seo/`: Structured data (JSON-LD) builders, `JsonLd` renderer, canonical URL helpers, and robots constants. See `adr/0026-structured-data-json-ld.md`.
   - `share/`: Cross-cutting share affordance (native share sheet and global modal fallback).
+  - `content-pages/`: Content API long-form document loader (`CONTENT_PAGE_SLUGS`, `loadContentPage`) shared by `/about`, `/privacy-policy`, and `/terms-of-use`; caches under `content:pages` and maps 404s to route-level `notFound()`.
   - `content-pools/`: Content API pool seam (`usePool`, `getContentPool`, React Query prefetch/hydration, `ContentPoolsBoundary`). Import the client-safe entry from `@/platform/content-pools` and the server entry from `@/platform/content-pools/server`. See `adr/0029-content-resource-model-pools-and-dedicated-endpoints.md`.
   - `experiments/`: Experiment registry and generic settings surface. Features declare pure definitions in `features/{feature}/experiments.ts`; `registry.ts` is the composition root that derives keys, defaults and ordering. See `adr/0046-experiment-registry.md`.
   - `observability/`: Logging and monitoring (Sentry).
@@ -55,7 +56,7 @@ The Content API client is composed in `platform/di/container.base.ts` with `api.
   - `settings/`: The `/settings` page and its preference, permission, mandatory-experience and runtime panels.
   - `shorts/`: Short-form video archive, player, and `ShortVideoService`.
   - `subscription/`: Plan comparison, cancellation flow and fake purchase social proof.
-  - `support/`: Contact/chat/rating plus the legal document loaders (`legal/`).
+  - `support/`: Contact/chat/rating surfaces.
 - `src/components/`: Shared app-level UI not owned by a feature (e.g. `MawLogo`, `PaginationControls`, `RelativeTime`, `SettingsField`, `Shelf`).
 - `src/hooks/`: Shared, app-wide React hooks.
 - `src/i18n/`: Internationalization.

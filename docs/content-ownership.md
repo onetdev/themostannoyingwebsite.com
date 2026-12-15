@@ -42,7 +42,7 @@ only; the canonical copy lives with the owner.
 | Donation-specific legal/tax disclaimer                                           | —             | —                         | Dedicated                    | —                       | Cross-reference    | Donate                                              |
 | Contact channels, bug/idea reporting                                             | —             | Link                      | Link                         | —                       | —                  | Contact                                             |
 | Cross-promo / collaboration CTA                                                  | —             | Brief mention + link      | Brief mention + link         | —                       | —                  | Contact                                             |
-| Last-updated date                                                                | —             | Optional                  | —                            | Dedicated               | Dedicated          | Document pages                                      |
+| Last-updated date                                                                | —             | Dedicated                 | —                            | Dedicated               | Dedicated          | Document pages                                      |
 | Translation disclaimer                                                           | —             | Shared                    | —                            | Shared                  | Shared             | Document pages                                      |
 | Footer disclaimers (author, GitHub, AI disclosure, privacy-first, no warranties) | Shared        | Shared                    | Shared                       | Shared                  | Shared             | `common.app.*` + `AppFooter`                        |
 | Cookie notice with privacy/settings links                                        | Shared        | Shared                    | Shared                       | Shared                  | Shared             | Global consent notice                               |
@@ -75,9 +75,9 @@ link swaps, or like-minded project collaborations.
 Copy source: Contact owns the canonical strings under
 `support.contact.crossPromo` in `apps/web/src/features/support/i18n/en.ts`.
 Other pages should link to Contact rather than duplicate the full callout.
-About is MDX per locale (`apps/web/src/app/[locale]/(public)/about/_i18n/`),
-so the English reference lives in `en.mdx`; other locale files need the
-matching sentence when they are next synced.
+About is a Content API document (`pages` slug `about`), so the cross-promo
+mention and every locale's copy live in the same API record as the rest of the
+page.
 
 ## Shared surfaces
 
@@ -101,7 +101,7 @@ matching sentence when they are next synced.
 
 1. New copy belongs with the canonical owner, not the nearest page.
 2. Shared phrases live in shared components or `common.ts`; page-specific copy
-   lives in the owning feature's `i18n/en.ts`, MDX, or Content API document.
+   lives in the owning feature's `i18n/en.ts` or a Content API document.
 3. Link to legal documents instead of copying clauses.
 4. Keep About to a high-level categorized summary with a pointer to Home rather
    than maintaining an exhaustive second inventory.
@@ -117,8 +117,8 @@ Present today:
   overview, cross-generational audience positioning, the emotional
   impact/catharsis narrative ("The Real Part"), who's behind it, how it's
   built, concrete contribution paths, and cross-promo mention.
-- Privacy Policy and Terms of Use are Content API documents rendered with
-  `DocumentPage`, last-updated metadata, and translation disclaimer.
+- About, Privacy Policy, and Terms of Use are Content API documents rendered
+  with `DocumentPage`, last-updated metadata, and translation disclaimer.
 - Donate owns funding content and its donation-specific FAQ/disclaimer.
 - Contact owns the contact form, direct email, GitHub issue link, and the
   canonical cross-promo callout.
@@ -126,8 +126,5 @@ Present today:
 
 Open content gaps (not yet owned):
 
-- About has no last-updated `meta` line.
 - General site FAQ, roadmap, and contributor/asset credits have no canonical
   owner.
-- Cross-promo copy and the expanded About content are English-first; About
-  locale MDX files and Content API translations need syncing.

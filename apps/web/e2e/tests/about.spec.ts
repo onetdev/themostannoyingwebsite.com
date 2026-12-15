@@ -8,11 +8,14 @@ test.beforeEach(async ({ page }) => {
   await getAboutPage(page).goto();
 });
 
-test('about page loads and its menu item is active', { tag: '@smoke' }, async ({
-  page,
-}) => {
+test('about page loads from the content API and its menu item is active', {
+  tag: '@smoke',
+}, async ({ page }) => {
   const aboutPage = getAboutPage(page);
 
+  await expect(aboutPage.headline).toBeVisible();
+  await expect(aboutPage.lastUpdated).toBeVisible();
+  await page.getByRole('button', { name: 'The project' }).click();
   await expect(aboutPage.activeMenuItem).toHaveText('About');
 });
 
