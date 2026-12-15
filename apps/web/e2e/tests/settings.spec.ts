@@ -68,12 +68,21 @@ test('non-negotiable list includes the mandatory annoyances', async ({
 
   const list = page.getByTestId('non-negotiable-settings');
   for (const label of [
-    'Fake urgency countdowns',
-    'Fake purchase notifications',
+    'AI subscription plans for nothing',
+    'Countdowns for deals that already expired',
+    'Purchase notifications from nobody',
+    "Comments from people who aren't here",
     'Monthly donation beg banner',
     'Mandatory captcha challenges',
   ]) {
     await expect(list.getByText(label)).toBeVisible();
+  }
+  for (const removed of [
+    'Impossible login',
+    'Impossible signup',
+    'Impossible password reminder',
+  ]) {
+    await expect(list.getByText(removed)).toHaveCount(0);
   }
   await expect(list.getByText('Flaim your phone')).toHaveCount(1);
 });

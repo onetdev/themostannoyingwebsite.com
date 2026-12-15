@@ -10,14 +10,11 @@ import { getTranslations } from 'next-intl/server';
 
 const ITEM_KEYS = [
   'unreasonableContent',
-  'impossibleLogin',
-  'impossibleSignup',
-  'impossiblePasswordReminder',
   'flaimYourPhone',
-  'fakeAiSubscription',
-  'fakeUrgencyCountdowns',
-  'fakePurchaseNotifications',
-  'fakeComments',
+  'aiSubscriptionPlansForNothing',
+  'countdownsForExpiredDeals',
+  'purchaseNotificationsFromNobody',
+  'commentsFromNobody',
   'madeUpNewsletter',
   'dilf',
   'donationBegBanner',
