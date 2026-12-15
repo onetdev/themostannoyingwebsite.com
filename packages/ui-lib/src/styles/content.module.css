@@ -44,6 +44,7 @@
 .content > ul,
 .content > ol,
 .content > blockquote,
+.content > :global(.table-container),
 .content > h1,
 .content > h2,
 .content > h3,
