@@ -13,7 +13,7 @@ Provides the UI and logic for user authentication-related pages. This feature is
 
 ## Pages
 
-- `/user/login`: Standard login form with unavoidable errors.
+- `/user/login`: Split passwordless / credentials login with an on-demand fake OS passkey prompt (fails after 4 seconds), parody OAuth providers (button loader followed by an error toast), and a staged form that replaces email/password with 2FA and then an impossible captcha. All attempts fail through the fake auth service. On small screens the credentials form stacks above passwordless options.
 - `/user/signup`: Multi-field registration form with impossible validation.
 - `/user/password-reminder`: Form that pretends to send reset links but instead redirects or fails.
 - `/user/profile`: Fake profile placeholder.

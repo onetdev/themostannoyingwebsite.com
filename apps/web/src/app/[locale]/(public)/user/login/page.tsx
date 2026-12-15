@@ -24,7 +24,7 @@ export default async function Page() {
     <PageLayout
       route="user.login"
       role="main"
-      width="narrow"
+      width="standard"
       verticalAlign="center"
     >
       <LoginPage />
