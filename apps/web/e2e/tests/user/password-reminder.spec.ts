@@ -13,6 +13,10 @@ test('password reminder page loads and its menu item is active', {
   tag: '@smoke',
 }, async ({ page }) => {
   const passwordReminderPage = getPasswordReminderPage(page);
+  await page
+    .getByRole('banner')
+    .getByRole('button', { name: 'Personal' })
+    .click();
   await expect(passwordReminderPage.activeMenuItem).toHaveText('Login');
 });
 

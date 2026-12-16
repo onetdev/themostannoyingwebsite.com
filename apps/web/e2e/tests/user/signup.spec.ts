@@ -14,6 +14,10 @@ test('signup page loads and its menu item is active', {
   tag: '@smoke',
 }, async ({ page }) => {
   const signupPage = getSignupPage(page);
+  await page
+    .getByRole('banner')
+    .getByRole('button', { name: 'Personal' })
+    .click();
   await expect(signupPage.activeMenuItem).toHaveText('Login');
 });
 
