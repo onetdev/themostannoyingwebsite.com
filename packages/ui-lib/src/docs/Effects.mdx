@@ -1,0 +1,115 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+import { TiltCard } from '../components/atoms/TiltCard';
+
+<Meta title="Foundations/Effects" />
+
+# Effects & animations
+
+Custom utilities live in `styles/base/effects.css` and
+`styles/base/animations.css`. All decorative motion is neutralised for
+`prefers-reduced-motion: reduce`; hover-driven effects are also disabled on
+touch/no-hover devices. Consumers should pair looping animation classes with
+`motion-reduce:animate-none` where no built-in guard exists.
+
+## Animated gradient border
+
+`border-spin` paints a rotating conic-gradient glow behind an opaque face.
+Tune it with `--border-spin-*` custom properties or the `spin-duration-*`
+shorthand (`spin-duration-2500` = 2.5s per cycle). Do not use a
+`border-spin-*` utility for tuning; `tailwind-merge` would treat it as a
+`border-*` utility and drop the base class.
+
+<div className="flex flex-wrap items-center gap-6 rounded-lg border border-border bg-card p-8 text-card-foreground">
+  <div className="border-spin rounded-full">
+    <div className="rounded-full bg-card px-5 py-2 text-sm">border-spin</div>
+  </div>
+  <div className="border-spin spin-duration-2500 rounded-xl">
+    <div className="rounded-xl bg-card px-5 py-2 text-sm">
+      spin-duration-2500
+    </div>
+  </div>
+</div>
+
+```tsx
+<div className="border-spin spin-duration-2500 rounded-xl">
+  <div className="rounded-xl bg-card p-4">Content</div>
+</div>
+```
+
+## Aurora backdrop
+
+`aurora-blob` paints a soft radial blob in `currentColor` with the theme's
+`--aurora-opacity` and `--aurora-blur`. Pair it with `text-aurora-1..4` and one
+of the slow, out-of-phase drift animations:
+
+- `animate-aurora-drift-a` (34s), `-b` (44s), `-c` (39s), `-d` (52s)
+
+Each drift also cycles a registered `--aurora-hue` angle, so blobs slowly shift
+hue instead of keeping a fixed color. Blobs are composited with `translate3d` +
+`hue-rotate`; keep `motion-reduce:animate-none` on each instance so they remain
+visible but static when motion is reduced.
+
+<div className="relative h-48 overflow-hidden rounded-lg border border-border bg-background">
+  <div className="aurora-blob animate-aurora-drift-a motion-reduce:animate-none top-0 -left-6 size-56 text-aurora-1" />
+  <div className="aurora-blob animate-aurora-drift-b motion-reduce:animate-none -top-8 left-1/3 size-64 text-aurora-2" />
+  <div className="aurora-blob animate-aurora-drift-c motion-reduce:animate-none top-0 right-4 size-52 text-aurora-3" />
+  <div className="aurora-blob animate-aurora-drift-d motion-reduce:animate-none -top-6 right-1/3 size-48 text-aurora-4" />
+  <div className="relative z-10 p-6 text-sm text-foreground">
+    Decorative aurora layer behind your content
+  </div>
+</div>
+
+## Tilt card and holographic foil
+
+`TiltCard` writes pointer position into registered `--tilt-rx` / `--tilt-ry`
+properties; `tilt-card` turns them into a single transform with CSS transition
+(and `--tilt-scale` / `--tilt-perspective` knobs). Pass `holographic` to add a
+`tilt-holo-layer` foil that sweeps across with `--holo-x`.
+
+The tilt and foil are disabled for reduced-motion users and devices without a
+real hover pointer.
+
+<div className="flex justify-center rounded-lg border border-border bg-card p-8">
+  <TiltCard
+    holographic
+    maxAngle={10}
+    scale={1.02}
+    className="w-72"
+    planeClassName="rounded-xl border border-border bg-card shadow-sm"
+  >
+    <div className="p-6">
+      <h3 className="mb-1 text-lg font-semibold">Tilt me</h3>
+      <p className="text-sm text-muted-foreground">
+        Move the pointer over the card to tilt it and reveal the foil.
+      </p>
+    </div>
+  </TiltCard>
+</div>
+
+## Looping and status animations
+
+The animation theme token exposes these keyframe utilities:
+
+- `animate-flashing-invert-half` — flashing invert sweep
+- `animate-wiggle-15deg` — fast attention wiggle
+- `animate-wiggle-8deg` — occasional idle wiggle
+- `animate-width-100-0` — reverse progress fill
+- `animate-gift-callout` — celebratory scale/invert burst
+- `animate-hue-full-rotate` — continuous hue rotation
+- `animate-sonar` — slower, wider ping used by funding status dots
+
+```tsx
+<span className="relative inline-flex size-2 rounded-full bg-success">
+  <span className="absolute inset-0 animate-sonar rounded-full bg-success motion-reduce:animate-none" />
+</span>
+```
+
+## Other utilities
+
+- `mask-fade-bottom` — alpha-mask bottom fade, default 150px, resize with
+  `--mask-fade-bottom-size`
+- `toast-card` — mirrors Sonner's built-in toast card for `toast.custom`
+  content using the toaster's CSS variables
+- `--tilt-rx`, `--tilt-ry` and `--tilt-scale` are registered with `@property`
+  so tilt transforms interpolate smoothly instead of snapping

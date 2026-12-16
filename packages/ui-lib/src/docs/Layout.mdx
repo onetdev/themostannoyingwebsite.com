@@ -1,0 +1,68 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Foundations/Layout" />
+
+# Layout & page widths
+
+Public pages use one shared outer-width contract so similar page families line
+up without suppressing intentionally chaotic content. The source of truth is
+`packages/ui-lib/src/styles/base/utilities.css` and `docs/page-layouts.md`.
+
+## Width tokens
+
+Widths derive from Tailwind's container scale rather than duplicated literals:
+
+| Width      | Token             | Utility class         | Reference size | Typical use                                     |
+| ---------- | ----------------- | --------------------- | -------------- | ----------------------------------------------- |
+| `narrow`   | `--container-lg`  | `max-w-page-narrow`   | 32rem          | Short forms, auth, profile                      |
+| `reading`  | `--container-3xl` | `max-w-measure`       | 48rem          | Single reading column, small games              |
+| `standard` | `--container-5xl` | `max-w-page-standard` | 64rem          | Search, settings, contact, achievements, funnels |
+| `document` | `--container-6xl` | `max-w-document`      | 72rem          | Long-form legal/about pages with a TOC          |
+| `wide`     | `--container-7xl` | `max-w-page-wide`     | 80rem          | Plans, authors                                   |
+| `fluid`    | none              | `max-w-none`          | available      | Full-width grids and media-heavy pages          |
+
+Use `PageContainer` for feature-owned page content and `PageLayout width={...}`
+for route-level pages. Both apply the same horizontal centering and vertical
+page rhythm (`py-6 md:py-8`). Short task pages opt into vertical centering with
+`PageLayout verticalAlign="center"`.
+
+```tsx
+<PageContainer width="standard">
+  <PageHeader
+    title="Page title"
+    description="Optional supporting copy sits on the shared rhythm."
+    actions={<Button variant="outline">Action</Button>}
+  />
+  {/* page content */}
+</PageContainer>
+```
+
+## PageHeader and PageHeadline
+
+`PageHeader` wraps `PageHeadline` and adds an optional description and actions.
+`PageHeadline` accepts actions directly when a page needs a smaller title
+block. Prefer these over styling a one-off heading.
+
+- `align="start"` (default) or `align="center"`
+- `description` renders muted body copy with a bounded measure
+- `actions` renders custom controls beside the title
+
+## Gutters
+
+`--page-gutter` is the single source of truth for the inline inset used by
+section content, the floating header, sticky bars and the footer. It resolves
+to `1.25rem` below the `xl` breakpoint and `1.5rem` at `xl`+:
+
+- `px-gutter` — horizontal padding
+- `mx-gutter` — horizontal margin
+
+## Boundaries
+
+- Do not add another page-level `mx-auto max-w-*` wrapper outside
+  `PageContainer` / `PageLayout`.
+- Free-form or novelty pages do not need `PageContainer`; they own their
+  composition and may still use `PageHeader` when a standard title fits.
+- `admin` and `debug` routes live under the barebone layout and are outside the
+  public page contract.
+- If no existing width fits, review the page against the route matrix in
+  `docs/page-layouts.md` before adding a semantic token.
