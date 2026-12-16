@@ -32,7 +32,7 @@
     "@maw/ui-lib": "workspace:^",
     "@maw/utils": "workspace:^",
     "@sentry/nextjs": "^11.27.0",
-    "@tanstack/react-hotkeys": "0.37.0",
+    "@tanstack/react-hotkeys": "0.38.0",
     "@tanstack/react-query": "^5.108.7",
     "@wrksz/themes": "catalog:",
     "canvas-confetti": "^1.9.4",
