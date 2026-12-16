@@ -52,7 +52,7 @@ catalog:
   "jest": "^30.5.2"
   "jest-environment-jsdom": "^30.5.2"
   "ky": "^2.3.0"
-  "marked": "^18.4.1"
+  "marked": "^18.4.2"
   "motion": "^15.0.3"
   "react": "^19.3.1"
   "react-dom": "^19.3.1"

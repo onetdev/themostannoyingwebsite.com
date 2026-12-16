@@ -259,8 +259,8 @@ catalogs:
       specifier: ^2.3.0
       version: 2.3.0
     marked:
-      specifier: ^18.4.1
-      version: 18.4.1
+      specifier: ^18.4.2
+      version: 18.4.2
     motion:
       specifier: ^15.0.3
       version: 15.0.3
@@ -602,7 +602,7 @@ importers:
         version: 2.3.0
       marked:
         specifier: 'catalog:'
-        version: 18.4.1
+        version: 18.4.2
       sanitize-html:
         specifier: 'catalog:'
         version: 2.18.2
@@ -5500,8 +5500,8 @@ packages:
     resolution: {integrity: sha512-IfpFq6UM39dUNiphpA6uDezNx/AvWyhwfICWPR3t1VspkgkMZrL+Rk1RbN1bx+aeNYwOrqGJgEgV3yotk+ZUVw==}
     engines: {node: '>=18'}
 
-  marked@18.4.1:
-    resolution: {integrity: sha512-t0LCLuEv9HH38OZDnLhwUQZ/bwCeg0tK8eY3ssZHKEtiYW0nS5CKWqwETSt/pP6OC46Zwa26S1m5bwbjKTJgPA==}
+  marked@18.4.2:
+    resolution: {integrity: sha512-EHujIgGWudiac7qfNcbxZNaxyQej0dGsZhcxGzbnO4HeqaAntrvOnVE5RGrDRMMLjnmooblSINei/xD05Ma0wQ==}
     engines: {node: '>= 20'}
     hasBin: true
 
@@ -10902,7 +10902,7 @@ snapshots:
   make-dir@5.1.0:
     optional: true
 
-  marked@18.4.1: {}
+  marked@18.4.2: {}
 
   mdn-data@2.0.14: {}
 
