@@ -3,7 +3,6 @@ export default {
     lookingForSignup: 'Sign up!',
     forgotPassword: 'Forgot password?',
     login: 'Login',
-    signup: 'Signup',
   },
   form: {
     login: {
@@ -72,6 +71,15 @@ export default {
       ticktock: 'TickTock',
       spootify: 'Spootify',
     },
+  },
+  signup: {
+    title: 'Create your account',
+    description: 'Every field is required, even the optional ones.',
+  },
+  passwordReminder: {
+    title: 'Forgot your password?',
+    description:
+      'Enter your email and we will pretend to send you a reset link.',
   },
   profile: {
     notSupposedToBeHere: 'Hmm, you are not supposed to be here 😡',
