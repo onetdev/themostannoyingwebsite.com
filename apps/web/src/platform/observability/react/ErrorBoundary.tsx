@@ -10,8 +10,7 @@ export interface ErrorBoundaryFallbackProps {
 }
 
 export type ErrorBoundaryFallback =
-  | ReactNode
-  | ((props: ErrorBoundaryFallbackProps) => ReactNode);
+  ReactNode | ((props: ErrorBoundaryFallbackProps) => ReactNode);
 
 export interface ErrorBoundaryProps {
   children?: ReactNode;

@@ -38,6 +38,11 @@ a failure is attributable to one batch instead of the whole tree.
 - Registry metadata can lag: confirm majors and recently published versions with
   `npm view <pkg> version`. A package released hours ago may not appear in the
   `outdated` table.
+- Respect `minimumReleaseAge`: `pnpm outdated` hides releases still inside the
+  24h window. If a blocked release is an explicit vulnerability fix, handle it
+  with `audit-resolve` (`pnpm audit --fix update` adds only the still-immature
+  patched versions to `minimumReleaseAgeExclude`); otherwise leave it held and
+  report it for a later bump.
 - Read the `catalog` in `pnpm-workspace.yaml` and every `package.json`. Note
   which entries are exact pins, which are ranges, and which are `"catalog:"`.
 - Cross-check [dependency-groups.md](references/dependency-groups.md) against

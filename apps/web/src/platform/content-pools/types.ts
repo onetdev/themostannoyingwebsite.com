@@ -17,11 +17,7 @@ import type {
  * features can depend on the hydrated cache without importing each other.
  */
 export type ContentPoolType =
-  | PoolType
-  | 'survey'
-  | 'prize-wheel'
-  | 'newsletter'
-  | 'spam-sample';
+  PoolType | 'survey' | 'prize-wheel' | 'newsletter' | 'spam-sample';
 
 export interface ContentPoolItemMap {
   names: string;

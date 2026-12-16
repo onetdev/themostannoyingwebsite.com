@@ -3,11 +3,7 @@ import type captchaEnLocale from './i18n/en';
 import type { SpriteConfig } from './schemas';
 
 export type ChallengeStatus =
-  | 'idle'
-  | 'loading'
-  | 'challenge'
-  | 'failed'
-  | 'resolved';
+  'idle' | 'loading' | 'challenge' | 'failed' | 'resolved';
 
 export type CaptchaI18nShape = typeof captchaEnLocale;
 

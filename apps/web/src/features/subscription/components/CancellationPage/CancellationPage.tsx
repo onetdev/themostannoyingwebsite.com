@@ -15,12 +15,7 @@ import { UpsellStep } from './steps/UpsellStep';
 import { ValdoStep } from './steps/ValdoStep';
 
 type Step =
-  | 'reasons'
-  | 'feedback'
-  | 'valdo'
-  | 'upsell'
-  | 'email'
-  | 'confirmation';
+  'reasons' | 'feedback' | 'valdo' | 'upsell' | 'email' | 'confirmation';
 
 const STEP_ORDER: Step[] = [
   'reasons',

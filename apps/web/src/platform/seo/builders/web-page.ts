@@ -7,10 +7,7 @@ import type {
 import { absoluteAssetUrl, absoluteUrl, localeSiteId } from '../absolute-url';
 
 export type WebPageSchemaType =
-  | 'WebPage'
-  | 'AboutPage'
-  | 'CollectionPage'
-  | 'ContactPage';
+  'WebPage' | 'AboutPage' | 'CollectionPage' | 'ContactPage';
 
 export interface BreadcrumbEntry {
   name: string;

@@ -37,12 +37,7 @@ export type TelemetryPrimitive = string | number | boolean;
 export type TelemetryProps = Record<string, TelemetryPrimitive>;
 
 export type LinkKind =
-  | 'internal'
-  | 'external'
-  | 'hash'
-  | 'mailto'
-  | 'tel'
-  | 'other';
+  'internal' | 'external' | 'hash' | 'mailto' | 'tel' | 'other';
 
 export type WebVitalName = 'TTFB' | 'FCP' | 'LCP' | 'INP' | 'CLS';
 

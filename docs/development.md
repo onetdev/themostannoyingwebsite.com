@@ -26,6 +26,11 @@ updates. Major bumps are intentionally excluded and should be handled with the
 `dependency-upgrade` skill; use `audit-resolve` for security advisories. Security
 updates still open immediately when GitHub raises an advisory.
 
+pnpm holds releases younger than 24h through `minimumReleaseAge`. Explicit
+vulnerability fixes are the exception: `pnpm audit --fix update` adds only the
+still-immature patched versions to `minimumReleaseAgeExclude` automatically,
+while ordinary updates keep waiting.
+
 ## Running the Development Server
 
 ```bash
