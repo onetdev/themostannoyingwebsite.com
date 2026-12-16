@@ -1,12 +1,5 @@
 export type FormElementSize =
-  | 'xs'
-  | 'sm'
-  | 'md'
-  | 'lg'
-  | 'xl'
-  | '2xl'
-  | '3xl'
-  | '4xl';
+  'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl';
 // Only responsible for the text size and padding
 
 export const resolveFormElementSize = (size: FormElementSize) => {

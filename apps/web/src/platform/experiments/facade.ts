@@ -78,8 +78,7 @@ export type InternalExperimentDefinition = ExperimentBase & {
 };
 
 export type ExperimentDefinition =
-  | PublicExperimentDefinition
-  | InternalExperimentDefinition;
+  PublicExperimentDefinition | InternalExperimentDefinition;
 
 /**
  * Declares one feature's experiment definitions. The registry object key is the

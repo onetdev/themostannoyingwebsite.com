@@ -1,8 +1,7 @@
 import type { GetSearchResultListQueryParams } from '@maw/content-sdk';
 
 export type SearchFilter =
-  | 'all'
-  | NonNullable<GetSearchResultListQueryParams['type']>;
+  'all' | NonNullable<GetSearchResultListQueryParams['type']>;
 
 export const SEARCH_FILTERS: readonly SearchFilter[] = [
   'all',

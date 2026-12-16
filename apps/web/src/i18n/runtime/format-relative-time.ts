@@ -7,13 +7,7 @@ const MONTH = 30 * DAY;
 const YEAR = 365 * DAY;
 
 type RelativeTimeUnit =
-  | 'second'
-  | 'minute'
-  | 'hour'
-  | 'day'
-  | 'week'
-  | 'month'
-  | 'year';
+  'second' | 'minute' | 'hour' | 'day' | 'week' | 'month' | 'year';
 
 const UNIT_DURATION_MS: Record<RelativeTimeUnit, number> = {
   second: SECOND,
