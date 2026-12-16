@@ -1,16 +1,9 @@
 'use client';
 
-import {
-  Button,
-  buttonVariants,
-  FieldError,
-  Icon,
-  LoaderDots,
-} from '@maw/ui-lib';
+import { Button, FieldError, LoaderDots } from '@maw/ui-lib';
 import { useTranslations } from 'next-intl';
 import { FormProvider } from 'react-hook-form';
 import { CaptchaField } from '@/features/captcha/components';
-import { Link } from '@/platform/react';
 import type { LoginStage, useLoginForm } from '../../hooks';
 import {
   EmailField,
@@ -18,6 +11,7 @@ import {
   RememberMeField,
   VerificationCodeField,
 } from '../_fields';
+import { AuthLinkButton } from '../AuthLinkButton';
 import { AnimatedReveal } from './AnimatedReveal';
 
 const STAGE_COPY_KEYS = {
@@ -60,24 +54,12 @@ function LoginLinks() {
 
   return (
     <div className="flex flex-wrap gap-2">
-      <Link
-        hrefFor="user.password-reminder"
-        prefetch={false}
-        data-slot="button"
-        className={buttonVariants({ variant: 'outline', size: 'sm' })}
-      >
-        <Icon icon="key" aria-hidden="true" />
+      <AuthLinkButton hrefFor="user.password-reminder" icon="key">
         {t('auth.common.forgotPassword')}
-      </Link>
-      <Link
-        hrefFor="user.signup"
-        prefetch={false}
-        data-slot="button"
-        className={buttonVariants({ variant: 'outline', size: 'sm' })}
-      >
-        <Icon icon="userPlus" aria-hidden="true" />
+      </AuthLinkButton>
+      <AuthLinkButton hrefFor="user.signup" icon="userPlus">
         {t('auth.common.lookingForSignup')}
-      </Link>
+      </AuthLinkButton>
     </div>
   );
 }
