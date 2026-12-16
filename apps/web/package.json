@@ -25,7 +25,7 @@
   },
   "dependencies": {
     "@formatjs/icu-messageformat-parser": "catalog:",
-    "@hookform/resolvers": "^7.0.13",
+    "@hookform/resolvers": "^7.0.20",
     "@lottiefiles/dotlottie-react": "^0.22.3",
     "@maw/content-sdk": "workspace:^",
     "@maw/logger": "workspace:^",
