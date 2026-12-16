@@ -12,7 +12,7 @@ import {
 } from './Table';
 
 const meta = {
-  title: 'UI/Table',
+  title: 'Organisms/Table',
   component: Table,
   tags: ['autodocs'],
   parameters: {
@@ -98,7 +98,7 @@ export const Default: Story = {
       <TableFooter>
         <TableRow>
           <TableCell colSpan={3}>Total</TableCell>
-          <TableCell className="text-right">$2,500.00</TableCell>
+          <TableCell className="text-right">$1,750.00</TableCell>
         </TableRow>
       </TableFooter>
     </Table>

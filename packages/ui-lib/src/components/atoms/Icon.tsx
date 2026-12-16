@@ -129,6 +129,11 @@ const iconMap = {
 };
 export type IconAliaseKey = keyof typeof iconMap;
 
+/** Readonly list of every supported icon alias, in display order. */
+export const ICON_ALIASES = Object.freeze(
+  Object.keys(iconMap) as IconAliaseKey[],
+);
+
 export type IconProps = Omit<
   FontAwesomeIconProps,
   'icon' | 'className' | 'size'
