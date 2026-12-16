@@ -32,6 +32,7 @@ Never bundle two risky bumps into one verification run.
 - `next-intl`, `@formatjs/icu-messageformat-parser`
 - `@sentry/nextjs`
 - `@tanstack/react-query`
+- `@tanstack/react-hotkeys` (pre-1.0: treat every minor as breaking)
 - `@wrksz/themes`
 - `zod`, `zustand`, `inversify`, `reflect-metadata`
 - `ky`
@@ -41,6 +42,9 @@ Never bundle two risky bumps into one verification run.
 ## Group 2: TypeScript & Tooling
 
 - `typescript`, `typescript-plugin-css-modules`
+- ui-docs TypeScript aliases: `@typescript/native` (aliased to `typescript` 7)
+  for `tsc`, and `typescript` (aliased to `@typescript/typescript6`) for
+  Storybook docgen; keep both until Storybook supports TypeScript 7 docgen
 - `@types/*` not owned by another group
 - `tsx`
 - `@biomejs/biome`
@@ -68,6 +72,7 @@ Never bundle two risky bumps into one verification run.
 - `motion`, `embla-carousel-react`, `sonner`
 - `recharts`
 - `@fortawesome/*`
+- `@fontsource-variable/inter`
 - `react-hook-form`, `@hookform/resolvers` (forms; resolver majors are usually isolated)
 - `canvas-confetti`, `@types/canvas-confetti`, `ogl`, `qrcode.react`, `react-use`
 - `schema-dts`
