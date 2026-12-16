@@ -1,24 +1,101 @@
 import { Meta } from '@storybook/addon-docs/blocks';
-import Image from "next/image";
 
-<Meta title="The MAW Storybook" />
+<Meta title="Foundations/Overview" />
 
-<div className="sb-container">
-  <div className='sb-section-title'>
-    # The MAW Storybook
+# Foundations/Overview
 
-    This is just a proof of concept at the moment but further down the line we can use this to document the components we have created and how to use them.
-  </div>
-</div>
+`@maw/ui-lib` is the shared design system for this monorepo. It holds the
+presentational components used by the web app, plus the Tailwind CSS theme,
+tokens, and utilities they depend on. Storybook lives in `apps/ui-docs`.
 
-<style>
-  {`
-  .sb-container {
-    margin-bottom: 48px;
-  }
+## Atomic structure
 
-  .sb-section-title {
-    margin-bottom: 32px;
-  }
-  `}
-</style>
+Components are grouped under `src/components` in three layers:
+
+- **Atoms**: basic building blocks such as `Button`, `Input`, `Badge`, `Icon`,
+  and `Spinner`.
+- **Molecules**: small units composed from atoms, such as `Alert`,
+  `InputGroup`, and `ColorPickerInput`.
+- **Organisms**: larger composite UI such as `Dialog`, `Accordion`,
+  `NavigationMenu`, and `Chart`.
+
+The atomic hierarchy comes from ADR 14 and still stands. Primitive-library and
+folder details were amended by ADR 31.
+
+## Primitives: Base UI and shadcn `base-vega`
+
+`@maw/ui-lib` is the single install point for shadcn/ui in the monorepo.
+Components use **Base UI** (`@base-ui/react`), not Radix. The shadcn CLI
+configuration targets the `base-vega` style (the Base UI "New York" look), so
+new registry items resolve base-first and never pull Radix back in.
+
+Registry items are post-processed on add before committing:
+
+- imports are rewritten to package-relative paths;
+- `cn` imports follow the package alias convention;
+- placeholder icons are replaced with the FontAwesome `Icon` wrapper;
+- hardcoded user-facing strings are moved out of components.
+
+Components should compose registry primitives rather than fork them.
+Intentional annoyances are re-added explicitly on top of a primitive.
+
+## Styling and semantic tokens
+
+The design system uses **Tailwind CSS v4**. `global.css` imports Tailwind,
+upstream shadcn Tailwind utilities, `tw-animate-css`, and the theme entry
+point:
+
+- `themes/light.css` and `themes/dark.css` define raw values for each scheme.
+- `base/colors.css` maps those values to semantic Tailwind color tokens
+  (`bg-primary`, `text-foreground`, `border-border`, and so on).
+- `base/typography.css`, `base/animations.css`, `base/utilities.css`, and
+  `base/effects.css` declare font, animation, layout, and effect utilities.
+
+Component code uses semantic utilities only, never hardcoded hex values. See
+**Foundations/Theming**, **Foundations/Typography**, **Foundations/Layout**,
+and **Foundations/Effects** for details.
+
+## Theming contract
+
+The document theme lives on `<html>` as `data-theme`, and the only valid values
+are `"light"` or `"dark"`. The token files and the Tailwind `light:` / `dark:`
+variants select on that attribute directly.
+
+The app supports a three-state preference: `light`, `dark`, or `system`. The
+app resolves `system` with `@wrksz/themes` (ADR 27 and ADR 38) via `matchMedia`
+before writing a concrete scheme to `data-theme`. `"system"` is never
+written to the DOM. Without the attribute (for example, before the pre-paint
+script runs), the root token layer applies the dark palette.
+
+`@maw/ui-lib` must stay theme-library agnostic: it never imports
+`@wrksz/themes` or any React provider. Theme-dependent components are prop-driven
+(`ThemeSelect`, `Toaster`), and the app supplies localized values and
+handlers.
+
+## Package entrypoints
+
+- `@maw/ui-lib` — components (atoms, molecules, organisms).
+- `@maw/ui-lib/chart` — chart organism built on Recharts.
+- `@maw/ui-lib/utils` — non-class helper utilities; class merging uses the
+  `cn` package directly.
+- `@maw/ui-lib/global.css` — Tailwind v4 entrypoint: upstream utilities,
+  theme tokens, base styles, animations, and custom utilities.
+- `@maw/ui-lib/content.module.css` — optional prose styles for long-form content
+  pages (measure width, lists, tables).
+
+## Documentation
+
+- **Foundations** — overview, contributing workflow, theming/colors, typography,
+  layout/page widths, and effects.
+
+## Conventions
+
+- Use semantic Tailwind tokens and variables; do not hardcode colors.
+- Use FontAwesome via the `Icon` wrapper, not direct icon imports or
+  placeholder SVGs.
+- Do not hardcode user-facing copy. Accept strings through props so the consuming
+  app supplies i18n text; `ui-lib` has no i18n dependency.
+- Co-locate stories next to their component as `*.stories.tsx` (or
+  `*.stories.ts`) and organize them under Atoms/Molecules/Organisms. Narrative
+  docs live in `src/docs`.
+- Keep components free of Next.js APIs so they work in any app or Storybook.

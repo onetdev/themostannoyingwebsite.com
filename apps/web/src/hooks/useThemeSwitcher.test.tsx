@@ -23,7 +23,7 @@ jest.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
 }));
 
-jest.mock('@/core/telemetry', () => ({
+jest.mock('@/platform/telemetry', () => ({
   track: (name: string, props: Record<string, unknown>) =>
     mockTrack(name, props),
 }));

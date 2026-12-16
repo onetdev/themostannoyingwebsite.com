@@ -48,3 +48,11 @@ export interface AuthService {
   ): Promise<Result<void, AuthError>>;
   register(data: RegisterUseCaseParams): Promise<Result<User, AuthError>>;
 }
+
+declare global {
+  interface AppEvents {
+    'admin-auth:login': {
+      username: string;
+    };
+  }
+}

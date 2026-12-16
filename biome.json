@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
   "vcs": {
     "enabled": true,
     "clientKind": "git",
@@ -46,7 +46,7 @@
           "options": {
             "paths": {
               "@tanstack/react-hotkeys": {
-                "message": "Import keyboard APIs from '@/core/keyboard' instead."
+                "message": "Import keyboard APIs from '@/platform/keyboard' instead."
               }
             }
           }
@@ -57,7 +57,7 @@
   "overrides": [
     {
       "includes": [
-        "apps/web/src/core/keyboard/**",
+        "apps/web/src/platform/keyboard/**",
         "**/*.test.ts",
         "**/*.test.tsx",
         "**/*.spec.ts"

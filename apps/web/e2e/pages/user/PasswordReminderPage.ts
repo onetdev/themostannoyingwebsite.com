@@ -13,7 +13,7 @@ export const getPasswordReminderPage = (page: Page) => {
     submitButton: page.getByRole('button', { name: 'Send password reminder' }),
 
     loginLink: page.getByRole('main').getByText('Login'),
-    signupLink: page.getByRole('main').getByText('Signup'),
+    signupLink: page.getByRole('main').getByText('Sign up!'),
     captchaError: page.getByText('Captcha is required'),
 
     goto: async () => {

@@ -46,7 +46,7 @@ Despite the chaos:
 - Collection of UX anti-patterns
 - Hidden easter eggs across the site
 - Static-first home and featured pages with on-demand content rendering
-- No user tracking or personal data storage
+- No real accounts or personal data storage; cookieless, privacy-preserving analytics
 - Accessible despite intentionally frustrating UX
 
 ## Tech Stack
@@ -93,19 +93,23 @@ pnpm install
 
 ```bash
 pnpm dev
-# then open: https://localhost:3000
+# then open: https://local.themostannoyingwebsite.com:3000
 ```
+
+The app must run on an allowlisted `*.themostannoyingwebsite.com` origin, not
+`localhost`. See [Content API and CORS](docs/development.md#content-api-and-cors)
+for the one-time `/etc/hosts` entry and `NEXT_PUBLIC_API_URL` setup.
 
 ### Run Storybook (UI Documentation)
 
 ```bash
-pnpm dev --filter ui-docs
+pnpm --filter @maw/ui-docs dev
 # then open: http://localhost:6006
 ```
 
 ### AI-Powered Development
 
-This project includes [agentic skills](docs/development.md#ai-powered-development) to automate branch summaries and commit message generation for AI-assisted workflows.
+This project includes [agentic skills](docs/development.md#ai-powered-development) to automate commits, pull request sync, reviews, ADRs, dependency upgrades, i18n extraction, and iteration workflows.
 
 _Some browser APIs require HTTPS during development._
 
@@ -138,6 +142,9 @@ Additional development documentation:
 docs/development.md
 docs/testing.md
 docs/i18n.md
+docs/analytics.md
+docs/content-ownership.md
+docs/page-layouts.md
 ```
 
 Architecture decisions are documented in:
@@ -160,9 +167,9 @@ Open an issue or submit a pull request if you have something particularly terrib
 
 ## Deployment
 
-Pull requests automatically deploy preview builds on Vercel.
-
-Commits to the main branch deploy to the production site.
+Vercel builds `develop` (preview) and `main` (production). Other branches are
+skipped to avoid spending build minutes on throwaway previews. See the
+[deployment guide](docs/development.md#deployments) for details.
 
 ## License
 

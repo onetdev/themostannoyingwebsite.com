@@ -10,8 +10,8 @@ import {
   Transform,
 } from 'ogl';
 import { useEffect, useRef } from 'react';
-import { emit } from '@/core/events/event-bus';
-import { useAppConfigContext } from '@/core/react';
+import { emit } from '@/platform/events/event-bus';
+import { useAppConfigContext } from '@/platform/react';
 import { MAZE_24 } from './data';
 import { forEachCell } from './grid';
 import { texturedFragment, texturedVertex } from './shaders';

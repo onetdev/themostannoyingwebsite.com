@@ -1,4 +1,10 @@
 export default {
+  contact: {
+    crossPromo: {
+      title: 'Cross-promotions & collaborations',
+      body: 'Want to cross-promote MAW, swap links, or team up on something delightfully annoying? Hit us up using the form or email above and tell us what you have in mind.',
+    },
+  },
   chatBubble: {
     trigger: 'Open chat',
     triggerClose: 'Close chat',
@@ -23,5 +29,15 @@ export default {
     high: 'Excellent',
     submit: 'Submit',
     thanks: 'Thank you for your feedback!',
+  },
+  experiments: {
+    mockChat: {
+      label: 'Mock support chat',
+      hint: 'Shows an annoying "human" support chat bubble that only messages you when you close it.',
+    },
+    ratingDialog: {
+      label: 'Rating dialog',
+      hint: 'Shows a rating dialog after a few page views to "help" improve the experience.',
+    },
   },
 };

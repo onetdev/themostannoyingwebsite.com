@@ -34,8 +34,10 @@ Typical structure inside the app:
 ```
 src/
 app/
-core/
+platform/
 features/
+components/
+config/
 services/
 hooks/
 i18n/
@@ -47,19 +49,38 @@ stores/
 
 The Next.js App Router directory. It handles routing, layouts, and global styles. It also contains the `bootstrap` folder, which initializes the application's runtime (DI container, global providers).
 
-### `core`
+### `platform`
 
-System-level infrastructure used across the application.
+Cross-cutting runtime infrastructure and adapters used across the application.
 
-- `config`: Environment and application configuration.
 - `di`: Dependency Injection primitives and React integration.
 - `events`: Global event emitter for cross-feature communication.
 - `http`: HTTP client (Ky) and React Query setup.
-- `i18n`: Internationalization routing and engine.
 - `navigation`: Type-safe navigation helpers.
+- `keyboard`: Global keyboard facade, providers and contribution contract.
+- `theme`: Theme preference and document theme helpers.
+- `analytics`: Provider-neutral analytics seam (currently Umami).
+- `telemetry`: Typed interaction telemetry, sinks and auto-capture.
 - `observability`: Logging and error tracking (Sentry).
+- `seo`: Structured data builders, canonical URL helpers and robots constants.
+- `share`: Native share sheet and global modal fallback.
+- `experiments`: Experiment registry and generic settings surface.
+- `content-pages`: Content API long-form document loader shared by the document pages.
+- `content-pools`: Content API pool seam (`usePool`, prefetch and hydration).
+- `utils`: App-only pure helpers (currency conversion/formatting, media element teardown). Cross-package primitives belong in `packages/utils`.
 
-Core code should remain **framework-agnostic where possible**.
+Platform code should remain **framework-agnostic where possible**.
+
+### `config`
+
+Environment parsing and application configuration. Within `src/`,
+`src/config/env.ts` is the only application module allowed to read
+`process.env`; everything else receives typed configuration or injects
+`AppConfig`. `src/instrumentation.ts` is the documented in-app exception,
+because `NEXT_RUNTIME` selects the Next.js runtime config. Root-level
+bootstrap, build and test files outside `src/` (Sentry bootstrap configs,
+deployment metadata, Playwright config and build scripts) are composition
+edges and may read their own environment.
 
 ### `features`
 
@@ -69,8 +90,8 @@ Examples:
 
 ```
 features/
-user
-funding
+settings
+donation
 comments
 achievements
 ```
@@ -85,6 +106,13 @@ Features are self-contained and typically include:
 - `types.ts`: Internal types and DI symbols.
 - `README.md`: Feature documentation.
 
+### `components`
+
+Shared, app-level UI that is not tied to a single feature (for example
+`MawLogo`, `PaginationControls`, `RelativeTime`, `SettingsField` and `Shelf`).
+Route-group-specific shared UI lives in the matching `_components` folder under
+`src/app/`.
+
 ### `services`
 
 Global business logic that is not tied to a single feature (e.g., `AppService`).
@@ -95,7 +123,7 @@ Reusable React hooks that are not tied to a single feature.
 
 ### `i18n`
 
-Global translation messages (`src/i18n/messages/en/`: `index.ts`, `common.ts`, `metadata.ts`). The `languageDetector` copy is the deliberate exception: it is bundled as a cross-language object in `src/core/i18n/language-detector-messages.ts` and excluded from the namespace map (see `adr/0028-english-translation-reference-sync.md`).
+Global translation messages (`src/i18n/messages/en/`: `index.ts`, `common.ts`, `experiments.ts`, `metadata.ts` and `language-detector.ts`). Runtime i18n (request config, routing, navigation, locale cookie, message loading and formatting) lives in `src/i18n/runtime/`. The `languageDetector` copy is the deliberate exception: it is bundled as a cross-language object in `src/i18n/runtime/language-detector-messages.ts` and excluded from the namespace map (see `adr/0028-english-translation-reference-sync.md`).
 
 ### `schemas`
 
@@ -107,7 +135,11 @@ Global client-side state management using Zustand.
 
 ## Instrumentation & Observability
 
-The app uses `instrumentation.ts` and `instrumentation-client.ts` to initialize Sentry and other monitoring tools at the earliest possible moment in the lifecycle.
+The app uses `instrumentation.ts` and `instrumentation-client.ts` to initialize
+Sentry and other monitoring tools at the earliest possible moment in the
+lifecycle. Interaction telemetry is composed through `src/platform/telemetry`,
+and analytics through the provider-neutral `src/platform/analytics` seam
+(currently self-hosted Umami).
 
 ## Shared Packages
 
@@ -133,12 +165,13 @@ Shared configuration presets (TypeScript, Jest, etc).
 
 Strongly typed client SDK used to retrieve:
 
-- articles
-- authors
-- static pages
-- taxonomy tags
-- responsive image variants
-- short-form clips with media, cues, and subtitle tracks
+- articles, authors and static pages
+- search results
+- taxonomy tags and responsive image variants
+- content pools and structured campaign resources (survey, prize wheel, newsletter and spam samples)
+- donation summaries and currency rates
+- UI translations and supported locales
+- short-form clips with media, cues and subtitle tracks
 
 Content is hosted externally by the headless Content API.
 

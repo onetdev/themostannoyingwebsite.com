@@ -1,9 +1,9 @@
-import { defineAppHotkeys } from '@/core/keyboard';
-import { shareHotkeyDefinitions } from '@/core/share/hotkeys';
-import { themeHotkeyDefinitions } from '@/core/theme/hotkeys';
-import { shortsHotkeys } from '@/features/content/components/Shorts/hotkeys';
-import { searchHotkeyDefinitions } from '@/features/content/hotkeys/search';
 import { helpHotkeyDefinitions } from '@/features/hotkeys/contributions/help';
+import { searchHotkeyDefinitions } from '@/features/search/hotkeys/search';
+import { shortsHotkeys } from '@/features/shorts/hotkeys';
+import { defineAppHotkeys } from '@/platform/keyboard';
+import { shareHotkeyDefinitions } from '@/platform/share/hotkeys';
+import { themeHotkeyDefinitions } from '@/platform/theme/hotkeys';
 import { navigationHotkeyDefinitions } from './navigation';
 
 /**

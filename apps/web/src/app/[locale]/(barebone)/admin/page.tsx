@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
-import { NOINDEX_ROBOTS } from '@/core/seo/robots';
 import { AdminAuthPage } from '@/features/auth/components';
+import { NOINDEX_ROBOTS } from '@/platform/seo/robots';
 
 export async function generateMetadata(): Promise<Metadata> {
   return {

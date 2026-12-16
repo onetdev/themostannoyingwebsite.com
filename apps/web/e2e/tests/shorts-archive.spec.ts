@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { SHORTS_ENTRY_STORAGE_KEY } from '@/features/content/shorts-entry';
+import { SHORTS_ENTRY_STORAGE_KEY } from '@/features/shorts/entry';
 import { fetchFirstShort } from '../utils/content-api';
 import { setupE2eTestState } from '../utils/setup';
 

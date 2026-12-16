@@ -1,6 +1,7 @@
-import { Badge, PageHeadline } from '@maw/ui-lib';
+import { Badge } from '@maw/ui-lib';
 import Image from 'next/image';
 import { getTranslations } from 'next-intl/server';
+import { PageHeader } from '@/components/PageHeader';
 import { EGG_TOWER_PROMO } from '@/features/marketing/egg-tower';
 
 /**
@@ -11,11 +12,8 @@ export async function EggTowerPage() {
   const t = await getTranslations('marketing.eggTower');
 
   return (
-    <div className="mx-auto w-full max-w-3xl" data-testid="egg-tower-page">
-      <PageHeadline>{t('title')}</PageHeadline>
-      <p className="text-muted-foreground mb-6 max-w-2xl text-lg">
-        {t('description')}
-      </p>
+    <div data-testid="egg-tower-page">
+      <PageHeader title={t('title')} description={t('description')} />
       <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg border bg-black">
         <Image
           src={EGG_TOWER_PROMO.posterSrc}

@@ -1,8 +1,8 @@
 'use client';
 
-import * as Sentry from '@sentry/nextjs';
 import { useEffect } from 'react';
-import { ErrorFallback } from '@/core/react';
+import { captureClientException } from '@/platform/observability/sentry-client';
+import { ErrorFallback } from '@/platform/react';
 import { PageLayout } from './_components/PageLayout';
 
 export default function ErrorPage({
@@ -13,11 +13,11 @@ export default function ErrorPage({
   reset: () => void;
 }) {
   useEffect(() => {
-    Sentry.captureException(error);
+    captureClientException(error);
   }, [error]);
 
   return (
-    <PageLayout role="main">
+    <PageLayout role="main" width="standard">
       <ErrorFallback size="lg" onRetry={reset} error={error} showHome={true} />
     </PageLayout>
   );

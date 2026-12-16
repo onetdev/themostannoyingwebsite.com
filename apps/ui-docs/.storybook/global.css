@@ -1,2 +1,22 @@
+@import "@fontsource-variable/inter";
 @import "@maw/ui-lib/global.css";
 @source "../node_modules/@maw/ui-lib/src";
+
+/*
+ * The app loads Inter through next/font (where it is registered as "Inter");
+ * @fontsource-variable/inter registers the same family as "Inter Variable".
+ * Point the Storybook preview at the local variable font so the typography
+ * docs and components match the app without a network request.
+ */
+:root {
+  --font-sans:
+    "Inter Variable", "Inter", "Segoe UI", "Ubuntu", "Helvetica Neue",
+    "sans-serif", "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol",
+    "Noto Color Emoji";
+}
+
+/* Keep Storybook's loading shell from flashing the default white canvas. */
+.sb-preparing-story,
+.sb-preparing-docs {
+  background-color: var(--background);
+}

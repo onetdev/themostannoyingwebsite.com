@@ -1,14 +1,15 @@
-import { renderMarkdown, toCoverImages } from '@maw/content-sdk';
+import { toCoverImages } from '@maw/content-sdk';
+import { renderMarkdown } from '@maw/content-sdk/helpers/markdown';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
-import config from '@/core/config';
-import { getDependencyContainer } from '@/core/di';
-import { assertAppLocale } from '@/core/i18n/app-locale';
-import { buildArticle, buildBreadcrumbList, JsonLd } from '@/core/seo';
-import { CommentService } from '@/features/comments/services';
-import { ArticleItemPage } from '@/features/content/components';
-import { getArticleService } from '@/features/content/services';
+import { config } from '@/config';
+import { getCommentService } from '@/features/comments/services';
+import { ArticleItemPage } from '@/features/editorial/components';
+import { getArticleService } from '@/features/editorial/services';
+import { assertAppLocale } from '@/i18n/runtime/app-locale';
+import { getDependencyContainer } from '@/platform/di';
+import { buildArticle, buildBreadcrumbList, JsonLd } from '@/platform/seo';
 import i18nConfig from '@/root/i18n.config';
 import { PageLayout } from '../../_components/PageLayout';
 import { buildFeaturedArticleStaticParams } from './_lib/build-featured-article-static-params';
@@ -88,7 +89,9 @@ export default async function Page({ params }: PageProps) {
     return notFound();
   }
 
-  const comments = await new CommentService().getByArticle(datum);
+  const comments = await getCommentService(
+    getDependencyContainer(),
+  ).getByArticle(datum);
   const renderedContent = renderMarkdown(datum.content);
   const navigation = await getTranslations({
     locale: appLocale,
@@ -121,7 +124,12 @@ export default async function Page({ params }: PageProps) {
   );
 
   return (
-    <PageLayout route="article.single" role="main" data-testid="article-item">
+    <PageLayout
+      route="article.single"
+      role="main"
+      width="fluid"
+      data-testid="article-item"
+    >
       <JsonLd data={[articleSchema, breadcrumbSchema]} />
       <ArticleItemPage
         article={datum}

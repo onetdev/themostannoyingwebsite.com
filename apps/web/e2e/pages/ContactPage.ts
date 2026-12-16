@@ -16,6 +16,7 @@ export const getContactPage = (page: Page) => {
     emailLink: pageLocator.getByRole('link', {
       name: 'info@themostannoyingwebsite.com',
     }),
+    crossPromo: pageLocator.locator('#cross-promo'),
 
     goto: async () => {
       await page.goto('/en/contact');

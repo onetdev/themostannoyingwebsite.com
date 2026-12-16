@@ -3,7 +3,7 @@ import type {
   RegisteredAppHotkeyListItem,
 } from '@tanstack/react-hotkeys';
 import { appHotkeys } from '@/app/bootstrap/hotkeys/registry';
-import { SHORTS_HOTKEY_SCOPE } from '@/core/keyboard/scopes';
+import { SHORTS_HOTKEY_SCOPE } from '@/platform/keyboard/scopes';
 import {
   buildHotkeyRows,
   type HotkeyGroupData,
@@ -77,7 +77,7 @@ describe('buildHotkeyRows', () => {
     );
 
     expect(rows.map((row) => row.id)).toEqual([
-      'hotkeys.groups.video::content.hotkeys.video.next',
+      'hotkeys.groups.video::shorts.hotkeys.video.next',
     ]);
   });
 

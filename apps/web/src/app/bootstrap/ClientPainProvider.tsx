@@ -3,24 +3,24 @@
 import { CopyMarker } from '@maw/ui-lib';
 import { useTranslations } from 'next-intl';
 import { type PropsWithChildren, useEffect } from 'react';
-import { emit } from '@/core/events/event-bus';
-import { SilentErrorBoundary } from '@/core/react';
-import { PageTitleGlitch } from '@/features/disruptions/components';
+import { useEventHistoryListener } from '@/features/debug/hooks';
+import { NotificationPromptTrigger } from '@/features/disruptions/components';
+import { PageTitleGlitch } from '@/features/disruptions/components/PageTitleGlitch';
 import {
   useDisableContextMenu,
   useNavigationHistoryClutter,
   usePreventLeaving,
 } from '@/features/disruptions/hooks';
-import { NewsletterModalTrigger } from '@/features/marketing/components';
+import { NewsletterModalTrigger } from '@/features/marketing/components/NewsletterModalTrigger';
 import { useAdblockerDetector } from '@/features/marketing/hooks';
-import { useEventHistoryListener } from '@/features/monitoring/hooks';
-import { RatingDialogTrigger } from '@/features/support/components';
-import { NotificationPromptTrigger } from '@/features/user/components';
-import { usePainPreferencesStore, useUserGrantsStore } from '@/stores';
+import { RatingDialogTrigger } from '@/features/support/components/RatingDialogTrigger';
+import { emit } from '@/platform/events/event-bus';
+import { SilentErrorBoundary } from '@/platform/react';
+import { useExperimentPreferencesStore, useUserGrantsStore } from '@/stores';
 
 export function ClientPainContainer({ children }: PropsWithChildren) {
   const t = useTranslations();
-  const clipboardMarker = usePainPreferencesStore(
+  const clipboardMarker = useExperimentPreferencesStore(
     (state) => state.flags.clipboardMarker,
   );
 

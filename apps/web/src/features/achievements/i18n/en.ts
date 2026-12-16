@@ -103,4 +103,10 @@ export default {
         "It's not quite the same. But sometimes you need to be responsible.",
     },
   },
+  experiments: {
+    achievementNotifications: {
+      label: 'Achievement notifications',
+      hint: 'Displays a notification whenever you unlock a new achievement. Progress is always tracked in the background.',
+    },
+  },
 };

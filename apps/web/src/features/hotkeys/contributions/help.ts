@@ -1,4 +1,4 @@
-import type { AppHotkeyDeclaration } from '@/core/keyboard';
+import type { AppHotkeyDeclaration } from '@/platform/keyboard';
 
 const GENERAL_GROUP = 'hotkeys.groups.general';
 

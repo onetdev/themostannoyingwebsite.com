@@ -2,15 +2,15 @@ import type { LanguageCode } from '@maw/content-sdk';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
-import config from '@/core/config';
-import { getDependencyContainer } from '@/core/di';
-import { buildAuthor, buildBreadcrumbList, JsonLd } from '@/core/seo';
-import { AuthorPage } from '@/features/content/components';
+import { config } from '@/config';
+import { AuthorPage } from '@/features/editorial/components';
 import {
   getArticleService,
   getAuthorService,
-  getShortVideoService,
-} from '@/features/content/services';
+} from '@/features/editorial/services';
+import { getShortVideoService } from '@/features/shorts/services';
+import { getDependencyContainer } from '@/platform/di';
+import { buildAuthor, buildBreadcrumbList, JsonLd } from '@/platform/seo';
 import i18nConfig from '@/root/i18n.config';
 import { PageLayout } from '../../_components/PageLayout';
 
@@ -125,7 +125,12 @@ export default async function Page({ params }: PageProps) {
   );
 
   return (
-    <PageLayout route="author.single" role="main" data-testid="author-item">
+    <PageLayout
+      route="author.single"
+      role="main"
+      width="wide"
+      data-testid="author-item"
+    >
       <JsonLd data={[authorSchema, breadcrumbSchema]} />
       <AuthorPage
         author={author}

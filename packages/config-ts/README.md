@@ -1,13 +1,21 @@
 # Typescript Config
 
-This package provides a set of TypeScript configuration files for various environments, including React and Next.js. It is designed to be used with the `tsconfig` package to simplify the process of setting up TypeScript projects.
+This package provides a set of TypeScript configuration files for various environments, including React and Next.js. It is extended from a package's `tsconfig.json` to simplify TypeScript project setup.
 
 ## Installation
 
 ### 1. Install dependencies
 
-```bash
-pnpm i -D @maw/config-ts typescript
+`@maw/config-ts` is a private workspace package, so reference it with the
+workspace protocol:
+
+```json
+{
+  "devDependencies": {
+    "@maw/config-ts": "workspace:*",
+    "typescript": "catalog:"
+  }
+}
 ```
 
 ### 2. Add `tsconfig`

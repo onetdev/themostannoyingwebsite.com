@@ -10,6 +10,7 @@ Displays intrusive advertisements, promotional content, and fake rewards designe
 - **Adblocker Detection**: `AdblockerSuspectBar` combines a self-hosted network bait (`/ads/ads.js`) with a cosmetic canary built from globally blocked ad and cookie-notice selectors, then shows a floating, red glass banner at the bottom of the screen (dismissible for the session).
 - **Wheel of Fortune**: A "spinning wheel" UI that always results in fake or nonsensical rewards.
 - **WanAPhoneCampaignAd**: An intrusive, floating advertisement component that appears on random articles.
+- **HotThingsPage**: A webcam gag campaign page that mirrors the visitor's camera behind a fake "hot things" trend feed.
 
 ## Interaction Patterns
 

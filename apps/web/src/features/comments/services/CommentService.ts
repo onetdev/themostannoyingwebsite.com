@@ -7,12 +7,12 @@ import type {
   LanguageCode,
   ShortVideoListItem,
 } from '@maw/content-sdk';
-import { injectable } from 'inversify';
-import { createAppContentClient } from '@/core/content';
-import { getContentPool } from '@/features/content/services/get-content-pool';
+import { type Container, inject, injectable } from 'inversify';
+import { getContentPool } from '@/platform/content-pools/get-content-pool';
+import { PlatformSymbols } from '@/platform/di/symbols';
 import i18nConfig from '@/root/i18n.config';
 import type { Comment } from '../schemas';
-import type { CommentService as ICommentService } from '../types';
+import { DI, type CommentService as ICommentService } from '../types';
 import { filterByDate } from './use-cases/filterByDate';
 import {
   generateTree,
@@ -26,11 +26,8 @@ interface CommentPool {
 
 @injectable()
 export class CommentService implements ICommentService {
-  private readonly client: ContentApiClient;
-
-  constructor(...args: [ContentApiClient?]) {
-    this.client = args[0] ?? createAppContentClient();
-  }
+  @inject(PlatformSymbols.ContentApiClient)
+  private client!: ContentApiClient;
 
   private async getRangomGeneratorPool(locale: string): Promise<CommentPool> {
     const safeLocale = (i18nConfig.locales as readonly string[]).includes(
@@ -104,4 +101,8 @@ export class CommentService implements ICommentService {
 
     return result;
   }
+}
+
+export function getCommentService(container: Container): ICommentService {
+  return container.get<ICommentService>(DI.CommentService);
 }

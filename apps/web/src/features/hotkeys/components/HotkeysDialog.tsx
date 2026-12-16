@@ -12,7 +12,7 @@ import {
   Separator,
 } from '@maw/ui-lib';
 import { useTranslations } from 'next-intl';
-import { useHotkeyScopesState } from '@/core/keyboard';
+import { useHotkeyScopesState } from '@/platform/keyboard';
 import { useHotkeyRows } from '../hooks/useHotkeyRows';
 import { HotkeysAccessibilitySettings } from './HotkeysAccessibilitySettings';
 import { HotkeysList } from './HotkeysList';

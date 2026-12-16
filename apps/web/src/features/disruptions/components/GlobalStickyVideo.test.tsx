@@ -13,7 +13,7 @@ jest.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
 }));
 
-jest.mock('@/core/i18n/navigation', () => ({
+jest.mock('@/i18n/runtime/navigation', () => ({
   Link: ({
     href,
     children,
@@ -34,7 +34,7 @@ jest.mock('@/stores', () => ({
   useRuntimeStore: (
     selector: (state: { systemReducedMotion: boolean }) => unknown,
   ) => selector({ systemReducedMotion: mockReducedMotion }),
-  usePainPreferencesStore: (
+  useExperimentPreferencesStore: (
     selector: (state: { flags: { mockChat: boolean } }) => unknown,
   ) => selector({ flags: { mockChat } }),
 }));

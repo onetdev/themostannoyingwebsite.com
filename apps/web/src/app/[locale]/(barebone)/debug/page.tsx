@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
-import { NOINDEX_ROBOTS } from '@/core/seo/robots';
-import { DebugPage } from '@/features/monitoring/components';
+import { DebugPage } from '@/features/debug/components';
+import { NOINDEX_ROBOTS } from '@/platform/seo/robots';
 
 export async function generateMetadata(): Promise<Metadata> {
   return {

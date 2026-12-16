@@ -13,6 +13,9 @@ export function ShareOption({ href, icon, label }: ShareOptionProps) {
   return (
     <a
       aria-label={label}
+      // Anchors styled with `buttonVariants` must opt out of the global link
+      // color or the label becomes primary-on-primary.
+      data-slot="button"
       className={buttonVariants({ size: 'icon', variant: 'outline' })}
       href={href}
       rel={isExternal ? 'noopener noreferrer' : undefined}

@@ -1,11 +1,10 @@
 import type { LanguageCode } from '@maw/content-sdk';
-import { PageHeadline } from '@maw/ui-lib';
 import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
-import { WebPageStructuredData } from '@/core/seo';
-import { ShareButton } from '@/core/share/components';
-import { ContentPoolsBoundary } from '@/features/content/components/ContentPoolsBoundary';
+import { PageHeader } from '@/components/PageHeader';
 import { FlaimSurveyPage } from '@/features/marketing/components';
+import { ContentPoolsBoundary } from '@/platform/content-pools/server';
+import { WebPageStructuredData } from '@/platform/seo';
 import { PageLayout } from '../_components/PageLayout';
 
 export const revalidate = 1800;
@@ -30,25 +29,24 @@ export default async function Page() {
     <PageLayout
       route="flaim-a-phone"
       role="main"
-      className="py-0 md:py-14"
-      autoPadding={false}
+      width="standard"
+      verticalAlign="center"
     >
-      <div className="mx-auto w-full max-w-4xl">
-        <WebPageStructuredData
-          locale={locale as AppLocale}
-          path="flaim-a-phone"
-          namespace="metadata.wanPhone"
+      <WebPageStructuredData
+        locale={locale as AppLocale}
+        path="flaim-a-phone"
+        namespace="metadata.wanPhone"
+      />
+      <PageHeader
+        title={t('marketing.wanPhone.title')}
+        share="marketing:survey"
+      />
+      <ContentPoolsBoundary lang={locale} types={['survey']}>
+        <FlaimSurveyPage
+          className="my-5 w-full"
+          settings={{ timeLimitInSeconds: 8 }}
         />
-        <PageHeadline actions={<ShareButton section="marketing:survey" />}>
-          {t('marketing.wanPhone.title')}
-        </PageHeadline>
-        <ContentPoolsBoundary lang={locale} types={['survey']}>
-          <FlaimSurveyPage
-            className="my-5 w-full"
-            settings={{ timeLimitInSeconds: 8 }}
-          />
-        </ContentPoolsBoundary>
-      </div>
+      </ContentPoolsBoundary>
     </PageLayout>
   );
 }

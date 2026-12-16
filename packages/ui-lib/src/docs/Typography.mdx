@@ -1,51 +1,78 @@
-<div>
-  <h1>Layouts, breakpoints, UI methodology</h1>
+import { Meta } from '@storybook/addon-docs/blocks';
 
-  <p>The app uses Tailwind with the default breakpoints and UI methodology.</p>
+<Meta title="Foundations/Typography" />
 
-  <p>If you want to learn more, you can read the <a href="https://tailwindcss.com/docs" target="_blank">Tailwind CSS documentation</a>.</p>
+# Typography
 
-  <h1>Headings</h1>
+The design system uses Tailwind CSS v4 with the default type scale. Body copy
+inherits `font-primary`, which points at the local Inter variable font through
+`--font-sans`.
 
-  <ul className="!list-none !p-0">
-    <li><h1>h1</h1></li>
-    <li><h2 className="!border-none">h2</h2></li>
-    <li><h3>h3</h3></li>
-    <li><h4>h4</h4></li>
-    <li><h5>h5</h5></li>
-    <li><h6>h6</h6></li>
-  </ul>
+## Font families
 
-  <h1>Text colors</h1>
-  <p>Text color usually pairs with a background color, this way proper contract can be predefined.</p>
-  <ul className="!list-none !p-0">
-    <li><div className="bg-primary text-primary-foreground">.bg-primary .text-primary-foreground</div></li>
-    <li><div className="bg-secondary text-secondary-foreground">.bg-secondary .text-secondary-foreground</div></li>
-    <li><div className="bg-tertiary text-tertiary-foreground">.bg-tertiary .text-tertiary-foreground</div></li>
-    <li><div className="bg-background text-foreground">.bg-background .text-foreground</div></li>
-    <li><div className="bg-card text-card-foreground">.bg-card .text-card-foreground</div></li>
-    <li><div className="bg-success text-success-foreground">.bg-success .text-success-foreground</div></li>
-    <li><div className="bg-warning text-warning-foreground">.bg-warning .text-warning-foreground</div></li>
-    <li><div className="bg-destructive text-destructive-foreground">.bg-destructive .text-destructive-foreground</div></li>
-  </ul>
+Declared in `packages/ui-lib/src/styles/base/typography.css` as Tailwind theme
+tokens:
 
-  <h1>Borders</h1>
-  <p>There are a few border colors defined based on what background they are on.</p>
-  <ul className="!list-none !p-0">
-    <li className="p-5 bg-card">
-      <div className="border-b border-border text-card-foreground">.border-border (on card)</div>
-    </li>
-    <li className="p-5 bg-muted">
-      <div className="border-b border-border text-card-foreground">.border-border (on muted)</div>
-    </li>
-    <li className="p-5 bg-primary">
-      <div className="border-b border-border-primary text-primary-foreground">.border-border-primary</div>
-    </li>
-    <li className="p-5 bg-secondary">
-      <div className="border-b border-border-secondary text-secondary-foreground">.border-border-secondary</div>
-    </li>
-    <li className="p-5 bg-tertiary">
-      <div className="border-b border-border-tertiary text-tertiary-foreground">.border-border-tertiary</div>
-    </li>
-  </ul>
+- `font-sans` / `font-primary` — `"Inter", "Segoe UI", "Ubuntu", "Helvetica Neue", …`
+- `font-serif` — system serif stack
+- `font-mono` — system monospace stack
+
+```tsx
+<p className="font-primary">Primary body copy</p>
+<code className="font-mono">font-mono</code>
+```
+
+## Headings
+
+`global.css` provides default sizes and weights for headings **without an
+explicit `text-*` class**. Add a text utility when a heading needs a different
+size; the default rule steps aside.
+
+<div className="space-y-3 rounded-lg border border-border bg-card p-6 text-card-foreground">
+  <h1>Heading 1 — 2.25rem semibold</h1>
+  <h2>Heading 2 — 1.875rem semibold</h2>
+  <h3>Heading 3 — 1.5rem semibold</h3>
+  <h4>Heading 4 — 1.25rem semibold</h4>
+  <h5>Heading 5 — 1.125rem semibold</h5>
+  <h6>Heading 6 — 1rem semibold</h6>
 </div>
+
+```tsx
+<h1>Page title</h1>
+<h2 className="text-xl">Custom-sized section title</h2>
+```
+
+Use `PageHeader` / `PageHeadline` for standard page-title blocks rather than
+styling a one-off heading.
+
+## Small text, selection and marks
+
+- `small` → `text-sm`
+- `::selection` and `<mark>` use `bg-tertiary text-tertiary-foreground`
+
+<div className="space-y-2 rounded-lg border border-border bg-card p-6 text-card-foreground">
+  <p>
+    Regular paragraph copy. <small>This sentence is wrapped in &lt;small&gt;.</small>
+  </p>
+  <p>
+    Try selecting this text, or look at <mark>a highlighted mark</mark>.
+  </p>
+</div>
+
+## Global links
+
+`global.css` styles anchors globally unless the element opts out:
+
+- `a` links use `text-primary`; hover moves to `text-primary-alt`.
+- An anchor styled as a button uses `data-slot="button"` (as `buttonVariants`
+  and `ShareOption` do) so it keeps its button foreground.
+- `.link-as-inherit` keeps the parent text color; adding
+  `.hover-text-primary` gives it a primary hover color.
+
+```tsx
+<a href="#">Default link</a>
+<a href="#" data-slot="button">Button-styled link</a>
+<a href="#" className="link-as-inherit hover-text-primary">
+  Inherit color, primary hover
+</a>
+```

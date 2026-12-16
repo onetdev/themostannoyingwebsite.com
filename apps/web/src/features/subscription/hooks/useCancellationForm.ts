@@ -1,8 +1,8 @@
 'use client';
 
 import { useForm } from 'react-hook-form';
-import { useLogger } from '@/core/react';
-import { useZodFormValidator } from '@/hooks';
+import { useZodFormValidator } from '@/hooks/useZodFormValidator';
+import { useLogger } from '@/platform/react';
 import {
   type CancellationFormData,
   getCancellationFormDataSchema,

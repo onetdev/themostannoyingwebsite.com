@@ -1,9 +1,11 @@
 # ADR 26: Structured Data (JSON-LD) Strategy
 
 ## Status
+
 Accepted
 
 ## Context
+
 Search engines and AI crawlers increasingly rely on structured data to understand page intent, but the application shipped none: no `application/ld+json` payloads existed anywhere. Metadata (`generateMetadata`) already covered titles, descriptions, canonical URLs and Open Graph, but it cannot express entities (Organization, WebSite, BlogPosting, Product) or the relationships between them.
 
 Several constraints shaped the decision:
@@ -17,6 +19,7 @@ Several constraints shaped the decision:
 The installed Next.js JSON-LD guide recommends rendering structured data as a native `<script type="application/ld+json">` (not `next/script`), escaping `<` to `\u003c`, and endorses `schema-dts` for typing.
 
 ## Decision
+
 Introduce a dedicated, cross-cutting `src/core/seo` module and emit JSON-LD from server components.
 
 1.  **Library.** Add `schema-dts` (type-only, zero runtime) and type every payload with `WithContext<...>` / `Graph`, so `@type` and property names are validated at compile time. The resolved version is pinned in the pnpm catalog.
@@ -28,6 +31,7 @@ Introduce a dedicated, cross-cutting `src/core/seo` module and emit JSON-LD from
 7.  **i18n.** Builders receive translated strings; pages resolve them via `getTranslations`. No user-facing string is hardcoded, and no new translation keys were required — existing `metadata.*` and `navigation.*` values are reused.
 
 ## Consequences
+
 - **Pros**: Rich entities (Organization, WebSite, BlogPosting, Product, DonateAction) are now emitted and validated by the type system rather than ad-hoc objects.
 - **Pros**: Builders are pure and unit-tested, and `absolute-url.ts` centralizes canonical/trailing-slash logic now shared with the sitemap.
 - **Pros**: Adding structured data to a new page is a one-line server component (`WebPageStructuredData`) or a short builder call, so the convention is hard to skip.

@@ -2,16 +2,16 @@
 
 The official Content SDK for **The Most Annoying Website**.
 
-This package provides a strongly-typed HTTP client powered by **`ky`**, with full runtime Zod validation and companion TypeScript types generated from the remote Headless Content API OpenAPI/Swagger specification (`https://api.themostannoyingwebsite.com/docs/json`).
+This package provides a strongly-typed HTTP client powered by **`ky`**, with full runtime Zod validation and companion TypeScript types generated from the Headless Content API OpenAPI/Swagger specification. The dev API is the default source; see "Code Generation" below for overrides.
 
 ---
 
 ## 📦 Features
 
-- **Resource-Oriented Client**: Ergonomic namespaces: `client.articles`, `client.authors`, `client.pages`, `client.categories`, `client.images`, `client.health`, `client.locales`, `client.translations`, `client.pools`, `client.survey`, `client.prizeWheel`, `client.newsletter`, `client.spamSample`, `client.donations`, `client.currency`, `client.shortVideos`.
+- **Resource-Oriented Client**: Ergonomic namespaces: `client.articles`, `client.authors`, `client.pages`, `client.search`, `client.categories`, `client.images`, `client.health`, `client.locales`, `client.translations`, `client.pools`, `client.survey`, `client.prizeWheel`, `client.newsletter`, `client.spamSample`, `client.donations`, `client.currency`, `client.shortVideos`.
 - **Ky HTTP Engine**: Built-in prefix URL handling, automatic query serialization, timeouts, and configurable exponential retry.
 - **Next.js App Router Compatible**: Pass Next.js fetch options (`next: { revalidate, tags }`, `cache`) directly in request options.
-- **Typed Error Hierarchy**: Automatic translation of OpenAPI error responses into `ContentApiNotFoundError`, `ContentApiValidationError`, `ContentApiCorsError`, `ContentApiServerError`.
+- **Typed Error Hierarchy**: Automatic translation of OpenAPI error responses into `ContentApiNotFoundError`, `ContentApiValidationError`, `ContentApiCorsError`, `ContentApiServerError` and `ContentApiNetworkError`.
 - **Runtime Zod Validation**: Responses are validated at runtime against generated Zod schemas.
 - **Image Variant Helpers**: Utilities to select default or best resolution/format image variants (`getDefaultImageVariant`, `getBestImageVariant`, `getImageVariantUrl`).
 - **Swagger Code Generation**: Powered by **Orval** (`pnpm orval`).
@@ -39,10 +39,13 @@ const customClient = new ContentApiClient({
 });
 ```
 
-The base URL defaults to `https://api.themostannoyingwebsite.com` and can be
-overridden with the `NEXT_PUBLIC_API_URL` environment variable. This
-works in the browser, on the server, and in build scripts, since Next.js inlines
-`NEXT_PUBLIC_*` variables at build time.
+The SDK does not read environment variables. Its base URL defaults to
+`https://api.themostannoyingwebsite.com`; pass `baseUrl` to point it elsewhere.
+
+The web app resolves `NEXT_PUBLIC_API_URL` in `apps/web/src/config/env.ts` and
+injects the configured client through `apps/web/src/platform/di/container.base.ts`.
+Build scripts and E2E suites are the only composition edges that create a client
+directly.
 
 ---
 

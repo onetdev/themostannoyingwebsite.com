@@ -2,7 +2,7 @@
 
 import { randomArrayEntry, randomBool } from '@maw/utils/random';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useAppConfigContext } from '@/core/config/react/AppConfig';
+import { useAppConfigContext } from '@/config/react/AppConfig';
 import type { SpriteConfig } from '../schemas';
 import type { TaxonomyEntryMeta } from '../types';
 

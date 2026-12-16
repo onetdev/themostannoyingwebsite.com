@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
-import { assertAppLocale } from '@/core/i18n/app-locale';
+import { assertAppLocale } from '@/i18n/runtime/app-locale';
 import { articlesPagination } from '../../_lib/articles-pagination';
 import { buildArticlesMetadata } from '../../_lib/build-articles-metadata';
 import { loadArticlesPage } from '../../_lib/load-articles-page';

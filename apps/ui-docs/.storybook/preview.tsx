@@ -1,35 +1,46 @@
-import { withThemeByDataAttribute } from '@storybook/addon-themes';
 import type { Preview } from '@storybook/react';
 
 import './global.css';
+import { ThemeDocsContainer } from './docs-container';
+import { withThemeByDataAttribute } from './theme-decorator';
 
 const preview: Preview = {
+  initialGlobals: {
+    theme: 'system',
+  },
   parameters: {
+    backgrounds: {
+      disable: true,
+    },
     controls: {
       matchers: {
         color: /(background|color)$/i,
         date: /Date$/i,
       },
     },
-  },
-  decorators: [
-    // So `withThemeFromJSXProvider` could've handled global vars but then
-    // we would not have `[data-theme=*]` attribute that helps us to apply
-    // proper var scope to the components.
-    withThemeByDataAttribute({
-      themes: {
-        light: 'light',
-        dark: 'dark',
+    docs: {
+      container: ThemeDocsContainer,
+    },
+    options: {
+      storySort: {
+        order: [
+          'Foundations',
+          [
+            'Overview',
+            'Contributing',
+            'Theming',
+            'Typography',
+            'Layout',
+            'Effects',
+          ],
+          'Atoms',
+          'Molecules',
+          'Organisms',
+        ],
       },
-      defaultTheme: 'dark',
-      attributeName: 'data-theme',
-    }),
-    (Story) => (
-      <>
-        <Story />
-      </>
-    ),
-  ],
+    },
+  },
+  decorators: [withThemeByDataAttribute],
 };
 
 export default preview;

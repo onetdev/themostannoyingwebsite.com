@@ -1,11 +1,10 @@
 'use client';
 
-import { PageHeadline } from '@maw/ui-lib';
 import { useTranslations } from 'next-intl';
 import { useCallback, useState } from 'react';
-import { emit } from '@/core/events/event-bus';
-import { Link } from '@/core/react';
-import { ShareButton } from '@/core/share/components';
+import { PageHeader } from '@/components/PageHeader';
+import { emit } from '@/platform/events/event-bus';
+import { Link } from '@/platform/react';
 import type {
   BillingCycle,
   SubscriptionFeature,
@@ -62,14 +61,12 @@ export function PlansPage({
   return (
     <>
       <PurchaseProofToast plans={plans} {...socialProofConfig} />
-      <PageHeadline
-        className="mb-6"
-        actions={<ShareButton section="subscription:plans" />}
-      >
-        {t('subscription.landing.headline')}
-      </PageHeadline>
+      <PageHeader
+        title={t('subscription.landing.headline')}
+        share="subscription:plans"
+      />
 
-      <div className="mb-8 flex flex-col items-center gap-5 md:flex-row md:items-baseline md:justify-between">
+      <div className="mb-8 flex flex-col items-center gap-4 md:min-h-10 md:flex-row md:items-center md:justify-between">
         <div>
           {urgencyConfig && (
             <UrgencyCountdown onTick={onUrgencyTick} {...urgencyConfig} />
@@ -82,7 +79,7 @@ export function PlansPage({
       </div>
 
       <div
-        className="mb-12 flex flex-wrap justify-center gap-6 pb-6"
+        className="mb-10 grid grid-cols-1 gap-6 lg:grid-cols-3"
         data-track-section="subscription:plans"
       >
         {plans.map((plan) => {
@@ -103,14 +100,14 @@ export function PlansPage({
         })}
       </div>
 
-      <div className="mb-20 overflow-x-auto">
+      <div className="mb-10 overflow-x-auto">
         <PlanComparison features={features} plans={plans} />
       </div>
 
       <Disclaimer />
 
       <div
-        className="mt-12 flex justify-center pb-10"
+        className="mt-8 flex justify-center"
         data-track-section="subscription:plans"
       >
         <Link

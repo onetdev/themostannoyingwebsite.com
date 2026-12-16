@@ -1,6 +1,6 @@
 'use client';
 
-import { useDiContext } from '@/core/react';
+import { useDiContext } from '@/platform/react';
 import type { AuthService } from '../services/AuthService';
 import { DI } from '../types';
 

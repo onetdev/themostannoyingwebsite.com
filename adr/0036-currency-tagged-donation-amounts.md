@@ -1,6 +1,7 @@
 # ADR 36: Currency-Tagged Donation Amounts
 
 ## Status
+
 Accepted
 
 Amends [ADR 34](0034-donation-currency-offer-and-fixed-eur-figures.md) (the
@@ -8,6 +9,7 @@ response-level `currency` field) and [ADR 35](0035-dedicated-currency-rates-endp
 (which kept `DonationSummaryResponse.currency`).
 
 ## Context
+
 ADR 32–35 made display-currency conversion a frontend concern and kept the API in a
 single base currency. The donation summary expressed that base once, with
 `DonationSummaryResponse.currency`, while every figure was a bare `number`:
@@ -58,6 +60,7 @@ That produced three problems:
     as the fallback base when the currency endpoint is unreachable.
 
 ## Consequences
+
 - **Pros**: A monetary value is self-describing end to end — API, OpenAPI spec,
   generated SDK, and React props — so a currency can never be dropped silently.
 - **Pros**: The contract can support mixed-currency amounts later without another

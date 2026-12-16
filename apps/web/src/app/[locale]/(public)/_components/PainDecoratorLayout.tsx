@@ -3,21 +3,17 @@
 import { AnimatePresence } from 'motion/react';
 import { type ComponentProps, useEffect, useState } from 'react';
 import { GlobalHotkeys } from '@/app/bootstrap/hotkeys/GlobalHotkeys';
-import { SilentErrorBoundary } from '@/core/react';
-import { GlobalShareModal } from '@/core/share/components';
-import {
-  DeadPixel,
-  GlobalStickyVideo,
-  PossessedCursor,
-  Screensaver,
-} from '@/features/disruptions/components';
-import {
-  AdblockerSuspectBar,
-  ContainerPromotionFlaps,
-  WheelOfFortune,
-} from '@/features/marketing/components';
-import { ChatBubble } from '@/features/support/components';
-import { usePainPreferencesStore, useUserGrantsStore } from '@/stores';
+import { DeadPixel } from '@/features/disruptions/components/DeadPixel';
+import { GlobalStickyVideo } from '@/features/disruptions/components/GlobalStickyVideo';
+import { PossessedCursor } from '@/features/disruptions/components/PossessedCursor';
+import { Screensaver } from '@/features/disruptions/components/Screensaver';
+import { AdblockerSuspectBar } from '@/features/marketing/components/AdblockerSuspectBar';
+import { ContainerPromotionFlaps } from '@/features/marketing/components/ContainerPromotionFlaps';
+import { WheelOfFortune } from '@/features/marketing/components/WheelOfFortune';
+import { ChatBubble } from '@/features/support/components/ChatBubble';
+import { SilentErrorBoundary } from '@/platform/react';
+import { GlobalShareModal } from '@/platform/share/components/GlobalShareModal';
+import { useExperimentPreferencesStore, useUserGrantsStore } from '@/stores';
 import { CookieConsent } from './CookieConsent';
 import { HeaderScrollFade } from './HeaderScrollFade';
 
@@ -29,18 +25,22 @@ export function PainDecoratorLayout({
   ...rest
 }: PainDecoratorLayoutProps) {
   const cookieConsent = useUserGrantsStore((state) => state.reviewCompleted);
-  const deadPixel = usePainPreferencesStore((state) => state.flags.deadPixel);
-  const possessedCursor = usePainPreferencesStore(
+  const deadPixel = useExperimentPreferencesStore(
+    (state) => state.flags.deadPixel,
+  );
+  const possessedCursor = useExperimentPreferencesStore(
     (state) => state.flags.possessedCursor,
   );
-  const mockChat = usePainPreferencesStore((state) => state.flags.mockChat);
-  const giftFlaps = usePainPreferencesStore(
+  const mockChat = useExperimentPreferencesStore(
+    (state) => state.flags.mockChat,
+  );
+  const giftFlaps = useExperimentPreferencesStore(
     (state) => state.flags['promotions.flaps'],
   );
-  const stickyVideo = usePainPreferencesStore(
+  const stickyVideo = useExperimentPreferencesStore(
     (state) => state.flags.stickyVideo,
   );
-  const wheelOfFortune = usePainPreferencesStore(
+  const wheelOfFortune = useExperimentPreferencesStore(
     (state) => state.flags.wheelOfFortune,
   );
 

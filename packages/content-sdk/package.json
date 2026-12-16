@@ -6,7 +6,9 @@
   "exports": {
     ".": "./src/index.ts",
     "./client": "./src/client/index.ts",
-    "./helpers": "./src/helpers/index.ts"
+    "./constants": "./src/constants.ts",
+    "./helpers": "./src/helpers/index.ts",
+    "./helpers/markdown": "./src/helpers/markdown.ts"
   },
   "scripts": {
     "orval": "orval",
@@ -33,7 +35,7 @@
     "@types/node": "catalog:",
     "@types/sanitize-html": "catalog:",
     "jest": "catalog:",
-    "orval": "^8.51.0",
+    "orval": "^8.53.0",
     "typescript": "catalog:"
   }
 }

@@ -1,7 +1,7 @@
 # Hotkeys Feature
 
 The keyboard-shortcut dialog and the help contribution. The keyboard engine
-lives in `core/keyboard`; the app-level composition lives in
+lives in `platform/keyboard`; the app-level composition lives in
 `app/bootstrap/hotkeys`.
 
 ## Responsibilities
@@ -15,24 +15,25 @@ lives in `core/keyboard`; the app-level composition lives in
 
 ## Where shortcuts live
 
-| Contribution             | Definitions                                     | Bindings                                   |
-| ------------------------ | ----------------------------------------------- | ------------------------------------------ |
-| App navigation (`nav.*`) | `app/bootstrap/hotkeys/navigation.ts`           | `navigation-bindings.tsx`                  |
-| Help                     | `features/hotkeys/contributions/help.ts`        | `help-bindings.tsx`                        |
-| Search                   | `features/content/hotkeys/search.ts`            | `search-bindings.ts`                       |
-| Theme                    | `core/theme/hotkeys.ts`                         | `hotkeys-bindings.tsx`                     |
-| Share                    | `core/share/hotkeys.ts`                         | `hotkeys-bindings.ts`                      |
-| Shorts video             | `features/content/components/Shorts/hotkeys.ts` | `useShortsHotkeys` inside the shorts scope |
+| Contribution             | Definitions                              | Bindings                                   |
+| ------------------------ | ---------------------------------------- | ------------------------------------------ |
+| App navigation (`nav.*`) | `app/bootstrap/hotkeys/navigation.ts`    | `navigation-bindings.tsx`                  |
+| Help                     | `features/hotkeys/contributions/help.ts` | `help-bindings.tsx`                        |
+| Search                   | `features/search/hotkeys/search.ts`      | `search-bindings.ts`                       |
+| Theme                    | `platform/theme/hotkeys.ts`              | `hotkeys-bindings.tsx`                     |
+| Share                    | `platform/share/hotkeys.ts`              | `hotkeys-bindings.ts`                      |
+| Shorts video             | `features/shorts/hotkeys.ts`             | `useShortsHotkeys` inside the shorts scope |
 
 `app/bootstrap/hotkeys/registry.ts` merges every contribution's definitions into
 the typed `appHotkeys`. `HotkeyBindings` mounts the global contribution
 bindings; the `GlobalHotkeys` wrapper adds the dialog host. `KeyboardProvider`
-in `core/keyboard` supplies the root provider and reads the persisted
+in `platform/keyboard` supplies the root provider and reads the persisted
 preferences.
 
 Action copy follows ownership:
 
-- `content.hotkeys.*` — search and video controls.
+- `search.hotkeys.*` — search focus actions.
+- `shorts.hotkeys.*` — video player controls.
 - `common.hotkeys.*` — app navigation, theme, and share.
 - `hotkeys.*` — dialog chrome, settings, statuses, notices, and the help action.
 
@@ -81,13 +82,13 @@ The Shorts player is the reference scoped surface:
 
 ## Library
 
-`@tanstack/react-hotkeys@0.30.1` is pinned exactly. It provides the registry,
+`@tanstack/react-hotkeys@0.38.0` is pinned exactly. It provides the registry,
 scopes, sequences, `Mod` resolution, platform display formatting, and the
 character-key suspension setting. It is headless: all UI is composed from
 `@maw/ui-lib`.
 
-The library is imported only by `core/keyboard` (and tests). Features and the
-app composition use the `@/core/keyboard` facade; a Biome restriction enforces
+The library is imported only by `platform/keyboard` (and tests). Features and the
+app composition use the `@/platform/keyboard` facade; a Biome restriction enforces
 the boundary.
 
 The same `hotkeysEnabled`, `suspendCharacterKeys`, and
@@ -96,7 +97,7 @@ Sound, in addition to the dialog switches.
 
 ## Related core and composition
 
-- `src/core/keyboard/` — facade, root/scoped providers, contribution contract,
+- `src/platform/keyboard/` — facade, root/scoped providers, contribution contract,
   guarded hotkeys, overlay guard, search focus, and scope names.
 - `src/app/bootstrap/hotkeys/` — registry, bindings, global host, and app
   navigation definitions.

@@ -2,12 +2,12 @@ import type { LanguageCode } from '@maw/content-sdk';
 import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
 
-import config from '@/core/config';
-import { getDependencyContainer } from '@/core/di';
-import { buildPlanList, JsonLd } from '@/core/seo';
-import { ContentPoolsBoundary } from '@/features/content/components/ContentPoolsBoundary';
+import { config } from '@/config';
 import { PlansPage } from '@/features/subscription/components';
 import { getSubscriptionPlansService } from '@/features/subscription/services';
+import { ContentPoolsBoundary } from '@/platform/content-pools/server';
+import { getDependencyContainer } from '@/platform/di';
+import { buildPlanList, JsonLd } from '@/platform/seo';
 import { PageLayout } from '../_components/PageLayout';
 
 export const revalidate = 1800;
@@ -57,7 +57,7 @@ export default async function Page() {
   });
 
   return (
-    <PageLayout route="plans" role="main">
+    <PageLayout route="plans" role="main" width="wide">
       <JsonLd data={planListSchema} />
       <ContentPoolsBoundary
         lang={locale}

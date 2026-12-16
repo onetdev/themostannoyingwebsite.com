@@ -30,11 +30,14 @@ import {
   faEnvelope,
   faExpand,
   faEyeDropper,
+  faFingerprint,
   faFire,
+  faFlask,
   faGear,
   faHandHoldingDollar,
   faHeart,
   faInfoCircle,
+  faKey,
   faLock,
   faMagnifyingGlass,
   faMapMarkerAlt,
@@ -52,6 +55,7 @@ import {
   faTriangleExclamation,
   faTrophy,
   faUser,
+  faUserPlus,
   faUtensils,
   faVolumeHigh,
   faVolumeXmark,
@@ -87,11 +91,14 @@ const iconMap = {
   expand: faExpand,
   facebook: faFacebook,
   failed: faCircleExclamation,
+  fingerprint: faFingerprint,
   fire: faFire,
+  flask: faFlask,
   handHoldingDollar: faHandHoldingDollar,
   heart: faHeart,
   info: faCircleInfo,
   infoCircle: faInfoCircle,
+  key: faKey,
   lock: faLock,
   login: faUser,
   mapMarker: faMapMarkerAlt,
@@ -113,6 +120,7 @@ const iconMap = {
   tags: faTags,
   theme: faCircleHalfStroke,
   trophy: faTrophy,
+  userPlus: faUserPlus,
   utensils: faUtensils,
   volumeHigh: faVolumeHigh,
   volumeMute: faVolumeXmark,
@@ -120,6 +128,11 @@ const iconMap = {
   xmarkCircle: faXmarkCircle,
 };
 export type IconAliaseKey = keyof typeof iconMap;
+
+/** Readonly list of every supported icon alias, in display order. */
+export const ICON_ALIASES = Object.freeze(
+  Object.keys(iconMap) as IconAliaseKey[],
+);
 
 export type IconProps = Omit<
   FontAwesomeIconProps,

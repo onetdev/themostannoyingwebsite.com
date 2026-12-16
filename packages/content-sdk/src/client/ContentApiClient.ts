@@ -18,16 +18,6 @@ import { SurveyResource } from './resources/survey';
 import { TranslationsResource } from './resources/translations';
 import type { ContentClientOptions } from './types';
 
-function resolveBaseUrl(baseUrl?: string): string | undefined {
-  if (baseUrl) {
-    return baseUrl;
-  }
-  if (typeof process !== 'undefined' && process.env) {
-    return process.env.NEXT_PUBLIC_API_URL || undefined;
-  }
-  return undefined;
-}
-
 export class ContentApiClient {
   readonly articles: ArticlesResource;
   readonly authors: AuthorsResource;
@@ -50,11 +40,7 @@ export class ContentApiClient {
   private readonly transport: HttpTransport;
 
   constructor(options?: ContentClientOptions) {
-    const resolvedBaseUrl = resolveBaseUrl(options?.baseUrl);
-    this.transport = new HttpTransport({
-      ...options,
-      ...(resolvedBaseUrl ? { baseUrl: resolvedBaseUrl } : {}),
-    });
+    this.transport = new HttpTransport(options);
 
     this.articles = new ArticlesResource(this.transport);
     this.authors = new AuthorsResource(this.transport);

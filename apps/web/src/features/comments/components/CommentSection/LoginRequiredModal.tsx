@@ -10,7 +10,7 @@ import {
   DialogTitle,
 } from '@maw/ui-lib';
 import { useTranslations } from 'next-intl';
-import { useEvent, useNavigationProvider } from '@/core/react';
+import { useEvent, useNavigationProvider } from '@/platform/react';
 
 interface LoginRequiredModalProps {
   show: boolean;

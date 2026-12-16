@@ -3,7 +3,7 @@
 import { Button } from '@maw/ui-lib';
 import { useTranslations } from 'next-intl';
 import { useFormContext } from 'react-hook-form';
-import { usePool } from '@/features/content/hooks';
+import { usePool } from '@/platform/content-pools';
 import type { CancellationFormData } from '../../../schemas';
 
 interface ReasonsStepProps {

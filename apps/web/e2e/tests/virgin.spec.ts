@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { PAIN_PREFERENCES_STORAGE_KEY, PUBLIC_PAIN_POINT_LIST } from '@/stores';
+import { EXPERIMENT_PREFERENCES_STORAGE_KEY } from '@/stores';
 import { getVirginPage } from '../pages/VirginPage';
 import { setupE2eTestState } from '../utils/setup';
 
@@ -35,7 +35,7 @@ test('visiting virgin page should turn off all pain points', async ({
   const localStorageState = await page.evaluate((key) => {
     const item = window.localStorage.getItem(key);
     return item ? JSON.parse(item) : null;
-  }, PAIN_PREFERENCES_STORAGE_KEY);
+  }, EXPERIMENT_PREFERENCES_STORAGE_KEY);
 
   expect(localStorageState).not.toBeNull();
   expect(localStorageState.state).toEqual({
@@ -57,14 +57,11 @@ test('visiting virgin page should turn off all pain points', async ({
       newsletterModal: false,
       notifications: false,
       possessedCursor: false,
+      ratingDialog: false,
       screensaver: false,
       searchDelay: false,
       stickyVideo: false,
       wheelOfFortune: false,
-    },
-    publicLevel: {
-      current: 0,
-      max: PUBLIC_PAIN_POINT_LIST.length,
     },
     screensaver: {
       timeoutSeconds: expect.any(Number),

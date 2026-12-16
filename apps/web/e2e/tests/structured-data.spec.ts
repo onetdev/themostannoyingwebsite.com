@@ -6,6 +6,7 @@ import { getArticlePage } from '../pages/ArticlePage';
 import { getArticlesPage } from '../pages/ArticlesPage';
 import { getAuthorPage } from '../pages/AuthorPage';
 import { getDonatePage } from '../pages/DonatePage';
+import { getExperimentsPage } from '../pages/ExperimentsPage';
 import { getHomePage } from '../pages/HomePage';
 import { getPlansPage } from '../pages/PlansPage';
 import { getSearchPage } from '../pages/SearchPage';
@@ -107,9 +108,9 @@ test('plans page exposes an ItemList of Product offers', async ({ page }) => {
 
 test('article page exposes BlogPosting structured data', async ({ page }) => {
   await setupE2eTestState(page);
-  const homePage = getHomePage(page);
-  await homePage.goto();
-  await homePage.coverArticle.locator('a').click();
+  const articlesPage = getArticlesPage(page);
+  await articlesPage.goto();
+  await articlesPage.featuredArticle.locator('a').click();
 
   const articlePage = getArticlePage(page);
   await expect(articlePage.articleItem).toBeVisible();
@@ -119,7 +120,7 @@ test('article page exposes BlogPosting structured data', async ({ page }) => {
   expect(posting).toBeDefined();
   expect(typeof posting?.headline).toBe('string');
   expect(posting?.publisher).toEqual({
-    '@id': 'https://www.themostannoyingwebsite.com/#organization',
+    '@id': 'https://themostannoyingwebsite.com/#organization',
   });
 });
 
@@ -127,9 +128,9 @@ test('author profile exposes ProfilePage and Person structured data', async ({
   page,
 }) => {
   await setupE2eTestState(page);
-  const homePage = getHomePage(page);
-  await homePage.goto();
-  await homePage.coverArticle.locator('a').click();
+  const articlesPage = getArticlesPage(page);
+  await articlesPage.goto();
+  await articlesPage.featuredArticle.locator('a').click();
 
   const articlePage = getArticlePage(page);
   await expect(articlePage.articleItem).toBeVisible();
@@ -149,6 +150,18 @@ test('author profile exposes ProfilePage and Person structured data', async ({
   expect(typeof person?.name).toBe('string');
 });
 
+test('experiments page exposes WebPage structured data', async ({ page }) => {
+  await setupE2eTestState(page);
+  await getExperimentsPage(page).goto();
+
+  const nodes = await getJsonLdNodes(page);
+  const webPage = findByType(nodes, 'WebPage');
+
+  expect(webPage).toBeDefined();
+  expect(webPage?.['@id']).toMatch(/\/en\/experiments\/$/);
+  expect(webPage?.inLanguage).toBe('en');
+});
+
 test('search page is marked noindex', async ({ page }) => {
   await setupE2eTestState(page);
   await getSearchPage(page).goto();
@@ -165,7 +178,7 @@ test('donate page exposes a DonateAction', async ({ page }) => {
 
   expect(donate).toBeDefined();
   expect(donate?.recipient).toEqual({
-    '@id': 'https://www.themostannoyingwebsite.com/#organization',
+    '@id': 'https://themostannoyingwebsite.com/#organization',
   });
 });
 

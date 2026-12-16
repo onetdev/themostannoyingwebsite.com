@@ -19,8 +19,8 @@ import {
   PERSONAL_NAVIGATION_LINKS,
   SITE_NAVIGATION_FLAT_LINKS,
 } from '@/app/navigation';
-import { Link } from '@/core/react';
-import { track } from '@/core/telemetry';
+import { Link } from '@/platform/react';
+import { track } from '@/platform/telemetry';
 import type { RouteAlias } from '@/schemas';
 import { useRuntimeStore } from '@/stores';
 import { AppLanguageSwitcher } from '../AppLanguageSwitcher';

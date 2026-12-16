@@ -1,0 +1,120 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Foundations/Contributing" />
+
+# Contributing to the design system
+
+This page is the short workflow for adding or changing something in
+`@maw/ui-lib`. The deeper sources of truth remain
+[`CONTRIBUTING.md`](https://github.com/onetdev/themostannoyingwebsite.com/blob/develop/CONTRIBUTING.md),
+the root `AGENTS.md`, and the ADRs linked below.
+
+## Where things live
+
+- `packages/ui-lib/src/components` — components with co-located
+  `*.stories.tsx` files, grouped under `atoms/`, `molecules/`, `organisms/`.
+- `packages/ui-lib/src/docs` — narrative Foundations pages (this page, overview,
+  theming, typography, layout, effects).
+- `packages/ui-lib/src/styles` — Tailwind entrypoint, theme token files, base
+  styles, animations and custom utilities.
+- `apps/ui-docs` — Storybook host only: preview configuration, theme toolbar,
+  manager theme sync and local font loading.
+
+## Adding a component
+
+1. **Start in `@maw/ui-lib` if it is shared UI.** Feature-owned composition
+   stays in `apps/web`; reusable primitives and higher-level components belong
+   in the design system. Keep components free of Next.js APIs and app feature
+   imports.
+2. **Use the Base UI shadcn registry.** `packages/ui-lib` is the single install
+   point for shadcn/ui. Its CLI config targets the `base-vega` style, so new
+   registry items resolve to Base UI (`@base-ui/react`), never Radix. See
+   [ADR 31](https://github.com/onetdev/themostannoyingwebsite.com/blob/develop/adr/0031-base-ui-shadcn-adoption.md).
+3. **Post-process registry additions.** Rewrite imports to package-relative
+   paths, use the `cn` package/alias convention, replace placeholder icons with
+   the FontAwesome `Icon` wrapper, and move hardcoded user-facing strings out of
+   the component. Re-export the component from the appropriate
+   `components/*/index.ts` barrel. `pnpm audit:registry` checks registry drift.
+4. **Compose rather than fork.** Preserve intentionally annoying project
+   behavior explicitly on top of the primitive (wrapper/animation/controlled
+   handler) instead of copying the primitive. Check
+   [ADR 14](https://github.com/onetdev/themostannoyingwebsite.com/blob/develop/adr/0014-design-system-atomic-radix-storybook.md)
+   and ADR 31 for the atomic hierarchy and migration rules.
+5. **Use semantic tokens.** Style with `bg-background`, `text-foreground`,
+   `border-border`, etc. Do not hardcode hex/rgb colors. Raw palette values live
+   only in `styles/themes/light.css` and `dark.css`. Document any new token in
+   **Foundations/Theming**.
+6. **Keep theming prop-driven.** `@maw/ui-lib` must not import `@wrksz/themes`
+   or render a theme provider. A component that needs the current scheme gets it
+   through props; the app bridges its theme context at the call site (for
+   example `ThemeSelect` and the app's `ThemedToaster`). `data-theme` on `<html>`
+   only ever holds `light` or `dark`; `system` is resolved before DOM writes
+   ([ADR 27](https://github.com/onetdev/themostannoyingwebsite.com/blob/develop/adr/0027-theme-management-wrksz-themes.md),
+   [ADR 38](https://github.com/onetdev/themostannoyingwebsite.com/blob/develop/adr/0038-theme-preference-selector.md)).
+7. **Keep user-facing copy in props.** `ui-lib` has no i18n dependency; accept
+   labels/messages through props so the consuming app supplies translations.
+
+Also follow the repo-wide code conventions: small single-purpose functions,
+at most four positional parameters (use an options object beyond that),
+extracted iteration helpers with co-located tests, no `any`, and Biome
+formatting.
+
+## Adding or updating a story
+
+- Co-locate the story next to the component as `*.stories.tsx` (or
+  `*.stories.ts` when JSX is not needed) and import the component via a relative
+  path. Storybook scans `@maw/ui-lib/src/**/*.stories.*`.
+- Use the existing title hierarchy: `Atoms/...`, `Molecules/...`,
+  `Organisms/...`, and `tags: ['autodocs']`.
+- Show meaningful states, not just the default: variants/sizes, disabled,
+  invalid, empty, loading, overflow/long content where relevant. Keep controls
+  interactive and use realistic English sample data in stories; story copy is
+  documentation, not shipped app copy.
+- Add a `parameters.docs.description.component` when behavior, accessibility or
+  intentional friction is not obvious from props. Autodocs already renders the
+  prop table — document contracts and usage rather than repeating every prop.
+- Keep stories framework-agnostic: no Next.js router, app i18n, stores, DI or
+  telemetry imports. If a component needs app context, keep the primitive
+  story prop-driven and document the app adapter instead.
+- Note keyboard/focus behavior, accessible names and reduced-motion handling
+  where relevant. Animation examples should respect `motion-reduce`.
+- Verify the story in all theme toolbar modes: **System**, **Light** and
+  **Dark**. A story can pin a scheme with `parameters.themes.themeOverride`
+  (`light` or `dark`) when it demonstrates theme pairing.
+
+## Adding or updating docs
+
+- Narrative pages live in `packages/ui-lib/src/docs/*.mdx` with
+  `<Meta title="Foundations/..." />` from `@storybook/addon-docs/blocks`.
+- Write practical contract/usage docs and live examples using semantic tokens;
+  link related ADRs or repo docs where the full rationale lives.
+- New Foundations pages should be added to the `storySort.order` list in
+  `apps/ui-docs/.storybook/preview.tsx` so the sidebar stays intentional.
+- Update `docs/development.md`, package READMEs or an ADR when a convention,
+  workflow or architectural decision changes. Keep the Storybook overview and
+  README index in sync with new pages.
+
+## Verify locally
+
+Run the cheap gates first from the repo root:
+
+```bash
+pnpm --filter @maw/ui-lib check-types
+pnpm --filter @maw/ui-docs check-types
+pnpm exec biome check <changed files>
+pnpm --filter @maw/ui-lib lint
+pnpm --filter @maw/ui-docs lint
+pnpm --filter @maw/ui-docs build
+```
+
+Then run Storybook locally and check the affected story/docs page in the
+browser:
+
+```bash
+pnpm --filter @maw/ui-docs dev
+```
+
+Storybook's production build is intentionally **not** run in CI (and Chromatic
+visual regression is not used), so run `pnpm --filter @maw/ui-docs build`
+yourself before opening a PR. It catches MDX compilation, Tailwind source
+scanning and Storybook config issues that type checks alone do not.

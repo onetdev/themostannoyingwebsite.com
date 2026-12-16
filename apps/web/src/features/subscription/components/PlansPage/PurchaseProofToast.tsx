@@ -4,8 +4,8 @@ import { toast } from '@maw/ui-lib';
 import { randomArrayEntry, randomNumber } from '@maw/utils/random';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useLogger } from '@/core/react';
-import { usePool } from '@/features/content/hooks';
+import { usePool } from '@/platform/content-pools';
+import { useLogger } from '@/platform/react';
 import type { SubscriptionPackage } from '../../schemas';
 
 export interface PurchaseProofToastProps {

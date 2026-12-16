@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
-import { WebPageStructuredData } from '@/core/seo';
 import { ContactPage } from '@/features/support/components';
+import { WebPageStructuredData } from '@/platform/seo';
 import { PageLayout } from '../_components/PageLayout';
 
 export const revalidate = 1800;
@@ -22,7 +22,7 @@ export default async function Page() {
   const locale = (await getLocale()) as AppLocale;
 
   return (
-    <PageLayout route="contact" role="main">
+    <PageLayout route="contact" role="main" width="standard">
       <WebPageStructuredData
         locale={locale}
         path="contact"

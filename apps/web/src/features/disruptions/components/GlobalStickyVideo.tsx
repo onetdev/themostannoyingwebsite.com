@@ -4,9 +4,9 @@ import { Badge, Button, Icon } from '@maw/ui-lib';
 import { cn } from 'cn';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
-import { Link } from '@/core/i18n/navigation';
 import { EGG_TOWER_PROMO } from '@/features/marketing/egg-tower';
-import { usePainPreferencesStore, useRuntimeStore } from '@/stores';
+import { Link } from '@/i18n/runtime/navigation';
+import { useExperimentPreferencesStore, useRuntimeStore } from '@/stores';
 
 /**
  * Sticky teaser for the Egg Tower game.
@@ -19,7 +19,9 @@ export function GlobalStickyVideo() {
   const systemReducedMotion = useRuntimeStore(
     (state) => state.systemReducedMotion,
   );
-  const chatBubble = usePainPreferencesStore((state) => state.flags.mockChat);
+  const chatBubble = useExperimentPreferencesStore(
+    (state) => state.flags.mockChat,
+  );
   const [mounted, setMounted] = useState(false);
   const [closed, setClosed] = useState(false);
   const [videoFailed, setVideoFailed] = useState(false);
@@ -34,7 +36,7 @@ export function GlobalStickyVideo() {
   return (
     <div
       className={cn(
-        'sticky start-2 bottom-2 mx-3 my-1 flex justify-start md:fixed md:m-0',
+        'sticky start-2 bottom-2 z-20 mx-3 my-1 flex justify-start md:fixed md:m-0',
         chatBubble && 'ms-20 md:ms-0 md:start-22',
       )}
       data-testid="sticky-short"

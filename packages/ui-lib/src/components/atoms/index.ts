@@ -17,6 +17,8 @@ export * from './Marker';
 export * from './Message';
 export * from './MessageScroller';
 export * from './NoImageAvatar';
+export * from './PageContainer';
+export * from './PageHeader';
 export * from './PageHeadline';
 export * from './Pagination';
 export * from './PasswordStrengthBar';

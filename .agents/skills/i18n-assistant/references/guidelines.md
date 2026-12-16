@@ -37,8 +37,8 @@
 ## Static Rendering
 
 The `[locale]` segment is read through `next/root-params` in
-`src/core/i18n/request.ts`, so next-intl never needs to read request headers and
-routes stay statically renderable. Do **not** add `setRequestLocale`
+`src/i18n/runtime/request.ts`, so next-intl never needs to read request headers
+and routes stay statically renderable. Do **not** add `setRequestLocale`
 (deprecated in the installed next-intl; verify in `node_modules/next-intl`) and
-do **not** add a pass-through `app/layout.tsx` — the root layout must remain
+do **not** add a pass-through `src/app/layout.tsx` — the root layout must remain
 `src/app/[locale]/layout.tsx` for root params to work.

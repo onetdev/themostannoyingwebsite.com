@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
-import { JsonLd } from '@/core/seo';
-import { ShortsPage } from '@/features/content/components';
+import { ShortsPage } from '@/features/shorts/components';
+import { JsonLd } from '@/platform/seo';
 import { PageLayout } from '../../_components/PageLayout';
 import { buildShortsJsonLd } from './build-shorts-json-ld';
 import { loadShortsPage } from './load-shorts-page';
@@ -33,7 +33,7 @@ export async function renderShortsPage({
   });
 
   return (
-    <PageLayout route="shorts" role="main">
+    <PageLayout route="shorts" role="main" width="fluid">
       <JsonLd data={jsonLd} />
       <ShortsPage
         shorts={data.items}

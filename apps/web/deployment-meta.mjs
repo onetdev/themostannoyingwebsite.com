@@ -8,7 +8,7 @@ const toBool = (value, defaultValue = false) =>
 
 const isLocalDevelopment = toBool(process.env.NEXT_PUBLIC_IS_DEV) || false;
 let publicUrl =
-  process.env.NEXT_PUBLIC_SITE_URL || 'https://www.themostannoyingwebsite.com';
+  process.env.NEXT_PUBLIC_SITE_URL || 'https://themostannoyingwebsite.com';
 
 if (isLocalDevelopment) {
   publicUrl = `https://localhost:${process.env.PORT || 3000}`;

@@ -11,7 +11,7 @@ import {
 } from '@maw/ui-lib';
 import { useTranslations } from 'next-intl';
 import { useForm, useWatch } from 'react-hook-form';
-import { useZodFormValidator } from '@/hooks';
+import { useZodFormValidator } from '@/hooks/useZodFormValidator';
 import {
   type ContactFormData,
   getContactFormDataSchema,

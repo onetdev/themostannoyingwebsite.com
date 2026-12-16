@@ -10,18 +10,23 @@
 <!-- Keep only the sections relevant to this PR, remove the rest -->
 
 ### 🚀 Features
+
 - <!-- Added feature or user capability -->
 
 ### 🐛 Fixes
+
 - <!-- Fixed bug, edge case, or regression -->
 
 ### 🧹 Chores & Refactors
+
 - <!-- Internal code cleanup, refactoring, dependencies, or tooling adjustments -->
 
 ### 🧪 Tests
+
 - <!-- Added or updated unit, integration, or E2E tests -->
 
 ### 📚 Documentation
+
 - <!-- Documentation, ADRs, or guides updated -->
 
 ## Impact

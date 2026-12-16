@@ -2,10 +2,10 @@
 
 import { toast } from '@maw/ui-lib';
 import { useTranslations } from 'next-intl';
-import config from '@/core/config';
-import { useEvent } from '@/core/react';
+import { config } from '@/config';
 import { useAudio } from '@/hooks';
-import { usePainPreferencesStore } from '@/stores';
+import { useEvent } from '@/platform/react';
+import { useExperimentPreferencesStore } from '@/stores';
 import { useAchievementBankService } from '../hooks';
 import { useAchievementsStore } from '../stores';
 import { AchievementToast } from './AchievementToast';
@@ -17,7 +17,7 @@ export const AchievementToastManager = () => {
   const { play, audio } = useAudio(
     config.achievements.assets.achievementUnlockedSfx,
   );
-  const notificationsEnabled = usePainPreferencesStore(
+  const notificationsEnabled = useExperimentPreferencesStore(
     (state) => state.flags.achievementNotifications,
   );
 

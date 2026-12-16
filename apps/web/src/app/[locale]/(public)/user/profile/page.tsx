@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
-import { NOINDEX_ROBOTS } from '@/core/seo/robots';
-import { MyProfilePage } from '@/features/user/components';
-import { NarrowPageLayout } from '../../_components/NarrowPageLayout';
+import { MyProfilePage } from '@/features/auth/components';
+import { NOINDEX_ROBOTS } from '@/platform/seo/robots';
+import { PageLayout } from '../../_components/PageLayout';
 
 export async function generateMetadata({
   params,
@@ -22,13 +22,14 @@ export async function generateMetadata({
 
 export default async function Page() {
   return (
-    <NarrowPageLayout
+    <PageLayout
       route="user.profile"
       navigationHighlightRoute="user.login"
-      maxWidthClassName="max-w-md"
+      width="narrow"
+      verticalAlign="center"
       role="main"
     >
       <MyProfilePage />
-    </NarrowPageLayout>
+    </PageLayout>
   );
 }

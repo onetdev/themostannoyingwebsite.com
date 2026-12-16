@@ -21,9 +21,9 @@ import {
   PERSONAL_NAVIGATION_LINKS,
   SITE_NAVIGATION_LINKS,
 } from '@/app/navigation';
-import { Link } from '@/core/react';
-import { track } from '@/core/telemetry';
 import { useLangDir } from '@/hooks';
+import { Link } from '@/platform/react';
+import { track } from '@/platform/telemetry';
 import type { RouteAlias } from '@/schemas';
 import { useRuntimeStore } from '@/stores';
 
@@ -62,6 +62,7 @@ export function AppNavigationDesktop({
             />
           }
           active={active}
+          aria-current={active ? 'page' : undefined}
           aria-label={t(item.labelKey)}
           title={t(item.labelKey)}
           className={cn(
@@ -90,6 +91,7 @@ export function AppNavigationDesktop({
             />
           }
           active={active}
+          aria-current={active ? 'page' : undefined}
           aria-label={t(item.labelKey)}
           title={t(item.labelKey)}
           className="link-as-inherit flex-row items-center gap-2 whitespace-nowrap data-active:font-bold"

@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
-import { JsonLd } from '@/core/seo';
-import { ArticlesPage } from '@/features/content/components';
+import { ArticlesPage } from '@/features/editorial/components';
+import { JsonLd } from '@/platform/seo';
 import { PageLayout } from '../../_components/PageLayout';
 import { articlesPagination } from './articles-pagination';
 import { buildArticlesJsonLd } from './build-articles-json-ld';
@@ -26,22 +26,29 @@ export async function renderArticlesPage({
     return notFound();
   }
 
+  const pageArticles = data.featuredArticle
+    ? [data.featuredArticle, ...data.sidebarArticles, ...data.items]
+    : data.items;
+
   const jsonLd = await buildArticlesJsonLd({
     locale,
     page,
-    articles: data.items,
+    articles: pageArticles,
     offset: data.offset,
   });
 
   return (
-    <PageLayout route="articles" role="main">
+    <PageLayout route="articles" role="main" width="fluid">
       <JsonLd data={jsonLd} />
       <ArticlesPage
         articles={data.items}
+        featuredArticle={data.featuredArticle}
+        sidebarArticles={data.sidebarArticles}
         currentPage={page}
         pageCount={data.pageCount}
         total={data.total}
-        offset={data.offset}
+        rangeStart={data.rangeStart}
+        rangeEnd={data.rangeEnd}
         hrefForPage={articlesPagination.getPath}
       />
     </PageLayout>

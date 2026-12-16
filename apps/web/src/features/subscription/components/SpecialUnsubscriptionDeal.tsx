@@ -2,7 +2,7 @@
 
 import { Button } from '@maw/ui-lib';
 import { useTranslations } from 'next-intl';
-import { useNavigationProvider } from '@/core/react';
+import { useNavigationProvider } from '@/platform/react';
 import type { SubscriptionPackage } from '../schemas';
 import { PlanCard } from './PlansPage/PlanCard';
 

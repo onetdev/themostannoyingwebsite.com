@@ -1,12 +1,7 @@
 import en from './index';
 
 type JsonValue =
-  | boolean
-  | null
-  | number
-  | string
-  | JsonValue[]
-  | { [key: string]: JsonValue };
+  boolean | null | number | string | JsonValue[] | { [key: string]: JsonValue };
 
 /**
  * Recursively checks that a value is JSON-serializable data (no functions,

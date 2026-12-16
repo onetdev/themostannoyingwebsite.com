@@ -3,6 +3,7 @@ import {
   isNavGroup,
   type NavGroup,
   type NavItem,
+  PERSONAL_NAVIGATION_LINKS,
   SITE_NAVIGATION_FLAT_LINKS,
   SITE_NAVIGATION_LINKS,
 } from './navigation';
@@ -51,6 +52,29 @@ describe('navigation', () => {
     const ids = SITE_NAVIGATION_FLAT_LINKS.map((item) => item.id);
 
     expect(ids).not.toContain('virgin');
+  });
+
+  it('keeps experiments in the personal navigation', () => {
+    const item = PERSONAL_NAVIGATION_LINKS.find(
+      (entry) => entry.id === 'experiments',
+    );
+
+    expect(item).toEqual(
+      expect.objectContaining({
+        hrefFor: 'experiments',
+        labelKey: 'common.navigation.experiments',
+      }),
+    );
+  });
+
+  it('orders the personal navigation menu', () => {
+    expect(PERSONAL_NAVIGATION_LINKS.map((item) => item.id)).toEqual([
+      'user.login',
+      'settings',
+      'experiments',
+      'achievements',
+      'global-share',
+    ]);
   });
 
   it('orders the Explore group after AI plans', () => {

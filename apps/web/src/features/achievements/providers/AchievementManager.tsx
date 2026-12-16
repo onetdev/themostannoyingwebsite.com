@@ -1,8 +1,8 @@
 'use client';
 
 import { useCallback } from 'react';
-import { emit } from '@/core/events/event-bus';
-import { useEvent } from '@/core/react';
+import { emit } from '@/platform/events/event-bus';
+import { useEvent } from '@/platform/react';
 import { AchievementToastManager } from '../components/AchievementToastManager';
 import { useAchievementBankService } from '../hooks';
 import { useAchievementsStore } from '../stores';

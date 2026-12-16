@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter } from '@/core/i18n/navigation';
-import { ReportRouteVisit } from '@/features/monitoring/components';
+import { useRouter } from '@/i18n/runtime/navigation';
+import { ReportRouteVisit } from '@/platform/events/react/ReportRouteVisit';
 import styles from './AdminAuthPage.module.css';
 import { useAdminTerminal } from './useAdminTerminal';
 import { useAdminTerminalAuthFlow } from './useAdminTerminalAuthFlow';

@@ -1,6 +1,7 @@
 # ADR 34: Donation Currency Offer and EUR-Fixed Figures
 
 ## Status
+
 Accepted
 
 Amends [ADR 32](0032-donation-tiers-goal-and-currency-display.md) (locale-driven
@@ -11,6 +12,7 @@ display currency) and [ADR 33](0033-donation-exchange-rates.md) (offered rate li
 > summary; the frontend derives the picker from that endpoint instead.
 
 ## Context
+
 ADR 32 made the display currency a frontend display concern resolved from the
 visitor's locale region, and applied it to every donation figure: the live balance,
 the impact statistics and chart, the preset tiers and the amount-aware provider
@@ -72,6 +74,7 @@ currencies are offered" was implicit.
     same helpers for their own monetary figures.
 
 ## Consequences
+
 - **Pros**: The balance and impact figures are honest about the currency the
   project actually operates in, while the visitor still gets a familiar price in
   the currency they will pay with.

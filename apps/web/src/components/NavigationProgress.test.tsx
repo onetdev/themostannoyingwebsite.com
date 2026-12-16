@@ -7,7 +7,7 @@ import { usePathname } from 'next/navigation';
 import {
   completeNavigation,
   getNavigationProgressSnapshot,
-} from '@/core/navigation/progress/store';
+} from '@/platform/navigation/progress/store';
 import { NavigationProgress } from './NavigationProgress';
 
 jest.mock('next/navigation', () => ({

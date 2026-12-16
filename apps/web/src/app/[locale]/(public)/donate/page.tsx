@@ -1,10 +1,13 @@
-import { PageHeadline } from '@maw/ui-lib';
 import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
-import config from '@/core/config';
-import { buildDonateAction, JsonLd, WebPageStructuredData } from '@/core/seo';
-import { ShareButton } from '@/core/share/components';
-import { DonationPage } from '@/features/funding/components';
+import { PageHeader } from '@/components/PageHeader';
+import { config } from '@/config';
+import { DonationPage } from '@/features/donation/components';
+import {
+  buildDonateAction,
+  JsonLd,
+  WebPageStructuredData,
+} from '@/platform/seo';
 import { PageLayout } from '../_components/PageLayout';
 
 export const revalidate = 1800;
@@ -32,26 +35,21 @@ export default async function Page() {
     name: t('metadata.donate.title'),
     description: t('metadata.donate.description'),
     targets: [
-      config.funding.buyMeACoffeeUrl,
-      config.funding.paypalUrl,
-      config.funding.alternativeOptionsUrl,
+      config.donation.buyMeACoffeeUrl,
+      config.donation.paypalUrl,
+      config.donation.alternativeOptionsUrl,
     ],
   });
 
   return (
-    <PageLayout route="donate" role="main">
+    <PageLayout route="donate" role="main" width="fluid">
       <WebPageStructuredData
         locale={locale}
         path="donate"
         namespace="metadata.donate"
       />
       <JsonLd data={donateActionSchema} />
-      <PageHeadline
-        className="mx-auto w-full"
-        actions={<ShareButton section="funding:donation" />}
-      >
-        {t('common.navigation.donate')}
-      </PageHeadline>
+      <PageHeader title={t('common.navigation.donate')} share="donation:page" />
       <DonationPage />
     </PageLayout>
   );

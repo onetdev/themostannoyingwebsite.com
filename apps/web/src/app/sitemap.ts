@@ -1,15 +1,14 @@
 import type { MetadataRoute } from 'next';
 import type { Languages } from 'next/dist/lib/metadata/types/alternative-urls-types';
-
-import { getDependencyContainer } from '@/core/di';
-import { absoluteUrl } from '@/core/seo/absolute-url';
+import { getAppConfigService } from '@/config/get-app-config-service';
 import {
   getArticleService,
   getAuthorService,
-  getShortVideoService,
-} from '@/features/content/services';
+} from '@/features/editorial/services';
+import { getShortVideoService } from '@/features/shorts/services';
+import { getDependencyContainer } from '@/platform/di';
+import { absoluteUrl } from '@/platform/seo/absolute-url';
 import i18nConfig from '@/root/i18n.config';
-import { getAppConfigService } from '@/services';
 
 const config = getAppConfigService().getDeploymentMeta();
 
@@ -171,6 +170,7 @@ async function sitemap(): Promise<MetadataRoute.Sitemap> {
     'contact',
     'dilf',
     'donate',
+    'experiments',
     'flaim-a-phone',
     'hot-things',
     'only-spams',

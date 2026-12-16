@@ -1,9 +1,9 @@
 import type { LanguageCode } from '@maw/content-sdk';
 import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
-import { NOINDEX_ROBOTS } from '@/core/seo/robots';
-import { SearchPage } from '@/features/content/components';
-import { ContentPoolsBoundary } from '@/features/content/components/ContentPoolsBoundary';
+import { SearchPage } from '@/features/search/components';
+import { ContentPoolsBoundary } from '@/platform/content-pools/server';
+import { NOINDEX_ROBOTS } from '@/platform/seo/robots';
 import { PageLayout } from '../_components/PageLayout';
 
 export const revalidate = 1800;
@@ -25,7 +25,7 @@ export default async function Page() {
   const locale = (await getLocale()) as LanguageCode;
 
   return (
-    <PageLayout route="search" role="main">
+    <PageLayout route="search" role="main" width="standard">
       <ContentPoolsBoundary
         lang={locale}
         types={['top-searches', 'loading-messages']}

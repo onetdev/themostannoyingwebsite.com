@@ -11,11 +11,11 @@ let mockPrizes: {
   starred?: boolean;
 }[] = [];
 
-jest.mock('@/features/content/hooks', () => ({
+jest.mock('@/platform/content-pools', () => ({
   usePool: () => mockPrizes,
 }));
 
-jest.mock('@/core/events/event-bus', () => ({
+jest.mock('@/platform/events/event-bus', () => ({
   emit: jest.fn(),
 }));
 

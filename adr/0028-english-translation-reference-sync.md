@@ -1,9 +1,11 @@
 # ADR 28: English Translation Reference Sync to the Content API
 
 ## Status
+
 Accepted
 
 ## Context
+
 ADR 22 made the headless Content API the runtime source for non-English translations
 while keeping bundled English as the reference shape and fallback. The Content API
 also stores its own English copy so translators have a source of strings. To keep the
@@ -28,7 +30,7 @@ published artifact and no cross-repo write token.
     JSON-serializable data.
 
     `languageDetector` is **not** a namespace. Its copy is rendered in the
-    *suggested* language rather than the active locale, so it is bundled in the web
+    _suggested_ language rather than the active locale, so it is bundled in the web
     app as a special cross-language object
     (`apps/web/src/core/i18n/language-detector-messages.ts`) and excluded from the
     bundle's namespace map. The Content API treats it as a reserved namespace and
@@ -59,7 +61,7 @@ published artifact and no cross-repo write token.
 
 6.  **`.sync/source.json` is the state.** It stores the last applied web `sourceSha`,
     the bundle `hash`, and a `namespace -> key -> valueHash` map, which is what makes
-    the semantic diff possible; the bundle hash only signals *that* something changed.
+    the semantic diff possible; the bundle hash only signals _that_ something changed.
 
 7.  **Sync is pull-based and needs no cross-repo credential.** The web repo is public,
     so the Content API reads source with its own `GITHUB_TOKEN` and opens its sync PR
@@ -77,6 +79,7 @@ published artifact and no cross-repo write token.
     data a future job would consume.
 
 ## Consequences
+
 - **Pros**: One source of truth for UI translation shape and English copy; the API
   reference can no longer silently drift.
 - **Pros**: No generated artifact in the web repo, no bot commits to `main`, and no
@@ -86,7 +89,7 @@ published artifact and no cross-repo write token.
 - **Pros**: The consumer owns detection, extraction, and hashing, so the contract is a
   single entry module.
 - **Pros**: Language-suggestion copy is bundled per locale, so the toast always
-  renders in the *suggested* language without a Content API round-trip.
+  renders in the _suggested_ language without a Content API round-trip.
 - **Cons**: `languageDetector` is a deliberate exception to the English-only bundle:
   its copy for every locale ships with the web app, so changing it is a web change
   rather than an API sync.

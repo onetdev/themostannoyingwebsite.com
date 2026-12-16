@@ -1,19 +1,19 @@
 import { expect, type Page, test } from '@playwright/test';
-import type { PainPreferencesState } from '@/stores/pain-preferences';
-import { allDisabledPainPreferencesState } from '../fixtures/pain-preferences';
+import type { ExperimentPreferencesState } from '@/stores/experiment-preferences';
+import { allDisabledExperimentPreferencesState } from '../fixtures/experiment-preferences';
 import { acceptedUserGrantsState } from '../fixtures/user-grants';
 import { fetchFirstShort } from '../utils/content-api';
 import { setupE2eTestState } from '../utils/setup';
-import { setPainPreferences, setUserGrants } from '../utils/zustand';
+import { setExperimentPreferences, setUserGrants } from '../utils/zustand';
 
 const withFlags = (
-  ...names: Array<keyof PainPreferencesState['flags']>
-): PainPreferencesState => {
-  const flags = { ...allDisabledPainPreferencesState.flags };
+  ...names: Array<keyof ExperimentPreferencesState['flags']>
+): ExperimentPreferencesState => {
+  const flags = { ...allDisabledExperimentPreferencesState.flags };
   for (const name of names) {
     flags[name] = true;
   }
-  return { ...allDisabledPainPreferencesState, flags };
+  return { ...allDisabledExperimentPreferencesState, flags };
 };
 
 /**
@@ -28,6 +28,7 @@ const ROUTES = [
   '/en/contact',
   '/en/dilf',
   '/en/donate',
+  '/en/experiments',
   '/en/flaim-a-phone',
   '/en/hot-things',
   '/en/only-spams',
@@ -51,6 +52,11 @@ interface UnscopedAction {
   text: string;
 }
 
+interface UnscopedImpression {
+  tag: string;
+  impression: string | null;
+}
+
 const readUnscopedActions = (page: Page): Promise<UnscopedAction[]> =>
   page.evaluate(() => {
     const tracker = (
@@ -70,18 +76,40 @@ const readUnscopedActions = (page: Page): Promise<UnscopedAction[]> =>
     }));
   });
 
+const readUnscopedImpressions = (page: Page): Promise<UnscopedImpression[]> =>
+  page.evaluate(() => {
+    const tracker = (
+      window as Window & {
+        maw?: { tracker?: { auditImpressions: () => Element[] } };
+      }
+    ).maw?.tracker;
+
+    if (!tracker) {
+      return [];
+    }
+
+    return tracker.auditImpressions().map((element) => ({
+      tag: element.tagName.toLowerCase(),
+      impression: element.getAttribute('data-track-impression'),
+    }));
+  });
+
 const expectScoped = async (page: Page) => {
   await expect
     .poll(() =>
-      page.evaluate(() =>
-        Boolean(
-          (
-            window as Window & {
-              maw?: { tracker?: { auditScopes?: () => Element[] } };
-            }
-          ).maw?.tracker?.auditScopes,
-        ),
-      ),
+      page.evaluate(() => {
+        const tracker = (
+          window as Window & {
+            maw?: {
+              tracker?: {
+                auditScopes?: () => Element[];
+                auditImpressions?: () => Element[];
+              };
+            };
+          }
+        ).maw?.tracker;
+        return Boolean(tracker?.auditScopes && tracker.auditImpressions);
+      }),
     )
     .toBe(true);
 
@@ -89,6 +117,12 @@ const expectScoped = async (page: Page) => {
   expect(
     unscoped,
     `Unscoped interactions on ${page.url()}: ${JSON.stringify(unscoped, null, 2)}`,
+  ).toEqual([]);
+
+  const unscopedImpressions = await readUnscopedImpressions(page);
+  expect(
+    unscopedImpressions,
+    `Unscoped impressions on ${page.url()}: ${JSON.stringify(unscopedImpressions, null, 2)}`,
   ).toEqual([]);
 };
 
@@ -98,7 +132,7 @@ test.describe('telemetry scopes', () => {
   });
 
   for (const route of ROUTES) {
-    test(`every interaction on ${route} resolves a section`, async ({
+    test(`every interaction and impression on ${route} resolves a section`, async ({
       page,
     }) => {
       await page.goto(route);
@@ -175,14 +209,27 @@ test.describe('telemetry scopes', () => {
   test('newsletter modal resolves a section', async ({ page }) => {
     await page.goto('/en');
 
-    await page.evaluate(() => {
-      const bus = (
-        window as Window & {
-          maw?: { _emit?: (event: string, payload?: unknown) => void };
-        }
-      ).maw;
-      bus?._emit?.('ui:newsletter-modal:show');
-    });
+    // The event bridge and the modal listener mount at different points during
+    // hydration. Re-emit until the listener is ready instead of racing it.
+    await page.waitForFunction(() => Boolean(window.maw?._emit));
+
+    await expect
+      .poll(
+        async () => {
+          await page.evaluate(() => {
+            const bus = (
+              window as Window & {
+                maw?: { _emit?: (event: string, payload?: unknown) => void };
+              }
+            ).maw;
+            bus?._emit?.('ui:newsletter-modal:show');
+          });
+
+          return page.locator('[data-slot="dialog-content"]').isVisible();
+        },
+        { timeout: 10000 },
+      )
+      .toBe(true);
 
     await expect(page.locator('[data-slot="dialog-content"]')).toBeVisible();
     await expectScoped(page);
@@ -202,7 +249,7 @@ test.describe('telemetry scopes', () => {
   });
 
   test('prize wheel modal resolves a section', async ({ page }) => {
-    await setPainPreferences(page, withFlags('wheelOfFortune'));
+    await setExperimentPreferences(page, withFlags('wheelOfFortune'));
     await page.goto('/en');
 
     await page.locator('[data-track="wheel:trigger"]').click();
@@ -211,7 +258,7 @@ test.describe('telemetry scopes', () => {
   });
 
   test('chat bubble panel resolves a section', async ({ page }) => {
-    await setPainPreferences(page, withFlags('mockChat'));
+    await setExperimentPreferences(page, withFlags('mockChat'));
     await page.goto('/en');
 
     await page.locator('[data-testid="chat-bubble-trigger"]').click();

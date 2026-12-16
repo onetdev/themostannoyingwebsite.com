@@ -21,6 +21,11 @@ test('donation page displays essential interactive elements', async ({
   await donatePage.goto();
 
   // Assert visibility of interactive elements/components
+  await expect(donatePage.crossPromoLink).toBeVisible();
+  await expect(donatePage.crossPromoLink).toHaveAttribute(
+    'href',
+    /\/en\/contact\/?#cross-promo$/,
+  );
   await expect(donatePage.buyMeACoffeeButton).toBeVisible();
   await expect(donatePage.payPalButton).toBeVisible();
   await expect(donatePage.alternativeOptionsLink).toBeVisible();

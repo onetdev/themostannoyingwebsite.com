@@ -1,12 +1,15 @@
-import { PageHeadline } from '@maw/ui-lib';
 import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
-import config from '@/core/config';
-import { getDependencyContainer } from '@/core/di';
-import { buildSimpleItemList, JsonLd, WebPageStructuredData } from '@/core/seo';
-import { ShareButton } from '@/core/share/components';
+import { PageHeader } from '@/components/PageHeader';
+import { config } from '@/config';
 import { AchievementList } from '@/features/achievements/components';
 import { getAchievementBankService } from '@/features/achievements/services';
+import { getDependencyContainer } from '@/platform/di';
+import {
+  buildSimpleItemList,
+  JsonLd,
+  WebPageStructuredData,
+} from '@/platform/seo';
 import { PageLayout } from '../_components/PageLayout';
 
 export const revalidate = 1800;
@@ -45,19 +48,18 @@ export default async function AchievementsPage() {
   });
 
   return (
-    <PageLayout route="achievements" role="main">
+    <PageLayout route="achievements" role="main" width="standard">
       <WebPageStructuredData
         locale={locale}
         path="achievements"
         namespace="metadata.achievements"
       />
       <JsonLd data={itemListSchema} />
-      <PageHeadline actions={<ShareButton section="achievements:list" />}>
-        {t('title')}
-      </PageHeadline>
-      <p className="text-muted-foreground mb-10 max-w-4xl text-lg">
-        {t('description')}
-      </p>
+      <PageHeader
+        title={t('title')}
+        description={t('description')}
+        share="achievements:list"
+      />
 
       <AchievementList />
     </PageLayout>

@@ -3,12 +3,11 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
-  PageHeadline,
   Separator,
 } from '@maw/ui-lib';
 import { getTranslations } from 'next-intl/server';
-import { ShareButton } from '@/core/share/components';
-import { getAppConfigService } from '@/services';
+import { PageHeader } from '@/components/PageHeader';
+import { getAppConfigService } from '@/config/get-app-config-service';
 import { ContactForm } from './ContactForm';
 
 export async function ContactPage() {
@@ -17,15 +16,13 @@ export async function ContactPage() {
 
   return (
     <>
-      <PageHeadline
-        className="mx-auto w-full max-w-screen-lg"
-        actions={<ShareButton section="support:contact" />}
-      >
-        {t('common.navigation.contact')}
-      </PageHeadline>
+      <PageHeader
+        title={t('common.navigation.contact')}
+        share="support:contact"
+      />
 
       <div
-        className="mx-auto mt-10 grid w-full max-w-screen-lg grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-16"
+        className="grid w-full grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-16"
         data-track-section="support:contact"
       >
         <div className="flex flex-col gap-6">
@@ -47,6 +44,17 @@ export async function ContactPage() {
               ),
             })}
           </p>
+          <section
+            id="cross-promo"
+            className="border-border bg-muted/40 scroll-mt-24 rounded-lg border p-4"
+          >
+            <h2 className="mb-1 text-base font-semibold">
+              {t('support.contact.crossPromo.title')}
+            </h2>
+            <p className="text-muted-foreground text-sm leading-relaxed">
+              {t('support.contact.crossPromo.body')}
+            </p>
+          </section>
           <div className="hidden lg:block">
             <Separator className="my-4" />
             <p className="text-muted-foreground text-sm italic">
