@@ -1,0 +1,181 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Foundations/Theming" />
+
+# Theming & color tokens
+
+The palette is defined twice in `packages/ui-lib/src/styles/themes/`:
+
+- `light.css` selects `:root:not([data-theme="dark"])` and `[data-theme="light"]`
+- `dark.css` selects `:root:not([data-theme="light"])` and `[data-theme="dark"]`
+
+Every token is then mapped to a Tailwind color utility in
+`styles/base/colors.css` (for example `--primary` → `--color-primary` →
+`bg-primary` / `text-primary` / `border-primary`). Use the toolbar to switch
+between **System**, **Light** and **Dark**; the swatches on this page update
+with the resolved scheme.
+
+## Theme contract
+
+- The document attribute is `<html data-theme="light">` or
+  `<html data-theme="dark">`. It must always hold a concrete scheme.
+- The app's three-state preference is `light | dark | system` (ADR 38).
+  `@wrksz/themes` resolves `system` before writing `data-theme`; `"system"`
+  never reaches the DOM.
+- `ui-lib` does not import a theme library. Components that need the current
+  scheme take it through props (`ThemeSelect`, `Toaster`), and the app bridges
+  its theme context at the call site.
+- Tailwind's `light:` and `dark:` custom variants select on the same attribute,
+  so `dark:bg-input/30` and friends follow the concrete scheme.
+- Before the pre-paint script writes an attribute, both root selectors match
+  and the imported-later dark palette wins (the no-JS dark default).
+
+## Main layout and surfaces
+
+<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+  <div className="rounded-md border border-border bg-background p-4 text-foreground">
+    <strong>background / foreground</strong>
+    <div className="text-sm opacity-80">Page canvas and body copy.</div>
+  </div>
+  <div className="rounded-md border border-border bg-card p-4 text-card-foreground">
+    <strong>card / card-foreground</strong>
+    <div className="text-sm opacity-80">Cards and elevated surfaces.</div>
+  </div>
+  <div className="rounded-md border border-border bg-popover p-4 text-popover-foreground">
+    <strong>popover / popover-foreground</strong>
+    <div className="text-sm opacity-80">Menus, popovers and dialogs.</div>
+  </div>
+</div>
+
+## Brand and interaction colors
+
+<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+  <div className="rounded-md bg-primary p-4 text-primary-foreground">
+    <strong>primary</strong> — main actions and links
+  </div>
+  <div className="rounded-md bg-primary-alt p-4 text-primary-foreground">
+    <strong>primary-alt</strong> — link/action hover
+  </div>
+  <div className="rounded-md bg-secondary p-4 text-secondary-foreground">
+    <strong>secondary</strong> — secondary surfaces/actions
+  </div>
+  <div className="rounded-md bg-secondary-alt p-4 text-secondary-foreground">
+    <strong>secondary-alt</strong> — secondary hover
+  </div>
+  <div className="rounded-md bg-tertiary p-4 text-tertiary-foreground">
+    <strong>tertiary</strong> — accent and selection
+  </div>
+  <div className="rounded-md bg-tertiary-alt p-4 text-tertiary-foreground">
+    <strong>tertiary-alt</strong> — accent hover
+  </div>
+  <div className="rounded-md bg-muted p-4 text-muted-foreground">
+    <strong>muted / muted-foreground</strong> — quiet surfaces and metadata
+  </div>
+  <div className="rounded-md bg-accent p-4 text-accent-foreground">
+    <strong>accent / accent-foreground</strong> — highlighted rows and items
+  </div>
+  <div className="rounded-md bg-destructive p-4 text-destructive-foreground">
+    <strong>destructive</strong> — dangerous actions
+  </div>
+</div>
+
+## Status colors
+
+Status tokens pair a saturated background with a readable foreground. Error
+and destructive share the same hue family but are separate tokens.
+
+<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+  <div className="rounded-md bg-success p-4 text-success-foreground">
+    <strong>success / success-foreground</strong>
+  </div>
+  <div className="rounded-md bg-warning p-4 text-warning-foreground">
+    <strong>warning / warning-foreground</strong>
+  </div>
+  <div className="rounded-md bg-error p-4 text-error-foreground">
+    <strong>error / error-foreground</strong>
+  </div>
+  <div className="rounded-md bg-info p-4 text-info-foreground">
+    <strong>info / info-foreground</strong>
+  </div>
+</div>
+
+## Borders, inputs and focus
+
+- `border-border` — default separators and card outlines
+- `border-input` — form control borders
+- `border-ring` / `ring-ring` — focus rings (often at 50% opacity)
+- Semantic borders: `border-border-primary`, `border-border-secondary`,
+  `border-border-tertiary`, `border-border-success`,
+  `border-border-warning`, `border-border-error`
+
+<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+  <div className="rounded-md border-2 border-border bg-card p-4 text-card-foreground">
+    border-border
+  </div>
+  <div className="rounded-md border-2 border-input bg-card p-4 text-card-foreground">
+    border-input
+  </div>
+  <div className="rounded-md border-2 border-ring bg-card p-4 text-card-foreground">
+    border-ring
+  </div>
+  <div className="rounded-md border-2 border-border-primary bg-card p-4 text-card-foreground">
+    border-border-primary
+  </div>
+  <div className="rounded-md border-2 border-border-success bg-card p-4 text-card-foreground">
+    border-border-success
+  </div>
+  <div className="rounded-md border-2 border-border-error bg-card p-4 text-card-foreground">
+    border-border-error
+  </div>
+</div>
+
+## Sidebar, charts and extended tokens
+
+Sidebar tokens mirror the main surface colors for navigation shells: `sidebar`,
+`sidebar-foreground`, `sidebar-primary`, `sidebar-primary-foreground`,
+`sidebar-accent`, `sidebar-accent-foreground`, `sidebar-border`, `sidebar-ring`.
+
+Chart tokens (`--chart-1` … `--chart-5`) are raw CSS variables consumed by
+charts and the `Chart` organism rather than Tailwind background utilities:
+
+<div className="flex flex-wrap gap-3 rounded-md border border-border bg-card p-4">
+  {[1, 2, 3, 4, 5].map((index) => (
+    <div key={index} className="flex items-center gap-2 text-sm text-card-foreground">
+      <span
+        className="inline-block size-8 rounded-md border border-border"
+        style={{ backgroundColor: `var(--chart-${index})` }}
+      />
+      <span>{`--chart-${index}`}</span>
+    </div>
+  ))}
+</div>
+
+Extended tokens not part of stock shadcn: `primary-alt`, `secondary-alt`,
+`tertiary-alt`, `destructive-foreground`, `success`, `warning`, `error`,
+`info` (with their `-foreground` pairs), semantic borders, `disabled` and
+`dimmer`. `disabled`/`dimmer` are text/overlay tokens:
+
+<div className="flex gap-6 rounded-md border border-border bg-card p-4 text-card-foreground">
+  <span className="text-disabled">text-disabled</span>
+  <span className="text-dimmer">text-dimmer</span>
+</div>
+
+Aurora backdrop tokens (`aurora-1` … `aurora-4`, `aurora-opacity`,
+`aurora-blur`) feed the decorative `aurora-blob` utility documented in
+**Foundations/Effects**:
+
+<div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+  <div className="rounded-md bg-aurora-1 p-4 text-foreground">aurora-1</div>
+  <div className="rounded-md bg-aurora-2 p-4 text-foreground">aurora-2</div>
+  <div className="rounded-md bg-aurora-3 p-4 text-foreground">aurora-3</div>
+  <div className="rounded-md bg-aurora-4 p-4 text-foreground">aurora-4</div>
+</div>
+
+## Notes
+
+- Foreground/background pairs in both themes are chosen for WCAG AA contrast;
+  keep new UI on semantic pairs rather than mixing arbitrary colors.
+- `styles/themes/legacy.css` is a reference snapshot of the pre-reset palette.
+  It is **not imported** by `themes/index.css` and has no runtime effect.
+- Avoid hex/rgb values in components; use tokens so light and dark stay in
+  step automatically.

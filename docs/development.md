@@ -109,17 +109,14 @@ pnpm --filter @maw/web exec next experimental-analyze – analyze bundle size
 
 ## Storybook
 
-UI components can be explored via Storybook:
-
-```
-apps/ui-docs
-```
-
-Run:
+UI components and the design-system Foundations pages can be explored via Storybook:
 
 ```bash
 pnpm --filter @maw/ui-docs dev
+# then open: http://localhost:6006
 ```
+
+Use the toolbar to switch between System, Light and Dark themes; the preview resolves `system` before writing `data-theme` to `<html>`, matching the app (ADR 38).
 
 ## Code Quality
 
