@@ -14,8 +14,8 @@ Provides the UI and logic for user authentication-related pages. This feature is
 ## Pages
 
 - `/user/login`: Split passwordless / credentials login with an on-demand fake OS passkey prompt (fails after 4 seconds), parody OAuth providers (button loader followed by an error toast), and a staged form that replaces email/password with 2FA and then an impossible captcha. All attempts fail through the fake auth service. On small screens the credentials form stacks above passwordless options.
-- `/user/signup`: Multi-field registration form with impossible validation.
-- `/user/password-reminder`: Form that pretends to send reset links but instead redirects or fails.
+- `/user/signup`: Multi-field registration card using the shared auth panel styling, split fields on desktop, with impossible validation.
+- `/user/password-reminder`: Forgot-password card that pretends to send reset links but instead fails, with outline icon links to login and signup.
 - `/user/profile`: Fake profile placeholder.
 - `/admin`: Terminal interface for "administrative access."
 
