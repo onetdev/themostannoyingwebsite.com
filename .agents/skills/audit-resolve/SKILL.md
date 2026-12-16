@@ -65,6 +65,15 @@ For each advisory:
 If no fix exists at any rung, stop and report the advisory, the affected path,
 and why it is currently unfixable rather than adding a speculative override.
 
+**Release-age exception:** vulnerability fixes are exempt from the repo's
+`minimumReleaseAge` cooldown. Prefer `pnpm audit --fix update`, which re-resolves
+to patched versions and automatically adds only the still-immature patched
+versions to `minimumReleaseAgeExclude` in `pnpm-workspace.yaml`. For a targeted
+security bump outside that flow, add an exact `name@version` entry to
+`minimumReleaseAgeExclude` with the advisory reference and remove it once the
+version matures. Never lower or disable `minimumReleaseAge` globally for
+ordinary upgrades.
+
 ## 4. Override Hygiene
 
 Overrides are temporary. Never leave one without knowing when it should go.
