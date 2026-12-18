@@ -9,13 +9,8 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react';
-import {
-  createInitialState,
-  EGG_TOWER_SAVE_KEY,
-  type GameState,
-  loadSavedState,
-  saveState,
-} from '../game';
+import { createInitialState, type GameState } from '../game';
+import { useEggTowerStore } from '../store';
 import { EggTowerGame } from './EggTowerGame';
 
 let latestStateRef: React.MutableRefObject<GameState> | null = null;
@@ -40,96 +35,86 @@ jest.mock('next/dynamic', () => () => {
 
 const initialState = createInitialState();
 
-function setCoins(coins: number) {
-  if (!latestStateRef) {
-    throw new Error('Scene not mounted');
-  }
-  latestStateRef.current = { ...latestStateRef.current, coins };
+function setStoreGame(overrides: Partial<GameState>) {
+  const current = useEggTowerStore.getState().game;
+  useEggTowerStore.setState({ game: { ...current, ...overrides } });
 }
 
 describe('EggTowerGame', () => {
   beforeEach(() => {
+    useEggTowerStore.setState({
+      game: createInitialState(),
+      hasHydrated: true,
+    });
     window.localStorage.clear();
     latestStateRef = null;
     latestOnPick = null;
   });
 
-  it('renders the HUD with starting coins and carrying capacity', () => {
+  it('renders the HUD with starting cash, loan and carrying capacity', () => {
     render(<EggTowerGame />);
 
     expect(screen.getByTestId('egg-tower-game')).toBeInTheDocument();
-    expect(screen.getByTestId('egg-tower-coins')).toHaveTextContent('0');
+    expect(screen.getByTestId('egg-tower-coins')).toHaveTextContent('$0.00');
+    expect(screen.getByTestId('egg-tower-debt')).toHaveTextContent(
+      '$25,000.00',
+    );
     expect(screen.getByTestId('egg-tower-controls')).toHaveTextContent(
       'game.controls',
     );
+    expect(screen.getByTestId('egg-tower-map-hint')).toHaveTextContent(
+      'game.mapHint',
+    );
   });
 
-  it('restores saved progress from localStorage', () => {
+  it('restores the current game state from the store', async () => {
     const saved: GameState = {
       ...initialState,
       coins: 77,
       upgrades: { ...initialState.upgrades, worker: 2 },
       stats: { ...initialState.stats, eggsCollected: 9 },
     };
-    saveState(saved, window.localStorage);
+    useEggTowerStore.setState({ game: saved });
 
     render(<EggTowerGame />);
 
-    expect(screen.getByTestId('egg-tower-coins')).toHaveTextContent('77');
-  });
-
-  it('buys an upgrade when the player can afford it and announces it', async () => {
-    render(<EggTowerGame />);
     await waitFor(() =>
-      expect(screen.getByTestId('egg-tower-coins')).toBeTruthy(),
-    );
-    act(() => setCoins(30));
-    // Let the HUD polling interval pick up the changed simulation state.
-    await waitFor(() =>
-      expect(screen.getByTestId('egg-tower-buy-worker')).toBeEnabled(),
-    );
-
-    fireEvent.click(screen.getByTestId('egg-tower-buy-worker'));
-
-    expect(screen.getByTestId('egg-tower-announcement')).toHaveTextContent(
-      'announcements.upgradeBought',
-    );
-    expect(screen.getByTestId('egg-tower-buy-worker').textContent).toContain(
-      'upgrades.buyFor',
+      expect(screen.getByTestId('egg-tower-coins')).toHaveTextContent('$77.00'),
     );
   });
 
-  it('disables upgrade purchases when coins are insufficient', () => {
+  it('shows upgrade status without purchase buttons', () => {
     render(<EggTowerGame />);
+    fireEvent.click(screen.getByRole('button', { name: 'upgrades.show' }));
 
-    expect(screen.getByTestId('egg-tower-buy-coop')).toBeDisabled();
+    expect(screen.getByTestId('egg-tower-upgrade-worker')).toBeInTheDocument();
+    expect(
+      screen.queryByTestId('egg-tower-buy-worker'),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('egg-tower-buy-plot-1'),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('egg-tower-unlock-autoCollector'),
+    ).not.toBeInTheDocument();
   });
 
-  it('unlocks automation once coins and progress requirements are met', async () => {
+  it('syncs scene snapshots into the store', async () => {
     render(<EggTowerGame />);
     await waitFor(() => expect(latestStateRef).not.toBeNull());
+
     act(() => {
       if (latestStateRef) {
         latestStateRef.current = {
           ...latestStateRef.current,
-          coins: 100,
-          stats: {
-            ...latestStateRef.current.stats,
-            eggsCollected: 8,
-          },
+          coins: 33,
         };
       }
     });
 
-    const unlockButton = await screen.findByTestId(
-      'egg-tower-unlock-autoCollector',
+    await waitFor(() =>
+      expect(useEggTowerStore.getState().game.coins).toBe(33),
     );
-    await waitFor(() => expect(unlockButton).toBeEnabled());
-    fireEvent.click(unlockButton);
-
-    expect(
-      screen.queryByTestId('egg-tower-unlock-autoCollector'),
-    ).not.toBeInTheDocument();
   });
 
   it('walks to a picked ground point and stops on keyboard input', async () => {
@@ -171,8 +156,8 @@ describe('EggTowerGame', () => {
     input.remove();
   });
 
-  it('resets the farm after confirmation and clears the saved state', async () => {
-    saveState({ ...initialState, coins: 50 }, window.localStorage);
+  it('resets the farm through the store after confirmation', async () => {
+    setStoreGame({ coins: 50 });
     render(<EggTowerGame />);
 
     fireEvent.click(screen.getByTestId('egg-tower-reset'));
@@ -186,7 +171,7 @@ describe('EggTowerGame', () => {
     expect(screen.getByTestId('egg-tower-announcement')).toHaveTextContent(
       'announcements.farmReset',
     );
-    expect(window.localStorage.getItem(EGG_TOWER_SAVE_KEY)).toBeNull();
-    expect(loadSavedState(window.localStorage).coins).toBe(0);
+    expect(useEggTowerStore.getState().game.coins).toBe(0);
+    expect(latestStateRef?.current.coins).toBe(0);
   });
 });

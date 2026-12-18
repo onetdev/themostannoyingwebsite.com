@@ -1,71 +1,104 @@
-import { EGG_TOWER_SAVE_KEY } from './config';
-import {
-  clearSavedState,
-  loadSavedState,
-  parseSavedState,
-  saveState,
-} from './persistence';
+import { parseSavedState } from './persistence';
 import { createInitialState } from './simulation';
 
-function createMemoryStorage() {
-  const values = new Map<string, string>();
-  return {
-    getItem: (key: string) => values.get(key) ?? null,
-    setItem: (key: string, value: string) => {
-      values.set(key, value);
-    },
-    removeItem: (key: string) => {
-      values.delete(key);
-    },
-  };
+function serialized<T>(state: T): T {
+  return JSON.parse(JSON.stringify(state)) as T;
 }
 
 describe('egg tower persistence', () => {
-  it('returns a fresh state when storage is empty or has invalid JSON', () => {
-    const storage = createMemoryStorage();
-    expect(loadSavedState(storage)).toEqual(createInitialState());
-
-    storage.setItem(EGG_TOWER_SAVE_KEY, '{broken');
-    expect(loadSavedState(storage)).toEqual(createInitialState());
+  it('falls back to a fresh state for unknown versions or missing data', () => {
+    expect(parseSavedState(null)).toEqual(createInitialState());
+    expect(parseSavedState({ version: 99, coins: 1000 })).toEqual(
+      createInitialState(),
+    );
   });
 
-  it('round-trips a saved game state', () => {
-    const storage = createMemoryStorage();
+  it('round-trips a saved game state including loan and accounting', () => {
+    const base = createInitialState();
     const state = {
-      ...createInitialState(),
-      coins: 42,
+      ...base,
+      coins: 42.5,
       elapsed: 12.5,
+      worker: { ...base.worker, x: 1.5, z: -2.5, facing: 0.4 },
       upgrades: { coop: 2, worker: 3, market: 1, kitchen: 4, queue: 2 },
+      loan: { remaining: 24_800, paid: 200, milestonesReached: 0 },
+      accounting: {
+        timer: 7,
+        feedUnpaid: false,
+        payrollUnpaid: true,
+        missedPayments: 1,
+      },
       stats: {
-        ...createInitialState().stats,
+        ...base.stats,
         eggsCollected: 11,
         eggsCooked: 5,
         eggsSold: 9,
       },
     };
 
-    saveState(state, storage);
-    const loaded = loadSavedState(storage);
+    const loaded = parseSavedState(serialized(state));
 
-    expect(loaded.coins).toBe(42);
+    expect(loaded.coins).toBe(42.5);
     expect(loaded.elapsed).toBe(12.5);
+    expect(loaded.worker).toMatchObject({ x: 1.5, z: -2.5, facing: 0.4 });
     expect(loaded.upgrades).toEqual(state.upgrades);
+    expect(loaded.loan).toEqual(state.loan);
+    expect(loaded.accounting).toEqual(state.accounting);
     expect(loaded.stats).toEqual(state.stats);
   });
 
-  it('migrates unknown versions and clamps malformed upgrade levels', () => {
-    const initial = createInitialState();
-    expect(
-      parseSavedState({ version: 99, coins: 1000, upgrades: { coop: 5 } }),
-    ).toEqual(initial);
+  it('restores unlocked coop plots, bank pools, employees and purchase banks', () => {
+    const state = createInitialState();
+    const raw = JSON.parse(JSON.stringify(state));
+    raw.coops[1] = { ...raw.coops[1], unlocked: true, hens: 99, bank: 123.45 };
+    raw.coops[2] = { ...raw.coops[2], unlocked: false, hens: 4, bank: 50 };
+    raw.automation.autoCollector = true;
+    raw.employees.autoCollector = {
+      ...raw.employees.autoCollector,
+      x: 1.2,
+      z: -2.3,
+      goal: 'collect',
+      targetCoop: 2,
+      path: [{ x: 0.6, z: -2.3 }],
+      carriedRaw: 2,
+    };
+    raw.purchaseBanks = {
+      'upgrade-coop': 40,
+      'automation-autoCook': 150,
+      bogus: -5,
+    };
 
+    const parsed = parseSavedState(raw);
+
+    expect(parsed.coops[1]?.unlocked).toBe(true);
+    expect(parsed.coops[1]?.hens).toBe(3);
+    expect(parsed.coops[1]?.bank).toBe(123.45);
+    expect(parsed.coops[2]?.unlocked).toBe(false);
+    expect(parsed.coops[2]?.hens).toBe(0);
+    expect(parsed.coops[2]?.bank).toBe(50);
+    expect(parsed.employees.autoCollector).toMatchObject({
+      x: 1.2,
+      z: -2.3,
+      goal: 'collect',
+      targetCoop: 2,
+      carriedRaw: 2,
+    });
+    expect(parsed.employees.autoCollector.path).toEqual([{ x: 0.6, z: -2.3 }]);
+    expect(parsed.purchaseBanks).toEqual({
+      'upgrade-coop': 40,
+      'automation-autoCook': 150,
+    });
+  });
+
+  it('sanitizes malformed numbers and upgrade levels', () => {
+    const initial = createInitialState();
     const parsed = parseSavedState({
-      version: 1,
+      version: 2,
       coins: -50,
       upgrades: { coop: 99, worker: 0, market: 'x', kitchen: 3 },
     });
 
-    expect(parsed.coins).toBe(0);
+    expect(parsed.coins).toBe(-50);
     expect(parsed.upgrades).toEqual({
       coop: 5,
       worker: 1,
@@ -82,7 +115,7 @@ describe('egg tower persistence', () => {
       state.coops[0].eggs = 3;
     }
     const parsed = parseSavedState({
-      ...JSON.parse(JSON.stringify(state)),
+      ...serialized(state),
       coops: [{ id: 'coop-1', eggs: 2, layTimer: 0.5 }],
     });
 
@@ -98,9 +131,9 @@ describe('egg tower persistence', () => {
       throw new Error('expected an initial customer');
     }
     const raw = {
-      ...JSON.parse(JSON.stringify(state)),
+      ...serialized(state),
       market: {
-        ...JSON.parse(JSON.stringify(state.market)),
+        ...serialized(state.market),
         customers: [
           {
             ...front,
@@ -128,34 +161,5 @@ describe('egg tower persistence', () => {
     expect(parsed.market.customers[0]?.anger).toBeCloseTo(0.4);
     expect(parsed.market.customers[1]?.phase).toBe('leaving');
     expect(parsed.market.stand).toEqual({ raw: 2, cooked: 1 });
-  });
-
-  it('clears the saved farm without touching other keys', () => {
-    const storage = createMemoryStorage();
-    storage.setItem('other-key', 'keep-me');
-    saveState(createInitialState(), storage);
-
-    clearSavedState(storage);
-
-    expect(storage.getItem(EGG_TOWER_SAVE_KEY)).toBeNull();
-    expect(storage.getItem('other-key')).toBe('keep-me');
-  });
-
-  it('survives storage implementations that throw', () => {
-    const throwing = {
-      getItem: () => {
-        throw new Error('blocked');
-      },
-      setItem: () => {
-        throw new Error('full');
-      },
-      removeItem: () => {
-        throw new Error('blocked');
-      },
-    };
-
-    expect(loadSavedState(throwing)).toEqual(createInitialState());
-    expect(() => saveState(createInitialState(), throwing)).not.toThrow();
-    expect(() => clearSavedState(throwing)).not.toThrow();
   });
 });

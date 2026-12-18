@@ -13,8 +13,11 @@ test('egg tower farm loads, collects coins from the HUD and supports upgrades', 
   await expect(page.getByTestId('egg-tower-controls')).toBeVisible();
   await expect(page.locator('canvas')).toBeVisible();
 
-  // The farm starts without coins; all upgrades are disabled until earned.
-  await expect(page.getByTestId('egg-tower-buy-worker')).toBeDisabled();
+  // Buying happens on the map pads, so the side panel only shows status.
+  await expect(page.getByTestId('egg-tower-map-hint')).toBeVisible();
+  await expect(page.getByTestId('egg-tower-upgrade-worker')).toBeVisible();
+  await expect(page.getByTestId('egg-tower-buy-worker')).toHaveCount(0);
+  await expect(page.getByTestId('egg-tower-coins')).toHaveText('$0.00');
 
   await page.getByTestId('egg-tower-reset').click();
   await expect(page.getByTestId('egg-tower-reset-dialog')).toBeVisible();

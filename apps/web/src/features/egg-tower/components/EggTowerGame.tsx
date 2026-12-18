@@ -5,19 +5,13 @@ import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  type AutomationId,
-  buyUpgrade,
-  clearSavedState,
   createInitialState,
   type GameInput,
   type GameState,
-  loadSavedState,
-  saveState,
   setWorkerTarget,
-  type UpgradeId,
-  unlockAutomation,
   type Vec2,
 } from '../game';
+import { useEggTowerStore } from '../store';
 import { GameHud } from './GameHud';
 import { GameSidePanel } from './GameSidePanel';
 import { ResetFarmDialog } from './ResetFarmDialog';
@@ -29,49 +23,43 @@ const EggTowerScene = dynamic(
 );
 
 const HUD_UPDATE_INTERVAL_MS = 120;
-const SAVE_INTERVAL_MS = 5000;
 
+/**
+ * The scene mutates a transient ref at frame rate, then commits snapshots to
+ * the local Zustand store. Components read the store; only the persist
+ * middleware writes the save.
+ */
 export function EggTowerGame() {
   const t = useTranslations('eggTower');
-  const stateRef = useRef<GameState>(createInitialState());
+  const storeGame = useEggTowerStore((state) => state.game);
+  const hasHydrated = useEggTowerStore((state) => state.hasHydrated);
+  const setGame = useEggTowerStore((state) => state.setGame);
+  const resetGame = useEggTowerStore((state) => state.resetGame);
+  const stateRef = useRef<GameState>(storeGame);
   const movementRef = useKeyboardMovement(stateRef);
-  const [hudState, setHudState] = useState<GameState>(() =>
-    createInitialState(),
-  );
+  const [hudState, setHudState] = useState<GameState>(storeGame);
   const [isWebglFallback, setIsWebglFallback] = useState(false);
   const [isResetDialogOpen, setIsResetDialogOpen] = useState(false);
   const [announcement, setAnnouncement] = useState('');
 
-  const syncHud = useCallback((state: GameState) => {
-    setHudState(state);
-  }, []);
-
-  // Restore a saved farm once on mount.
+  // Keep the transient simulation ref in step with store-driven changes
+  // (hydration, reset, or another tab updating the persisted state).
   useEffect(() => {
-    const loaded = loadSavedState();
-    stateRef.current = loaded;
-    setHudState(loaded);
-  }, []);
+    stateRef.current = storeGame;
+    setHudState(storeGame);
+  }, [storeGame]);
 
-  // Poll the simulation for HUD updates and periodically persist progress.
+  // Poll the simulation for HUD updates and commit changes to the store.
   useEffect(() => {
-    let lastSaved = performance.now();
     const timer = window.setInterval(() => {
-      setHudState(stateRef.current);
-      const now = performance.now();
-      if (now - lastSaved >= SAVE_INTERVAL_MS) {
-        lastSaved = now;
-        saveState(stateRef.current);
+      const current = stateRef.current;
+      setHudState(current);
+      if (current !== useEggTowerStore.getState().game) {
+        setGame(current);
       }
     }, HUD_UPDATE_INTERVAL_MS);
     return () => window.clearInterval(timer);
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      saveState(stateRef.current);
-    };
-  }, []);
+  }, [setGame]);
 
   const handlePick = useCallback((point: Vec2) => {
     stateRef.current = setWorkerTarget(stateRef.current, point);
@@ -81,52 +69,17 @@ export function EggTowerGame() {
     setIsWebglFallback(true);
   }, []);
 
-  const handleUpgrade = useCallback(
-    (id: UpgradeId) => {
-      const before = stateRef.current;
-      const next = buyUpgrade(before, id);
-      if (next === before) {
-        return;
-      }
-      stateRef.current = next;
-      syncHud(next);
-      const name = t(`upgrades.${id}.label` as const);
-      setAnnouncement(
-        t('announcements.upgradeBought', { name, level: next.upgrades[id] }),
-      );
-      saveState(next);
-    },
-    [syncHud, t],
-  );
-
-  const handleUnlockAutomation = useCallback(
-    (id: AutomationId) => {
-      const before = stateRef.current;
-      const next = unlockAutomation(before, id);
-      if (next === before) {
-        return;
-      }
-      stateRef.current = next;
-      syncHud(next);
-      setAnnouncement(
-        t('announcements.automationUnlocked', {
-          name: t(`automation.${id}.label` as const),
-        }),
-      );
-      saveState(next);
-    },
-    [syncHud, t],
-  );
-
   const handleReset = useCallback(() => {
-    clearSavedState();
     const fresh = createInitialState();
     stateRef.current = fresh;
     movementRef.current = { move: { x: 0, z: 0 } } as GameInput;
-    syncHud(fresh);
+    setHudState(fresh);
+    resetGame();
     setIsResetDialogOpen(false);
     setAnnouncement(t('announcements.farmReset'));
-  }, [movementRef, syncHud, t]);
+  }, [movementRef, resetGame, t]);
+
+  const isSceneReady = hasHydrated && !isWebglFallback;
 
   return (
     <div
@@ -151,12 +104,14 @@ export function EggTowerGame() {
             ) : (
               <>
                 <div className="absolute inset-0">
-                  <EggTowerScene
-                    stateRef={stateRef}
-                    movementRef={movementRef}
-                    onPick={handlePick}
-                    onFallback={handleFallback}
-                  />
+                  {isSceneReady ? (
+                    <EggTowerScene
+                      stateRef={stateRef}
+                      movementRef={movementRef}
+                      onPick={handlePick}
+                      onFallback={handleFallback}
+                    />
+                  ) : null}
                 </div>
                 <GameHud state={hudState} />
               </>
@@ -180,8 +135,6 @@ export function EggTowerGame() {
 
         <GameSidePanel
           state={hudState}
-          onUpgrade={handleUpgrade}
-          onUnlockAutomation={handleUnlockAutomation}
           onReset={() => setIsResetDialogOpen(true)}
         />
       </div>

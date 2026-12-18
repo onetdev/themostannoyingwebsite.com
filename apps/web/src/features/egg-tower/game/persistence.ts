@@ -1,21 +1,26 @@
+import type { AutomationId } from './config';
 import {
+  COOP_PLOT_COSTS,
   CUSTOMER_COLOR_COUNT,
   EGG_TOWER_MAX_UPGRADE_LEVEL,
-  EGG_TOWER_SAVE_KEY,
   getDerivedStats,
+  LOAN_PRINCIPAL,
 } from './config';
+import { roundCurrency } from './economy';
 import { INITIAL_RNG_SEED } from './rng';
 import { createInitialState } from './simulation';
 import type {
+  AccountingState,
   AutomationState,
   CoopState,
   CustomerPhase,
   CustomerState,
+  EmployeeGoal,
+  EmployeeState,
   GameState,
+  LoanState,
   UpgradeLevels,
 } from './types';
-
-type StorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -42,6 +47,13 @@ function readNonNegative(value: unknown): number {
   return Math.max(value, 0);
 }
 
+function readFinite(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    return 0;
+  }
+  return value;
+}
+
 function readUpgrades(raw: unknown): UpgradeLevels {
   if (!isRecord(raw)) {
     return { coop: 1, worker: 1, market: 1, kitchen: 1, queue: 1 };
@@ -57,20 +69,48 @@ function readUpgrades(raw: unknown): UpgradeLevels {
 
 function readAutomation(raw: unknown): AutomationState {
   if (!isRecord(raw)) {
-    return {
-      autoCollector: false,
-      autoCook: false,
-      marketRunner: false,
-      collectorTimer: 0,
-      runnerTimer: 0,
-    };
+    return { autoCollector: false, autoCook: false, marketRunner: false };
   }
   return {
     autoCollector: raw.autoCollector === true,
     autoCook: raw.autoCook === true,
     marketRunner: raw.marketRunner === true,
-    collectorTimer: readNonNegative(raw.collectorTimer),
-    runnerTimer: readNonNegative(raw.runnerTimer),
+  };
+}
+
+function readLoan(raw: unknown, initial: LoanState): LoanState {
+  if (!isRecord(raw)) {
+    return initial;
+  }
+  const remaining = Math.min(
+    LOAN_PRINCIPAL,
+    roundCurrency(readNonNegative(raw.remaining)),
+  );
+  const paid = Math.min(
+    LOAN_PRINCIPAL,
+    roundCurrency(readNonNegative(raw.paid)),
+  );
+  return {
+    remaining,
+    paid: Math.min(paid, roundCurrency(LOAN_PRINCIPAL - remaining)),
+    milestonesReached: clampInt(raw.milestonesReached, 0, 4),
+  };
+}
+
+function readAccounting(raw: unknown): AccountingState {
+  if (!isRecord(raw)) {
+    return {
+      timer: 0,
+      feedUnpaid: false,
+      payrollUnpaid: false,
+      missedPayments: 0,
+    };
+  }
+  return {
+    timer: readNonNegative(raw.timer),
+    feedUnpaid: raw.feedUnpaid === true,
+    payrollUnpaid: raw.payrollUnpaid === true,
+    missedPayments: clampInt(raw.missedPayments, 0, 2),
   };
 }
 
@@ -89,7 +129,11 @@ function readStats(raw: unknown, fallback: GameState['stats']) {
   };
 }
 
-function readCoops(raw: unknown, fallback: CoopState[]): CoopState[] {
+function readCoops(
+  raw: unknown,
+  fallback: CoopState[],
+  henCapacity: number,
+): CoopState[] {
   if (!Array.isArray(raw)) {
     return fallback;
   }
@@ -108,8 +152,11 @@ function readCoops(raw: unknown, fallback: CoopState[]): CoopState[] {
     }
     return {
       ...coop,
+      unlocked: saved.unlocked === true || coop.unlocked,
+      hens: clampInt(saved.hens, 0, henCapacity),
       eggs: readNonNegative(saved.eggs),
       layTimer: readNonNegative(saved.layTimer),
+      bank: roundCurrency(readNonNegative(saved.bank)),
     };
   });
 }
@@ -203,6 +250,77 @@ function readStand(raw: unknown, initial: GameState) {
   };
 }
 
+const EMPLOYEE_GOALS: readonly EmployeeGoal[] = [
+  'idle',
+  'collect',
+  'deliver-kitchen',
+  'deliver-stand',
+  'deliver-market',
+];
+
+function readEmployeeGoal(value: unknown): EmployeeGoal {
+  return EMPLOYEE_GOALS.includes(value as EmployeeGoal)
+    ? (value as EmployeeGoal)
+    : 'idle';
+}
+
+function readEmployee(raw: unknown, fallback: EmployeeState): EmployeeState {
+  if (!isRecord(raw)) {
+    return fallback;
+  }
+  const path: { x: number; z: number }[] = [];
+  if (Array.isArray(raw.path)) {
+    raw.path.forEach((point) => {
+      if (isRecord(point)) {
+        path.push({
+          x: readCoordinate(point.x),
+          z: readCoordinate(point.z),
+        });
+      }
+    });
+  }
+  return {
+    ...fallback,
+    x: readCoordinate(raw.x),
+    z: readCoordinate(raw.z),
+    facing: readCoordinate(raw.facing),
+    goal: readEmployeeGoal(raw.goal),
+    targetCoop: clampInt(raw.targetCoop, 0, 99),
+    path: path.slice(0, 8),
+    carriedRaw: readNonNegative(raw.carriedRaw),
+    carriedCooked: readNonNegative(raw.carriedCooked),
+    timer: readNonNegative(raw.timer),
+  };
+}
+
+function readEmployees(
+  raw: unknown,
+  fallback: Record<AutomationId, EmployeeState>,
+): Record<AutomationId, EmployeeState> {
+  if (!isRecord(raw)) {
+    return fallback;
+  }
+  return {
+    autoCollector: readEmployee(raw.autoCollector, fallback.autoCollector),
+    autoCook: readEmployee(raw.autoCook, fallback.autoCook),
+    marketRunner: readEmployee(raw.marketRunner, fallback.marketRunner),
+  };
+}
+
+function readPurchaseBanks(raw: unknown): Record<string, number> {
+  if (!isRecord(raw)) {
+    return {};
+  }
+  const banks: Record<string, number> = {};
+  for (const [key, value] of Object.entries(raw)) {
+    const amount = roundCurrency(readNonNegative(value));
+    if (amount > 0) {
+      banks[key] = amount;
+    }
+  }
+  return banks;
+}
+
 /**
  * Loads and migrates a saved farm state. Any invalid or missing field falls
  * back to the fresh-state default so a stale or hand-edited save can never
@@ -210,30 +328,40 @@ function readStand(raw: unknown, initial: GameState) {
  */
 export function parseSavedState(raw: unknown): GameState {
   const initial = createInitialState();
-  if (!isRecord(raw) || raw.version !== 1) {
+  if (!isRecord(raw) || raw.version !== 2) {
     return initial;
   }
 
   const upgrades = readUpgrades(raw.upgrades);
   const derived = getDerivedStats(upgrades);
-  const activeCoopCount = derived.activeCoopCount;
-  const restoredCoops = readCoops(raw.coops, initial.coops).map(
-    (coop, index) => ({
+  const restoredCoops = readCoops(
+    raw.coops,
+    initial.coops,
+    derived.henCapacity,
+  ).map((coop, index) => {
+    const unlocked = coop.unlocked || COOP_PLOT_COSTS[index] === 0;
+    return {
       ...coop,
-      unlocked: index < activeCoopCount,
-    }),
-  );
+      unlocked,
+      hens: unlocked ? coop.hens : 0,
+    };
+  });
 
   return {
     ...initial,
     upgrades,
     automation: readAutomation(raw.automation),
-    coins: readNonNegative(raw.coins),
+    employees: readEmployees(raw.employees, initial.employees),
+    purchaseBanks: readPurchaseBanks(raw.purchaseBanks),
+    coins: roundCurrency(readFinite(raw.coins)),
+    gameOver: raw.gameOver === true,
     elapsed: readNonNegative(raw.elapsed),
     rngState:
       typeof raw.rngState === 'number' && Number.isFinite(raw.rngState)
         ? raw.rngState >>> 0
         : INITIAL_RNG_SEED,
+    loan: readLoan(raw.loan, initial.loan),
+    accounting: readAccounting(raw.accounting),
     stats: readStats(raw.stats, initial.stats),
     coops: restoredCoops,
     kitchen: isRecord(raw.kitchen)
@@ -258,58 +386,12 @@ export function parseSavedState(raw: unknown): GameState {
     worker: isRecord(raw.worker)
       ? {
           ...initial.worker,
+          x: readCoordinate(raw.worker.x),
+          z: readCoordinate(raw.worker.z),
+          facing: readCoordinate(raw.worker.facing),
           carriedRaw: readNonNegative(raw.worker.carriedRaw),
           carriedCooked: readNonNegative(raw.worker.carriedCooked),
         }
       : initial.worker,
   };
-}
-
-export function loadSavedState(storage?: StorageLike): GameState {
-  const target =
-    storage ??
-    (typeof window !== 'undefined' ? window.localStorage : undefined);
-  if (!target) {
-    return createInitialState();
-  }
-
-  try {
-    const raw = target.getItem(EGG_TOWER_SAVE_KEY);
-    if (!raw) {
-      return createInitialState();
-    }
-    return parseSavedState(JSON.parse(raw));
-  } catch {
-    return createInitialState();
-  }
-}
-
-export function saveState(state: GameState, storage?: StorageLike): void {
-  const target =
-    storage ??
-    (typeof window !== 'undefined' ? window.localStorage : undefined);
-  if (!target) {
-    return;
-  }
-
-  try {
-    target.setItem(EGG_TOWER_SAVE_KEY, JSON.stringify(state));
-  } catch {
-    // Storage can be full or blocked (private mode); gameplay continues.
-  }
-}
-
-export function clearSavedState(storage?: StorageLike): void {
-  const target =
-    storage ??
-    (typeof window !== 'undefined' ? window.localStorage : undefined);
-  if (!target) {
-    return;
-  }
-
-  try {
-    target.removeItem(EGG_TOWER_SAVE_KEY);
-  } catch {
-    // Ignore blocked storage.
-  }
 }

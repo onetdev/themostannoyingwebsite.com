@@ -2,10 +2,13 @@ import { resolveWorkerPositionForState } from './collision';
 import {
   AUTOMATION_DEFINITIONS,
   type AutomationId,
+  COOP_PLOT_COSTS,
   EGG_TOWER_MAX_UPGRADE_LEVEL,
   getAutomationRequirementProgress,
+  getCoopPlotCost,
   getDerivedStats,
   getUpgradeCost,
+  HEN_COST,
   type UpgradeId,
 } from './config';
 import type { GameState, Vec2 } from './types';
@@ -35,29 +38,70 @@ export function buyUpgrade(state: GameState, id: UpgradeId): GameState {
     return state;
   }
 
-  const nextUpgrades = {
-    ...state.upgrades,
-    [id]: currentLevel + 1,
-  };
   const next: GameState = {
     ...state,
     coins: state.coins - cost,
-    upgrades: nextUpgrades,
+    upgrades: {
+      ...state.upgrades,
+      [id]: currentLevel + 1,
+    },
     stats: {
       ...state.stats,
       upgradesBought: state.stats.upgradesBought + 1,
     },
   };
-
-  if (id === 'coop') {
-    const activeCoopCount = getDerivedStats(nextUpgrades).activeCoopCount;
-    next.coops = state.coops.map((coop, index) => ({
-      ...coop,
-      unlocked: index < activeCoopCount,
-    }));
-  }
-
   return next;
+}
+
+export function canBuyCoopPlot(state: GameState, index: number): boolean {
+  const coop = state.coops[index];
+  const cost = getCoopPlotCost(index);
+  if (!coop || coop.unlocked || cost === null) {
+    return false;
+  }
+  return state.coins >= cost;
+}
+
+export function buyCoopPlot(state: GameState, index: number): GameState {
+  if (!canBuyCoopPlot(state, index)) {
+    return state;
+  }
+  const cost = COOP_PLOT_COSTS[index] ?? 0;
+  return {
+    ...state,
+    coins: state.coins - cost,
+    coops: state.coops.map((coop, coopIndex) =>
+      coopIndex === index
+        ? { ...coop, unlocked: true, hens: coop.hens > 0 ? coop.hens : 1 }
+        : coop,
+    ),
+    stats: {
+      ...state.stats,
+      upgradesBought: state.stats.upgradesBought + 1,
+    },
+  };
+}
+
+export function canBuyHen(state: GameState, coopIndex: number): boolean {
+  const coop = state.coops[coopIndex];
+  if (!coop?.unlocked || state.coins < HEN_COST) {
+    return false;
+  }
+  const derived = getDerivedStats(state.upgrades);
+  return coop.hens < derived.henCapacity;
+}
+
+export function buyHen(state: GameState, coopIndex: number): GameState {
+  if (!canBuyHen(state, coopIndex)) {
+    return state;
+  }
+  return {
+    ...state,
+    coins: state.coins - HEN_COST,
+    coops: state.coops.map((coop, index) =>
+      index === coopIndex ? { ...coop, hens: coop.hens + 1 } : coop,
+    ),
+  };
 }
 
 export function canUnlockAutomation(
@@ -84,9 +128,17 @@ export function unlockAutomation(
     automation: {
       ...state.automation,
       [id]: true,
-      collectorTimer:
-        id === 'autoCollector' ? 0 : state.automation.collectorTimer,
-      runnerTimer: id === 'marketRunner' ? 0 : state.automation.runnerTimer,
+    },
+    employees: {
+      ...state.employees,
+      [id]: {
+        ...state.employees[id],
+        x: AUTOMATION_DEFINITIONS[id].home.x,
+        z: AUTOMATION_DEFINITIONS[id].home.z,
+        goal: 'idle',
+        path: [],
+        timer: 0,
+      },
     },
   };
 }

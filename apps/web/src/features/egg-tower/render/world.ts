@@ -8,8 +8,8 @@ import {
 } from 'ogl';
 import { createMaterials, type Materials } from './materials';
 
-export const GROUND_WIDTH = 24;
-export const GROUND_DEPTH = 17;
+export const GROUND_WIDTH = 36;
+export const GROUND_DEPTH = 30;
 
 export interface FarmWorld {
   gl: OGLRenderingContext;

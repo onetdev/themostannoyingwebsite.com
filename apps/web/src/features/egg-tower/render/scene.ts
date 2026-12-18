@@ -4,6 +4,7 @@ import {
   type GameInput,
   type GameState,
   MAX_STEP_SECONDS,
+  type PurchaseStation,
   type SimulationEvent,
   stepSimulation,
   type Vec2,
@@ -18,8 +19,15 @@ import {
 import { createFollowCamera } from './camera';
 import { createCustomerPool } from './customers';
 import { createEggFlights, processEggTransfers } from './egg-flights';
+import { createEmployeeViews } from './employees';
 import { createStaticEnvironment } from './environment';
+import {
+  createSalePopups,
+  spawnSalePopups,
+  updateSalePopups,
+} from './floating-coins';
 import { addMesh } from './mesh';
+import { createStationViews, type StationLabel } from './stations';
 import { syncSceneViews } from './sync';
 import { createFarmWorld } from './world';
 
@@ -37,6 +45,45 @@ export interface SceneHandle {
 }
 
 const SKY: [number, number, number, number] = [0.66, 0.82, 0.9, 1];
+
+const UPGRADE_TITLES: Record<string, string> = {
+  'upgrade-coop': 'Coops',
+  'upgrade-worker': 'Worker',
+  'upgrade-market': 'Market',
+  'upgrade-kitchen': 'Kitchen',
+  'upgrade-queue': 'Queue',
+};
+
+const AUTOMATION_TITLES: Record<string, string> = {
+  'automation-autoCollector': 'Collector',
+  'automation-autoCook': 'Cook',
+  'automation-marketRunner': 'Runner',
+};
+
+function formatStationLabel(station: PurchaseStation): StationLabel {
+  const upgradeTitle = UPGRADE_TITLES[station.id];
+  if (upgradeTitle) {
+    return { title: upgradeTitle, cost: formatCost(station.cost) };
+  }
+  if (station.kind === 'plot') {
+    return {
+      title: `Coop ${Number(station.id.replace('plot-', '')) + 1}`,
+      cost: formatCost(station.cost),
+    };
+  }
+  if (station.kind === 'hen') {
+    return { title: 'Hen', cost: formatCost(station.cost) };
+  }
+  return {
+    title:
+      AUTOMATION_TITLES[station.id] ?? station.id.replace('automation-', ''),
+    cost: formatCost(station.cost),
+  };
+}
+
+function formatCost(cost: number): string {
+  return `$${Math.ceil(cost).toLocaleString('en-US')}`;
+}
 
 export function createFarmScene(canvas: HTMLCanvasElement): SceneHandle {
   const renderer = new Renderer({
@@ -66,7 +113,10 @@ export function createFarmScene(canvas: HTMLCanvasElement): SceneHandle {
   const stand = createQueueStand(world);
   const worker = createWorker(world);
   const customers = createCustomerPool(world);
+  const employees = createEmployeeViews(world);
+  const stations = createStationViews(world);
   const flights = createEggFlights(world);
+  const salePopups = createSalePopups(world);
   const marker = addMesh(gl, {
     parent: world.scene,
     geometry: world.geometries.cylinder,
@@ -81,7 +131,10 @@ export function createFarmScene(canvas: HTMLCanvasElement): SceneHandle {
     stand,
     worker,
     customers,
+    employees,
+    stations,
     flights,
+    salePopups,
     marker,
     materials: world.materials,
   };
@@ -148,7 +201,11 @@ export function createFarmScene(canvas: HTMLCanvasElement): SceneHandle {
         next = stepSimulation(next, input, step, events);
       }
       processEggTransfers(flights, events, next.elapsed);
-      syncSceneViews(views, next);
+      syncSceneViews(views, next, {
+        formatStation: formatStationLabel,
+      });
+      spawnSalePopups(salePopups, events, next.elapsed, 0);
+      updateSalePopups(salePopups, next.elapsed, 0);
       followCamera.follow({ x: next.worker.x, z: next.worker.z }, deltaSeconds);
       renderer.render({ scene: world.scene, camera, update: true });
       return next;

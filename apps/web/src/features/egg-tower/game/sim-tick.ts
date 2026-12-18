@@ -1,18 +1,34 @@
 import { resolveWorkerPositionForState } from './collision';
 import {
+  DAY_SECONDS,
   distanceBetween,
   FARM_LAYOUT,
   getDerivedStats,
   INTERACTION_RADIUS,
   QUEUE_STAND,
+  STATION_POINTS,
 } from './config';
+import {
+  getFeedCostPerMinute,
+  getPayrollPerMinute,
+  roundCurrency,
+} from './economy';
 import { updateCustomers } from './sim-customers';
+import { updateEmployees } from './sim-employees';
 import { sellToCustomer } from './sim-sales';
-import type { GameInput, GameState, SimulationEvent, Vec2 } from './types';
+import { updatePurchaseBanks } from './stations';
+import type {
+  CoopState,
+  EmployeeState,
+  GameInput,
+  GameState,
+  SimulationEvent,
+  Vec2,
+} from './types';
 
 const WORKER_CARRY_OFFSET: Vec2 = { x: 0, z: 0.35 };
-const KITCHEN_STACK_OFFSET: Vec2 = { x: 0, z: 1.1 };
-const KITCHEN_COOKED_OFFSET: Vec2 = { x: 0.5, z: 1.1 };
+const KITCHEN_STACK_OFFSET: Vec2 = { x: 2.15, z: 0.25 };
+const KITCHEN_COOKED_OFFSET: Vec2 = { x: 2.15, z: -0.35 };
 
 function moveWorker(
   state: GameState,
@@ -77,12 +93,12 @@ function updateCoops(state: GameState, dt: number): void {
   const derived = getDerivedStats(state.upgrades);
 
   for (const coop of state.coops) {
-    if (!coop.unlocked) {
+    if (!coop.unlocked || coop.hens <= 0) {
       coop.layTimer = 0;
       continue;
     }
 
-    coop.layTimer += dt;
+    coop.layTimer += dt * coop.hens;
     let laid = 0;
     while (
       coop.layTimer >= derived.coopLayInterval &&
@@ -98,81 +114,6 @@ function updateCoops(state: GameState, dt: number): void {
     if (coop.eggs >= derived.coopCapacity) {
       coop.layTimer = Math.min(coop.layTimer, derived.coopLayInterval);
     }
-  }
-}
-
-function runCollectorPass(
-  state: GameState,
-  batch: number,
-  events: SimulationEvent[],
-): number {
-  const room =
-    getDerivedStats(state.upgrades).kitchenRawCapacity - state.kitchen.raw;
-  if (room <= 0) {
-    return 0;
-  }
-
-  let moved = 0;
-  let space = room;
-  for (const coop of state.coops) {
-    if (moved >= batch || space <= 0) {
-      break;
-    }
-    if (!coop.unlocked || coop.eggs <= 0) {
-      continue;
-    }
-
-    const take = Math.min(coop.eggs, space, batch - moved);
-    if (take > 0) {
-      coop.eggs -= take;
-      state.kitchen.raw += take;
-      space -= take;
-      moved += take;
-      state.stats.eggsCollected += take;
-      events.push({
-        type: 'egg-transfer',
-        from: { x: coop.x, z: coop.z + 1.25 },
-        to: {
-          x: FARM_LAYOUT.kitchen.x + KITCHEN_STACK_OFFSET.x,
-          z: FARM_LAYOUT.kitchen.z + KITCHEN_STACK_OFFSET.z,
-        },
-        toTarget: 'kitchen',
-        count: take,
-        cooked: false,
-      });
-    }
-  }
-  return moved;
-}
-
-function updateAutoCollector(
-  state: GameState,
-  dt: number,
-  events: SimulationEvent[],
-): void {
-  if (!state.automation.autoCollector) {
-    state.automation.collectorTimer = 0;
-    return;
-  }
-
-  const derived = getDerivedStats(state.upgrades);
-  state.automation.collectorTimer += dt;
-  let runs = 0;
-
-  while (
-    state.automation.collectorTimer >= derived.autoCollectorInterval &&
-    runs < 4
-  ) {
-    const moved = runCollectorPass(state, derived.autoCollectorBatch, events);
-    if (moved === 0) {
-      state.automation.collectorTimer = Math.min(
-        state.automation.collectorTimer,
-        derived.autoCollectorInterval,
-      );
-      return;
-    }
-    state.automation.collectorTimer -= derived.autoCollectorInterval;
-    runs += 1;
   }
 }
 
@@ -332,7 +273,12 @@ function updateWorkerInteractions(
   }
 
   if (nearMarket || nearStand) {
-    sellToCustomer(state, 'worker', derived.capacity, events);
+    sellToCustomer({
+      state,
+      user: 'worker',
+      maxToSell: derived.capacity,
+      events,
+    });
   }
 
   return { nearKitchen };
@@ -344,7 +290,16 @@ function updateKitchen(
   nearKitchen: boolean,
 ): void {
   const derived = getDerivedStats(state.upgrades);
-  const canCook = state.automation.autoCook || nearKitchen;
+  const cookEmployee = state.employees.autoCook;
+  const cookAtWindow =
+    state.automation.autoCook &&
+    !state.accounting.payrollUnpaid &&
+    cookEmployee !== undefined &&
+    Math.hypot(
+      cookEmployee.x - STATION_POINTS.kitchen.x,
+      cookEmployee.z - STATION_POINTS.kitchen.z,
+    ) <= 0.45;
+  const canCook = nearKitchen || cookAtWindow;
   const hasRoom =
     state.kitchen.raw > 0 &&
     state.kitchen.cooked < derived.kitchenCookedCapacity;
@@ -373,41 +328,46 @@ function updateKitchen(
   }
 }
 
-function updateMarketRunner(
-  state: GameState,
-  dt: number,
-  events: SimulationEvent[],
-): void {
-  if (!state.automation.marketRunner) {
-    state.automation.runnerTimer = 0;
+function applyOperatingCosts(state: GameState, dt: number): void {
+  state.accounting.timer += dt;
+  if (state.accounting.timer < DAY_SECONDS) {
     return;
   }
+  state.accounting.timer -= DAY_SECONDS;
 
-  const derived = getDerivedStats(state.upgrades);
-  state.automation.runnerTimer += dt;
-  let runs = 0;
+  const feed = roundCurrency(getFeedCostPerMinute(state));
+  const payroll = roundCurrency(getPayrollPerMinute(state));
 
-  while (
-    state.automation.runnerTimer >= derived.marketRunnerInterval &&
-    runs < 4
-  ) {
-    const sold = sellToCustomer(
-      state,
-      'runner',
-      derived.marketRunnerBatch,
-      events,
-    );
-    if (sold) {
-      state.automation.runnerTimer -= derived.marketRunnerInterval;
-      runs += 1;
-    } else {
-      state.automation.runnerTimer = Math.min(
-        state.automation.runnerTimer,
-        derived.marketRunnerInterval,
-      );
-      break;
-    }
+  // Daily costs are always charged; the wallet is allowed to go negative.
+  const totalDue = roundCurrency(feed + payroll);
+  const missed = state.coins < totalDue;
+  state.accounting.feedUnpaid = state.coins < feed;
+  state.accounting.payrollUnpaid = missed;
+  state.accounting.missedPayments = missed
+    ? Math.min(2, state.accounting.missedPayments + 1)
+    : 0;
+  state.coins = roundCurrency(state.coins - totalDue);
+  if (state.accounting.missedPayments >= 2) {
+    state.gameOver = true;
   }
+}
+
+function coopsForState(coops: CoopState[]): CoopState[] {
+  return coops.map((coop) => ({ ...coop }));
+}
+
+function employeesForState(
+  employees: GameState['employees'],
+): GameState['employees'] {
+  const clone = (employee: EmployeeState): EmployeeState => ({
+    ...employee,
+    path: employee.path.map((point) => ({ ...point })),
+  });
+  return {
+    autoCollector: clone(employees.autoCollector),
+    autoCook: clone(employees.autoCook),
+    marketRunner: clone(employees.marketRunner),
+  };
 }
 
 export function advanceSimulation(
@@ -419,9 +379,13 @@ export function advanceSimulation(
   const derived = getDerivedStats(state.upgrades);
   const next: GameState = {
     ...state,
-    elapsed: state.elapsed + dt,
+    elapsed: state.gameOver ? state.elapsed : state.elapsed + dt,
     automation: { ...state.automation },
-    coops: state.coops.map((coop) => ({ ...coop })),
+    employees: employeesForState(state.employees),
+    purchaseBanks: { ...state.purchaseBanks },
+    loan: { ...state.loan },
+    accounting: { ...state.accounting },
+    coops: coopsForState(state.coops),
     kitchen: { ...state.kitchen },
     market: {
       ...state.market,
@@ -435,13 +399,18 @@ export function advanceSimulation(
     stats: { ...state.stats },
   };
 
+  if (next.gameOver) {
+    return next;
+  }
+
   moveWorker(next, input, dt, derived.moveSpeed);
   updateCustomers(next, dt, derived);
   updateCoops(next, dt);
-  updateAutoCollector(next, dt, events);
+  updateEmployees(next, dt, events);
   const { nearKitchen } = updateWorkerInteractions(next, events);
+  updatePurchaseBanks(next, dt);
   updateKitchen(next, dt, nearKitchen);
-  updateMarketRunner(next, dt, events);
+  applyOperatingCosts(next, dt);
 
   return next;
 }

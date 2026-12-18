@@ -1,6 +1,7 @@
 import {
   clampToFarmBounds,
   getAutomationRequirementProgress,
+  getCoopPlotCost,
   getDerivedStats,
   getUpgradeCost,
 } from './config';
@@ -12,6 +13,15 @@ describe('egg tower config', () => {
     expect(getUpgradeCost('worker', 2)).toBeGreaterThan(
       getUpgradeCost('worker', 1),
     );
+  });
+
+  it('prices coop plots along the blueprint ladder', () => {
+    expect(getCoopPlotCost(0)).toBe(0);
+    expect(getCoopPlotCost(1)).toBe(250);
+    expect(getCoopPlotCost(2)).toBe(750);
+    expect(getCoopPlotCost(3)).toBe(2_000);
+    expect(getCoopPlotCost(4)).toBe(5_000);
+    expect(getCoopPlotCost(5)).toBeNull();
   });
 
   it('derives stronger stats from upgrade levels', () => {
@@ -34,7 +44,7 @@ describe('egg tower config', () => {
     expect(upgraded.moveSpeed).toBeGreaterThan(base.moveSpeed);
     expect(upgraded.coopLayInterval).toBeLessThan(base.coopLayInterval);
     expect(upgraded.coopCapacity).toBeGreaterThan(base.coopCapacity);
-    expect(upgraded.activeCoopCount).toBeGreaterThan(base.activeCoopCount);
+    expect(upgraded.henCapacity).toBeGreaterThan(base.henCapacity);
     expect(upgraded.rawPrice).toBeGreaterThan(base.rawPrice);
     expect(upgraded.cookedPrice).toBeGreaterThan(base.cookedPrice);
     expect(upgraded.customerDemand).toBeGreaterThan(base.customerDemand);
@@ -54,13 +64,13 @@ describe('egg tower config', () => {
       getAutomationRequirementProgress(state.stats, 'autoCollector'),
     ).toEqual({
       current: 0,
-      target: 8,
+      target: 12,
       met: false,
     });
 
     const progressed = {
       ...state.stats,
-      eggsCooked: 5,
+      eggsCooked: 6,
     };
     expect(getAutomationRequirementProgress(progressed, 'autoCook').met).toBe(
       true,
@@ -69,8 +79,8 @@ describe('egg tower config', () => {
 
   it('clamps points to the farm bounds', () => {
     expect(clampToFarmBounds({ x: 100, z: -100 })).toEqual({
-      x: 9.2,
-      z: -6.2,
+      x: 11,
+      z: -6.4,
     });
     expect(clampToFarmBounds({ x: 0, z: 0 })).toEqual({ x: 0, z: 0 });
   });

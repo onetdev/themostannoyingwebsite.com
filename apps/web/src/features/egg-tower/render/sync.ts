@@ -3,6 +3,7 @@ import {
   type GameState,
   getDerivedStats,
   getFrontCustomer,
+  type PurchaseStation,
   type Vec2,
 } from '../game';
 import type {
@@ -15,8 +16,10 @@ import type {
 import { type CustomerPool, syncCustomers } from './customers';
 import { type EggFlights, pendingEggs } from './egg-flights';
 import { updateEggStack } from './egg-stack';
+import { type EmployeeViews, syncEmployees } from './employees';
 import type { Materials } from './materials';
 import { updateProgressBar } from './progress';
+import { type StationLabel, type StationViews, syncStations } from './stations';
 import { updateZzzIndicator } from './zzz';
 
 type CoopView = ReturnType<typeof createCoop>;
@@ -32,6 +35,8 @@ export interface SceneViews {
   stand: QueueStandView;
   worker: WorkerView;
   customers: CustomerPool;
+  employees: EmployeeViews;
+  stations: StationViews;
   flights: EggFlights;
   marker: Mesh;
   materials: Materials;
@@ -45,8 +50,16 @@ function syncCoops(coops: CoopView[], state: GameState) {
       coop.group.visible = false;
       return;
     }
-    coop.group.visible = data.unlocked;
-    const visibleChickens = Math.min(3, 1 + Math.floor(data.eggs / 2));
+    coop.group.visible = true;
+    coop.body.visible = data.unlocked;
+    if (!data.unlocked) {
+      updateProgressBar(coop.progress, 0, {
+        elapsed: state.elapsed,
+        state: 'idle',
+      });
+      return;
+    }
+    const visibleChickens = Math.max(0, Math.min(3, data.hens));
     coop.chickens.forEach((bird, birdIndex) => {
       bird.visible = birdIndex < visibleChickens;
       bird.position.y =
@@ -54,12 +67,12 @@ function syncCoops(coops: CoopView[], state: GameState) {
     });
     updateEggStack(coop.eggStack, data.eggs);
 
-    const isFull = data.unlocked && data.eggs >= derived.coopCapacity;
-    const isLaying = data.unlocked && !isFull;
+    const isFull = data.eggs >= derived.coopCapacity;
+    const isLaying = !isFull && data.hens > 0;
     const progress = isFull
       ? 1
       : isLaying
-        ? data.layTimer / derived.coopLayInterval
+        ? data.layTimer / (derived.coopLayInterval / data.hens)
         : 0;
     updateProgressBar(coop.progress, progress, {
       elapsed: state.elapsed,
@@ -99,7 +112,31 @@ function syncMarker(marker: Mesh, target: Vec2 | null) {
   marker.position.set(target.x, 0.03, target.z);
 }
 
-export function syncSceneViews(views: SceneViews, state: GameState) {
+export interface SyncOptions {
+  formatStation?: (station: PurchaseStation) => StationLabel;
+}
+
+function defaultStationLabel(station: PurchaseStation): StationLabel {
+  const symbol =
+    station.kind === 'plot'
+      ? `Coop ${Number(station.id.replace('plot-', '')) + 1}`
+      : station.kind === 'automation'
+        ? 'Hire'
+        : station.kind === 'hen'
+          ? 'Hen'
+          : station.id.replace('upgrade-', '');
+  const title = symbol.charAt(0).toUpperCase() + symbol.slice(1);
+  return {
+    title,
+    cost: `$${Math.ceil(station.cost).toLocaleString('en-US')}`,
+  };
+}
+
+export function syncSceneViews(
+  views: SceneViews,
+  state: GameState,
+  options: SyncOptions = {},
+) {
   const {
     coops,
     kitchen,
@@ -107,6 +144,8 @@ export function syncSceneViews(views: SceneViews, state: GameState) {
     stand,
     worker,
     customers,
+    employees,
+    stations,
     flights,
     marker,
     materials,
@@ -121,6 +160,8 @@ export function syncSceneViews(views: SceneViews, state: GameState) {
   syncMarket(market, state);
   syncStand(stand, state);
   syncCustomers(customers, state, materials);
+  syncEmployees(employees, state);
+  syncStations(stations, state, options.formatStation ?? defaultStationLabel);
 
   const kitchenRawVisible = Math.max(
     0,

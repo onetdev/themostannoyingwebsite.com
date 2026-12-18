@@ -24,3 +24,26 @@ export const FRAGMENT_SHADER = `
     gl_FragColor = vec4(color, 1.0);
   }
 `;
+
+export const SPRITE_VERTEX_SHADER = `
+  attribute vec3 position;
+  attribute vec2 uv;
+  uniform mat4 modelViewMatrix;
+  uniform mat4 projectionMatrix;
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+export const SPRITE_FRAGMENT_SHADER = `
+  precision highp float;
+  uniform sampler2D uMap;
+  varying vec2 vUv;
+  void main() {
+    vec4 texel = texture2D(uMap, vUv);
+    if (texel.a < 0.02) discard;
+    gl_FragColor = vec4(texel.rgb, texel.a);
+  }
+`;

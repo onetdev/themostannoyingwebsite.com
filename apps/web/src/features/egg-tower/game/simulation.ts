@@ -3,7 +3,11 @@ import { advanceSimulation } from './sim-tick';
 import type { GameInput, GameState, SimulationEvent } from './types';
 
 export {
+  buyCoopPlot,
+  buyHen,
   buyUpgrade,
+  canBuyCoopPlot,
+  canBuyHen,
   canUnlockAutomation,
   setWorkerTarget,
   unlockAutomation,

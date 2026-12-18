@@ -1,21 +1,32 @@
 export default {
   title: 'Egg Tower',
   description:
-    'Run a wobbly farm: gather eggs, sell them to hungry customers, cook the rest and let automation take over.',
+    'Run a wobbly farm: gather eggs, sell them to hungry customers, cook the rest and pay off the barn loan.',
   game: {
     regionLabel: 'Egg Tower farm game',
     canvasLabel: 'Interactive 3D egg farm',
     loading: 'Waking up the chickens…',
     fallback: 'This game needs WebGL, but it could not start on this device.',
     controls:
-      'Move with WASD or arrow keys, or tap the ground to walk there. Walk close to stations to act. Drop spare eggs on the queue stand to keep the line moving.',
+      'Move with WASD or arrow keys, or tap the ground to walk there. Walk close to stations to act. Stand on a glowing purchase pad or coop plot to fund it from your wallet until it is bought.',
+    mapHint:
+      'Upgrades, new coops, hens and hired help are bought on the farm map: stand on a pad and your cash fills its bank automatically.',
     restart: 'Start over',
+    gameOverTitle: 'Game over',
+    gameOverDescription:
+      'Debt and daily costs pushed the wallet below zero. Start over to try a fresh farm.',
     resetConfirmTitle: 'Reset the farm?',
     resetConfirmDescription:
-      'This clears your coins, upgrades and automation progress.',
+      'This clears your wallet, loan progress, hens, upgrades and automation.',
   },
   hud: {
-    coins: 'Coins',
+    coins: 'Cash',
+    debt: 'Loan {remaining}',
+    paid: 'Paid {paid} of {principal}',
+    feed: 'Feed {cost}/day',
+    payroll: 'Wages {cost}/day',
+    unpaidFeed: 'Feed unpaid — hens are not laying',
+    unpaidPayroll: 'Wages unpaid — staff is idle',
     rawEggs: 'Raw',
     cookedEggs: 'Cooked',
     carrying: 'Carrying {count} / {capacity}',
@@ -27,9 +38,23 @@ export default {
   },
   stations: {
     coop: 'Coop',
-    kitchen: 'Kitchen',
-    market: 'Market',
+    kitchen: 'Barn kitchen',
+    market: 'Sales stall',
     stand: 'Queue stand',
+  },
+  loan: {
+    title: 'Barn + land loan',
+    remaining: '{remaining} left',
+    principal: '{principal} borrowed',
+    garnish: 'Every sale sends {rate}% straight to the bank.',
+    milestoneReached: 'Milestone reached: {name}',
+    milestone: {
+      coopYard: 'Coop yard',
+      pond: 'Pond',
+      barn: 'Barn',
+      land: 'Land',
+    },
+    paidOff: 'Loan paid off — you keep 100% of sales.',
   },
   progress: {
     title: 'Farm progress',
@@ -46,20 +71,21 @@ export default {
     level: 'Level {level}',
     maxed: 'Maxed out',
     buyFor: 'Upgrade for {cost}',
+    saveProgress: 'Stand on the pad to save up {cost}',
     coop: {
       label: 'Coops',
-      description: 'More chickens, faster laying and bigger nests.',
+      description: 'More hens per coop, faster laying and bigger nests.',
     },
     worker: {
       label: 'Worker',
       description: 'Faster boots and a bigger egg basket.',
     },
     market: {
-      label: 'Market stall',
+      label: 'Sales stall',
       description: 'Bigger orders, better prices and faster customers.',
     },
     kitchen: {
-      label: 'Kitchen',
+      label: 'Barn kitchen',
       description: 'Faster cooking and tastier cooked-egg prices.',
     },
     queue: {
@@ -68,19 +94,30 @@ export default {
         'Longer line, more patience, faster arrivals and a bigger stand.',
     },
   },
+  plots: {
+    title: 'Coop plots',
+    active: 'Coop {number}',
+    locked: 'Locked plot {number}',
+    unlockFor: 'Unlock plot for {cost}',
+    hens: '{count} / {capacity} hens',
+    buyHenFor: 'Buy hen for {cost}',
+    full: 'Hen house full',
+  },
   automation: {
-    title: 'Automation',
+    title: 'Hired help',
     locked: 'Locked',
-    unlockFor: 'Unlock for {cost}',
+    unlockFor: 'Hire for {cost}',
+    hireCost: 'Stand on the pad to hire for {cost}',
     requirement: 'Need {current} / {target} {stat}',
     active: 'Running',
+    wage: '{wage}/day wage',
     autoCollector: {
-      label: 'Auto collector',
-      description: 'Gathers eggs from coops into the kitchen without a trip.',
+      label: 'Egg collector',
+      description: 'Gathers eggs from coops into the barn without a trip.',
     },
     autoCook: {
-      label: 'Auto cook',
-      description: 'Keeps the kitchen cooking even while you are away.',
+      label: 'Short-order cook',
+      description: 'Keeps the barn window cooking even while you are away.',
     },
     marketRunner: {
       label: 'Market runner',
@@ -88,9 +125,11 @@ export default {
     },
   },
   announcements: {
-    customerServed: 'Customer served for {coins} coins.',
+    customerServed: 'Customer served for {coins}.',
     upgradeBought: '{name} upgraded to level {level}.',
-    automationUnlocked: '{name} unlocked.',
+    automationUnlocked: '{name} hired.',
+    plotUnlocked: 'Coop plot {number} unlocked.',
+    henBought: 'A new hen moved into coop {number}.',
     farmReset: 'Farm reset. Fresh eggs await.',
   },
 };

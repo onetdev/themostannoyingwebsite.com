@@ -1,16 +1,17 @@
+import { FARM_LAYOUT } from '../game';
 import { addMesh } from './mesh';
 import type { FarmWorld } from './world';
 
-const FENCE_POST_SPACING = 2.2;
-const FENCE_POST_HEIGHT = 0.75;
+const FENCE_POST_SPACING = 1.9;
+const FENCE_POST_HEIGHT = 0.78;
 const FENCE_POST_SCALE = 0.2;
-const FENCE_RAIL_HEIGHT = 0.52;
+const FENCE_RAIL_HEIGHT = 0.5;
 const FENCE_RAIL_THICKNESS = 0.1;
-const FENCE_LOW_RAIL_HEIGHT = 0.28;
-const FENCE_MIN_X = -10;
-const FENCE_MAX_X = 10.2;
-const FENCE_MIN_Z = -7.6;
-const FENCE_MAX_Z = 6;
+const FENCE_LOW_RAIL_HEIGHT = 0.26;
+const FENCE_MIN_X = -12.2;
+const FENCE_MAX_X = 12.2;
+const FENCE_MIN_Z = -7.4;
+const FENCE_MAX_Z = 6.1;
 
 interface FenceRunOptions {
   axis: 'x' | 'z';
@@ -103,17 +104,16 @@ function addFenceRun(world: FarmWorld, options: FenceRunOptions) {
 }
 
 export function createPerimeterFence(world: FarmWorld) {
-  addFenceRun(world, {
-    axis: 'x',
-    fixed: FENCE_MIN_Z,
-    from: FENCE_MIN_X,
-    to: FENCE_MAX_X,
-  });
+  // South fence with an opening for the market stall and the closed gate.
   addFenceRun(world, {
     axis: 'x',
     fixed: FENCE_MAX_Z,
     from: FENCE_MIN_X,
     to: FENCE_MAX_X,
+    gapAt: {
+      center: FARM_LAYOUT.gate.x,
+      halfWidth: FARM_LAYOUT.gate.width / 2,
+    },
   });
   addFenceRun(world, {
     axis: 'z',
@@ -121,12 +121,10 @@ export function createPerimeterFence(world: FarmWorld) {
     from: FENCE_MIN_Z,
     to: FENCE_MAX_Z,
   });
-  // Opening toward the market path on the east edge.
   addFenceRun(world, {
     axis: 'z',
     fixed: FENCE_MAX_X,
     from: FENCE_MIN_Z,
     to: FENCE_MAX_Z,
-    gapAt: { center: 4.5, halfWidth: 0.9 },
   });
 }

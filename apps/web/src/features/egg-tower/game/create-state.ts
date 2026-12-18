@@ -1,32 +1,55 @@
-import { FARM_LAYOUT, getDerivedStats } from './config';
+import {
+  COOP_PLOT_COSTS,
+  FARM_LAYOUT,
+  getDerivedStats,
+  LOAN_PRINCIPAL,
+} from './config';
 import { INITIAL_RNG_SEED } from './rng';
 import { createQueueCustomer } from './sim-customers';
+import { createEmployees } from './sim-employees';
 import type { GameState } from './types';
+
+const STARTING_HENS = 2;
+const STARTING_COINS = 0;
 
 export function createInitialState(): GameState {
   const upgrades = { coop: 1, worker: 1, market: 1, kitchen: 1, queue: 1 };
   const derived = getDerivedStats(upgrades);
 
   return {
-    version: 1,
+    version: 2,
     elapsed: 0,
-    coins: 0,
+    coins: STARTING_COINS,
+    gameOver: false,
     rngState: INITIAL_RNG_SEED,
     upgrades,
     automation: {
       autoCollector: false,
       autoCook: false,
       marketRunner: false,
-      collectorTimer: 0,
-      runnerTimer: 0,
+    },
+    employees: createEmployees(),
+    purchaseBanks: {},
+    loan: {
+      remaining: LOAN_PRINCIPAL,
+      paid: 0,
+      milestonesReached: 0,
+    },
+    accounting: {
+      timer: 0,
+      feedUnpaid: false,
+      payrollUnpaid: false,
+      missedPayments: 0,
     },
     coops: FARM_LAYOUT.coops.map((coop, index) => ({
       id: coop.id,
       x: coop.x,
       z: coop.z,
-      unlocked: index < derived.activeCoopCount,
-      eggs: index < derived.activeCoopCount ? 1 : 0,
+      unlocked: COOP_PLOT_COSTS[index] === 0,
+      hens: index === 0 ? STARTING_HENS : 0,
+      eggs: index === 0 ? 1 : 0,
       layTimer: 0,
+      bank: 0,
     })),
     kitchen: {
       raw: 0,
@@ -53,7 +76,7 @@ export function createInitialState(): GameState {
     worker: {
       x: FARM_LAYOUT.workerStart.x,
       z: FARM_LAYOUT.workerStart.z,
-      facing: 0,
+      facing: Math.PI,
       carriedRaw: 0,
       carriedCooked: 0,
       target: null,

@@ -13,8 +13,8 @@ export const WORKER_RADIUS = 0.35;
 
 const COOP_HALF_WIDTH = 1.15;
 const COOP_HALF_DEPTH = 1.05;
-const KITCHEN_HALF_WIDTH = 1.45;
-const KITCHEN_HALF_DEPTH = 1.1;
+const BARN_HALF_WIDTH = 1.95;
+const BARN_HALF_DEPTH = 1.5;
 const MARKET_HALF_WIDTH = 1.6;
 const MARKET_HALF_DEPTH = 0.55;
 
@@ -23,8 +23,8 @@ type CoopFootprintSource =
   | { x: number; z: number; unlocked?: boolean };
 
 /**
- * Axis-aligned footprints of the farm buildings that block movement.
- * Locked coops are excluded because they are not rendered yet.
+ * Axis-aligned footprints of the farm buildings that block movement. Locked
+ * coop plots are flat ground markers, so they do not block movement.
  */
 export function getActiveObstacles(
   coops: readonly CoopFootprintSource[],
@@ -46,10 +46,10 @@ export function getActiveObstacles(
 
   obstacles.push({
     id: 'kitchen',
-    minX: FARM_LAYOUT.kitchen.x - KITCHEN_HALF_WIDTH,
-    maxX: FARM_LAYOUT.kitchen.x + KITCHEN_HALF_WIDTH,
-    minZ: FARM_LAYOUT.kitchen.z - KITCHEN_HALF_DEPTH,
-    maxZ: FARM_LAYOUT.kitchen.z + KITCHEN_HALF_DEPTH,
+    minX: FARM_LAYOUT.kitchen.x - BARN_HALF_WIDTH,
+    maxX: FARM_LAYOUT.kitchen.x + BARN_HALF_WIDTH,
+    minZ: FARM_LAYOUT.kitchen.z - BARN_HALF_DEPTH,
+    maxZ: FARM_LAYOUT.kitchen.z + BARN_HALF_DEPTH,
   });
 
   obstacles.push({
@@ -58,6 +58,14 @@ export function getActiveObstacles(
     maxX: FARM_LAYOUT.market.x + MARKET_HALF_WIDTH,
     minZ: FARM_LAYOUT.market.z - MARKET_HALF_DEPTH,
     maxZ: FARM_LAYOUT.market.z + MARKET_HALF_DEPTH,
+  });
+
+  obstacles.push({
+    id: 'pond',
+    minX: FARM_LAYOUT.pond.x - FARM_LAYOUT.pond.width / 2,
+    maxX: FARM_LAYOUT.pond.x + FARM_LAYOUT.pond.width / 2,
+    minZ: FARM_LAYOUT.pond.z - FARM_LAYOUT.pond.depth / 2,
+    maxZ: FARM_LAYOUT.pond.z + FARM_LAYOUT.pond.depth / 2,
   });
 
   return obstacles;

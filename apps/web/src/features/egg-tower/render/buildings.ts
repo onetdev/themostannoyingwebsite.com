@@ -8,6 +8,7 @@ import { createZzzIndicator, type ZzzIndicator } from './zzz';
 
 export interface Coop {
   group: Transform;
+  body: Transform;
   chickens: Transform[];
   eggStack: EggStack;
   progress: ProgressBar;
@@ -79,14 +80,8 @@ function populateCoopChickens(world: FarmWorld, group: Transform): Transform[] {
   return chickens;
 }
 
-export function createCoop(
-  world: FarmWorld,
-  coop: { x: number; z: number },
-): Coop {
-  const { gl, scene, geometries, materials } = world;
-  const group = new Transform();
-  group.position.set(coop.x, 0, coop.z);
-  group.setParent(scene);
+function buildCoopBody(world: FarmWorld, group: Transform): Transform[] {
+  const { gl, geometries, materials } = world;
 
   addMesh(gl, {
     parent: group,
@@ -116,23 +111,36 @@ export function createCoop(
     position: [0, 0.02, 1.15],
     scale: [1.7, 0.08, 0.5],
   });
+  return populateCoopChickens(world, group);
+}
 
-  const chickens = populateCoopChickens(world, group);
+export function createCoop(
+  world: FarmWorld,
+  coop: { x: number; z: number },
+): Coop {
+  const { gl, scene, geometries, materials } = world;
+  const group = new Transform();
+  group.position.set(coop.x, 0, coop.z);
+  group.setParent(scene);
+
+  const body = new Transform();
+  body.setParent(group);
+  const chickens = buildCoopBody(world, body);
   const eggStack = createEggStack(gl, {
-    parent: group,
+    parent: body,
     sphere: geometries.sphere,
     rawProgram: materials.egg,
     cookedProgram: materials.cookedEgg,
     offset: [0, 0.12, 1.25],
-    maxVisible: 6,
+    maxVisible: 12,
   });
   const progress = createProgressBar(world, {
-    parent: group,
+    parent: body,
     position: [0, 2.15, 0],
     width: 1.4,
     fillProgram: materials.egg,
   });
-  return { group, chickens, eggStack, progress };
+  return { group, body, chickens, eggStack, progress };
 }
 
 export function createKitchen(world: FarmWorld): Kitchen {
@@ -141,57 +149,82 @@ export function createKitchen(world: FarmWorld): Kitchen {
   group.position.set(FARM_LAYOUT.kitchen.x, 0, FARM_LAYOUT.kitchen.z);
   group.setParent(scene);
 
+  // Barn body with a cooking window facing the yard (east).
   addMesh(gl, {
     parent: group,
     geometry: geometries.box,
-    program: materials.kitchen,
-    position: [0, 0.8, 0],
-    scale: [2.6, 1.6, 2],
+    program: materials.barn,
+    position: [-0.3, 1.0, 0],
+    scale: [3.0, 2.0, 2.6],
+  });
+  addMesh(gl, {
+    parent: group,
+    geometry: geometries.box,
+    program: materials.barnRoof,
+    position: [-0.3, 2.2, 0],
+    scale: [3.4, 0.4, 3.0],
+    rotationY: 0,
+  });
+  addMesh(gl, {
+    parent: group,
+    geometry: geometries.box,
+    program: materials.barnTrim,
+    position: [1.25, 1.5, 0],
+    scale: [0.2, 1.0, 1.4],
   });
   addMesh(gl, {
     parent: group,
     geometry: geometries.box,
     program: materials.kitchenRoof,
-    position: [0, 1.75, -0.15],
-    scale: [2.9, 0.3, 2.2],
+    position: [1.22, 1.45, 0],
+    scale: [0.28, 0.7, 0.8],
+  });
+  // Silo beside the barn.
+  addMesh(gl, {
+    parent: group,
+    geometry: geometries.cylinder,
+    program: materials.barnTrim,
+    position: [1.5, 1.1, -1.55],
+    scale: [0.7, 2.2, 0.7],
   });
   addMesh(gl, {
     parent: group,
-    geometry: geometries.box,
-    program: materials.fence,
-    position: [0, 1.6, 1],
-    scale: [0.35, 1.3, 0.35],
+    geometry: geometries.sphere,
+    program: materials.barnRoof,
+    position: [1.5, 2.25, -1.55],
+    scale: [0.8, 0.55, 0.8],
   });
+
   const fire = addMesh(gl, {
     parent: group,
     geometry: geometries.box,
     program: materials.kitchenFire,
-    position: [0, 1.95, 0.5],
-    scale: [0.5, 0.4, 0.5],
+    position: [1.42, 1.35, 0.45],
+    scale: [0.3, 0.3, 0.3],
   });
   const rawStack = createEggStack(gl, {
     parent: group,
     sphere: geometries.sphere,
     rawProgram: materials.egg,
     cookedProgram: materials.cookedEgg,
-    offset: [-0.4, 0.2, 1.2],
-    maxVisible: 6,
+    offset: [2.15, 0.2, 0.25],
+    maxVisible: 8,
   });
   const cookedStack = createEggStack(gl, {
     parent: group,
     sphere: geometries.sphere,
     rawProgram: materials.egg,
     cookedProgram: materials.cookedEgg,
-    offset: [0.5, 0.2, 1.2],
-    maxVisible: 6,
+    offset: [2.15, 0.2, -0.35],
+    maxVisible: 8,
   });
   const progress = createProgressBar(world, {
     parent: group,
-    position: [0, 2.35, 0],
+    position: [2.0, 2.7, -0.05],
     width: 1.6,
     fillProgram: materials.kitchenFire,
   });
-  const zzz = createZzzIndicator(world, group, [1.15, 2.45, 0.1]);
+  const zzz = createZzzIndicator(world, group, [1.9, 2.75, 0.6]);
   return { group, fire, rawStack, cookedStack, progress, zzz };
 }
 

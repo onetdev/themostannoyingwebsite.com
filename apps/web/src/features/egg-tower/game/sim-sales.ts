@@ -4,8 +4,15 @@ import {
   QUEUE_STAND,
   STAR_BONUS_MULTIPLIER,
 } from './config';
+import { applySaleProceeds, roundCurrency } from './economy';
 import { getFrontCustomer } from './sim-customers';
-import type { CustomerState, GameState, SimulationEvent, Vec2 } from './types';
+import type {
+  CustomerState,
+  EmployeeState,
+  GameState,
+  SimulationEvent,
+  Vec2,
+} from './types';
 
 interface Stock {
   raw: number;
@@ -20,33 +27,20 @@ function finishCustomer(state: GameState, customer: CustomerState): void {
   state.stats.customersServed += 1;
 }
 
-function recordSale(
-  state: GameState,
-  count: number,
-  unitPrice: number,
-  multiplier: number,
-): number {
-  const gained = count * unitPrice * multiplier;
-  state.coins += gained;
-  state.stats.coinsEarned += gained;
-  state.stats.eggsSold += count;
-  return count;
-}
-
 interface SaleOptions {
   sources: Stock[];
   remaining: number;
   maxCount: number;
-  multiplier: number;
 }
 
-function sellFromSources(
-  state: GameState,
-  { sources, remaining, maxCount, multiplier }: SaleOptions,
-): number {
-  const derived = getDerivedStats(state.upgrades);
+function takeFromSources({ sources, remaining, maxCount }: SaleOptions): {
+  raw: number;
+  cooked: number;
+} {
   let sold = 0;
   let needed = remaining;
+  let cookedTotal = 0;
+  let rawTotal = 0;
 
   // Cooked eggs are worth more, so they are sold first across all stock.
   for (const source of sources) {
@@ -57,7 +51,8 @@ function sellFromSources(
     if (cooked > 0) {
       source.cooked -= cooked;
       needed -= cooked;
-      sold += recordSale(state, cooked, derived.cookedPrice, multiplier);
+      sold += cooked;
+      cookedTotal += cooked;
     }
   }
 
@@ -69,11 +64,12 @@ function sellFromSources(
     if (raw > 0) {
       source.raw -= raw;
       needed -= raw;
-      sold += recordSale(state, raw, derived.rawPrice, multiplier);
+      sold += raw;
+      rawTotal += raw;
     }
   }
 
-  return sold;
+  return { raw: rawTotal, cooked: cookedTotal };
 }
 
 function writeBackWorker(state: GameState, carried: Stock, stand: Stock) {
@@ -129,17 +125,29 @@ function emitSaleEvents({
   }
 }
 
-export function sellToCustomer(
-  state: GameState,
-  user: 'worker' | 'runner',
-  maxToSell: number,
-  events: SimulationEvent[] = [],
-): boolean {
+export interface SellCustomerRequest {
+  state: GameState;
+  user: 'worker' | 'runner';
+  maxToSell: number;
+  events?: SimulationEvent[];
+  employee?: EmployeeState;
+  source?: Vec2;
+}
+
+export function sellToCustomer({
+  state,
+  user,
+  maxToSell,
+  events = [],
+  employee,
+  source,
+}: SellCustomerRequest): boolean {
   const customer = getFrontCustomer(state.market);
   if (!customer || customer.remaining <= 0) {
     return false;
   }
 
+  const derived = getDerivedStats(state.upgrades);
   const stand: Stock = {
     raw: state.market.stand.raw,
     cooked: state.market.stand.cooked,
@@ -150,36 +158,69 @@ export function sellToCustomer(
           raw: state.worker.carriedRaw,
           cooked: state.worker.carriedCooked,
         }
-      : { raw: state.kitchen.raw, cooked: state.kitchen.cooked };
+      : employee
+        ? { raw: employee.carriedRaw, cooked: employee.carriedCooked }
+        : { raw: state.kitchen.raw, cooked: state.kitchen.cooked };
   const multiplier = customer.isStar ? STAR_BONUS_MULTIPLIER : 1;
   const primaryBefore = { raw: primary.raw, cooked: primary.cooked };
   const standBefore = { raw: stand.raw, cooked: stand.cooked };
 
-  const sold = sellFromSources(state, {
+  const sold = takeFromSources({
     sources: [primary, stand],
     remaining: customer.remaining,
     maxCount: maxToSell,
-    multiplier,
   });
-  customer.remaining -= sold;
+  customer.remaining -= sold.raw + sold.cooked;
 
   if (user === 'worker') {
     writeBackWorker(state, primary, stand);
+  } else if (employee) {
+    employee.carriedRaw = primary.raw;
+    employee.carriedCooked = primary.cooked;
+    state.market.stand.raw = stand.raw;
+    state.market.stand.cooked = stand.cooked;
   } else {
     writeBackKitchen(state, primary, stand);
+  }
+
+  const count = sold.raw + sold.cooked;
+  const location: Vec2 = { x: customer.x, z: customer.z };
+  if (count > 0) {
+    const gross = roundCurrency(
+      (sold.raw * derived.rawPrice + sold.cooked * derived.cookedPrice) *
+        multiplier,
+    );
+    state.stats.eggsSold += count;
+    const proceeds = applySaleProceeds(state, gross);
+    events.push({
+      type: 'sale',
+      gross: proceeds.gross,
+      wallet: proceeds.wallet,
+      garnish: proceeds.garnish,
+      x: location.x,
+      z: location.z,
+    });
+    for (const milestoneId of proceeds.milestones) {
+      events.push({
+        type: 'loan-milestone',
+        milestoneId,
+        remaining: state.loan.remaining,
+      });
+    }
   }
 
   const marketPoint: Vec2 = {
     x: FARM_LAYOUT.market.x,
     z: FARM_LAYOUT.market.z + 0.7,
   };
-  const source: Vec2 =
-    user === 'runner'
-      ? FARM_LAYOUT.kitchen
-      : { x: state.worker.x, z: state.worker.z };
+  const sourcePoint: Vec2 =
+    source ??
+    (user === 'runner'
+      ? { x: FARM_LAYOUT.kitchen.x + 2.15, z: FARM_LAYOUT.kitchen.z + 0.25 }
+      : { x: state.worker.x, z: state.worker.z });
   emitSaleEvents({
     events,
-    source,
+    source: sourcePoint,
     before: primaryBefore,
     after: primary,
     market: marketPoint,
@@ -196,5 +237,5 @@ export function sellToCustomer(
     finishCustomer(state, customer);
   }
 
-  return sold > 0;
+  return count > 0;
 }

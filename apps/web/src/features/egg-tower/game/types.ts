@@ -7,7 +7,8 @@ export interface GameInput {
   move: Vec2;
 }
 
-export type TransferTarget = 'worker' | 'kitchen' | 'stand' | 'market';
+export type TransferTarget =
+  'worker' | 'employee' | 'kitchen' | 'stand' | 'market';
 
 export interface EggTransferEvent {
   type: 'egg-transfer';
@@ -18,15 +19,34 @@ export interface EggTransferEvent {
   cooked: boolean;
 }
 
-export type SimulationEvent = EggTransferEvent;
+export interface SaleEvent {
+  type: 'sale';
+  gross: number;
+  wallet: number;
+  garnish: number;
+  x: number;
+  z: number;
+}
+
+export type LoanMilestoneId = 'coopYard' | 'pond' | 'barn' | 'land';
+
+export interface LoanMilestoneEvent {
+  type: 'loan-milestone';
+  milestoneId: LoanMilestoneId;
+  remaining: number;
+}
+
+export type SimulationEvent = EggTransferEvent | SaleEvent | LoanMilestoneEvent;
 
 export interface CoopState {
   id: string;
   x: number;
   z: number;
   unlocked: boolean;
+  hens: number;
   eggs: number;
   layTimer: number;
+  bank: number;
 }
 
 export interface KitchenState {
@@ -82,8 +102,23 @@ export interface AutomationState {
   autoCollector: boolean;
   autoCook: boolean;
   marketRunner: boolean;
-  collectorTimer: number;
-  runnerTimer: number;
+}
+
+export type EmployeeId = 'autoCollector' | 'autoCook' | 'marketRunner';
+export type EmployeeGoal =
+  'idle' | 'collect' | 'deliver-kitchen' | 'deliver-stand' | 'deliver-market';
+
+export interface EmployeeState {
+  id: EmployeeId;
+  x: number;
+  z: number;
+  facing: number;
+  goal: EmployeeGoal;
+  targetCoop: number;
+  path: Vec2[];
+  carriedRaw: number;
+  carriedCooked: number;
+  timer: number;
 }
 
 export interface UpgradeLevels {
@@ -92,6 +127,20 @@ export interface UpgradeLevels {
   market: number;
   kitchen: number;
   queue: number;
+}
+
+export interface LoanState {
+  remaining: number;
+  paid: number;
+  milestonesReached: number;
+}
+
+export interface AccountingState {
+  timer: number;
+  feedUnpaid: boolean;
+  payrollUnpaid: boolean;
+  /** Consecutive daily charges the wallet could not cover (2 ends the run). */
+  missedPayments: number;
 }
 
 export interface GameStats {
@@ -105,12 +154,17 @@ export interface GameStats {
 }
 
 export interface GameState {
-  version: 1;
+  version: 2;
   elapsed: number;
   coins: number;
+  gameOver: boolean;
   rngState: number;
   upgrades: UpgradeLevels;
   automation: AutomationState;
+  employees: Record<EmployeeId, EmployeeState>;
+  purchaseBanks: Record<string, number>;
+  loan: LoanState;
+  accounting: AccountingState;
   coops: CoopState[];
   kitchen: KitchenState;
   market: MarketState;
