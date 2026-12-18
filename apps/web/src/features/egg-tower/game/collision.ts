@@ -1,0 +1,133 @@
+import { clampToFarmBounds, FARM_LAYOUT } from './config';
+import type { CoopState, GameState, Vec2 } from './types';
+
+export interface RectObstacle {
+  id: string;
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+}
+
+export const WORKER_RADIUS = 0.35;
+
+const COOP_HALF_WIDTH = 1.15;
+const COOP_HALF_DEPTH = 1.05;
+const KITCHEN_HALF_WIDTH = 1.45;
+const KITCHEN_HALF_DEPTH = 1.1;
+const MARKET_HALF_WIDTH = 1.6;
+const MARKET_HALF_DEPTH = 0.55;
+
+type CoopFootprintSource =
+  | Pick<CoopState, 'x' | 'z' | 'unlocked'>
+  | { x: number; z: number; unlocked?: boolean };
+
+/**
+ * Axis-aligned footprints of the farm buildings that block movement.
+ * Locked coops are excluded because they are not rendered yet.
+ */
+export function getActiveObstacles(
+  coops: readonly CoopFootprintSource[],
+): RectObstacle[] {
+  const obstacles: RectObstacle[] = [];
+
+  for (const coop of coops) {
+    if (coop.unlocked === false) {
+      continue;
+    }
+    obstacles.push({
+      id: `coop-${coop.x}-${coop.z}`,
+      minX: coop.x - COOP_HALF_WIDTH,
+      maxX: coop.x + COOP_HALF_WIDTH,
+      minZ: coop.z - COOP_HALF_DEPTH,
+      maxZ: coop.z + COOP_HALF_DEPTH,
+    });
+  }
+
+  obstacles.push({
+    id: 'kitchen',
+    minX: FARM_LAYOUT.kitchen.x - KITCHEN_HALF_WIDTH,
+    maxX: FARM_LAYOUT.kitchen.x + KITCHEN_HALF_WIDTH,
+    minZ: FARM_LAYOUT.kitchen.z - KITCHEN_HALF_DEPTH,
+    maxZ: FARM_LAYOUT.kitchen.z + KITCHEN_HALF_DEPTH,
+  });
+
+  obstacles.push({
+    id: 'market',
+    minX: FARM_LAYOUT.market.x - MARKET_HALF_WIDTH,
+    maxX: FARM_LAYOUT.market.x + MARKET_HALF_WIDTH,
+    minZ: FARM_LAYOUT.market.z - MARKET_HALF_DEPTH,
+    maxZ: FARM_LAYOUT.market.z + MARKET_HALF_DEPTH,
+  });
+
+  return obstacles;
+}
+
+function pushOutOfObstacle(point: Vec2, obstacle: RectObstacle): Vec2 {
+  const minX = obstacle.minX - WORKER_RADIUS;
+  const maxX = obstacle.maxX + WORKER_RADIUS;
+  const minZ = obstacle.minZ - WORKER_RADIUS;
+  const maxZ = obstacle.maxZ + WORKER_RADIUS;
+
+  const isInside =
+    point.x > minX && point.x < maxX && point.z > minZ && point.z < maxZ;
+  if (!isInside) {
+    return point;
+  }
+
+  const penetrationLeft = point.x - minX;
+  const penetrationRight = maxX - point.x;
+  const penetrationTop = point.z - minZ;
+  const penetrationBottom = maxZ - point.z;
+  const smallest = Math.min(
+    penetrationLeft,
+    penetrationRight,
+    penetrationTop,
+    penetrationBottom,
+  );
+
+  if (smallest === penetrationLeft) {
+    return { x: minX, z: point.z };
+  }
+  if (smallest === penetrationRight) {
+    return { x: maxX, z: point.z };
+  }
+  if (smallest === penetrationTop) {
+    return { x: point.x, z: minZ };
+  }
+  return { x: point.x, z: maxZ };
+}
+
+/**
+ * Pushes a point out of every building footprint and back inside farm bounds.
+ * Multiple passes settle corner overlaps when two obstacles meet.
+ */
+export function resolveWorkerPosition(
+  point: Vec2,
+  obstacles: readonly RectObstacle[],
+): Vec2 {
+  let resolved = clampToFarmBounds(point);
+
+  for (let pass = 0; pass < 3; pass += 1) {
+    let changed = false;
+    for (const obstacle of obstacles) {
+      const next = pushOutOfObstacle(resolved, obstacle);
+      if (next.x !== resolved.x || next.z !== resolved.z) {
+        resolved = clampToFarmBounds(next);
+        changed = true;
+      }
+    }
+    if (!changed) {
+      break;
+    }
+  }
+
+  return resolved;
+}
+
+export function resolveWorkerPositionForState(
+  state: Pick<GameState, 'coops'>,
+  point: Vec2,
+): Vec2 {
+  return resolveWorkerPosition(point, getActiveObstacles(state.coops));
+}

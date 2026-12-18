@@ -1,12 +1,15 @@
 import {
+  CUSTOMER_COLOR_COUNT,
   EGG_TOWER_MAX_UPGRADE_LEVEL,
   EGG_TOWER_SAVE_KEY,
   getDerivedStats,
 } from './config';
+import { INITIAL_RNG_SEED } from './rng';
 import { createInitialState } from './simulation';
 import type {
   AutomationState,
   CoopState,
+  CustomerPhase,
   CustomerState,
   GameState,
   UpgradeLevels,
@@ -25,6 +28,13 @@ function clampInt(value: unknown, min: number, max: number): number {
   return Math.min(Math.max(Math.round(value), min), max);
 }
 
+function clampUnit(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    return 0;
+  }
+  return Math.min(Math.max(value, 0), 1);
+}
+
 function readNonNegative(value: unknown): number {
   if (typeof value !== 'number' || !Number.isFinite(value)) {
     return 0;
@@ -34,13 +44,14 @@ function readNonNegative(value: unknown): number {
 
 function readUpgrades(raw: unknown): UpgradeLevels {
   if (!isRecord(raw)) {
-    return { coop: 1, worker: 1, market: 1, kitchen: 1 };
+    return { coop: 1, worker: 1, market: 1, kitchen: 1, queue: 1 };
   }
   return {
     coop: clampInt(raw.coop, 1, EGG_TOWER_MAX_UPGRADE_LEVEL),
     worker: clampInt(raw.worker, 1, EGG_TOWER_MAX_UPGRADE_LEVEL),
     market: clampInt(raw.market, 1, EGG_TOWER_MAX_UPGRADE_LEVEL),
     kitchen: clampInt(raw.kitchen, 1, EGG_TOWER_MAX_UPGRADE_LEVEL),
+    queue: clampInt(raw.queue, 1, EGG_TOWER_MAX_UPGRADE_LEVEL),
   };
 }
 
@@ -103,19 +114,92 @@ function readCoops(raw: unknown, fallback: CoopState[]): CoopState[] {
   });
 }
 
-function readCustomer(raw: unknown, fallback: CustomerState): CustomerState {
-  if (!isRecord(raw)) {
-    return fallback;
+const CUSTOMER_PHASES: readonly CustomerPhase[] = [
+  'walking',
+  'waiting',
+  'leaving',
+];
+
+function readCustomerPhase(value: unknown): CustomerPhase {
+  return CUSTOMER_PHASES.includes(value as CustomerPhase)
+    ? (value as CustomerPhase)
+    : 'waiting';
+}
+
+function readLeaveReason(
+  raw: unknown,
+  served: boolean,
+): CustomerState['leaveReason'] {
+  if (raw === 'served' || raw === 'angry') {
+    return raw;
+  }
+  return served ? 'served' : null;
+}
+
+function readCoordinate(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value) ? value : 0;
+}
+
+function readCustomer(
+  raw: unknown,
+  derived: ReturnType<typeof getDerivedStats>,
+): CustomerState | null {
+  if (
+    !isRecord(raw) ||
+    typeof raw.id !== 'number' ||
+    !Number.isFinite(raw.id)
+  ) {
+    return null;
   }
   const demand = Math.max(1, clampInt(raw.demand, 1, 999));
-  const waiting = raw.waiting === true;
-  const remaining = waiting ? clampInt(raw.remaining, 0, demand) : 0;
+  const phase = readCustomerPhase(raw.phase);
+  const served = raw.served === true;
+  const isPending = phase === 'walking' || (phase === 'waiting' && !served);
   return {
     id: Math.max(1, clampInt(raw.id, 1, 999999)),
-    colorIndex: clampInt(raw.colorIndex, 0, 3),
+    colorIndex: clampInt(raw.colorIndex, 0, CUSTOMER_COLOR_COUNT - 1),
+    phase,
+    x: readCoordinate(raw.x),
+    z: readCoordinate(raw.z),
+    facing: readCoordinate(raw.facing),
     demand,
-    remaining,
-    waiting,
+    remaining: isPending ? clampInt(raw.remaining, 0, demand) : 0,
+    anger: clampUnit(raw.anger),
+    patience: Math.max(
+      1,
+      readNonNegative(raw.patience) || derived.customerPatience,
+    ),
+    isStar: raw.isStar === true,
+    served,
+    leaveReason: readLeaveReason(raw.leaveReason, served),
+  };
+}
+
+function readCustomers(
+  raw: unknown,
+  initial: GameState,
+  derived: ReturnType<typeof getDerivedStats>,
+): CustomerState[] {
+  if (!Array.isArray(raw)) {
+    return initial.market.customers;
+  }
+  const customers: CustomerState[] = [];
+  raw.forEach((entry) => {
+    const parsed = readCustomer(entry, derived);
+    if (parsed) {
+      customers.push(parsed);
+    }
+  });
+  return customers;
+}
+
+function readStand(raw: unknown, initial: GameState) {
+  if (!isRecord(raw)) {
+    return initial.market.stand;
+  }
+  return {
+    raw: readNonNegative(raw.raw),
+    cooked: readNonNegative(raw.cooked),
   };
 }
 
@@ -131,7 +215,8 @@ export function parseSavedState(raw: unknown): GameState {
   }
 
   const upgrades = readUpgrades(raw.upgrades);
-  const activeCoopCount = getDerivedStats(upgrades).activeCoopCount;
+  const derived = getDerivedStats(upgrades);
+  const activeCoopCount = derived.activeCoopCount;
   const restoredCoops = readCoops(raw.coops, initial.coops).map(
     (coop, index) => ({
       ...coop,
@@ -145,6 +230,10 @@ export function parseSavedState(raw: unknown): GameState {
     automation: readAutomation(raw.automation),
     coins: readNonNegative(raw.coins),
     elapsed: readNonNegative(raw.elapsed),
+    rngState:
+      typeof raw.rngState === 'number' && Number.isFinite(raw.rngState)
+        ? raw.rngState >>> 0
+        : INITIAL_RNG_SEED,
     stats: readStats(raw.stats, initial.stats),
     coops: restoredCoops,
     kitchen: isRecord(raw.kitchen)
@@ -158,7 +247,12 @@ export function parseSavedState(raw: unknown): GameState {
       ? {
           ...initial.market,
           nextCustomerTimer: readNonNegative(raw.market.nextCustomerTimer),
-          customer: readCustomer(raw.market.customer, initial.market.customer),
+          nextCustomerId: Math.max(
+            initial.market.nextCustomerId,
+            clampInt(raw.market.nextCustomerId, 1, 999999),
+          ),
+          customers: readCustomers(raw.market.customers, initial, derived),
+          stand: readStand(raw.market.stand, initial),
         }
       : initial.market,
     worker: isRecord(raw.worker)

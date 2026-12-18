@@ -8,7 +8,7 @@ export default {
     loading: 'Waking up the chickens…',
     fallback: 'This game needs WebGL, but it could not start on this device.',
     controls:
-      'Move with WASD or arrow keys, or tap the ground to walk there. Walk close to stations to act.',
+      'Move with WASD or arrow keys, or tap the ground to walk there. Walk close to stations to act. Drop spare eggs on the queue stand to keep the line moving.',
     restart: 'Start over',
     resetConfirmTitle: 'Reset the farm?',
     resetConfirmDescription:
@@ -19,13 +19,17 @@ export default {
     rawEggs: 'Raw',
     cookedEggs: 'Cooked',
     carrying: 'Carrying {count} / {capacity}',
-    customer: 'Customer wants {remaining} eggs',
+    customer: 'Front customer wants {remaining} eggs',
     noCustomer: 'Next customer is on the way',
+    queue: 'Queue {count} / {capacity}',
+    stand: 'Stand {count} / {capacity}',
+    starCustomer: 'Star customer',
   },
   stations: {
     coop: 'Coop',
     kitchen: 'Kitchen',
     market: 'Market',
+    stand: 'Queue stand',
   },
   progress: {
     title: 'Farm progress',
@@ -57,6 +61,11 @@ export default {
     kitchen: {
       label: 'Kitchen',
       description: 'Faster cooking and tastier cooked-egg prices.',
+    },
+    queue: {
+      label: 'Queue',
+      description:
+        'Longer line, more patience, faster arrivals and a bigger stand.',
     },
   },
   automation: {

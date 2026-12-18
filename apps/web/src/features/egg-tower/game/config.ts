@@ -5,6 +5,9 @@ export const EGG_TOWER_SAVE_KEY = 'egg-tower-save-v1';
 export const EGG_TOWER_MAX_UPGRADE_LEVEL = 5;
 export const CUSTOMER_COLOR_COUNT = 4;
 export const MAX_STEP_SECONDS = 0.1;
+export const STAR_BONUS_MULTIPLIER = 2;
+export const CUSTOMER_WALK_SPEED = 2.4;
+export const CUSTOMER_ARRIVE_DISTANCE = 0.08;
 
 export const FARM_BOUNDS = {
   minX: -9.2,
@@ -24,13 +27,38 @@ export const FARM_LAYOUT = {
   market: { x: 3.5, z: 4.5 },
 } as const;
 
+export const QUEUE_SLOTS: readonly Vec2[] = Array.from(
+  { length: 7 },
+  (_, index) => ({
+    x: 3.2 + index * 1.05,
+    z: 5.65,
+  }),
+);
+
+export const QUEUE_STAND: Vec2 = { x: 1.2, z: 5.7 };
+export const CUSTOMER_SPAWN: Vec2 = { x: 10.2, z: 4.5 };
+export const CUSTOMER_EXIT: Vec2 = { x: 10.6, z: 4.5 };
+export const QUEUE_FRONT_FACING = Math.PI;
+
+export function getQueueSlot(index: number): Vec2 {
+  const safeIndex = Math.min(Math.max(index, 0), QUEUE_SLOTS.length - 1);
+  return QUEUE_SLOTS[safeIndex] ?? QUEUE_SLOTS[0] ?? { x: 3.2, z: 5.65 };
+}
+
 export const INTERACTION_RADIUS = {
   coop: 1.9,
   kitchen: 2.1,
   market: 2.2,
+  stand: 1.3,
 } as const;
 
-export const UPGRADE_ORDER = ['coop', 'worker', 'market', 'kitchen'] as const;
+export const UPGRADE_ORDER = [
+  'coop',
+  'worker',
+  'market',
+  'kitchen',
+  'queue',
+] as const;
 export type UpgradeId = (typeof UPGRADE_ORDER)[number];
 
 export const UPGRADE_DEFINITIONS: Record<
@@ -41,6 +69,7 @@ export const UPGRADE_DEFINITIONS: Record<
   worker: { baseCost: 16, costGrowth: 1.55 },
   market: { baseCost: 28, costGrowth: 1.6 },
   kitchen: { baseCost: 24, costGrowth: 1.6 },
+  queue: { baseCost: 22, costGrowth: 1.6 },
 };
 
 export const AUTOMATION_ORDER = [
@@ -82,7 +111,12 @@ export interface DerivedStats {
   rawPrice: number;
   cookedPrice: number;
   customerDemand: number;
-  customerPause: number;
+  customerPatience: number;
+  customerSpawnMin: number;
+  customerSpawnMax: number;
+  queueCapacity: number;
+  queueStandCapacity: number;
+  starChance: number;
   kitchenRawCapacity: number;
   kitchenCookedCapacity: number;
   cookDuration: number;
@@ -100,7 +134,7 @@ export function getUpgradeCost(id: UpgradeId, currentLevel: number): number {
 }
 
 export function getDerivedStats(upgrades: UpgradeLevels): DerivedStats {
-  const { coop, worker, market, kitchen } = upgrades;
+  const { coop, worker, market, kitchen, queue } = upgrades;
 
   return {
     capacity: 4 + 2 * (worker - 1),
@@ -111,7 +145,12 @@ export function getDerivedStats(upgrades: UpgradeLevels): DerivedStats {
     rawPrice: 2 + (market - 1),
     cookedPrice: 4 + (market - 1) + 2 * (kitchen - 1),
     customerDemand: 3 + 2 * (market - 1),
-    customerPause: Math.max(1.2, 4 - 0.5 * (market - 1)),
+    customerPatience: 18 + 3 * (queue - 1),
+    customerSpawnMin: Math.max(1.5, 4 - 0.45 * (queue - 1)),
+    customerSpawnMax: Math.max(3, 8 - 0.8 * (queue - 1)),
+    queueCapacity: 2 + queue,
+    queueStandCapacity: 4 + 2 * (queue - 1),
+    starChance: 0.18 + 0.02 * (queue - 1),
     kitchenRawCapacity: 5 + 2 * (kitchen - 1),
     kitchenCookedCapacity: 4 + 2 * (kitchen - 1),
     cookDuration: Math.max(0.7, 3 - 0.4 * (kitchen - 1)),

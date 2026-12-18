@@ -20,12 +20,14 @@ describe('egg tower config', () => {
       worker: 1,
       market: 1,
       kitchen: 1,
+      queue: 1,
     });
     const upgraded = getDerivedStats({
       coop: 3,
       worker: 3,
       market: 3,
       kitchen: 3,
+      queue: 3,
     });
 
     expect(upgraded.capacity).toBeGreaterThan(base.capacity);
@@ -36,7 +38,13 @@ describe('egg tower config', () => {
     expect(upgraded.rawPrice).toBeGreaterThan(base.rawPrice);
     expect(upgraded.cookedPrice).toBeGreaterThan(base.cookedPrice);
     expect(upgraded.customerDemand).toBeGreaterThan(base.customerDemand);
-    expect(upgraded.customerPause).toBeLessThan(base.customerPause);
+    expect(upgraded.customerPatience).toBeGreaterThan(base.customerPatience);
+    expect(upgraded.customerSpawnMax).toBeLessThan(base.customerSpawnMax);
+    expect(upgraded.queueCapacity).toBeGreaterThan(base.queueCapacity);
+    expect(upgraded.queueStandCapacity).toBeGreaterThan(
+      base.queueStandCapacity,
+    );
+    expect(upgraded.starChance).toBeGreaterThan(base.starChance);
     expect(upgraded.cookDuration).toBeLessThan(base.cookDuration);
   });
 

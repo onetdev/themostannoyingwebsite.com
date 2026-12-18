@@ -35,7 +35,7 @@ describe('egg tower persistence', () => {
       ...createInitialState(),
       coins: 42,
       elapsed: 12.5,
-      upgrades: { coop: 2, worker: 3, market: 1, kitchen: 4 },
+      upgrades: { coop: 2, worker: 3, market: 1, kitchen: 4, queue: 2 },
       stats: {
         ...createInitialState().stats,
         eggsCollected: 11,
@@ -71,6 +71,7 @@ describe('egg tower persistence', () => {
       worker: 1,
       market: 1,
       kitchen: 3,
+      queue: 1,
     });
     expect(parsed.coops).toHaveLength(initial.coops.length);
   });
@@ -88,6 +89,45 @@ describe('egg tower persistence', () => {
     expect(parsed.coops[0]?.eggs).toBe(2);
     expect(parsed.coops[0]?.layTimer).toBe(0.5);
     expect(parsed.coops[1]?.eggs).toBe(state.coops[1]?.eggs);
+  });
+
+  it('restores queued customers and stand stock while sanitizing bad entries', () => {
+    const state = createInitialState();
+    const front = state.market.customers[0];
+    if (!front) {
+      throw new Error('expected an initial customer');
+    }
+    const raw = {
+      ...JSON.parse(JSON.stringify(state)),
+      market: {
+        ...JSON.parse(JSON.stringify(state.market)),
+        customers: [
+          {
+            ...front,
+            phase: 'walking',
+            isStar: true,
+            anger: 0.4,
+            patience: 20,
+          },
+          { ...front, id: 2, phase: 'leaving', served: true },
+          { bad: true },
+        ],
+        stand: { raw: 2, cooked: 1 },
+      },
+    };
+
+    const parsed = parseSavedState(raw);
+
+    expect(parsed.market.customers).toHaveLength(2);
+    expect(parsed.market.customers[0]).toMatchObject({
+      id: 1,
+      phase: 'walking',
+      isStar: true,
+      patience: 20,
+    });
+    expect(parsed.market.customers[0]?.anger).toBeCloseTo(0.4);
+    expect(parsed.market.customers[1]?.phase).toBe('leaving');
+    expect(parsed.market.stand).toEqual({ raw: 2, cooked: 1 });
   });
 
   it('clears the saved farm without touching other keys', () => {
