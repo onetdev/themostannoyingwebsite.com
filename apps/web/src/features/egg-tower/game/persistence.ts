@@ -1,14 +1,17 @@
-import type { AutomationId } from './config';
 import {
+  AUTOMATION_ORDER,
+  type AutomationId,
   COOP_PLOT_COSTS,
   COOP_UPGRADE_MAX_LEVEL,
   CUSTOMER_COLOR_COUNT,
   EGG_TOWER_MAX_UPGRADE_LEVEL,
+  FARM_LAYOUT,
   getCoopEggCapacity,
   getDerivedStats,
   getHenCapacity,
   KITCHEN_MAX_LEVEL,
-  LOAN_PRINCIPAL,
+  LOAN_OFFER_ORDER,
+  LOAN_OFFERS,
   SKYSCRAPER_MAX_LEVEL,
 } from './config';
 import { roundCurrency } from './economy';
@@ -22,7 +25,9 @@ import type {
   CustomerState,
   EmployeeGoal,
   EmployeeState,
+  ExplosionState,
   GameState,
+  LoanOfferId,
   LoanState,
   UpgradeLevels,
   WeaselState,
@@ -74,32 +79,109 @@ function readUpgrades(raw: unknown): UpgradeLevels {
 
 function readAutomation(raw: unknown): AutomationState {
   if (!isRecord(raw)) {
-    return { autoCollector: false, autoCook: false, marketRunner: false };
+    return {
+      autoCollector: false,
+      autoCook: false,
+      marketRunner: false,
+      autoTrash: false,
+    };
   }
   return {
     autoCollector: raw.autoCollector === true,
     autoCook: raw.autoCook === true,
     marketRunner: raw.marketRunner === true,
+    autoTrash: raw.autoTrash === true,
   };
 }
 
-function readLoan(raw: unknown, initial: LoanState): LoanState {
-  if (!isRecord(raw)) {
-    return initial;
+function isLoanOfferId(value: unknown): value is LoanOfferId {
+  return LOAN_OFFER_ORDER.includes(value as LoanOfferId);
+}
+
+function readLoanEntry(raw: unknown): LoanState | null {
+  if (!isRecord(raw) || !isLoanOfferId(raw.id)) {
+    return null;
   }
+  const offer = LOAN_OFFERS[raw.id];
   const remaining = Math.min(
-    LOAN_PRINCIPAL,
+    offer.principal,
     roundCurrency(readNonNegative(raw.remaining)),
   );
   const paid = Math.min(
-    LOAN_PRINCIPAL,
+    offer.principal,
     roundCurrency(readNonNegative(raw.paid)),
   );
   return {
+    id: raw.id,
     remaining,
-    paid: Math.min(paid, roundCurrency(LOAN_PRINCIPAL - remaining)),
-    milestonesReached: clampInt(raw.milestonesReached, 0, 4),
+    paid: Math.min(paid, roundCurrency(offer.principal - remaining)),
+    milestonesReached: clampInt(
+      raw.milestonesReached,
+      0,
+      offer.milestones.length,
+    ),
   };
+}
+
+function readLoans(rawLoans: unknown, rawLegacyLoan: unknown): LoanState[] {
+  if (Array.isArray(rawLoans)) {
+    const seen = new Set<LoanOfferId>();
+    const loans: LoanState[] = [];
+    for (const entry of rawLoans) {
+      const loan = readLoanEntry(entry);
+      if (!loan || seen.has(loan.id)) {
+        continue;
+      }
+      seen.add(loan.id);
+      loans.push(loan);
+      if (loans.length >= LOAN_OFFER_ORDER.length) {
+        break;
+      }
+    }
+    return loans;
+  }
+  // Version 2 saves used a single mandatory $3,000 barn loan; migrate it into
+  // a taken Medium offer when the save actually has any loan activity.
+  if (isRecord(rawLegacyLoan)) {
+    const remaining = roundCurrency(readNonNegative(rawLegacyLoan.remaining));
+    const paid = roundCurrency(readNonNegative(rawLegacyLoan.paid));
+    const active = remaining > 0 || paid > 0;
+    if (!active) {
+      return [];
+    }
+    const offer = LOAN_OFFERS.medium;
+    const loan: LoanState = {
+      id: 'medium',
+      remaining: Math.min(offer.principal, remaining),
+      paid: Math.min(offer.principal, paid),
+      milestonesReached: clampInt(rawLegacyLoan.milestonesReached, 0, 4),
+    };
+    loan.paid = Math.min(
+      loan.paid,
+      roundCurrency(offer.principal - loan.remaining),
+    );
+    return [loan];
+  }
+  return [];
+}
+
+function readExplosions(raw: unknown): ExplosionState[] {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+  const explosions: ExplosionState[] = [];
+  raw.forEach((entry) => {
+    if (!isRecord(entry) || typeof entry.id !== 'number') {
+      return;
+    }
+    explosions.push({
+      id: Math.max(1, clampInt(entry.id, 1, 999999)),
+      x: readCoordinate(entry.x),
+      z: readCoordinate(entry.z),
+      startedAt: readNonNegative(entry.startedAt),
+    });
+  });
+  return explosions.slice(-24);
 }
 
 function readAccounting(raw: unknown): AccountingState {
@@ -132,6 +214,9 @@ function readStats(raw: unknown, fallback: GameState['stats']) {
     upgradesBought: readNonNegative(raw.upgradesBought),
     customersServed: readNonNegative(raw.customersServed),
     chickensLost: readNonNegative(raw.chickensLost),
+    eggsRotten: readNonNegative(raw.eggsRotten),
+    eggsTrashed: readNonNegative(raw.eggsTrashed),
+    customersExploded: readNonNegative(raw.customersExploded),
   };
 }
 
@@ -170,6 +255,13 @@ function readCoops(raw: unknown, fallback: CoopState[]): CoopState[] {
       eggs: Math.floor(
         Math.min(readNonNegative(saved.eggs), getCoopEggCapacity(storageLevel)),
       ),
+      rotten: Math.floor(
+        Math.min(
+          readNonNegative(saved.rotten),
+          getCoopEggCapacity(storageLevel),
+        ),
+      ),
+      rotTimer: Math.min(readNonNegative(saved.rotTimer), 120),
       layTimer: readNonNegative(saved.layTimer),
       bank: roundCurrency(readNonNegative(saved.bank)),
       quotaLevel,
@@ -273,25 +365,37 @@ function readStand(raw: unknown, initial: GameState) {
   return {
     raw: readNonNegative(raw.raw),
     cooked: readNonNegative(raw.cooked),
+    rawRotten: readNonNegative(raw.rawRotten),
+    cookedRotten: readNonNegative(raw.cookedRotten),
+    rawRotTimer: Math.min(readNonNegative(raw.rawRotTimer), 120),
+    cookedRotTimer: Math.min(readNonNegative(raw.cookedRotTimer), 120),
   };
 }
 
 function clampStand(
-  stand: { raw: number; cooked: number },
+  stand: GameState['market']['stand'],
   capacity: number,
-): { raw: number; cooked: number } {
+): GameState['market']['stand'] {
   const total = stand.raw + stand.cooked;
-  if (total <= capacity) {
-    return {
-      raw: Math.floor(stand.raw),
-      cooked: Math.floor(stand.cooked),
-    };
+  const clamped = { ...stand };
+  if (total > capacity) {
+    clamped.raw = Math.min(Math.floor(stand.raw), capacity);
+    clamped.cooked = Math.max(
+      0,
+      Math.min(Math.floor(stand.cooked), capacity - clamped.raw),
+    );
   }
-  const raw = Math.min(Math.floor(stand.raw), capacity);
-  return {
-    raw,
-    cooked: Math.max(0, Math.min(Math.floor(stand.cooked), capacity - raw)),
-  };
+  const rottenTotal = clamped.rawRotten + clamped.cookedRotten;
+  clamped.rawRotten = Math.floor(clamped.rawRotten);
+  clamped.cookedRotten = Math.floor(clamped.cookedRotten);
+  if (rottenTotal > capacity) {
+    clamped.rawRotten = Math.min(clamped.rawRotten, capacity);
+    clamped.cookedRotten = Math.max(
+      0,
+      Math.min(clamped.cookedRotten, capacity - clamped.rawRotten),
+    );
+  }
+  return clamped;
 }
 
 const EMPLOYEE_GOALS: readonly EmployeeGoal[] = [
@@ -299,6 +403,8 @@ const EMPLOYEE_GOALS: readonly EmployeeGoal[] = [
   'collect',
   'deliver-kitchen',
   'deliver-stand',
+  'collect-rotten',
+  'deliver-trash',
 ];
 
 function readEmployeeGoal(value: unknown): EmployeeGoal {
@@ -329,9 +435,17 @@ function readEmployee(raw: unknown, fallback: EmployeeState): EmployeeState {
     facing: readCoordinate(raw.facing),
     goal: readEmployeeGoal(raw.goal),
     targetCoop: clampInt(raw.targetCoop, 0, 99),
+    rottenSource:
+      raw.rottenSource === 'coop' ||
+      raw.rottenSource === 'kitchen' ||
+      raw.rottenSource === 'stand'
+        ? raw.rottenSource
+        : null,
     path: path.slice(0, 8),
     carriedRaw: readNonNegative(raw.carriedRaw),
     carriedCooked: readNonNegative(raw.carriedCooked),
+    carriedRotten: readNonNegative(raw.carriedRotten),
+    carriedRotTimer: Math.min(readNonNegative(raw.carriedRotTimer), 120),
     timer: readNonNegative(raw.timer),
   };
 }
@@ -340,15 +454,21 @@ function clampEmployeeCarry(
   employee: EmployeeState,
   capacity: number,
 ): EmployeeState {
-  const total = employee.carriedRaw + employee.carriedCooked;
-  if (total <= capacity) {
-    return employee;
+  const rotten = Math.min(employee.carriedRotten, capacity);
+  const freshCapacity = capacity - rotten;
+  const freshTotal = employee.carriedRaw + employee.carriedCooked;
+  if (freshTotal <= freshCapacity) {
+    return { ...employee, carriedRotten: rotten };
   }
-  const cooked = Math.min(employee.carriedCooked, capacity);
+  const cooked = Math.min(employee.carriedCooked, freshCapacity);
   return {
     ...employee,
+    carriedRotten: rotten,
     carriedCooked: cooked,
-    carriedRaw: Math.max(0, Math.min(employee.carriedRaw, capacity - cooked)),
+    carriedRaw: Math.max(
+      0,
+      Math.min(employee.carriedRaw, freshCapacity - cooked),
+    ),
   };
 }
 
@@ -360,20 +480,14 @@ function readEmployees(
   if (!isRecord(raw)) {
     return fallback;
   }
-  return {
-    autoCollector: clampEmployeeCarry(
-      readEmployee(raw.autoCollector, fallback.autoCollector),
+  const employees = {} as Record<AutomationId, EmployeeState>;
+  for (const id of AUTOMATION_ORDER) {
+    employees[id] = clampEmployeeCarry(
+      readEmployee(raw[id], fallback[id]),
       capacity,
-    ),
-    autoCook: clampEmployeeCarry(
-      readEmployee(raw.autoCook, fallback.autoCook),
-      capacity,
-    ),
-    marketRunner: clampEmployeeCarry(
-      readEmployee(raw.marketRunner, fallback.marketRunner),
-      capacity,
-    ),
-  };
+    );
+  }
+  return employees;
 }
 
 function readWeasels(raw: unknown): WeaselState[] {
@@ -392,7 +506,7 @@ function readWeasels(raw: unknown): WeaselState[] {
       z: readCoordinate(entry.z),
       facing: readCoordinate(entry.facing),
       phase,
-      targetCoop: clampInt(entry.targetCoop, 0, 3),
+      targetCoop: clampInt(entry.targetCoop, 0, FARM_LAYOUT.coops.length - 1),
     });
   });
   return weasels.slice(0, 4);
@@ -470,7 +584,8 @@ export function parseSavedState(raw: unknown): GameState {
       typeof raw.rngState === 'number' && Number.isFinite(raw.rngState)
         ? raw.rngState >>> 0
         : INITIAL_RNG_SEED,
-    loan: readLoan(raw.loan, initial.loan),
+    loans: readLoans(raw.loans, raw.loan),
+    explosions: readExplosions(raw.explosions),
     accounting: readAccounting(raw.accounting),
     stats: readStats(raw.stats, initial.stats),
     coops: restoredCoops,
@@ -497,7 +612,24 @@ export function parseSavedState(raw: unknown): GameState {
               derived.kitchenCookedCapacity,
             ),
           ),
+          rawRotten: Math.floor(
+            Math.min(
+              readNonNegative(raw.kitchen.rawRotten),
+              derived.kitchenRawCapacity,
+            ),
+          ),
+          cookedRotten: Math.floor(
+            Math.min(
+              readNonNegative(raw.kitchen.cookedRotten),
+              derived.kitchenCookedCapacity,
+            ),
+          ),
           cookTimer: readNonNegative(raw.kitchen.cookTimer),
+          rawRotTimer: Math.min(readNonNegative(raw.kitchen.rawRotTimer), 120),
+          cookedRotTimer: Math.min(
+            readNonNegative(raw.kitchen.cookedRotTimer),
+            120,
+          ),
         }
       : initial.kitchen,
     market: isRecord(raw.market)
@@ -523,6 +655,11 @@ export function parseSavedState(raw: unknown): GameState {
           facing: readCoordinate(raw.worker.facing),
           carriedRaw: readNonNegative(raw.worker.carriedRaw),
           carriedCooked: readNonNegative(raw.worker.carriedCooked),
+          carriedRotten: readNonNegative(raw.worker.carriedRotten),
+          carriedRotTimer: Math.min(
+            readNonNegative(raw.worker.carriedRotTimer),
+            120,
+          ),
         }
       : initial.worker,
   };

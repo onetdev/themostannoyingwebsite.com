@@ -4,22 +4,103 @@ import { Badge, Icon } from '@maw/ui-lib';
 import { formatCurrency } from '@maw/utils/formatter';
 import { useTranslations } from 'next-intl';
 import {
+  DAY_NIGHT_CYCLE_SECONDS,
   type GameState,
+  getCyclePhase,
+  getDayNumber,
+  getDayPhase,
   getDerivedStats,
   getFeedCostPerMinute,
   getFrontCustomer,
   getPayrollPerMinute,
   getQueueCustomers,
-  LOAN_PRINCIPAL,
+  getTotalLoanRemaining,
+  hasActiveLoan,
+  isNight,
 } from '../game';
+
+function DayCycleBadge({ state }: { state: GameState }) {
+  const t = useTranslations('eggTower');
+  const dayPhase = getDayPhase(state.elapsed);
+  const nightNow = isNight(state.elapsed);
+  const cycleProgress = Math.round(getCyclePhase(state.elapsed) * 100);
+  const dayNumber = getDayNumber(state.elapsed);
+  const cycleSecondsLeft = Math.ceil(
+    DAY_NIGHT_CYCLE_SECONDS * (1 - getCyclePhase(state.elapsed)),
+  );
+
+  return (
+    <div
+      className="bg-background/80 flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm shadow-sm backdrop-blur-sm"
+      title={t('hud.dayCycleTooltip', {
+        day: dayNumber,
+        seconds: cycleSecondsLeft,
+      })}
+      data-testid="egg-tower-day-cycle"
+    >
+      <Icon icon={nightNow ? 'moon' : 'sun'} aria-hidden />
+      <span className="font-semibold">
+        {t(`hud.dayPhase.${dayPhase}` as const)}
+      </span>
+      <span className="text-muted-foreground text-xs">
+        {t('hud.dayNumber', { day: dayNumber })}
+      </span>
+      <span className="bg-muted relative h-1.5 w-16 overflow-hidden rounded-full">
+        <span
+          className="bg-primary absolute inset-y-0 left-0 rounded-full"
+          style={{ width: `${cycleProgress}%` }}
+        />
+      </span>
+    </div>
+  );
+}
+
+function DebtBadge({ state }: { state: GameState }) {
+  const t = useTranslations('eggTower');
+  const activeLoans = state.loans.filter((loan) => loan.remaining > 0.005);
+  const totalLoanRemaining = getTotalLoanRemaining(state);
+  const hasLoans = hasActiveLoan(state);
+
+  return (
+    <div
+      className="bg-background/80 flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm shadow-sm backdrop-blur-sm"
+      title={
+        hasLoans
+          ? t('hud.debtTooltip', {
+              count: activeLoans.length,
+              remaining: formatCurrency(totalLoanRemaining),
+            })
+          : t('hud.noDebt')
+      }
+      data-testid="egg-tower-debt"
+    >
+      <Icon icon="sackDollar" aria-hidden />
+      <span className="font-semibold">
+        {hasLoans
+          ? t('hud.debt', { remaining: formatCurrency(totalLoanRemaining) })
+          : t('hud.noDebt')}
+      </span>
+    </div>
+  );
+}
 
 export function GameHud({ state }: { state: GameState }) {
   const t = useTranslations('eggTower');
   const derived = getDerivedStats(state.upgrades);
-  const carried = state.worker.carriedRaw + state.worker.carriedCooked;
+  const carried =
+    state.worker.carriedRaw +
+    state.worker.carriedCooked +
+    state.worker.carriedRotten;
   const front = getFrontCustomer(state.market);
   const queued = getQueueCustomers(state.market.customers).length;
-  const standCount = state.market.stand.raw + state.market.stand.cooked;
+  const standStock = state.market.stand;
+  const standCount =
+    standStock.raw +
+    standStock.cooked +
+    standStock.rawRotten +
+    standStock.cookedRotten;
+  const totalLoanRemaining = getTotalLoanRemaining(state);
+  const hasLoans = hasActiveLoan(state);
   const feedCost = getFeedCostPerMinute(state);
   const payroll = getPayrollPerMinute(state);
   const showFeedWarning = state.accounting.feedUnpaid;
@@ -76,17 +157,17 @@ export function GameHud({ state }: { state: GameState }) {
               })}
             </div>
           </div>
-          <div className="bg-background/80 flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm shadow-sm backdrop-blur-sm">
-            <Icon icon="sackDollar" aria-hidden />
-            <span className="font-semibold" data-testid="egg-tower-debt">
-              {t('hud.debt', {
-                remaining: formatCurrency(state.loan.remaining),
-              })}
-            </span>
-          </div>
+          <DebtBadge state={state} />
+          <DayCycleBadge state={state} />
         </div>
         <div className="flex flex-wrap gap-2">
-          <div className="bg-background/80 flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm shadow-sm backdrop-blur-sm">
+          <div
+            className="bg-background/80 flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm shadow-sm backdrop-blur-sm"
+            title={t('hud.queueTooltip', {
+              count: queued,
+              capacity: derived.queueCapacity,
+            })}
+          >
             <Icon icon="peopleLine" aria-hidden />
             <span>
               {t('hud.queue', {
@@ -95,7 +176,15 @@ export function GameHud({ state }: { state: GameState }) {
               })}
             </span>
           </div>
-          <div className="bg-background/80 flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm shadow-sm backdrop-blur-sm">
+          <div
+            className="bg-background/80 flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm shadow-sm backdrop-blur-sm"
+            title={t('hud.carryingTooltip', {
+              raw: state.worker.carriedRaw,
+              cooked: state.worker.carriedCooked,
+              rotten: state.worker.carriedRotten,
+              capacity: derived.capacity,
+            })}
+          >
             <Icon icon="basket" aria-hidden />
             <span>
               {t('hud.carrying', {
@@ -123,13 +212,25 @@ export function GameHud({ state }: { state: GameState }) {
       ) : null}
 
       <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-2 p-3">
-        <div className="bg-background/80 flex flex-wrap items-center gap-2 rounded-lg px-3 py-1.5 text-xs shadow-sm backdrop-blur-sm">
+        <div
+          className="bg-background/80 flex flex-wrap items-center gap-2 rounded-lg px-3 py-1.5 text-xs shadow-sm backdrop-blur-sm"
+          title={t('hud.statsTooltip', {
+            feed: formatCurrency(feedCost),
+            payroll: formatCurrency(payroll),
+            remaining: formatCurrency(totalLoanRemaining),
+          })}
+        >
           <span>
             {t('hud.rawEggs')}: {state.worker.carriedRaw}
           </span>
           <span>
             {t('hud.cookedEggs')}: {state.worker.carriedCooked}
           </span>
+          {state.worker.carriedRotten > 0 ? (
+            <span className="text-error">
+              {t('hud.rottenEggs', { count: state.worker.carriedRotten })}
+            </span>
+          ) : null}
           <span>
             {t('hud.stand', {
               count: standCount,
@@ -140,13 +241,23 @@ export function GameHud({ state }: { state: GameState }) {
           {payroll > 0 ? (
             <span>{t('hud.payroll', { cost: formatCurrency(payroll) })}</span>
           ) : null}
-          <span className="text-muted-foreground">
-            {t('loan.principal', {
-              principal: formatCurrency(LOAN_PRINCIPAL),
-            })}
-          </span>
+          {hasLoans ? (
+            <span className="text-muted-foreground">
+              {t('loan.total', {
+                remaining: formatCurrency(totalLoanRemaining),
+              })}
+            </span>
+          ) : null}
         </div>
-        <Badge variant="secondary" className="text-xs">
+        <Badge
+          variant="secondary"
+          className="text-xs"
+          title={
+            front
+              ? t('hud.customerTooltip', { remaining: front.remaining })
+              : t('hud.noCustomer')
+          }
+        >
           {front
             ? t('hud.customer', { remaining: front.remaining })
             : t('hud.noCustomer')}

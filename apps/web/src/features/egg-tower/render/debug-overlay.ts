@@ -1,10 +1,12 @@
 import { type Mesh, Transform } from 'ogl';
 import {
+  AUTOMATION_ORDER,
   FARM_BOUNDS,
   type GameState,
   getActiveObstacles,
   getCoopFrontPoint,
   getPurchaseStations,
+  getTrashPoint,
   STATION_POINTS,
   type Vec2,
   WORKER_RADIUS,
@@ -177,7 +179,9 @@ function segmentController(segments: readonly Mesh[]) {
         LINE_Y + 0.01,
         (from.z + to.z) / 2,
       );
-      segment.scale.set(LINE_THICKNESS, LINE_HEIGHT, Math.max(0.05, length));
+      // Overlap slightly past each endpoint so corners join into one line.
+      const lengthPlus = Math.max(0.12, length + LINE_THICKNESS);
+      segment.scale.set(LINE_THICKNESS, LINE_HEIGHT, lengthPlus);
       segment.rotation.y = Math.atan2(dx, dz);
     },
     finish(): void {
@@ -254,7 +258,7 @@ function drawEmployeePaths(
   markers: ReturnType<typeof markerController>,
 ): void {
   void overlay;
-  for (const id of ['autoCollector', 'autoCook', 'marketRunner'] as const) {
+  for (const id of AUTOMATION_ORDER) {
     if (!state.automation[id]) {
       continue;
     }
@@ -288,6 +292,7 @@ function drawTargets(
   }
   markers.set(STATION_POINTS.kitchen, 0.24);
   markers.set(STATION_POINTS.stand, 0.24);
+  markers.set(getTrashPoint(), 0.24);
   for (const weasel of state.weasels) {
     markers.set({ x: weasel.x, z: weasel.z }, 0.14);
     const coop = state.coops[weasel.targetCoop];

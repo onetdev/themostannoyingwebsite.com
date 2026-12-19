@@ -1,6 +1,7 @@
 import { type Mesh, Transform } from 'ogl';
 import type { GameState, PurchaseStation, PurchaseStationKind } from '../game';
 import {
+  FARM_LAYOUT,
   getPurchaseStations,
   PURCHASE_DWELL_SECONDS,
   PURCHASE_PAD_POSITIONS,
@@ -18,6 +19,7 @@ import type { FarmWorld } from './world';
 export interface StationLabel {
   title: string;
   cost: string;
+  lockedLabel?: string;
 }
 
 export interface StationView {
@@ -111,7 +113,7 @@ export function createStationViews(world: FarmWorld): StationViews {
   for (const [id, position] of Object.entries(PURCHASE_PAD_POSITIONS)) {
     views.push(createStationView(world, id, position));
   }
-  for (let index = 0; index < 5; index += 1) {
+  for (let index = 0; index < FARM_LAYOUT.coops.length; index += 1) {
     const view = createStationView(world, `plot-${index}`, { x: 0, z: 0 });
     view.group.visible = false;
     views.push(view);
@@ -197,10 +199,11 @@ function syncStationView({
         title: label.title,
         cost: label.cost,
         locked: station.locked,
+        lockedLabel: label.lockedLabel,
         banking,
         outlineOnly: station.kind === 'plot',
       }),
-    `${label.title}|${label.cost}|${station.locked}|${banking}|${station.kind}`,
+    `${label.title}|${label.cost}|${label.lockedLabel ?? ''}|${station.locked}|${banking}|${station.kind}`,
   );
 
   const ratio = Math.min(1, station.bank / Math.max(station.cost, 0.01));

@@ -12,13 +12,20 @@ import type {
   createKitchen,
   createQueueStand,
   createWorker,
+  TrashBin,
 } from './buildings';
 import { syncWorkerFigure } from './buildings';
+import {
+  type ChickenWanderState,
+  createChickenWander,
+  stepChickenWander,
+} from './chicken-wander';
 import { COOP_CHICKEN_Y, COOP_YARD_ROAM } from './coop-model';
 import { type CustomerPool, syncCustomers } from './customers';
 import { type EggFlights, pendingEggs } from './egg-flights';
 import { updateEggStack } from './egg-stack';
 import { type EmployeeViews, syncEmployees } from './employees';
+import { type ExplosionPool, syncExplosions } from './explosions';
 import type { Materials } from './materials';
 import { updateProgressBar } from './progress';
 import { type SkyscraperView, syncSkyscraper } from './skyscraper';
@@ -42,11 +49,43 @@ export interface SceneViews {
   flights: EggFlights;
   marker: Mesh;
   weasels: WeaselPool;
+  explosions: ExplosionPool;
+  trashBin: TrashBin;
   skyscraper: SkyscraperView;
   materials: Materials;
 }
 
-function syncCoops(coops: CoopView[], state: GameState) {
+export interface SceneRuntime {
+  chickens: Map<string, ChickenWanderState[]>;
+}
+
+export function createSceneRuntime(): SceneRuntime {
+  return { chickens: new Map() };
+}
+
+function getChickenStates(
+  runtime: SceneRuntime,
+  coopId: string,
+  count: number,
+): ChickenWanderState[] {
+  const existing = runtime.chickens.get(coopId);
+  if (existing && existing.length >= count) {
+    return existing;
+  }
+  const next = existing ? [...existing] : [];
+  for (let index = next.length; index < count; index += 1) {
+    next.push(createChickenWander(index, COOP_YARD_ROAM));
+  }
+  runtime.chickens.set(coopId, next);
+  return next;
+}
+
+function syncCoops(
+  coops: CoopView[],
+  state: GameState,
+  runtime: SceneRuntime,
+  deltaSeconds: number,
+) {
   coops.forEach((coop, index) => {
     const data = state.coops[index];
     if (!data) {
@@ -70,34 +109,39 @@ function syncCoops(coops: CoopView[], state: GameState) {
       0,
       Math.min(coop.chickens.length, data.hens),
     );
+    const states = getChickenStates(runtime, data.id, coop.chickens.length);
+    states.forEach((chicken, birdIndex) => {
+      const next = stepChickenWander(
+        chicken,
+        deltaSeconds,
+        COOP_YARD_ROAM,
+        state.elapsed + index * 1.3 + birdIndex * 0.7,
+      );
+      states[birdIndex] = next;
+    });
     coop.chickens.forEach((bird, birdIndex) => {
       const visible = birdIndex < visibleChickens;
       bird.visible = visible;
       if (!visible) {
         return;
       }
-      // Each chicken wanders the open yard on its own slow loop.
-      const phase = state.elapsed * 0.55 + index * 1.7 + birdIndex * 2.3;
-      const roamX = Math.sin(phase) * 0.62;
-      const roamZ = Math.sin(phase * 1.31 + birdIndex) * 0.32;
-      bird.position.x = Math.min(
-        Math.max(roamX, COOP_YARD_ROAM.minX),
-        COOP_YARD_ROAM.maxX,
-      );
-      bird.position.z = Math.min(
-        Math.max(roamZ + 0.36, COOP_YARD_ROAM.minZ),
-        COOP_YARD_ROAM.maxZ,
-      );
+      const chicken = states[birdIndex];
+      if (!chicken) {
+        return;
+      }
+      // Chickens only walk forward; facing always matches their heading.
+      bird.position.x = chicken.x;
+      bird.position.z = chicken.z;
       bird.position.y =
         COOP_CHICKEN_Y +
-        Math.abs(Math.sin(state.elapsed * 4 + index + birdIndex)) * 0.035;
-      bird.rotation.y = Math.cos(phase * 1.2) * 0.7;
+        Math.abs(Math.sin(state.elapsed * 6 + index + birdIndex)) * 0.025;
+      bird.rotation.y = chicken.heading;
     });
-    updateEggStack(coop.eggStack, data.eggs);
+    updateEggStack(coop.eggStack, data.eggs, false, data.rotten);
     const eggCapacity = getCoopEggCapacity(data.storageLevel);
     const layInterval = getCoopLayInterval();
 
-    const isFull = data.eggs >= eggCapacity;
+    const isFull = data.eggs + data.rotten >= eggCapacity;
     const isLaying = !isFull && data.hens > 0;
     const progress = isFull
       ? 1
@@ -112,15 +156,16 @@ function syncCoops(coops: CoopView[], state: GameState) {
 }
 
 function syncStand(stand: QueueStandView, state: GameState) {
-  const { raw, cooked } = state.market.stand;
-  updateEggStack(stand.rawStack, raw);
-  updateEggStack(stand.cookedStack, cooked, true);
+  const { raw, cooked, rawRotten, cookedRotten } = state.market.stand;
+  updateEggStack(stand.rawStack, raw, false, rawRotten);
+  updateEggStack(stand.cookedStack, cooked, true, cookedRotten);
   const derived = getDerivedStats(state.upgrades);
-  const isFull = raw + cooked >= derived.queueStandCapacity;
-  const isEmpty = raw + cooked <= 0;
+  const total = raw + cooked + rawRotten + cookedRotten;
+  const isFull = total >= derived.queueStandCapacity;
+  const isEmpty = total <= 0;
   updateProgressBar(
     stand.progress,
-    (raw + cooked) / Math.max(derived.queueStandCapacity, 1),
+    total / Math.max(derived.queueStandCapacity, 1),
     {
       elapsed: state.elapsed,
       state: isFull ? 'full' : isEmpty ? 'idle' : 'progress',
@@ -150,6 +195,12 @@ function updateBarnSmoke(
   });
 }
 
+function syncTrashBin(bin: TrashBin, state: GameState): void {
+  // The lid jiggles whenever the bin is being used (worker or trash helper).
+  const wobble = Math.sin(state.elapsed * 9) * 0.04;
+  bin.lid.rotation.z = 0.28 + wobble;
+}
+
 function syncMarker(marker: Mesh, target: Vec2 | null) {
   if (!target) {
     marker.visible = false;
@@ -161,6 +212,8 @@ function syncMarker(marker: Mesh, target: Vec2 | null) {
 
 export interface SyncOptions {
   formatStation: (station: PurchaseStation) => StationLabel;
+  runtime?: SceneRuntime;
+  deltaSeconds?: number;
 }
 
 export function syncSceneViews(
@@ -168,6 +221,8 @@ export function syncSceneViews(
   state: GameState,
   options: SyncOptions,
 ) {
+  const runtime = options.runtime ?? createSceneRuntime();
+  const deltaSeconds = options.deltaSeconds ?? 0;
   const {
     coops,
     kitchen,
@@ -179,8 +234,10 @@ export function syncSceneViews(
     flights,
     marker,
     weasels,
+    explosions,
     skyscraper,
     materials,
+    trashBin,
   } = views;
   const derived = getDerivedStats(state.upgrades);
   const workerPending = pendingEggs(flights, 'worker');
@@ -189,16 +246,18 @@ export function syncSceneViews(
   worker.group.rotation.y = state.worker.facing;
   syncWorkerFigure(worker, state.elapsed, state.worker.isMoving);
 
-  syncCoops(coops, state);
+  syncCoops(coops, state, runtime, deltaSeconds);
   // Barn tiers are cumulative: base barn plus additions at higher levels.
   kitchen.modelTiers.forEach((tier, index) => {
     tier.visible = index === 0 || state.upgrades.kitchen > index;
   });
   syncStand(stand, state);
+  syncTrashBin(trashBin, state);
   syncCustomers(customers, state, materials);
   syncEmployees(employees, state);
   syncStations(stations, state, options.formatStation);
   syncWeasels(weasels, state);
+  syncExplosions(explosions, state);
   syncSkyscraper(skyscraper, state.skyscraperLevel);
 
   const kitchenRawVisible = Math.max(
@@ -209,8 +268,18 @@ export function syncSceneViews(
     0,
     state.kitchen.cooked - pendingEggs(flights, 'kitchenCooked'),
   );
-  updateEggStack(kitchen.rawStack, kitchenRawVisible);
-  updateEggStack(kitchen.cookedStack, kitchenCookedVisible, true);
+  updateEggStack(
+    kitchen.rawStack,
+    kitchenRawVisible,
+    false,
+    state.kitchen.rawRotten,
+  );
+  updateEggStack(
+    kitchen.cookedStack,
+    kitchenCookedVisible,
+    true,
+    state.kitchen.cookedRotten,
+  );
   const isBarnCooking = state.kitchen.raw > 0;
   kitchen.fire.visible = isBarnCooking;
   kitchen.fire.scale.set(
@@ -220,7 +289,9 @@ export function syncSceneViews(
   );
   updateBarnSmoke(kitchen.smoke, state.elapsed, isBarnCooking);
 
-  const isOutputFull = state.kitchen.cooked >= derived.kitchenCookedCapacity;
+  const isOutputFull =
+    state.kitchen.cooked + state.kitchen.cookedRotten >=
+    derived.kitchenCookedCapacity;
   const isCooking = state.kitchen.raw > 0 && !isOutputFull;
   updateProgressBar(
     kitchen.progress,
@@ -242,6 +313,8 @@ export function syncSceneViews(
       0,
       state.worker.carriedRaw + state.worker.carriedCooked - workerPending,
     ),
+    false,
+    state.worker.carriedRotten,
   );
   syncMarker(marker, state.worker.target);
 }

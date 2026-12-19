@@ -2,16 +2,23 @@ import {
   AUTOMATION_DEFINITIONS,
   AUTOMATION_ORDER,
   FEED_COST_PER_HEN_PER_MINUTE,
-  LOAN_GARNISH_RATE,
-  LOAN_MILESTONES,
+  LOAN_OFFER_ORDER,
+  LOAN_OFFERS,
+  MAX_LOANS,
 } from './config';
-import type { GameState, LoanMilestoneId } from './types';
+import type {
+  GameState,
+  LoanMilestoneId,
+  LoanOfferId,
+  LoanState,
+} from './types';
 
 export interface SaleProceeds {
   gross: number;
   wallet: number;
   garnish: number;
-  milestones: LoanMilestoneId[];
+  milestones: { offerId: LoanOfferId; milestoneId: LoanMilestoneId }[];
+  remaining: number;
 }
 
 export function roundCurrency(value: number): number {
@@ -40,20 +47,122 @@ export function getPayrollPerMinute(
   }, 0);
 }
 
+export function getTotalLoanRemaining(state: Pick<GameState, 'loans'>): number {
+  return roundCurrency(
+    state.loans.reduce((total, loan) => total + loan.remaining, 0),
+  );
+}
+
+export function hasActiveLoan(state: Pick<GameState, 'loans'>): boolean {
+  return state.loans.some((loan) => loan.remaining > 0.005);
+}
+
+export function hasTakenLoan(state: Pick<GameState, 'loans'>): boolean {
+  return state.loans.length > 0;
+}
+
+export function areAllLoansPaidOff(state: Pick<GameState, 'loans'>): boolean {
+  return state.loans.length > 0 && !hasActiveLoan(state);
+}
+
+export function getLoanOfferState(
+  state: Pick<GameState, 'loans'>,
+  offerId: LoanOfferId,
+): LoanState | undefined {
+  return state.loans.find((loan) => loan.id === offerId);
+}
+
+export function canTakeLoan(
+  state: Pick<GameState, 'loans'>,
+  offerId: LoanOfferId,
+): boolean {
+  if (state.loans.length >= MAX_LOANS) {
+    return false;
+  }
+  return !state.loans.some((loan) => loan.id === offerId);
+}
+
+export function getAvailableLoanOffers(
+  state: Pick<GameState, 'loans'>,
+): LoanOfferId[] {
+  return LOAN_OFFER_ORDER.filter((offerId) => canTakeLoan(state, offerId));
+}
+
+/** Adds a loan's principal to the wallet and records it as an unpaid loan. */
+export function takeLoan(state: GameState, offerId: LoanOfferId): GameState {
+  if (!canTakeLoan(state, offerId)) {
+    return state;
+  }
+  const offer = LOAN_OFFERS[offerId];
+  return {
+    ...state,
+    coins: roundCurrency(state.coins + offer.principal),
+    loans: [
+      ...state.loans,
+      {
+        id: offerId,
+        remaining: offer.principal,
+        paid: 0,
+        milestonesReached: 0,
+      },
+    ],
+  };
+}
+
+type MilestoneHit = { offerId: LoanOfferId; milestoneId: LoanMilestoneId };
+
+function advanceLoanMilestones(
+  loan: LoanState,
+  milestones: MilestoneHit[],
+): void {
+  const offer = LOAN_OFFERS[loan.id];
+  for (
+    let index = loan.milestonesReached;
+    index < offer.milestones.length;
+    index += 1
+  ) {
+    const milestone = offer.milestones[index];
+    if (milestone && loan.paid >= milestone.threshold - 0.005) {
+      milestones.push({ offerId: loan.id, milestoneId: milestone.id });
+      loan.milestonesReached = index + 1;
+    } else {
+      break;
+    }
+  }
+}
+
 /**
- * Applies a sale to the wallet and the farm loan, returning the gross, the
- * garnished amount and the amount that actually reached the player.
+ * Applies a sale to the wallet and every unpaid loan, returning the gross, the
+ * garnished amount and the amount that actually reached the player. Unpaid
+ * loans take their garnish in the order they were taken.
  */
 export function applySaleProceeds(
-  state: Pick<GameState, 'coins' | 'loan' | 'stats' | 'accounting'>,
+  state: Pick<GameState, 'coins' | 'loans' | 'stats' | 'accounting'>,
   gross: number,
 ): SaleProceeds {
   const roundedGross = roundCurrency(gross);
-  const rawGarnish =
-    state.loan.remaining > 0 ? roundedGross * LOAN_GARNISH_RATE : 0;
-  const garnish = roundCurrency(Math.min(state.loan.remaining, rawGarnish));
-  const wallet = roundCurrency(roundedGross - garnish);
+  let walletLeft = roundedGross;
+  let totalGarnish = 0;
+  const milestones: MilestoneHit[] = [];
 
+  for (const loan of state.loans) {
+    if (loan.remaining <= 0.005 || walletLeft <= 0) {
+      continue;
+    }
+    const offer = LOAN_OFFERS[loan.id];
+    const rawGarnish = roundCurrency(walletLeft * offer.garnishRate);
+    const garnish = roundCurrency(Math.min(loan.remaining, rawGarnish));
+    if (garnish <= 0) {
+      continue;
+    }
+    loan.remaining = roundCurrency(Math.max(0, loan.remaining - garnish));
+    loan.paid = roundCurrency(Math.min(offer.principal, loan.paid + garnish));
+    walletLeft = roundCurrency(walletLeft - garnish);
+    totalGarnish = roundCurrency(totalGarnish + garnish);
+    advanceLoanMilestones(loan, milestones);
+  }
+
+  const wallet = roundCurrency(roundedGross - totalGarnish);
   state.coins = roundCurrency(state.coins + wallet);
   state.stats.coinsEarned += wallet;
   if (state.coins >= 0) {
@@ -61,30 +170,12 @@ export function applySaleProceeds(
     state.accounting.feedUnpaid = false;
     state.accounting.payrollUnpaid = false;
   }
-  state.loan.remaining = roundCurrency(
-    Math.max(0, state.loan.remaining - garnish),
-  );
-  state.loan.paid = roundCurrency(state.loan.paid + garnish);
-
-  const milestones: LoanMilestoneId[] = [];
-  for (
-    let index = state.loan.milestonesReached;
-    index < LOAN_MILESTONES.length;
-    index += 1
-  ) {
-    const milestone = LOAN_MILESTONES[index];
-    if (milestone && state.loan.paid >= milestone.threshold) {
-      milestones.push(milestone.id);
-      state.loan.milestonesReached = index + 1;
-    } else {
-      break;
-    }
-  }
 
   return {
     gross: roundedGross,
     wallet,
-    garnish,
+    garnish: totalGarnish,
     milestones,
+    remaining: state.loans.reduce((total, loan) => total + loan.remaining, 0),
   };
 }

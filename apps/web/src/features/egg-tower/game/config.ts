@@ -1,4 +1,10 @@
-import type { GameStats, LoanMilestoneId, UpgradeLevels, Vec2 } from './types';
+import type {
+  GameStats,
+  LoanMilestoneId,
+  LoanOfferId,
+  UpgradeLevels,
+  Vec2,
+} from './types';
 
 export const EGG_TOWER_SAVE_VERSION = 2 as const;
 export const EGG_TOWER_SAVE_KEY = 'egg-tower-save-v2';
@@ -14,17 +20,72 @@ export const CUSTOMER_ARRIVE_DISTANCE = 0.08;
 // One real-world minute is compressed into one in-game day.
 export const DAY_SECONDS = 60;
 
-export const LOAN_PRINCIPAL = 3_000;
-export const LOAN_GARNISH_RATE = 0.25;
-export const LOAN_MILESTONES: readonly {
-  id: LoanMilestoneId;
-  threshold: number;
-}[] = [
-  { id: 'coopYard', threshold: 600 },
-  { id: 'pond', threshold: 1_200 },
-  { id: 'barn', threshold: 2_100 },
-  { id: 'land', threshold: LOAN_PRINCIPAL },
+export interface LoanOffer {
+  id: LoanOfferId;
+  principal: number;
+  garnishRate: number;
+  milestones: readonly { id: LoanMilestoneId; threshold: number }[];
+}
+
+/**
+ * Optional loans the player can take from the Loan drawer. Up to three loans
+ * can be stacked per run; every unpaid loan takes its garnish from each sale.
+ */
+export const LOAN_OFFERS: Record<LoanOfferId, LoanOffer> = {
+  small: {
+    id: 'small',
+    principal: 1_000,
+    garnishRate: 0.15,
+    milestones: [
+      { id: 'coopYard', threshold: 250 },
+      { id: 'pond', threshold: 500 },
+      { id: 'barn', threshold: 750 },
+      { id: 'land', threshold: 1_000 },
+    ],
+  },
+  medium: {
+    id: 'medium',
+    principal: 3_000,
+    garnishRate: 0.25,
+    milestones: [
+      { id: 'coopYard', threshold: 600 },
+      { id: 'pond', threshold: 1_200 },
+      { id: 'barn', threshold: 2_100 },
+      { id: 'land', threshold: 3_000 },
+    ],
+  },
+  large: {
+    id: 'large',
+    principal: 7_000,
+    garnishRate: 0.3,
+    milestones: [
+      { id: 'coopYard', threshold: 1_500 },
+      { id: 'pond', threshold: 3_000 },
+      { id: 'barn', threshold: 5_000 },
+      { id: 'land', threshold: 7_000 },
+    ],
+  },
+};
+
+export const LOAN_OFFER_ORDER: readonly LoanOfferId[] = [
+  'small',
+  'medium',
+  'large',
 ];
+
+export const MAX_LOANS = LOAN_OFFER_ORDER.length;
+
+// Kept for code paths that still reference the classic barn loan terms.
+export const LOAN_PRINCIPAL = LOAN_OFFERS.medium.principal;
+export const LOAN_GARNISH_RATE = LOAN_OFFERS.medium.garnishRate;
+export const LOAN_MILESTONES = LOAN_OFFERS.medium.milestones;
+
+// Eggs spoil after this many seconds on a coop, kitchen, stand or in a carry
+// (one game day is 60 seconds, so eggs rot after roughly two days).
+export const EGG_ROT_SECONDS = 120;
+
+// Walking this close to the trash bin discards carried and nearby rotten eggs.
+export const TRASH_INTERACTION_RADIUS = 2.2;
 
 export const RAW_EGG_PRICE = 3;
 export const RAW_EGG_PRICE_PER_MARKET = 1.5;
@@ -59,10 +120,20 @@ export const SKYSCRAPER_MAX_LEVEL = 5;
 export const SKYSCRAPER_BASE_COST = 3_000;
 export const SKYSCRAPER_COST_GROWTH = 2;
 
+/** Open yard ground where chickens wander (local x/z around the coop). */
+export const COOP_YARD_ROAM = {
+  minX: -1.5,
+  maxX: 1.5,
+  minZ: 0.3,
+  maxZ: 1.35,
+} as const;
+export const COOP_YARD_X = 1.75;
+export const COOP_YARD_Z = 1.55;
+
 // Standing on a purchase pad (plot outline or station pad) moves wallet money
 // into that purchase's bank at this dollar-per-second rate.
-export const COOP_PLOT_HALF_WIDTH = 1.42;
-export const COOP_PLOT_HALF_DEPTH = 1.28;
+export const COOP_PLOT_HALF_WIDTH = 1.85;
+export const COOP_PLOT_HALF_DEPTH = 1.65;
 export const PURCHASE_BANK_BASE_RATE = 12;
 export const PURCHASE_BANK_RATE_PER_WORKER_LEVEL = 3;
 export const PURCHASE_DWELL_SECONDS = 0.666;
@@ -98,7 +169,6 @@ export const FARM_LAYOUT = {
     { id: 'coop-1', x: 3.7, z: -8.4 },
     { id: 'coop-2', x: 9.2, z: -8.4 },
     { id: 'coop-3', x: 3.7, z: -3.4 },
-    { id: 'coop-4', x: 9.2, z: -3.4 },
   ],
   kitchen: { x: -8.2, z: -2.6 },
   market: { x: -3.4, z: 5.35 },
@@ -106,6 +176,7 @@ export const FARM_LAYOUT = {
   gate: { x: 3.6, z: 6.0, width: 2 },
   cornfield: { minZ: -28.0, maxZ: -11.2 },
   skyscraper: { x: -6.2, z: -7.7 },
+  trash: { x: -5.0, z: -0.9 },
 } as const;
 
 export const QUEUE_SLOTS: readonly Vec2[] = Array.from(
@@ -142,6 +213,10 @@ export const STATION_POINTS = {
   stand: { x: QUEUE_STAND.x, z: QUEUE_STAND.z - 1.35 },
 } as const;
 
+export function getTrashPoint(): Vec2 {
+  return { x: FARM_LAYOUT.trash.x, z: FARM_LAYOUT.trash.z + 0.9 };
+}
+
 export function getCoopFrontPoint(coop: { x: number; z: number }): Vec2 {
   return { x: coop.x, z: coop.z + COOP_PLOT_HALF_DEPTH + 0.5 };
 }
@@ -175,8 +250,8 @@ export function getUpgradeMaxLevel(id: UpgradeId): number {
   return UPGRADE_DEFINITIONS[id].maxLevel;
 }
 
-// Plot 1 is the starting coop; plots 2-4 are bought one at a time.
-export const COOP_PLOT_COSTS: readonly number[] = [0, 200, 600, 1_500];
+// Plot 1 is the starting coop; plots 2-3 are bought one at a time.
+export const COOP_PLOT_COSTS: readonly number[] = [0, 200, 600];
 
 export function getCoopPlotCost(index: number): number | null {
   return COOP_PLOT_COSTS[index] ?? null;
@@ -194,10 +269,11 @@ export const AUTOMATION_ORDER = [
   'autoCollector',
   'autoCook',
   'marketRunner',
+  'autoTrash',
 ] as const;
 export type AutomationId = (typeof AUTOMATION_ORDER)[number];
 
-type RequirementStat = 'eggsCollected' | 'eggsCooked' | 'eggsSold';
+type RequirementStat = 'eggsCollected' | 'eggsCooked' | 'eggsSold' | 'eggsLaid';
 
 export const AUTOMATION_DEFINITIONS: Record<
   AutomationId,
@@ -225,6 +301,12 @@ export const AUTOMATION_DEFINITIONS: Record<
     wagePerMinute: 3,
     home: { x: STATION_POINTS.kitchen.x, z: STATION_POINTS.kitchen.z },
     requirement: { stat: 'eggsCooked', target: 10 },
+  },
+  autoTrash: {
+    cost: 180,
+    wagePerMinute: 3,
+    home: { x: FARM_LAYOUT.trash.x + 1.4, z: FARM_LAYOUT.trash.z + 0.9 },
+    requirement: { stat: 'eggsLaid', target: 20 },
   },
 };
 

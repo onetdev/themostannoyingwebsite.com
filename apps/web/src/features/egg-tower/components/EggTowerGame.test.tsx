@@ -57,17 +57,107 @@ describe('EggTowerGame', () => {
     latestOnPick = null;
   });
 
-  it('renders the HUD with starting cash, loan and carrying capacity', () => {
+  it('renders the HUD with starting cash, no loan and carrying capacity', () => {
     render(<EggTowerGame />);
 
     expect(screen.getByTestId('egg-tower-game')).toBeInTheDocument();
     expect(screen.getByTestId('egg-tower-coins')).toHaveTextContent('$0.00');
-    expect(screen.getByTestId('egg-tower-debt')).toHaveTextContent('$3,000.00');
-    expect(screen.getByTestId('egg-tower-controls')).toHaveTextContent(
-      'game.controls',
+    expect(screen.getByTestId('egg-tower-debt')).toHaveTextContent(
+      'hud.noDebt',
     );
-    expect(screen.getByTestId('egg-tower-map-hint')).toHaveTextContent(
-      'game.mapHint',
+    expect(screen.getByTestId('egg-tower-overlay-help')).toBeInTheDocument();
+  });
+
+  it('takes a loan from the loan drawer and adds the principal to cash', async () => {
+    render(<EggTowerGame />);
+    await waitFor(() => expect(latestStateRef).not.toBeNull());
+
+    fireEvent.click(screen.getByTestId('egg-tower-overlay-loan'));
+    fireEvent.click(screen.getByTestId('egg-tower-take-loan-small'));
+
+    expect(latestStateRef?.current.loans).toEqual([
+      { id: 'small', remaining: 1_000, paid: 0, milestonesReached: 0 },
+    ]);
+    expect(latestStateRef?.current.coins).toBe(1_000);
+    await waitFor(() =>
+      expect(screen.getByTestId('egg-tower-coins')).toHaveTextContent(
+        '$1,000.00',
+      ),
+    );
+    expect(screen.getByTestId('egg-tower-announcement')).toHaveTextContent(
+      'announcements.loanTaken',
+    );
+  });
+
+  it('fires an employee from the staff drawer and clears the payroll', async () => {
+    render(<EggTowerGame />);
+    await waitFor(() => expect(latestStateRef).not.toBeNull());
+    act(() => {
+      if (latestStateRef) {
+        latestStateRef.current = {
+          ...latestStateRef.current,
+          automation: {
+            ...latestStateRef.current.automation,
+            autoCollector: true,
+          },
+          employees: {
+            ...latestStateRef.current.employees,
+            autoCollector: {
+              ...latestStateRef.current.employees.autoCollector,
+              carriedRaw: 2,
+            },
+          },
+        };
+      }
+    });
+
+    fireEvent.click(screen.getByTestId('egg-tower-overlay-staff'));
+    const fireButton = screen.findByTestId('egg-tower-fire-autoCollector');
+    fireEvent.click(await fireButton);
+
+    expect(latestStateRef?.current.automation.autoCollector).toBe(false);
+    expect(screen.getByTestId('egg-tower-announcement')).toHaveTextContent(
+      'automation.fired',
+    );
+  });
+
+  it('explodes mad customers when the player types KABOOMERANG', async () => {
+    render(<EggTowerGame />);
+    await waitFor(() => expect(latestStateRef).not.toBeNull());
+    const baseCustomer = latestStateRef?.current.market.customers[0];
+    if (!baseCustomer) throw new Error('expected a customer');
+    act(() => {
+      if (latestStateRef) {
+        latestStateRef.current = {
+          ...latestStateRef.current,
+          market: {
+            ...latestStateRef.current.market,
+            customers: [
+              {
+                ...baseCustomer,
+                id: 2,
+                phase: 'leaving',
+                leaveReason: 'angry',
+                served: false,
+                x: -5,
+                z: 7.4,
+              },
+            ],
+          },
+        };
+      }
+    });
+
+    for (const key of 'KABOOMERANG') {
+      fireEvent.keyDown(window, { key: key.toLowerCase() });
+    }
+
+    await waitFor(() =>
+      expect(latestStateRef?.current.market.customers).toHaveLength(0),
+    );
+    expect(latestStateRef?.current.explosions).toHaveLength(1);
+    expect(screen.getByTestId('egg-tower-announcement')).toHaveTextContent(
+      'announcements.cheatKaboomerang',
     );
   });
 
@@ -114,9 +204,11 @@ describe('EggTowerGame', () => {
 
   it('shows upgrade status without purchase buttons', () => {
     render(<EggTowerGame />);
-    fireEvent.click(screen.getByRole('button', { name: 'upgrades.show' }));
+    fireEvent.click(screen.getByTestId('egg-tower-overlay-farm'));
 
     expect(screen.getByTestId('egg-tower-upgrade-worker')).toBeInTheDocument();
+    expect(screen.getByTestId('egg-tower-plot-0')).toBeInTheDocument();
+    expect(screen.getByTestId('egg-tower-skyscraper')).toBeInTheDocument();
     expect(
       screen.queryByTestId('egg-tower-buy-worker'),
     ).not.toBeInTheDocument();
@@ -195,12 +287,14 @@ describe('EggTowerGame', () => {
       fireEvent.keyDown(window, { key });
     }
 
-    await waitFor(() => expect(latestStateRef?.current.loan.remaining).toBe(0));
-    expect(latestStateRef?.current.loan.paid).toBe(3_000);
+    await waitFor(() =>
+      expect(latestStateRef?.current.cheats.cheated).toBe(true),
+    );
     expect(screen.getByTestId('egg-tower-announcement')).toHaveTextContent(
       'announcements.cheatToobigtofail',
     );
-    expect(useEggTowerStore.getState().game.loan.remaining).toBe(0);
+    expect(latestStateRef?.current.loans).toEqual([]);
+    expect(useEggTowerStore.getState().game.cheats.cheated).toBe(true);
   });
 
   it('toggles the redpill debug overlay and announces it', async () => {
@@ -329,5 +423,59 @@ describe('EggTowerGame', () => {
     );
     expect(useEggTowerStore.getState().game.coins).toBe(0);
     expect(latestStateRef?.current.coins).toBe(0);
+  });
+});
+
+describe('EggTowerGame progress panel', () => {
+  beforeEach(() => {
+    mockEmit.mockReset();
+    useEggTowerStore.setState({
+      game: createInitialState(),
+      hasHydrated: true,
+    });
+    window.localStorage.clear();
+    latestStateRef = null;
+    latestOnPick = null;
+  });
+
+  it('renders progress graphs and the merged farm buildings tab', () => {
+    useEggTowerStore.setState({
+      game: {
+        ...createInitialState(),
+        stats: {
+          ...createInitialState().stats,
+          eggsLaid: 100,
+          eggsCollected: 90,
+          eggsCooked: 60,
+          eggsSold: 80,
+          eggsRotten: 5,
+          eggsTrashed: 3,
+          customersServed: 12,
+        },
+        loans: [
+          { id: 'medium', remaining: 0, paid: 3_000, milestonesReached: 4 },
+        ],
+      },
+    });
+    render(<EggTowerGame />);
+
+    expect(screen.queryByTestId('egg-tower-overlay-tower')).toBeNull();
+    expect(screen.queryByTestId('egg-tower-overlay-coops')).toBeNull();
+    expect(screen.queryByTestId('egg-tower-overlay-upgrades')).toBeNull();
+
+    fireEvent.click(screen.getByTestId('egg-tower-overlay-farm'));
+    expect(screen.getByTestId('egg-tower-skyscraper')).toBeInTheDocument();
+    expect(screen.getByTestId('egg-tower-plot-0')).toBeInTheDocument();
+    expect(screen.getByTestId('egg-tower-upgrade-worker')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('egg-tower-overlay-progress'));
+    expect(screen.getByTestId('egg-tower-progress-funnel')).toBeInTheDocument();
+    expect(screen.getByTestId('egg-tower-progress-fate')).toBeInTheDocument();
+    expect(
+      screen.getByTestId('egg-tower-stat-customersServed'),
+    ).toHaveTextContent('12');
+    expect(screen.getByTestId('egg-tower-stat-eggsRotten')).toHaveTextContent(
+      '5',
+    );
   });
 });

@@ -1,3 +1,5 @@
+import { DAY_NIGHT_CYCLE_SECONDS, getCyclePhase } from '../game';
+
 export interface DayNightLighting {
   /** Sky / clear color in normalised RGB. */
   sky: [number, number, number, number];
@@ -7,7 +9,7 @@ export interface DayNightLighting {
   lightDirection: [number, number, number];
 }
 
-export const DAY_NIGHT_CYCLE_SECONDS = 120;
+export { DAY_NIGHT_CYCLE_SECONDS };
 
 function smoothstep(edge0: number, edge1: number, x: number): number {
   const t = Math.min(1, Math.max(0, (x - edge0) / (edge1 - edge0)));
@@ -39,10 +41,7 @@ const SUN_NIGHT: [number, number, number] = [0.45, 0.52, 0.72];
  * cycle is daylight; the half-way point is sunset and 90s is midnight.
  */
 export function getDayNightLighting(elapsed: number): DayNightLighting {
-  const phase =
-    (((elapsed % DAY_NIGHT_CYCLE_SECONDS) + DAY_NIGHT_CYCLE_SECONDS) %
-      DAY_NIGHT_CYCLE_SECONDS) /
-    DAY_NIGHT_CYCLE_SECONDS;
+  const phase = getCyclePhase(elapsed);
   // Daylight centred at phase 0.25, night centred at 0.75.
   const dayAmount = Math.cos(phase * Math.PI * 2 - Math.PI * 0.5) * 0.5 + 0.5;
   const daylight = smoothstep(0.18, 0.62, dayAmount);

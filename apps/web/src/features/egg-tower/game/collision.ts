@@ -77,6 +77,14 @@ export function getActiveObstacles(
   }
 
   obstacles.push({
+    id: 'trash',
+    minX: FARM_LAYOUT.trash.x - 0.5,
+    maxX: FARM_LAYOUT.trash.x + 0.5,
+    minZ: FARM_LAYOUT.trash.z - 0.4,
+    maxZ: FARM_LAYOUT.trash.z + 0.4,
+  });
+
+  obstacles.push({
     id: 'pond',
     minX: FARM_LAYOUT.pond.x - FARM_LAYOUT.pond.width / 2,
     maxX: FARM_LAYOUT.pond.x + FARM_LAYOUT.pond.width / 2,

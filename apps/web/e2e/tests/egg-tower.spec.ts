@@ -10,13 +10,19 @@ test('egg tower farm loads, collects coins from the HUD and supports upgrades', 
 
   await expect(page.getByTestId('egg-tower-page')).toBeVisible();
   await expect(page.getByTestId('egg-tower-game')).toBeVisible();
-  await expect(page.getByTestId('egg-tower-controls')).toBeVisible();
   await expect(page.locator('canvas')).toBeVisible();
 
-  // Buying happens on the map pads, so the side panel only shows status.
-  await expect(page.getByTestId('egg-tower-map-hint')).toBeVisible();
+  // Info lives in in-frame overlay drawers instead of an external side panel.
+  await expect(page.getByTestId('egg-tower-overlay-rail')).toBeVisible();
+  await expect(page.getByTestId('egg-tower-day-cycle')).toBeVisible();
+  await expect(page.getByTestId('egg-tower-overlay-farm')).toBeVisible();
+  await page.getByTestId('egg-tower-overlay-farm').click();
   await expect(page.getByTestId('egg-tower-upgrade-worker')).toBeVisible();
+  await expect(page.getByTestId('egg-tower-plot-0')).toBeVisible();
+  await expect(page.getByTestId('egg-tower-skyscraper')).toBeVisible();
   await expect(page.getByTestId('egg-tower-buy-worker')).toHaveCount(0);
+  await page.getByTestId('egg-tower-overlay-close').click();
+  await expect(page.getByTestId('egg-tower-overlay-panel')).toHaveCount(0);
   await expect(page.getByTestId('egg-tower-coins')).toHaveText('$0.00');
 
   await page.getByTestId('egg-tower-reset').click();
@@ -27,4 +33,9 @@ test('egg tower farm loads, collects coins from the HUD and supports upgrades', 
   await expect(page.getByTestId('egg-tower-announcement')).toContainText(
     'Farm reset',
   );
+
+  // Progress drawer shows the new graphs.
+  await page.getByTestId('egg-tower-overlay-progress').click();
+  await expect(page.getByTestId('egg-tower-progress-funnel')).toBeVisible();
+  await expect(page.getByTestId('egg-tower-progress-fate')).toBeVisible();
 });

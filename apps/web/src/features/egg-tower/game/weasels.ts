@@ -9,6 +9,7 @@ import {
   WEASEL_MIN_INTERVAL,
   WEASEL_SPEED,
 } from './config';
+import { isNight } from './day-cycle';
 import { nextRandom } from './rng';
 import type { GameState, SimulationEvent, WeaselState } from './types';
 
@@ -70,6 +71,12 @@ function spawnWeasel(state: GameState, coopIndex: number): void {
 }
 
 function updateSpawns(state: GameState, dt: number): void {
+  if (!isNight(state.elapsed)) {
+    // Weasels are nocturnal: no new raids during the day. Keep a short timer
+    // so the first night produces a raid soon after dark.
+    state.nextWeaselTimer = Math.min(state.nextWeaselTimer, 0.5);
+    return;
+  }
   state.nextWeaselTimer -= dt;
   if (state.nextWeaselTimer > 0) {
     return;
@@ -192,6 +199,15 @@ export function updateWeasels(
   events: SimulationEvent[],
 ): void {
   updateSpawns(state, dt);
+  const night = isNight(state.elapsed);
+  if (!night) {
+    // Dawn sends any raiding weasel running back to the cornfield.
+    for (const weasel of state.weasels) {
+      if (weasel.phase === 'approaching') {
+        weasel.phase = 'fleeing';
+      }
+    }
+  }
   state.weasels = state.weasels.filter((weasel) =>
     updateWeasel(state, weasel, dt, events),
   );

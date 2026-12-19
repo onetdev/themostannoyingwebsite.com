@@ -1,19 +1,28 @@
 'use client';
 
 import { Icon } from '@maw/ui-lib';
+import { formatCurrency } from '@maw/utils/formatter';
 import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { emit } from '@/platform/events/event-bus';
 import {
+  AUTOMATION_ORDER,
+  type AutomationId,
+  areAllLoansPaidOff,
   type CheatCode,
   createInitialState,
+  fireEmployee,
   type GameInput,
   type GameState,
+  LOAN_OFFERS,
+  type LoanOfferId,
   SKYSCRAPER_MAX_LEVEL,
   setWorkerTarget,
+  takeLoan,
   type Vec2,
 } from '../game';
+import type { StationTitleResolver } from '../render/scene';
 import { useEggTowerStore } from '../store';
 import { DebugFps } from './DebugFps';
 import { GameHud } from './GameHud';
@@ -42,12 +51,9 @@ function getAchievementBaseline(state: GameState): AchievementBaseline {
   return {
     eggsSold: state.stats.eggsSold,
     customersServed: state.stats.customersServed,
-    loanPaid: state.loan.remaining <= 0,
+    loanPaid: areAllLoansPaidOff(state),
     towerTopped: state.skyscraperLevel >= SKYSCRAPER_MAX_LEVEL,
-    fullCrew:
-      state.automation.autoCollector &&
-      state.automation.autoCook &&
-      state.automation.marketRunner,
+    fullCrew: AUTOMATION_ORDER.every((id) => state.automation[id]),
   };
 }
 
@@ -160,8 +166,47 @@ export function EggTowerGame() {
     setIsWebglFallback(true);
   }, []);
 
+  const handleTakeLoan = useCallback(
+    (offerId: LoanOfferId) => {
+      const current = stateRef.current;
+      const next = takeLoan(current, offerId);
+      if (next === current) {
+        return;
+      }
+      stateRef.current = next;
+      setHudState(next);
+      setGame(next);
+      setAnnouncement(
+        t('announcements.loanTaken', {
+          amount: formatCurrency(LOAN_OFFERS[offerId].principal),
+        }),
+      );
+    },
+    [setGame, t],
+  );
+
+  const handleFireEmployee = useCallback(
+    (id: AutomationId) => {
+      const current = stateRef.current;
+      if (!current.automation[id]) {
+        return;
+      }
+      const next = fireEmployee(current, id);
+      stateRef.current = next;
+      setHudState(next);
+      setGame(next);
+      setAnnouncement(
+        t('automation.fired', {
+          name: t(`automation.${id}.label` as const),
+        }),
+      );
+    },
+    [setGame, t],
+  );
+
   const handleCheat = useCallback(
     (code: CheatCode) => {
+      // useCheatCode already applied the code to the transient state ref.
       const next = stateRef.current;
       setHudState(next);
       setGame(next);
@@ -181,6 +226,9 @@ export function EggTowerGame() {
               ? t('announcements.cheatRedpillOn')
               : t('announcements.cheatRedpillOff'),
           );
+          break;
+        case 'kaboomerang':
+          setAnnouncement(t('announcements.cheatKaboomerang'));
           break;
         default:
           setAnnouncement(t('announcements.cheatMotherload'));
@@ -203,6 +251,48 @@ export function EggTowerGame() {
   }, [movementRef, resetGame, t]);
 
   const isSceneReady = hasHydrated && !isWebglFallback;
+  // Keeps a stable resolver so the scene only rebuilds labels when the
+  // translator changes, and station labels stay localized.
+  const resolveStationTitle = useCallback<StationTitleResolver>(
+    (station) => {
+      const upgradeId = station.id.replace('upgrade-', '');
+      if (station.kind === 'upgrade') {
+        return {
+          title: t(`station.upgrades.${upgradeId}` as never),
+          lockedLabel: t('station.locked'),
+        };
+      }
+      if (station.kind === 'plot') {
+        return {
+          title: t('station.coop', {
+            number: Number(station.id.replace('plot-', '')) + 1,
+          }),
+          lockedLabel: t('station.locked'),
+        };
+      }
+      if (station.kind === 'coop-hen') {
+        return { title: t('station.hen'), lockedLabel: t('station.locked') };
+      }
+      if (station.kind === 'coop-quota') {
+        return { title: t('station.quota'), lockedLabel: t('station.locked') };
+      }
+      if (station.kind === 'coop-storage') {
+        return {
+          title: t('station.storage'),
+          lockedLabel: t('station.locked'),
+        };
+      }
+      if (station.kind === 'skyscraper') {
+        return { title: t('station.tower'), lockedLabel: t('station.locked') };
+      }
+      const id = station.id.replace('automation-', '');
+      return {
+        title: t(`station.automation.${id}` as never),
+        lockedLabel: t('station.locked'),
+      };
+    },
+    [t],
+  );
 
   return (
     <div
@@ -210,57 +300,49 @@ export function EggTowerGame() {
       data-testid="egg-tower-game"
       data-track-section="games:egg-tower"
     >
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="flex flex-col gap-3">
-          <div className="bg-card relative aspect-[4/3] w-full overflow-hidden rounded-xl border shadow-sm">
-            {isWebglFallback ? (
-              <div
-                className="flex size-full flex-col items-center justify-center gap-3 p-6 text-center"
-                role="alert"
-                data-testid="egg-tower-fallback"
-              >
-                <Icon icon="alertTriangle" className="size-8" />
-                <p className="text-muted-foreground max-w-sm text-sm">
-                  {t('game.fallback')}
-                </p>
-              </div>
-            ) : (
-              <>
-                <div className="absolute inset-0">
-                  {isSceneReady ? (
-                    <EggTowerScene
-                      stateRef={stateRef}
-                      movementRef={movementRef}
-                      onPick={handlePick}
-                      onFallback={handleFallback}
-                    />
-                  ) : null}
-                </div>
-                <GameHud state={hudState} />
-                {hudState.cheats.debugPaths ? <DebugFps /> : null}
-              </>
-            )}
-          </div>
-
-          <p
-            className="text-muted-foreground text-xs"
-            data-testid="egg-tower-controls"
-          >
-            {t('game.controls')}
-          </p>
+      <div className="bg-card relative aspect-[4/5] w-full overflow-hidden rounded-xl border shadow-sm sm:aspect-[16/10] lg:aspect-[4/3]">
+        {isWebglFallback ? (
           <div
-            aria-live="polite"
-            className="sr-only"
-            data-testid="egg-tower-announcement"
+            className="flex size-full flex-col items-center justify-center gap-3 p-6 text-center"
+            role="alert"
+            data-testid="egg-tower-fallback"
           >
-            {announcement}
+            <Icon icon="alertTriangle" className="size-8" />
+            <p className="text-muted-foreground max-w-sm text-sm">
+              {t('game.fallback')}
+            </p>
           </div>
-        </div>
+        ) : (
+          <>
+            <div className="absolute inset-0">
+              {isSceneReady ? (
+                <EggTowerScene
+                  stateRef={stateRef}
+                  movementRef={movementRef}
+                  onPick={handlePick}
+                  onFallback={handleFallback}
+                  resolveStationTitle={resolveStationTitle}
+                />
+              ) : null}
+            </div>
+            <GameHud state={hudState} />
+            <GameSidePanel
+              state={hudState}
+              onReset={() => setIsResetDialogOpen(true)}
+              onTakeLoan={handleTakeLoan}
+              onFireEmployee={handleFireEmployee}
+            />
+            {hudState.cheats.debugPaths ? <DebugFps /> : null}
+          </>
+        )}
+      </div>
 
-        <GameSidePanel
-          state={hudState}
-          onReset={() => setIsResetDialogOpen(true)}
-        />
+      <div
+        aria-live="polite"
+        className="sr-only"
+        data-testid="egg-tower-announcement"
+      >
+        {announcement}
       </div>
 
       {isResetDialogOpen ? (

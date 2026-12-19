@@ -44,6 +44,7 @@ function createEmployeeView(
     sphere: geometries.sphere,
     rawProgram: materials.egg,
     cookedProgram: materials.cookedEgg,
+    rottenProgram: materials.rottenEgg,
     offset: [0, 1.96, 0],
     maxVisible: 6,
     layout: 'tower',
@@ -71,12 +72,22 @@ export function createEmployeeViews(world: FarmWorld): EmployeeViews {
         shirt: materials.employeeC,
         hat: 'straw',
       }),
+      autoTrash: createEmployeeView(world, 'autoTrash', {
+        shirt: materials.employeeD,
+        hat: 'cap',
+        apron: materials.trashBinDark,
+      }),
     },
   };
 }
 
 export function syncEmployees(views: EmployeeViews, state: GameState): void {
-  const ids: AutomationId[] = ['autoCollector', 'autoCook', 'marketRunner'];
+  const ids: AutomationId[] = [
+    'autoCollector',
+    'autoCook',
+    'marketRunner',
+    'autoTrash',
+  ];
   for (const id of ids) {
     const view = views.views[id];
     const employee = state.employees[id];
@@ -92,14 +103,20 @@ export function syncEmployees(views: EmployeeViews, state: GameState): void {
     view.group.position.y = moving
       ? Math.abs(Math.sin(state.elapsed * 9)) * 0.04
       : 0;
-    const carriedCount = employee.carriedRaw + employee.carriedCooked;
+    const carriedCount =
+      employee.carriedRaw + employee.carriedCooked + employee.carriedRotten;
     view.carried.items.forEach((item, index) => {
       item.visible = index < carriedCount;
       if (index < carriedCount) {
-        item.program =
-          index < employee.carriedCooked
-            ? view.carried.cookedProgram
-            : view.carried.rawProgram;
+        const freshCount = employee.carriedRaw + employee.carriedCooked;
+        if (index >= freshCount) {
+          item.program = view.carried.rottenProgram;
+        } else {
+          item.program =
+            index < employee.carriedCooked
+              ? view.carried.cookedProgram
+              : view.carried.rawProgram;
+        }
         item.position.set(...getEggSlotPosition('tower', index));
       }
     });

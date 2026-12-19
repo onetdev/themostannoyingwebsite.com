@@ -13,12 +13,12 @@ import { createInitialState } from './create-state';
 import { stepMany } from './test-helpers';
 
 describe('egg tower cheats', () => {
-  it('adds $50,000 to the wallet without changing loan or earned stats', () => {
+  it('adds $50,000 to the wallet without changing loans or earned stats', () => {
     const state = createInitialState();
     const next = applyMotherloadCheat(state);
 
     expect(next.coins).toBe(MOTHERLOAD_CHEAT_AMOUNT);
-    expect(next.loan).toEqual(state.loan);
+    expect(next.loans).toEqual(state.loans);
     expect(next.stats).toEqual(state.stats);
   });
 
@@ -42,12 +42,12 @@ describe('egg tower cheats', () => {
     expect(next.accounting.payrollUnpaid).toBe(false);
   });
 
-  it('hesoyam grants $250,000 without touching loan or earned stats', () => {
+  it('hesoyam grants $250,000 without touching loans or earned stats', () => {
     const state = createInitialState();
     const next = applyHesoyamCheat(state);
 
     expect(next.coins).toBe(HESOYAM_CHEAT_AMOUNT);
-    expect(next.loan).toEqual(state.loan);
+    expect(next.loans).toEqual(state.loans);
     expect(next.stats).toEqual(state.stats);
   });
 
@@ -78,14 +78,30 @@ describe('egg tower cheats', () => {
     expect(current.gameOver).toBe(false);
   });
 
-  it('toobigtofail erases the loan without touching wallet or stats', () => {
+  it('toobigtofail erases every stacked loan without touching wallet or stats', () => {
     const state = createInitialState();
-    const next = applyToobigtofailCheat(state);
-    expect(next.loan).toEqual({
-      remaining: 0,
-      paid: 3000,
-      milestonesReached: 4,
-    });
+    const indebted = {
+      ...state,
+      loans: [
+        {
+          id: 'small' as const,
+          remaining: 400,
+          paid: 600,
+          milestonesReached: 2,
+        },
+        {
+          id: 'medium' as const,
+          remaining: 2_500,
+          paid: 500,
+          milestonesReached: 0,
+        },
+      ],
+    };
+    const next = applyToobigtofailCheat(indebted);
+    expect(next.loans).toEqual([
+      { id: 'small', remaining: 0, paid: 1_000, milestonesReached: 4 },
+      { id: 'medium', remaining: 0, paid: 3_000, milestonesReached: 4 },
+    ]);
     expect(next.coins).toBe(state.coins);
     expect(next.stats).toEqual(state.stats);
     expect(next.accounting).toEqual(state.accounting);
@@ -115,6 +131,53 @@ describe('egg tower cheats', () => {
     expect(applyRedpillCheat(state).cheats.cheated).toBe(true);
   });
 
+  it('kaboomerang explodes leaving angry customers only', () => {
+    const state = createInitialState();
+    const base = state.market.customers[0];
+    if (!base) throw new Error('expected a customer');
+    const waiting = {
+      ...base,
+      id: 1,
+      phase: 'waiting' as const,
+      x: -3.4,
+      z: 7.4,
+    };
+    const angryLeaving = {
+      ...base,
+      id: 2,
+      phase: 'leaving' as const,
+      leaveReason: 'angry' as const,
+      served: false,
+      x: -6,
+      z: 7.4,
+    };
+    const happyLeaving = {
+      ...base,
+      id: 3,
+      phase: 'leaving' as const,
+      leaveReason: 'served' as const,
+      served: true,
+      x: -8,
+      z: 7.4,
+    };
+    const loaded = {
+      ...state,
+      market: {
+        ...state.market,
+        customers: [waiting, angryLeaving, happyLeaving],
+      },
+    };
+    const next = applyCheatCode(loaded, 'kaboomerang');
+    expect(next.market.customers.map((customer) => customer.id)).toEqual([
+      1, 3,
+    ]);
+    expect(next.explosions).toHaveLength(1);
+    expect(next.explosions[0]).toMatchObject({ x: -6, z: 7.4 });
+    expect(next.stats.customersExploded).toBe(1);
+    expect(next.cheats.cheated).toBe(true);
+    expect(next.coins).toBe(state.coins);
+  });
+
   it('dispatches all codes through applyCheatCode', () => {
     const state = createInitialState();
     expect(applyCheatCode(state, 'hesoyam').coins).toBe(HESOYAM_CHEAT_AMOUNT);
@@ -122,7 +185,12 @@ describe('egg tower cheats', () => {
     expect(applyCheatCode(state, 'motherload').coins).toBe(
       MOTHERLOAD_CHEAT_AMOUNT,
     );
-    expect(applyCheatCode(state, 'toobigtofail').loan.remaining).toBe(0);
+    expect(
+      applyCheatCode(state, 'toobigtofail').loans.some(
+        (loan) => loan.remaining > 0,
+      ),
+    ).toBe(false);
     expect(applyCheatCode(state, 'redpill').cheats.debugPaths).toBe(true);
+    expect(applyCheatCode(state, 'kaboomerang').cheats.cheated).toBe(true);
   });
 });

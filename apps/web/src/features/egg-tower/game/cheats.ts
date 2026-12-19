@@ -1,4 +1,4 @@
-import { LOAN_MILESTONES, LOAN_PRINCIPAL } from './config';
+import { LOAN_OFFERS } from './config';
 import { roundCurrency } from './economy';
 import type { GameState } from './types';
 
@@ -9,13 +9,15 @@ export const HESOYAM_CHEAT_AMOUNT = 250_000;
 export const IDDQD_CHEAT_CODE = 'iddqd';
 export const TOOBIGTOFAIL_CHEAT_CODE = 'toobigtofail';
 export const REDPILL_CHEAT_CODE = 'redpill';
+export const KABOOMERANG_CHEAT_CODE = 'kaboomerang';
 
 export type CheatCode =
   | typeof MOTHERLOAD_CHEAT_CODE
   | typeof HESOYAM_CHEAT_CODE
   | typeof IDDQD_CHEAT_CODE
   | typeof TOOBIGTOFAIL_CHEAT_CODE
-  | typeof REDPILL_CHEAT_CODE;
+  | typeof REDPILL_CHEAT_CODE
+  | typeof KABOOMERANG_CHEAT_CODE;
 
 export const CHEAT_CODES: readonly CheatCode[] = [
   MOTHERLOAD_CHEAT_CODE,
@@ -23,6 +25,7 @@ export const CHEAT_CODES: readonly CheatCode[] = [
   IDDQD_CHEAT_CODE,
   TOOBIGTOFAIL_CHEAT_CODE,
   REDPILL_CHEAT_CODE,
+  KABOOMERANG_CHEAT_CODE,
 ];
 
 function addCash(state: GameState, amount: number): GameState {
@@ -80,14 +83,61 @@ export function applyRedpillCheat(state: GameState): GameState {
   };
 }
 
-/** `TOOBIGTOFAIL` erases the remaining loan without granting cash. */
+/** `TOOBIGTOFAIL` erases every taken loan without granting cash. */
 export function applyToobigtofailCheat(state: GameState): GameState {
   return {
     ...state,
-    loan: {
-      remaining: 0,
-      paid: LOAN_PRINCIPAL,
-      milestonesReached: LOAN_MILESTONES.length,
+    loans: state.loans.map((loan) => {
+      const offer = LOAN_OFFERS[loan.id];
+      return {
+        ...loan,
+        remaining: 0,
+        paid: offer.principal,
+        milestonesReached: offer.milestones.length,
+      };
+    }),
+    cheats: { ...state.cheats, cheated: true },
+  };
+}
+
+/**
+ * `KABOOMERANG` instantly explodes every mad customer who already gave up
+ * waiting and is walking home angry. No reward, no penalty.
+ */
+export function applyKaboomerangCheat(state: GameState): GameState {
+  const isMad = (customer: GameState['market']['customers'][number]) =>
+    customer.phase === 'leaving' && customer.leaveReason === 'angry';
+  // Waiting customers whose anger has boiled over explode too, even before
+  // the simulation flips them to leaving on the next tick.
+  const exploded = state.market.customers.filter(
+    (customer) => isMad(customer) || customer.anger >= 1,
+  );
+  if (exploded.length === 0) {
+    return { ...state, cheats: { ...state.cheats, cheated: true } };
+  }
+  let nextExplosionId =
+    state.explosions.reduce(
+      (max, explosion) => Math.max(max, explosion.id),
+      0,
+    ) + 1;
+  const explosions = exploded.map((customer) => ({
+    id: nextExplosionId++,
+    x: customer.x,
+    z: customer.z,
+    startedAt: state.elapsed,
+  }));
+  return {
+    ...state,
+    market: {
+      ...state.market,
+      customers: state.market.customers.filter(
+        (customer) => !isMad(customer) && customer.anger < 1,
+      ),
+    },
+    explosions: [...state.explosions, ...explosions].slice(-24),
+    stats: {
+      ...state.stats,
+      customersExploded: state.stats.customersExploded + exploded.length,
     },
     cheats: { ...state.cheats, cheated: true },
   };
@@ -105,6 +155,8 @@ export function applyCheatCode(state: GameState, code: CheatCode): GameState {
       return applyToobigtofailCheat(state);
     case REDPILL_CHEAT_CODE:
       return applyRedpillCheat(state);
+    case KABOOMERANG_CHEAT_CODE:
+      return applyKaboomerangCheat(state);
     default:
       return state;
   }

@@ -6,6 +6,10 @@ import { act, render } from '@testing-library/react';
 import { createInitialState, type GameInput, type GameState } from '../game';
 import { EggTowerScene } from './EggTowerScene';
 
+jest.mock('next-intl', () => ({
+  useTranslations: () => (key: string) => key,
+}));
+
 const mockTick = jest.fn();
 const mockResize = jest.fn();
 const mockDestroy = jest.fn();

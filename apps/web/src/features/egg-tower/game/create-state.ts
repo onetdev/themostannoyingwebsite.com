@@ -2,7 +2,6 @@ import {
   COOP_PLOT_COSTS,
   FARM_LAYOUT,
   getDerivedStats,
-  LOAN_PRINCIPAL,
   WEASEL_FIRST_INTERVAL,
 } from './config';
 import { INITIAL_RNG_SEED } from './rng';
@@ -30,15 +29,13 @@ export function createInitialState(): GameState {
       autoCollector: false,
       autoCook: false,
       marketRunner: false,
+      autoTrash: false,
     },
     employees: createEmployees(),
     purchaseBanks: {},
     purchaseDwell: null,
-    loan: {
-      remaining: LOAN_PRINCIPAL,
-      paid: 0,
-      milestonesReached: 0,
-    },
+    loans: [],
+    explosions: [],
     accounting: {
       timer: 0,
       feedUnpaid: false,
@@ -55,7 +52,9 @@ export function createInitialState(): GameState {
       unlocked: COOP_PLOT_COSTS[index] === 0,
       hens: index === 0 ? STARTING_HENS : 0,
       eggs: index === 0 ? 1 : 0,
+      rotten: 0,
       layTimer: 0,
+      rotTimer: 0,
       bank: 0,
       quotaLevel: 1,
       quotaBank: 0,
@@ -65,7 +64,11 @@ export function createInitialState(): GameState {
     kitchen: {
       raw: 0,
       cooked: 0,
+      rawRotten: 0,
+      cookedRotten: 0,
       cookTimer: 0,
+      rawRotTimer: 0,
+      cookedRotTimer: 0,
     },
     market: {
       x: FARM_LAYOUT.market.x,
@@ -80,7 +83,14 @@ export function createInitialState(): GameState {
           slotIndex: 0,
         }),
       ],
-      stand: { raw: 0, cooked: 0 },
+      stand: {
+        raw: 0,
+        cooked: 0,
+        rawRotten: 0,
+        cookedRotten: 0,
+        rawRotTimer: 0,
+        cookedRotTimer: 0,
+      },
       nextCustomerTimer: derived.customerSpawnMin,
       nextCustomerId: 2,
     },
@@ -90,6 +100,8 @@ export function createInitialState(): GameState {
       facing: Math.PI,
       carriedRaw: 0,
       carriedCooked: 0,
+      carriedRotten: 0,
+      carriedRotTimer: 0,
       target: null,
       isMoving: false,
     },
@@ -102,6 +114,9 @@ export function createInitialState(): GameState {
       upgradesBought: 0,
       customersServed: 0,
       chickensLost: 0,
+      eggsRotten: 0,
+      eggsTrashed: 0,
+      customersExploded: 0,
     },
   };
 }

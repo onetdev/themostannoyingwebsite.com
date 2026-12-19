@@ -42,6 +42,11 @@ export interface Worker {
   carried: EggStack;
 }
 
+export interface TrashBin {
+  group: Transform;
+  lid: Transform;
+}
+
 export function createCoop(
   world: FarmWorld,
   coop: { x: number; z: number; index: number },
@@ -66,6 +71,7 @@ export function createCoop(
     sphere: geometries.sphere,
     rawProgram: materials.egg,
     cookedProgram: materials.cookedEgg,
+    rottenProgram: materials.rottenEgg,
     offset: cratePosition,
     maxVisible: 12,
     layout: 'crate',
@@ -564,6 +570,7 @@ export function createKitchen(world: FarmWorld): Kitchen {
     sphere: geometries.sphere,
     rawProgram: materials.egg,
     cookedProgram: materials.cookedEgg,
+    rottenProgram: materials.rottenEgg,
     offset: rawCratePosition,
     maxVisible: 12,
     layout: 'crate',
@@ -573,6 +580,7 @@ export function createKitchen(world: FarmWorld): Kitchen {
     sphere: geometries.sphere,
     rawProgram: materials.egg,
     cookedProgram: materials.cookedEgg,
+    rottenProgram: materials.rottenEgg,
     offset: cookedCratePosition,
     maxVisible: 12,
     layout: 'crate',
@@ -791,6 +799,7 @@ export function createQueueStand(world: FarmWorld): QueueStand {
     sphere: geometries.sphere,
     rawProgram: materials.egg,
     cookedProgram: materials.cookedEgg,
+    rottenProgram: materials.rottenEgg,
     offset: [-0.42, 0.78, -0.28],
     maxVisible: 12,
     layout: 'crate',
@@ -800,6 +809,7 @@ export function createQueueStand(world: FarmWorld): QueueStand {
     sphere: geometries.sphere,
     rawProgram: materials.egg,
     cookedProgram: materials.cookedEgg,
+    rottenProgram: materials.rottenEgg,
     offset: [0.12, 0.78, 0.28],
     maxVisible: 12,
     layout: 'crate',
@@ -836,6 +846,7 @@ export function createWorker(world: FarmWorld): Worker {
     sphere: geometries.sphere,
     rawProgram: materials.egg,
     cookedProgram: materials.cookedEgg,
+    rottenProgram: materials.rottenEgg,
     offset: [0, 1.96, 0],
     maxVisible: 12,
     layout: 'tower',
@@ -856,4 +867,64 @@ export function syncWorkerFigure(
   animateFigure(worker.rig, elapsed * 9, moving, 0.55);
   worker.rig.head.position.y =
     1.52 + (moving ? Math.sin(elapsed * 18) * 0.012 : 0);
+}
+
+export function createTrashBin(world: FarmWorld): TrashBin {
+  const { gl, scene, geometries, materials } = world;
+  const group = new Transform();
+  group.position.set(FARM_LAYOUT.trash.x, 0, FARM_LAYOUT.trash.z);
+  group.setParent(scene);
+
+  // A squat metal bin with a rim and a slightly tilted lid.
+  addMesh(gl, {
+    parent: group,
+    geometry: geometries.cylinder,
+    program: materials.trashBin,
+    position: [0, 0.48, 0],
+    scale: [0.8, 0.96, 0.8],
+  });
+  addMesh(gl, {
+    parent: group,
+    geometry: geometries.cylinder,
+    program: materials.trashBinDark,
+    position: [0, 0.08, 0],
+    scale: [0.86, 0.12, 0.86],
+  });
+  addMesh(gl, {
+    parent: group,
+    geometry: geometries.cylinder,
+    program: materials.trashBinRim,
+    position: [0, 0.98, 0],
+    scale: [0.88, 0.1, 0.88],
+  });
+  const lid = new Transform();
+  lid.position.set(0.18, 1.08, 0);
+  lid.rotation.z = 0.28;
+  lid.setParent(group);
+  addMesh(gl, {
+    parent: lid,
+    geometry: geometries.cylinder,
+    program: materials.trashBinDark,
+    position: [-0.18, 0, 0],
+    scale: [0.84, 0.08, 0.84],
+  });
+  addMesh(gl, {
+    parent: lid,
+    geometry: geometries.box,
+    program: materials.trashBinRim,
+    position: [-0.18, 0.09, 0],
+    scale: [0.16, 0.08, 0.34],
+  });
+  // Vertical ribs around the bin.
+  for (const angle of [0, Math.PI / 2, Math.PI, (Math.PI * 3) / 2]) {
+    addMesh(gl, {
+      parent: group,
+      geometry: geometries.box,
+      program: materials.trashBinDark,
+      position: [Math.cos(angle) * 0.38, 0.5, Math.sin(angle) * 0.38],
+      scale: [0.07, 0.82, 0.07],
+      rotationY: angle,
+    });
+  }
+  return { group, lid };
 }

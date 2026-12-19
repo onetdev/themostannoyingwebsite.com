@@ -1,5 +1,7 @@
 import { resolveWorkerPositionForState } from './collision';
 import {
+  COOP_PLOT_HALF_DEPTH,
+  COOP_PLOT_HALF_WIDTH,
   DAY_SECONDS,
   distanceBetween,
   FARM_LAYOUT,
@@ -8,12 +10,14 @@ import {
   getDerivedStats,
   INTERACTION_RADIUS,
   STATION_POINTS,
+  TRASH_INTERACTION_RADIUS,
 } from './config';
 import {
   getFeedCostPerMinute,
   getPayrollPerMinute,
   roundCurrency,
 } from './economy';
+import { stepRot, stepStockPairRot } from './rot';
 import { updateCustomers } from './sim-customers';
 import { updateEmployees } from './sim-employees';
 import { sellStandToCustomer, sellToCustomer } from './sim-sales';
@@ -107,7 +111,7 @@ function updateCoops(state: GameState, dt: number): void {
     let laid = 0;
     while (
       coop.layTimer >= layInterval &&
-      coop.eggs < eggCapacity &&
+      coop.eggs + coop.rotten < eggCapacity &&
       laid < 8
     ) {
       coop.layTimer -= layInterval;
@@ -115,10 +119,25 @@ function updateCoops(state: GameState, dt: number): void {
       state.stats.eggsLaid += 1;
       laid += 1;
     }
-    if (coop.eggs >= eggCapacity) {
+    if (coop.eggs + coop.rotten >= eggCapacity) {
       coop.layTimer = Math.min(coop.layTimer, layInterval);
     }
   }
+}
+
+function distanceToCoopFootprint(
+  point: Vec2,
+  coop: { x: number; z: number },
+): number {
+  const clampedX = Math.min(
+    Math.max(point.x, coop.x - COOP_PLOT_HALF_WIDTH),
+    coop.x + COOP_PLOT_HALF_WIDTH,
+  );
+  const clampedZ = Math.min(
+    Math.max(point.z, coop.z - COOP_PLOT_HALF_DEPTH),
+    coop.z + COOP_PLOT_HALF_DEPTH,
+  );
+  return Math.hypot(point.x - clampedX, point.z - clampedZ);
 }
 
 function collectFromNearbyCoops(
@@ -134,7 +153,11 @@ function collectFromNearbyCoops(
       continue;
     }
 
-    const space = capacity - worker.carriedRaw - worker.carriedCooked;
+    const space =
+      capacity -
+      worker.carriedRaw -
+      worker.carriedCooked -
+      worker.carriedRotten;
     if (space <= 0) {
       break;
     }
@@ -164,7 +187,10 @@ function visitKitchen(
   const worker = state.worker;
   const derived = getDerivedStats(state.upgrades);
 
-  const rawSpace = Math.max(0, derived.kitchenRawCapacity - state.kitchen.raw);
+  const rawSpace = Math.max(
+    0,
+    derived.kitchenRawCapacity - state.kitchen.raw - state.kitchen.rawRotten,
+  );
   const deposit = Math.min(worker.carriedRaw, rawSpace);
   if (deposit > 0) {
     worker.carriedRaw -= deposit;
@@ -182,7 +208,8 @@ function visitKitchen(
     });
   }
 
-  const carrySpace = capacity - worker.carriedRaw - worker.carriedCooked;
+  const carrySpace =
+    capacity - worker.carriedRaw - worker.carriedCooked - worker.carriedRotten;
   const pickup = Math.min(Math.max(0, carrySpace), state.kitchen.cooked);
   if (pickup > 0) {
     state.kitchen.cooked -= pickup;
@@ -199,6 +226,239 @@ function visitKitchen(
       cooked: true,
     });
   }
+}
+
+function updateCarryRot(state: GameState, dt: number): void {
+  const worker = state.worker;
+  const result = stepRot(
+    worker.carriedRaw + worker.carriedCooked,
+    worker.carriedRotten,
+    worker.carriedRotTimer,
+    dt,
+  );
+  if (result.rotted <= 0) {
+    worker.carriedRotTimer = result.timer;
+    return;
+  }
+  let spoil = result.rotted;
+  const rawSpoil = Math.min(worker.carriedRaw, spoil);
+  worker.carriedRaw -= rawSpoil;
+  spoil -= rawSpoil;
+  if (spoil > 0) {
+    worker.carriedCooked = Math.max(0, worker.carriedCooked - spoil);
+  }
+  worker.carriedRotten += result.rotted;
+  worker.carriedRotTimer = result.timer;
+  state.stats.eggsRotten += result.rotted;
+}
+
+function updateCoopRot(state: GameState, coop: CoopState, dt: number): void {
+  const capacity = getCoopEggCapacity(coop.storageLevel);
+  const result = stepRot(coop.eggs, coop.rotten, coop.rotTimer, dt);
+  coop.eggs = result.fresh;
+  coop.rotten = result.rotten;
+  coop.rotTimer = result.timer;
+  state.stats.eggsRotten += result.rotted;
+  if (coop.eggs + coop.rotten > capacity) {
+    coop.rotten = Math.max(0, capacity - coop.eggs);
+  }
+}
+
+function updateStockRot(state: GameState, dt: number): void {
+  const derived = getDerivedStats(state.upgrades);
+  const kitchen = stepStockPairRot(
+    {
+      raw: state.kitchen.raw,
+      cooked: state.kitchen.cooked,
+      rawRotten: state.kitchen.rawRotten,
+      cookedRotten: state.kitchen.cookedRotten,
+      rawRotTimer: state.kitchen.rawRotTimer,
+      cookedRotTimer: state.kitchen.cookedRotTimer,
+    },
+    dt,
+  );
+  state.kitchen.raw = kitchen.raw;
+  state.kitchen.cooked = kitchen.cooked;
+  state.kitchen.rawRotten = kitchen.rawRotten;
+  state.kitchen.cookedRotten = kitchen.cookedRotten;
+  state.kitchen.rawRotTimer = kitchen.rawRotTimer;
+  state.kitchen.cookedRotTimer = kitchen.cookedRotTimer;
+  state.stats.eggsRotten += kitchen.rotted;
+  // Keep storage capacity honest if a hand-edited save overfilled it.
+  if (
+    state.kitchen.raw + state.kitchen.rawRotten >
+    derived.kitchenRawCapacity
+  ) {
+    state.kitchen.rawRotten = Math.max(
+      0,
+      derived.kitchenRawCapacity - state.kitchen.raw,
+    );
+  }
+  if (
+    state.kitchen.cooked + state.kitchen.cookedRotten >
+    derived.kitchenCookedCapacity
+  ) {
+    state.kitchen.cookedRotten = Math.max(
+      0,
+      derived.kitchenCookedCapacity - state.kitchen.cooked,
+    );
+  }
+
+  const stand = stepStockPairRot(
+    {
+      raw: state.market.stand.raw,
+      cooked: state.market.stand.cooked,
+      rawRotten: state.market.stand.rawRotten,
+      cookedRotten: state.market.stand.cookedRotten,
+      rawRotTimer: state.market.stand.rawRotTimer,
+      cookedRotTimer: state.market.stand.cookedRotTimer,
+    },
+    dt,
+  );
+  state.market.stand.raw = stand.raw;
+  state.market.stand.cooked = stand.cooked;
+  state.market.stand.rawRotten = stand.rawRotten;
+  state.market.stand.cookedRotten = stand.cookedRotten;
+  state.market.stand.rawRotTimer = stand.rawRotTimer;
+  state.market.stand.cookedRotTimer = stand.cookedRotTimer;
+  state.stats.eggsRotten += stand.rotted;
+}
+
+function updateRottenEggs(state: GameState, dt: number): void {
+  for (const coop of state.coops) {
+    if (!coop.unlocked) {
+      continue;
+    }
+    updateCoopRot(state, coop, dt);
+  }
+  updateStockRot(state, dt);
+  updateCarryRot(state, dt);
+}
+
+function discardStockRotten(
+  state: GameState,
+  stock: {
+    rawRotten: number;
+    cookedRotten: number;
+    rawRotTimer: number;
+    cookedRotTimer: number;
+  },
+): number {
+  const trashed = Math.floor(stock.rawRotten + stock.cookedRotten);
+  if (trashed <= 0) {
+    return 0;
+  }
+  stock.rawRotten = 0;
+  stock.cookedRotten = 0;
+  stock.rawRotTimer = 0;
+  stock.cookedRotTimer = 0;
+  state.stats.eggsTrashed += trashed;
+  return trashed;
+}
+
+function distanceToRect(
+  point: Vec2,
+  rect: { x: number; z: number; halfWidth: number; halfDepth: number },
+): number {
+  const clampedX = Math.min(
+    Math.max(point.x, rect.x - rect.halfWidth),
+    rect.x + rect.halfWidth,
+  );
+  const clampedZ = Math.min(
+    Math.max(point.z, rect.z - rect.halfDepth),
+    rect.z + rect.halfDepth,
+  );
+  return Math.hypot(point.x - clampedX, point.z - clampedZ);
+}
+
+const KITCHEN_FOOTPRINT = { halfWidth: 1.95, halfDepth: 1.5 };
+const STAND_FOOTPRINT = { halfWidth: 1.7, halfDepth: 0.9 };
+
+function visitTrashBin(state: GameState, events: SimulationEvent[]): boolean {
+  const position: Vec2 = { x: state.worker.x, z: state.worker.z };
+  // Measure to the bin's footprint so the large interaction radius feels right.
+  const nearTrash =
+    distanceToRect(position, {
+      ...FARM_LAYOUT.trash,
+      halfWidth: 0.5,
+      halfDepth: 0.4,
+    }) <= 1.25;
+  if (!nearTrash) {
+    return false;
+  }
+  const trashedCarry = Math.floor(state.worker.carriedRotten);
+  if (trashedCarry > 0) {
+    state.worker.carriedRotten -= trashedCarry;
+    state.worker.carriedRotTimer = 0;
+    state.stats.eggsTrashed += trashedCarry;
+    events.push({
+      type: 'egg-transfer',
+      from: workerPoint(state),
+      to: FARM_LAYOUT.trash,
+      toTarget: 'trash',
+      count: trashedCarry,
+      cooked: false,
+    });
+  }
+  for (const coop of state.coops) {
+    if (!coop.unlocked) {
+      continue;
+    }
+    if (distanceToCoopFootprint(position, coop) > TRASH_INTERACTION_RADIUS) {
+      continue;
+    }
+    const trashed = Math.floor(coop.rotten);
+    if (trashed > 0) {
+      coop.rotten -= trashed;
+      coop.rotTimer = 0;
+      state.stats.eggsTrashed += trashed;
+      events.push({
+        type: 'egg-transfer',
+        from: { x: coop.x, z: coop.z + 1.25 },
+        to: FARM_LAYOUT.trash,
+        toTarget: 'trash',
+        count: trashed,
+        cooked: false,
+      });
+    }
+  }
+  if (
+    distanceToRect(position, {
+      ...FARM_LAYOUT.kitchen,
+      ...KITCHEN_FOOTPRINT,
+    }) <= TRASH_INTERACTION_RADIUS
+  ) {
+    const trashed = discardStockRotten(state, state.kitchen);
+    if (trashed > 0) {
+      events.push({
+        type: 'egg-transfer',
+        from: FARM_LAYOUT.kitchen,
+        to: FARM_LAYOUT.trash,
+        toTarget: 'trash',
+        count: trashed,
+        cooked: false,
+      });
+    }
+  }
+  if (
+    distanceToRect(position, {
+      ...FARM_LAYOUT.market,
+      ...STAND_FOOTPRINT,
+    }) <= TRASH_INTERACTION_RADIUS
+  ) {
+    const trashed = discardStockRotten(state, state.market.stand);
+    if (trashed > 0) {
+      events.push({
+        type: 'egg-transfer',
+        from: FARM_LAYOUT.market,
+        to: FARM_LAYOUT.trash,
+        toTarget: 'trash',
+        count: trashed,
+        cooked: false,
+      });
+    }
+  }
+  return true;
 }
 
 function updateWorkerInteractions(
@@ -219,13 +479,15 @@ function updateWorkerInteractions(
   collectFromNearbyCoops(
     state,
     derived.capacity,
-    (coop) => distanceBetween(workerPosition, coop) <= INTERACTION_RADIUS.coop,
+    (coop) => distanceToCoopFootprint(workerPosition, coop) <= 1.1,
     events,
   );
 
   if (nearKitchen) {
     visitKitchen(state, derived.capacity, events);
   }
+
+  visitTrashBin(state, events);
 
   if (nearMarket) {
     sellToCustomer({
@@ -270,7 +532,8 @@ function updateKitchen(
   const canCook = nearKitchen || cookAtWindow;
   const hasRoom =
     state.kitchen.raw > 0 &&
-    state.kitchen.cooked < derived.kitchenCookedCapacity;
+    state.kitchen.cooked + state.kitchen.cookedRotten <
+      derived.kitchenCookedCapacity;
 
   if (!canCook || !hasRoom) {
     if (!hasRoom) {
@@ -285,14 +548,17 @@ function updateKitchen(
   while (
     state.kitchen.cookTimer >= derived.cookDuration &&
     state.kitchen.raw > 0 &&
-    state.kitchen.cooked < derived.kitchenCookedCapacity &&
+    state.kitchen.cooked + state.kitchen.cookedRotten <
+      derived.kitchenCookedCapacity &&
     batches < 8
   ) {
     state.kitchen.cookTimer -= derived.cookDuration;
     const cooked = Math.min(
       derived.cookBatch,
       state.kitchen.raw,
-      derived.kitchenCookedCapacity - state.kitchen.cooked,
+      derived.kitchenCookedCapacity -
+        state.kitchen.cooked -
+        state.kitchen.cookedRotten,
     );
     if (cooked <= 0) {
       break;
@@ -351,6 +617,7 @@ function employeesForState(
     autoCollector: clone(employees.autoCollector),
     autoCook: clone(employees.autoCook),
     marketRunner: clone(employees.marketRunner),
+    autoTrash: clone(employees.autoTrash),
   };
 }
 
@@ -367,7 +634,8 @@ export function advanceSimulation(
     automation: { ...state.automation },
     employees: employeesForState(state.employees),
     purchaseBanks: { ...state.purchaseBanks },
-    loan: { ...state.loan },
+    loans: state.loans.map((loan) => ({ ...loan })),
+    explosions: state.explosions.map((explosion) => ({ ...explosion })),
     accounting: { ...state.accounting },
     coops: coopsForState(state.coops),
     weasels: state.weasels.map((weasel) => ({ ...weasel })),
@@ -392,11 +660,15 @@ export function advanceSimulation(
   updateCustomers(next, dt, derived);
   updateCoops(next, dt);
   updateWeasels(next, dt, events);
+  updateRottenEggs(next, dt);
   updateEmployees(next, dt, events);
   const { nearKitchen } = updateWorkerInteractions(next, events);
   updatePurchaseBanks(next, dt);
   updateKitchen(next, dt, nearKitchen);
   applyOperatingCosts(next, dt);
+  next.explosions = next.explosions.filter(
+    (explosion) => next.elapsed - explosion.startedAt < 1,
+  );
 
   return next;
 }

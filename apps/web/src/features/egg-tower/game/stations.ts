@@ -23,7 +23,7 @@ import {
   UPGRADE_ORDER,
   type UpgradeId,
 } from './config';
-import { roundCurrency } from './economy';
+import { hasActiveLoan, roundCurrency } from './economy';
 import type { GameState, Vec2 } from './types';
 
 export type PurchaseStationKind =
@@ -57,6 +57,7 @@ export const PURCHASE_PAD_POSITIONS: Record<string, Vec2> = {
   'automation-autoCollector': { x: 6.2, z: -2.2 },
   'automation-autoCook': { x: -4.0, z: -4.9 },
   'automation-marketRunner': { x: -2.0, z: 1.8 },
+  'automation-autoTrash': { x: 0.6, z: -8.8 },
 };
 
 export const PURCHASE_PAD_RADIUS = 0.47;
@@ -231,7 +232,9 @@ function getSkyscraperStation(state: GameState): PurchaseStation[] {
       radius: SKYSCRAPER_PAD_RADIUS,
       cost: getSkyscraperCost(state.skyscraperLevel + 1),
       bank: state.purchaseBanks.skyscraper ?? 0,
-      locked: state.loan.remaining > 0,
+      locked:
+        hasActiveLoan(state) ||
+        !state.loans.some((loan) => loan.remaining <= 0.005),
     },
   ];
 }

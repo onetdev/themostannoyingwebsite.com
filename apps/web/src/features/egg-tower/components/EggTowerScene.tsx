@@ -1,14 +1,20 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useRef } from 'react';
 import type { GameInput, GameState, Vec2 } from '../game';
-import { createFarmScene, type SceneHandle } from '../render/scene';
+import {
+  createFarmScene,
+  type SceneHandle,
+  type StationTitleResolver,
+} from '../render/scene';
 
 export interface EggTowerSceneProps {
   stateRef: React.MutableRefObject<GameState>;
   movementRef: React.MutableRefObject<GameInput>;
   onPick: (point: Vec2) => void;
   onFallback: () => void;
+  resolveStationTitle?: StationTitleResolver;
 }
 
 const MAX_FRAME_TIME = 0.1;
@@ -23,12 +29,26 @@ export function EggTowerScene({
   movementRef,
   onPick,
   onFallback,
+  resolveStationTitle,
 }: EggTowerSceneProps) {
+  const t = useTranslations('eggTower');
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const handlersRef = useRef({ onPick, onFallback });
-  handlersRef.current = { onPick, onFallback };
+  const handlersRef = useRef({
+    onPick,
+    onFallback,
+    resolveStationTitle,
+    lockedLabel: t('station.locked'),
+  });
+  handlersRef.current = {
+    onPick,
+    onFallback,
+    resolveStationTitle,
+    lockedLabel: t('station.locked'),
+  };
 
+  // The scene is created once; station labels resolve through a ref so
+  // translation updates don't tear down WebGL.
   useEffect(() => {
     const canvas = canvasRef.current;
     const container = containerRef.current;
@@ -38,7 +58,13 @@ export function EggTowerScene({
 
     let scene: SceneHandle | null = null;
     try {
-      scene = createFarmScene(canvas);
+      scene = createFarmScene(canvas, {
+        resolveStationTitle: (station) =>
+          handlersRef.current.resolveStationTitle?.(station) ?? {
+            title: station.id,
+            lockedLabel: handlersRef.current.lockedLabel,
+          },
+      });
     } catch {
       handlersRef.current.onFallback();
       return;
@@ -109,7 +135,7 @@ export function EggTowerScene({
         ref={canvasRef}
         className="block size-full touch-none"
         role="img"
-        aria-label="3D egg farm"
+        aria-label={t('game.canvasLabel')}
       />
     </div>
   );

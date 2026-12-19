@@ -2,6 +2,7 @@ import { Transform } from 'ogl';
 import { FARM_LAYOUT } from '../game';
 import { createPerimeterFence } from './fence';
 import { addMesh } from './mesh';
+import { FARM_PATH_PATCHES } from './path-layout';
 import {
   CUSTOMER_PAVEMENT,
   CUSTOMER_ROAD,
@@ -123,25 +124,7 @@ function addCustomerRoad(world: FarmWorld) {
 }
 
 function addDirtPaths(world: FarmWorld) {
-  const paths: PatchSpec[] = [
-    // Front approach along the fence linking the stand, gate and yard.
-    { x: 0, z: 5.85, width: 32, depth: 0.95 },
-    // Main north-south walkway from the gate up past the coops.
-    { x: 0.6, z: -2.4, width: 0.85, depth: 17 },
-    // Link the stand straight up to the barn kitchen.
-    { x: -3.4, z: 1.4, width: 0.85, depth: 8.2 },
-    // Branch to the barn kitchen window.
-    { x: -5.0, z: -2.6, width: 5.4, depth: 0.8 },
-    // East link to the coops and their front corridors.
-    { x: 6.5, z: -5.2, width: 0.85, depth: 10.4 },
-    { x: 3.4, z: -6.9, width: 6.0, depth: 0.8 },
-    { x: 3.4, z: -1.9, width: 6.0, depth: 0.8 },
-    { x: 6.5, z: -8.4, width: 6.4, depth: 0.8 },
-    { x: 6.5, z: -3.4, width: 6.4, depth: 0.8 },
-    // Short spur through the gate opening to the customer lane.
-    { x: 3.6, z: 6.45, width: 1.4, depth: 1.4 },
-  ];
-  for (const spec of paths) {
+  for (const spec of FARM_PATH_PATCHES) {
     addGroundPatch(world, spec);
   }
 }

@@ -13,6 +13,7 @@ import {
   createCoop,
   createKitchen,
   createQueueStand,
+  createTrashBin,
   createWorker,
 } from './buildings';
 import { createFollowCamera } from './camera';
@@ -25,6 +26,7 @@ import {
   createStaticEnvironment,
   updateStaticEnvironment,
 } from './environment';
+import { createExplosionPool, syncExplosions } from './explosions';
 import {
   createSalePopups,
   spawnSalePopups,
@@ -34,7 +36,7 @@ import { applyLighting } from './materials';
 import { addMesh } from './mesh';
 import { createSkyscraper } from './skyscraper';
 import { createStationViews, type StationLabel } from './stations';
-import { syncSceneViews } from './sync';
+import { createSceneRuntime, syncSceneViews } from './sync';
 import { createTraffic, updateTraffic } from './traffic';
 import { createWeaselPool, syncWeasels } from './weasels';
 import { createFarmWorld } from './world';
@@ -63,36 +65,44 @@ const AUTOMATION_TITLES: Record<string, string> = {
   'automation-autoCollector': 'Picker',
   'automation-autoCook': 'Cook',
   'automation-marketRunner': 'Carrier',
+  'automation-autoTrash': 'Trash',
 };
 
-function formatStationLabel(station: PurchaseStation): StationLabel {
-  const remaining = Math.max(0, station.cost - station.bank);
+export type StationTitleResolver = (station: PurchaseStation) => {
+  title: string;
+  lockedLabel?: string;
+};
+
+export function defaultStationTitle(station: PurchaseStation): {
+  title: string;
+  lockedLabel: string;
+} {
   const upgradeTitle = UPGRADE_TITLES[station.id];
   if (upgradeTitle) {
-    return { title: upgradeTitle, cost: formatCost(remaining) };
+    return { title: upgradeTitle, lockedLabel: 'Locked' };
   }
   if (station.kind === 'plot') {
     return {
       title: `Coop ${Number(station.id.replace('plot-', '')) + 1}`,
-      cost: formatCost(remaining),
+      lockedLabel: 'Locked',
     };
   }
   if (station.kind === 'coop-hen') {
-    return { title: 'Hen', cost: formatCost(remaining) };
+    return { title: 'Hen', lockedLabel: 'Locked' };
   }
   if (station.kind === 'coop-quota') {
-    return { title: 'Quota', cost: formatCost(remaining) };
+    return { title: 'Quota', lockedLabel: 'Locked' };
   }
   if (station.kind === 'coop-storage') {
-    return { title: 'Storage', cost: formatCost(remaining) };
+    return { title: 'Storage', lockedLabel: 'Locked' };
   }
   if (station.kind === 'skyscraper') {
-    return { title: 'Tower', cost: formatCost(remaining) };
+    return { title: 'Tower', lockedLabel: 'Locked' };
   }
   return {
     title:
       AUTOMATION_TITLES[station.id] ?? station.id.replace('automation-', ''),
-    cost: formatCost(remaining),
+    lockedLabel: 'Locked',
   };
 }
 
@@ -100,7 +110,30 @@ function formatCost(cost: number): string {
   return `$${Math.ceil(cost).toLocaleString('en-US')}`;
 }
 
-export function createFarmScene(canvas: HTMLCanvasElement): SceneHandle {
+function makeStationFormatter(
+  resolveTitle?: StationTitleResolver,
+): (station: PurchaseStation) => StationLabel {
+  return (station) => {
+    const remaining = Math.max(0, station.cost - station.bank);
+    const resolved = resolveTitle
+      ? resolveTitle(station)
+      : defaultStationTitle(station);
+    return {
+      title: resolved.title,
+      cost: formatCost(remaining),
+      lockedLabel: resolved.lockedLabel,
+    };
+  };
+}
+
+export interface FarmSceneOptions {
+  resolveStationTitle?: StationTitleResolver;
+}
+
+export function createFarmScene(
+  canvas: HTMLCanvasElement,
+  options: FarmSceneOptions = {},
+): SceneHandle {
   const renderer = new Renderer({
     canvas,
     alpha: false,
@@ -129,6 +162,7 @@ export function createFarmScene(canvas: HTMLCanvasElement): SceneHandle {
   );
   const kitchen = createKitchen(world);
   const stand = createQueueStand(world);
+  const trashBin = createTrashBin(world);
   const worker = createWorker(world);
   const customers = createCustomerPool(world);
   const employees = createEmployeeViews(world);
@@ -137,8 +171,10 @@ export function createFarmScene(canvas: HTMLCanvasElement): SceneHandle {
   const salePopups = createSalePopups(world);
   const traffic = createTraffic(world);
   const weasels = createWeaselPool(world);
+  const explosions = createExplosionPool(world);
   const skyscraper = createSkyscraper(world);
   const debugOverlay = createDebugOverlay(world);
+  const runtime = createSceneRuntime();
   const marker = addMesh(gl, {
     parent: world.scene,
     geometry: world.geometries.cylinder,
@@ -146,10 +182,12 @@ export function createFarmScene(canvas: HTMLCanvasElement): SceneHandle {
     position: [0, 0.03, 0],
     scale: [0.55, 0.05, 0.55],
   });
+  const formatStation = makeStationFormatter(options.resolveStationTitle);
   const views = {
     coops,
     kitchen,
     stand,
+    trashBin,
     worker,
     customers,
     employees,
@@ -158,6 +196,7 @@ export function createFarmScene(canvas: HTMLCanvasElement): SceneHandle {
     salePopups,
     marker,
     weasels,
+    explosions,
     skyscraper,
     debugOverlay,
     materials: world.materials,
@@ -226,7 +265,9 @@ export function createFarmScene(canvas: HTMLCanvasElement): SceneHandle {
       }
       processEggTransfers(flights, events, next.elapsed);
       syncSceneViews(views, next, {
-        formatStation: formatStationLabel,
+        formatStation,
+        runtime,
+        deltaSeconds,
       });
       spawnSalePopups(salePopups, events, next.elapsed, 0);
       updateSalePopups(salePopups, next.elapsed, 0);
@@ -236,6 +277,7 @@ export function createFarmScene(canvas: HTMLCanvasElement): SceneHandle {
       gl.clearColor(...lighting.sky);
       applyLighting(world.materials, lighting);
       syncWeasels(weasels, next);
+      syncExplosions(explosions, next);
       syncDebugOverlay(debugOverlay, next);
       followCamera.follow({ x: next.worker.x, z: next.worker.z }, deltaSeconds);
       renderer.render({ scene: world.scene, camera, update: true });

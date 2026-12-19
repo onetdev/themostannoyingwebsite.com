@@ -1,4 +1,5 @@
 import { Transform } from 'ogl';
+import { COOP_YARD_ROAM, COOP_YARD_X, COOP_YARD_Z } from '../game';
 import { BILLBOARD_PITCH } from './camera';
 import { createLabelCanvas, createSpriteMesh, drawPill } from './draw-sprite';
 import { addMesh } from './mesh';
@@ -6,16 +7,12 @@ import { createCanvasSprite, refreshCanvasSprite } from './textures';
 import type { FarmWorld } from './world';
 
 export const COOP_CHICKEN_Y = 0.06;
-/** Open yard ground where chickens wander (local x/z around the coop). */
-export const COOP_YARD_ROAM = {
-  minX: -1.02,
-  maxX: 1.02,
-  minZ: 0.02,
-  maxZ: 0.92,
-} as const;
+export { COOP_YARD_ROAM };
 
-const YARD_X = 1.34;
-const YARD_Z = 1.2;
+// Fenced free-walk yard is wider than the coop house; the house stays the
+// original small model tucked into the back of the larger yard.
+const YARD_X = COOP_YARD_X;
+const YARD_Z = COOP_YARD_Z;
 const FENCE_HEIGHT = 0.48;
 
 function addFenceRun(

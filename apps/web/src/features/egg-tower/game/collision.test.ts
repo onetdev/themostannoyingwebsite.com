@@ -39,7 +39,8 @@ describe('egg tower collision', () => {
     const obstacles = getActiveObstacles([
       { x: 2.6, z: -3.45, unlocked: true },
     ]);
-    const outside = { x: 2.6, z: -1.8 };
+    // Just south of the enlarged coop footprint plus worker clearance.
+    const outside = { x: 2.6, z: -3.45 + 1.65 + WORKER_RADIUS + 0.05 };
 
     expect(resolveWorkerPosition(outside, obstacles)).toEqual(outside);
   });

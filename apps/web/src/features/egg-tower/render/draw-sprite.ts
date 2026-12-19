@@ -90,6 +90,7 @@ export interface SquircleLabelOptions {
   title: string;
   cost: string;
   locked?: boolean;
+  lockedLabel?: string;
   banking?: boolean;
   outlineOnly?: boolean;
 }
@@ -170,11 +171,12 @@ function drawLockedNote(options: {
   x: number;
   y: number;
   width: number;
+  text: string;
   stroke?: string;
 }): void {
   drawCenteredText({
     ctx: options.ctx,
-    text: 'Locked',
+    text: options.text,
     x: options.x,
     y: options.y,
     maxWidth: options.width - 150,
@@ -197,6 +199,7 @@ export function drawSquircleLabel(
     title,
     cost,
     locked = false,
+    lockedLabel = 'Locked',
     banking = false,
     outlineOnly = false,
   } = options;
@@ -237,6 +240,13 @@ export function drawSquircleLabel(
     stroke,
   });
   if (locked) {
-    drawLockedNote({ ctx, x: centerX, y: 400, width, stroke });
+    drawLockedNote({
+      ctx,
+      x: centerX,
+      y: 400,
+      width,
+      stroke,
+      text: lockedLabel,
+    });
   }
 }

@@ -8,7 +8,7 @@ export interface GameInput {
 }
 
 export type TransferTarget =
-  'worker' | 'employee' | 'kitchen' | 'stand' | 'market';
+  'worker' | 'employee' | 'kitchen' | 'stand' | 'market' | 'trash';
 
 export interface EggTransferEvent {
   type: 'egg-transfer';
@@ -29,9 +29,11 @@ export interface SaleEvent {
 }
 
 export type LoanMilestoneId = 'coopYard' | 'pond' | 'barn' | 'land';
+export type LoanOfferId = 'small' | 'medium' | 'large';
 
 export interface LoanMilestoneEvent {
   type: 'loan-milestone';
+  offerId: LoanOfferId;
   milestoneId: LoanMilestoneId;
   remaining: number;
 }
@@ -44,8 +46,26 @@ export interface WeaselAteEvent {
   hensLeft: number;
 }
 
+export interface ExplosionState {
+  id: number;
+  x: number;
+  z: number;
+  startedAt: number;
+}
+
+export interface CustomerExplodedEvent {
+  type: 'customer-exploded';
+  id: number;
+  x: number;
+  z: number;
+}
+
 export type SimulationEvent =
-  EggTransferEvent | SaleEvent | LoanMilestoneEvent | WeaselAteEvent;
+  | EggTransferEvent
+  | SaleEvent
+  | LoanMilestoneEvent
+  | WeaselAteEvent
+  | CustomerExplodedEvent;
 
 export interface CoopState {
   id: string;
@@ -54,7 +74,9 @@ export interface CoopState {
   unlocked: boolean;
   hens: number;
   eggs: number;
+  rotten: number;
   layTimer: number;
+  rotTimer: number;
   bank: number;
   quotaLevel: number;
   quotaBank: number;
@@ -65,7 +87,11 @@ export interface CoopState {
 export interface KitchenState {
   raw: number;
   cooked: number;
+  rawRotten: number;
+  cookedRotten: number;
   cookTimer: number;
+  rawRotTimer: number;
+  cookedRotTimer: number;
 }
 
 export type CustomerPhase = 'walking' | 'waiting' | 'leaving';
@@ -90,6 +116,10 @@ export interface CustomerState {
 export interface QueueStandState {
   raw: number;
   cooked: number;
+  rawRotten: number;
+  cookedRotten: number;
+  rawRotTimer: number;
+  cookedRotTimer: number;
 }
 
 export interface MarketState {
@@ -107,6 +137,8 @@ export interface WorkerState {
   facing: number;
   carriedRaw: number;
   carriedCooked: number;
+  carriedRotten: number;
+  carriedRotTimer: number;
   target: Vec2 | null;
   isMoving: boolean;
 }
@@ -115,11 +147,20 @@ export interface AutomationState {
   autoCollector: boolean;
   autoCook: boolean;
   marketRunner: boolean;
+  autoTrash: boolean;
 }
 
-export type EmployeeId = 'autoCollector' | 'autoCook' | 'marketRunner';
+export type EmployeeId =
+  'autoCollector' | 'autoCook' | 'marketRunner' | 'autoTrash';
 export type EmployeeGoal =
-  'idle' | 'collect' | 'deliver-kitchen' | 'deliver-stand';
+  | 'idle'
+  | 'collect'
+  | 'deliver-kitchen'
+  | 'deliver-stand'
+  | 'collect-rotten'
+  | 'deliver-trash';
+
+export type RottenSource = 'coop' | 'kitchen' | 'stand';
 
 export interface EmployeeState {
   id: EmployeeId;
@@ -128,9 +169,12 @@ export interface EmployeeState {
   facing: number;
   goal: EmployeeGoal;
   targetCoop: number;
+  rottenSource: RottenSource | null;
   path: Vec2[];
   carriedRaw: number;
   carriedCooked: number;
+  carriedRotten: number;
+  carriedRotTimer: number;
   timer: number;
 }
 
@@ -142,6 +186,7 @@ export interface UpgradeLevels {
 }
 
 export interface LoanState {
+  id: LoanOfferId;
   remaining: number;
   paid: number;
   milestonesReached: number;
@@ -164,6 +209,9 @@ export interface GameStats {
   upgradesBought: number;
   customersServed: number;
   chickensLost: number;
+  eggsRotten: number;
+  eggsTrashed: number;
+  customersExploded: number;
 }
 
 export type WeaselPhase = 'approaching' | 'fleeing';
@@ -200,7 +248,8 @@ export interface GameState {
   employees: Record<EmployeeId, EmployeeState>;
   purchaseBanks: Record<string, number>;
   purchaseDwell: PurchaseDwellState | null;
-  loan: LoanState;
+  loans: LoanState[];
+  explosions: ExplosionState[];
   accounting: AccountingState;
   coops: CoopState[];
   weasels: WeaselState[];

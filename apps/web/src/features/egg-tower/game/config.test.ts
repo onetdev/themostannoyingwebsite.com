@@ -8,6 +8,8 @@ import {
   getHenCapacity,
   getPurchaseBankRampMultiplier,
   getUpgradeCost,
+  LOAN_OFFER_ORDER,
+  LOAN_OFFERS,
 } from './config';
 import { createInitialState } from './simulation';
 
@@ -25,9 +27,8 @@ describe('egg tower config', () => {
     expect(getCoopPlotCost(0)).toBe(0);
     expect(getCoopPlotCost(1)).toBe(200);
     expect(getCoopPlotCost(2)).toBe(600);
-    expect(getCoopPlotCost(3)).toBe(1_500);
-    expect(getCoopPlotCost(4)).toBeNull();
-    expect(createInitialState().coops).toHaveLength(4);
+    expect(getCoopPlotCost(3)).toBeNull();
+    expect(createInitialState().coops).toHaveLength(3);
   });
 
   it('derives stronger stats from upgrade levels', () => {
@@ -68,8 +69,12 @@ describe('egg tower config', () => {
     );
   });
 
-  it('prices the loan milestones against the lowered principal', () => {
-    expect(createInitialState().loan.remaining).toBe(3_000);
+  it('starts debt-free and offers three stackable loans', () => {
+    expect(createInitialState().loans).toEqual([]);
+    expect(LOAN_OFFER_ORDER).toEqual(['small', 'medium', 'large']);
+    expect(LOAN_OFFERS.small.principal).toBe(1_000);
+    expect(LOAN_OFFERS.medium.principal).toBe(3_000);
+    expect(LOAN_OFFERS.large.principal).toBe(7_000);
   });
 
   it('reports automation progress against the right stat', () => {

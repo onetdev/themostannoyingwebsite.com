@@ -31,13 +31,13 @@ The farm follows the blueprint and is deliberately **sparse**:
 - **West**: classic red barn with a grey gable roof, white X-braced double
   doors, loft door, cupola and weathervane, hay bales, barrel, banded silo with
   ladder, chimney with animated smoke and a striped kitchen window awning.
-- **East**: four coop plots arranged in two back rows (third coop removed),
-  plus an enlarged pond (`FARM_LAYOUT.pond = 4.4 × 2.2`) with reeds, lily pads
-  and a duck swimming in circles. Each unlocked coop is a larger fenced
-  yard (`COOP_PLOT_HALF_WIDTH = 1.42`, `COOP_PLOT_HALF_DEPTH = 1.28`) with a
-  raised plank hen house on stilts, pitched wooden roof, open hatch, ramp, nest
-  boxes and water trough, plus chickens that wander inside the yard, a `Coop N`
-  sign and an egg crate. The coop has **three visual tiers** driven by its
+- **East**: three coop plots (back-left, back-right, front-left), plus an
+  enlarged pond (`FARM_LAYOUT.pond = 4.4 × 2.2`) with reeds, lily pads and a
+  duck swimming in circles. Each unlocked coop keeps the compact raised plank
+  hen house on stilts, pitched wooden roof, open hatch, ramp, nest boxes and
+  water trough, inside a **larger fenced free-walk yard**
+  (`COOP_PLOT_HALF_WIDTH = 1.85`, `COOP_PLOT_HALF_DEPTH = 1.65`) so chickens
+  have more room. Each coop has a `Coop N` sign and an egg crate. The coop has **three visual tiers** driven by its
   Quota level: tier 1 is the base coop, tier 2 adds a second nest box, dormer
   window and feed barrel, and tier 3 adds a side extension, weathervane and
   flower boxes. The barn kitchen also has three visual tiers driven by its
@@ -54,30 +54,51 @@ The farm follows the blueprint and is deliberately **sparse**:
   sign sits behind the queue and serves customers from its own stock. Random
   cars drive both ways along the road.
 - **Purchase pads**: compact floor pads for the 4 global upgrades (worker,
-  market, kitchen, queue), 3 automation hires, three pads in front of every
+  market, kitchen, queue), 4 automation hires, three pads in front of every
   unlocked coop (Hen, Quota and Storage), and a post-loan skyscraper pad; the
   locked coop plots are flat ground outlines instead of 3D shacks so nothing
   blocks the view. The cook hire pad sits beside the kitchen upgrade near the
-  barn.
+  barn and the trash collector pad sits on the central walkway near the trash
+  bin (`FARM_LAYOUT.trash = (-5.0, -0.9)`), a metal bin with a tilted lid and
+  ribs that blocks movement.
 - **Fence opening**: the south perimeter fence has an opening at the sales
   stand as well as at the gate, so customers are not served through rails.
 - **Skyscraper**: a construction lot sits between the cornfield and the barn
-  (`FARM_LAYOUT.skyscraper`); once the loan is paid off its pad builds 5
-  visible stories one at a time (each story is 2 units tall, taller than a
+  (`FARM_LAYOUT.skyscraper`); once at least one taken loan is paid off and no
+  loan remains active its pad builds 5 visible stories one at a time (each story is 2 units tall, taller than a
   person, and the tower is 3× wider than the plot base), with a roof and
   antenna on level 5. After the first story the next-story pad moves beside
   the building so it stays reachable.
-- **Paths**: dirt walkways reconnect coops, stand, barn window and gate into
-  one loop.
+- **Paths**: dirt walkways (`render/path-layout.ts`) form one connected loop
+  linking the stand, gate, barn window, every coop front/pads, pond and
+  skyscraper lot; a unit test checks patch connectivity. The `redpill` overlay
+  draws employee paths with joined corner segments.
 
 The camera is a slightly zoomed, top-down follow camera locked to the worker.
-A purely visual **day-night cycle** runs every 120 seconds
-(`DAY_NIGHT_CYCLE_SECONDS`): sky color, sun direction, ambient light and a warm
-dusk tint shift from daytime through sunset to night and back, derived from
-`elapsed` with no saved state.
-The worker collides with the barn, unlocked coops, the sales stand and the
-pond, and is clamped inside the fenced farm bounds. The stand's counter is a
-solid obstacle, so the worker cannot walk through it.
+A **day-night cycle** runs every 120 seconds (`DAY_NIGHT_CYCLE_SECONDS`):
+sky color, sun direction, ambient light and a warm dusk tint shift from daytime
+through sunset to night and back, derived from `elapsed` with no saved state.
+The night window is the **midnight core**, phase `0.6–0.95`
+(`NIGHT_START_PHASE`/`NIGHT_END_PHASE` in `game/day-cycle.ts`). The HUD shows a
+day/night widget (sun/moon icon, phase label, day number and cycle progress).
+Gameplay rules tied to the cycle:
+
+- **Weasels only raid at night**: no new weasels spawn during the day, and any
+  approaching weasel flees at dawn.
+- **No new customers at night**: customer spawning pauses after dark, while
+  customers already in the queue stay in line and keep their normal patience.
+- **GUI**: all farm info lives inside the game frame. A compact HUD shows cash,
+  loan, queue, carrying and day/night with hover tooltips for details; an icon
+  rail toggles slide-over drawers (loans, farm buildings — coops, upgrades
+  and skyscraper in one tab —, staff, progress and help) and the reset button.
+  The progress drawer shows an egg funnel bar chart (laid → collected → cooked
+  → sold, scaled to eggs laid), an egg-fate stacked bar (sold / cooked /
+  spoiled) and stat tiles for customers served, rotten, trashed and exploded
+  customers. There is no external side panel. The
+  frame is 4:3 on desktop and switches to a taller aspect on small screens.
+  The worker collides with the barn, unlocked coops, the sales stand and the
+  pond, and is clamped inside the fenced farm bounds. The stand's counter is a
+  solid obstacle, so the worker cannot walk through it.
 
 ## Controls
 
@@ -97,12 +118,18 @@ case-insensitively:
 - `iddqd` — toggles god mode: weasels still spawn and flee but cannot eat hens,
   and the negative-day streak still tracks (dots turn red) but the run never
   enters game over.
-- `toobigtofail` — erases the remaining loan (marks it fully paid and all
+- `toobigtofail` — erases every taken loan (marks it fully paid and all
   milestones reached) without changing the wallet, earnings, or stats; the
-  skyscraper pad unlocks as if the loan had been repaid.
+  skyscraper pad unlocks as if the loans had been repaid.
 - `redpill` — toggles the debug overlay: walkable farm bounds, collision
   footprints, purchase pad boxes, worker footprint, AI target points,
   employee/weasel pathway lines and a live FPS readout in the canvas corner.
+- `kaboomerang` — instantly explodes every mad customer who already gave up
+  waiting and is walking home angry (`phase === 'leaving' &&
+  leaveReason === 'angry'`, plus any waiting customer whose anger has reached 1
+  before the next tick). Waiting and happily served customers are untouched; no
+  reward and no penalty. Each explosion spawns a short orange burst in the
+  scene and increments `stats.customersExploded`.
 
 Any cheat permanently marks the save as `cheated`, which disqualifies it from
 all five Egg Tower achievements (already-earned achievements stay earned).
@@ -127,7 +154,8 @@ all five Egg Tower achievements (already-earned achievements stay earned).
    help are bought on the map, not from the side panel. Each purchase is a flat
    **ground squircle** with its upgrade type and **remaining amount** printed
    directly on the floor (no floating billboards or pill tags) and a slim
-   progress strip along its bottom edge. The worker must **stop on a pad for
+   progress strip along its bottom edge. Pad titles and the `Locked` note are
+   localized through the scene's `resolveStationTitle` hook. The worker must **stop on a pad for
    666 ms** (`PURCHASE_DWELL_SECONDS = 0.666`) before its bank activates; walking
    off or moving resets the dwell timer and pauses banking. Once active, standing
    on the pad moves wallet money into that purchase's bank at the derived
@@ -139,7 +167,7 @@ all five Egg Tower achievements (already-earned achievements stay earned).
    (`PURCHASE_MAX_COMPLETE_SECONDS = 3`): when the wallet can pay the remaining
    cost the top-up rate scales up so expensive pads finish inside that window. The bank completes the purchase
    automatically when it reaches the cost:
-   - **Coop plots 2–4** are ground outlines (no standing shack model) with their
+   - **Coop plots 2–3** are ground outlines (no standing shack model) with their
      remaining amount printed on the floor; stopping inside for 666 ms activates
      the accelerated bank and buys the coop (one hen moves in) on completion.
    - **Upgrades** (worker, market, kitchen, queue) level up on completion;
@@ -155,7 +183,18 @@ all five Egg Tower achievements (already-earned achievements stay earned).
      Pads are spread around their related buildings with clear gaps, and the
      farm keeps wide paths and outer fields so it stays sparse. The side panel
      only shows progress/status; it has no purchase buttons.
-5. **Hens & weasels**: each unlocked coop has its own Hen pad (`$15`) buying
+5. **Rotten eggs & trash**: eggs have a freshness timer of `EGG_ROT_SECONDS =
+   120` seconds (~2 game days). One fresh egg per stock turns rotten every 120s
+   in each unlocked coop (`eggs` + `rotten`), in the kitchen (`raw`/`cooked` +
+   `rawRotten`/`cookedRotten` with separate rot timers per stock) and in the
+   sales stand; carried eggs (worker and employees) also rot into
+   `carriedRotten`. Rotten eggs cannot be sold, cooked, picked up for cooking
+   or delivered to the stand, but they still occupy storage capacity and render
+   in a dark green-grey (`rottenEgg`) tint. `stats.eggsRotten` and
+   `stats.eggsTrashed` track them. Walking close to the trash bin discards the
+   worker's carried rotten eggs and the rotten stock of any coop, kitchen or
+   stand within `TRASH_INTERACTION_RADIUS = 2.2` (free, no disposal fee).
+6. **Hens & weasels**: each unlocked coop has its own Hen pad (`$15`) buying
    directly into that coop up to its quota capacity, a Quota pad (`$40` base,
    `×1.8`/level, 3 levels) raising only that coop's max hens, and a Storage
    pad (`$35` base, `×1.8`/level, 3 levels) raising only that coop's egg
@@ -164,10 +203,10 @@ all five Egg Tower achievements (already-earned achievements stay earned).
    a weasel runs out of the cornfield, sneaks to a random coop that still has
    hens, eats one hen (`chickensLost += 1`, the hen must be rebought for `$15`)
    and flees back north. Hens keep laying on their normal timers until eaten.
-6. **Upgrades**: worker, market and queue have 5 levels; the barn kitchen has
+7. **Upgrades**: worker, market and queue have 5 levels; the barn kitchen has
    3 levels. They improve capacity, speed, prices, customer
    demand/patience/spawn rates, queue size, stand capacity and cook speed.
-7. **Automation employees**: see below.
+8. **Automation employees**: see below.
 
 ## Customer queue
 
@@ -196,10 +235,12 @@ One real-world minute is compressed into one in-game day (`DAY_SECONDS = 60`).
 | Egg picker               | `$80` hire + `$3.00`/day wage                                          |
 | Cook                     | `$150` hire + `$4.00`/day wage                                         |
 | Stand carrier            | `$250` hire + `$3.00`/day wage                                         |
-| Coop plots 2–4           | `$200`, `$600`, `$1,500`                                               |
+| Trash collector          | `$180` hire + `$3.00`/day wage                                         |
+| Coop plots 2–3           | `$200`, `$600`                                                         |
 | Coop Quota upgrade       | `$40` base, `×1.8` per level (per coop, 3 levels; max hens 3→5→7)      |
 | Coop Storage upgrade     | `$35` base, `×1.8` per level (per coop, 3 levels; eggs 4→8→12)         |
-| Starting loan            | `$3,000` with a `25%` revenue garnish (15-min pacing target)           |
+| Loan offers              | Small `$1,000`/`15%`, Medium `$3,000`/`25%`, Large `$7,000`/`30%`      |
+| Egg rot time             | `120 s` (`EGG_ROT_SECONDS`)                                            |
 | Skyscraper               | 5 levels after loan payoff, `$3,000` base, `×2` per level ($93k total) |
 | Purchase bank fill rate  | `$12/s` + `$3/s` per worker level, ramping `+0.25/s` to `2.5×`         |
 | Pad activation delay     | `0.666 s` (`PURCHASE_DWELL_SECONDS`)                                   |
@@ -221,16 +262,30 @@ working. As soon as a sale brings the wallet back to zero or positive, the
 overdue amount is settled instantly, the streak resets to zero, the unpaid flags
 clear and hens/employees resume.
 
-### Loan repayment, negative cash & game over
+### Loans, repayment, negative cash & game over
 
-- Every sale is split: `25%` of gross goes to the bank against the `$3,000`
-  loan, the rest goes to the wallet.
-- Floating popups above the customer show the split (`+$` wallet in green,
-  `-$` garnish in red).
-- Milestones are reached at `$600` (coop yard), `$1,200` (pond), `$2,100`
-  (barn) and `$3,000` (land) paid.
-- Once the loan reaches `$0`, the garnish stops and the player keeps `100%` of
-  every sale.
+- The farm starts **debt-free** with `$0` cash; there is no forced starting
+  loan. The **Loan** drawer offers three one-time loans that can be taken in
+  any order and **stacked** (up to 3 per run): Small (`$1,000`, 15% garnish),
+  Medium (`$3,000`, 25%) and Large (`$7,000`, 30%). Taking one adds its
+  principal to the wallet immediately. `loans` in state is an array of
+  `{ id, remaining, paid, milestonesReached }`.
+- Every sale is split across **all unpaid loans in the order they were taken**:
+  each takes its garnish rate from what is left, and the rest reaches the
+  wallet. Once a loan reaches `$0` its garnish stops and the next unpaid loan
+  takes its share; once every loan is repaid the player keeps `100%`.
+- Floating popups above the customer show the total split (`+$` wallet in
+  green, `-$` garnish in red).
+- Each offer has four milestones reached as it is repaid (e.g. Medium: `$600`
+  coop yard, `$1,200` pond, `$2,100` barn, `$3,000` land; Small and Large
+  scale proportionally to their principal).
+- The skyscraper pad stays locked while any taken loan has a remaining balance
+  and unlocks once at least one taken loan is fully repaid. If no loan was ever
+  taken, sales still pay `100%` into the wallet, but the tower needs a repaid
+  loan to unlock.
+- Legacy saves containing the old single `loan` object are migrated into a
+  taken Medium loan; the current save format still uses version 2 under
+  `egg-tower-save-v2`.
 - **Negative-day rule**: the daily feed + wages charge can push the wallet
   negative. The HUD shows **three dots under the cash badge**: they start white
   and turn red one by one as the consecutive negative streak reaches 1, 2 and 3.
@@ -248,7 +303,7 @@ Buying automation hires a physical employee who walks around the farm with eggs
 instead of teleporting stock. Each employee is persisted with position, route,
 carried stock and current intent. Hired employees freeze when wages are unpaid.
 
-The hired help is split into three dedicated roles, one per route:
+The hired help is split into four dedicated roles, one per route:
 
 - **Egg picker** (`autoCollector`, `$80`, `$3/day`, capacity `4+2×(worker−1)`):
   walks to an unlocked coop with eggs, picks up raw eggs, and carries them to
@@ -260,10 +315,20 @@ The hired help is split into three dedicated roles, one per route:
   from the barn kitchen and carries them to the sales stand, then returns to
   the barn. The stand only sells when the worker is nearby or this paid
   carrier is physically at the stand.
+- **Trash collector** (`autoTrash`, `$180`, `$3/day`, requirement `eggsLaid >=
+  20`, capacity as other pickers): roams to coops, kitchen or stand with rotten
+  eggs, picks up the rotten ones (`collect-rotten`) and dumps them at the trash
+  bin (`deliver-trash`), then returns to its home beside the bin.
 
 All employees route around blocking footprints (direct when clear, otherwise via
 the central walkway spine at `x = 0.6`), and their carried eggs balance in a
-stack on top of their heads.
+stack on top of their heads (rotten ones render in the `rottenEgg` tint). A
+hired employee can be **fired** from the Staff drawer: firing is free (no
+refund), removes their wage, returns carried fresh eggs to the nearest source
+stock (picker → first unlocked coop, others → kitchen; any overflow is trashed),
+sends carried rotten eggs to the trash, and resets the employee to their home
+spot; the map pad becomes purchasable again while the requirement is still
+met.
 
 ## Visual feedback
 
@@ -303,9 +368,10 @@ stack on top of their heads.
 Five Egg Tower achievements hook into the site achievement system via the
 global event bus (`egg-tower:achievement`):
 
-- `egg-tower-loan-paid` — pay off the barn loan.
+- `egg-tower-loan-paid` — repay every taken loan (at least one loan must have
+  been taken).
 - `egg-tower-tower-topped` — build all 5 skyscraper stories.
-- `egg-tower-full-crew` — hire all three farm helpers.
+- `egg-tower-full-crew` — hire all four farm helpers.
 - `egg-tower-egg-magnate` — sell 500 eggs (progressive).
 - `egg-tower-people-pleaser` — serve 100 customers (progressive).
 
@@ -318,13 +384,17 @@ kept.
 - `store.ts` — local Zustand store + `persist` middleware (the only writer).
 - `game/` — pure simulation with no React/WebGL imports: `config`, `economy`,
   `create-state`, `sim-tick`, `sim-customers`, `sim-sales`, `sim-employees`,
-  `stations`, `targeting`, `cheats`, `collision`, `weasels`, `rng`,
-  `persistence` (parser only), `pacing.test` (15-minute economy proof).
-- `render/` — `scene`, `buildings` (3 barn tiers), `skyscraper` (5 stories),
-  `coop-model` (3 coop tiers), `day-night`, `debug-overlay`, `egg-crate`,
+  `stations`, `targeting`, `cheats`, `collision`, `weasels`,
+  `rot`, `rng`, `persistence` (parser only), `pacing.test` (15-minute economy
+  proof).
+- `render/` — `scene`, `buildings` (3 barn tiers + trash bin), `explosions`
+  (kaboomerang bursts), `skyscraper` (5 stories),
+  `coop-model` (3 coop tiers), `day-night`, `debug-overlay`, `path-layout`,
+  `chicken-wander`, `egg-crate`,
   `employees`, `stations` (ground pads), `customers`, `environment`, `fence`,
   `camera`, `egg-flights`, `egg-stack`, `egg-stack-layout`, `figures`,
   `floating-coins`, `geometry`, `road-layout`, `traffic`, `traffic-layout`,
   `weasels`, `progress`, `zzz`, materials/world helpers.
-- `components/` — `EggTowerPage`, `EggTowerGame`, `GameHud`, `GameSidePanel`,
+- `components/` — `EggTowerPage`, `EggTowerGame`, `GameHud`, `GameSidePanel`
+  (in-frame overlay rail/drawers), `GameInfoOverlays`, `DebugFps`,
   `ResetFarmDialog`, keyboard movement and cheat-code hooks.

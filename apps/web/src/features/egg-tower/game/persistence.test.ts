@@ -13,7 +13,7 @@ describe('egg tower persistence', () => {
     );
   });
 
-  it('round-trips a saved game state including loan and accounting', () => {
+  it('round-trips a saved game state including loans and accounting', () => {
     const base = createInitialState();
     const state = {
       ...base,
@@ -21,7 +21,14 @@ describe('egg tower persistence', () => {
       elapsed: 12.5,
       worker: { ...base.worker, x: 1.5, z: -2.5, facing: 0.4 },
       upgrades: { worker: 3, market: 1, kitchen: 3, queue: 2 },
-      loan: { remaining: 2_800, paid: 200, milestonesReached: 0 },
+      loans: [
+        {
+          id: 'medium' as const,
+          remaining: 2_800,
+          paid: 200,
+          milestonesReached: 0,
+        },
+      ],
       accounting: {
         timer: 7,
         feedUnpaid: false,
@@ -42,7 +49,7 @@ describe('egg tower persistence', () => {
     expect(loaded.elapsed).toBe(12.5);
     expect(loaded.worker).toMatchObject({ x: 1.5, z: -2.5, facing: 0.4 });
     expect(loaded.upgrades).toEqual(state.upgrades);
-    expect(loaded.loan).toEqual(state.loan);
+    expect(loaded.loans).toEqual(state.loans);
     expect(loaded.accounting).toEqual(state.accounting);
     expect(loaded.stats).toEqual(state.stats);
   });
@@ -61,9 +68,12 @@ describe('egg tower persistence', () => {
       storageBank: 9,
     };
     raw.coops[2] = { ...raw.coops[2], unlocked: false, hens: 4, bank: 50 };
-    raw.coops[3] = { ...raw.coops[3], eggs: 999 };
+    raw.coops[2] = { ...raw.coops[2], eggs: 999 };
     raw.kitchen = { raw: 999, cooked: 999, cookTimer: 0 };
-    raw.market = { ...raw.market, stand: { raw: 999, cooked: 999 } };
+    raw.market = {
+      ...raw.market,
+      stand: { raw: 999, cooked: 999, rawRotten: 999, cookedRotten: 999 },
+    };
     raw.automation.autoCollector = true;
     raw.employees.autoCollector = {
       ...raw.employees.autoCollector,
@@ -105,7 +115,7 @@ describe('egg tower persistence', () => {
     expect(migrated.coops[1]?.quotaLevel).toBe(3);
     expect(migrated.coops[1]?.quotaBank).toBe(7);
     expect(migrated.coops[1]?.storageLevel).toBe(3);
-    expect(parsed.coops[3]?.eggs).toBeLessThanOrEqual(4);
+    expect(parsed.coops[2]?.eggs).toBeLessThanOrEqual(4);
     expect(parsed.kitchen.raw).toBeLessThanOrEqual(8);
     expect(parsed.kitchen.cooked).toBeLessThanOrEqual(8);
     expect(
@@ -194,6 +204,74 @@ describe('egg tower persistence', () => {
     });
     expect(parsed.market.customers[0]?.anger).toBeCloseTo(0.4);
     expect(parsed.market.customers[1]?.phase).toBe('leaving');
-    expect(parsed.market.stand).toEqual({ raw: 2, cooked: 1 });
+    expect(parsed.market.stand).toMatchObject({ raw: 2, cooked: 1 });
+  });
+
+  it('migrates the legacy single loan into a taken medium loan', () => {
+    const legacy = {
+      ...serialized(createInitialState()),
+      loans: undefined,
+      loan: { remaining: 1_000, paid: 2_000, milestonesReached: 2 },
+    };
+    const parsed = parseSavedState(legacy);
+    expect(parsed.loans).toEqual([
+      { id: 'medium', remaining: 1_000, paid: 2_000, milestonesReached: 2 },
+    ]);
+  });
+
+  it('sanitizes stacked loans, rot fields and explosions', () => {
+    const base = serialized(createInitialState());
+    const raw = {
+      ...base,
+      loans: [
+        { id: 'small', remaining: 500, paid: 500, milestonesReached: 2 },
+        { id: 'small', remaining: 100, paid: 0, milestonesReached: 0 },
+        { id: 'bogus', remaining: 10, paid: 0, milestonesReached: 0 },
+        { id: 'large', remaining: -50, paid: 9_999, milestonesReached: 99 },
+      ],
+      coops: [
+        {
+          ...base.coops[0],
+          eggs: 99,
+          rotten: 99,
+          rotTimer: 999,
+        },
+      ],
+      kitchen: {
+        raw: 99,
+        cooked: 99,
+        rawRotten: 99,
+        cookedRotten: 99,
+        rawRotTimer: 999,
+        cookedRotTimer: 999,
+      },
+      market: {
+        ...base.market,
+        stand: {
+          raw: 0,
+          cooked: 0,
+          rawRotten: 99,
+          cookedRotten: 99,
+          rawRotTimer: 2,
+          cookedRotTimer: 3,
+        },
+      },
+      explosions: [{ id: 3, x: 1, z: 2, startedAt: 5 }, { nope: true }],
+      stats: { ...base.stats, eggsRotten: 4, eggsTrashed: 2 },
+    };
+    const parsed = parseSavedState(raw);
+    expect(parsed.loans).toEqual([
+      { id: 'small', remaining: 500, paid: 500, milestonesReached: 2 },
+      { id: 'large', remaining: 0, paid: 7_000, milestonesReached: 4 },
+    ]);
+    expect(parsed.coops[0]?.rotten).toBeLessThanOrEqual(4);
+    expect(parsed.coops[0]?.rotTimer).toBeLessThanOrEqual(120);
+    expect(parsed.kitchen.rawRotten).toBeLessThanOrEqual(8);
+    expect(
+      parsed.market.stand.rawRotten + parsed.market.stand.cookedRotten,
+    ).toBeLessThanOrEqual(6);
+    expect(parsed.explosions).toEqual([{ id: 3, x: 1, z: 2, startedAt: 5 }]);
+    expect(parsed.stats.eggsRotten).toBe(4);
+    expect(parsed.stats.eggsTrashed).toBe(2);
   });
 });

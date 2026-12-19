@@ -9,6 +9,7 @@ import {
   getQueueSlot,
   QUEUE_FRONT_FACING,
 } from './config';
+import { isNight } from './day-cycle';
 import { nextRandom } from './rng';
 import type {
   CustomerPhase,
@@ -123,6 +124,11 @@ function updateCustomerSpawns(
   derived: DerivedStats,
 ): void {
   const market = state.market;
+  // No new customers head out at night; anyone already queued stays put.
+  if (isNight(state.elapsed)) {
+    market.nextCustomerTimer = Math.min(market.nextCustomerTimer, 0.5);
+    return;
+  }
   const queuedCount = market.customers.filter(isQueued).length;
   if (queuedCount >= derived.queueCapacity) {
     market.nextCustomerTimer = 0;

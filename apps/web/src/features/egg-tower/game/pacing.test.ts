@@ -1,9 +1,12 @@
 import {
+  COOP_PLOT_HALF_DEPTH,
   type GameState,
   getPurchaseStations,
-  LOAN_PRINCIPAL,
+  hasActiveLoan,
+  LOAN_OFFERS,
   type PurchaseStation,
   stepSimulation,
+  takeLoan,
 } from '../game';
 import { MAX_STEP_SECONDS } from './config';
 import { createInitialState } from './create-state';
@@ -30,9 +33,7 @@ const PRIORITY = [
   'plot-2',
   'upgrade-queue',
   'automation-marketRunner',
-  'plot-3',
   'coop-2-hen',
-  'coop-3-hen',
 ];
 
 function place(state: GameState, x: number, z: number): GameState {
@@ -55,13 +56,22 @@ function chooseStation(state: GameState): PurchaseStation | null {
   return null;
 }
 
-function stepScripted(state: GameState): GameState {
+function stepScripted(input: GameState): GameState {
+  // Borrow the medium loan as soon as the run starts so the scripted player
+  // has working capital; loans are optional for human players.
+  const state =
+    input.loans.length === 0 && input.coins === 0
+      ? takeLoan(input, 'medium')
+      : input;
   const station = chooseStation(state);
   if (station) {
     return stepSimulation(place(state, station.x, station.z), IDLE_INPUT, DT);
   }
   const coop = state.coops.find((entry) => entry.unlocked && entry.eggs > 0);
-  const carried = state.worker.carriedRaw + state.worker.carriedCooked;
+  const carried =
+    state.worker.carriedRaw +
+    state.worker.carriedCooked +
+    state.worker.carriedRotten;
   const hasKitchenRoom = state.kitchen.raw < 8;
 
   if (state.worker.carriedRaw > 0 && hasKitchenRoom) {
@@ -86,7 +96,11 @@ function stepScripted(state: GameState): GameState {
     );
   }
   if (coop && carried < 8) {
-    return stepSimulation(place(state, coop.x, coop.z + 1.3), IDLE_INPUT, DT);
+    return stepSimulation(
+      place(state, coop.x, coop.z + COOP_PLOT_HALF_DEPTH + 0.5),
+      IDLE_INPUT,
+      DT,
+    );
   }
   return stepSimulation(
     place(state, STAND_FRONT.x, STAND_FRONT.z),
@@ -100,23 +114,29 @@ function runScripted(minutes: number): {
   state: GameState;
 } {
   let state = createInitialState();
-  let payoffAt = state.loan.remaining <= 0 ? 0 : null;
+  let payoffAt: number | null = null;
   const steps = Math.ceil((minutes * 60) / DT);
   for (let step = 0; step < steps; step += 1) {
-    if (state.loan.remaining <= 0 && payoffAt === null) {
+    state = stepScripted(state);
+    if (!hasActiveLoan(state) && state.loans.length > 0 && payoffAt === null) {
       payoffAt = state.elapsed;
     }
-    state = stepScripted(state);
   }
   return { payoffAt, state };
 }
 
 describe('egg tower pacing', () => {
-  it('pays off the loan inside the 15-minute target window', () => {
+  it('repays a borrowed medium loan inside the 15-minute target window', () => {
     const { payoffAt, state } = runScripted(20);
-    expect(LOAN_PRINCIPAL).toBe(3000);
+    expect(LOAN_OFFERS.medium.principal).toBe(3000);
     expect(payoffAt).not.toBeNull();
     expect(payoffAt ?? Infinity).toBeLessThanOrEqual(15 * 60);
     expect(state.gameOver).toBe(false);
+  });
+
+  it('starts a farm without a forced loan', () => {
+    const fresh = createInitialState();
+    expect(fresh.loans).toEqual([]);
+    expect(fresh.coins).toBe(0);
   });
 });

@@ -201,6 +201,7 @@ export function sellToCustomer({
   }
 
   const derived = getDerivedStats(state.upgrades);
+  // Rotten stock occupies capacity but is never sold.
   const stand: Stock = {
     raw: state.market.stand.raw,
     cooked: state.market.stand.cooked,
@@ -236,11 +237,12 @@ export function sellToCustomer({
       x: location.x,
       z: location.z,
     });
-    for (const milestoneId of proceeds.milestones) {
+    for (const milestone of proceeds.milestones) {
       events.push({
         type: 'loan-milestone',
-        milestoneId,
-        remaining: state.loan.remaining,
+        offerId: milestone.offerId,
+        milestoneId: milestone.milestoneId,
+        remaining: proceeds.remaining,
       });
     }
   }
