@@ -102,6 +102,26 @@ export default {
       description:
         "It's not quite the same. But sometimes you need to be responsible.",
     },
+    eggTowerLoanPaid: {
+      name: 'Debt-Free Farmer',
+      description: 'Pay off the barn loan in Egg Tower.',
+    },
+    eggTowerTowerTopped: {
+      name: 'Skyline Mogul',
+      description: 'Finish all five stories of the Egg Tower skyscraper.',
+    },
+    eggTowerFullCrew: {
+      name: 'Full Crew',
+      description: 'Hire all three farm helpers in Egg Tower.',
+    },
+    eggTowerEggMagnate: {
+      name: 'Egg Magnate',
+      description: 'Sell 500 eggs in Egg Tower.',
+    },
+    eggTowerPeoplePleaser: {
+      name: 'People Pleaser',
+      description: 'Serve 100 customers in Egg Tower.',
+    },
   },
   experiments: {
     achievementNotifications: {

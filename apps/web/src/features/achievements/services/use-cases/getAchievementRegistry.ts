@@ -111,6 +111,38 @@ const ACHIEVEMENT_REGISTRY: AchievementDefinition[] = [
     descriptionKey: 'achievements.registry.virginMojito.description',
     type: 'boolean',
   },
+  {
+    id: 'egg-tower-loan-paid',
+    nameKey: 'achievements.registry.eggTowerLoanPaid.name',
+    descriptionKey: 'achievements.registry.eggTowerLoanPaid.description',
+    type: 'boolean',
+  },
+  {
+    id: 'egg-tower-tower-topped',
+    nameKey: 'achievements.registry.eggTowerTowerTopped.name',
+    descriptionKey: 'achievements.registry.eggTowerTowerTopped.description',
+    type: 'boolean',
+  },
+  {
+    id: 'egg-tower-full-crew',
+    nameKey: 'achievements.registry.eggTowerFullCrew.name',
+    descriptionKey: 'achievements.registry.eggTowerFullCrew.description',
+    type: 'boolean',
+  },
+  {
+    id: 'egg-tower-egg-magnate',
+    nameKey: 'achievements.registry.eggTowerEggMagnate.name',
+    descriptionKey: 'achievements.registry.eggTowerEggMagnate.description',
+    type: 'progression',
+    targetProgress: 500,
+  },
+  {
+    id: 'egg-tower-people-pleaser',
+    nameKey: 'achievements.registry.eggTowerPeoplePleaser.name',
+    descriptionKey: 'achievements.registry.eggTowerPeoplePleaser.description',
+    type: 'progression',
+    targetProgress: 100,
+  },
 ];
 
 export function getAchievementsRegistry() {
