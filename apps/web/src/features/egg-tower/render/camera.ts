@@ -1,4 +1,4 @@
-import { Camera, type OGLRenderingContext } from 'ogl';
+import * as THREE from 'three';
 import type { Vec2 } from '../game';
 
 const CAMERA_FOV = 42;
@@ -8,10 +8,15 @@ const FOCUS_HEIGHT = 0.6;
 const FOLLOW_SPEED = 6;
 const ZOOM_HEIGHT = 11.4;
 const ZOOM_DISTANCE = 12.3;
-export const BILLBOARD_PITCH = -Math.atan2(ZOOM_HEIGHT, ZOOM_DISTANCE);
+// Camera pitch pointing at the farm: billboards use the opposite pitch so
+// they stay upright facing the follow camera.
+export const BILLBOARD_PITCH = -Math.atan2(
+  ZOOM_HEIGHT - FOCUS_HEIGHT,
+  ZOOM_DISTANCE,
+);
 
 export interface FollowCamera {
-  camera: Camera;
+  camera: THREE.PerspectiveCamera;
   resize(width: number, height: number): void;
   snapTo(target: Vec2): void;
   follow(target: Vec2, deltaSeconds: number): void;
@@ -26,8 +31,8 @@ function responsiveScale(width: number, height: number): number {
  * from the worker and eases toward it each frame so tap-to-move and keyboard
  * movement stay centred without jitter.
  */
-export function createFollowCamera(gl: OGLRenderingContext): FollowCamera {
-  const camera = new Camera(gl, { fov: CAMERA_FOV, near: NEAR, far: FAR });
+export function createFollowCamera(aspect = 1): FollowCamera {
+  const camera = new THREE.PerspectiveCamera(CAMERA_FOV, aspect, NEAR, FAR);
   let scale = 1;
   let focus: Vec2 = { x: 0, z: 0 };
 
@@ -35,15 +40,18 @@ export function createFollowCamera(gl: OGLRenderingContext): FollowCamera {
     const height = ZOOM_HEIGHT * scale;
     const distance = ZOOM_DISTANCE * scale;
     camera.position.set(focus.x, height, focus.z + distance);
-    camera.lookAt([focus.x, FOCUS_HEIGHT, focus.z]);
+    camera.lookAt(focus.x, FOCUS_HEIGHT, focus.z);
     camera.updateMatrixWorld();
   }
+
+  apply();
 
   return {
     camera,
     resize(width, height) {
       scale = responsiveScale(width, height);
-      camera.perspective({ aspect: width / height });
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
       apply();
     },
     snapTo(target) {

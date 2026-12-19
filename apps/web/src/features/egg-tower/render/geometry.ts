@@ -1,4 +1,4 @@
-import { Geometry, type OGLRenderingContext } from 'ogl';
+import * as THREE from 'three';
 
 type Vec3 = [number, number, number];
 
@@ -40,7 +40,7 @@ function pushFlatTriangle(
  * Unit triangular prism used for barn gable ends. Spans x/z in [-0.5, 0.5]
  * with the ridge at y = 1 and the base at y = 0.
  */
-export function createGableGeometry(gl: OGLRenderingContext): Geometry {
+export function createGableGeometry(): THREE.BufferGeometry {
   const a: Vec3 = [-0.5, 0, -0.5];
   const b: Vec3 = [-0.5, 0, 0.5];
   const c: Vec3 = [-0.5, 1, 0];
@@ -60,8 +60,14 @@ export function createGableGeometry(gl: OGLRenderingContext): Geometry {
     pushFlatTriangle(buffer, triangle);
   }
 
-  return new Geometry(gl, {
-    position: { size: 3, data: new Float32Array(buffer.positions) },
-    normal: { size: 3, data: new Float32Array(buffer.normals) },
-  });
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute(
+    'position',
+    new THREE.Float32BufferAttribute(buffer.positions, 3),
+  );
+  geometry.setAttribute(
+    'normal',
+    new THREE.Float32BufferAttribute(buffer.normals, 3),
+  );
+  return geometry;
 }

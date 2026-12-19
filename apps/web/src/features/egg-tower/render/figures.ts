@@ -1,25 +1,25 @@
-import { type Mesh, Transform } from 'ogl';
+import * as THREE from 'three';
 import { addMesh } from './mesh';
 import type { FarmWorld } from './world';
 
 export interface FigureRig {
-  root: Transform;
-  torso: Mesh;
-  leftArm: Transform;
-  rightArm: Transform;
-  leftLeg: Transform;
-  rightLeg: Transform;
-  head: Transform;
+  root: THREE.Group;
+  torso: THREE.Mesh;
+  leftArm: THREE.Group;
+  rightArm: THREE.Group;
+  leftLeg: THREE.Group;
+  rightLeg: THREE.Group;
+  head: THREE.Group;
 }
 
 export interface FigureStyle {
-  shirt: Mesh['program'];
-  pants?: Mesh['program'];
-  skin?: Mesh['program'];
-  hair?: Mesh['program'];
+  shirt: THREE.Material;
+  pants?: THREE.Material;
+  skin?: THREE.Material;
+  hair?: THREE.Material;
   hat?: 'straw' | 'cap' | 'bandana' | null;
-  hatColor?: Mesh['program'];
-  apron?: Mesh['program'];
+  hatColor?: THREE.Material;
+  apron?: THREE.Material;
 }
 
 const ARM_LENGTH = 0.62;
@@ -27,9 +27,9 @@ const LEG_LENGTH = 0.56;
 
 function addShoe(
   world: FarmWorld,
-  parent: Transform,
+  parent: THREE.Group,
   x: number,
-  shoe: Mesh['program'],
+  shoe: THREE.Material,
 ): void {
   addMesh(world.gl, {
     parent,
@@ -42,8 +42,8 @@ function addShoe(
 
 function addStrawHat(
   world: FarmWorld,
-  parent: Transform,
-  hatColor: Mesh['program'],
+  parent: THREE.Group,
+  hatColor: THREE.Material,
 ): void {
   addMesh(world.gl, {
     parent,
@@ -70,8 +70,8 @@ function addStrawHat(
 
 function addCap(
   world: FarmWorld,
-  parent: Transform,
-  capColor: Mesh['program'],
+  parent: THREE.Group,
+  capColor: THREE.Material,
 ): void {
   addMesh(world.gl, {
     parent,
@@ -91,8 +91,8 @@ function addCap(
 
 function addBandana(
   world: FarmWorld,
-  parent: Transform,
-  color: Mesh['program'],
+  parent: THREE.Group,
+  color: THREE.Material,
 ): void {
   addMesh(world.gl, {
     parent,
@@ -112,8 +112,8 @@ function addBandana(
 
 function addHair(
   world: FarmWorld,
-  parent: Transform,
-  hair: Mesh['program'],
+  parent: THREE.Group,
+  hair: THREE.Material,
   hasHat: boolean,
 ): void {
   addMesh(world.gl, {
@@ -145,7 +145,7 @@ export function createFigure(world: FarmWorld, style: FigureStyle): FigureRig {
   const hair = style.hair ?? materials.customerHair;
   const shoe = materials.workerShoe;
 
-  const root = new Transform();
+  const root = new THREE.Group();
 
   const torso = addMesh(gl, {
     parent: root,
@@ -172,9 +172,9 @@ export function createFigure(world: FarmWorld, style: FigureStyle): FigureRig {
     });
   }
 
-  const leftArm = new Transform();
+  const leftArm = new THREE.Group();
   leftArm.position.set(-0.28, 1.14, 0);
-  leftArm.setParent(root);
+  root.add(leftArm);
   addMesh(gl, {
     parent: leftArm,
     geometry: geometries.cylinder,
@@ -190,9 +190,9 @@ export function createFigure(world: FarmWorld, style: FigureStyle): FigureRig {
     scale: [0.15, 0.15, 0.15],
   });
 
-  const rightArm = new Transform();
+  const rightArm = new THREE.Group();
   rightArm.position.set(0.28, 1.14, 0);
-  rightArm.setParent(root);
+  root.add(rightArm);
   addMesh(gl, {
     parent: rightArm,
     geometry: geometries.cylinder,
@@ -208,9 +208,9 @@ export function createFigure(world: FarmWorld, style: FigureStyle): FigureRig {
     scale: [0.15, 0.15, 0.15],
   });
 
-  const leftLeg = new Transform();
+  const leftLeg = new THREE.Group();
   leftLeg.position.set(-0.13, LEG_LENGTH + 0.06, 0);
-  leftLeg.setParent(root);
+  root.add(leftLeg);
   addMesh(gl, {
     parent: leftLeg,
     geometry: geometries.box,
@@ -220,9 +220,9 @@ export function createFigure(world: FarmWorld, style: FigureStyle): FigureRig {
   });
   addShoe(world, leftLeg, 0, shoe);
 
-  const rightLeg = new Transform();
+  const rightLeg = new THREE.Group();
   rightLeg.position.set(0.13, LEG_LENGTH + 0.06, 0);
-  rightLeg.setParent(root);
+  root.add(rightLeg);
   addMesh(gl, {
     parent: rightLeg,
     geometry: geometries.box,
@@ -232,9 +232,9 @@ export function createFigure(world: FarmWorld, style: FigureStyle): FigureRig {
   });
   addShoe(world, rightLeg, 0, shoe);
 
-  const head = new Transform();
+  const head = new THREE.Group();
   head.position.set(0, 1.52, 0);
-  head.setParent(root);
+  root.add(head);
   addMesh(gl, {
     parent: head,
     geometry: geometries.sphere,

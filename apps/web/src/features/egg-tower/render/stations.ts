@@ -1,4 +1,4 @@
-import { type Mesh, Transform } from 'ogl';
+import * as THREE from 'three';
 import type { GameState, PurchaseStation, PurchaseStationKind } from '../game';
 import {
   FARM_LAYOUT,
@@ -24,9 +24,9 @@ export interface StationLabel {
 
 export interface StationView {
   id: string;
-  group: Transform;
-  outline: Transform[];
-  labelMesh: Mesh;
+  group: THREE.Group;
+  outline: THREE.Object3D[];
+  labelMesh: THREE.Mesh;
   labelCanvas: ReturnType<typeof createLabelCanvas>;
   sprite: ReturnType<typeof createCanvasSprite>;
   progress: ReturnType<typeof createProgressBar>;
@@ -49,12 +49,12 @@ function createStationView(
   position: { x: number; z: number },
 ): StationView {
   const { gl, scene, geometries, materials } = world;
-  const group = new Transform();
+  const group = new THREE.Group();
   group.position.set(position.x, 0, position.z);
-  group.setParent(scene);
+  scene.add(group);
 
   // Four thin slabs form the ground outline used by coop plot stations.
-  const outline: Transform[] = [];
+  const outline: THREE.Object3D[] = [];
   for (const side of [-1, 1]) {
     outline.push(
       addMesh(gl, {
@@ -80,7 +80,7 @@ function createStationView(
   const labelCanvas = createLabelCanvas(LABEL_SIZE, LABEL_SIZE);
   const sprite = createCanvasSprite(gl, labelCanvas.canvas);
   const labelMesh = createSpriteMesh(gl, sprite);
-  labelMesh.setParent(group);
+  group.add(labelMesh);
   // Lie the label flat on the ground and face it up (rotate -90° on X).
   labelMesh.position.set(0, PAD_LABEL_Y, 0);
   labelMesh.rotation.x = -Math.PI / 2;

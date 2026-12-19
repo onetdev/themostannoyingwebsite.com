@@ -1,4 +1,4 @@
-import { type Mesh, Transform } from 'ogl';
+import * as THREE from 'three';
 import type { ColorKey, Materials } from './materials';
 import { addMesh } from './mesh';
 import { CUSTOMER_ROAD } from './road-layout';
@@ -12,10 +12,10 @@ import {
 import type { FarmWorld } from './world';
 
 export interface CarView {
-  root: Transform;
-  body: Mesh;
+  root: THREE.Group;
+  body: THREE.Mesh;
   state: CarState;
-  wheels: Transform[];
+  wheels: THREE.Object3D[];
 }
 
 export interface Traffic {
@@ -31,13 +31,13 @@ const CAR_COLOR_KEYS: readonly ColorKey[] = [
 ];
 
 function buildCar(world: FarmWorld): {
-  root: Transform;
-  body: Mesh;
-  wheels: Transform[];
+  root: THREE.Group;
+  body: THREE.Mesh;
+  wheels: THREE.Object3D[];
 } {
   const { gl, geometries, materials } = world;
-  const root = new Transform();
-  root.setParent(world.scene);
+  const root = new THREE.Group();
+  world.scene.add(root);
 
   const body = addMesh(gl, {
     parent: root,
@@ -84,7 +84,7 @@ function buildCar(world: FarmWorld): {
     });
   }
 
-  const wheels: Transform[] = [];
+  const wheels: THREE.Object3D[] = [];
   for (const x of [-0.5, 0.5]) {
     for (const z of [-0.42, 0.42]) {
       const wheel = addMesh(gl, {
@@ -104,7 +104,7 @@ function buildCar(world: FarmWorld): {
 function applyCarColor(materials: Materials, car: CarView): void {
   const colorKey =
     CAR_COLOR_KEYS[car.state.colorIndex % CAR_COLOR_KEYS.length] ?? 'carRed';
-  car.body.program = materials[colorKey];
+  car.body.material = materials[colorKey];
 }
 
 export function createTraffic(world: FarmWorld, random = Math.random): Traffic {

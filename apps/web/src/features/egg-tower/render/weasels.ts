@@ -1,12 +1,12 @@
-import { type Mesh, Transform } from 'ogl';
+import * as THREE from 'three';
 import type { GameState, WeaselState } from '../game';
 import { addMesh } from './mesh';
 import type { FarmWorld } from './world';
 
 export interface WeaselView {
-  group: Transform;
-  body: Mesh;
-  tail: Transform;
+  group: THREE.Group;
+  body: THREE.Mesh;
+  tail: THREE.Group;
 }
 
 export interface WeaselPool {
@@ -17,9 +17,9 @@ const MAX_WEASELS = 4;
 
 function buildWeasel(world: FarmWorld): WeaselView {
   const { gl, geometries, materials } = world;
-  const group = new Transform();
+  const group = new THREE.Group();
   group.visible = false;
-  group.setParent(world.scene);
+  world.scene.add(group);
 
   const body = addMesh(gl, {
     parent: group,
@@ -51,9 +51,9 @@ function buildWeasel(world: FarmWorld): WeaselView {
       scale: [0.035, 0.035, 0.035],
     });
   }
-  const tail = new Transform();
+  const tail = new THREE.Group();
   tail.position.set(0, 0.17, -0.2);
-  tail.setParent(group);
+  group.add(tail);
   addMesh(gl, {
     parent: tail,
     geometry: geometries.sphere,

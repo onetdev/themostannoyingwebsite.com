@@ -1,20 +1,20 @@
-import { Transform } from 'ogl';
+import * as THREE from 'three';
 import { addMesh } from './mesh';
 import type { FarmWorld } from './world';
 
 export interface ZzzIndicator {
-  group: Transform;
-  zees: Transform[];
+  group: THREE.Group;
+  zees: THREE.Group[];
 }
 
 const ZEE_COUNT = 3;
 const CYCLE_DURATION = 2.6;
 const ZEE_TILT = -0.75;
 
-function buildZee(world: FarmWorld, parent: Transform): Transform {
+function buildZee(world: FarmWorld, parent: THREE.Group): THREE.Group {
   const { gl, geometries, materials } = world;
-  const zee = new Transform();
-  zee.setParent(parent);
+  const zee = new THREE.Group();
+  parent.add(zee);
   addMesh(gl, {
     parent: zee,
     geometry: geometries.box,
@@ -42,16 +42,16 @@ function buildZee(world: FarmWorld, parent: Transform): Transform {
 
 export function createZzzIndicator(
   world: FarmWorld,
-  parent: Transform,
+  parent: THREE.Group,
   position: [number, number, number],
 ): ZzzIndicator {
-  const group = new Transform();
+  const group = new THREE.Group();
   group.position.set(...position);
   group.rotation.x = ZEE_TILT;
-  group.setParent(parent);
+  parent.add(group);
   group.visible = false;
 
-  const zees: Transform[] = [];
+  const zees: THREE.Group[] = [];
   for (let index = 0; index < ZEE_COUNT; index += 1) {
     zees.push(buildZee(world, group));
   }

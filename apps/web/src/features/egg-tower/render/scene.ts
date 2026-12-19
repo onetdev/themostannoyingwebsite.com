@@ -1,4 +1,4 @@
-import { type OGLRenderingContext, Raycast, Renderer } from 'ogl';
+import * as THREE from 'three';
 import {
   FARM_LAYOUT,
   type GameInput,
@@ -32,8 +32,9 @@ import {
   spawnSalePopups,
   updateSalePopups,
 } from './floating-coins';
-import { applyLighting } from './materials';
-import { addMesh } from './mesh';
+import { loadGltfModel } from './gltf';
+import { applySceneLighting, type SharedLighting } from './materials';
+import { addMesh, disposeObject, enableShadows } from './mesh';
 import { createSkyscraper } from './skyscraper';
 import { createStationViews, type StationLabel } from './stations';
 import { createSceneRuntime, syncSceneViews } from './sync';
@@ -121,9 +122,37 @@ function makeStationFormatter(
     return {
       title: resolved.title,
       cost: formatCost(remaining),
-      lockedLabel: resolved.lockedLabel,
-    };
+      lockedCost: resolved.lockedLabel,
+    } as StationLabel & { lockedCost?: string };
   };
+}
+
+function createLighting(scene: THREE.Scene): SharedLighting {
+  const directional = new THREE.DirectionalLight(0xffffff, 1.4);
+  directional.castShadow = true;
+  directional.shadow.mapSize.set(2048, 2048);
+  directional.shadow.camera.near = 1;
+  directional.shadow.camera.far = 70;
+  directional.shadow.camera.left = -18;
+  directional.shadow.camera.right = 18;
+  directional.shadow.camera.top = 18;
+  directional.shadow.camera.bottom = -18;
+  directional.shadow.bias = -0.0008;
+  directional.shadow.normalBias = 0.02;
+  directional.target.position.set(0, 0, -2);
+  scene.add(directional);
+  scene.add(directional.target);
+
+  const hemisphere = new THREE.HemisphereLight(0xffffff, 0x4a6b3d, 0.9);
+  scene.add(hemisphere);
+
+  const ambient = new THREE.AmbientLight(0xffffff, 0.35);
+  scene.add(ambient);
+
+  const fog = new THREE.Fog(0xbfd6e0, 26, 52);
+  scene.fog = fog;
+
+  return { directional, hemisphere, ambient, fog };
 }
 
 export interface FarmSceneOptions {
@@ -134,27 +163,26 @@ export function createFarmScene(
   canvas: HTMLCanvasElement,
   options: FarmSceneOptions = {},
 ): SceneHandle {
-  const renderer = new Renderer({
+  const renderer = new THREE.WebGLRenderer({
     canvas,
-    alpha: false,
     antialias: true,
-    dpr: Math.min(window.devicePixelRatio || 1, 2),
+    alpha: false,
+    powerPreference: 'high-performance',
   });
-  const gl = renderer.gl as OGLRenderingContext | undefined;
-  if (!gl) {
-    throw new Error('WebGL is unavailable');
-  }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
 
-  gl.enable(gl.DEPTH_TEST);
-  gl.enable(gl.CULL_FACE);
-  gl.depthFunc(gl.LEQUAL);
-
-  const world = createFarmWorld(gl);
+  const world = createFarmWorld(renderer);
+  const lighting = createLighting(world.scene);
   const initialLighting = getDayNightLighting(0);
-  gl.clearColor(...initialLighting.sky);
-  applyLighting(world.materials, initialLighting);
-  const followCamera = createFollowCamera(gl);
+  applySceneLighting(world.scene, lighting, initialLighting);
+  const followCamera = createFollowCamera();
   const { camera } = followCamera;
+  world.scene.add(camera);
 
   const environment = createStaticEnvironment(world);
   const coops = FARM_LAYOUT.coops.map((coop, index) =>
@@ -175,13 +203,17 @@ export function createFarmScene(
   const skyscraper = createSkyscraper(world);
   const debugOverlay = createDebugOverlay(world);
   const runtime = createSceneRuntime();
-  const marker = addMesh(gl, {
+  const marker = addMesh(renderer, {
     parent: world.scene,
     geometry: world.geometries.cylinder,
     program: world.materials.water,
     position: [0, 0.03, 0],
     scale: [0.55, 0.05, 0.55],
   });
+  enableShadows(world.scene);
+  for (const mesh of flights.flights.map((flight) => flight.mesh)) {
+    mesh.castShadow = true;
+  }
   const formatStation = makeStationFormatter(options.resolveStationTitle);
   const views = {
     coops,
@@ -202,17 +234,63 @@ export function createFarmScene(
     materials: world.materials,
   };
 
-  const raycast = new Raycast();
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
   let width = 1;
   let height = 1;
   let pickHandler: ((point: Vec2) => void) | null = null;
 
   followCamera.snapTo(FARM_LAYOUT.workerStart);
 
+  // Swap the procedural worker for the authored GLB once it loads. The farm
+  // stays fully usable immediately; a failed load keeps the procedural rig.
+  let workerModel: THREE.Group | null = null;
+  let mixer: THREE.AnimationMixer | null = null;
+  let disposed = false;
+  void loadGltfModel('worker.glb')
+    .then((model) => {
+      if (disposed) {
+        model.dispose();
+        return;
+      }
+      const rigGroup = worker.group;
+      const carriedGroup = worker.carried.parent;
+      model.scene.name = 'worker-glb';
+      model.scene.position.set(0, 0, 0);
+      rigGroup.add(model.scene);
+      workerModel = model.scene;
+      if (model.animations.length > 0) {
+        mixer = new THREE.AnimationMixer(model.scene);
+        for (const clip of model.animations) {
+          mixer.clipAction(clip).play();
+        }
+      }
+      // Hide the procedural figure's visible meshes but keep its rig groups
+      // (the carried-egg stack lives under one) and the GLB visible.
+      rigGroup.traverse((object) => {
+        if (object instanceof THREE.Mesh) {
+          object.visible = false;
+        }
+      });
+      model.scene.traverse((object) => {
+        if (object instanceof THREE.Mesh) {
+          object.visible = true;
+        }
+      });
+      carriedGroup?.traverse((object) => {
+        if (object instanceof THREE.Mesh) {
+          object.visible = true;
+        }
+      });
+    })
+    .catch(() => {
+      // Keep the procedural worker; the GLB is an optional visual upgrade.
+    });
+
   function resize(nextWidth: number, nextHeight: number) {
     width = Math.max(1, Math.round(nextWidth));
     height = Math.max(1, Math.round(nextHeight));
-    renderer.setSize(width, height);
+    renderer.setSize(width, height, false);
     followCamera.resize(width, height);
   }
 
@@ -221,11 +299,11 @@ export function createFarmScene(
     if (rect.width <= 0 || rect.height <= 0) {
       return null;
     }
-    const nx = ((clientX - rect.left) / rect.width) * 2 - 1;
-    const ny = -((clientY - rect.top) / rect.height) * 2 + 1;
+    pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+    pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
     camera.updateMatrixWorld();
-    raycast.castMouse(camera, [nx, ny]);
-    const { origin, direction } = raycast;
+    raycaster.setFromCamera(pointer, camera);
+    const { origin, direction } = raycaster.ray;
     if (Math.abs(direction.y) < 1e-5) {
       return null;
     }
@@ -272,20 +350,27 @@ export function createFarmScene(
       spawnSalePopups(salePopups, events, next.elapsed, 0);
       updateSalePopups(salePopups, next.elapsed, 0);
       updateTraffic(world, traffic, deltaSeconds);
+      if (mixer) {
+        mixer.update(deltaSeconds);
+      }
+      void workerModel;
       updateStaticEnvironment(environment, next.elapsed);
-      const lighting = getDayNightLighting(next.elapsed);
-      gl.clearColor(...lighting.sky);
-      applyLighting(world.materials, lighting);
+      const currentLighting = getDayNightLighting(next.elapsed);
+      applySceneLighting(world.scene, lighting, currentLighting);
       syncWeasels(weasels, next);
       syncExplosions(explosions, next);
       syncDebugOverlay(debugOverlay, next);
       followCamera.follow({ x: next.worker.x, z: next.worker.z }, deltaSeconds);
-      renderer.render({ scene: world.scene, camera, update: true });
+      renderer.render(world.scene, camera);
       return next;
     },
     resize,
     destroy() {
+      disposed = true;
       canvas.removeEventListener('pointerup', handlePointerUp);
+      mixer?.stopAllAction();
+      disposeObject(world.scene);
+      renderer.dispose();
     },
   };
 }

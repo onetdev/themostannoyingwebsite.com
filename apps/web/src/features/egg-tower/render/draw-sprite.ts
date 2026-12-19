@@ -1,11 +1,17 @@
-import { Geometry, Mesh, type OGLRenderingContext } from 'ogl';
+import * as THREE from 'three';
 import { SPRITE_POSITIONS, SPRITE_UVS } from './sprite-geometry';
 import type { CanvasSprite } from './textures';
 
-const SPRITE_GEOMETRY_CACHE = new WeakMap<
-  OGLRenderingContext,
-  ReturnType<typeof createSpriteGeometry>
->();
+const SPRITE_GEOMETRY = new THREE.BufferGeometry();
+SPRITE_GEOMETRY.setAttribute(
+  'position',
+  new THREE.Float32BufferAttribute(SPRITE_POSITIONS, 3),
+);
+SPRITE_GEOMETRY.setAttribute(
+  'uv',
+  new THREE.Float32BufferAttribute(SPRITE_UVS, 2),
+);
+SPRITE_GEOMETRY.setIndex([0, 1, 2, 0, 2, 3]);
 
 export interface LabelCanvas {
   canvas: HTMLCanvasElement;
@@ -63,24 +69,11 @@ export function drawPill(
   ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 2);
 }
 
-function createSpriteGeometry(gl: OGLRenderingContext): Geometry {
-  return new Geometry(gl, {
-    position: { size: 3, data: SPRITE_POSITIONS },
-    uv: { size: 2, data: SPRITE_UVS },
-    index: { data: new Uint16Array([0, 1, 2, 0, 2, 3]) },
-  });
-}
-
 export function createSpriteMesh(
-  gl: OGLRenderingContext,
+  _gl: THREE.WebGLRenderer | undefined,
   sprite: CanvasSprite,
-): Mesh {
-  let geometry = SPRITE_GEOMETRY_CACHE.get(gl);
-  if (!geometry) {
-    geometry = createSpriteGeometry(gl);
-    SPRITE_GEOMETRY_CACHE.set(gl, geometry);
-  }
-  const mesh = new Mesh(gl, { geometry, program: sprite.program });
+): THREE.Mesh {
+  const mesh = new THREE.Mesh(SPRITE_GEOMETRY, sprite.material);
   mesh.frustumCulled = false;
   mesh.visible = false;
   return mesh;

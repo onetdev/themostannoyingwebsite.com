@@ -1,4 +1,4 @@
-import { type Mesh, Transform } from 'ogl';
+import * as THREE from 'three';
 import type { GameState } from '../game';
 import { animateFigure, createFigure, type FigureRig } from './figures';
 import type { ColorKey, Materials } from './materials';
@@ -6,12 +6,12 @@ import { addMesh } from './mesh';
 import type { FarmWorld } from './world';
 
 export interface CustomerView {
-  group: Transform;
+  group: THREE.Group;
   rig: FigureRig;
-  body: Mesh;
-  star: Transform;
-  servedMark: Transform;
-  angryMark: Transform;
+  body: THREE.Mesh;
+  star: THREE.Group;
+  servedMark: THREE.Group;
+  angryMark: THREE.Group;
 }
 
 export interface CustomerPool {
@@ -40,8 +40,8 @@ export function createCustomerPool(world: FarmWorld): CustomerPool {
   const views: CustomerView[] = [];
 
   for (let index = 0; index < MAX_RENDERED_CUSTOMERS; index += 1) {
-    const group = new Transform();
-    group.setParent(scene);
+    const group = new THREE.Group();
+    scene.add(group);
     group.visible = false;
 
     const rig = createFigure(world, {
@@ -58,13 +58,14 @@ export function createCustomerPool(world: FarmWorld): CustomerPool {
               | 'bandana'),
       hatColor: materials.customerHair,
     });
-    rig.root.setParent(group);
+    rig.root.parent?.remove(rig.root);
+    group.add(rig.root);
     rig.root.position.set(0, 0, 0);
     const body = rig.torso;
 
-    const star = new Transform();
+    const star = new THREE.Group();
     star.position.set(0, 2.05, 0);
-    star.setParent(group);
+    group.add(star);
     for (const angle of [0, Math.PI / 4]) {
       addMesh(gl, {
         parent: star,
@@ -86,9 +87,9 @@ export function createCustomerPool(world: FarmWorld): CustomerPool {
     star.visible = false;
 
     // Served customers leave with a gold coin above their head.
-    const servedMark = new Transform();
+    const servedMark = new THREE.Group();
     servedMark.position.set(0, 2.15, 0);
-    servedMark.setParent(group);
+    group.add(servedMark);
     const coin = addMesh(gl, {
       parent: servedMark,
       geometry: geometries.cylinder,
@@ -100,9 +101,9 @@ export function createCustomerPool(world: FarmWorld): CustomerPool {
     servedMark.visible = false;
 
     // Angry customers leave with a red exclamation mark above their head.
-    const angryMark = new Transform();
+    const angryMark = new THREE.Group();
     angryMark.position.set(0, 2.05, 0);
-    angryMark.setParent(group);
+    group.add(angryMark);
     addMesh(gl, {
       parent: angryMark,
       geometry: geometries.box,
@@ -144,7 +145,7 @@ export function syncCustomers(
     view.group.visible = true;
     view.group.position.set(customer.x, 0, customer.z);
     view.group.rotation.y = customer.facing;
-    view.body.program =
+    view.body.material =
       materials[
         SHIRT_KEYS[customer.colorIndex % SHIRT_KEYS.length] ?? 'customerShirt0'
       ];
@@ -163,6 +164,6 @@ export function syncCustomers(
   });
 }
 
-function headerBob(mark: Transform, elapsed: number) {
+function headerBob(mark: THREE.Group, elapsed: number) {
   mark.position.y = 2.05 + Math.sin(elapsed * 5) * 0.08;
 }

@@ -1,4 +1,4 @@
-import { type Mesh, Transform } from 'ogl';
+import * as THREE from 'three';
 import type { SaleEvent } from '../game';
 import { BILLBOARD_PITCH } from './camera';
 import { createLabelCanvas, createSpriteMesh, drawPill } from './draw-sprite';
@@ -6,8 +6,8 @@ import { createCanvasSprite, refreshCanvasSprite } from './textures';
 import type { FarmWorld } from './world';
 
 interface WalletPopup {
-  root: Transform;
-  mesh: Mesh;
+  root: THREE.Group;
+  mesh: THREE.Mesh;
   sprite: ReturnType<typeof createCanvasSprite>;
   label: ReturnType<typeof createLabelCanvas>;
   start: number;
@@ -15,8 +15,8 @@ interface WalletPopup {
 }
 
 interface GarnishPopup {
-  root: Transform;
-  mesh: Mesh;
+  root: THREE.Group;
+  mesh: THREE.Mesh;
   sprite: ReturnType<typeof createCanvasSprite>;
   label: ReturnType<typeof createLabelCanvas>;
   start: number;
@@ -47,9 +47,9 @@ function createWalletPopup(world: FarmWorld): WalletPopup {
   const label = createLabelCanvas(LABEL_WIDTH, LABEL_HEIGHT);
   const sprite = createCanvasSprite(gl, label.canvas);
   const mesh = createSpriteMesh(gl, sprite);
-  mesh.setParent(scene);
-  const root = new Transform();
-  root.setParent(scene);
+  scene.add(mesh);
+  const root = new THREE.Group();
+  scene.add(root);
   return {
     root,
     mesh,
@@ -65,9 +65,9 @@ function createGarnishPopup(world: FarmWorld): GarnishPopup {
   const label = createLabelCanvas(LABEL_WIDTH, LABEL_HEIGHT);
   const sprite = createCanvasSprite(gl, label.canvas);
   const mesh = createSpriteMesh(gl, sprite);
-  mesh.setParent(scene);
-  const root = new Transform();
-  root.setParent(scene);
+  scene.add(mesh);
+  const root = new THREE.Group();
+  scene.add(root);
   return {
     root,
     mesh,
@@ -111,7 +111,7 @@ function nextGarnish(popups: GarnishPopup[]): GarnishPopup | null {
 }
 
 function positionPopup(
-  popup: { root: Transform; mesh: Mesh },
+  popup: { root: THREE.Group; mesh: THREE.Mesh },
   {
     offsetX,
     y,

@@ -1,4 +1,4 @@
-import { type Mesh, Transform } from 'ogl';
+import * as THREE from 'three';
 import { FARM_LAYOUT, QUEUE_STAND } from '../game';
 import { buildCoopYard } from './coop-model';
 import { createEggCrate } from './egg-crate';
@@ -10,41 +10,41 @@ import type { FarmWorld } from './world';
 import { createZzzIndicator, type ZzzIndicator } from './zzz';
 
 export interface Coop {
-  group: Transform;
-  body: Transform;
-  chickens: Transform[];
-  modelTiers: Transform[];
+  group: THREE.Group;
+  body: THREE.Group;
+  chickens: THREE.Group[];
+  modelTiers: THREE.Group[];
   eggStack: EggStack;
   progress: ProgressBar;
 }
 
 export interface Kitchen {
-  group: Transform;
-  fire: Mesh;
-  smoke: Transform[];
+  group: THREE.Group;
+  fire: THREE.Mesh;
+  smoke: THREE.Group[];
   rawStack: EggStack;
   cookedStack: EggStack;
   progress: ProgressBar;
   zzz: ZzzIndicator;
-  modelTiers: Transform[];
+  modelTiers: THREE.Group[];
 }
 
 export interface QueueStand {
-  group: Transform;
+  group: THREE.Group;
   rawStack: EggStack;
   cookedStack: EggStack;
   progress: ProgressBar;
 }
 
 export interface Worker {
-  group: Transform;
+  group: THREE.Group;
   rig: FigureRig;
   carried: EggStack;
 }
 
 export interface TrashBin {
-  group: Transform;
-  lid: Transform;
+  group: THREE.Group;
+  lid: THREE.Group;
 }
 
 export function createCoop(
@@ -52,12 +52,12 @@ export function createCoop(
   coop: { x: number; z: number; index: number },
 ): Coop {
   const { gl, scene, geometries, materials } = world;
-  const group = new Transform();
+  const group = new THREE.Group();
   group.position.set(coop.x, 0, coop.z);
-  group.setParent(scene);
+  scene.add(group);
 
-  const body = new Transform();
-  body.setParent(group);
+  const body = new THREE.Group();
+  group.add(body);
   const { chickens, tiers: modelTiers } = buildCoopYard(
     world,
     body,
@@ -85,7 +85,7 @@ export function createCoop(
   return { group, body, chickens, modelTiers, eggStack, progress };
 }
 
-function addBarnRoof(world: FarmWorld, group: Transform) {
+function addBarnRoof(world: FarmWorld, group: THREE.Group) {
   const { gl, geometries, materials } = world;
   // Gable roof with its ridge running east-west so the red gable faces the
   // camera (south) and the grey slopes flank the north and south eaves.
@@ -190,7 +190,7 @@ function addBarnRoof(world: FarmWorld, group: Transform) {
   });
 }
 
-function addBarnFront(world: FarmWorld, group: Transform) {
+function addBarnFront(world: FarmWorld, group: THREE.Group) {
   const { gl, geometries, materials } = world;
   // Double barn doors with white X bracing on the south wall.
   for (const side of [-1, 1]) {
@@ -290,7 +290,7 @@ function addBarnFront(world: FarmWorld, group: Transform) {
   });
 }
 
-function addBarnWindow(world: FarmWorld, group: Transform) {
+function addBarnWindow(world: FarmWorld, group: THREE.Group) {
   const { gl, geometries, materials } = world;
   // Serving window facing the yard on the east wall.
   addMesh(gl, {
@@ -329,7 +329,7 @@ function addBarnWindow(world: FarmWorld, group: Transform) {
   }
 }
 
-function addSilo(world: FarmWorld, group: Transform) {
+function addSilo(world: FarmWorld, group: THREE.Group) {
   const { gl, geometries, materials } = world;
   const x = 1.5;
   const z = -1.55;
@@ -377,7 +377,7 @@ function addSilo(world: FarmWorld, group: Transform) {
   }
 }
 
-function addChimney(world: FarmWorld, group: Transform): Transform[] {
+function addChimney(world: FarmWorld, group: THREE.Group): THREE.Group[] {
   const { gl, geometries, materials } = world;
   addMesh(gl, {
     parent: group,
@@ -393,10 +393,10 @@ function addChimney(world: FarmWorld, group: Transform): Transform[] {
     position: [0.62, 3.42, -0.95],
     scale: [0.32, 0.12, 0.32],
   });
-  const smoke: Transform[] = [];
+  const smoke: THREE.Group[] = [];
   for (let index = 0; index < 4; index += 1) {
-    const puff = new Transform();
-    puff.setParent(group);
+    const puff = new THREE.Group();
+    group.add(puff);
     addMesh(gl, {
       parent: puff,
       geometry: geometries.sphere,
@@ -409,7 +409,7 @@ function addChimney(world: FarmWorld, group: Transform): Transform[] {
   return smoke;
 }
 
-function addBarnTierTwo(world: FarmWorld, group: Transform): void {
+function addBarnTierTwo(world: FarmWorld, group: THREE.Group): void {
   const { gl, geometries, materials } = world;
   // Lean-to side wing with its own roof and loft window.
   addMesh(gl, {
@@ -459,7 +459,7 @@ function addBarnTierTwo(world: FarmWorld, group: Transform): void {
   });
 }
 
-function addBarnTierThree(world: FarmWorld, group: Transform): void {
+function addBarnTierThree(world: FarmWorld, group: THREE.Group): void {
   const { gl, geometries, materials } = world;
   // Grander cupola finial, trim bands, front portico posts and a pennant.
   addMesh(gl, {
@@ -511,12 +511,12 @@ function addBarnTierThree(world: FarmWorld, group: Transform): void {
 
 export function createKitchen(world: FarmWorld): Kitchen {
   const { gl, scene, geometries, materials } = world;
-  const group = new Transform();
+  const group = new THREE.Group();
   group.position.set(FARM_LAYOUT.kitchen.x, 0, FARM_LAYOUT.kitchen.z);
-  group.setParent(scene);
+  scene.add(group);
 
-  const tierOne = new Transform();
-  tierOne.setParent(group);
+  const tierOne = new THREE.Group();
+  group.add(tierOne);
   // Classic red barn body with pitched roof, gables, doors and kitchen window.
   addMesh(gl, {
     parent: tierOne,
@@ -542,13 +542,13 @@ export function createKitchen(world: FarmWorld): Kitchen {
   addBarnWindow(world, tierOne);
   addSilo(world, tierOne);
 
-  const tierTwo = new Transform();
-  tierTwo.setParent(group);
+  const tierTwo = new THREE.Group();
+  group.add(tierTwo);
   tierTwo.visible = false;
   addBarnTierTwo(world, tierTwo);
 
-  const tierThree = new Transform();
-  tierThree.setParent(group);
+  const tierThree = new THREE.Group();
+  group.add(tierThree);
   tierThree.visible = false;
   addBarnTierThree(world, tierThree);
 
@@ -604,12 +604,12 @@ export function createKitchen(world: FarmWorld): Kitchen {
   };
 }
 
-function addStandSign(world: FarmWorld, group: Transform): void {
+function addStandSign(world: FarmWorld, group: THREE.Group): void {
   const { gl, geometries, materials } = world;
-  const board = new Transform();
+  const board = new THREE.Group();
   board.position.set(1.04, 0, 0.55);
   board.rotation.y = -0.32;
-  board.setParent(group);
+  group.add(board);
 
   addMesh(gl, {
     parent: board,
@@ -659,7 +659,7 @@ function addStandSign(world: FarmWorld, group: Transform): void {
 }
 
 interface StandCrateSpec {
-  group: Transform;
+  group: THREE.Group;
   x: number;
   z: number;
   cooked: boolean;
@@ -691,9 +691,9 @@ function addStandCrateStack(world: FarmWorld, spec: StandCrateSpec): void {
 
 export function createQueueStand(world: FarmWorld): QueueStand {
   const { gl, scene, geometries, materials } = world;
-  const group = new Transform();
+  const group = new THREE.Group();
   group.position.set(QUEUE_STAND.x, 0, QUEUE_STAND.z);
-  group.setParent(scene);
+  scene.add(group);
 
   // Timber counter base with plank slats and a pale counter top.
   addMesh(gl, {
@@ -839,7 +839,8 @@ export function createWorker(world: FarmWorld): Worker {
     0,
     FARM_LAYOUT.workerStart.z,
   );
-  rig.root.setParent(scene);
+  rig.root.parent?.remove(rig.root);
+  scene.add(rig.root);
   // Carried eggs balance in a tall stack on top of the worker's head.
   const carried = createEggStack(gl, {
     parent: rig.root,
@@ -871,9 +872,9 @@ export function syncWorkerFigure(
 
 export function createTrashBin(world: FarmWorld): TrashBin {
   const { gl, scene, geometries, materials } = world;
-  const group = new Transform();
+  const group = new THREE.Group();
   group.position.set(FARM_LAYOUT.trash.x, 0, FARM_LAYOUT.trash.z);
-  group.setParent(scene);
+  scene.add(group);
 
   // A squat metal bin with a rim and a slightly tilted lid.
   addMesh(gl, {
@@ -897,10 +898,10 @@ export function createTrashBin(world: FarmWorld): TrashBin {
     position: [0, 0.98, 0],
     scale: [0.88, 0.1, 0.88],
   });
-  const lid = new Transform();
+  const lid = new THREE.Group();
   lid.position.set(0.18, 1.08, 0);
   lid.rotation.z = 0.28;
-  lid.setParent(group);
+  group.add(lid);
   addMesh(gl, {
     parent: lid,
     geometry: geometries.cylinder,

@@ -1,4 +1,4 @@
-import { type Mesh, Transform } from 'ogl';
+import * as THREE from 'three';
 import {
   AUTOMATION_ORDER,
   FARM_BOUNDS,
@@ -15,16 +15,16 @@ import { addMesh } from './mesh';
 import type { FarmWorld } from './world';
 
 export interface DebugOverlay {
-  group: Transform;
+  group: THREE.Group;
   obstacleBoxes: ObstacleBox[];
-  pathSegments: Mesh[];
-  pathMarkers: Mesh[];
+  pathSegments: THREE.Mesh[];
+  pathMarkers: THREE.Mesh[];
   padBoxes: ObstacleBox[];
-  rings: Mesh[];
+  rings: THREE.Mesh[];
 }
 
 interface ObstacleBox {
-  meshes: [Mesh, Mesh, Mesh, Mesh];
+  meshes: [THREE.Mesh, THREE.Mesh, THREE.Mesh, THREE.Mesh];
 }
 
 const MAX_OBSTACLE_BOXES = 12;
@@ -37,8 +37,8 @@ const LINE_THICKNESS = 0.08;
 
 function createBoxOutline(
   world: FarmWorld,
-  parent: Transform,
-  color: Mesh['program'],
+  parent: THREE.Group,
+  color: THREE.Material,
 ): ObstacleBox {
   const { gl, geometries } = world;
   const make = () =>
@@ -80,9 +80,9 @@ function setBoxOutlineVisible(box: ObstacleBox, visible: boolean): void {
 
 export function createDebugOverlay(world: FarmWorld): DebugOverlay {
   const { gl, geometries, materials } = world;
-  const group = new Transform();
+  const group = new THREE.Group();
   group.visible = false;
-  group.setParent(world.scene);
+  world.scene.add(group);
 
   const obstacleBoxes: ObstacleBox[] = [];
   for (let index = 0; index < MAX_OBSTACLE_BOXES; index += 1) {
@@ -98,7 +98,7 @@ export function createDebugOverlay(world: FarmWorld): DebugOverlay {
     padBoxes.push(box);
   }
 
-  const pathSegments: Mesh[] = [];
+  const pathSegments: THREE.Mesh[] = [];
   for (let index = 0; index < MAX_PATH_SEGMENTS; index += 1) {
     const segment = addMesh(gl, {
       parent: group,
@@ -111,7 +111,7 @@ export function createDebugOverlay(world: FarmWorld): DebugOverlay {
     pathSegments.push(segment);
   }
 
-  const pathMarkers: Mesh[] = [];
+  const pathMarkers: THREE.Mesh[] = [];
   for (let index = 0; index < MAX_PATH_MARKERS; index += 1) {
     const marker = addMesh(gl, {
       parent: group,
@@ -125,9 +125,9 @@ export function createDebugOverlay(world: FarmWorld): DebugOverlay {
   }
 
   // Walkable farm bounds outline and the worker footprint square.
-  const rings: Mesh[] = [];
-  const farmOutline = new Transform();
-  farmOutline.setParent(group);
+  const rings: THREE.Mesh[] = [];
+  const farmOutline = new THREE.Group();
+  group.add(farmOutline);
   const width = FARM_BOUNDS.maxX - FARM_BOUNDS.minX;
   const depth = FARM_BOUNDS.maxZ - FARM_BOUNDS.minZ;
   const cx = (FARM_BOUNDS.minX + FARM_BOUNDS.maxX) / 2;
@@ -161,7 +161,7 @@ export function createDebugOverlay(world: FarmWorld): DebugOverlay {
   return { group, obstacleBoxes, pathSegments, pathMarkers, padBoxes, rings };
 }
 
-function segmentController(segments: readonly Mesh[]) {
+function segmentController(segments: readonly THREE.Mesh[]) {
   let count = 0;
   return {
     set(from: Vec2, to: Vec2): void {
@@ -195,7 +195,7 @@ function segmentController(segments: readonly Mesh[]) {
   };
 }
 
-function markerController(markers: readonly Mesh[]) {
+function markerController(markers: readonly THREE.Mesh[]) {
   let count = 0;
   return {
     set(point: Vec2, size = 0.16): void {

@@ -1,4 +1,4 @@
-import { Transform } from 'ogl';
+import * as THREE from 'three';
 import { FARM_LAYOUT } from '../game';
 import { createPerimeterFence } from './fence';
 import { addMesh } from './mesh';
@@ -315,10 +315,10 @@ function addLilyPads(world: FarmWorld) {
   }
 }
 
-function addDuck(world: FarmWorld): Transform {
+function addDuck(world: FarmWorld): THREE.Group {
   const { gl, scene, geometries, materials } = world;
-  const duck = new Transform();
-  duck.setParent(scene);
+  const duck = new THREE.Group();
+  scene.add(duck);
 
   addMesh(gl, {
     parent: duck,
@@ -372,7 +372,7 @@ const DUCK_ORBIT_RADIUS_X = 1.25;
 const DUCK_ORBIT_RADIUS_Z = 0.62;
 const DUCK_ORBIT_SPEED = 0.55;
 
-function updatePondDuck(duck: Transform, elapsed: number): void {
+function updatePondDuck(duck: THREE.Group, elapsed: number): void {
   const { pond } = FARM_LAYOUT;
   const angle = elapsed * DUCK_ORBIT_SPEED;
   const x = pond.x + Math.cos(angle) * DUCK_ORBIT_RADIUS_X;
@@ -459,7 +459,7 @@ function addWildflowers(world: FarmWorld) {
 }
 
 export interface StaticEnvironment {
-  duck: Transform;
+  duck: THREE.Group;
 }
 
 export function createStaticEnvironment(world: FarmWorld): StaticEnvironment {

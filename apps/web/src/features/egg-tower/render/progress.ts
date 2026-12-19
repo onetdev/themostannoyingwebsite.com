@@ -1,20 +1,20 @@
-import { type Mesh, Transform } from 'ogl';
+import * as THREE from 'three';
 import { addMesh } from './mesh';
 import type { FarmWorld } from './world';
 
 export interface ProgressBar {
-  group: Transform;
-  fill: Mesh;
+  group: THREE.Group;
+  fill: THREE.Mesh;
   width: number;
-  fillProgram: Mesh['program'];
-  fullProgram: Mesh['program'];
+  fillProgram: THREE.Material;
+  fullProgram: THREE.Material;
 }
 
 export interface ProgressBarOptions {
-  parent: Transform;
+  parent: THREE.Group;
   position: [number, number, number];
   width: number;
-  fillProgram: Mesh['program'];
+  fillProgram: THREE.Material;
 }
 
 export type ProgressBarState = 'idle' | 'progress' | 'full';
@@ -28,10 +28,10 @@ export function createProgressBar(
   { parent, position, width, fillProgram }: ProgressBarOptions,
 ): ProgressBar {
   const { gl, geometries, materials } = world;
-  const group = new Transform();
+  const group = new THREE.Group();
   group.position.set(...position);
   group.rotation.x = BAR_TILT;
-  group.setParent(parent);
+  parent.add(group);
 
   addMesh(gl, {
     parent: group,
@@ -77,8 +77,8 @@ export function updateProgressBar(
   if (state === 'full') {
     const elapsed = options.elapsed ?? 0;
     const flash = Math.sin(elapsed * FULL_FLASH_SPEED) > 0;
-    bar.fill.program = flash ? bar.fullProgram : bar.fillProgram;
+    bar.fill.material = flash ? bar.fullProgram : bar.fillProgram;
   } else {
-    bar.fill.program = bar.fillProgram;
+    bar.fill.material = bar.fillProgram;
   }
 }

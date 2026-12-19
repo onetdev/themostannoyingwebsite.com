@@ -1,13 +1,13 @@
-import { Transform } from 'ogl';
+import * as THREE from 'three';
 import { FARM_LAYOUT, SKYSCRAPER_MAX_LEVEL } from '../game';
 import { addMesh } from './mesh';
 import { createProgressBar, type ProgressBar } from './progress';
 import type { FarmWorld } from './world';
 
 export interface SkyscraperView {
-  root: Transform;
-  stories: Transform[];
-  roof: Transform;
+  root: THREE.Group;
+  stories: THREE.Group[];
+  roof: THREE.Group;
   progress: ProgressBar;
 }
 
@@ -21,9 +21,9 @@ const PANE_HEIGHT = 0.85;
 
 export function createSkyscraper(world: FarmWorld): SkyscraperView {
   const { gl, geometries, materials } = world;
-  const root = new Transform();
+  const root = new THREE.Group();
   root.position.set(FARM_LAYOUT.skyscraper.x, 0, FARM_LAYOUT.skyscraper.z);
-  root.setParent(world.scene);
+  world.scene.add(root);
 
   for (const side of [-1, 1]) {
     addMesh(gl, {
@@ -42,11 +42,11 @@ export function createSkyscraper(world: FarmWorld): SkyscraperView {
     });
   }
 
-  const stories: Transform[] = [];
+  const stories: THREE.Group[] = [];
   for (let level = 0; level < SKYSCRAPER_MAX_LEVEL; level += 1) {
-    const story = new Transform();
+    const story = new THREE.Group();
     story.position.set(0, level * FLOOR_HEIGHT, 0);
-    story.setParent(root);
+    root.add(story);
     story.visible = false;
     addMesh(gl, {
       parent: story,
@@ -103,9 +103,9 @@ export function createSkyscraper(world: FarmWorld): SkyscraperView {
     stories.push(story);
   }
 
-  const roof = new Transform();
+  const roof = new THREE.Group();
   roof.position.set(0, SKYSCRAPER_MAX_LEVEL * FLOOR_HEIGHT, 0);
-  roof.setParent(root);
+  root.add(roof);
   roof.visible = false;
   addMesh(gl, {
     parent: roof,

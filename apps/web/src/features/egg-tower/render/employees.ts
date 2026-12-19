@@ -1,4 +1,4 @@
-import type { Mesh, Transform } from 'ogl';
+import type * as THREE from 'three';
 import type { AutomationId, GameState } from '../game';
 import { createEggStack, type EggStack } from './egg-stack';
 import { getEggSlotPosition } from './egg-stack-layout';
@@ -7,7 +7,7 @@ import type { FarmWorld } from './world';
 
 export interface EmployeeView {
   id: AutomationId;
-  group: Transform;
+  group: THREE.Group;
   rig: FigureRig;
   carried: EggStack;
 }
@@ -17,9 +17,9 @@ export interface EmployeeViews {
 }
 
 interface EmployeeStyle {
-  shirt: Mesh['program'];
+  shirt: THREE.Material;
   hat: 'cap' | 'bandana' | 'straw';
-  apron?: Mesh['program'];
+  apron?: THREE.Material;
 }
 
 function createEmployeeView(
@@ -37,7 +37,8 @@ function createEmployeeView(
     hatColor: style.shirt,
     apron: style.apron,
   });
-  rig.root.setParent(world.scene);
+  rig.root.parent?.remove(rig.root);
+  world.scene.add(rig.root);
   rig.root.visible = false;
   const carried = createEggStack(gl, {
     parent: rig.root,
@@ -110,9 +111,9 @@ export function syncEmployees(views: EmployeeViews, state: GameState): void {
       if (index < carriedCount) {
         const freshCount = employee.carriedRaw + employee.carriedCooked;
         if (index >= freshCount) {
-          item.program = view.carried.rottenProgram;
+          item.material = view.carried.rottenProgram;
         } else {
-          item.program =
+          item.material =
             index < employee.carriedCooked
               ? view.carried.cookedProgram
               : view.carried.rawProgram;

@@ -1,4 +1,4 @@
-import { Mesh, type Program } from 'ogl';
+import * as THREE from 'three';
 import type { EggTransferEvent, SimulationEvent } from '../game';
 import type { FarmWorld } from './world';
 
@@ -6,7 +6,7 @@ export type StackKey =
   'worker' | 'kitchenRaw' | 'kitchenCooked' | 'standRaw' | 'standCooked';
 
 interface Flight {
-  mesh: Mesh;
+  mesh: THREE.Mesh;
   from: { x: number; y: number; z: number };
   to: { x: number; y: number; z: number };
   start: number;
@@ -19,8 +19,8 @@ interface Flight {
 export interface EggFlights {
   flights: Flight[];
   pending: Map<StackKey, number>;
-  rawProgram: Program;
-  cookedProgram: Program;
+  rawProgram: THREE.Material;
+  cookedProgram: THREE.Material;
 }
 
 const FLIGHT_POOL_SIZE = 36;
@@ -44,16 +44,14 @@ function targetStackKey(event: EggTransferEvent): StackKey | null {
 }
 
 export function createEggFlights(world: FarmWorld): EggFlights {
-  const { gl, scene, geometries, materials } = world;
+  const { scene, geometries, materials } = world;
   const flights: Flight[] = [];
   for (let index = 0; index < FLIGHT_POOL_SIZE; index += 1) {
-    const mesh = new Mesh(gl, {
-      geometry: geometries.sphere,
-      program: materials.egg,
-    });
+    const mesh = new THREE.Mesh(geometries.sphere, materials.egg);
     mesh.scale.set(0.28, 0.38, 0.28);
     mesh.visible = false;
-    mesh.setParent(scene);
+    mesh.castShadow = true;
+    scene.add(mesh);
     flights.push({
       mesh,
       from: { x: 0, y: 0, z: 0 },
@@ -110,7 +108,9 @@ function spawnFlights(
     flight.amount = amount;
     flight.targetKey = targetKey;
     flight.active = true;
-    flight.mesh.program = event.cooked ? state.cookedProgram : state.rawProgram;
+    flight.mesh.material = event.cooked
+      ? state.cookedProgram
+      : state.rawProgram;
     flight.mesh.visible = true;
     if (targetKey) {
       addPending(state, targetKey, amount);

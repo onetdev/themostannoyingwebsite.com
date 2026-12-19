@@ -1,4 +1,4 @@
-import { type Mesh, Transform } from 'ogl';
+import * as THREE from 'three';
 import type { ExplosionState, GameState } from '../game';
 import { addMesh } from './mesh';
 import type { FarmWorld } from './world';
@@ -9,10 +9,10 @@ export interface ExplosionPool {
 }
 
 interface ExplosionBurst {
-  root: Transform;
-  core: Mesh;
-  ring: Mesh;
-  shards: Mesh[];
+  root: THREE.Group;
+  core: THREE.Mesh;
+  ring: THREE.Mesh;
+  shards: THREE.Mesh[];
   start: number;
   active: boolean;
 }
@@ -23,8 +23,8 @@ const SHARD_COUNT = 6;
 
 function createBurst(world: FarmWorld): ExplosionBurst {
   const { gl, geometries, materials } = world;
-  const root = new Transform();
-  root.setParent(world.scene);
+  const root = new THREE.Group();
+  world.scene.add(root);
   root.visible = false;
   const core = addMesh(gl, {
     parent: root,
@@ -40,7 +40,7 @@ function createBurst(world: FarmWorld): ExplosionBurst {
     position: [0, 0.5, 0],
     scale: [0.4, 0.12, 0.4],
   });
-  const shards: Mesh[] = [];
+  const shards: THREE.Mesh[] = [];
   for (let index = 0; index < SHARD_COUNT; index += 1) {
     shards.push(
       addMesh(gl, {

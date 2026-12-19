@@ -1,27 +1,26 @@
-import {
-  Box,
-  Cylinder,
-  type OGLRenderingContext,
-  Plane,
-  Sphere,
-  Transform,
-} from 'ogl';
+import * as THREE from 'three';
 import { createGableGeometry } from './geometry';
 import { createMaterials, type Materials } from './materials';
 
 export const GROUND_WIDTH = 40;
 export const GROUND_DEPTH = 38;
 
+/**
+ * Shared render world for the farm: one three.js scene with cached primitives
+ * (scaled unit geometries) and a shared toon-material palette. `gl` stays on
+ * the interface for compatibility with the builders, but it now carries the
+ * WebGL renderer that owns shadows and tone mapping.
+ */
 export interface FarmWorld {
-  gl: OGLRenderingContext;
-  scene: Transform;
+  gl: THREE.WebGLRenderer;
+  scene: THREE.Scene;
   geometries: {
-    box: Box;
-    sphere: Sphere;
-    cylinder: Cylinder;
-    pyramid: Cylinder;
-    gable: ReturnType<typeof createGableGeometry>;
-    ground: Plane;
+    box: THREE.BufferGeometry;
+    sphere: THREE.BufferGeometry;
+    cylinder: THREE.BufferGeometry;
+    pyramid: THREE.BufferGeometry;
+    gable: THREE.BufferGeometry;
+    ground: THREE.BufferGeometry;
   };
   materials: Materials;
 }
@@ -34,32 +33,42 @@ export type Geometry =
   | FarmWorld['geometries']['gable']
   | FarmWorld['geometries']['ground'];
 
-export function createFarmWorld(gl: OGLRenderingContext): FarmWorld {
+// Geometry dimensions mirror the old ogl unit helpers so every existing
+// builder keeps the same position/scale numbers.
+function createBoxGeometry(): THREE.BufferGeometry {
+  return new THREE.BoxGeometry(1, 1, 1);
+}
+
+function createSphereGeometry(): THREE.BufferGeometry {
+  return new THREE.SphereGeometry(0.5, 10, 7);
+}
+
+function createCylinderGeometry(
+  radiusTop: number,
+  radiusBottom: number,
+  radialSegments: number,
+): THREE.BufferGeometry {
+  return new THREE.CylinderGeometry(radiusTop, radiusBottom, 1, radialSegments);
+}
+
+function createGroundGeometry(): THREE.BufferGeometry {
+  // PlaneGeometry lies in XY; builders rotate ground patches down onto XZ.
+  return new THREE.PlaneGeometry(GROUND_WIDTH, GROUND_DEPTH);
+}
+
+export function createFarmWorld(renderer: THREE.WebGLRenderer): FarmWorld {
+  const scene = new THREE.Scene();
   return {
-    gl,
-    scene: new Transform(),
+    gl: renderer,
+    scene,
     geometries: {
-      box: new Box(gl),
-      sphere: new Sphere(gl, {
-        radius: 0.5,
-        widthSegments: 10,
-        heightSegments: 7,
-      }),
-      cylinder: new Cylinder(gl, {
-        radiusTop: 0.5,
-        radiusBottom: 0.5,
-        height: 1,
-        radialSegments: 10,
-      }),
-      pyramid: new Cylinder(gl, {
-        radiusTop: 0.02,
-        radiusBottom: 0.5,
-        height: 1,
-        radialSegments: 4,
-      }),
-      gable: createGableGeometry(gl),
-      ground: new Plane(gl, { width: GROUND_WIDTH, height: GROUND_DEPTH }),
+      box: createBoxGeometry(),
+      sphere: createSphereGeometry(),
+      cylinder: createCylinderGeometry(0.5, 0.5, 10),
+      pyramid: createCylinderGeometry(0.02, 0.5, 4),
+      gable: createGableGeometry(),
+      ground: createGroundGeometry(),
     },
-    materials: createMaterials(gl),
+    materials: createMaterials(),
   };
 }

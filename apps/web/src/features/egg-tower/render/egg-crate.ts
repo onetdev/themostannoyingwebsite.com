@@ -1,4 +1,4 @@
-import { Transform } from 'ogl';
+import * as THREE from 'three';
 import { addMesh } from './mesh';
 import type { FarmWorld } from './world';
 
@@ -10,13 +10,13 @@ const CRATE_FLOOR_Y = 0.03;
 /** Builds an open wooden crate sized to hold a 2x2 egg base layer. */
 export function createEggCrate(
   world: FarmWorld,
-  parent: Transform,
+  parent: THREE.Group,
   position: [number, number, number],
-): Transform {
+): THREE.Group {
   const { gl, geometries, materials } = world;
-  const crate = new Transform();
+  const crate = new THREE.Group();
   crate.position.set(...position);
-  crate.setParent(parent);
+  parent.add(crate);
 
   addMesh(gl, {
     parent: crate,

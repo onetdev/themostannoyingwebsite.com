@@ -1,4 +1,4 @@
-import type { Mesh } from 'ogl';
+import type * as THREE from 'three';
 import {
   type GameState,
   getCoopEggCapacity,
@@ -47,7 +47,7 @@ export interface SceneViews {
   employees: EmployeeViews;
   stations: StationViews;
   flights: EggFlights;
-  marker: Mesh;
+  marker: THREE.Mesh;
   weasels: WeaselPool;
   explosions: ExplosionPool;
   trashBin: TrashBin;
@@ -201,7 +201,7 @@ function syncTrashBin(bin: TrashBin, state: GameState): void {
   bin.lid.rotation.z = 0.28 + wobble;
 }
 
-function syncMarker(marker: Mesh, target: Vec2 | null) {
+function syncMarker(marker: THREE.Mesh, target: Vec2 | null) {
   if (!target) {
     marker.visible = false;
     return;

@@ -3,10 +3,14 @@ import { DAY_NIGHT_CYCLE_SECONDS, getCyclePhase } from '../game';
 export interface DayNightLighting {
   /** Sky / clear color in normalised RGB. */
   sky: [number, number, number, number];
-  /** Shared material uniform values. */
+  /** Shared lighting values. */
   ambient: number;
   sunColor: [number, number, number];
   lightDirection: [number, number, number];
+  /** Fog color (RGB) and distance band for the farm horizon. */
+  fog: [number, number, number];
+  fogNear: number;
+  fogFar: number;
 }
 
 export { DAY_NIGHT_CYCLE_SECONDS };
@@ -70,5 +74,8 @@ export function getDayNightLighting(elapsed: number): DayNightLighting {
     ambient,
     sunColor,
     lightDirection,
+    fog: [sky[0] * 0.94, sky[1] * 0.96, sky[2] * 0.98],
+    fogNear: 26,
+    fogFar: 52,
   };
 }

@@ -1,4 +1,4 @@
-import { Transform } from 'ogl';
+import * as THREE from 'three';
 import { COOP_YARD_ROAM, COOP_YARD_X, COOP_YARD_Z } from '../game';
 import { BILLBOARD_PITCH } from './camera';
 import { createLabelCanvas, createSpriteMesh, drawPill } from './draw-sprite';
@@ -17,7 +17,7 @@ const FENCE_HEIGHT = 0.48;
 
 function addFenceRun(
   world: FarmWorld,
-  parent: Transform,
+  parent: THREE.Group,
   options: {
     axis: 'x' | 'z';
     fixed: number;
@@ -54,7 +54,7 @@ function addFenceRun(
   }
 }
 
-function addYardFence(world: FarmWorld, parent: Transform): void {
+function addYardFence(world: FarmWorld, parent: THREE.Group): void {
   const { gl, geometries, materials } = world;
   addFenceRun(world, parent, {
     axis: 'x',
@@ -110,7 +110,7 @@ function addYardFence(world: FarmWorld, parent: Transform): void {
   }
 }
 
-function addCoopHouse(world: FarmWorld, parent: Transform): void {
+function addCoopHouse(world: FarmWorld, parent: THREE.Group): void {
   const { gl, geometries, materials } = world;
   const cx = -0.24;
   const cz = -0.38;
@@ -239,7 +239,7 @@ function addCoopHouse(world: FarmWorld, parent: Transform): void {
   }
 }
 
-function addNestBox(world: FarmWorld, parent: Transform): void {
+function addNestBox(world: FarmWorld, parent: THREE.Group): void {
   const { gl, geometries, materials } = world;
   addMesh(gl, {
     parent,
@@ -273,7 +273,7 @@ function addNestBox(world: FarmWorld, parent: Transform): void {
   }
 }
 
-function addTrough(world: FarmWorld, parent: Transform): void {
+function addTrough(world: FarmWorld, parent: THREE.Group): void {
   const { gl, geometries, materials } = world;
   addMesh(gl, {
     parent,
@@ -293,13 +293,13 @@ function addTrough(world: FarmWorld, parent: Transform): void {
 
 function addChicken(
   world: FarmWorld,
-  parent: Transform,
+  parent: THREE.Group,
   [x, z]: readonly [number, number],
-): Transform {
+): THREE.Group {
   const { gl, geometries, materials } = world;
-  const bird = new Transform();
+  const bird = new THREE.Group();
   bird.position.set(x, COOP_CHICKEN_Y, z);
-  bird.setParent(parent);
+  parent.add(bird);
   addMesh(gl, {
     parent: bird,
     geometry: geometries.sphere,
@@ -333,7 +333,7 @@ function addChicken(
 
 function addCoopSign(
   world: FarmWorld,
-  parent: Transform,
+  parent: THREE.Group,
   coopNumber: number,
 ): void {
   const { gl, geometries, materials } = world;
@@ -347,7 +347,7 @@ function addCoopSign(
   const label = createLabelCanvas(256, 96);
   const sprite = createCanvasSprite(gl, label.canvas);
   const mesh = createSpriteMesh(gl, sprite);
-  mesh.setParent(parent);
+  parent.add(mesh);
   mesh.position.set(-1.12, 0.78, YARD_Z + 0.04);
   mesh.rotation.set(BILLBOARD_PITCH, 0, 0);
   mesh.scale.set(256 * 0.0027, 96 * 0.0027, 1);
@@ -367,7 +367,7 @@ function addCoopSign(
   );
 }
 
-function addTierTwoDetails(world: FarmWorld, parent: Transform): void {
+function addTierTwoDetails(world: FarmWorld, parent: THREE.Group): void {
   const { gl, geometries, materials } = world;
   // Second nest box on the back wall and a small dormer window.
   addMesh(gl, {
@@ -408,7 +408,7 @@ function addTierTwoDetails(world: FarmWorld, parent: Transform): void {
   });
 }
 
-function addTierThreeDetails(world: FarmWorld, parent: Transform): void {
+function addTierThreeDetails(world: FarmWorld, parent: THREE.Group): void {
   const { gl, geometries, materials } = world;
   // Wide side extension with a second pitched roof and a weathervane.
   addMesh(gl, {
@@ -469,29 +469,29 @@ function addTierThreeDetails(world: FarmWorld, parent: Transform): void {
 /** Builds a full coop yard, tiered coop model groups and chickens. */
 export function buildCoopYard(
   world: FarmWorld,
-  parent: Transform,
+  parent: THREE.Group,
   coopNumber: number,
   chickenCount: number,
-): { chickens: Transform[]; tiers: Transform[] } {
-  const tierBase = new Transform();
-  tierBase.setParent(parent);
+): { chickens: THREE.Group[]; tiers: THREE.Group[] } {
+  const tierBase = new THREE.Group();
+  parent.add(tierBase);
   addCoopHouse(world, tierBase);
   addNestBox(world, tierBase);
   addTrough(world, tierBase);
 
-  const tierTwo = new Transform();
-  tierTwo.setParent(parent);
+  const tierTwo = new THREE.Group();
+  parent.add(tierTwo);
   tierTwo.visible = false;
   addTierTwoDetails(world, tierTwo);
 
-  const tierThree = new Transform();
-  tierThree.setParent(parent);
+  const tierThree = new THREE.Group();
+  parent.add(tierThree);
   tierThree.visible = false;
   addTierThreeDetails(world, tierThree);
 
   addYardFence(world, parent);
   addCoopSign(world, parent, coopNumber);
-  const chickens: Transform[] = [];
+  const chickens: THREE.Group[] = [];
   for (let index = 0; index < chickenCount; index += 1) {
     chickens.push(addChicken(world, parent, [0, 0]));
   }

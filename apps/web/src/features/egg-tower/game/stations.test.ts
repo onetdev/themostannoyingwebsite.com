@@ -1,0 +1,53 @@
+import { createInitialState } from './create-state';
+import { hasActiveLoan, takeLoan } from './economy';
+import { getPurchaseStations } from './stations';
+import type { GameState } from './types';
+
+function skyscraperLocked(state: GameState): boolean {
+  const station = getPurchaseStations(state).find(
+    (entry) => entry.id === 'skyscraper',
+  );
+  if (!station) {
+    throw new Error('expected the skyscraper pad');
+  }
+  return station.locked;
+}
+
+describe('egg tower automation and loan pads', () => {
+  it('offers a trash collector pad once the laying requirement is met', () => {
+    const state = createInitialState();
+    const lockedPad = getPurchaseStations(state).find(
+      (station) => station.id === 'automation-autoTrash',
+    );
+    expect(lockedPad?.locked).toBe(true);
+    expect(lockedPad?.cost).toBe(180);
+
+    const qualified: GameState = {
+      ...state,
+      stats: { ...state.stats, eggsLaid: 20 },
+    };
+    const unlockedPad = getPurchaseStations(qualified).find(
+      (station) => station.id === 'automation-autoTrash',
+    );
+    expect(unlockedPad?.locked).toBe(false);
+  });
+
+  it('keeps the skyscraper locked until a taken loan is repaid', () => {
+    const state = createInitialState();
+    expect(skyscraperLocked(state)).toBe(true);
+
+    const indebted = takeLoan(state, 'small');
+    expect(hasActiveLoan(indebted)).toBe(true);
+    expect(skyscraperLocked(indebted)).toBe(true);
+
+    const repaid: GameState = {
+      ...indebted,
+      loans: indebted.loans.map((loan) => ({
+        ...loan,
+        remaining: 0,
+        paid: loan.remaining,
+      })),
+    };
+    expect(skyscraperLocked(repaid)).toBe(false);
+  });
+});

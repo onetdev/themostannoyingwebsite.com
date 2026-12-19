@@ -1,6 +1,5 @@
-import { Color, type OGLRenderingContext, Program } from 'ogl';
+import * as THREE from 'three';
 import type { DayNightLighting } from './day-night';
-import { FRAGMENT_SHADER, VERTEX_SHADER } from './shaders';
 
 export const COLORS = {
   grass: '#79a64b',
@@ -132,44 +131,46 @@ export const COLORS = {
 
 export type ColorKey = keyof typeof COLORS;
 
-export type Materials = Record<ColorKey, Program> & {
-  customerShirts: Program[];
+export type ToonMaterial = THREE.MeshToonMaterial;
+
+export type Materials = Record<ColorKey, ToonMaterial> & {
+  customerShirts: ToonMaterial[];
 };
 
-function makeProgram(gl: OGLRenderingContext, color: string): Program {
-  return new Program(gl, {
-    vertex: VERTEX_SHADER,
-    fragment: FRAGMENT_SHADER,
-    uniforms: {
-      uColor: { value: new Color(color) },
-      uLightDirection: { value: [0.45, 1, 0.55] },
-      uSunColor: { value: [1, 0.98, 0.92] },
-      uAmbient: { value: 0.55 },
-    },
+export interface SharedLighting {
+  directional: THREE.DirectionalLight;
+  hemisphere: THREE.HemisphereLight;
+  ambient: THREE.AmbientLight;
+  fog: THREE.Fog;
+}
+
+/**
+ * Three-step banded gradient used by every toon material so lighting reads as
+ * crisp low-poly bands instead of smooth shading.
+ */
+export function createToonGradientMap(): THREE.DataTexture {
+  const data = new Uint8Array([110, 180, 255]);
+  const texture = new THREE.DataTexture(data, data.length, 1, THREE.RedFormat);
+  texture.minFilter = THREE.NearestFilter;
+  texture.magFilter = THREE.NearestFilter;
+  texture.generateMipmaps = false;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+const gradientMap = createToonGradientMap();
+
+function createToonMaterial(color: string): ToonMaterial {
+  return new THREE.MeshToonMaterial({
+    color,
+    gradientMap,
   });
 }
 
-/** Applies the shared day-night lighting uniform values to every material. */
-export function applyLighting(
-  materials: Materials,
-  lighting: DayNightLighting,
-): void {
+export function createMaterials(): Materials {
+  const materials = {} as Record<ColorKey, ToonMaterial>;
   for (const key of Object.keys(COLORS) as ColorKey[]) {
-    const program = materials[key];
-    program.uniforms.uLightDirection.value = lighting.lightDirection;
-    program.uniforms.uSunColor.value = lighting.sunColor;
-    program.uniforms.uAmbient.value = lighting.ambient;
-  }
-}
-
-export function createMaterials(gl: OGLRenderingContext): Materials {
-  const materials = {} as Record<ColorKey, Program>;
-  for (const key of Object.keys(COLORS) as ColorKey[]) {
-    materials[key] = makeProgram(gl, COLORS[key]);
-  }
-  const missing = Object.entries(materials).filter(([, program]) => !program);
-  if (missing.length > 0) {
-    throw new Error(`Missing materials: ${missing.map(([k]) => k).join(', ')}`);
+    materials[key] = createToonMaterial(COLORS[key]);
   }
   return {
     ...materials,
@@ -180,4 +181,41 @@ export function createMaterials(gl: OGLRenderingContext): Materials {
       materials.customerShirt3,
     ],
   };
+}
+
+/**
+ * Applies the shared day-night curve to the scene lights and fog instead of
+ * mutating a uniform per material.
+ */
+export function applyLighting(
+  lighting: SharedLighting,
+  dayNight: DayNightLighting,
+): void {
+  const { lightDirection, sunColor, ambient, sky, fog } = dayNight;
+  const [sx, sy, sz] = sunColor;
+  const [lx, ly, lz] = lightDirection;
+  lighting.directional.color.setRGB(sx, sy, sz);
+  lighting.directional.position.set(lx * 14, Math.max(4, ly * 16), lz * 14);
+  lighting.directional.intensity = 1.25 * (0.35 + ambient);
+  lighting.hemisphere.color.setRGB(sx * 0.95, sy * 0.97, sz);
+  lighting.hemisphere.groundColor.setRGB(0.32, 0.4, 0.28);
+  lighting.hemisphere.intensity = 0.55 + ambient * 0.6;
+  lighting.ambient.color.setRGB(sx, sy, sz);
+  lighting.ambient.intensity = 0.22 + ambient * 0.35;
+  lighting.fog.color.setRGB(fog[0], fog[1], fog[2]);
+  void sky;
+}
+
+export function applySceneLighting(
+  scene: THREE.Scene,
+  lighting: SharedLighting,
+  dayNight: DayNightLighting,
+): void {
+  applyLighting(lighting, dayNight);
+  scene.background = new THREE.Color(
+    dayNight.sky[0],
+    dayNight.sky[1],
+    dayNight.sky[2],
+  );
+  scene.fog = lighting.fog;
 }
