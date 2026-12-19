@@ -1,6 +1,14 @@
 'use client';
 
-import { Badge, Button, Card, CardContent, Progress } from '@maw/ui-lib';
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  Icon,
+  type IconAliaseKey,
+  Progress,
+} from '@maw/ui-lib';
 import { formatCurrency } from '@maw/utils/formatter';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -10,18 +18,35 @@ import {
   EGG_TOWER_MAX_UPGRADE_LEVEL,
   type GameState,
   getAutomationRequirementProgress,
-  getDerivedStats,
+  getCoopEggCapacity,
+  getHenCapacity,
+  getSkyscraperCost,
   getUpgradeCost,
   LOAN_GARNISH_RATE,
   LOAN_MILESTONES,
   LOAN_PRINCIPAL,
+  SKYSCRAPER_MAX_LEVEL,
   UPGRADE_ORDER,
+  type UpgradeId,
 } from '../game';
 
 interface GameSidePanelProps {
   state: GameState;
   onReset: () => void;
 }
+
+const UPGRADE_ICONS: Record<UpgradeId, IconAliaseKey> = {
+  worker: 'basket',
+  market: 'store',
+  kitchen: 'kitchen',
+  queue: 'peopleLine',
+};
+
+const UPGRADE_ICONS_BY_ID: Record<string, IconAliaseKey> = {
+  autoCollector: 'egg',
+  autoCook: 'kitchen',
+  marketRunner: 'truck',
+};
 
 function UpgradeList({ state }: Pick<GameSidePanelProps, 'state'>) {
   const t = useTranslations('eggTower');
@@ -41,7 +66,12 @@ function UpgradeList({ state }: Pick<GameSidePanelProps, 'state'>) {
             data-testid={`egg-tower-upgrade-${id}`}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-medium">
+              <span className="flex items-center gap-2 text-sm font-medium">
+                <Icon
+                  icon={UPGRADE_ICONS[id]}
+                  aria-hidden
+                  className="text-muted-foreground size-3.5"
+                />
                 {t(`upgrades.${id}.label` as const)}
               </span>
               <Badge variant="outline">{t('upgrades.level', { level })}</Badge>
@@ -78,7 +108,6 @@ function UpgradeList({ state }: Pick<GameSidePanelProps, 'state'>) {
 
 function PlotList({ state }: Pick<GameSidePanelProps, 'state'>) {
   const t = useTranslations('eggTower');
-  const derived = getDerivedStats(state.upgrades);
 
   return (
     <div className="flex flex-col gap-2">
@@ -88,19 +117,39 @@ function PlotList({ state }: Pick<GameSidePanelProps, 'state'>) {
           className="border-border flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm"
           data-testid={`egg-tower-plot-${index}`}
         >
-          <span>
+          <span className="flex items-center gap-2">
+            <Icon
+              icon="warehouse"
+              aria-hidden
+              className="text-muted-foreground size-3.5"
+            />
             {coop.unlocked
               ? t('plots.active', { number: index + 1 })
               : t('plots.locked', { number: index + 1 })}
           </span>
-          <Badge variant="outline">
-            {coop.unlocked
-              ? t('plots.hens', {
-                  count: coop.hens,
-                  capacity: derived.henCapacity,
-                })
-              : formatCurrency(coop.bank)}
-          </Badge>
+          <div className="flex items-center gap-2">
+            {coop.unlocked ? (
+              <Badge variant="outline">
+                {t('plots.quota', { level: coop.quotaLevel })}
+              </Badge>
+            ) : null}
+            {coop.unlocked ? (
+              <Badge variant="outline">
+                {t('plots.storage', { level: coop.storageLevel })}
+              </Badge>
+            ) : null}
+            <Badge variant="outline">
+              {coop.unlocked
+                ? `${t('plots.hens', {
+                    count: coop.hens,
+                    capacity: getHenCapacity(coop.quotaLevel),
+                  })} · ${t('plots.eggs', {
+                    count: coop.eggs,
+                    capacity: getCoopEggCapacity(coop.storageLevel),
+                  })}`
+                : formatCurrency(coop.bank)}
+            </Badge>
+          </div>
         </div>
       ))}
     </div>
@@ -130,7 +179,12 @@ function AutomationList({ state }: Pick<GameSidePanelProps, 'state'>) {
             data-testid={`egg-tower-automation-${id}`}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-medium">
+              <span className="flex items-center gap-2 text-sm font-medium">
+                <Icon
+                  icon={UPGRADE_ICONS_BY_ID[id] ?? 'users'}
+                  aria-hidden
+                  className="text-muted-foreground size-3.5"
+                />
                 {t(`automation.${id}.label` as const)}
               </span>
               <Badge variant={unlocked ? 'default' : 'outline'}>
@@ -191,7 +245,10 @@ function LoanCard({ state }: Pick<GameSidePanelProps, 'state'>) {
     <Card className="gap-4 py-4" data-testid="egg-tower-loan">
       <CardContent className="flex flex-col gap-2 px-4 text-xs">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold">{t('loan.title')}</h2>
+          <h2 className="flex items-center gap-2 text-sm font-semibold">
+            <Icon icon="sackDollar" aria-hidden className="size-4" />
+            {t('loan.title')}
+          </h2>
           <Badge variant={paidOff ? 'default' : 'outline'}>
             {paidOff
               ? t('loan.paidOff')
@@ -238,13 +295,67 @@ function LoanCard({ state }: Pick<GameSidePanelProps, 'state'>) {
   );
 }
 
+function TowerCard({ state }: Pick<GameSidePanelProps, 'state'>) {
+  const t = useTranslations('eggTower');
+  const isMaxed = state.skyscraperLevel >= SKYSCRAPER_MAX_LEVEL;
+  const isLocked = state.loan.remaining > 0;
+  const nextCost = getSkyscraperCost(state.skyscraperLevel + 1);
+  const bank = state.purchaseBanks.skyscraper ?? 0;
+
+  return (
+    <Card className="gap-4 py-4" data-testid="egg-tower-skyscraper">
+      <CardContent className="flex flex-col gap-2 px-4 text-xs">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="flex items-center gap-2 text-sm font-semibold">
+            <Icon icon="warehouse" aria-hidden className="size-4" />
+            {t('skyscraper.title')}
+          </h2>
+          <Badge variant={isMaxed ? 'default' : 'outline'}>
+            {t('skyscraper.level', {
+              level: state.skyscraperLevel,
+              max: SKYSCRAPER_MAX_LEVEL,
+            })}
+          </Badge>
+        </div>
+        {isMaxed ? (
+          <Badge variant="secondary" className="w-fit text-xs">
+            {t('skyscraper.maxed')}
+          </Badge>
+        ) : isLocked ? (
+          <span className="text-muted-foreground">
+            {t('skyscraper.locked')}
+          </span>
+        ) : (
+          <>
+            <Progress
+              value={Math.min(bank, nextCost)}
+              max={nextCost}
+              aria-label={t('skyscraper.saveProgress', {
+                cost: formatCurrency(nextCost),
+              })}
+            />
+            <span className="text-muted-foreground">
+              {t('skyscraper.saveProgress', {
+                cost: formatCurrency(nextCost),
+              })}
+            </span>
+          </>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 function ProgressCard({ state }: Pick<GameSidePanelProps, 'state'>) {
   const t = useTranslations('eggTower');
 
   return (
     <Card className="gap-4 py-4">
       <CardContent className="flex flex-col gap-2 px-4 text-xs">
-        <h2 className="text-sm font-semibold">{t('progress.title')}</h2>
+        <h2 className="flex items-center gap-2 text-sm font-semibold">
+          <Icon icon="chartLine" aria-hidden className="size-4" />
+          {t('progress.title')}
+        </h2>
         <div className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1">
           <span>
             {t('progress.eggsLaid')}: {state.stats.eggsLaid}
@@ -284,7 +395,10 @@ export function GameSidePanel({ state, onReset }: GameSidePanelProps) {
 
       <Card className="gap-4 py-4">
         <CardContent className="flex flex-col gap-3 px-4">
-          <h2 className="text-sm font-semibold">{t('plots.title')}</h2>
+          <h2 className="flex items-center gap-2 text-sm font-semibold">
+            <Icon icon="house" aria-hidden className="size-4" />
+            {t('plots.title')}
+          </h2>
           <PlotList state={state} />
         </CardContent>
       </Card>
@@ -292,7 +406,10 @@ export function GameSidePanel({ state, onReset }: GameSidePanelProps) {
       <Card className="gap-4 py-4">
         <CardContent className="flex flex-col gap-3 px-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold">{t('upgrades.title')}</h2>
+            <h2 className="flex items-center gap-2 text-sm font-semibold">
+              <Icon icon="gears" aria-hidden className="size-4" />
+              {t('upgrades.title')}
+            </h2>
             <Button
               type="button"
               variant="ghost"
@@ -309,10 +426,15 @@ export function GameSidePanel({ state, onReset }: GameSidePanelProps) {
 
       <Card className="gap-4 py-4">
         <CardContent className="flex flex-col gap-3 px-4">
-          <h2 className="text-sm font-semibold">{t('automation.title')}</h2>
+          <h2 className="flex items-center gap-2 text-sm font-semibold">
+            <Icon icon="users" aria-hidden className="size-4" />
+            {t('automation.title')}
+          </h2>
           <AutomationList state={state} />
         </CardContent>
       </Card>
+
+      <TowerCard state={state} />
 
       <ProgressCard state={state} />
 

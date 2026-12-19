@@ -36,7 +36,16 @@ export interface LoanMilestoneEvent {
   remaining: number;
 }
 
-export type SimulationEvent = EggTransferEvent | SaleEvent | LoanMilestoneEvent;
+export interface WeaselAteEvent {
+  type: 'weasel-ate';
+  coopIndex: number;
+  x: number;
+  z: number;
+  hensLeft: number;
+}
+
+export type SimulationEvent =
+  EggTransferEvent | SaleEvent | LoanMilestoneEvent | WeaselAteEvent;
 
 export interface CoopState {
   id: string;
@@ -47,6 +56,10 @@ export interface CoopState {
   eggs: number;
   layTimer: number;
   bank: number;
+  quotaLevel: number;
+  quotaBank: number;
+  storageLevel: number;
+  storageBank: number;
 }
 
 export interface KitchenState {
@@ -106,7 +119,7 @@ export interface AutomationState {
 
 export type EmployeeId = 'autoCollector' | 'autoCook' | 'marketRunner';
 export type EmployeeGoal =
-  'idle' | 'collect' | 'deliver-kitchen' | 'deliver-stand' | 'deliver-market';
+  'idle' | 'collect' | 'deliver-kitchen' | 'deliver-stand';
 
 export interface EmployeeState {
   id: EmployeeId;
@@ -122,7 +135,6 @@ export interface EmployeeState {
 }
 
 export interface UpgradeLevels {
-  coop: number;
   worker: number;
   market: number;
   kitchen: number;
@@ -139,8 +151,8 @@ export interface AccountingState {
   timer: number;
   feedUnpaid: boolean;
   payrollUnpaid: boolean;
-  /** Consecutive daily charges the wallet could not cover (2 ends the run). */
-  missedPayments: number;
+  /** Consecutive days ending with a negative wallet (3 ends the run). */
+  negativeStreak: number;
 }
 
 export interface GameStats {
@@ -151,6 +163,23 @@ export interface GameStats {
   coinsEarned: number;
   upgradesBought: number;
   customersServed: number;
+  chickensLost: number;
+}
+
+export type WeaselPhase = 'approaching' | 'fleeing';
+
+export interface WeaselState {
+  id: number;
+  x: number;
+  z: number;
+  facing: number;
+  phase: WeaselPhase;
+  targetCoop: number;
+}
+
+export interface PurchaseDwellState {
+  stationId: string;
+  elapsed: number;
 }
 
 export interface GameState {
@@ -158,14 +187,25 @@ export interface GameState {
   elapsed: number;
   coins: number;
   gameOver: boolean;
+  skyscraperLevel: number;
+  cheats: {
+    godMode: boolean;
+    debugPaths: boolean;
+    /** Set by any cheat; disqualifies the save from achievement progress. */
+    cheated: boolean;
+  };
   rngState: number;
   upgrades: UpgradeLevels;
   automation: AutomationState;
   employees: Record<EmployeeId, EmployeeState>;
   purchaseBanks: Record<string, number>;
+  purchaseDwell: PurchaseDwellState | null;
   loan: LoanState;
   accounting: AccountingState;
   coops: CoopState[];
+  weasels: WeaselState[];
+  nextWeaselTimer: number;
+  nextWeaselId: number;
   kitchen: KitchenState;
   market: MarketState;
   worker: WorkerState;

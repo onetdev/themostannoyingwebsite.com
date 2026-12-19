@@ -16,6 +16,11 @@ import { EggTowerGame } from './EggTowerGame';
 let latestStateRef: React.MutableRefObject<GameState> | null = null;
 let latestOnPick: ((point: { x: number; z: number }) => void) | null = null;
 
+const mockEmit = jest.fn();
+jest.mock('@/platform/events/event-bus', () => ({
+  emit: (...args: unknown[]) => mockEmit(...args),
+}));
+
 jest.mock('next-intl', () => ({
   useTranslations: () => (key: string, values?: Record<string, unknown>) =>
     values ? `${key}:${JSON.stringify(values)}` : key,
@@ -42,6 +47,7 @@ function setStoreGame(overrides: Partial<GameState>) {
 
 describe('EggTowerGame', () => {
   beforeEach(() => {
+    mockEmit.mockReset();
     useEggTowerStore.setState({
       game: createInitialState(),
       hasHydrated: true,
@@ -56,14 +62,37 @@ describe('EggTowerGame', () => {
 
     expect(screen.getByTestId('egg-tower-game')).toBeInTheDocument();
     expect(screen.getByTestId('egg-tower-coins')).toHaveTextContent('$0.00');
-    expect(screen.getByTestId('egg-tower-debt')).toHaveTextContent(
-      '$25,000.00',
-    );
+    expect(screen.getByTestId('egg-tower-debt')).toHaveTextContent('$3,000.00');
     expect(screen.getByTestId('egg-tower-controls')).toHaveTextContent(
       'game.controls',
     );
     expect(screen.getByTestId('egg-tower-map-hint')).toHaveTextContent(
       'game.mapHint',
+    );
+  });
+
+  it('shows three negative-day dots and marks the streak red', () => {
+    useEggTowerStore.setState({
+      game: {
+        ...initialState,
+        coins: -12,
+        accounting: { ...initialState.accounting, negativeStreak: 2 },
+      },
+    });
+    render(<EggTowerGame />);
+
+    expect(screen.getByTestId('egg-tower-coins')).toHaveTextContent('-$12.00');
+    expect(screen.getByTestId('egg-tower-negative-dot-0')).toHaveAttribute(
+      'data-overdue',
+      'true',
+    );
+    expect(screen.getByTestId('egg-tower-negative-dot-1')).toHaveAttribute(
+      'data-overdue',
+      'true',
+    );
+    expect(screen.getByTestId('egg-tower-negative-dot-2')).toHaveAttribute(
+      'data-overdue',
+      'false',
     );
   });
 
@@ -99,7 +128,7 @@ describe('EggTowerGame', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('syncs scene snapshots into the store', async () => {
+  it('syncs scene snapshots into the store on the persistence cadence', async () => {
     render(<EggTowerGame />);
     await waitFor(() => expect(latestStateRef).not.toBeNull());
 
@@ -112,9 +141,103 @@ describe('EggTowerGame', () => {
       }
     });
 
-    await waitFor(() =>
-      expect(useEggTowerStore.getState().game.coins).toBe(33),
+    await waitFor(
+      () => expect(useEggTowerStore.getState().game.coins).toBe(33),
+      { timeout: 2500 },
     );
+  });
+
+  it('grants $50,000 when the player types the motherload cheat', async () => {
+    render(<EggTowerGame />);
+    await waitFor(() => expect(latestStateRef).not.toBeNull());
+
+    for (const key of 'motherload') {
+      fireEvent.keyDown(window, { key });
+    }
+
+    await waitFor(() =>
+      expect(screen.getByTestId('egg-tower-coins')).toHaveTextContent(
+        '$50,000.00',
+      ),
+    );
+    expect(latestStateRef?.current.coins).toBe(50_000);
+    expect(useEggTowerStore.getState().game.coins).toBe(50_000);
+    expect(screen.getByTestId('egg-tower-announcement')).toHaveTextContent(
+      'announcements.cheatMotherload',
+    );
+  });
+
+  it('grants $250,000 on hesoyam and toggles god mode on iddqd', async () => {
+    render(<EggTowerGame />);
+    await waitFor(() => expect(latestStateRef).not.toBeNull());
+
+    for (const key of 'hesoyam') fireEvent.keyDown(window, { key });
+    await waitFor(() => expect(latestStateRef?.current.coins).toBe(250_000));
+    expect(screen.getByTestId('egg-tower-announcement')).toHaveTextContent(
+      'announcements.cheatHesoyam',
+    );
+
+    for (const key of 'IDDQD')
+      fireEvent.keyDown(window, { key: key.toLowerCase() });
+    await waitFor(() =>
+      expect(latestStateRef?.current.cheats.godMode).toBe(true),
+    );
+    expect(screen.getByTestId('egg-tower-announcement')).toHaveTextContent(
+      'announcements.cheatIddqd',
+    );
+  });
+
+  it('erases the loan when the player types TOOBIGTOFAIL', async () => {
+    render(<EggTowerGame />);
+    await waitFor(() => expect(latestStateRef).not.toBeNull());
+
+    for (const key of 'toobigtofail') {
+      fireEvent.keyDown(window, { key });
+    }
+
+    await waitFor(() => expect(latestStateRef?.current.loan.remaining).toBe(0));
+    expect(latestStateRef?.current.loan.paid).toBe(3_000);
+    expect(screen.getByTestId('egg-tower-announcement')).toHaveTextContent(
+      'announcements.cheatToobigtofail',
+    );
+    expect(useEggTowerStore.getState().game.loan.remaining).toBe(0);
+  });
+
+  it('toggles the redpill debug overlay and announces it', async () => {
+    render(<EggTowerGame />);
+    await waitFor(() => expect(latestStateRef).not.toBeNull());
+
+    for (const key of 'redpill') fireEvent.keyDown(window, { key });
+    await waitFor(() =>
+      expect(latestStateRef?.current.cheats.debugPaths).toBe(true),
+    );
+    expect(screen.getByTestId('egg-tower-announcement')).toHaveTextContent(
+      'announcements.cheatRedpillOn',
+    );
+
+    for (const key of 'redpill') fireEvent.keyDown(window, { key });
+    await waitFor(() =>
+      expect(latestStateRef?.current.cheats.debugPaths).toBe(false),
+    );
+    expect(screen.getByTestId('egg-tower-announcement')).toHaveTextContent(
+      'announcements.cheatRedpillOff',
+    );
+    expect(latestStateRef?.current.cheats.cheated).toBe(true);
+  });
+
+  it('ignores the cheat while typing in a form field', async () => {
+    render(<EggTowerGame />);
+    await waitFor(() => expect(latestStateRef).not.toBeNull());
+    const input = document.createElement('input');
+    document.body.appendChild(input);
+    input.focus();
+
+    for (const key of 'motherload') {
+      fireEvent.keyDown(input, { key });
+    }
+
+    expect(latestStateRef?.current.coins).toBe(0);
+    input.remove();
   });
 
   it('walks to a picked ground point and stops on keyboard input', async () => {
@@ -154,6 +277,39 @@ describe('EggTowerGame', () => {
 
     expect(latestStateRef?.current.worker.target).toBeNull();
     input.remove();
+  });
+
+  it('emits achievement progress for sold eggs but not after cheating', async () => {
+    render(<EggTowerGame />);
+    await waitFor(() => expect(latestStateRef).not.toBeNull());
+
+    act(() => {
+      if (latestStateRef) {
+        latestStateRef.current = {
+          ...latestStateRef.current,
+          stats: { ...latestStateRef.current.stats, eggsSold: 5 },
+        };
+      }
+    });
+    await waitFor(() =>
+      expect(mockEmit).toHaveBeenCalledWith('egg-tower:achievement', {
+        kind: 'eggs-sold',
+        amount: 5,
+      }),
+    );
+
+    mockEmit.mockReset();
+    act(() => {
+      if (latestStateRef) {
+        latestStateRef.current = {
+          ...latestStateRef.current,
+          cheats: { ...latestStateRef.current.cheats, cheated: true },
+          stats: { ...latestStateRef.current.stats, eggsSold: 12 },
+        };
+      }
+    });
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(mockEmit).not.toHaveBeenCalled();
   });
 
   it('resets the farm through the store after confirmation', async () => {

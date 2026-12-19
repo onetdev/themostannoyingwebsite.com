@@ -2,30 +2,28 @@ import {
   AUTOMATION_DEFINITIONS,
   CUSTOMER_EXIT,
   DAY_SECONDS,
-  EGG_TOWER_MAX_UPGRADE_LEVEL,
   FARM_LAYOUT,
+  getCoopEggCapacity,
+  getCoopLayInterval,
   getCoopPlotCost,
   getDerivedStats,
+  getHenCapacity,
   getUpgradeCost,
   HEN_COST,
   LOAN_PRINCIPAL,
   MAX_STEP_SECONDS,
-  QUEUE_STAND,
+  PURCHASE_DWELL_SECONDS,
   RAW_EGG_PRICE,
+  SKYSCRAPER_MAX_LEVEL,
+  STATION_POINTS,
+  WEASEL_FIRST_INTERVAL,
 } from './config';
 import { getFeedCostPerMinute, getPayrollPerMinute } from './economy';
 import { getFrontCustomer, getQueueCustomers } from './sim-customers';
 import {
-  buyCoopPlot,
-  buyHen,
-  buyUpgrade,
-  canBuyCoopPlot,
-  canBuyHen,
-  canUnlockAutomation,
   createInitialState,
   setWorkerTarget,
   stepSimulation,
-  unlockAutomation,
 } from './simulation';
 import {
   getPurchaseStations,
@@ -112,27 +110,37 @@ describe('egg tower simulation', () => {
 
   it('lays eggs over time up to coop capacity', () => {
     const state = createInitialState();
-    const derived = getDerivedStats(state.upgrades);
-    const afterOne = stepMany(state, derived.coopLayInterval + 0.2);
+    const coop = state.coops[0];
+    if (!coop) throw new Error('expected coop');
+    const layInterval = getCoopLayInterval();
+    const eggCapacity = getCoopEggCapacity(coop.storageLevel);
+    const afterOne = stepMany(state, layInterval + 0.2);
 
     expect(afterOne.stats.eggsLaid).toBeGreaterThanOrEqual(2);
     expect(afterOne.coops[0]?.eggs).toBeGreaterThan(state.coops[0]?.eggs ?? 0);
 
-    const full = stepMany(afterOne, derived.coopLayInterval * 20);
-    expect(full.coops[0]?.eggs).toBeLessThanOrEqual(derived.coopCapacity);
-    expect(full.coops[0]?.eggs).toBe(derived.coopCapacity);
+    const full = stepMany(afterOne, layInterval * 20);
+    expect(full.coops[0]?.eggs).toBeLessThanOrEqual(eggCapacity);
+    expect(full.coops[0]?.eggs).toBe(eggCapacity);
+  });
+
+  it('lay interval stays at 3.2 seconds per hen regardless of coop upgrades', () => {
+    expect(getCoopLayInterval()).toBeCloseTo(3.2, 2);
   });
 
   it('keeps locked plots idle until they are unlocked', () => {
     const state = createInitialState();
-    const derived = getDerivedStats(state.upgrades);
+    const _derived = getDerivedStats(state.upgrades);
     expect(state.coops.filter((coop) => coop.unlocked)).toHaveLength(1);
 
     const idle = stepMany(state, 30);
     expect(idle.coops[1]?.eggs).toBe(0);
     expect(idle.coops[1]?.hens).toBe(0);
+    const coop = state.coops[0];
+    const quota = coop?.quotaLevel ?? 1;
+    const storage = coop?.storageLevel ?? 1;
     expect(idle.stats.eggsLaid).toBeLessThanOrEqual(
-      derived.coopCapacity * derived.henCapacity,
+      getCoopEggCapacity(storage) * getHenCapacity(quota),
     );
   });
 
@@ -152,11 +160,11 @@ describe('egg tower simulation', () => {
     const target = setWorkerTarget(state, { x: 500, z: -500 });
 
     expect(target.worker.target?.x).toBeLessThanOrEqual(11);
-    expect(target.worker.target?.z).toBeGreaterThanOrEqual(-6.4);
+    expect(target.worker.target?.z).toBeGreaterThanOrEqual(-10.4);
 
     const moved = stepMany(target, 30);
     expect(moved.worker.x).toBeLessThanOrEqual(11);
-    expect(moved.worker.z).toBeGreaterThanOrEqual(-6.4);
+    expect(moved.worker.z).toBeGreaterThanOrEqual(-10.4);
   });
 
   it('cannot walk through a coop building with keyboard movement', () => {
@@ -164,13 +172,13 @@ describe('egg tower simulation', () => {
     const coop = firstCoop(state);
     const fromLeft = {
       ...state,
-      worker: { ...state.worker, x: coop.x - 1.7, z: coop.z },
+      worker: { ...state.worker, x: coop.x - 2.4, z: coop.z },
     };
     const moved = stepMany(fromLeft, 3, { move: { x: 1, z: 0 } });
 
-    // Coop 1 is 2.3 wide (plus worker radius); the worker must stop before
+    // Coop 1 is 2.84 wide (plus worker radius); the worker must stop before
     // entering the building rather than pass through it.
-    expect(moved.worker.x).toBeLessThan(coop.x - 1.15 - 0.3);
+    expect(moved.worker.x).toBeLessThan(coop.x - 1.42 - 0.3);
     expect(moved.worker.x).toBeGreaterThan(fromLeft.worker.x);
   });
 
@@ -189,20 +197,22 @@ describe('egg tower simulation', () => {
 
   it('collects eggs automatically near a coop up to carrying capacity', () => {
     const state = createInitialState();
-    const derived = getDerivedStats(state.upgrades);
+    const _derived = getDerivedStats(state.upgrades);
+    const coop = state.coops[0];
+    const eggCapacity = getCoopEggCapacity(coop?.storageLevel ?? 1);
     const fullCoops: GameState = {
       ...state,
       coops: state.coops.map((coop) => ({
         ...coop,
-        eggs: coop.unlocked ? derived.coopCapacity : 0,
+        eggs: coop.unlocked ? eggCapacity : 0,
       })),
     };
 
     const near = placeWorker(fullCoops, FARM_LAYOUT.coops[0] ?? { x: 0, z: 0 });
     const collected = stepSimulation(near, IDLE_INPUT, MAX_STEP_SECONDS);
 
-    expect(collected.worker.carriedRaw).toBe(derived.coopCapacity);
-    expect(collected.stats.eggsCollected).toBe(derived.coopCapacity);
+    expect(collected.worker.carriedRaw).toBe(eggCapacity);
+    expect(collected.stats.eggsCollected).toBe(eggCapacity);
     expect(collected.coops[0]?.eggs).toBe(0);
   });
 
@@ -277,21 +287,23 @@ describe('egg tower simulation', () => {
   it('sells cooked eggs before raw eggs at the stall and garnishes the loan', () => {
     const state = createInitialState();
     const derived = getDerivedStats(state.upgrades);
+    const demand = derived.customerDemand;
     const carrying: GameState = {
       ...state,
       worker: {
         ...state.worker,
-        carriedRaw: 2,
+        carriedRaw: Math.max(2, demand),
         carriedCooked: 1,
       },
     };
-    const near = placeWorker(carrying, FARM_LAYOUT.market);
+    const near = placeWorker(carrying, STATION_POINTS.stand);
     const next = stepSimulation(near, IDLE_INPUT, MAX_STEP_SECONDS);
 
+    // Cooked egg is sold first, then remaining demand filled with raw eggs.
+    expect(next.stats.eggsSold).toBe(demand);
     expect(next.worker.carriedCooked).toBe(0);
-    expect(next.worker.carriedRaw).toBe(0);
-    expect(next.stats.eggsSold).toBe(3);
-    const gross = derived.cookedPrice + derived.rawPrice * 2;
+    expect(next.worker.carriedRaw).toBe(Math.max(2, demand) - (demand - 1));
+    const gross = derived.cookedPrice + (demand - 1) * derived.rawPrice;
     const garnish = Math.round(gross * 0.25 * 100) / 100;
     expect(next.loan.paid).toBeCloseTo(garnish);
     expect(next.coins).toBeCloseTo(gross - garnish);
@@ -309,7 +321,9 @@ describe('egg tower simulation', () => {
         carriedRaw: derived.customerDemand + 2,
       },
     };
-    const near = placeWorker(carrying, FARM_LAYOUT.market);
+    // Keep the worker in front of the stall in pickup range: the queue stand
+    // also accepts deposits when the worker is close to it.
+    const near = placeWorker(carrying, STATION_POINTS.stand);
     const served = stepSimulation(near, IDLE_INPUT, MAX_STEP_SECONDS);
     const leaving = served.market.customers.find((c) => c.id === 1);
 
@@ -337,7 +351,14 @@ describe('egg tower simulation', () => {
     const newest = queued[queued.length - 1];
     expect(newest?.phase).toBe('walking');
 
-    const settled = stepMany(next, 6);
+    const settled = stepMany(
+      {
+        ...next,
+        nextWeaselTimer: 9999,
+        market: { ...next.market, nextCustomerTimer: 999 },
+      },
+      5,
+    );
     const settledQueue = getQueueCustomers(settled.market.customers);
     expect(settledQueue.every((c) => c.phase === 'waiting')).toBe(true);
     expect(settledQueue.map((c) => c.id)).toEqual(
@@ -373,7 +394,7 @@ describe('egg tower simulation', () => {
         carriedRaw: derived.customerDemand + 2,
       },
     };
-    const near = placeWorker(carrying, FARM_LAYOUT.market);
+    const near = placeWorker(carrying, STATION_POINTS.stand);
     const next = stepSimulation(near, IDLE_INPUT, MAX_STEP_SECONDS);
 
     const gross = derived.customerDemand * derived.rawPrice * 2;
@@ -397,79 +418,59 @@ describe('egg tower simulation', () => {
     expect(gone.market.customers.some((c) => c.id === 1)).toBe(false);
   });
 
-  it('stores spare eggs on the queue stand and sells them at the counter', () => {
+  it('sells stand stock to the front customer when the stand has staff', () => {
     const state = createInitialState();
-    const derived = getDerivedStats(state.upgrades);
-    const carrying: GameState = {
+    const standPoint = STATION_POINTS.stand;
+    const stored: GameState = {
       ...state,
-      worker: {
-        ...state.worker,
-        carriedRaw: 2,
-        carriedCooked: 1,
-      },
-    };
-    // With nobody at the counter, the spare eggs stay on the stand.
-    const noCustomer: GameState = {
-      ...carrying,
-      market: {
-        ...carrying.market,
-        customers: [],
-        nextCustomerTimer: 999,
-      },
-    };
-    const stored = stepSimulation(
-      placeWorker(noCustomer, QUEUE_STAND),
-      IDLE_INPUT,
-      MAX_STEP_SECONDS,
-    );
-    expect(stored.market.stand.raw).toBe(2);
-    expect(stored.market.stand.cooked).toBe(1);
-    expect(stored.worker.carriedRaw).toBe(0);
-    expect(stored.worker.carriedCooked).toBe(0);
-
-    // A waiting customer at the counter buys straight from the stand.
-    const withCustomer: GameState = {
-      ...stored,
-      worker: { ...stored.worker, x: 0, z: 1.2 },
-      market: { ...stored.market, customers: state.market.customers },
-    };
-    const sold = stepSimulation(
-      placeWorker(withCustomer, QUEUE_STAND),
-      IDLE_INPUT,
-      MAX_STEP_SECONDS,
-    );
-    expect(sold.stats.eggsSold).toBeGreaterThan(0);
-    expect(sold.market.stand.raw + sold.market.stand.cooked).toBeLessThan(
-      stored.market.stand.raw + stored.market.stand.cooked,
-    );
-    expect(derived.customerDemand).toBeGreaterThanOrEqual(3);
-  });
-
-  it('caps stand storage at the derived capacity', () => {
-    const state = createInitialState();
-    const derived = getDerivedStats(state.upgrades);
-    const full: GameState = {
-      ...state,
-      // Remove the waiting customer so eggs stay on the stand instead of selling.
-      market: {
-        ...state.market,
-        customers: [],
-        nextCustomerTimer: 999,
-        stand: {
-          raw: derived.queueStandCapacity,
-          cooked: 0,
+      automation: { ...state.automation, marketRunner: true },
+      employees: {
+        ...state.employees,
+        marketRunner: {
+          ...state.employees.marketRunner,
+          x: standPoint.x,
+          z: standPoint.z,
         },
       },
-      worker: {
-        ...state.worker,
-        carriedRaw: 3,
+      market: {
+        ...state.market,
+        stand: { raw: 2, cooked: 1 },
       },
     };
-    const atStand = placeWorker(full, QUEUE_STAND);
-    const next = stepSimulation(atStand, IDLE_INPUT, MAX_STEP_SECONDS);
+    const away = placeWorker(stored, { x: 0, z: 1.2 });
+    const sold = stepSimulation(away, IDLE_INPUT, MAX_STEP_SECONDS);
+    const soldCount = sold.stats.eggsSold;
 
-    expect(next.market.stand.raw).toBe(derived.queueStandCapacity);
-    expect(next.worker.carriedRaw).toBe(3);
+    expect(soldCount).toBeGreaterThan(0);
+    expect(sold.market.stand.raw + sold.market.stand.cooked).toBeLessThan(3);
+  });
+
+  it('keeps the stand idle without staff or anyone at the stall', () => {
+    const state = createInitialState();
+    const stored: GameState = {
+      ...state,
+      market: { ...state.market, stand: { raw: 2, cooked: 1 } },
+    };
+    const away = placeWorker(stored, { x: 0, z: 1.2 });
+    const next = stepSimulation(away, IDLE_INPUT, MAX_STEP_SECONDS);
+    expect(next.stats.eggsSold).toBe(0);
+    expect(next.market.stand.raw + next.market.stand.cooked).toBe(3);
+  });
+
+  it('keeps the worker from walking through the sales stand', () => {
+    const state = createInitialState();
+    const standZ = FARM_LAYOUT.market.z;
+    const fromNorth = {
+      ...state,
+      worker: {
+        ...state.worker,
+        x: FARM_LAYOUT.market.x,
+        z: standZ - 3.5,
+      },
+    };
+    const moved = stepMany(fromNorth, 4, { move: { x: 0, z: 1 } });
+    expect(moved.worker.z).toBeLessThanOrEqual(standZ - 0.9);
+    expect(moved.worker.z).toBeGreaterThan(standZ - 1.6);
   });
 
   it('walks leaving customers toward the exit before removing them', () => {
@@ -505,7 +506,14 @@ describe('egg tower simulation', () => {
       cost + 5,
     );
 
-    const next = stepMany(standing, Math.ceil(cost / 12) + 1);
+    // The pad only begins banking after the 666ms dwell delay.
+    const dwelling = stepMany(standing, PURCHASE_DWELL_SECONDS - 0.1);
+    expect(dwelling.upgrades.worker).toBe(1);
+    expect(dwelling.coins).toBe(standing.coins);
+    const next = stepMany(
+      standing,
+      PURCHASE_DWELL_SECONDS + Math.ceil(cost / 12) + 1,
+    );
     expect(next.upgrades.worker).toBe(2);
     // Leftover wallet cash can immediately start banking the next level.
     expect(
@@ -522,7 +530,10 @@ describe('egg tower simulation', () => {
       return;
     }
     const rich = withCoins(placeWorker(state, plot), plot.cost + 5);
-    const next = stepMany(rich, Math.ceil(plot.cost / 12) + 1);
+    const next = stepMany(
+      rich,
+      PURCHASE_DWELL_SECONDS + Math.ceil(plot.cost / 12) + 1,
+    );
 
     expect(next.coops[1]?.unlocked).toBe(true);
     expect(next.coops[1]?.hens).toBe(1);
@@ -536,7 +547,10 @@ describe('egg tower simulation', () => {
       throw new Error('expected the worker pad');
     }
     const poor = withCoins(placeWorker(state, pad), 5);
-    const next = stepMany(poor, 1);
+    const beforeDwell = stepMany(poor, PURCHASE_DWELL_SECONDS - 0.1);
+    expect(beforeDwell.coins).toBe(5);
+    expect(beforeDwell.purchaseDwell?.elapsed).toBeGreaterThan(0.5);
+    const next = stepMany(poor, PURCHASE_DWELL_SECONDS + 1);
 
     expect(next.coins).toBeGreaterThanOrEqual(0);
     expect(next.coins).toBeLessThanOrEqual(0.01);
@@ -545,86 +559,277 @@ describe('egg tower simulation', () => {
     expect(updatePurchaseBanks).toBeDefined();
   });
 
-  it('prices upgrades by level and refuses purchases without enough cash', () => {
+  it('speeds up top-up the longer the worker stands on an active pad', () => {
     const state = createInitialState();
+    const plot = getPurchaseStations(state).find(
+      (station) => station.id === 'plot-3',
+    );
+    if (!plot) {
+      throw new Error('expected the last coop plot');
+    }
+    let standing = withCoins(placeWorker(state, plot), 1_000);
+    standing = stepMany(standing, PURCHASE_DWELL_SECONDS + 0.1);
+    const earlyCoins = standing.coins;
+    standing = stepMany(standing, 0.2);
+    const earlyDrain = earlyCoins - standing.coins;
+
+    let later = standing;
+    later = stepMany(later, 6);
+    const lateCoins = later.coins;
+    later = stepMany(later, 0.2);
+    const lateDrain = lateCoins - later.coins;
+
+    expect(earlyDrain).toBeGreaterThan(0);
+    expect(lateDrain).toBeGreaterThan(earlyDrain);
+    expect(lateDrain).toBeLessThan(earlyDrain * 3);
+  });
+
+  it('resets the dwell timer when the worker moves off a pad', () => {
+    const state = createInitialState();
+    const pad = PURCHASE_PAD_POSITIONS['upgrade-worker'];
+    if (!pad) {
+      throw new Error('expected the worker pad');
+    }
+    const standing = withCoins(placeWorker(state, pad), 100);
+    const partial = stepMany(standing, PURCHASE_DWELL_SECONDS - 0.1);
+    expect(partial.purchaseDwell?.elapsed).toBeGreaterThan(0.5);
+    expect(partial.coins).toBe(100);
+
+    const offPad = placeWorker(partial, { x: 0, z: 4 });
+    const moved = stepMany(offPad, 0.2);
+    expect(moved.purchaseDwell).toBeNull();
+    expect(moved.coins).toBe(100);
+  });
+
+  it('sends a weasel out of the cornfield to eat a hen and flee', () => {
+    const state = createInitialState();
+    const stocked: GameState = {
+      ...state,
+      nextWeaselTimer: 0.1,
+      coops: state.coops.map((coop, index) =>
+        index === 0 ? { ...coop, hens: 3 } : coop,
+      ),
+    };
+    const raided = stepMany(stocked, WEASEL_FIRST_INTERVAL + 12);
+    expect(raided.coops[0]?.hens).toBeLessThan(stocked.coops[0]?.hens ?? 0);
+    expect(raided.stats.chickensLost).toBeGreaterThanOrEqual(1);
+    expect(raided.coops[0]?.hens).toBeGreaterThanOrEqual(2);
+  });
+
+  it('does not spawn weasels when no coop has hens', () => {
+    const state = createInitialState();
+    const empty: GameState = {
+      ...state,
+      nextWeaselTimer: 0.1,
+      coops: state.coops.map((coop) => ({ ...coop, hens: 0 })),
+    };
+    const next = stepMany(empty, WEASEL_FIRST_INTERVAL + 2);
+    expect(next.weasels).toHaveLength(0);
+    expect(next.stats.chickensLost).toBe(0);
+  });
+
+  it('prices upgrades by level', () => {
     const cost = getUpgradeCost('worker', 1);
-
-    expect(buyUpgrade(state, 'worker')).toBe(state);
-
-    const bought = buyUpgrade(withCoins(state, cost), 'worker');
-    expect(bought.upgrades.worker).toBe(2);
-    expect(bought.coins).toBe(0);
-    expect(bought.stats.upgradesBought).toBe(1);
     expect(getUpgradeCost('worker', 2)).toBeGreaterThan(cost);
   });
 
-  it('unlocks coop plots one at a time along the plot cost ladder', () => {
+  it('buys coop plots, hens, upgrades and automation through pads', () => {
     const state = createInitialState();
-
-    expect(canBuyCoopPlot(state, 1)).toBe(false);
-    expect(buyCoopPlot(state, 1)).toBe(state);
-
     const plotOneCost = getCoopPlotCost(1) ?? 0;
-    const unlocked = buyCoopPlot(withCoins(state, plotOneCost), 1);
-    expect(unlocked.coins).toBe(0);
-    expect(unlocked.coops.filter((coop) => coop.unlocked)).toHaveLength(2);
-    expect(unlocked.coops[1]?.hens).toBe(1);
+    const plotStation = getPurchaseStations(
+      withCoins(state, plotOneCost + 5),
+    ).find((station) => station.id === 'plot-1');
+    if (!plotStation) throw new Error('expected plot-1');
+    const plotBought = stepMany(
+      withCoins(placeWorker(state, plotStation), plotOneCost + 5),
+      PURCHASE_DWELL_SECONDS + Math.ceil(plotOneCost / 12) + 1,
+    );
+    expect(plotBought.coops[1]?.unlocked).toBe(true);
+    expect(plotBought.coops[1]?.hens).toBe(1);
 
-    // Plot 1 is part of the starting farm and cannot be bought again.
-    const rich = withCoins(unlocked, 10_000);
-    expect(buyCoopPlot(rich, 0)).toBe(rich);
+    // Hen pad beside coop 1 adds a hen to that coop.
+    const henStation = getPurchaseStations(plotBought).find(
+      (station) => station.id === 'coop-0-hen',
+    );
+    if (!henStation) throw new Error('expected coop-0-hen');
+    const henBought = stepMany(
+      withCoins(placeWorker(plotBought, henStation), HEN_COST + 5),
+      PURCHASE_DWELL_SECONDS + 5,
+    );
+    expect(henBought.coops[0]?.hens).toBe((plotBought.coops[0]?.hens ?? 0) + 1);
+
+    // Quota pad beside coop 1 raises that coop's hen quota.
+    const quotaStation = getPurchaseStations(henBought).find(
+      (station) => station.id === 'coop-0-quota',
+    );
+    if (!quotaStation) throw new Error('expected coop-0-quota');
+    const quotaBought = stepMany(
+      withCoins(placeWorker(henBought, quotaStation), quotaStation.cost + 5),
+      PURCHASE_DWELL_SECONDS + 10,
+    );
+    expect(quotaBought.coops[0]?.quotaLevel).toBe(2);
+
+    // Storage pad beside coop 1 raises that coop's egg storage.
+    const storageStation = getPurchaseStations(quotaBought).find(
+      (station) => station.id === 'coop-0-storage',
+    );
+    if (!storageStation) throw new Error('expected coop-0-storage');
+    const storageBought = stepMany(
+      withCoins(
+        placeWorker(quotaBought, storageStation),
+        storageStation.cost + 5,
+      ),
+      PURCHASE_DWELL_SECONDS + 10,
+    );
+    expect(storageBought.coops[0]?.storageLevel).toBe(2);
+
+    // Worker upgrade pad levels the global worker upgrade.
+    const workerPad = PURCHASE_PAD_POSITIONS['upgrade-worker'];
+    if (!workerPad) throw new Error('expected worker pad');
+    const workerCost = getUpgradeCost('worker', 1);
+    const workerBought = stepMany(
+      withCoins(placeWorker(storageBought, workerPad), workerCost + 5),
+      PURCHASE_DWELL_SECONDS + Math.ceil(workerCost / 12) + 1,
+    );
+    expect(workerBought.upgrades.worker).toBe(2);
+
+    // Automation pad is locked until its progress requirement is met.
+    const autoPad = PURCHASE_PAD_POSITIONS['automation-autoCollector'];
+    if (!autoPad) throw new Error('expected automation pad');
+    const richButNew = withCoins(
+      {
+        ...workerBought,
+        automation: { ...workerBought.automation, autoCollector: false },
+      },
+      AUTOMATION_DEFINITIONS.autoCollector.cost + 10,
+    );
+    const lockedAuto = getPurchaseStations(richButNew).find(
+      (station) => station.id === 'automation-autoCollector',
+    );
+    expect(lockedAuto?.locked).toBe(true);
+    const qualified = {
+      ...richButNew,
+      stats: {
+        ...richButNew.stats,
+        eggsCollected: AUTOMATION_DEFINITIONS.autoCollector.requirement.target,
+      },
+    };
+    const autoBought = stepMany(
+      withCoins(
+        placeWorker(qualified, autoPad),
+        AUTOMATION_DEFINITIONS.autoCollector.cost + 10,
+      ),
+      PURCHASE_DWELL_SECONDS + 30,
+    );
+    expect(autoBought.automation.autoCollector).toBe(true);
   });
 
-  it('buys hens up to the derived hen capacity of each coop', () => {
+  it('unlocks the skyscraper pad after the loan and builds a story', () => {
     const state = createInitialState();
-    const derived = getDerivedStats(state.upgrades);
-    const coop = firstCoop(state);
-    const rich = withCoins(state, HEN_COST * 10);
+    const locked = getPurchaseStations(state).find(
+      (station) => station.id === 'skyscraper',
+    );
+    expect(locked?.locked).toBe(true);
 
-    let next = rich;
-    for (let i = coop.hens; i < derived.henCapacity; i += 1) {
-      expect(canBuyHen(next, 0)).toBe(true);
-      next = buyHen(next, 0);
-    }
-    expect(next.coops[0]?.hens).toBe(derived.henCapacity);
-    expect(canBuyHen(next, 0)).toBe(false);
-    expect(buyHen(next, 0)).toBe(next);
-    expect(canBuyHen(state, 1)).toBe(false);
+    const paidOff: GameState = {
+      ...state,
+      loan: { remaining: 0, paid: LOAN_PRINCIPAL, milestonesReached: 4 },
+    };
+    const pad = getPurchaseStations(paidOff).find(
+      (station) => station.id === 'skyscraper',
+    );
+    if (!pad) throw new Error('expected skyscraper pad');
+    expect(pad.locked).toBe(false);
+    const built = stepMany(
+      withCoins(placeWorker(paidOff, pad), pad.cost + 5),
+      PURCHASE_DWELL_SECONDS + Math.ceil(pad.cost / 12) + 2,
+    );
+    expect(paidOff.skyscraperLevel).toBe(0);
+    expect(built.skyscraperLevel).toBe(1);
+
+    const maxed: GameState = {
+      ...paidOff,
+      skyscraperLevel: SKYSCRAPER_MAX_LEVEL,
+    };
+    expect(
+      getPurchaseStations(maxed).some((station) => station.id === 'skyscraper'),
+    ).toBe(false);
   });
 
-  it('stops buying upgrades at the maximum level', () => {
+  it('completes any funded upgrade within 3 seconds of standing on its pad', () => {
     const state = createInitialState();
-    const maxed = {
+    const paidOff: GameState = {
       ...state,
       coins: 1_000_000,
-      upgrades: { ...state.upgrades, worker: EGG_TOWER_MAX_UPGRADE_LEVEL },
+      loan: { remaining: 0, paid: LOAN_PRINCIPAL, milestonesReached: 4 },
     };
-
-    expect(buyUpgrade(maxed, 'worker')).toBe(maxed);
+    const pad = getPurchaseStations(paidOff).find(
+      (station) => station.id === 'skyscraper',
+    );
+    if (!pad) throw new Error('expected skyscraper pad');
+    const done = stepMany(placeWorker(paidOff, pad), 3);
+    expect(done.skyscraperLevel).toBe(1);
+    expect(done.coins).toBeLessThan(paidOff.coins);
   });
 
-  it('gates automation behind both cash and its progress requirement', () => {
+  it('moves the next-story pad beside the skyscraper after level 1', () => {
     const state = createInitialState();
-    const definition = AUTOMATION_DEFINITIONS.autoCollector;
-    const richButNew = withCoins(state, definition.cost + 10);
+    const paid: GameState = {
+      ...state,
+      loan: { remaining: 0, paid: LOAN_PRINCIPAL, milestonesReached: 4 },
+    };
+    const first = getPurchaseStations(paid).find((s) => s.id === 'skyscraper');
+    const next = getPurchaseStations({
+      ...paid,
+      skyscraperLevel: 1,
+    }).find((s) => s.id === 'skyscraper');
+    expect(first).toBeDefined();
+    expect(next).toBeDefined();
+    if (!first || !next) return;
+    expect(next.x).not.toBe(first.x);
+    expect(Math.hypot(next.x - first.x, next.z - first.z)).toBeGreaterThan(1);
+  });
 
-    expect(canUnlockAutomation(richButNew, 'autoCollector')).toBe(false);
-    expect(unlockAutomation(richButNew, 'autoCollector')).toBe(richButNew);
-
-    const qualified = withCoins(
-      {
-        ...state,
-        stats: {
-          ...state.stats,
-          eggsCollected: definition.requirement.target,
-        },
+  it('pauses hen laying while feed is unpaid and resumes after a sale', () => {
+    const state = createInitialState();
+    const unpaid: GameState = {
+      ...state,
+      accounting: {
+        ...state.accounting,
+        feedUnpaid: true,
+        negativeStreak: 1,
       },
-      definition.cost + 10,
-    );
-    const unlocked = unlockAutomation(qualified, 'autoCollector');
+    };
+    const stopped = stepMany(unpaid, 10);
+    expect(stopped.stats.eggsLaid).toBe(0);
 
-    expect(unlocked.automation.autoCollector).toBe(true);
-    expect(unlocked.coins).toBe(10);
+    const paid: GameState = {
+      ...stopped,
+      accounting: { ...stopped.accounting, feedUnpaid: false },
+    };
+    const resumed = stepMany(paid, 10);
+    expect(resumed.stats.eggsLaid).toBeGreaterThan(0);
+  });
+
+  it('buys hens only up to each coop hen capacity', () => {
+    const state = createInitialState();
+    const coop = firstCoop(state);
+    const quota = coop.quotaLevel;
+    let next = withCoins(state, HEN_COST * 10);
+    for (let i = coop.hens; i < getHenCapacity(quota); i += 1) {
+      const pad = getPurchaseStations(next).find(
+        (station) => station.id === 'coop-0-hen',
+      );
+      if (!pad) throw new Error('expected hen pad');
+      next = stepMany(placeWorker(next, pad), PURCHASE_DWELL_SECONDS + 5);
+    }
+    expect(next.coops[0]?.hens).toBe(getHenCapacity(quota));
+    expect(
+      getPurchaseStations(next).some((station) => station.id === 'coop-0-hen'),
+    ).toBe(false);
+    expect(
+      getPurchaseStations(next).some((station) => station.id === 'coop-1-hen'),
+    ).toBe(false);
   });
 
   it('moves eggs into the kitchen with the auto collector without the worker', () => {
@@ -699,7 +904,7 @@ describe('egg tower simulation', () => {
         carriedRaw: derived.customerDemand + 2,
       },
     };
-    const near = placeWorker(carrying, FARM_LAYOUT.market);
+    const near = placeWorker(carrying, STATION_POINTS.stand);
     const garnished = stepSimulation(near, IDLE_INPUT, MAX_STEP_SECONDS);
     expect(garnished.loan.paid).toBeGreaterThan(0);
     expect(garnished.coins).toBeLessThan(
@@ -717,7 +922,7 @@ describe('egg tower simulation', () => {
           },
           market: { ...paidOff.market, customers: state.market.customers },
         },
-        FARM_LAYOUT.market,
+        STATION_POINTS.stand,
       ),
       IDLE_INPUT,
       MAX_STEP_SECONDS,
@@ -738,7 +943,7 @@ describe('egg tower simulation', () => {
     };
     const events: SimulationEvent[] = [];
     stepSimulation(
-      placeWorker(rich, FARM_LAYOUT.market),
+      placeWorker(rich, STATION_POINTS.stand),
       IDLE_INPUT,
       MAX_STEP_SECONDS,
       events,
@@ -752,17 +957,24 @@ describe('egg tower simulation', () => {
     const state = createInitialState();
     const poor = {
       ...state,
-      coins: 0,
+      coins: 0.1,
+      nextWeaselTimer: 9999,
       automation: { ...state.automation, autoCook: true, marketRunner: true },
     };
     expect(getFeedCostPerMinute(poor)).toBeGreaterThan(0);
     expect(getPayrollPerMinute(poor)).toBeGreaterThan(0);
 
-    const next = stepMany(poor, DAY_SECONDS + 0.2);
+    // Wallet covers feed ($0.30) but not payroll ($7): only payroll is flagged.
+    const partial = stepMany({ ...poor, coins: 1 }, DAY_SECONDS + 0.2);
+    expect(partial.accounting.feedUnpaid).toBe(false);
+    expect(partial.accounting.payrollUnpaid).toBe(true);
+    expect(partial.accounting.negativeStreak).toBe(1);
+    expect(partial.gameOver).toBe(false);
+
+    // Wallet covers neither: both flags are set.
+    const next = stepMany({ ...poor, coins: 0.1 }, DAY_SECONDS + 0.2);
     expect(next.accounting.feedUnpaid).toBe(true);
     expect(next.accounting.payrollUnpaid).toBe(true);
-    expect(next.accounting.missedPayments).toBe(1);
-    expect(next.gameOver).toBe(false);
 
     const funded = {
       ...poor,
@@ -771,11 +983,11 @@ describe('egg tower simulation', () => {
     };
     const charged = stepMany(funded, DAY_SECONDS);
     expect(charged.accounting.feedUnpaid).toBe(false);
-    expect(charged.accounting.missedPayments).toBe(0);
+    expect(charged.accounting.negativeStreak).toBe(0);
     expect(charged.coins).toBeLessThan(10);
   });
 
-  it('ends the run after two consecutive missed daily payments', () => {
+  it('ends the run on the third consecutive negative day', () => {
     const state = createInitialState();
     const poor: GameState = {
       ...state,
@@ -783,37 +995,50 @@ describe('egg tower simulation', () => {
       automation: { ...state.automation, autoCook: true },
     };
 
-    const firstMiss = stepMany(poor, DAY_SECONDS + 0.2);
-    expect(firstMiss.gameOver).toBe(false);
-    expect(firstMiss.accounting.missedPayments).toBe(1);
+    const firstDay = stepMany(poor, DAY_SECONDS + 0.2);
+    expect(firstDay.gameOver).toBe(false);
+    expect(firstDay.accounting.negativeStreak).toBe(1);
 
-    const secondMiss = stepMany(firstMiss, DAY_SECONDS);
-    expect(secondMiss.accounting.missedPayments).toBe(2);
-    expect(secondMiss.gameOver).toBe(true);
+    const secondDay = stepMany(firstDay, DAY_SECONDS);
+    expect(secondDay.accounting.negativeStreak).toBe(2);
+    expect(secondDay.gameOver).toBe(false);
+
+    const thirdDay = stepMany(secondDay, DAY_SECONDS);
+    expect(thirdDay.accounting.negativeStreak).toBe(3);
+    expect(thirdDay.gameOver).toBe(true);
 
     // Once game over is set the simulation stops advancing.
-    const frozen = stepMany(secondMiss, 1);
-    expect(frozen.elapsed).toBe(secondMiss.elapsed);
+    const frozen = stepMany(thirdDay, 1);
+    expect(frozen.elapsed).toBe(thirdDay.elapsed);
   });
 
-  it('resets the missed-payment streak when the next daily charge is covered', () => {
+  it('settles overdue balance and resets the streak when a sale turns cash positive', () => {
     const state = createInitialState();
-    const poor: GameState = {
+    const derived = getDerivedStats(state.upgrades);
+    const rough: GameState = {
       ...state,
-      coins: 0,
-      automation: { ...state.automation, autoCook: true },
+      coins: -1,
+      accounting: {
+        ...state.accounting,
+        feedUnpaid: true,
+        payrollUnpaid: true,
+        negativeStreak: 2,
+        timer: 0,
+      },
+      worker: {
+        ...state.worker,
+        carriedRaw: derived.customerDemand + 2,
+      },
     };
-    const firstMiss = stepMany(poor, DAY_SECONDS + 0.2);
-    expect(firstMiss.accounting.missedPayments).toBe(1);
 
-    const recovered: GameState = {
-      ...firstMiss,
-      coins: 20,
-    };
-    const nextDay = stepMany(recovered, DAY_SECONDS);
-    expect(nextDay.accounting.missedPayments).toBe(0);
-    expect(nextDay.accounting.payrollUnpaid).toBe(false);
-    expect(nextDay.gameOver).toBe(false);
+    const near = placeWorker(rough, STATION_POINTS.stand);
+    const next = stepSimulation(near, IDLE_INPUT, MAX_STEP_SECONDS);
+
+    expect(next.coins).toBeGreaterThanOrEqual(0);
+    expect(next.accounting.negativeStreak).toBe(0);
+    expect(next.accounting.feedUnpaid).toBe(false);
+    expect(next.accounting.payrollUnpaid).toBe(false);
+    expect(next.gameOver).toBe(false);
   });
 
   it('emits a sale event with the wallet and loan split', () => {
@@ -828,7 +1053,7 @@ describe('egg tower simulation', () => {
     };
     const events: SimulationEvent[] = [];
     stepSimulation(
-      placeWorker(carrying, FARM_LAYOUT.market),
+      placeWorker(carrying, STATION_POINTS.stand),
       IDLE_INPUT,
       MAX_STEP_SECONDS,
       events,
@@ -846,12 +1071,12 @@ describe('egg tower simulation', () => {
 describe('egg tower simulation events', () => {
   it('emits an egg transfer event when the worker picks up eggs from a coop', () => {
     const state = createInitialState();
-    const derived = getDerivedStats(state.upgrades);
+    const _derived = getDerivedStats(state.upgrades);
     const fullCoops: GameState = {
       ...state,
       coops: state.coops.map((coop) => ({
         ...coop,
-        eggs: coop.unlocked ? derived.coopCapacity : 0,
+        eggs: coop.unlocked ? getCoopEggCapacity(coop.storageLevel) : 0,
       })),
     };
     const near = placeWorker(fullCoops, FARM_LAYOUT.coops[0] ?? { x: 0, z: 0 });
@@ -863,12 +1088,12 @@ describe('egg tower simulation events', () => {
         type: 'egg-transfer',
         toTarget: 'worker',
         cooked: false,
-        count: derived.coopCapacity,
+        count: getCoopEggCapacity(0),
       }),
     );
   });
 
-  it('emits transfer events for kitchen deposits and stand drops', () => {
+  it('emits transfer events for kitchen deposits', () => {
     const state = createInitialState();
     const carrying: GameState = {
       ...state,
@@ -887,21 +1112,6 @@ describe('egg tower simulation events', () => {
     expect(kitchenEvents).toContainEqual(
       expect.objectContaining({ toTarget: 'kitchen', cooked: false, count: 2 }),
     );
-
-    const noCustomer: GameState = {
-      ...carrying,
-      market: { ...carrying.market, customers: [], nextCustomerTimer: 999 },
-    };
-    const standEvents: SimulationEvent[] = [];
-    stepSimulation(
-      placeWorker(noCustomer, QUEUE_STAND),
-      IDLE_INPUT,
-      MAX_STEP_SECONDS,
-      standEvents,
-    );
-    expect(standEvents).toContainEqual(
-      expect.objectContaining({ toTarget: 'stand', cooked: false, count: 2 }),
-    );
   });
 
   it('records why a customer left the queue', () => {
@@ -913,7 +1123,7 @@ describe('egg tower simulation events', () => {
           ...state,
           worker: { ...state.worker, carriedRaw: derived.customerDemand + 1 },
         },
-        FARM_LAYOUT.market,
+        STATION_POINTS.stand,
       ),
       IDLE_INPUT,
       MAX_STEP_SECONDS,

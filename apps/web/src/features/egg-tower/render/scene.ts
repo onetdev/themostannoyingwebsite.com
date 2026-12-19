@@ -12,23 +12,31 @@ import {
 import {
   createCoop,
   createKitchen,
-  createMarket,
   createQueueStand,
   createWorker,
 } from './buildings';
 import { createFollowCamera } from './camera';
 import { createCustomerPool } from './customers';
+import { getDayNightLighting } from './day-night';
+import { createDebugOverlay, syncDebugOverlay } from './debug-overlay';
 import { createEggFlights, processEggTransfers } from './egg-flights';
 import { createEmployeeViews } from './employees';
-import { createStaticEnvironment } from './environment';
+import {
+  createStaticEnvironment,
+  updateStaticEnvironment,
+} from './environment';
 import {
   createSalePopups,
   spawnSalePopups,
   updateSalePopups,
 } from './floating-coins';
+import { applyLighting } from './materials';
 import { addMesh } from './mesh';
+import { createSkyscraper } from './skyscraper';
 import { createStationViews, type StationLabel } from './stations';
 import { syncSceneViews } from './sync';
+import { createTraffic, updateTraffic } from './traffic';
+import { createWeaselPool, syncWeasels } from './weasels';
 import { createFarmWorld } from './world';
 
 export interface SceneTick {
@@ -44,10 +52,7 @@ export interface SceneHandle {
   destroy(): void;
 }
 
-const SKY: [number, number, number, number] = [0.66, 0.82, 0.9, 1];
-
 const UPGRADE_TITLES: Record<string, string> = {
-  'upgrade-coop': 'Coops',
   'upgrade-worker': 'Worker',
   'upgrade-market': 'Market',
   'upgrade-kitchen': 'Kitchen',
@@ -55,29 +60,39 @@ const UPGRADE_TITLES: Record<string, string> = {
 };
 
 const AUTOMATION_TITLES: Record<string, string> = {
-  'automation-autoCollector': 'Collector',
+  'automation-autoCollector': 'Picker',
   'automation-autoCook': 'Cook',
-  'automation-marketRunner': 'Runner',
+  'automation-marketRunner': 'Carrier',
 };
 
 function formatStationLabel(station: PurchaseStation): StationLabel {
+  const remaining = Math.max(0, station.cost - station.bank);
   const upgradeTitle = UPGRADE_TITLES[station.id];
   if (upgradeTitle) {
-    return { title: upgradeTitle, cost: formatCost(station.cost) };
+    return { title: upgradeTitle, cost: formatCost(remaining) };
   }
   if (station.kind === 'plot') {
     return {
       title: `Coop ${Number(station.id.replace('plot-', '')) + 1}`,
-      cost: formatCost(station.cost),
+      cost: formatCost(remaining),
     };
   }
-  if (station.kind === 'hen') {
-    return { title: 'Hen', cost: formatCost(station.cost) };
+  if (station.kind === 'coop-hen') {
+    return { title: 'Hen', cost: formatCost(remaining) };
+  }
+  if (station.kind === 'coop-quota') {
+    return { title: 'Quota', cost: formatCost(remaining) };
+  }
+  if (station.kind === 'coop-storage') {
+    return { title: 'Storage', cost: formatCost(remaining) };
+  }
+  if (station.kind === 'skyscraper') {
+    return { title: 'Tower', cost: formatCost(remaining) };
   }
   return {
     title:
       AUTOMATION_TITLES[station.id] ?? station.id.replace('automation-', ''),
-    cost: formatCost(station.cost),
+    cost: formatCost(remaining),
   };
 }
 
@@ -97,19 +112,22 @@ export function createFarmScene(canvas: HTMLCanvasElement): SceneHandle {
     throw new Error('WebGL is unavailable');
   }
 
-  gl.clearColor(...SKY);
   gl.enable(gl.DEPTH_TEST);
   gl.enable(gl.CULL_FACE);
   gl.depthFunc(gl.LEQUAL);
 
   const world = createFarmWorld(gl);
+  const initialLighting = getDayNightLighting(0);
+  gl.clearColor(...initialLighting.sky);
+  applyLighting(world.materials, initialLighting);
   const followCamera = createFollowCamera(gl);
   const { camera } = followCamera;
 
-  createStaticEnvironment(world);
-  const coops = FARM_LAYOUT.coops.map((coop) => createCoop(world, coop));
+  const environment = createStaticEnvironment(world);
+  const coops = FARM_LAYOUT.coops.map((coop, index) =>
+    createCoop(world, { ...coop, index }),
+  );
   const kitchen = createKitchen(world);
-  const market = createMarket(world);
   const stand = createQueueStand(world);
   const worker = createWorker(world);
   const customers = createCustomerPool(world);
@@ -117,6 +135,10 @@ export function createFarmScene(canvas: HTMLCanvasElement): SceneHandle {
   const stations = createStationViews(world);
   const flights = createEggFlights(world);
   const salePopups = createSalePopups(world);
+  const traffic = createTraffic(world);
+  const weasels = createWeaselPool(world);
+  const skyscraper = createSkyscraper(world);
+  const debugOverlay = createDebugOverlay(world);
   const marker = addMesh(gl, {
     parent: world.scene,
     geometry: world.geometries.cylinder,
@@ -127,7 +149,6 @@ export function createFarmScene(canvas: HTMLCanvasElement): SceneHandle {
   const views = {
     coops,
     kitchen,
-    market,
     stand,
     worker,
     customers,
@@ -136,6 +157,9 @@ export function createFarmScene(canvas: HTMLCanvasElement): SceneHandle {
     flights,
     salePopups,
     marker,
+    weasels,
+    skyscraper,
+    debugOverlay,
     materials: world.materials,
   };
 
@@ -206,6 +230,13 @@ export function createFarmScene(canvas: HTMLCanvasElement): SceneHandle {
       });
       spawnSalePopups(salePopups, events, next.elapsed, 0);
       updateSalePopups(salePopups, next.elapsed, 0);
+      updateTraffic(world, traffic, deltaSeconds);
+      updateStaticEnvironment(environment, next.elapsed);
+      const lighting = getDayNightLighting(next.elapsed);
+      gl.clearColor(...lighting.sky);
+      applyLighting(world.materials, lighting);
+      syncWeasels(weasels, next);
+      syncDebugOverlay(debugOverlay, next);
       followCamera.follow({ x: next.worker.x, z: next.worker.z }, deltaSeconds);
       renderer.render({ scene: world.scene, camera, update: true });
       return next;

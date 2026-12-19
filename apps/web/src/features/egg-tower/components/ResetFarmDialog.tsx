@@ -2,6 +2,7 @@
 
 import { Button } from '@maw/ui-lib';
 import { useTranslations } from 'next-intl';
+import { useEffect, useRef } from 'react';
 
 interface ResetFarmDialogProps {
   onCancel: () => void;
@@ -11,6 +12,18 @@ interface ResetFarmDialogProps {
 export function ResetFarmDialog({ onCancel, onConfirm }: ResetFarmDialogProps) {
   const t = useTranslations('eggTower');
   const tCommon = useTranslations('common');
+  const cancelRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    cancelRef.current?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        onCancel();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onCancel]);
 
   return (
     <div
@@ -32,6 +45,7 @@ export function ResetFarmDialog({ onCancel, onConfirm }: ResetFarmDialogProps) {
         </p>
         <div className="mt-4 flex justify-end gap-2">
           <Button
+            ref={cancelRef}
             type="button"
             variant="outline"
             onClick={onCancel}

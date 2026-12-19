@@ -6,13 +6,7 @@ import {
 } from './config';
 import { applySaleProceeds, roundCurrency } from './economy';
 import { getFrontCustomer } from './sim-customers';
-import type {
-  CustomerState,
-  EmployeeState,
-  GameState,
-  SimulationEvent,
-  Vec2,
-} from './types';
+import type { CustomerState, GameState, SimulationEvent, Vec2 } from './types';
 
 interface Stock {
   raw: number;
@@ -79,13 +73,6 @@ function writeBackWorker(state: GameState, carried: Stock, stand: Stock) {
   state.market.stand.cooked = stand.cooked;
 }
 
-function writeBackKitchen(state: GameState, kitchen: Stock, stand: Stock) {
-  state.kitchen.raw = kitchen.raw;
-  state.kitchen.cooked = kitchen.cooked;
-  state.market.stand.raw = stand.raw;
-  state.market.stand.cooked = stand.cooked;
-}
-
 interface TransferEmit {
   events: SimulationEvent[];
   source: Vec2;
@@ -125,12 +112,79 @@ function emitSaleEvents({
   }
 }
 
+function primaryStockFor(
+  state: GameState,
+  user: SellCustomerRequest['user'],
+  stand: Stock,
+): Stock {
+  if (user === 'stand') {
+    return { raw: stand.raw, cooked: stand.cooked };
+  }
+  return { raw: state.worker.carriedRaw, cooked: state.worker.carriedCooked };
+}
+
+function writeBackPrimary(
+  state: GameState,
+  user: SellCustomerRequest['user'],
+  primary: Stock,
+  stand: Stock,
+): void {
+  if (user === 'stand') {
+    state.market.stand.raw = primary.raw;
+    state.market.stand.cooked = primary.cooked;
+    return;
+  }
+  writeBackWorker(state, primary, stand);
+}
+
+function sourcePointFor(
+  state: GameState,
+  user: SellCustomerRequest['user'],
+  source: Vec2 | undefined,
+): Vec2 {
+  if (source) {
+    return source;
+  }
+  if (user === 'stand') {
+    return QUEUE_STAND;
+  }
+  return { x: state.worker.x, z: state.worker.z };
+}
+
+function emitSaleForBothSources(
+  events: SimulationEvent[],
+  options: {
+    user: SellCustomerRequest['user'];
+    primary: { before: Stock; after: Stock };
+    stand: { before: Stock; after: Stock };
+    sourcePoint: Vec2;
+    salePoint: Vec2;
+  },
+): void {
+  const { user, primary, stand, sourcePoint, salePoint } = options;
+  emitSaleEvents({
+    events,
+    source: sourcePoint,
+    before: primary.before,
+    after: primary.after,
+    market: salePoint,
+  });
+  if (user !== 'stand') {
+    emitSaleEvents({
+      events,
+      source: QUEUE_STAND,
+      before: stand.before,
+      after: stand.after,
+      market: salePoint,
+    });
+  }
+}
+
 export interface SellCustomerRequest {
   state: GameState;
-  user: 'worker' | 'runner';
+  user: 'worker' | 'stand';
   maxToSell: number;
   events?: SimulationEvent[];
-  employee?: EmployeeState;
   source?: Vec2;
 }
 
@@ -139,7 +193,6 @@ export function sellToCustomer({
   user,
   maxToSell,
   events = [],
-  employee,
   source,
 }: SellCustomerRequest): boolean {
   const customer = getFrontCustomer(state.market);
@@ -152,36 +205,19 @@ export function sellToCustomer({
     raw: state.market.stand.raw,
     cooked: state.market.stand.cooked,
   };
-  const primary: Stock =
-    user === 'worker'
-      ? {
-          raw: state.worker.carriedRaw,
-          cooked: state.worker.carriedCooked,
-        }
-      : employee
-        ? { raw: employee.carriedRaw, cooked: employee.carriedCooked }
-        : { raw: state.kitchen.raw, cooked: state.kitchen.cooked };
+  const primary = primaryStockFor(state, user, stand);
   const multiplier = customer.isStar ? STAR_BONUS_MULTIPLIER : 1;
   const primaryBefore = { raw: primary.raw, cooked: primary.cooked };
   const standBefore = { raw: stand.raw, cooked: stand.cooked };
 
+  const sources = user === 'stand' ? [primary] : [primary, stand];
   const sold = takeFromSources({
-    sources: [primary, stand],
+    sources,
     remaining: customer.remaining,
     maxCount: maxToSell,
   });
   customer.remaining -= sold.raw + sold.cooked;
-
-  if (user === 'worker') {
-    writeBackWorker(state, primary, stand);
-  } else if (employee) {
-    employee.carriedRaw = primary.raw;
-    employee.carriedCooked = primary.cooked;
-    state.market.stand.raw = stand.raw;
-    state.market.stand.cooked = stand.cooked;
-  } else {
-    writeBackKitchen(state, primary, stand);
-  }
+  writeBackPrimary(state, user, primary, stand);
 
   const count = sold.raw + sold.cooked;
   const location: Vec2 = { x: customer.x, z: customer.z };
@@ -209,28 +245,15 @@ export function sellToCustomer({
     }
   }
 
-  const marketPoint: Vec2 = {
-    x: FARM_LAYOUT.market.x,
-    z: FARM_LAYOUT.market.z + 0.7,
-  };
-  const sourcePoint: Vec2 =
-    source ??
-    (user === 'runner'
-      ? { x: FARM_LAYOUT.kitchen.x + 2.15, z: FARM_LAYOUT.kitchen.z + 0.25 }
-      : { x: state.worker.x, z: state.worker.z });
-  emitSaleEvents({
-    events,
-    source: sourcePoint,
-    before: primaryBefore,
-    after: primary,
-    market: marketPoint,
-  });
-  emitSaleEvents({
-    events,
-    source: QUEUE_STAND,
-    before: standBefore,
-    after: stand,
-    market: marketPoint,
+  emitSaleForBothSources(events, {
+    user,
+    primary: { before: primaryBefore, after: primary },
+    stand: { before: standBefore, after: stand },
+    sourcePoint: sourcePointFor(state, user, source),
+    salePoint: {
+      x: FARM_LAYOUT.market.x,
+      z: FARM_LAYOUT.market.z + 0.7,
+    },
   });
 
   if (customer.remaining <= 0) {
@@ -238,4 +261,26 @@ export function sellToCustomer({
   }
 
   return count > 0;
+}
+
+/** The sales stand serves the front customer from its own stock. */
+export function sellStandToCustomer(
+  state: GameState,
+  events: SimulationEvent[],
+): boolean {
+  const customer = getFrontCustomer(state.market);
+  if (!customer || customer.remaining <= 0) {
+    return false;
+  }
+  const stand = state.market.stand;
+  if (stand.raw + stand.cooked <= 0) {
+    return false;
+  }
+  return sellToCustomer({
+    state,
+    user: 'stand',
+    maxToSell: customer.remaining,
+    events,
+    source: QUEUE_STAND,
+  });
 }

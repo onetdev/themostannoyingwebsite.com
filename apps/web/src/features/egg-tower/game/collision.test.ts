@@ -55,7 +55,7 @@ describe('egg tower collision', () => {
     expect(resolveWorkerPosition(point, obstacles)).toEqual(point);
   });
 
-  it('blocks the kitchen and the market stall footprints', () => {
+  it('blocks the kitchen, stand and pond footprints', () => {
     const state = createInitialState();
     const obstacles = getActiveObstacles(state.coops);
 
@@ -65,13 +65,7 @@ describe('egg tower collision', () => {
         z: (obstacle.minZ + obstacle.maxZ) / 2,
       };
       const resolved = resolveWorkerPosition(center, obstacles);
-      // The market stall sits at the front of the farm where the worker is
-      // clamped into bounds, so only assert the interior obstacles resolve out.
-      const isInterior =
-        obstacle.id !== 'market' && obstacle.id !== 'queue-stand';
-      if (isInterior) {
-        expect(isInsideObstacle(resolved, obstacle)).toBe(false);
-      }
+      expect(isInsideObstacle(resolved, obstacle)).toBe(false);
     }
   });
 

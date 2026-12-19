@@ -1,110 +1,78 @@
-import { type Mesh, Transform } from 'ogl';
+import type { Mesh, Transform } from 'ogl';
 import type { AutomationId, GameState } from '../game';
 import { createEggStack, type EggStack } from './egg-stack';
-import { addMesh } from './mesh';
+import { getEggSlotPosition } from './egg-stack-layout';
+import { animateFigure, createFigure, type FigureRig } from './figures';
 import type { FarmWorld } from './world';
 
 export interface EmployeeView {
   id: AutomationId;
   group: Transform;
-  body: Mesh;
+  rig: FigureRig;
   carried: EggStack;
-  legs: Mesh[];
 }
 
 export interface EmployeeViews {
   views: Record<AutomationId, EmployeeView>;
 }
 
+interface EmployeeStyle {
+  shirt: Mesh['program'];
+  hat: 'cap' | 'bandana' | 'straw';
+  apron?: Mesh['program'];
+}
+
 function createEmployeeView(
   world: FarmWorld,
   id: AutomationId,
-  shirtProgram: Mesh['program'],
+  style: EmployeeStyle,
 ): EmployeeView {
-  const { gl, scene, geometries, materials } = world;
-  const group = new Transform();
-  group.setParent(scene);
-  group.visible = false;
-
-  const body = addMesh(gl, {
-    parent: group,
-    geometry: geometries.cylinder,
-    program: shirtProgram,
-    position: [0, 0.62, 0],
-    scale: [0.56, 1.05, 0.56],
+  const { gl, geometries, materials } = world;
+  const rig = createFigure(world, {
+    shirt: style.shirt,
+    pants: materials.workerShoe,
+    skin: materials.workerHead,
+    hair: materials.workerHair,
+    hat: style.hat,
+    hatColor: style.shirt,
+    apron: style.apron,
   });
-  addMesh(gl, {
-    parent: group,
-    geometry: geometries.sphere,
-    program: materials.workerHead,
-    position: [0, 1.32, 0],
-    scale: [0.44, 0.44, 0.44],
-  });
-  addMesh(gl, {
-    parent: group,
-    geometry: geometries.box,
-    program: materials.workerCap,
-    position: [0, 1.52, -0.04],
-    scale: [0.5, 0.14, 0.5],
-  });
-  addMesh(gl, {
-    parent: group,
-    geometry: geometries.box,
-    program: materials.basket,
-    position: [0, 0.8, 0.38],
-    scale: [0.76, 0.36, 0.56],
-  });
-  const legs: Mesh[] = [];
-  for (const offsetX of [-0.15, 0.15]) {
-    legs.push(
-      addMesh(gl, {
-        parent: group,
-        geometry: geometries.box,
-        program: materials.customerHair,
-        position: [offsetX, 0.14, 0],
-        scale: [0.16, 0.3, 0.18],
-      }),
-    );
-  }
+  rig.root.setParent(world.scene);
+  rig.root.visible = false;
   const carried = createEggStack(gl, {
-    parent: group,
+    parent: rig.root,
     sphere: geometries.sphere,
     rawProgram: materials.egg,
     cookedProgram: materials.cookedEgg,
-    offset: [0, 0.86, 0.38],
-    maxVisible: 4,
+    offset: [0, 1.96, 0],
+    maxVisible: 6,
+    layout: 'tower',
   });
-  return { id, group, body, carried, legs };
+  carried.items.forEach((item) => {
+    item.scale.set(0.25, 0.33, 0.25);
+  });
+  return { id, group: rig.root, rig, carried };
 }
 
 export function createEmployeeViews(world: FarmWorld): EmployeeViews {
   const { materials } = world;
   return {
     views: {
-      autoCollector: createEmployeeView(
-        world,
-        'autoCollector',
-        materials.employeeA,
-      ),
-      autoCook: createEmployeeView(world, 'autoCook', materials.employeeB),
-      marketRunner: createEmployeeView(
-        world,
-        'marketRunner',
-        materials.employeeC,
-      ),
+      autoCollector: createEmployeeView(world, 'autoCollector', {
+        shirt: materials.employeeA,
+        hat: 'cap',
+      }),
+      autoCook: createEmployeeView(world, 'autoCook', {
+        shirt: materials.employeeB,
+        hat: 'bandana',
+        apron: materials.apron,
+      }),
+      marketRunner: createEmployeeView(world, 'marketRunner', {
+        shirt: materials.employeeC,
+        hat: 'straw',
+      }),
     },
   };
-}
-
-function animateLegs(view: EmployeeView, elapsed: number, moving: boolean) {
-  const swing = moving ? Math.sin(elapsed * 9) * 0.1 : 0;
-  const [left, right] = view.legs;
-  if (left) {
-    left.position.y = 0.14 + swing;
-  }
-  if (right) {
-    right.position.y = 0.14 - swing;
-  }
 }
 
 export function syncEmployees(views: EmployeeViews, state: GameState): void {
@@ -120,9 +88,9 @@ export function syncEmployees(views: EmployeeViews, state: GameState): void {
     view.group.position.set(employee.x, 0, employee.z);
     view.group.rotation.y = employee.facing;
     const moving = employee.path.length > 0;
-    animateLegs(view, state.elapsed, moving);
+    animateFigure(view.rig, state.elapsed * 9, moving, 0.5);
     view.group.position.y = moving
-      ? Math.abs(Math.sin(state.elapsed * 9)) * 0.05
+      ? Math.abs(Math.sin(state.elapsed * 9)) * 0.04
       : 0;
     const carriedCount = employee.carriedRaw + employee.carriedCooked;
     view.carried.items.forEach((item, index) => {
@@ -132,6 +100,7 @@ export function syncEmployees(views: EmployeeViews, state: GameState): void {
           index < employee.carriedCooked
             ? view.carried.cookedProgram
             : view.carried.rawProgram;
+        item.position.set(...getEggSlotPosition('tower', index));
       }
     });
   }

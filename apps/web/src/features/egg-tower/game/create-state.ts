@@ -3,6 +3,7 @@ import {
   FARM_LAYOUT,
   getDerivedStats,
   LOAN_PRINCIPAL,
+  WEASEL_FIRST_INTERVAL,
 } from './config';
 import { INITIAL_RNG_SEED } from './rng';
 import { createQueueCustomer } from './sim-customers';
@@ -13,7 +14,7 @@ const STARTING_HENS = 2;
 const STARTING_COINS = 0;
 
 export function createInitialState(): GameState {
-  const upgrades = { coop: 1, worker: 1, market: 1, kitchen: 1, queue: 1 };
+  const upgrades = { worker: 1, market: 1, kitchen: 1, queue: 1 };
   const derived = getDerivedStats(upgrades);
 
   return {
@@ -21,6 +22,8 @@ export function createInitialState(): GameState {
     elapsed: 0,
     coins: STARTING_COINS,
     gameOver: false,
+    skyscraperLevel: 0,
+    cheats: { godMode: false, debugPaths: false, cheated: false },
     rngState: INITIAL_RNG_SEED,
     upgrades,
     automation: {
@@ -30,6 +33,7 @@ export function createInitialState(): GameState {
     },
     employees: createEmployees(),
     purchaseBanks: {},
+    purchaseDwell: null,
     loan: {
       remaining: LOAN_PRINCIPAL,
       paid: 0,
@@ -39,8 +43,11 @@ export function createInitialState(): GameState {
       timer: 0,
       feedUnpaid: false,
       payrollUnpaid: false,
-      missedPayments: 0,
+      negativeStreak: 0,
     },
+    weasels: [],
+    nextWeaselTimer: WEASEL_FIRST_INTERVAL,
+    nextWeaselId: 1,
     coops: FARM_LAYOUT.coops.map((coop, index) => ({
       id: coop.id,
       x: coop.x,
@@ -50,6 +57,10 @@ export function createInitialState(): GameState {
       eggs: index === 0 ? 1 : 0,
       layTimer: 0,
       bank: 0,
+      quotaLevel: 1,
+      quotaBank: 0,
+      storageLevel: 1,
+      storageBank: 0,
     })),
     kitchen: {
       raw: 0,
@@ -90,6 +101,7 @@ export function createInitialState(): GameState {
       coinsEarned: 0,
       upgradesBought: 0,
       customersServed: 0,
+      chickensLost: 0,
     },
   };
 }

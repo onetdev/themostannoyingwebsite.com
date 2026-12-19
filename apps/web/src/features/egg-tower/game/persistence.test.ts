@@ -20,13 +20,13 @@ describe('egg tower persistence', () => {
       coins: 42.5,
       elapsed: 12.5,
       worker: { ...base.worker, x: 1.5, z: -2.5, facing: 0.4 },
-      upgrades: { coop: 2, worker: 3, market: 1, kitchen: 4, queue: 2 },
-      loan: { remaining: 24_800, paid: 200, milestonesReached: 0 },
+      upgrades: { worker: 3, market: 1, kitchen: 3, queue: 2 },
+      loan: { remaining: 2_800, paid: 200, milestonesReached: 0 },
       accounting: {
         timer: 7,
         feedUnpaid: false,
         payrollUnpaid: true,
-        missedPayments: 1,
+        negativeStreak: 1,
       },
       stats: {
         ...base.stats,
@@ -50,8 +50,20 @@ describe('egg tower persistence', () => {
   it('restores unlocked coop plots, bank pools, employees and purchase banks', () => {
     const state = createInitialState();
     const raw = JSON.parse(JSON.stringify(state));
-    raw.coops[1] = { ...raw.coops[1], unlocked: true, hens: 99, bank: 123.45 };
+    raw.coops[1] = {
+      ...raw.coops[1],
+      unlocked: true,
+      hens: 99,
+      bank: 123.45,
+      quotaLevel: 2,
+      quotaBank: 12,
+      storageLevel: 2,
+      storageBank: 9,
+    };
     raw.coops[2] = { ...raw.coops[2], unlocked: false, hens: 4, bank: 50 };
+    raw.coops[3] = { ...raw.coops[3], eggs: 999 };
+    raw.kitchen = { raw: 999, cooked: 999, cookTimer: 0 };
+    raw.market = { ...raw.market, stand: { raw: 999, cooked: 999 } };
     raw.automation.autoCollector = true;
     raw.employees.autoCollector = {
       ...raw.employees.autoCollector,
@@ -63,7 +75,7 @@ describe('egg tower persistence', () => {
       carriedRaw: 2,
     };
     raw.purchaseBanks = {
-      'upgrade-coop': 40,
+      'upgrade-worker': 40,
       'automation-autoCook': 150,
       bogus: -5,
     };
@@ -71,11 +83,34 @@ describe('egg tower persistence', () => {
     const parsed = parseSavedState(raw);
 
     expect(parsed.coops[1]?.unlocked).toBe(true);
-    expect(parsed.coops[1]?.hens).toBe(3);
+    expect(parsed.coops[1]?.hens).toBe(5);
     expect(parsed.coops[1]?.bank).toBe(123.45);
     expect(parsed.coops[2]?.unlocked).toBe(false);
     expect(parsed.coops[2]?.hens).toBe(0);
     expect(parsed.coops[2]?.bank).toBe(50);
+    expect(parsed.coops[1]?.quotaLevel).toBe(2);
+    expect(parsed.coops[1]?.quotaBank).toBe(12);
+    expect(parsed.coops[1]?.storageLevel).toBe(2);
+    expect(parsed.coops[1]?.storageBank).toBe(9);
+    // Legacy saves that only had a speed level are mapped onto quota/storage.
+    raw.coops[1] = {
+      ...raw.coops[1],
+      quotaLevel: undefined,
+      quotaBank: undefined,
+      storageLevel: undefined,
+      speedLevel: 3,
+      speedBank: 7,
+    };
+    const migrated = parseSavedState(raw);
+    expect(migrated.coops[1]?.quotaLevel).toBe(3);
+    expect(migrated.coops[1]?.quotaBank).toBe(7);
+    expect(migrated.coops[1]?.storageLevel).toBe(3);
+    expect(parsed.coops[3]?.eggs).toBeLessThanOrEqual(4);
+    expect(parsed.kitchen.raw).toBeLessThanOrEqual(8);
+    expect(parsed.kitchen.cooked).toBeLessThanOrEqual(8);
+    expect(
+      parsed.market.stand.raw + parsed.market.stand.cooked,
+    ).toBeLessThanOrEqual(6);
     expect(parsed.employees.autoCollector).toMatchObject({
       x: 1.2,
       z: -2.3,
@@ -85,7 +120,7 @@ describe('egg tower persistence', () => {
     });
     expect(parsed.employees.autoCollector.path).toEqual([{ x: 0.6, z: -2.3 }]);
     expect(parsed.purchaseBanks).toEqual({
-      'upgrade-coop': 40,
+      'upgrade-worker': 40,
       'automation-autoCook': 150,
     });
   });
@@ -95,12 +130,11 @@ describe('egg tower persistence', () => {
     const parsed = parseSavedState({
       version: 2,
       coins: -50,
-      upgrades: { coop: 99, worker: 0, market: 'x', kitchen: 3 },
+      upgrades: { worker: 0, market: 'x', kitchen: 3 },
     });
 
     expect(parsed.coins).toBe(-50);
     expect(parsed.upgrades).toEqual({
-      coop: 5,
       worker: 1,
       market: 1,
       kitchen: 3,

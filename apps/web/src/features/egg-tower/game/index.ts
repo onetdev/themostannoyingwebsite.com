@@ -1,4 +1,4 @@
-export * from './actions';
+export * from './cheats';
 export * from './collision';
 export * from './config';
 export * from './create-state';
@@ -9,3 +9,4 @@ export * from './sim-employees';
 export * from './simulation';
 export * from './stations';
 export type * from './types';
+export * from './weasels';

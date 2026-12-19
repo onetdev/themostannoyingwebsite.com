@@ -1,16 +1,17 @@
 import { type Mesh, Transform } from 'ogl';
 import type { GameState } from '../game';
+import { animateFigure, createFigure, type FigureRig } from './figures';
 import type { ColorKey, Materials } from './materials';
 import { addMesh } from './mesh';
 import type { FarmWorld } from './world';
 
 export interface CustomerView {
   group: Transform;
+  rig: FigureRig;
   body: Mesh;
   star: Transform;
   servedMark: Transform;
   angryMark: Transform;
-  legs: Mesh[];
 }
 
 export interface CustomerPool {
@@ -26,6 +27,14 @@ const SHIRT_KEYS: readonly ColorKey[] = [
   'customerShirt3',
 ];
 
+const HAT_STYLES = ['none', 'straw', 'cap', 'bandana'] as const;
+const PANTS_KEYS: readonly ColorKey[] = [
+  'customerHair',
+  'workerOveralls',
+  'workerShoe',
+  'treeTrunk',
+];
+
 export function createCustomerPool(world: FarmWorld): CustomerPool {
   const { gl, scene, geometries, materials } = world;
   const views: CustomerView[] = [];
@@ -35,40 +44,23 @@ export function createCustomerPool(world: FarmWorld): CustomerPool {
     group.setParent(scene);
     group.visible = false;
 
-    const body = addMesh(gl, {
-      parent: group,
-      geometry: geometries.cylinder,
-      program: materials.customerShirt0,
-      position: [0, 0.65, 0],
-      scale: [0.55, 1, 0.55],
+    const rig = createFigure(world, {
+      shirt: materials.customerShirt0,
+      pants: materials[PANTS_KEYS[index % PANTS_KEYS.length] ?? 'customerHair'],
+      skin: materials.customerSkin,
+      hair: materials.customerHair,
+      hat:
+        HAT_STYLES[index % HAT_STYLES.length] === 'none'
+          ? null
+          : (HAT_STYLES[index % HAT_STYLES.length] as
+              | 'straw'
+              | 'cap'
+              | 'bandana'),
+      hatColor: materials.customerHair,
     });
-    addMesh(gl, {
-      parent: group,
-      geometry: geometries.sphere,
-      program: materials.customerSkin,
-      position: [0, 1.2, 0],
-      scale: [0.42, 0.42, 0.42],
-    });
-    addMesh(gl, {
-      parent: group,
-      geometry: geometries.sphere,
-      program: materials.customerHair,
-      position: [0, 1.35, -0.07],
-      scale: [0.43, 0.25, 0.43],
-    });
-
-    const legs: Mesh[] = [];
-    for (const offsetX of [-0.16, 0.16]) {
-      legs.push(
-        addMesh(gl, {
-          parent: group,
-          geometry: geometries.box,
-          program: materials.customerHair,
-          position: [offsetX, 0.16, 0],
-          scale: [0.18, 0.32, 0.2],
-        }),
-      );
-    }
+    rig.root.setParent(group);
+    rig.root.position.set(0, 0, 0);
+    const body = rig.torso;
 
     const star = new Transform();
     star.position.set(0, 2.05, 0);
@@ -127,21 +119,14 @@ export function createCustomerPool(world: FarmWorld): CustomerPool {
     });
     angryMark.visible = false;
 
-    views.push({ group, body, star, servedMark, angryMark, legs });
+    views.push({ group, rig, body, star, servedMark, angryMark });
   }
 
   return { views };
 }
 
 function animateWalk(view: CustomerView, elapsed: number, isMoving: boolean) {
-  const swing = isMoving ? Math.sin(elapsed * 9) * 0.12 : 0;
-  const [left, right] = view.legs;
-  if (left) {
-    left.position.y = 0.16 + swing;
-  }
-  if (right) {
-    right.position.y = 0.16 - swing;
-  }
+  animateFigure(view.rig, elapsed * 9, isMoving, 0.48);
 }
 
 export function syncCustomers(

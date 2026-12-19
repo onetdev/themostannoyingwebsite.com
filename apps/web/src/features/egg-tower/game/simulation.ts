@@ -2,17 +2,8 @@ import { MAX_STEP_SECONDS } from './config';
 import { advanceSimulation } from './sim-tick';
 import type { GameInput, GameState, SimulationEvent } from './types';
 
-export {
-  buyCoopPlot,
-  buyHen,
-  buyUpgrade,
-  canBuyCoopPlot,
-  canBuyHen,
-  canUnlockAutomation,
-  setWorkerTarget,
-  unlockAutomation,
-} from './actions';
 export { createInitialState } from './create-state';
+export { setWorkerTarget } from './targeting';
 
 export function stepSimulation(
   state: GameState,

@@ -5,12 +5,16 @@ import {
   type Sphere,
   Transform,
 } from 'ogl';
+import { type EggStackLayout, getEggSlotPosition } from './egg-stack-layout';
+
+export type { EggStackLayout };
 
 export interface EggStack {
   parent: Transform;
   items: Mesh[];
   rawProgram: Program;
   cookedProgram: Program;
+  layout: EggStackLayout;
 }
 
 export interface EggStackOptions {
@@ -20,6 +24,8 @@ export interface EggStackOptions {
   cookedProgram: Program;
   offset: [number, number, number];
   maxVisible: number;
+  /** `tower` stacks eggs straight up; `grid` spreads them in two columns. */
+  layout?: EggStackLayout;
 }
 
 export function createEggStack(
@@ -31,6 +37,7 @@ export function createEggStack(
     cookedProgram,
     offset,
     maxVisible,
+    layout = 'grid',
   }: EggStackOptions,
 ): EggStack {
   const container = new Transform();
@@ -44,7 +51,7 @@ export function createEggStack(
     mesh.setParent(container);
     items.push(mesh);
   }
-  return { parent: container, items, rawProgram, cookedProgram };
+  return { parent: container, items, rawProgram, cookedProgram, layout };
 }
 
 export function updateEggStack(
@@ -57,11 +64,7 @@ export function updateEggStack(
     mesh.visible = index < visible;
     if (index < visible) {
       mesh.program = useCooked ? stack.cookedProgram : stack.rawProgram;
-      mesh.position.set(
-        (index % 2 === 0 ? -1 : 1) * 0.13,
-        0.18 + Math.floor(index / 2) * 0.32,
-        (index % 3 === 0 ? 0.05 : 0) - 0.02,
-      );
+      mesh.position.set(...getEggSlotPosition(stack.layout, index));
     }
   });
 }

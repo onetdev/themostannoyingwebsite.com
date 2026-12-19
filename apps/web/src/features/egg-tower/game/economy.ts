@@ -45,7 +45,7 @@ export function getPayrollPerMinute(
  * garnished amount and the amount that actually reached the player.
  */
 export function applySaleProceeds(
-  state: Pick<GameState, 'coins' | 'loan' | 'stats'>,
+  state: Pick<GameState, 'coins' | 'loan' | 'stats' | 'accounting'>,
   gross: number,
 ): SaleProceeds {
   const roundedGross = roundCurrency(gross);
@@ -56,6 +56,11 @@ export function applySaleProceeds(
 
   state.coins = roundCurrency(state.coins + wallet);
   state.stats.coinsEarned += wallet;
+  if (state.coins >= 0) {
+    state.accounting.negativeStreak = 0;
+    state.accounting.feedUnpaid = false;
+    state.accounting.payrollUnpaid = false;
+  }
   state.loan.remaining = roundCurrency(
     Math.max(0, state.loan.remaining - garnish),
   );

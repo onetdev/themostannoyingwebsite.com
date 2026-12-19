@@ -1,10 +1,15 @@
 import type { AutomationId } from './config';
 import {
   COOP_PLOT_COSTS,
+  COOP_UPGRADE_MAX_LEVEL,
   CUSTOMER_COLOR_COUNT,
   EGG_TOWER_MAX_UPGRADE_LEVEL,
+  getCoopEggCapacity,
   getDerivedStats,
+  getHenCapacity,
+  KITCHEN_MAX_LEVEL,
   LOAN_PRINCIPAL,
+  SKYSCRAPER_MAX_LEVEL,
 } from './config';
 import { roundCurrency } from './economy';
 import { INITIAL_RNG_SEED } from './rng';
@@ -20,6 +25,7 @@ import type {
   GameState,
   LoanState,
   UpgradeLevels,
+  WeaselState,
 } from './types';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -56,13 +62,12 @@ function readFinite(value: unknown): number {
 
 function readUpgrades(raw: unknown): UpgradeLevels {
   if (!isRecord(raw)) {
-    return { coop: 1, worker: 1, market: 1, kitchen: 1, queue: 1 };
+    return { worker: 1, market: 1, kitchen: 1, queue: 1 };
   }
   return {
-    coop: clampInt(raw.coop, 1, EGG_TOWER_MAX_UPGRADE_LEVEL),
     worker: clampInt(raw.worker, 1, EGG_TOWER_MAX_UPGRADE_LEVEL),
     market: clampInt(raw.market, 1, EGG_TOWER_MAX_UPGRADE_LEVEL),
-    kitchen: clampInt(raw.kitchen, 1, EGG_TOWER_MAX_UPGRADE_LEVEL),
+    kitchen: clampInt(raw.kitchen, 1, KITCHEN_MAX_LEVEL),
     queue: clampInt(raw.queue, 1, EGG_TOWER_MAX_UPGRADE_LEVEL),
   };
 }
@@ -103,14 +108,14 @@ function readAccounting(raw: unknown): AccountingState {
       timer: 0,
       feedUnpaid: false,
       payrollUnpaid: false,
-      missedPayments: 0,
+      negativeStreak: 0,
     };
   }
   return {
     timer: readNonNegative(raw.timer),
     feedUnpaid: raw.feedUnpaid === true,
     payrollUnpaid: raw.payrollUnpaid === true,
-    missedPayments: clampInt(raw.missedPayments, 0, 2),
+    negativeStreak: clampInt(raw.negativeStreak, 0, 3),
   };
 }
 
@@ -126,14 +131,11 @@ function readStats(raw: unknown, fallback: GameState['stats']) {
     coinsEarned: readNonNegative(raw.coinsEarned),
     upgradesBought: readNonNegative(raw.upgradesBought),
     customersServed: readNonNegative(raw.customersServed),
+    chickensLost: readNonNegative(raw.chickensLost),
   };
 }
 
-function readCoops(
-  raw: unknown,
-  fallback: CoopState[],
-  henCapacity: number,
-): CoopState[] {
+function readCoops(raw: unknown, fallback: CoopState[]): CoopState[] {
   if (!Array.isArray(raw)) {
     return fallback;
   }
@@ -150,16 +152,37 @@ function readCoops(
     if (!saved) {
       return coop;
     }
+    // Legacy saves stored a single per-coop speed level; treat it as quota.
+    const quotaLevel = clampInt(
+      saved.quotaLevel ?? saved.speedLevel,
+      1,
+      COOP_UPGRADE_MAX_LEVEL,
+    );
+    const storageLevel = clampInt(
+      saved.storageLevel ?? saved.speedLevel,
+      1,
+      COOP_UPGRADE_MAX_LEVEL,
+    );
     return {
       ...coop,
       unlocked: saved.unlocked === true || coop.unlocked,
-      hens: clampInt(saved.hens, 0, henCapacity),
-      eggs: readNonNegative(saved.eggs),
+      hens: clampInt(saved.hens, 0, getHenCapacity(quotaLevel)),
+      eggs: Math.floor(
+        Math.min(readNonNegative(saved.eggs), getCoopEggCapacity(storageLevel)),
+      ),
       layTimer: readNonNegative(saved.layTimer),
       bank: roundCurrency(readNonNegative(saved.bank)),
+      quotaLevel,
+      quotaBank: roundCurrency(
+        readNonNegative(saved.quotaBank ?? saved.speedBank),
+      ),
+      storageLevel,
+      storageBank: roundCurrency(readNonNegative(saved.storageBank)),
     };
   });
 }
+
+const MAX_SAVED_CUSTOMERS = 64;
 
 const CUSTOMER_PHASES: readonly CustomerPhase[] = [
   'walking',
@@ -232,6 +255,9 @@ function readCustomers(
   }
   const customers: CustomerState[] = [];
   raw.forEach((entry) => {
+    if (customers.length >= MAX_SAVED_CUSTOMERS) {
+      return;
+    }
     const parsed = readCustomer(entry, derived);
     if (parsed) {
       customers.push(parsed);
@@ -250,12 +276,29 @@ function readStand(raw: unknown, initial: GameState) {
   };
 }
 
+function clampStand(
+  stand: { raw: number; cooked: number },
+  capacity: number,
+): { raw: number; cooked: number } {
+  const total = stand.raw + stand.cooked;
+  if (total <= capacity) {
+    return {
+      raw: Math.floor(stand.raw),
+      cooked: Math.floor(stand.cooked),
+    };
+  }
+  const raw = Math.min(Math.floor(stand.raw), capacity);
+  return {
+    raw,
+    cooked: Math.max(0, Math.min(Math.floor(stand.cooked), capacity - raw)),
+  };
+}
+
 const EMPLOYEE_GOALS: readonly EmployeeGoal[] = [
   'idle',
   'collect',
   'deliver-kitchen',
   'deliver-stand',
-  'deliver-market',
 ];
 
 function readEmployeeGoal(value: unknown): EmployeeGoal {
@@ -293,17 +336,75 @@ function readEmployee(raw: unknown, fallback: EmployeeState): EmployeeState {
   };
 }
 
+function clampEmployeeCarry(
+  employee: EmployeeState,
+  capacity: number,
+): EmployeeState {
+  const total = employee.carriedRaw + employee.carriedCooked;
+  if (total <= capacity) {
+    return employee;
+  }
+  const cooked = Math.min(employee.carriedCooked, capacity);
+  return {
+    ...employee,
+    carriedCooked: cooked,
+    carriedRaw: Math.max(0, Math.min(employee.carriedRaw, capacity - cooked)),
+  };
+}
+
 function readEmployees(
   raw: unknown,
   fallback: Record<AutomationId, EmployeeState>,
+  capacity: number,
 ): Record<AutomationId, EmployeeState> {
   if (!isRecord(raw)) {
     return fallback;
   }
   return {
-    autoCollector: readEmployee(raw.autoCollector, fallback.autoCollector),
-    autoCook: readEmployee(raw.autoCook, fallback.autoCook),
-    marketRunner: readEmployee(raw.marketRunner, fallback.marketRunner),
+    autoCollector: clampEmployeeCarry(
+      readEmployee(raw.autoCollector, fallback.autoCollector),
+      capacity,
+    ),
+    autoCook: clampEmployeeCarry(
+      readEmployee(raw.autoCook, fallback.autoCook),
+      capacity,
+    ),
+    marketRunner: clampEmployeeCarry(
+      readEmployee(raw.marketRunner, fallback.marketRunner),
+      capacity,
+    ),
+  };
+}
+
+function readWeasels(raw: unknown): WeaselState[] {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+  const weasels: WeaselState[] = [];
+  raw.forEach((entry, index) => {
+    if (!isRecord(entry)) {
+      return;
+    }
+    const phase = entry.phase === 'fleeing' ? 'fleeing' : 'approaching';
+    weasels.push({
+      id: clampInt(entry.id, 1, 999999) || index + 1,
+      x: readCoordinate(entry.x),
+      z: readCoordinate(entry.z),
+      facing: readCoordinate(entry.facing),
+      phase,
+      targetCoop: clampInt(entry.targetCoop, 0, 3),
+    });
+  });
+  return weasels.slice(0, 4);
+}
+
+function readPurchaseDwell(raw: unknown): GameState['purchaseDwell'] {
+  if (!isRecord(raw) || typeof raw.stationId !== 'string') {
+    return null;
+  }
+  return {
+    stationId: raw.stationId.slice(0, 64),
+    elapsed: Math.min(readNonNegative(raw.elapsed), 3600),
   };
 }
 
@@ -334,27 +435,36 @@ export function parseSavedState(raw: unknown): GameState {
 
   const upgrades = readUpgrades(raw.upgrades);
   const derived = getDerivedStats(upgrades);
-  const restoredCoops = readCoops(
-    raw.coops,
-    initial.coops,
-    derived.henCapacity,
-  ).map((coop, index) => {
-    const unlocked = coop.unlocked || COOP_PLOT_COSTS[index] === 0;
-    return {
-      ...coop,
-      unlocked,
-      hens: unlocked ? coop.hens : 0,
-    };
-  });
+  const restoredCoops = readCoops(raw.coops, initial.coops).map(
+    (coop, index) => {
+      const unlocked = coop.unlocked || COOP_PLOT_COSTS[index] === 0;
+      return {
+        ...coop,
+        unlocked,
+        hens: unlocked ? coop.hens : 0,
+      };
+    },
+  );
 
   return {
     ...initial,
     upgrades,
     automation: readAutomation(raw.automation),
-    employees: readEmployees(raw.employees, initial.employees),
+    employees: readEmployees(
+      raw.employees,
+      initial.employees,
+      derived.employeeCapacity,
+    ),
     purchaseBanks: readPurchaseBanks(raw.purchaseBanks),
+    purchaseDwell: readPurchaseDwell(raw.purchaseDwell),
     coins: roundCurrency(readFinite(raw.coins)),
     gameOver: raw.gameOver === true,
+    skyscraperLevel: clampInt(raw.skyscraperLevel, 0, SKYSCRAPER_MAX_LEVEL),
+    cheats: {
+      godMode: isRecord(raw.cheats) && raw.cheats.godMode === true,
+      debugPaths: isRecord(raw.cheats) && raw.cheats.debugPaths === true,
+      cheated: isRecord(raw.cheats) && raw.cheats.cheated === true,
+    },
     elapsed: readNonNegative(raw.elapsed),
     rngState:
       typeof raw.rngState === 'number' && Number.isFinite(raw.rngState)
@@ -364,10 +474,29 @@ export function parseSavedState(raw: unknown): GameState {
     accounting: readAccounting(raw.accounting),
     stats: readStats(raw.stats, initial.stats),
     coops: restoredCoops,
+    weasels: readWeasels(raw.weasels),
+    nextWeaselTimer:
+      raw.nextWeaselTimer === undefined
+        ? initial.nextWeaselTimer
+        : readNonNegative(raw.nextWeaselTimer),
+    nextWeaselId: Math.max(
+      initial.nextWeaselId,
+      clampInt(raw.nextWeaselId, 1, 999999),
+    ),
     kitchen: isRecord(raw.kitchen)
       ? {
-          raw: readNonNegative(raw.kitchen.raw),
-          cooked: readNonNegative(raw.kitchen.cooked),
+          raw: Math.floor(
+            Math.min(
+              readNonNegative(raw.kitchen.raw),
+              derived.kitchenRawCapacity,
+            ),
+          ),
+          cooked: Math.floor(
+            Math.min(
+              readNonNegative(raw.kitchen.cooked),
+              derived.kitchenCookedCapacity,
+            ),
+          ),
           cookTimer: readNonNegative(raw.kitchen.cookTimer),
         }
       : initial.kitchen,
@@ -380,7 +509,10 @@ export function parseSavedState(raw: unknown): GameState {
             clampInt(raw.market.nextCustomerId, 1, 999999),
           ),
           customers: readCustomers(raw.market.customers, initial, derived),
-          stand: readStand(raw.market.stand, initial),
+          stand: clampStand(
+            readStand(raw.market.stand, initial),
+            derived.queueStandCapacity,
+          ),
         }
       : initial.market,
     worker: isRecord(raw.worker)

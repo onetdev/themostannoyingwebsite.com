@@ -1,4 +1,10 @@
-import { clampToFarmBounds, FARM_LAYOUT } from './config';
+import {
+  COOP_PLOT_HALF_DEPTH,
+  COOP_PLOT_HALF_WIDTH,
+  clampToFarmBounds,
+  FARM_LAYOUT,
+  QUEUE_STAND,
+} from './config';
 import type { CoopState, GameState, Vec2 } from './types';
 
 export interface RectObstacle {
@@ -11,12 +17,10 @@ export interface RectObstacle {
 
 export const WORKER_RADIUS = 0.35;
 
-const COOP_HALF_WIDTH = 1.15;
-const COOP_HALF_DEPTH = 1.05;
 const BARN_HALF_WIDTH = 1.95;
 const BARN_HALF_DEPTH = 1.5;
-const MARKET_HALF_WIDTH = 1.6;
-const MARKET_HALF_DEPTH = 0.55;
+const STAND_HALF_WIDTH = 1.7;
+const STAND_HALF_DEPTH = 0.9;
 
 type CoopFootprintSource =
   | Pick<CoopState, 'x' | 'z' | 'unlocked'>
@@ -28,6 +32,7 @@ type CoopFootprintSource =
  */
 export function getActiveObstacles(
   coops: readonly CoopFootprintSource[],
+  skyscraperLevel = 0,
 ): RectObstacle[] {
   const obstacles: RectObstacle[] = [];
 
@@ -37,10 +42,10 @@ export function getActiveObstacles(
     }
     obstacles.push({
       id: `coop-${coop.x}-${coop.z}`,
-      minX: coop.x - COOP_HALF_WIDTH,
-      maxX: coop.x + COOP_HALF_WIDTH,
-      minZ: coop.z - COOP_HALF_DEPTH,
-      maxZ: coop.z + COOP_HALF_DEPTH,
+      minX: coop.x - COOP_PLOT_HALF_WIDTH,
+      maxX: coop.x + COOP_PLOT_HALF_WIDTH,
+      minZ: coop.z - COOP_PLOT_HALF_DEPTH,
+      maxZ: coop.z + COOP_PLOT_HALF_DEPTH,
     });
   }
 
@@ -52,13 +57,24 @@ export function getActiveObstacles(
     maxZ: FARM_LAYOUT.kitchen.z + BARN_HALF_DEPTH,
   });
 
+  // The single sales stand (counter, crates and chalkboard) blocks movement.
   obstacles.push({
-    id: 'market',
-    minX: FARM_LAYOUT.market.x - MARKET_HALF_WIDTH,
-    maxX: FARM_LAYOUT.market.x + MARKET_HALF_WIDTH,
-    minZ: FARM_LAYOUT.market.z - MARKET_HALF_DEPTH,
-    maxZ: FARM_LAYOUT.market.z + MARKET_HALF_DEPTH,
+    id: 'stand',
+    minX: QUEUE_STAND.x - STAND_HALF_WIDTH,
+    maxX: QUEUE_STAND.x + STAND_HALF_WIDTH,
+    minZ: QUEUE_STAND.z - STAND_HALF_DEPTH,
+    maxZ: QUEUE_STAND.z + STAND_HALF_DEPTH,
   });
+
+  if (skyscraperLevel > 0) {
+    obstacles.push({
+      id: 'skyscraper',
+      minX: FARM_LAYOUT.skyscraper.x - 2.7,
+      maxX: FARM_LAYOUT.skyscraper.x + 2.7,
+      minZ: FARM_LAYOUT.skyscraper.z - 2.7,
+      maxZ: FARM_LAYOUT.skyscraper.z + 2.7,
+    });
+  }
 
   obstacles.push({
     id: 'pond',
@@ -134,8 +150,11 @@ export function resolveWorkerPosition(
 }
 
 export function resolveWorkerPositionForState(
-  state: Pick<GameState, 'coops'>,
+  state: Pick<GameState, 'coops'> & Partial<Pick<GameState, 'skyscraperLevel'>>,
   point: Vec2,
 ): Vec2 {
-  return resolveWorkerPosition(point, getActiveObstacles(state.coops));
+  return resolveWorkerPosition(
+    point,
+    getActiveObstacles(state.coops, state.skyscraperLevel ?? 0),
+  );
 }

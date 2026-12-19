@@ -1,4 +1,5 @@
 import { Geometry, Mesh, type OGLRenderingContext } from 'ogl';
+import { SPRITE_POSITIONS, SPRITE_UVS } from './sprite-geometry';
 import type { CanvasSprite } from './textures';
 
 const SPRITE_GEOMETRY_CACHE = new WeakMap<
@@ -63,13 +64,9 @@ export function drawPill(
 }
 
 function createSpriteGeometry(gl: OGLRenderingContext): Geometry {
-  const positions = new Float32Array([
-    -0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0,
-  ]);
-  const uvs = new Float32Array([0, 1, 1, 1, 1, 0, 0, 0]);
   return new Geometry(gl, {
-    position: { size: 3, data: positions },
-    uv: { size: 2, data: uvs },
+    position: { size: 3, data: SPRITE_POSITIONS },
+    uv: { size: 2, data: SPRITE_UVS },
     index: { data: new Uint16Array([0, 1, 2, 0, 2, 3]) },
   });
 }

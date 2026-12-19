@@ -1,6 +1,10 @@
 import { type Mesh, Transform } from 'ogl';
 import type { GameState, PurchaseStation, PurchaseStationKind } from '../game';
-import { getPurchaseStations, PURCHASE_PAD_POSITIONS } from '../game';
+import {
+  getPurchaseStations,
+  PURCHASE_DWELL_SECONDS,
+  PURCHASE_PAD_POSITIONS,
+} from '../game';
 import {
   createLabelCanvas,
   createSpriteMesh,
@@ -19,8 +23,6 @@ export interface StationLabel {
 export interface StationView {
   id: string;
   group: Transform;
-  pad: Mesh;
-  padOutline: Mesh;
   outline: Transform[];
   labelMesh: Mesh;
   labelCanvas: ReturnType<typeof createLabelCanvas>;
@@ -31,12 +33,12 @@ export interface StationView {
 
 export interface StationViews {
   views: StationView[];
+  world: FarmWorld;
 }
 
 const LABEL_SIZE = 512;
-const LABEL_SCALE = 0.0038;
-const PAD_SIZE = 1.95;
-const PAD_THICKNESS = 0.045;
+const LABEL_SCALE = 0.00209;
+const PAD_SIZE = 1.0725;
 const PAD_LABEL_Y = 0.06;
 
 function createStationView(
@@ -49,25 +51,6 @@ function createStationView(
   group.position.set(position.x, 0, position.z);
   group.setParent(scene);
 
-  // Flat rounded ground base; the squircle lettering is painted over it.
-  const padOutline = addMesh(gl, {
-    parent: group,
-    geometry: geometries.cylinder,
-    program: materials.stationPadBorder,
-    position: [0, PAD_THICKNESS * 0.4, 0],
-    scale: [PAD_SIZE + 0.18, PAD_THICKNESS * 0.8, PAD_SIZE + 0.18],
-    rotationY: 0,
-  });
-
-  const pad = addMesh(gl, {
-    parent: group,
-    geometry: geometries.cylinder,
-    program: materials.stationPad,
-    position: [0, PAD_THICKNESS * 0.9, 0],
-    scale: [PAD_SIZE, PAD_THICKNESS * 0.8, PAD_SIZE],
-    rotationY: 0,
-  });
-
   // Four thin slabs form the ground outline used by coop plot stations.
   const outline: Transform[] = [];
   for (const side of [-1, 1]) {
@@ -76,15 +59,15 @@ function createStationView(
         parent: group,
         geometry: geometries.box,
         program: materials.fenceDark,
-        position: [0, 0.03, side * 1.02],
-        scale: [2.28, 0.06, 0.1],
+        position: [0, 0.03, side * 1.24],
+        scale: [2.78, 0.06, 0.1],
       }),
       addMesh(gl, {
         parent: group,
         geometry: geometries.box,
         program: materials.fenceDark,
-        position: [side * 1.12, 0.03, 0],
-        scale: [0.1, 0.06, 2.14],
+        position: [side * 1.38, 0.03, 0],
+        scale: [0.1, 0.06, 2.58],
       }),
     );
   }
@@ -104,8 +87,8 @@ function createStationView(
 
   const progress = createProgressBar(world, {
     parent: group,
-    position: [0, PAD_LABEL_Y + 0.01, PAD_SIZE / 2 - 0.16],
-    width: 1.35,
+    position: [0, PAD_LABEL_Y + 0.01, PAD_SIZE / 2 - 0.088],
+    width: 0.7425,
     fillProgram: materials.star,
   });
   // Lay the progress bar flat on the ground instead of tilting toward camera.
@@ -114,8 +97,6 @@ function createStationView(
   return {
     id,
     group,
-    pad,
-    padOutline,
     outline,
     labelMesh,
     labelCanvas,
@@ -135,29 +116,99 @@ export function createStationViews(world: FarmWorld): StationViews {
     view.group.visible = false;
     views.push(view);
   }
-  return { views };
+  return { views, world };
 }
 
 function syncPlotOutline(view: StationView, station: PurchaseStation): void {
   const isPlot = station.kind === 'plot';
-  view.pad.visible = !isPlot;
-  view.padOutline.visible = !isPlot;
   view.outline.forEach((mesh) => {
     mesh.visible = isPlot;
   });
 }
 
-function isWorkerNear(state: GameState, station: PurchaseStation): boolean {
-  if (station.kind === 'plot') {
-    return (
-      Math.abs(state.worker.x - station.x) <= (station.width ?? 2) / 2 &&
-      Math.abs(state.worker.z - station.z) <= (station.depth ?? 2) / 2
-    );
-  }
+function isBankingActive(state: GameState, station: PurchaseStation): boolean {
+  const dwell = state.purchaseDwell;
   return (
-    Math.hypot(state.worker.x - station.x, state.worker.z - station.z) <=
-    station.radius
+    dwell !== null &&
+    dwell.stationId === station.id &&
+    dwell.elapsed >= PURCHASE_DWELL_SECONDS
   );
+}
+
+function ensureStationViews(
+  stations: StationViews,
+  active: PurchaseStation[],
+): void {
+  const existingIds = new Set(stations.views.map((view) => view.id));
+  for (const station of active) {
+    if (existingIds.has(station.id)) {
+      continue;
+    }
+    const view = createStationView(stations.world, station.id, {
+      x: station.x,
+      z: station.z,
+    });
+    stations.views.push(view);
+    existingIds.add(station.id);
+  }
+}
+
+function progressStateFor(
+  locked: boolean,
+  ratio: number,
+  active: boolean,
+): 'idle' | 'progress' | 'full' {
+  if (locked) {
+    return 'idle';
+  }
+  if (ratio >= 1) {
+    return 'full';
+  }
+  return ratio > 0 || active ? 'progress' : 'idle';
+}
+
+interface StationViewSync {
+  view: StationView;
+  station: PurchaseStation;
+  state: GameState;
+  formatStation: (station: PurchaseStation) => StationLabel;
+}
+
+function syncStationView({
+  view,
+  station,
+  state,
+  formatStation,
+}: StationViewSync): void {
+  view.group.visible = true;
+  view.group.position.set(station.x, 0, station.z);
+  const scale =
+    station.kind === 'plot' ? 1 : Math.max(0.72, station.radius / 0.47);
+  view.group.scale.set(scale, 1, scale);
+  view.lastKind = station.kind;
+  syncPlotOutline(view, station);
+
+  const label = formatStation(station);
+  const banking = station.bank > 0;
+  refreshCanvasSprite(
+    view.sprite,
+    () =>
+      drawSquircleLabel(view.labelCanvas, {
+        title: label.title,
+        cost: label.cost,
+        locked: station.locked,
+        banking,
+        outlineOnly: station.kind === 'plot',
+      }),
+    `${label.title}|${label.cost}|${station.locked}|${banking}|${station.kind}`,
+  );
+
+  const ratio = Math.min(1, station.bank / Math.max(station.cost, 0.01));
+  const isActive = !station.locked && isBankingActive(state, station);
+  updateProgressBar(view.progress, ratio, {
+    elapsed: state.elapsed,
+    state: progressStateFor(station.locked, ratio, isActive),
+  });
 }
 
 export function syncStations(
@@ -167,6 +218,7 @@ export function syncStations(
 ): void {
   const active = getPurchaseStations(state);
   const activeById = new Map(active.map((station) => [station.id, station]));
+  ensureStationViews(stations, active);
 
   for (const view of stations.views) {
     const station = activeById.get(view.id);
@@ -174,37 +226,6 @@ export function syncStations(
       view.group.visible = false;
       continue;
     }
-    view.group.visible = true;
-    view.group.position.set(station.x, 0, station.z);
-    view.lastKind = station.kind;
-    syncPlotOutline(view, station);
-
-    const label = formatStation(station);
-    const banking = station.bank > 0;
-    refreshCanvasSprite(
-      view.sprite,
-      () =>
-        drawSquircleLabel(view.labelCanvas, {
-          title: label.title,
-          cost: label.cost,
-          locked: station.locked,
-          banking,
-          outlineOnly: station.kind === 'plot',
-        }),
-      `${label.title}|${label.cost}|${station.locked}|${banking}|${station.kind}`,
-    );
-
-    const ratio = Math.min(1, station.bank / Math.max(station.cost, 0.01));
-    const isActive = !station.locked && isWorkerNear(state, station);
-    updateProgressBar(view.progress, ratio, {
-      elapsed: state.elapsed,
-      state: station.locked
-        ? 'idle'
-        : ratio >= 1
-          ? 'full'
-          : ratio > 0 || isActive
-            ? 'progress'
-            : 'idle',
-    });
+    syncStationView({ view, station, state, formatStation });
   }
 }

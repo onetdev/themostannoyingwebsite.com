@@ -10,7 +10,7 @@ import {
   SPINE_X,
   STATION_POINTS,
 } from './config';
-import { sellToCustomer } from './sim-sales';
+import { sellStandToCustomer } from './sim-sales';
 import type { EmployeeState, GameState, SimulationEvent, Vec2 } from './types';
 
 const ARRIVE_DISTANCE = 0.12;
@@ -44,6 +44,10 @@ export function createEmployees(): Record<AutomationId, EmployeeState> {
   };
 }
 
+function employeeSpeed(state: GameState): number {
+  return getDerivedStats(state.upgrades).employeeSpeed;
+}
+
 function kitchenPoint(): Vec2 {
   return {
     x: FARM_LAYOUT.kitchen.x + 2.15,
@@ -58,7 +62,7 @@ function standPoint(): Vec2 {
 function segmentBlocked(from: Vec2, to: Vec2, state: GameState): boolean {
   // Sample the straight segment against blocking footprints so short adjacent
   // trips stay direct while long ones detour along the central spine.
-  const obstacles = getActiveObstacles(state.coops);
+  const obstacles = getActiveObstacles(state.coops, state.skyscraperLevel);
   const steps = Math.max(2, Math.ceil(distanceBetween(from, to) / 0.35));
   for (let index = 1; index < steps; index += 1) {
     const t = index / steps;
@@ -209,13 +213,13 @@ function pickUpFromCoop(
   employee: EmployeeState,
   events: SimulationEvent[],
 ): void {
-  const definition = AUTOMATION_DEFINITIONS.autoCollector;
+  const derived = getDerivedStats(state.upgrades);
   const coop = state.coops[employee.targetCoop];
   if (!coop?.unlocked) {
     return;
   }
   const space =
-    definition.capacity - employee.carriedRaw - employee.carriedCooked;
+    derived.employeeCapacity - employee.carriedRaw - employee.carriedCooked;
   const take = Math.min(space, coop.eggs);
   if (take <= 0) {
     return;
@@ -264,15 +268,11 @@ type EmployeeStep = (
 ) => void;
 
 function nextCollectorGoal(state: GameState, employee: EmployeeState): void {
-  const derived = getDerivedStats(state.upgrades);
-  const kitchenRoom = derived.kitchenRawCapacity - state.kitchen.raw;
-  employee.goal = kitchenRoom > 0 ? 'deliver-kitchen' : 'deliver-stand';
+  // The picker only ferries coop eggs to the barn kitchen; if the kitchen is
+  // full it waits near the barn until room opens up.
+  employee.goal = 'deliver-kitchen';
   employee.timer = ACTION_PAUSE;
-  setDestination(
-    employee,
-    kitchenRoom > 0 ? kitchenPoint() : standPoint(),
-    state,
-  );
+  setDestination(employee, kitchenPoint(), state);
 }
 
 function startCollectorGoal(
@@ -280,16 +280,17 @@ function startCollectorGoal(
   employee: EmployeeState,
   dt: number,
 ): void {
-  const definition = AUTOMATION_DEFINITIONS.autoCollector;
-  if (employee.carriedRaw >= definition.capacity) {
+  const derived = getDerivedStats(state.upgrades);
+  if (employee.carriedRaw >= derived.employeeCapacity) {
     nextCollectorGoal(state, employee);
     return;
   }
+  const home = AUTOMATION_DEFINITIONS.autoCollector.home;
   const coopIndex = pickNearestEggCoop(state, employee);
   if (coopIndex < 0) {
-    if (distanceBetween(employee, definition.home) > HOME_RADIUS) {
-      setDestination(employee, definition.home, state);
-      moveAlongPath(employee, definition.speed, dt);
+    if (distanceBetween(employee, home) > HOME_RADIUS) {
+      setDestination(employee, home, state);
+      moveAlongPath(employee, employeeSpeed(state), dt);
     }
     return;
   }
@@ -303,7 +304,7 @@ function startCollectorGoal(
 
 const stepCollectorAtCoop: EmployeeStep = (state, employee, dt, events) => {
   if (!hasArrived(employee)) {
-    moveAlongPath(employee, AUTOMATION_DEFINITIONS.autoCollector.speed, dt);
+    moveAlongPath(employee, employeeSpeed(state), dt);
     return;
   }
   if (!waitForPause(employee, dt)) {
@@ -315,7 +316,7 @@ const stepCollectorAtCoop: EmployeeStep = (state, employee, dt, events) => {
 
 const stepCollectorDelivering: EmployeeStep = (state, employee, dt, events) => {
   if (!hasArrived(employee)) {
-    moveAlongPath(employee, AUTOMATION_DEFINITIONS.autoCollector.speed, dt);
+    moveAlongPath(employee, employeeSpeed(state), dt);
     return;
   }
   if (!waitForPause(employee, dt)) {
@@ -323,16 +324,12 @@ const stepCollectorDelivering: EmployeeStep = (state, employee, dt, events) => {
   }
   if (employee.goal === 'deliver-kitchen') {
     deliverToKitchen(state, employee, events);
+    employee.goal = employee.carriedRaw > 0 ? 'deliver-kitchen' : 'idle';
     if (employee.carriedRaw > 0) {
-      employee.goal = 'deliver-stand';
-      setDestination(employee, standPoint(), state);
-    } else {
-      employee.goal = 'idle';
+      employee.timer = ACTION_PAUSE;
     }
-    employee.timer = ACTION_PAUSE;
     return;
   }
-  depositEggsAtStand(state, employee, events);
   employee.goal = 'idle';
   employee.timer = ACTION_PAUSE;
 };
@@ -350,10 +347,7 @@ function stepCollector(
     stepCollectorAtCoop(state, employee, dt, events);
     return;
   }
-  if (
-    employee.goal === 'deliver-kitchen' ||
-    employee.goal === 'deliver-stand'
-  ) {
+  if (employee.goal === 'deliver-kitchen') {
     stepCollectorDelivering(state, employee, dt, events);
   }
 }
@@ -362,109 +356,40 @@ function cookAtWindow(
   state: GameState,
   employee: EmployeeState,
   dt: number,
-  events: SimulationEvent[],
 ): void {
-  const definition = AUTOMATION_DEFINITIONS.autoCook;
   const kitchen = kitchenPoint();
   if (distanceBetween(employee, kitchen) > ARRIVE_DISTANCE) {
     if (!isHeadingTo(employee, kitchen)) {
       setDestination(employee, kitchen, state);
     }
-    moveAlongPath(employee, definition.speed, dt);
+    moveAlongPath(employee, employeeSpeed(state), dt);
     return;
   }
-  if (employee.carriedCooked > 0) {
-    employee.goal = 'deliver-stand';
-    setDestination(employee, standPoint(), state);
-    return;
-  }
+  // The cook only works the barn window while raw eggs wait and cooked
+  // storage has room; the carrier hauls finished eggs to the stand.
   const derived = getDerivedStats(state.upgrades);
-  const standSpace = Math.max(
-    0,
-    derived.queueStandCapacity -
-      state.market.stand.raw -
-      state.market.stand.cooked,
-  );
-  const pickup = Math.min(
-    definition.capacity,
-    state.kitchen.cooked,
-    standSpace,
-  );
-  if (pickup <= 0) {
-    return;
+  const hasWork =
+    state.kitchen.raw > 0 &&
+    state.kitchen.cooked < derived.kitchenCookedCapacity;
+  if (!hasWork) {
+    employee.goal = 'idle';
   }
-  state.kitchen.cooked -= pickup;
-  employee.carriedCooked += pickup;
-  events.push({
-    type: 'egg-transfer',
-    from: {
-      x: FARM_LAYOUT.kitchen.x + 2.15,
-      z: FARM_LAYOUT.kitchen.z - 0.35,
-    },
-    to: { x: employee.x, z: employee.z },
-    toTarget: 'employee',
-    count: pickup,
-    cooked: true,
-  });
-  employee.goal = 'deliver-stand';
-  setDestination(employee, standPoint(), state);
-  moveAlongPath(employee, definition.speed, dt);
 }
 
-function deliverCookToStand(
-  state: GameState,
-  employee: EmployeeState,
-  dt: number,
-  events: SimulationEvent[],
-): void {
-  if (!hasArrived(employee)) {
-    moveAlongPath(employee, AUTOMATION_DEFINITIONS.autoCook.speed, dt);
-    return;
-  }
-  if (!waitForPause(employee, dt)) {
-    return;
-  }
-  depositEggsAtStand(state, employee, events);
-  employee.goal = 'idle';
-  employee.timer = ACTION_PAUSE;
-  setDestination(employee, kitchenPoint(), state);
-}
-
-function stepCook(
-  state: GameState,
-  employee: EmployeeState,
-  dt: number,
-  events: SimulationEvent[],
-): void {
-  if (employee.goal === 'deliver-stand') {
-    deliverCookToStand(state, employee, dt, events);
-    return;
-  }
-  cookAtWindow(state, employee, dt, events);
+function stepCook(state: GameState, employee: EmployeeState, dt: number): void {
+  cookAtWindow(state, employee, dt);
 }
 
 function runnerSource(state: GameState): Vec2 | null {
-  const { stand } = state.market;
   const { kitchen } = state;
-  if (stand.raw + stand.cooked > 0) {
-    return standPoint();
-  }
-  if (kitchen.raw + kitchen.cooked > 0) {
-    return kitchenPoint();
-  }
-  return null;
+  return kitchen.cooked + kitchen.raw > 0 ? kitchenPoint() : null;
 }
 
-function takeFromSource(
-  state: GameState,
-  employee: EmployeeState,
-  sourcePoint: Vec2,
-): number {
-  const definition = AUTOMATION_DEFINITIONS.marketRunner;
-  const stock =
-    sourcePoint === standPoint() ? state.market.stand : state.kitchen;
-  const cooked = Math.min(stock.cooked, definition.capacity);
-  const raw = Math.min(stock.raw, definition.capacity - cooked);
+function takeFromSource(state: GameState, employee: EmployeeState): number {
+  const capacity = getDerivedStats(state.upgrades).employeeCapacity;
+  const stock = state.kitchen;
+  const cooked = Math.min(stock.cooked, capacity);
+  const raw = Math.min(stock.raw, capacity - cooked);
   stock.cooked -= cooked;
   stock.raw -= raw;
   employee.carriedCooked += cooked;
@@ -478,14 +403,13 @@ function moveRunnerToSource(
   sourcePoint: Vec2,
   dt: number,
 ): void {
-  const definition = AUTOMATION_DEFINITIONS.marketRunner;
   if (distanceBetween(employee, sourcePoint) <= PICKUP_RADIUS) {
     return;
   }
   if (!isHeadingTo(employee, sourcePoint)) {
     setDestination(employee, sourcePoint, state);
   }
-  moveAlongPath(employee, definition.speed, dt);
+  moveAlongPath(employee, employeeSpeed(state), dt);
 }
 
 function pickUpRunnerLoad(
@@ -494,7 +418,7 @@ function pickUpRunnerLoad(
   sourcePoint: Vec2,
   events: SimulationEvent[],
 ): void {
-  const picked = takeFromSource(state, employee, sourcePoint);
+  const picked = takeFromSource(state, employee);
   if (picked > 0) {
     events.push({
       type: 'egg-transfer',
@@ -505,32 +429,31 @@ function pickUpRunnerLoad(
       cooked: employee.carriedCooked > 0 && employee.carriedRaw === 0,
     });
   }
-  employee.goal = 'deliver-market';
-  setDestination(employee, STATION_POINTS.market, state);
+  employee.goal = 'deliver-stand';
+  setDestination(employee, standPoint(), state);
 }
 
-function runnerDeliverAtMarket(
+function runnerDeliverAtStand(
   state: GameState,
   employee: EmployeeState,
   dt: number,
   events: SimulationEvent[],
 ): void {
-  const definition = AUTOMATION_DEFINITIONS.marketRunner;
   if (!hasArrived(employee)) {
-    moveAlongPath(employee, definition.speed, dt);
+    moveAlongPath(employee, employeeSpeed(state), dt);
     return;
   }
   if (!waitForPause(employee, dt)) {
     return;
   }
-  sellToCustomer({
-    state,
-    user: 'runner',
-    maxToSell: definition.capacity,
-    events,
-    employee,
-    source: { x: employee.x, z: employee.z },
-  });
+  depositEggsAtStand(state, employee, events);
+  // The stand serves any waiting front customer right away.
+  const front = state.market.customers.find(
+    (customer) => customer.phase === 'waiting' && customer.remaining > 0,
+  );
+  if (front && state.market.stand.raw + state.market.stand.cooked > 0) {
+    sellStandToCustomer(state, events);
+  }
   employee.goal = 'idle';
   employee.timer = ACTION_PAUSE;
 }
@@ -541,25 +464,25 @@ function stepRunner(
   dt: number,
   events: SimulationEvent[],
 ): void {
-  const definition = AUTOMATION_DEFINITIONS.marketRunner;
   const hasLoad = employee.carriedRaw + employee.carriedCooked > 0;
 
-  if (employee.goal === 'deliver-market') {
-    runnerDeliverAtMarket(state, employee, dt, events);
+  if (employee.goal === 'deliver-stand') {
+    runnerDeliverAtStand(state, employee, dt, events);
     return;
   }
   if (hasLoad) {
-    employee.goal = 'deliver-market';
+    employee.goal = 'deliver-stand';
     employee.timer = 0;
-    setDestination(employee, STATION_POINTS.market, state);
-    moveAlongPath(employee, definition.speed, dt);
+    setDestination(employee, standPoint(), state);
+    moveAlongPath(employee, employeeSpeed(state), dt);
     return;
   }
   const sourcePoint = runnerSource(state);
   if (!sourcePoint) {
-    if (distanceBetween(employee, definition.home) > HOME_RADIUS) {
-      setDestination(employee, definition.home, state);
-      moveAlongPath(employee, definition.speed, dt);
+    const home = AUTOMATION_DEFINITIONS.marketRunner.home;
+    if (distanceBetween(employee, home) > HOME_RADIUS) {
+      setDestination(employee, home, state);
+      moveAlongPath(employee, employeeSpeed(state), dt);
     }
     return;
   }

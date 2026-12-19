@@ -1,37 +1,39 @@
 import type { Mesh } from 'ogl';
 import {
   type GameState,
+  getCoopEggCapacity,
+  getCoopLayInterval,
   getDerivedStats,
-  getFrontCustomer,
   type PurchaseStation,
   type Vec2,
 } from '../game';
 import type {
   createCoop,
   createKitchen,
-  createMarket,
   createQueueStand,
   createWorker,
 } from './buildings';
+import { syncWorkerFigure } from './buildings';
+import { COOP_CHICKEN_Y, COOP_YARD_ROAM } from './coop-model';
 import { type CustomerPool, syncCustomers } from './customers';
 import { type EggFlights, pendingEggs } from './egg-flights';
 import { updateEggStack } from './egg-stack';
 import { type EmployeeViews, syncEmployees } from './employees';
 import type { Materials } from './materials';
 import { updateProgressBar } from './progress';
+import { type SkyscraperView, syncSkyscraper } from './skyscraper';
 import { type StationLabel, type StationViews, syncStations } from './stations';
+import { syncWeasels, type WeaselPool } from './weasels';
 import { updateZzzIndicator } from './zzz';
 
 type CoopView = ReturnType<typeof createCoop>;
 type KitchenView = ReturnType<typeof createKitchen>;
-type MarketView = ReturnType<typeof createMarket>;
 type QueueStandView = ReturnType<typeof createQueueStand>;
 type WorkerView = ReturnType<typeof createWorker>;
 
 export interface SceneViews {
   coops: CoopView[];
   kitchen: KitchenView;
-  market: MarketView;
   stand: QueueStandView;
   worker: WorkerView;
   customers: CustomerPool;
@@ -39,11 +41,12 @@ export interface SceneViews {
   stations: StationViews;
   flights: EggFlights;
   marker: Mesh;
+  weasels: WeaselPool;
+  skyscraper: SkyscraperView;
   materials: Materials;
 }
 
 function syncCoops(coops: CoopView[], state: GameState) {
-  const derived = getDerivedStats(state.upgrades);
   coops.forEach((coop, index) => {
     const data = state.coops[index];
     if (!data) {
@@ -59,31 +62,53 @@ function syncCoops(coops: CoopView[], state: GameState) {
       });
       return;
     }
-    const visibleChickens = Math.max(0, Math.min(3, data.hens));
+    // Coop models are cumulative: base tier plus higher-tier additions.
+    coop.modelTiers.forEach((tier, index) => {
+      tier.visible = index === 0 || data.quotaLevel > index;
+    });
+    const visibleChickens = Math.max(
+      0,
+      Math.min(coop.chickens.length, data.hens),
+    );
     coop.chickens.forEach((bird, birdIndex) => {
-      bird.visible = birdIndex < visibleChickens;
+      const visible = birdIndex < visibleChickens;
+      bird.visible = visible;
+      if (!visible) {
+        return;
+      }
+      // Each chicken wanders the open yard on its own slow loop.
+      const phase = state.elapsed * 0.55 + index * 1.7 + birdIndex * 2.3;
+      const roamX = Math.sin(phase) * 0.62;
+      const roamZ = Math.sin(phase * 1.31 + birdIndex) * 0.32;
+      bird.position.x = Math.min(
+        Math.max(roamX, COOP_YARD_ROAM.minX),
+        COOP_YARD_ROAM.maxX,
+      );
+      bird.position.z = Math.min(
+        Math.max(roamZ + 0.36, COOP_YARD_ROAM.minZ),
+        COOP_YARD_ROAM.maxZ,
+      );
       bird.position.y =
-        1.66 + Math.sin(state.elapsed * 3 + index + birdIndex) * 0.03;
+        COOP_CHICKEN_Y +
+        Math.abs(Math.sin(state.elapsed * 4 + index + birdIndex)) * 0.035;
+      bird.rotation.y = Math.cos(phase * 1.2) * 0.7;
     });
     updateEggStack(coop.eggStack, data.eggs);
+    const eggCapacity = getCoopEggCapacity(data.storageLevel);
+    const layInterval = getCoopLayInterval();
 
-    const isFull = data.eggs >= derived.coopCapacity;
+    const isFull = data.eggs >= eggCapacity;
     const isLaying = !isFull && data.hens > 0;
     const progress = isFull
       ? 1
       : isLaying
-        ? data.layTimer / (derived.coopLayInterval / data.hens)
+        ? data.layTimer / (layInterval / data.hens)
         : 0;
     updateProgressBar(coop.progress, progress, {
       elapsed: state.elapsed,
       state: isFull ? 'full' : isLaying ? 'progress' : 'idle',
     });
   });
-}
-
-function syncMarket(market: MarketView, state: GameState) {
-  const front = getFrontCustomer(state.market);
-  updateEggStack(market.eggStack, front ? front.remaining : 0);
 }
 
 function syncStand(stand: QueueStandView, state: GameState) {
@@ -103,6 +128,28 @@ function syncStand(stand: QueueStandView, state: GameState) {
   );
 }
 
+function updateBarnSmoke(
+  puffs: KitchenView['smoke'],
+  elapsed: number,
+  active: boolean,
+): void {
+  puffs.forEach((puff, index) => {
+    if (!active) {
+      puff.visible = false;
+      return;
+    }
+    const phase = (((elapsed * 0.35 + index / puffs.length) % 1) + 1) % 1;
+    puff.visible = true;
+    puff.position.set(
+      0.62 + Math.sin(phase * Math.PI * 2) * 0.12,
+      3.45 + phase * 0.95,
+      -0.95 + Math.cos(phase * Math.PI * 2) * 0.08,
+    );
+    const scale = 0.18 + phase * 0.42;
+    puff.scale.set(scale, scale, scale);
+  });
+}
+
 function syncMarker(marker: Mesh, target: Vec2 | null) {
   if (!target) {
     marker.visible = false;
@@ -113,34 +160,17 @@ function syncMarker(marker: Mesh, target: Vec2 | null) {
 }
 
 export interface SyncOptions {
-  formatStation?: (station: PurchaseStation) => StationLabel;
-}
-
-function defaultStationLabel(station: PurchaseStation): StationLabel {
-  const symbol =
-    station.kind === 'plot'
-      ? `Coop ${Number(station.id.replace('plot-', '')) + 1}`
-      : station.kind === 'automation'
-        ? 'Hire'
-        : station.kind === 'hen'
-          ? 'Hen'
-          : station.id.replace('upgrade-', '');
-  const title = symbol.charAt(0).toUpperCase() + symbol.slice(1);
-  return {
-    title,
-    cost: `$${Math.ceil(station.cost).toLocaleString('en-US')}`,
-  };
+  formatStation: (station: PurchaseStation) => StationLabel;
 }
 
 export function syncSceneViews(
   views: SceneViews,
   state: GameState,
-  options: SyncOptions = {},
+  options: SyncOptions,
 ) {
   const {
     coops,
     kitchen,
-    market,
     stand,
     worker,
     customers,
@@ -148,6 +178,8 @@ export function syncSceneViews(
     stations,
     flights,
     marker,
+    weasels,
+    skyscraper,
     materials,
   } = views;
   const derived = getDerivedStats(state.upgrades);
@@ -155,13 +187,19 @@ export function syncSceneViews(
 
   worker.group.position.set(state.worker.x, 0, state.worker.z);
   worker.group.rotation.y = state.worker.facing;
+  syncWorkerFigure(worker, state.elapsed, state.worker.isMoving);
 
   syncCoops(coops, state);
-  syncMarket(market, state);
+  // Barn tiers are cumulative: base barn plus additions at higher levels.
+  kitchen.modelTiers.forEach((tier, index) => {
+    tier.visible = index === 0 || state.upgrades.kitchen > index;
+  });
   syncStand(stand, state);
   syncCustomers(customers, state, materials);
   syncEmployees(employees, state);
-  syncStations(stations, state, options.formatStation ?? defaultStationLabel);
+  syncStations(stations, state, options.formatStation);
+  syncWeasels(weasels, state);
+  syncSkyscraper(skyscraper, state.skyscraperLevel);
 
   const kitchenRawVisible = Math.max(
     0,
@@ -173,8 +211,14 @@ export function syncSceneViews(
   );
   updateEggStack(kitchen.rawStack, kitchenRawVisible);
   updateEggStack(kitchen.cookedStack, kitchenCookedVisible, true);
-  kitchen.fire.visible = state.kitchen.raw > 0;
-  kitchen.fire.scale.y = 0.4 + Math.abs(Math.sin(state.elapsed * 5)) * 0.25;
+  const isBarnCooking = state.kitchen.raw > 0;
+  kitchen.fire.visible = isBarnCooking;
+  kitchen.fire.scale.set(
+    0.18 + Math.abs(Math.sin(state.elapsed * 5)) * 0.04,
+    0.26 + Math.abs(Math.sin(state.elapsed * 5)) * 0.08,
+    0.24,
+  );
+  updateBarnSmoke(kitchen.smoke, state.elapsed, isBarnCooking);
 
   const isOutputFull = state.kitchen.cooked >= derived.kitchenCookedCapacity;
   const isCooking = state.kitchen.raw > 0 && !isOutputFull;

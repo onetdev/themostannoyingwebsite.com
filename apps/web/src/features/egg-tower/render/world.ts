@@ -6,10 +6,11 @@ import {
   Sphere,
   Transform,
 } from 'ogl';
+import { createGableGeometry } from './geometry';
 import { createMaterials, type Materials } from './materials';
 
-export const GROUND_WIDTH = 36;
-export const GROUND_DEPTH = 30;
+export const GROUND_WIDTH = 40;
+export const GROUND_DEPTH = 38;
 
 export interface FarmWorld {
   gl: OGLRenderingContext;
@@ -18,6 +19,8 @@ export interface FarmWorld {
     box: Box;
     sphere: Sphere;
     cylinder: Cylinder;
+    pyramid: Cylinder;
+    gable: ReturnType<typeof createGableGeometry>;
     ground: Plane;
   };
   materials: Materials;
@@ -27,6 +30,8 @@ export type Geometry =
   | FarmWorld['geometries']['box']
   | FarmWorld['geometries']['sphere']
   | FarmWorld['geometries']['cylinder']
+  | FarmWorld['geometries']['pyramid']
+  | FarmWorld['geometries']['gable']
   | FarmWorld['geometries']['ground'];
 
 export function createFarmWorld(gl: OGLRenderingContext): FarmWorld {
@@ -46,6 +51,13 @@ export function createFarmWorld(gl: OGLRenderingContext): FarmWorld {
         height: 1,
         radialSegments: 10,
       }),
+      pyramid: new Cylinder(gl, {
+        radiusTop: 0.02,
+        radiusBottom: 0.5,
+        height: 1,
+        radialSegments: 4,
+      }),
+      gable: createGableGeometry(gl),
       ground: new Plane(gl, { width: GROUND_WIDTH, height: GROUND_DEPTH }),
     },
     materials: createMaterials(gl),

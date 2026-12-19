@@ -26,6 +26,7 @@ export function GameHud({ state }: { state: GameState }) {
   const showPayrollWarning = state.accounting.payrollUnpaid && payroll > 0;
 
   const isNegative = state.coins < 0;
+  const streak = state.accounting.negativeStreak;
 
   return (
     <>
@@ -41,17 +42,42 @@ export function GameHud({ state }: { state: GameState }) {
       ) : null}
       <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-start justify-between gap-2 p-3">
         <div className="flex flex-wrap gap-2">
-          <div className="bg-background/80 flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm shadow-sm backdrop-blur-sm">
-            <Icon icon="coins" aria-hidden />
-            <span
-              className={`font-semibold ${isNegative ? 'text-destructive' : ''}`}
-              data-testid="egg-tower-coins"
+          <div className="flex flex-col items-start gap-1">
+            <div className="bg-background/80 flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm shadow-sm backdrop-blur-sm">
+              <Icon icon="coins" aria-hidden />
+              <span
+                className={`font-semibold ${isNegative ? 'text-destructive' : ''}`}
+                data-testid="egg-tower-coins"
+              >
+                {formatCurrency(state.coins)}
+              </span>
+              <span className="text-muted-foreground">{t('hud.coins')}</span>
+            </div>
+            <div
+              className="flex items-center gap-1.5 px-3"
+              role="img"
+              aria-label={t('hud.negativeStreak', { count: streak })}
+              data-testid="egg-tower-negative-streak"
             >
-              {formatCurrency(state.coins)}
-            </span>
-            <span className="text-muted-foreground">{t('hud.coins')}</span>
+              {[0, 1, 2].map((index) => {
+                const isOverdue = index < streak;
+                return (
+                  <span
+                    key={index}
+                    className={`size-2 rounded-full border ${
+                      isOverdue
+                        ? 'border-destructive bg-destructive'
+                        : 'border-border bg-white'
+                    }`}
+                    data-testid={`egg-tower-negative-dot-${index}`}
+                    data-overdue={isOverdue ? 'true' : 'false'}
+                  />
+                );
+              })}
+            </div>
           </div>
           <div className="bg-background/80 flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm shadow-sm backdrop-blur-sm">
+            <Icon icon="sackDollar" aria-hidden />
             <span className="font-semibold" data-testid="egg-tower-debt">
               {t('hud.debt', {
                 remaining: formatCurrency(state.loan.remaining),
@@ -60,14 +86,23 @@ export function GameHud({ state }: { state: GameState }) {
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <div className="bg-background/80 rounded-lg px-3 py-1.5 text-sm shadow-sm backdrop-blur-sm">
-            {t('hud.queue', {
-              count: queued,
-              capacity: derived.queueCapacity,
-            })}
+          <div className="bg-background/80 flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm shadow-sm backdrop-blur-sm">
+            <Icon icon="peopleLine" aria-hidden />
+            <span>
+              {t('hud.queue', {
+                count: queued,
+                capacity: derived.queueCapacity,
+              })}
+            </span>
           </div>
-          <div className="bg-background/80 rounded-lg px-3 py-1.5 text-sm shadow-sm backdrop-blur-sm">
-            {t('hud.carrying', { count: carried, capacity: derived.capacity })}
+          <div className="bg-background/80 flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm shadow-sm backdrop-blur-sm">
+            <Icon icon="basket" aria-hidden />
+            <span>
+              {t('hud.carrying', {
+                count: carried,
+                capacity: derived.capacity,
+              })}
+            </span>
           </div>
         </div>
       </div>

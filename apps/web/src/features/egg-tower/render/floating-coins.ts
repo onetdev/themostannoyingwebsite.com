@@ -32,9 +32,10 @@ const WALLET_POPUP_COUNT = 8;
 const GARNISH_POPUP_COUNT = 8;
 const POPUP_DURATION = 1.7;
 const POPUP_RISE = 1.15;
-const LABEL_WIDTH = 420;
-const LABEL_HEIGHT = 120;
-const LABEL_SCALE = 0.0125;
+const LABEL_WIDTH = 360;
+const LABEL_HEIGHT = 96;
+const LABEL_SCALE = 0.006;
+const POPUP_OFFSET_X = 0.55;
 
 function formatDollar(value: number): string {
   const rounded = Math.abs(value) < 0.005 ? 0 : value;
@@ -161,7 +162,7 @@ export function spawnSalePopups(
       wallet.start = elapsed;
       wallet.root.position.set(sale.x, 1.5, sale.z);
       positionPopup(wallet, {
-        offsetX: 0.35,
+        offsetX: POPUP_OFFSET_X,
         y: 2.08,
         visibility: 1,
         billboardYaw,
@@ -185,7 +186,7 @@ export function spawnSalePopups(
         garnish.start = elapsed;
         garnish.root.position.set(sale.x, 1.5, sale.z);
         positionPopup(garnish, {
-          offsetX: -0.35,
+          offsetX: -POPUP_OFFSET_X,
           y: 2.08,
           visibility: 1,
           billboardYaw,
@@ -214,7 +215,7 @@ function animateWallet(
   const y = popup.root.position.y + t * POPUP_RISE;
   popup.mesh.visible = true;
   positionPopup(popup, {
-    offsetX: 0.35,
+    offsetX: POPUP_OFFSET_X,
     y,
     visibility: opacity,
     billboardYaw,
@@ -241,7 +242,7 @@ function animateGarnish(
   const y = popup.root.position.y + t * POPUP_RISE;
   popup.mesh.visible = true;
   positionPopup(popup, {
-    offsetX: -0.35,
+    offsetX: -POPUP_OFFSET_X,
     y,
     visibility: opacity,
     billboardYaw,

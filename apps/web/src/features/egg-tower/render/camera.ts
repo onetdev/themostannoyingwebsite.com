@@ -6,8 +6,8 @@ const NEAR = 0.1;
 const FAR = 120;
 const FOCUS_HEIGHT = 0.6;
 const FOLLOW_SPEED = 6;
-const ZOOM_HEIGHT = 12.2;
-const ZOOM_DISTANCE = 13.2;
+const ZOOM_HEIGHT = 11.4;
+const ZOOM_DISTANCE = 12.3;
 export const BILLBOARD_PITCH = -Math.atan2(ZOOM_HEIGHT, ZOOM_DISTANCE);
 
 export interface FollowCamera {
