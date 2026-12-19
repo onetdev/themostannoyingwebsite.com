@@ -110,5 +110,25 @@ export const AchievementManager = () => {
 
   useEvent('admin-auth:login', () => handleSingleUnlock('admin-login'));
 
+  useEvent('egg-tower:achievement', (event) => {
+    switch (event.kind) {
+      case 'loan-paid':
+        handleSingleUnlock('egg-tower-loan-paid');
+        break;
+      case 'tower-topped':
+        handleSingleUnlock('egg-tower-tower-topped');
+        break;
+      case 'full-crew':
+        handleSingleUnlock('egg-tower-full-crew');
+        break;
+      case 'eggs-sold':
+        handleProgression('egg-tower-egg-magnate', event.amount);
+        break;
+      case 'customers-served':
+        handleProgression('egg-tower-people-pleaser', event.amount);
+        break;
+    }
+  });
+
   return <AchievementToastManager />;
 };

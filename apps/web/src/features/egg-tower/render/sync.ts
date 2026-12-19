@@ -1,0 +1,320 @@
+import type * as THREE from 'three';
+import {
+  type GameState,
+  getCoopEggCapacity,
+  getCoopLayInterval,
+  getDerivedStats,
+  type PurchaseStation,
+  type Vec2,
+} from '../game';
+import type {
+  createCoop,
+  createKitchen,
+  createQueueStand,
+  createWorker,
+  TrashBin,
+} from './buildings';
+import { syncWorkerFigure } from './buildings';
+import {
+  type ChickenWanderState,
+  createChickenWander,
+  stepChickenWander,
+} from './chicken-wander';
+import { COOP_CHICKEN_Y, COOP_YARD_ROAM } from './coop-model';
+import { type CustomerPool, syncCustomers } from './customers';
+import { type EggFlights, pendingEggs } from './egg-flights';
+import { updateEggStack } from './egg-stack';
+import { type EmployeeViews, syncEmployees } from './employees';
+import { type ExplosionPool, syncExplosions } from './explosions';
+import type { Materials } from './materials';
+import { updateProgressBar } from './progress';
+import { type SkyscraperView, syncSkyscraper } from './skyscraper';
+import { type StationLabel, type StationViews, syncStations } from './stations';
+import { syncWeasels, type WeaselPool } from './weasels';
+import { updateZzzIndicator } from './zzz';
+
+type CoopView = ReturnType<typeof createCoop>;
+type KitchenView = ReturnType<typeof createKitchen>;
+type QueueStandView = ReturnType<typeof createQueueStand>;
+type WorkerView = ReturnType<typeof createWorker>;
+
+export interface SceneViews {
+  coops: CoopView[];
+  kitchen: KitchenView;
+  stand: QueueStandView;
+  worker: WorkerView;
+  customers: CustomerPool;
+  employees: EmployeeViews;
+  stations: StationViews;
+  flights: EggFlights;
+  marker: THREE.Mesh;
+  weasels: WeaselPool;
+  explosions: ExplosionPool;
+  trashBin: TrashBin;
+  skyscraper: SkyscraperView;
+  materials: Materials;
+}
+
+export interface SceneRuntime {
+  chickens: Map<string, ChickenWanderState[]>;
+}
+
+export function createSceneRuntime(): SceneRuntime {
+  return { chickens: new Map() };
+}
+
+function getChickenStates(
+  runtime: SceneRuntime,
+  coopId: string,
+  count: number,
+): ChickenWanderState[] {
+  const existing = runtime.chickens.get(coopId);
+  if (existing && existing.length >= count) {
+    return existing;
+  }
+  const next = existing ? [...existing] : [];
+  for (let index = next.length; index < count; index += 1) {
+    next.push(createChickenWander(index, COOP_YARD_ROAM));
+  }
+  runtime.chickens.set(coopId, next);
+  return next;
+}
+
+function syncCoops(
+  coops: CoopView[],
+  state: GameState,
+  runtime: SceneRuntime,
+  deltaSeconds: number,
+) {
+  coops.forEach((coop, index) => {
+    const data = state.coops[index];
+    if (!data) {
+      coop.group.visible = false;
+      return;
+    }
+    coop.group.visible = true;
+    coop.body.visible = data.unlocked;
+    if (!data.unlocked) {
+      updateProgressBar(coop.progress, 0, {
+        elapsed: state.elapsed,
+        state: 'idle',
+      });
+      return;
+    }
+    // Coop models are cumulative: base tier plus higher-tier additions.
+    coop.modelTiers.forEach((tier, index) => {
+      tier.visible = index === 0 || data.quotaLevel > index;
+    });
+    const visibleChickens = Math.max(
+      0,
+      Math.min(coop.chickens.length, data.hens),
+    );
+    const states = getChickenStates(runtime, data.id, coop.chickens.length);
+    states.forEach((chicken, birdIndex) => {
+      const next = stepChickenWander(
+        chicken,
+        deltaSeconds,
+        COOP_YARD_ROAM,
+        state.elapsed + index * 1.3 + birdIndex * 0.7,
+      );
+      states[birdIndex] = next;
+    });
+    coop.chickens.forEach((bird, birdIndex) => {
+      const visible = birdIndex < visibleChickens;
+      bird.visible = visible;
+      if (!visible) {
+        return;
+      }
+      const chicken = states[birdIndex];
+      if (!chicken) {
+        return;
+      }
+      // Chickens only walk forward; facing always matches their heading.
+      bird.position.x = chicken.x;
+      bird.position.z = chicken.z;
+      bird.position.y =
+        COOP_CHICKEN_Y +
+        Math.abs(Math.sin(state.elapsed * 6 + index + birdIndex)) * 0.025;
+      bird.rotation.y = chicken.heading;
+    });
+    updateEggStack(coop.eggStack, data.eggs, false, data.rotten);
+    const eggCapacity = getCoopEggCapacity(data.storageLevel);
+    const layInterval = getCoopLayInterval();
+
+    const isFull = data.eggs + data.rotten >= eggCapacity;
+    const isLaying = !isFull && data.hens > 0;
+    const progress = isFull
+      ? 1
+      : isLaying
+        ? data.layTimer / (layInterval / data.hens)
+        : 0;
+    updateProgressBar(coop.progress, progress, {
+      elapsed: state.elapsed,
+      state: isFull ? 'full' : isLaying ? 'progress' : 'idle',
+    });
+  });
+}
+
+function syncStand(stand: QueueStandView, state: GameState) {
+  const { raw, cooked, rawRotten, cookedRotten } = state.market.stand;
+  updateEggStack(stand.rawStack, raw, false, rawRotten);
+  updateEggStack(stand.cookedStack, cooked, true, cookedRotten);
+  const derived = getDerivedStats(state.upgrades);
+  const total = raw + cooked + rawRotten + cookedRotten;
+  const isFull = total >= derived.queueStandCapacity;
+  const isEmpty = total <= 0;
+  updateProgressBar(
+    stand.progress,
+    total / Math.max(derived.queueStandCapacity, 1),
+    {
+      elapsed: state.elapsed,
+      state: isFull ? 'full' : isEmpty ? 'idle' : 'progress',
+    },
+  );
+}
+
+function updateBarnSmoke(
+  puffs: KitchenView['smoke'],
+  elapsed: number,
+  active: boolean,
+): void {
+  puffs.forEach((puff, index) => {
+    if (!active) {
+      puff.visible = false;
+      return;
+    }
+    const phase = (((elapsed * 0.35 + index / puffs.length) % 1) + 1) % 1;
+    puff.visible = true;
+    puff.position.set(
+      0.62 + Math.sin(phase * Math.PI * 2) * 0.12,
+      3.45 + phase * 0.95,
+      -0.95 + Math.cos(phase * Math.PI * 2) * 0.08,
+    );
+    const scale = 0.18 + phase * 0.42;
+    puff.scale.set(scale, scale, scale);
+  });
+}
+
+function syncTrashBin(bin: TrashBin, state: GameState): void {
+  // The lid jiggles whenever the bin is being used (worker or trash helper).
+  const wobble = Math.sin(state.elapsed * 9) * 0.04;
+  bin.lid.rotation.z = 0.28 + wobble;
+}
+
+function syncMarker(marker: THREE.Mesh, target: Vec2 | null) {
+  if (!target) {
+    marker.visible = false;
+    return;
+  }
+  marker.visible = true;
+  marker.position.set(target.x, 0.03, target.z);
+}
+
+export interface SyncOptions {
+  formatStation: (station: PurchaseStation) => StationLabel;
+  runtime?: SceneRuntime;
+  deltaSeconds?: number;
+}
+
+export function syncSceneViews(
+  views: SceneViews,
+  state: GameState,
+  options: SyncOptions,
+) {
+  const runtime = options.runtime ?? createSceneRuntime();
+  const deltaSeconds = options.deltaSeconds ?? 0;
+  const {
+    coops,
+    kitchen,
+    stand,
+    worker,
+    customers,
+    employees,
+    stations,
+    flights,
+    marker,
+    weasels,
+    explosions,
+    skyscraper,
+    materials,
+    trashBin,
+  } = views;
+  const derived = getDerivedStats(state.upgrades);
+  const workerPending = pendingEggs(flights, 'worker');
+
+  worker.group.position.set(state.worker.x, 0, state.worker.z);
+  worker.group.rotation.y = state.worker.facing;
+  syncWorkerFigure(worker, state.elapsed, state.worker.isMoving);
+
+  syncCoops(coops, state, runtime, deltaSeconds);
+  // Barn tiers are cumulative: base barn plus additions at higher levels.
+  kitchen.modelTiers.forEach((tier, index) => {
+    tier.visible = index === 0 || state.upgrades.kitchen > index;
+  });
+  syncStand(stand, state);
+  syncTrashBin(trashBin, state);
+  syncCustomers(customers, state, materials);
+  syncEmployees(employees, state);
+  syncStations(stations, state, options.formatStation);
+  syncWeasels(weasels, state);
+  syncExplosions(explosions, state);
+  syncSkyscraper(skyscraper, state.skyscraperLevel);
+
+  const kitchenRawVisible = Math.max(
+    0,
+    state.kitchen.raw - pendingEggs(flights, 'kitchenRaw'),
+  );
+  const kitchenCookedVisible = Math.max(
+    0,
+    state.kitchen.cooked - pendingEggs(flights, 'kitchenCooked'),
+  );
+  updateEggStack(
+    kitchen.rawStack,
+    kitchenRawVisible,
+    false,
+    state.kitchen.rawRotten,
+  );
+  updateEggStack(
+    kitchen.cookedStack,
+    kitchenCookedVisible,
+    true,
+    state.kitchen.cookedRotten,
+  );
+  const isBarnCooking = state.kitchen.raw > 0;
+  kitchen.fire.visible = isBarnCooking;
+  kitchen.fire.scale.set(
+    0.18 + Math.abs(Math.sin(state.elapsed * 5)) * 0.04,
+    0.26 + Math.abs(Math.sin(state.elapsed * 5)) * 0.08,
+    0.24,
+  );
+  updateBarnSmoke(kitchen.smoke, state.elapsed, isBarnCooking);
+
+  const isOutputFull =
+    state.kitchen.cooked + state.kitchen.cookedRotten >=
+    derived.kitchenCookedCapacity;
+  const isCooking = state.kitchen.raw > 0 && !isOutputFull;
+  updateProgressBar(
+    kitchen.progress,
+    isOutputFull
+      ? 1
+      : isCooking
+        ? state.kitchen.cookTimer / derived.cookDuration
+        : 0,
+    {
+      elapsed: state.elapsed,
+      state: isOutputFull ? 'full' : isCooking ? 'progress' : 'idle',
+    },
+  );
+  updateZzzIndicator(kitchen.zzz, state.elapsed, !isCooking && !isOutputFull);
+
+  updateEggStack(
+    worker.carried,
+    Math.max(
+      0,
+      state.worker.carriedRaw + state.worker.carriedCooked - workerPending,
+    ),
+    false,
+    state.worker.carriedRotten,
+  );
+  syncMarker(marker, state.worker.target);
+}

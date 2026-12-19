@@ -1,7 +1,6 @@
 export * from './AdblockerSuspectBar';
 export * from './ContainerPromotionFlaps';
 export * from './DilfPage';
-export * from './EggTowerPage';
 export * from './FlaimSurveyPage';
 export * from './HotThingsPage';
 export * from './NewsletterModalTrigger';

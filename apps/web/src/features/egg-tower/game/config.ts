@@ -1,0 +1,443 @@
+import type {
+  GameStats,
+  LoanMilestoneId,
+  LoanOfferId,
+  UpgradeLevels,
+  Vec2,
+} from './types';
+
+export const EGG_TOWER_SAVE_VERSION = 2 as const;
+export const EGG_TOWER_SAVE_KEY = 'egg-tower-save-v2';
+export const EGG_TOWER_MAX_UPGRADE_LEVEL = 5;
+export const KITCHEN_MAX_LEVEL = 3;
+export const COOP_UPGRADE_MAX_LEVEL = 3;
+export const CUSTOMER_COLOR_COUNT = 4;
+export const MAX_STEP_SECONDS = 0.1;
+export const STAR_BONUS_MULTIPLIER = 2;
+export const CUSTOMER_WALK_SPEED = 2.4;
+export const CUSTOMER_ARRIVE_DISTANCE = 0.08;
+
+// One real-world minute is compressed into one in-game day.
+export const DAY_SECONDS = 60;
+
+export interface LoanOffer {
+  id: LoanOfferId;
+  principal: number;
+  garnishRate: number;
+  milestones: readonly { id: LoanMilestoneId; threshold: number }[];
+}
+
+/**
+ * Optional loans the player can take from the Loan drawer. Up to three loans
+ * can be stacked per run; every unpaid loan takes its garnish from each sale.
+ */
+export const LOAN_OFFERS: Record<LoanOfferId, LoanOffer> = {
+  small: {
+    id: 'small',
+    principal: 1_000,
+    garnishRate: 0.15,
+    milestones: [
+      { id: 'coopYard', threshold: 250 },
+      { id: 'pond', threshold: 500 },
+      { id: 'barn', threshold: 750 },
+      { id: 'land', threshold: 1_000 },
+    ],
+  },
+  medium: {
+    id: 'medium',
+    principal: 3_000,
+    garnishRate: 0.25,
+    milestones: [
+      { id: 'coopYard', threshold: 600 },
+      { id: 'pond', threshold: 1_200 },
+      { id: 'barn', threshold: 2_100 },
+      { id: 'land', threshold: 3_000 },
+    ],
+  },
+  large: {
+    id: 'large',
+    principal: 7_000,
+    garnishRate: 0.3,
+    milestones: [
+      { id: 'coopYard', threshold: 1_500 },
+      { id: 'pond', threshold: 3_000 },
+      { id: 'barn', threshold: 5_000 },
+      { id: 'land', threshold: 7_000 },
+    ],
+  },
+};
+
+export const LOAN_OFFER_ORDER: readonly LoanOfferId[] = [
+  'small',
+  'medium',
+  'large',
+];
+
+export const MAX_LOANS = LOAN_OFFER_ORDER.length;
+
+// Kept for code paths that still reference the classic barn loan terms.
+export const LOAN_PRINCIPAL = LOAN_OFFERS.medium.principal;
+export const LOAN_GARNISH_RATE = LOAN_OFFERS.medium.garnishRate;
+export const LOAN_MILESTONES = LOAN_OFFERS.medium.milestones;
+
+// Eggs spoil after this many seconds on a coop, kitchen, stand or in a carry
+// (one game day is 60 seconds, so eggs rot after roughly two days).
+export const EGG_ROT_SECONDS = 120;
+
+// Walking this close to the trash bin discards carried and nearby rotten eggs.
+export const TRASH_INTERACTION_RADIUS = 2.2;
+
+export const RAW_EGG_PRICE = 3;
+export const RAW_EGG_PRICE_PER_MARKET = 1.5;
+export const COOKED_EGG_PRICE = 7;
+export const COOKED_EGG_PRICE_PER_MARKET = 2;
+export const COOKED_EGG_PRICE_PER_KITCHEN = 4;
+export const HEN_COST = 15;
+export const FEED_COST_PER_HEN_PER_MINUTE = 0.15;
+export const COOP_LAY_BASE_INTERVAL = 3.2;
+export const COOP_BASE_CAPACITY = 4;
+export const COOP_CAPACITY_PER_LEVEL = 4;
+export const HEN_BASE_CAPACITY = 3;
+export const HEN_CAPACITY_PER_LEVEL = 2;
+export const COOP_QUOTA_BASE_COST = 40;
+export const COOP_QUOTA_COST_GROWTH = 1.8;
+export const COOP_STORAGE_BASE_COST = 35;
+export const COOP_STORAGE_COST_GROWTH = 1.8;
+
+export const EMPLOYEE_BASE_CAPACITY = 4;
+export const EMPLOYEE_CAPACITY_PER_WORKER_LEVEL = 2;
+export const EMPLOYEE_BASE_SPEED = 3.4;
+export const EMPLOYEE_SPEED_PER_WORKER_LEVEL = 0.4;
+
+export const KITCHEN_BASE_BATCH = 1;
+export const KITCHEN_BATCH_PER_LEVEL = 4;
+export const KITCHEN_BASE_COOK_DURATION = 2.5;
+export const KITCHEN_COOK_DURATION_PER_LEVEL = 0.7;
+export const KITCHEN_BASE_RAW_CAPACITY = 8;
+export const KITCHEN_CAPACITY_PER_LEVEL = 8;
+
+export const SKYSCRAPER_MAX_LEVEL = 5;
+export const SKYSCRAPER_BASE_COST = 3_000;
+export const SKYSCRAPER_COST_GROWTH = 2;
+
+/** Open yard ground where chickens wander (local x/z around the coop). */
+export const COOP_YARD_ROAM = {
+  minX: -1.5,
+  maxX: 1.5,
+  minZ: 0.3,
+  maxZ: 1.35,
+} as const;
+export const COOP_YARD_X = 1.75;
+export const COOP_YARD_Z = 1.55;
+
+// Standing on a purchase pad (plot outline or station pad) moves wallet money
+// into that purchase's bank at this dollar-per-second rate.
+export const COOP_PLOT_HALF_WIDTH = 1.85;
+export const COOP_PLOT_HALF_DEPTH = 1.65;
+export const PURCHASE_BANK_BASE_RATE = 12;
+export const PURCHASE_BANK_RATE_PER_WORKER_LEVEL = 3;
+export const PURCHASE_DWELL_SECONDS = 0.666;
+// Standing on an active pad ramps the top-up rate over time; the ramp now
+// reaches its cap much sooner so upgrades feel snappier.
+export const PURCHASE_BANK_RAMP_PER_SECOND = 0.25;
+export const PURCHASE_BANK_RAMP_MAX_MULTIPLIER = 2.5;
+// Any purchase with enough wallet cash completes within this many seconds of
+// standing on its pad (including the dwell delay).
+export const PURCHASE_MAX_COMPLETE_SECONDS = 3;
+
+export function getPurchaseBankRampMultiplier(activeSeconds: number): number {
+  const safeSeconds = Math.max(0, activeSeconds);
+  return Math.min(
+    PURCHASE_BANK_RAMP_MAX_MULTIPLIER,
+    1 + safeSeconds * PURCHASE_BANK_RAMP_PER_SECOND,
+  );
+}
+
+// Employees skirt the farm buildings along a central north-south spine.
+export const SPINE_X = 0.6;
+
+export const FARM_BOUNDS = {
+  minX: -11.0,
+  maxX: 11.0,
+  minZ: -10.4,
+  maxZ: 5.4,
+} as const;
+
+export const FARM_LAYOUT = {
+  workerStart: { x: 0.2, z: 0.6 },
+  coops: [
+    { id: 'coop-1', x: 3.7, z: -8.4 },
+    { id: 'coop-2', x: 9.2, z: -8.4 },
+    { id: 'coop-3', x: 3.7, z: -3.4 },
+  ],
+  kitchen: { x: -8.2, z: -2.6 },
+  market: { x: -3.4, z: 5.35 },
+  pond: { x: 8.2, z: 1.5, width: 4.4, depth: 2.2 },
+  gate: { x: 3.6, z: 6.0, width: 2 },
+  cornfield: { minZ: -28.0, maxZ: -11.2 },
+  skyscraper: { x: -6.2, z: -7.7 },
+  trash: { x: -5.0, z: -0.9 },
+} as const;
+
+export const QUEUE_SLOTS: readonly Vec2[] = Array.from(
+  { length: 7 },
+  (_, index) => ({
+    x: FARM_LAYOUT.market.x - index * 1.0,
+    z: 7.4,
+  }),
+);
+
+// The single sales stand serves the queue; the old queue drop-off was merged
+// into it, so the stand sits right behind the front customer.
+export const QUEUE_STAND: Vec2 = {
+  x: FARM_LAYOUT.market.x,
+  z: FARM_LAYOUT.market.z,
+};
+export const CUSTOMER_SPAWN: Vec2 = { x: -13.6, z: 7.4 };
+export const CUSTOMER_EXIT: Vec2 = { x: 13.6, z: 7.4 };
+export const QUEUE_FRONT_FACING = Math.PI;
+
+export function getQueueSlot(index: number): Vec2 {
+  const safeIndex = Math.min(Math.max(index, 0), QUEUE_SLOTS.length - 1);
+  return QUEUE_SLOTS[safeIndex] ?? QUEUE_SLOTS[0] ?? { x: -3.4, z: 7.4 };
+}
+
+export const INTERACTION_RADIUS = {
+  coop: 1.9,
+  kitchen: 2.8,
+  market: 2.2,
+} as const;
+
+export const STATION_POINTS = {
+  kitchen: { x: FARM_LAYOUT.kitchen.x + 2.15, z: FARM_LAYOUT.kitchen.z + 0.25 },
+  stand: { x: QUEUE_STAND.x, z: QUEUE_STAND.z - 1.35 },
+} as const;
+
+export function getTrashPoint(): Vec2 {
+  return { x: FARM_LAYOUT.trash.x, z: FARM_LAYOUT.trash.z + 0.9 };
+}
+
+export function getCoopFrontPoint(coop: { x: number; z: number }): Vec2 {
+  return { x: coop.x, z: coop.z + COOP_PLOT_HALF_DEPTH + 0.5 };
+}
+
+export const UPGRADE_ORDER = ['worker', 'market', 'kitchen', 'queue'] as const;
+export type UpgradeId = (typeof UPGRADE_ORDER)[number];
+
+export const UPGRADE_DEFINITIONS: Record<
+  UpgradeId,
+  { baseCost: number; costGrowth: number; maxLevel: number }
+> = {
+  worker: {
+    baseCost: 30,
+    costGrowth: 1.5,
+    maxLevel: EGG_TOWER_MAX_UPGRADE_LEVEL,
+  },
+  market: {
+    baseCost: 60,
+    costGrowth: 1.5,
+    maxLevel: EGG_TOWER_MAX_UPGRADE_LEVEL,
+  },
+  kitchen: { baseCost: 55, costGrowth: 1.9, maxLevel: KITCHEN_MAX_LEVEL },
+  queue: {
+    baseCost: 40,
+    costGrowth: 1.5,
+    maxLevel: EGG_TOWER_MAX_UPGRADE_LEVEL,
+  },
+};
+
+export function getUpgradeMaxLevel(id: UpgradeId): number {
+  return UPGRADE_DEFINITIONS[id].maxLevel;
+}
+
+// Plot 1 is the starting coop; plots 2-3 are bought one at a time.
+export const COOP_PLOT_COSTS: readonly number[] = [0, 200, 600];
+
+export function getCoopPlotCost(index: number): number | null {
+  return COOP_PLOT_COSTS[index] ?? null;
+}
+
+// Weasels occasionally leave the cornfield, eat a hen and flee back north.
+export const WEASEL_FIRST_INTERVAL = 30;
+export const WEASEL_MIN_INTERVAL = 25;
+export const WEASEL_MAX_INTERVAL = 50;
+export const WEASEL_MAX_ACTIVE = 2;
+export const WEASEL_SPEED = 4.2;
+export const WEASEL_FLEE_SPEED = 5.4;
+
+export const AUTOMATION_ORDER = [
+  'autoCollector',
+  'autoCook',
+  'marketRunner',
+  'autoTrash',
+] as const;
+export type AutomationId = (typeof AUTOMATION_ORDER)[number];
+
+type RequirementStat = 'eggsCollected' | 'eggsCooked' | 'eggsSold' | 'eggsLaid';
+
+export const AUTOMATION_DEFINITIONS: Record<
+  AutomationId,
+  {
+    cost: number;
+    wagePerMinute: number;
+    home: Vec2;
+    requirement: { stat: RequirementStat; target: number };
+  }
+> = {
+  autoCollector: {
+    cost: 80,
+    wagePerMinute: 3,
+    home: { x: 3.2, z: 0.2 },
+    requirement: { stat: 'eggsCollected', target: 8 },
+  },
+  autoCook: {
+    cost: 150,
+    wagePerMinute: 4,
+    home: { x: STATION_POINTS.kitchen.x, z: STATION_POINTS.kitchen.z },
+    requirement: { stat: 'eggsCooked', target: 6 },
+  },
+  marketRunner: {
+    cost: 250,
+    wagePerMinute: 3,
+    home: { x: STATION_POINTS.kitchen.x, z: STATION_POINTS.kitchen.z },
+    requirement: { stat: 'eggsCooked', target: 10 },
+  },
+  autoTrash: {
+    cost: 180,
+    wagePerMinute: 3,
+    home: { x: FARM_LAYOUT.trash.x + 1.4, z: FARM_LAYOUT.trash.z + 0.9 },
+    requirement: { stat: 'eggsLaid', target: 20 },
+  },
+};
+
+export interface DerivedStats {
+  capacity: number;
+  moveSpeed: number;
+  employeeCapacity: number;
+  employeeSpeed: number;
+  rawPrice: number;
+  cookedPrice: number;
+  customerDemand: number;
+  customerPatience: number;
+  customerSpawnMin: number;
+  customerSpawnMax: number;
+  queueCapacity: number;
+  queueStandCapacity: number;
+  starChance: number;
+  kitchenRawCapacity: number;
+  kitchenCookedCapacity: number;
+  cookBatch: number;
+  cookDuration: number;
+  purchaseBankRate: number;
+}
+
+function roundPrice(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+export function getCoopLayInterval(): number {
+  return COOP_LAY_BASE_INTERVAL;
+}
+
+export function getCoopEggCapacity(storageLevel: number): number {
+  return (
+    COOP_BASE_CAPACITY + COOP_CAPACITY_PER_LEVEL * Math.max(0, storageLevel - 1)
+  );
+}
+
+export function getHenCapacity(quotaLevel: number): number {
+  return (
+    HEN_BASE_CAPACITY + HEN_CAPACITY_PER_LEVEL * Math.max(0, quotaLevel - 1)
+  );
+}
+
+export function getCoopQuotaCost(currentLevel: number): number {
+  return Math.round(
+    COOP_QUOTA_BASE_COST *
+      COOP_QUOTA_COST_GROWTH ** Math.max(0, currentLevel - 1),
+  );
+}
+
+export function getCoopStorageCost(currentLevel: number): number {
+  return Math.round(
+    COOP_STORAGE_BASE_COST *
+      COOP_STORAGE_COST_GROWTH ** Math.max(0, currentLevel - 1),
+  );
+}
+
+export function getSkyscraperCost(level: number): number {
+  return Math.round(
+    SKYSCRAPER_BASE_COST * SKYSCRAPER_COST_GROWTH ** Math.max(0, level - 1),
+  );
+}
+
+export function getUpgradeCost(id: UpgradeId, currentLevel: number): number {
+  const definition = UPGRADE_DEFINITIONS[id];
+  return Math.round(
+    definition.baseCost * definition.costGrowth ** (currentLevel - 1),
+  );
+}
+
+export function getDerivedStats(upgrades: UpgradeLevels): DerivedStats {
+  const { worker, market, kitchen, queue } = upgrades;
+
+  return {
+    capacity: 8 + 4 * (worker - 1),
+    moveSpeed: 4.2 + 0.6 * (worker - 1),
+    employeeCapacity:
+      EMPLOYEE_BASE_CAPACITY +
+      EMPLOYEE_CAPACITY_PER_WORKER_LEVEL * (worker - 1),
+    employeeSpeed:
+      EMPLOYEE_BASE_SPEED + EMPLOYEE_SPEED_PER_WORKER_LEVEL * (worker - 1),
+    rawPrice: roundPrice(
+      RAW_EGG_PRICE + RAW_EGG_PRICE_PER_MARKET * (market - 1),
+    ),
+    cookedPrice: roundPrice(
+      COOKED_EGG_PRICE +
+        COOKED_EGG_PRICE_PER_MARKET * (market - 1) +
+        COOKED_EGG_PRICE_PER_KITCHEN * (kitchen - 1),
+    ),
+    customerDemand: 2 + 2 * (market - 1),
+    customerPatience: 24 + 4 * (queue - 1),
+    customerSpawnMin: Math.max(0.25, 2 - 0.35 * (queue - 1)),
+    customerSpawnMax: Math.max(0.5, 3.6 - 0.6 * (queue - 1)),
+    queueCapacity: 2 + queue,
+    queueStandCapacity: 6 + 3 * (queue - 1),
+    starChance: 0.18 + 0.02 * (queue - 1),
+    kitchenRawCapacity:
+      KITCHEN_BASE_RAW_CAPACITY + KITCHEN_CAPACITY_PER_LEVEL * (kitchen - 1),
+    kitchenCookedCapacity:
+      KITCHEN_BASE_RAW_CAPACITY + KITCHEN_CAPACITY_PER_LEVEL * (kitchen - 1),
+    cookBatch: KITCHEN_BASE_BATCH + KITCHEN_BATCH_PER_LEVEL * (kitchen - 1),
+    cookDuration:
+      KITCHEN_BASE_COOK_DURATION /
+      (1 + KITCHEN_COOK_DURATION_PER_LEVEL * (kitchen - 1)),
+    purchaseBankRate:
+      PURCHASE_BANK_BASE_RATE +
+      PURCHASE_BANK_RATE_PER_WORKER_LEVEL * (worker - 1),
+  };
+}
+
+export function getAutomationRequirementProgress(
+  stats: GameStats,
+  id: AutomationId,
+): { current: number; target: number; met: boolean } {
+  const { requirement } = AUTOMATION_DEFINITIONS[id];
+  const current = stats[requirement.stat];
+  return {
+    current,
+    target: requirement.target,
+    met: current >= requirement.target,
+  };
+}
+
+export function clampToFarmBounds(point: Vec2): Vec2 {
+  return {
+    x: Math.min(Math.max(point.x, FARM_BOUNDS.minX), FARM_BOUNDS.maxX),
+    z: Math.min(Math.max(point.z, FARM_BOUNDS.minZ), FARM_BOUNDS.maxZ),
+  };
+}
+
+export function distanceBetween(a: Vec2, b: Vec2): number {
+  return Math.hypot(a.x - b.x, a.z - b.z);
+}

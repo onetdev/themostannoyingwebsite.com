@@ -1,0 +1,262 @@
+export interface Vec2 {
+  x: number;
+  z: number;
+}
+
+export interface GameInput {
+  move: Vec2;
+}
+
+export type TransferTarget =
+  'worker' | 'employee' | 'kitchen' | 'stand' | 'market' | 'trash';
+
+export interface EggTransferEvent {
+  type: 'egg-transfer';
+  from: Vec2;
+  to: Vec2;
+  toTarget: TransferTarget;
+  count: number;
+  cooked: boolean;
+}
+
+export interface SaleEvent {
+  type: 'sale';
+  gross: number;
+  wallet: number;
+  garnish: number;
+  x: number;
+  z: number;
+}
+
+export type LoanMilestoneId = 'coopYard' | 'pond' | 'barn' | 'land';
+export type LoanOfferId = 'small' | 'medium' | 'large';
+
+export interface LoanMilestoneEvent {
+  type: 'loan-milestone';
+  offerId: LoanOfferId;
+  milestoneId: LoanMilestoneId;
+  remaining: number;
+}
+
+export interface WeaselAteEvent {
+  type: 'weasel-ate';
+  coopIndex: number;
+  x: number;
+  z: number;
+  hensLeft: number;
+}
+
+export interface ExplosionState {
+  id: number;
+  x: number;
+  z: number;
+  startedAt: number;
+}
+
+export interface CustomerExplodedEvent {
+  type: 'customer-exploded';
+  id: number;
+  x: number;
+  z: number;
+}
+
+export type SimulationEvent =
+  | EggTransferEvent
+  | SaleEvent
+  | LoanMilestoneEvent
+  | WeaselAteEvent
+  | CustomerExplodedEvent;
+
+export interface CoopState {
+  id: string;
+  x: number;
+  z: number;
+  unlocked: boolean;
+  hens: number;
+  eggs: number;
+  rotten: number;
+  layTimer: number;
+  rotTimer: number;
+  bank: number;
+  quotaLevel: number;
+  quotaBank: number;
+  storageLevel: number;
+  storageBank: number;
+}
+
+export interface KitchenState {
+  raw: number;
+  cooked: number;
+  rawRotten: number;
+  cookedRotten: number;
+  cookTimer: number;
+  rawRotTimer: number;
+  cookedRotTimer: number;
+}
+
+export type CustomerPhase = 'walking' | 'waiting' | 'leaving';
+export type CustomerLeaveReason = 'served' | 'angry' | null;
+
+export interface CustomerState {
+  id: number;
+  colorIndex: number;
+  phase: CustomerPhase;
+  x: number;
+  z: number;
+  facing: number;
+  demand: number;
+  remaining: number;
+  anger: number;
+  patience: number;
+  isStar: boolean;
+  served: boolean;
+  leaveReason: CustomerLeaveReason;
+}
+
+export interface QueueStandState {
+  raw: number;
+  cooked: number;
+  rawRotten: number;
+  cookedRotten: number;
+  rawRotTimer: number;
+  cookedRotTimer: number;
+}
+
+export interface MarketState {
+  x: number;
+  z: number;
+  customers: CustomerState[];
+  stand: QueueStandState;
+  nextCustomerTimer: number;
+  nextCustomerId: number;
+}
+
+export interface WorkerState {
+  x: number;
+  z: number;
+  facing: number;
+  carriedRaw: number;
+  carriedCooked: number;
+  carriedRotten: number;
+  carriedRotTimer: number;
+  target: Vec2 | null;
+  isMoving: boolean;
+}
+
+export interface AutomationState {
+  autoCollector: boolean;
+  autoCook: boolean;
+  marketRunner: boolean;
+  autoTrash: boolean;
+}
+
+export type EmployeeId =
+  'autoCollector' | 'autoCook' | 'marketRunner' | 'autoTrash';
+export type EmployeeGoal =
+  | 'idle'
+  | 'collect'
+  | 'deliver-kitchen'
+  | 'deliver-stand'
+  | 'collect-rotten'
+  | 'deliver-trash';
+
+export type RottenSource = 'coop' | 'kitchen' | 'stand';
+
+export interface EmployeeState {
+  id: EmployeeId;
+  x: number;
+  z: number;
+  facing: number;
+  goal: EmployeeGoal;
+  targetCoop: number;
+  rottenSource: RottenSource | null;
+  path: Vec2[];
+  carriedRaw: number;
+  carriedCooked: number;
+  carriedRotten: number;
+  carriedRotTimer: number;
+  timer: number;
+}
+
+export interface UpgradeLevels {
+  worker: number;
+  market: number;
+  kitchen: number;
+  queue: number;
+}
+
+export interface LoanState {
+  id: LoanOfferId;
+  remaining: number;
+  paid: number;
+  milestonesReached: number;
+}
+
+export interface AccountingState {
+  timer: number;
+  feedUnpaid: boolean;
+  payrollUnpaid: boolean;
+  /** Consecutive days ending with a negative wallet (3 ends the run). */
+  negativeStreak: number;
+}
+
+export interface GameStats {
+  eggsLaid: number;
+  eggsCollected: number;
+  eggsCooked: number;
+  eggsSold: number;
+  coinsEarned: number;
+  upgradesBought: number;
+  customersServed: number;
+  chickensLost: number;
+  eggsRotten: number;
+  eggsTrashed: number;
+  customersExploded: number;
+}
+
+export type WeaselPhase = 'approaching' | 'fleeing';
+
+export interface WeaselState {
+  id: number;
+  x: number;
+  z: number;
+  facing: number;
+  phase: WeaselPhase;
+  targetCoop: number;
+}
+
+export interface PurchaseDwellState {
+  stationId: string;
+  elapsed: number;
+}
+
+export interface GameState {
+  version: 2;
+  elapsed: number;
+  coins: number;
+  gameOver: boolean;
+  skyscraperLevel: number;
+  cheats: {
+    godMode: boolean;
+    debugPaths: boolean;
+    /** Set by any cheat; disqualifies the save from achievement progress. */
+    cheated: boolean;
+  };
+  rngState: number;
+  upgrades: UpgradeLevels;
+  automation: AutomationState;
+  employees: Record<EmployeeId, EmployeeState>;
+  purchaseBanks: Record<string, number>;
+  purchaseDwell: PurchaseDwellState | null;
+  loans: LoanState[];
+  explosions: ExplosionState[];
+  accounting: AccountingState;
+  coops: CoopState[];
+  weasels: WeaselState[];
+  nextWeaselTimer: number;
+  nextWeaselId: number;
+  kitchen: KitchenState;
+  market: MarketState;
+  worker: WorkerState;
+  stats: GameStats;
+}
