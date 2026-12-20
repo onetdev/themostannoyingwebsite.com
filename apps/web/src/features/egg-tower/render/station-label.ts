@@ -16,11 +16,13 @@ function formatCost(cost: number): string {
 }
 
 export function makeStationFormatter(
-  resolveTitle: StationTitleResolver,
+  resolveTitle?: StationTitleResolver,
 ): (station: PurchaseStation) => StationLabel {
   return (station) => {
     const remaining = Math.max(0, station.cost - station.bank);
-    const resolved = resolveTitle(station);
+    const resolved = resolveTitle
+      ? resolveTitle(station)
+      : { title: station.id };
     return {
       title: resolved.title,
       cost: formatCost(remaining),

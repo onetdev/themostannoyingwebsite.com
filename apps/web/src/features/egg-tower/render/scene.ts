@@ -104,7 +104,7 @@ function createLighting(scene: THREE.Scene): SharedLighting {
 }
 
 export interface FarmSceneOptions {
-  resolveStationTitle: StationTitleResolver;
+  resolveStationTitle?: StationTitleResolver;
 }
 
 export function createFarmScene(

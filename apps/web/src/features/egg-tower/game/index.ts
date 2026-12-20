@@ -5,6 +5,7 @@ export * from './create-state';
 export * from './day-cycle';
 export * from './economy';
 export * from './grid';
+export * from './path-network';
 export * from './persistence';
 export * from './rot';
 export * from './sim-customers';
