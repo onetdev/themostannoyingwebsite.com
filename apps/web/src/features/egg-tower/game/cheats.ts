@@ -10,6 +10,8 @@ export const IDDQD_CHEAT_CODE = 'iddqd';
 export const TOOBIGTOFAIL_CHEAT_CODE = 'toobigtofail';
 export const REDPILL_CHEAT_CODE = 'redpill';
 export const KABOOMERANG_CHEAT_CODE = 'kaboomerang';
+/** Viewer-only command: opens the model showcase, never touches the save. */
+export const YOUSPINMEROUND_CHEAT_CODE = 'youspinmeround';
 
 export type CheatCode =
   | typeof MOTHERLOAD_CHEAT_CODE
@@ -17,7 +19,8 @@ export type CheatCode =
   | typeof IDDQD_CHEAT_CODE
   | typeof TOOBIGTOFAIL_CHEAT_CODE
   | typeof REDPILL_CHEAT_CODE
-  | typeof KABOOMERANG_CHEAT_CODE;
+  | typeof KABOOMERANG_CHEAT_CODE
+  | typeof YOUSPINMEROUND_CHEAT_CODE;
 
 export const CHEAT_CODES: readonly CheatCode[] = [
   MOTHERLOAD_CHEAT_CODE,
@@ -26,7 +29,13 @@ export const CHEAT_CODES: readonly CheatCode[] = [
   TOOBIGTOFAIL_CHEAT_CODE,
   REDPILL_CHEAT_CODE,
   KABOOMERANG_CHEAT_CODE,
+  YOUSPINMEROUND_CHEAT_CODE,
 ];
+
+/** True for commands that only open a viewer and do not modify the game. */
+export function isViewerCommand(code: CheatCode): boolean {
+  return code === YOUSPINMEROUND_CHEAT_CODE;
+}
 
 function addCash(state: GameState, amount: number): GameState {
   const coins = roundCurrency(state.coins + amount);
@@ -156,6 +165,9 @@ export function applyCheatCode(state: GameState, code: CheatCode): GameState {
       return applyRedpillCheat(state);
     case KABOOMERANG_CHEAT_CODE:
       return applyKaboomerangCheat(state);
+    case YOUSPINMEROUND_CHEAT_CODE:
+      // Viewer command: the shell toggles the showcase; state is untouched.
+      return state;
     default:
       return state;
   }

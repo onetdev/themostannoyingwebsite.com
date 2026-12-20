@@ -1,13 +1,16 @@
 import * as THREE from 'three';
 import { FARM_LAYOUT, getCornClumpPositions } from '../game';
+import { createCornCobMesh, getCornModelAssets } from './corn-model';
 import { addMesh } from './mesh';
 import type { FarmWorld } from './world';
 
 export interface CornfieldView {
-  /** Per-clump instance indices into the stalk/cob instanced meshes. */
+  /** Per-clump source positions. */
   clumps: { x: number; z: number }[];
-  stalks: THREE.InstancedMesh;
-  cobs: THREE.InstancedMesh;
+  /** Mature plants (merged plant geometry, instanced per clump). */
+  plants: THREE.InstancedMesh;
+  /** Cut stubble left behind while a clump regrows. */
+  stubble: THREE.InstancedMesh;
 }
 
 export interface SiloView {
@@ -52,42 +55,102 @@ function addInstance({
   mesh.instanceMatrix.needsUpdate = true;
 }
 
+const CORNFIELD_PLANT_SCALE = 1.15;
+/** Stubble is the same plant mesh scaled flat and forced visible when cut. */
+const CORNFIELD_STUBBLE_SCALE = 0.16;
+
 export function createCornfield(world: FarmWorld): CornfieldView {
   const { geometries, materials, scene } = world;
+  const assets = getCornModelAssets(world);
   const positions = getCornClumpPositions();
   const clumps = positions.map((p) => ({ x: p.x, z: p.z }));
-  const stalkGeometry = geometries.box;
-  const stalks = new THREE.InstancedMesh(
-    stalkGeometry,
-    materials.cornLeaf,
-    clumps.length,
+
+  // Two plants per clump at a slight offset give the row a fuller silhouette.
+  const plants = new THREE.InstancedMesh(
+    assets.plantGeometry,
+    assets.plantMaterial,
+    clumps.length * 2,
   );
-  stalks.castShadow = true;
-  stalks.receiveShadow = true;
-  const cobs = new THREE.InstancedMesh(
-    geometries.sphere,
-    materials.corn,
-    clumps.length,
+  plants.castShadow = true;
+  plants.receiveShadow = true;
+  const stubble = new THREE.InstancedMesh(
+    geometries.cylinder,
+    materials.cornSoil,
+    clumps.length * 2,
   );
-  cobs.castShadow = true;
-  scene.add(stalks);
-  scene.add(cobs);
+  stubble.castShadow = true;
+  stubble.receiveShadow = true;
+  scene.add(plants);
+  scene.add(stubble);
+
   clumps.forEach((clump, index) => {
     addInstance({
-      mesh: stalks,
-      index,
-      position: [clump.x, 0.55, clump.z],
-      scale: [0.16, 1.1, 0.16],
+      mesh: plants,
+      index: index * 2,
+      position: [clump.x - 0.11, 0, clump.z + 0.04],
+      scale: [
+        CORNFIELD_PLANT_SCALE,
+        CORNFIELD_PLANT_SCALE,
+        CORNFIELD_PLANT_SCALE,
+      ],
+      rotationY: 0.4 + (index % 5) * 0.5,
     });
     addInstance({
-      mesh: cobs,
-      index,
-      position: [clump.x, 1.05, clump.z],
-      scale: [0.24, 0.28, 0.24],
-      rotationY: 0.4,
+      mesh: plants,
+      index: index * 2 + 1,
+      position: [clump.x + 0.13, 0, clump.z - 0.06],
+      scale: [
+        CORNFIELD_PLANT_SCALE * 0.85,
+        CORNFIELD_PLANT_SCALE * 0.92,
+        CORNFIELD_PLANT_SCALE * 0.85,
+      ],
+      rotationY: 2.1 + (index % 3) * 0.6,
+    });
+    addInstance({
+      mesh: stubble,
+      index: index * 2,
+      position: [clump.x - 0.11, 0.14, clump.z + 0.04],
+      scale: [0.09, 0.028, 0.09],
+    });
+    addInstance({
+      mesh: stubble,
+      index: index * 2 + 1,
+      position: [clump.x + 0.13, 0.135, clump.z - 0.06],
+      scale: [0.08, 0.027, 0.08],
     });
   });
-  return { clumps, stalks, cobs };
+  return { clumps, plants, stubble };
+}
+
+interface PlantSync {
+  index: number;
+  x: number;
+  z: number;
+  scale: number;
+  rotationY: number;
+  cut: boolean;
+  elapsed: number;
+}
+
+function syncCornPlant(view: CornfieldView, plant: PlantSync): void {
+  const { index, x, z, scale, rotationY, cut, elapsed } = plant;
+  const size = scale * (cut ? CORNFIELD_STUBBLE_SCALE : 1);
+  addInstance({
+    mesh: view.plants,
+    index,
+    position: [x, cut ? -2.5 : 0, z],
+    scale: [size, size, size],
+    rotationY,
+  });
+  const stubbleHeight = cut
+    ? 0.028 + Math.sin(elapsed * 2 + index) * 0.002
+    : 0.001;
+  addInstance({
+    mesh: view.stubble,
+    index,
+    position: [x, cut ? 0.14 : -2, z],
+    scale: [cut ? 0.09 : 0.001, stubbleHeight, cut ? 0.09 : 0.001],
+  });
 }
 
 export function syncCornfield(
@@ -95,29 +158,22 @@ export function syncCornfield(
   regrowTimers: readonly number[],
   elapsed: number,
 ): void {
-  view.clumps.forEach((clump, index) => {
-    const cut = (regrowTimers[index] ?? 0) > 0;
-    const height = cut ? 0.14 : 1.1;
-    const cobScale = cut ? 0 : 1;
-    const sway = cut ? 0 : Math.sin(elapsed * 1.8 + clump.x * 0.7) * 0.03;
-    addInstance({
-      mesh: view.stalks,
-      index,
-      position: [clump.x, height / 2, clump.z],
-      scale: [0.16, height, 0.16],
-      rotationY: sway,
-    });
-    addInstance({
-      mesh: view.cobs,
-      index,
-      position: [clump.x, cut ? 0.1 : 1.05, clump.z],
-      scale: [
-        0.24 * cobScale + 0.001,
-        0.28 * cobScale + 0.001,
-        0.24 * cobScale + 0.001,
-      ],
-      rotationY: 0.4,
-    });
+  view.clumps.forEach((clump, clumpIndex) => {
+    const cut = (regrowTimers[clumpIndex] ?? 0) > 0;
+    const sway = cut ? 0 : Math.sin(elapsed * 1.8 + clump.x * 0.7) * 0.045;
+    for (let plantIndex = 0; plantIndex < 2; plantIndex += 1) {
+      const side = plantIndex === 0 ? -1 : 1;
+      const scale = CORNFIELD_PLANT_SCALE * (plantIndex === 0 ? 1 : 0.85);
+      syncCornPlant(view, {
+        index: clumpIndex * 2 + plantIndex,
+        x: clump.x + side * 0.12,
+        z: clump.z - side * 0.05,
+        scale,
+        rotationY: sway + (plantIndex === 0 ? 0.4 : 2.1),
+        cut,
+        elapsed,
+      });
+    }
   });
 }
 
@@ -172,18 +228,17 @@ export function createSilo(world: FarmWorld): SiloView {
   }
   const cornStack: THREE.Mesh[] = [];
   for (let index = 0; index < 10; index += 1) {
-    const cob = addMesh(gl, {
-      parent: root,
-      geometry: geometries.sphere,
-      program: materials.corn,
-      position: [
-        -0.66 + (index % 3) * 0.13,
-        0.22 + Math.floor(index / 3) * 0.16,
-        0.7,
-      ],
-      scale: [0.11, 0.15, 0.11],
-    });
+    const cob = createCornCobMesh(world);
+    cob.scale.setScalar(0.5);
+    cob.position.set(
+      -0.66 + (index % 3) * 0.13,
+      0.22 + Math.floor(index / 3) * 0.16,
+      0.7,
+    );
+    cob.rotation.y = index * 0.9;
+    cob.rotation.z = 0.12;
     cob.visible = false;
+    root.add(cob);
     cornStack.push(cob);
   }
   return { root, cornStack };

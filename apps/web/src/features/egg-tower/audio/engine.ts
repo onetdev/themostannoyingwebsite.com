@@ -3,10 +3,11 @@
 /**
  * Procedural Web Audio SFX engine for Egg Tower.
  *
- * Every sound is synthesized on the fly (oscillators + a 2s noise buffer), so
- * there are no audio assets and no dependencies beyond the Web Audio API.
- * Sounds are described as compact tone/noise rows and scheduled relative to
- * `AudioContext.currentTime`.
+ * Sounds are described as compact tone/noise rows. During the game's loading
+ * screen every recipe is rendered once into `AudioBuffer`s with an
+ * `OfflineAudioContext` (see `preload.ts`), so runtime playback only starts
+ * buffer sources and never synthesizes oscillators. If offline pre-rendering
+ * is unavailable the engine falls back to live synthesis.
  */
 
 export type SfxEvent =
@@ -65,8 +66,12 @@ const MASTER_GAIN = 0.7;
 const NOISE_SECONDS = 2;
 const MIN_FREQUENCY = 20;
 const DEFAULT_ATTACK = 0.005;
+const DWELL_BUFFER_SECONDS = 0.68;
+const BANK_TICK_COUNT = 8;
+const BANK_TICK_INTERVAL = 0.17;
+const BANK_PITCHES = [0.94, 1.02, 0.98, 1.08, 0.92, 1.05, 0.96, 1];
 
-type SfxContext = AudioContext;
+type SfxContext = BaseAudioContext;
 
 /** `[type, startHz, endHz|null, durSeconds, gain, offsetSeconds?, attackSeconds?]` */
 type ToneRow = readonly [
@@ -137,8 +142,9 @@ function unlockBuilding(voice: Voice, base: number): void {
 
 function buildVoice(
   ctx: SfxContext,
-  master: GainNode,
+  master: AudioNode,
   noiseBuffer: AudioBuffer,
+  baseTime = ctx.currentTime,
 ): Voice {
   const tone = ([
     type,
@@ -149,7 +155,7 @@ function buildVoice(
     offset = 0,
     attack = DEFAULT_ATTACK,
   ]: ToneRow): void => {
-    const start = ctx.currentTime + offset;
+    const start = baseTime + offset;
     const osc = ctx.createOscillator();
     const envelope = ctx.createGain();
     osc.type = type;
@@ -179,7 +185,7 @@ function buildVoice(
     offset = 0,
     attack = DEFAULT_ATTACK,
   ]: NoiseRow): void => {
-    const start = ctx.currentTime + offset;
+    const start = baseTime + offset;
     const source = ctx.createBufferSource();
     source.buffer = noiseBuffer;
     const filter = ctx.createBiquadFilter();
@@ -517,15 +523,199 @@ const SOUNDS: Record<SfxEvent, SoundBuilder> = {
   },
 };
 
+export const SFX_EVENTS = Object.keys(SOUNDS) as SfxEvent[];
+
+/** Pre-rendered sound buffers, keyed by event and variant index. */
+export type SfxBank = Partial<Record<SfxEvent, AudioBuffer[]>>;
+
+export interface SfxLoopBuffers {
+  dwell: AudioBuffer[];
+  bank: AudioBuffer[];
+}
+
+function buildNoiseBuffer(
+  ctx: SfxContext,
+  seconds = NOISE_SECONDS,
+): AudioBuffer {
+  const length = Math.floor(ctx.sampleRate * seconds);
+  const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let index = 0; index < length; index += 1) {
+    data[index] = Math.random() * 2 - 1;
+  }
+  return buffer;
+}
+
+/** How long a sound recipe needs to ring out (plus a short tail). */
+function soundDuration(event: SfxEvent, variant: number): number {
+  let maxEnd = 0.05;
+  const voice: Voice = {
+    tone: ([, , , dur, , offset = 0]) => {
+      maxEnd = Math.max(maxEnd, offset + dur);
+    },
+    noise: ([dur, , , , , , offset = 0]) => {
+      maxEnd = Math.max(maxEnd, offset + dur);
+    },
+  };
+  SOUNDS[event](voice, variant);
+  return maxEnd + 0.08;
+}
+
+type OfflineCtor = new (
+  channels: number,
+  length: number,
+  sampleRate: number,
+) => OfflineAudioContext;
+
+export function getOfflineAudioContextCtor(): OfflineCtor | null {
+  if (typeof window === 'undefined') {
+    return null;
+  }
+  const scope = window as unknown as {
+    OfflineAudioContext?: OfflineCtor;
+    webkitOfflineAudioContext?: OfflineCtor;
+  };
+  return scope.OfflineAudioContext ?? scope.webkitOfflineAudioContext ?? null;
+}
+
+function renderOfflineBuffer(
+  ctx: BaseAudioContext,
+  duration: number,
+  schedule: (voice: Voice, master: AudioNode, baseTime: number) => void,
+  channels = 1,
+): Promise<AudioBuffer> {
+  const OfflineCtx = getOfflineAudioContextCtor();
+  if (!OfflineCtx) {
+    return Promise.reject(new Error('OfflineAudioContext is unavailable'));
+  }
+  const offline = new OfflineCtx(
+    channels,
+    Math.max(1, Math.ceil(duration * ctx.sampleRate)),
+    ctx.sampleRate,
+  );
+  const master = offline.createGain();
+  master.gain.value = 1;
+  master.connect(offline.destination);
+  const voice = buildVoice(offline, master, buildNoiseBuffer(offline), 0);
+  schedule(voice, master, 0);
+  return offline.startRendering();
+}
+
+/**
+ * Renders every SFX recipe (and the pad dwell/bank loops) into reusable
+ * buffers using an `OfflineAudioContext`. Runs before the game starts, so
+ * runtime playback is pure buffer playback.
+ */
+export async function renderSfxBank(
+  sampleRate = 48_000,
+  variants = 3,
+  onProgress?: (done: number, total: number) => void,
+): Promise<{ bank: SfxBank; loops: SfxLoopBuffers }> {
+  const OfflineCtx = getOfflineAudioContextCtor();
+  if (!OfflineCtx) {
+    throw new Error('OfflineAudioContext is unavailable');
+  }
+  const ctx = new OfflineCtx(1, 1, sampleRate);
+  const bank: SfxBank = {};
+  const total = SFX_EVENTS.length * variants + 2;
+  let done = 0;
+  const tick = () => {
+    done += 1;
+    onProgress?.(done, total);
+  };
+
+  interface SfxJob {
+    event: SfxEvent;
+    variantIndex: number;
+    variant: number;
+  }
+  const jobs: SfxJob[] = [];
+  for (const event of SFX_EVENTS) {
+    bank[event] = [];
+    for (let variantIndex = 0; variantIndex < variants; variantIndex += 1) {
+      jobs.push({
+        event,
+        variantIndex,
+        variant: variantIndex === 0 ? 1 : variantIndex + 1,
+      });
+    }
+  }
+  // OfflineAudioContext renders are independent; run a bounded pool so the
+  // loading screen fills quickly without spawning hundreds of contexts.
+  const poolSize = 8;
+  let cursor = 0;
+  const workers = Array.from({ length: poolSize }, async () => {
+    while (cursor < jobs.length) {
+      const job = jobs[cursor];
+      cursor += 1;
+      if (!job) continue;
+      const duration = soundDuration(job.event, job.variant);
+      const buffer = await renderOfflineBuffer(ctx, duration, (voice) => {
+        SOUNDS[job.event](voice, job.variant);
+      });
+      const buffers = bank[job.event];
+      if (buffers) {
+        buffers[job.variantIndex] = buffer;
+      }
+      tick();
+    }
+  });
+  await Promise.all(workers);
+
+  const dwellDuration = DWELL_BUFFER_SECONDS;
+  const dwell = await renderOfflineBuffer(
+    ctx,
+    dwellDuration,
+    (voice, _m, base) => {
+      voice.tone(['triangle', 140, 420, dwellDuration, 0.14, base, 0.05]);
+    },
+  );
+  tick();
+
+  const bankDuration = BANK_TICK_INTERVAL * (BANK_TICK_COUNT + 1);
+  const bankLoop = await renderOfflineBuffer(
+    ctx,
+    bankDuration,
+    (voice, _m, base) => {
+      for (let index = 0; index < BANK_TICK_COUNT; index += 1) {
+        const p = BANK_PITCHES[index] ?? 1;
+        voice.tone([
+          'sine',
+          780 * p,
+          1080 * p,
+          0.09,
+          0.12,
+          base + index * BANK_TICK_INTERVAL,
+        ]);
+      }
+    },
+  );
+  tick();
+
+  return { bank, loops: { dwell: [dwell], bank: [bankLoop] } };
+}
+
 export class EggTowerSfx {
   private ctx: SfxContext | null = null;
   private master: GainNode | null = null;
   private noiseBuffer: AudioBuffer | null = null;
+  private bank: SfxBank = {};
+  private loops: SfxLoopBuffers | null = null;
   private muted = false;
   private armed = false;
   private volume = MASTER_GAIN;
   private dwellStop: (() => void) | null = null;
   private bankStop: (() => void) | null = null;
+
+  /** Installs pre-rendered SFX buffers; runtime playback uses these first. */
+  public setPreloaded(bank: SfxBank, loops?: SfxLoopBuffers): void {
+    this.bank = bank;
+    this.loops = loops ?? null;
+  }
+
+  public get hasPreloaded(): boolean {
+    return Object.keys(this.bank).length > 0;
+  }
 
   /**
    * Marks that the page has received a user gesture, then creates/resumes the
@@ -535,6 +725,20 @@ export class EggTowerSfx {
   public arm(): void {
     this.armed = true;
     this.unlock();
+  }
+
+  /**
+   * Renders every SFX recipe + the pad loops into buffers so runtime playback
+   * never synthesizes. Resolves whether preload succeeded.
+   */
+  public async preload(sampleRate = 48_000, variants = 3): Promise<boolean> {
+    try {
+      const { bank, loops } = await renderSfxBank(sampleRate, variants);
+      this.setPreloaded(bank, loops);
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   public get isArmed(): boolean {
@@ -554,17 +758,22 @@ export class EggTowerSfx {
         return null;
       }
       const ctx = new AudioCtx();
-      const compressor = ctx.createDynamicsCompressor();
-      compressor.threshold.value = -6;
-      compressor.knee.value = 12;
-      compressor.ratio.value = 4;
-      compressor.attack.value = 0.003;
-      compressor.release.value = 0.1;
-
+      // Pre-rendered buffers already carry their own envelope/normalization,
+      // so the shared compressor is only needed for live synthesis.
       const master = ctx.createGain();
       master.gain.value = this.muted ? 0 : this.volume;
-      compressor.connect(master);
-      master.connect(ctx.destination);
+      if (this.hasPreloaded) {
+        master.connect(ctx.destination);
+      } else {
+        const compressor = ctx.createDynamicsCompressor();
+        compressor.threshold.value = -6;
+        compressor.knee.value = 12;
+        compressor.ratio.value = 4;
+        compressor.attack.value = 0.003;
+        compressor.release.value = 0.1;
+        compressor.connect(master);
+        master.connect(ctx.destination);
+      }
 
       const length = Math.floor(ctx.sampleRate * NOISE_SECONDS);
       const noiseBuffer = ctx.createBuffer(1, length, ctx.sampleRate);
@@ -577,7 +786,7 @@ export class EggTowerSfx {
       this.master = master;
       this.noiseBuffer = noiseBuffer;
     }
-    if (this.ctx.state === 'suspended') {
+    if (this.ctx instanceof AudioContext && this.ctx.state === 'suspended') {
       void this.ctx.resume();
     }
     return this.ctx;
@@ -614,7 +823,42 @@ export class EggTowerSfx {
 
   /** Plays a one-shot sound. `variant` is sound-specific (e.g. toggle on/off). */
   public play(event: SfxEvent, variant = 1): void {
-    this.playLive((voice) => SOUNDS[event](voice, variant));
+    const buffer = this.pickBuffer(event, variant);
+    if (buffer) {
+      this.playBuffer(buffer);
+      return;
+    }
+    const recipe = SOUNDS[event];
+    if (!recipe) {
+      return;
+    }
+    this.playLive((voice) => recipe(voice, variant));
+  }
+
+  private pickBuffer(event: SfxEvent, variant: number): AudioBuffer | null {
+    const buffers = this.bank[event];
+    if (!buffers || buffers.length === 0) {
+      return null;
+    }
+    const index =
+      variant > 1 && variant - 1 < buffers.length
+        ? variant - 1
+        : Math.floor(Math.random() * buffers.length);
+    return buffers[index] ?? null;
+  }
+
+  private playBuffer(buffer: AudioBuffer): void {
+    if (this.muted || !this.armed) {
+      return;
+    }
+    const ctx = this.unlock();
+    if (!ctx || !this.master) {
+      return;
+    }
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.connect(this.master);
+    source.start();
   }
 
   private playLive(schedule: (voice: Voice) => void): void {
@@ -643,6 +887,37 @@ export class EggTowerSfx {
     }
     const start = ctx.currentTime;
     const duration = durationMs / 1000;
+    const dwellBuffer = this.loops?.dwell[0];
+    if (dwellBuffer) {
+      const source = ctx.createBufferSource();
+      const gain = ctx.createGain();
+      source.buffer = dwellBuffer;
+      source.playbackRate.value = Math.max(
+        0.6,
+        Math.min(2.5, DWELL_BUFFER_SECONDS / duration),
+      );
+      gain.gain.value = 1;
+      source.connect(gain);
+      gain.connect(this.master);
+      const stopAt = ctx.currentTime + duration;
+      source.start();
+      source.stop(stopAt + 0.02);
+      const stop = () => {
+        const now = ctx.currentTime;
+        gain.gain.cancelScheduledValues(now);
+        gain.gain.setTargetAtTime(0, now, 0.02);
+        try {
+          source.stop(now + 0.06);
+        } catch {
+          // Source already stopped (dwell finished naturally).
+        }
+        if (this.dwellStop === stop) {
+          this.dwellStop = null;
+        }
+      };
+      this.dwellStop = stop;
+      return stop;
+    }
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'triangle';
@@ -679,7 +954,31 @@ export class EggTowerSfx {
       return () => {};
     }
     const ctx = this.unlock();
-    if (!ctx || !this.master || !this.noiseBuffer) {
+    if (!ctx || !this.master) {
+      return () => {};
+    }
+    const bankBuffer = this.loops?.bank[0];
+    if (bankBuffer) {
+      const source = ctx.createBufferSource();
+      source.buffer = bankBuffer;
+      source.loop = true;
+      source.connect(this.master);
+      source.start();
+      const stop = () => {
+        try {
+          source.stop(ctx.currentTime + 0.02);
+        } catch {
+          // Already stopped.
+        }
+        source.disconnect();
+        if (this.bankStop === stop) {
+          this.bankStop = null;
+        }
+      };
+      this.bankStop = stop;
+      return stop;
+    }
+    if (!this.noiseBuffer) {
       return () => {};
     }
     const master = this.master;

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { FARM_LAYOUT } from '../game';
+import { getCornModelAssets } from './corn-model';
 import { createPerimeterFence } from './fence';
 import { addMesh } from './mesh';
 import { FARM_PATH_PATCHES } from './path-layout';
@@ -146,48 +147,37 @@ function addCornfield(world: FarmWorld) {
     rotationY: 0,
   }).rotation.x = -Math.PI / 2;
 
-  // Rows of low-poly corn stalks at the northern natural boundary, drawn as
-  // two InstancedMeshes (leaves and cobs) so the field is cheap to render.
+  // Rows of low-poly corn plants at the northern natural boundary, drawn as
+  // one InstancedMesh of the shared merged corn-plant geometry so the field is
+  // cheap to render.
+  const assets = getCornModelAssets(world);
   const rowCount = 12;
   const stalkCount = 52;
   const total = rowCount * stalkCount;
-  const leafMesh = new THREE.InstancedMesh(
-    geometries.box,
-    materials.cornLeaf,
+  const plantMesh = new THREE.InstancedMesh(
+    assets.plantGeometry,
+    assets.plantMaterial,
     total,
   );
-  const cobMesh = new THREE.InstancedMesh(
-    geometries.box,
-    materials.corn,
-    total,
-  );
-  leafMesh.castShadow = true;
-  leafMesh.receiveShadow = true;
-  cobMesh.castShadow = true;
-  cobMesh.receiveShadow = true;
+  plantMesh.castShadow = true;
+  plantMesh.receiveShadow = true;
   const dummy = new THREE.Object3D();
   let index = 0;
   for (let row = 0; row < rowCount; row += 1) {
     const z = cornfield.minZ + 0.6 + (row * (depth - 1.2)) / (rowCount - 1);
     for (let col = 0; col < stalkCount; col += 1) {
       const x = minX + 0.3 + (col * (maxX - minX - 0.6)) / (stalkCount - 1);
-      dummy.position.set(x, 0.55, z);
-      dummy.scale.set(0.16, 1.1, 0.16);
-      dummy.rotation.set(0, 0, 0);
+      const scale = 0.95 + ((row + col) % 3) * 0.12;
+      dummy.position.set(x, 0, z);
+      dummy.scale.set(scale, scale, scale);
+      dummy.rotation.set(0, ((row * 17 + col * 31) % 7) * 0.9, 0);
       dummy.updateMatrix();
-      leafMesh.setMatrixAt(index, dummy.matrix);
-      dummy.position.set(x, 1.05, z);
-      dummy.scale.set(0.24, 0.28, 0.24);
-      dummy.rotation.set(0, 0.4, 0);
-      dummy.updateMatrix();
-      cobMesh.setMatrixAt(index, dummy.matrix);
+      plantMesh.setMatrixAt(index, dummy.matrix);
       index += 1;
     }
   }
-  leafMesh.instanceMatrix.needsUpdate = true;
-  cobMesh.instanceMatrix.needsUpdate = true;
-  scene.add(leafMesh);
-  scene.add(cobMesh);
+  plantMesh.instanceMatrix.needsUpdate = true;
+  scene.add(plantMesh);
 }
 
 function addForestBoundary(world: FarmWorld, side: 'east' | 'west') {

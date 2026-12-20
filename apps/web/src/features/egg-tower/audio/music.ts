@@ -4,30 +4,32 @@
  * Procedural Web Audio music engine for Egg Tower.
  *
  * Three seamless loopable tracks (warm jazz-farm `morning`, bouncy `bustle`,
- * dreamy night pads) are synthesized at runtime with oscillators and a short
- * noise buffer, so no audio assets are needed. Playback follows the shared
- * browser-autoplay rules: it stays silent until `arm()` is called from a user
- * gesture, shares the global sound preference via `setMuted()`, and follows
- * the day/night cycle via `setTrack()`.
+ * dreamy night pads) are authored with Tone.js instruments and rendered once
+ * during the loading screen via `Tone.Offline` into plain `AudioBuffer`s.
+ * Runtime playback just loops those buffers through a native AudioContext, so
+ * no synthesis or scheduling happens during gameplay.
+ *
+ * Tone.js is imported dynamically only when the preload runs; it never ships
+ * in the initial route bundle.
  */
 
+import type * as ToneModule from 'tone';
 import { type DayPhase, getDayPhase } from '../game/day-cycle';
 
 export type MusicTrack = 'morning' | 'bustle' | 'night';
 
-const SCHEDULER_INTERVAL_MS = 25;
-const LOOKAHEAD_SECONDS = 0.12;
-const LOOKAHEAD_RESET_SECONDS = 0.25;
-const TRACK_BUS_FADE_SECONDS = 0.12;
-const LOOP_STEPS = 64;
-const STEPS_PER_BAR = 16;
-const MASTER_VOLUME = 0.24;
-const NOISE_SECONDS = 0.5;
+export type MusicBuffers = Record<MusicTrack, AudioBuffer>;
+
+const NATIVE_GAIN = 0.9;
+const CROSSFADE_SECONDS = 0.35;
+const FADE_TIME_CONSTANT = 0.08;
+const MUSIC_SAMPLE_RATE = 24_000;
+const RENDER_TAIL_SECONDS = 1.2;
 
 /** Bass scale degree relative to the current bar's chord: 0 root, 1 third, 2 fifth, 3 octave. */
 type BassDegree = 0 | 1 | 2 | 3;
 
-interface MusicTrackData {
+export interface MusicTrackData {
   bpm: number;
   /** Fraction of a 16th note that delays off-beat steps (0 = straight). */
   swing: number;
@@ -35,7 +37,7 @@ interface MusicTrackData {
   drums: boolean;
   /** Sparse off-beat chord comping on step 10 of each bar. */
   comping: boolean;
-  /** Root-position chords (lowest note first) rotated one per bar. */
+  /** Root-position chords (lowest note first), one per bar. */
   chords: readonly (readonly number[])[];
   /** 16-step bass rhythm per bar, expressed as chord degrees. */
   bass: readonly (BassDegree | null)[];
@@ -43,7 +45,11 @@ interface MusicTrackData {
   melody: readonly (number | null)[];
 }
 
-const TRACKS: Record<MusicTrack, MusicTrackData> = {
+const STEPS_PER_BAR = 16;
+const LOOP_STEPS = 64;
+const LOOP_BARS = 4;
+
+export const MUSIC_TRACKS: Record<MusicTrack, MusicTrackData> = {
   // 1. Morning / Farm Day — warm jazzy Maj9/Min9 loop (100 BPM).
   // Fmaj9 | Dm9 | Bbmaj7 | C13
   morning: {
@@ -267,35 +273,340 @@ function midiToFrequency(midi: number): number {
   return 440 * 2 ** ((midi - 69) / 12);
 }
 
-function jitter(): number {
-  return 0.94 + Math.random() * 0.12;
+/** Length of one 64-step loop for a track. */
+export function getMusicLoopSeconds(track: MusicTrack): number {
+  const data = MUSIC_TRACKS[track];
+  return (LOOP_BARS * STEPS_PER_BAR * 60) / data.bpm / 4;
 }
 
-interface MusicGraph {
-  ctx: AudioContext;
-  master: GainNode;
-  input: AudioNode;
-  delay: DelayNode;
-  noiseBuffer: AudioBuffer;
+function bassMidi(chord: readonly number[], degree: BassDegree): number {
+  const root = chord[0] ?? 48;
+  if (degree === 0) return root - 12;
+  if (degree === 3) return root;
+  return (chord[degree] ?? root) - 12;
 }
 
-interface NoteTiming {
-  time: number;
-  duration: number;
-  gain: number;
+function swingOffset(
+  step: number,
+  data: MusicTrackData,
+  baseDur: number,
+): number {
+  const isOdd = step % 2 === 1;
+  return isOdd ? -data.swing * baseDur : data.swing * baseDur;
 }
 
-function createNoiseBuffer(ctx: AudioContext): AudioBuffer {
-  const length = Math.floor(ctx.sampleRate * NOISE_SECONDS);
-  const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let index = 0; index < length; index += 1) {
-    data[index] = Math.random() * 2 - 1;
+function stepTime(step: number, data: MusicTrackData, baseDur: number): number {
+  let time = 0;
+  for (let index = 0; index < step; index += 1) {
+    time += baseDur + swingOffset(index, data, baseDur);
   }
-  return buffer;
+  return time;
 }
 
-function createGraph(): MusicGraph | null {
+export interface MusicRenderProgress {
+  track: MusicTrack;
+  done: number;
+  total: number;
+}
+
+function createTrackChain(Tone: typeof ToneModule, data: MusicTrackData) {
+  const output = new Tone.Gain(1).toDestination();
+  const reverb = data.padMode
+    ? new Tone.Reverb({ decay: 2.4, preDelay: 0.02, wet: 0.38 }).connect(output)
+    : new Tone.Reverb({ decay: 1.5, preDelay: 0.015, wet: 0.2 }).connect(
+        output,
+      );
+  const delay = new Tone.FeedbackDelay({
+    delayTime: data.padMode ? 0.44 : 0.32,
+    feedback: data.padMode ? 0.32 : 0.22,
+    wet: data.padMode ? 0.3 : 0.16,
+  }).connect(output);
+
+  const chordSynth = data.padMode
+    ? new Tone.PolySynth(Tone.Synth, {
+        oscillator: { type: 'sawtooth' },
+        envelope: { attack: 0.55, decay: 0.8, sustain: 0.62, release: 1.6 },
+      })
+    : new Tone.PolySynth(Tone.FMSynth, {
+        harmonicity: 2,
+        modulationIndex: 3.5,
+        oscillator: { type: 'sine' },
+        envelope: {
+          attack: 0.015,
+          decay: 0.9,
+          sustain: 0.24,
+          release: 1.1,
+        },
+        modulationEnvelope: {
+          attack: 0.01,
+          decay: 0.3,
+          sustain: 0.1,
+          release: 0.4,
+        },
+      });
+  if (data.padMode) {
+    chordSynth.volume.value = -8;
+    chordSynth.connect(reverb);
+    chordSynth.connect(delay);
+  } else {
+    chordSynth.volume.value = -13;
+    chordSynth.connect(output);
+    chordSynth.connect(reverb);
+    chordSynth.connect(delay);
+  }
+
+  const melodySynth = new Tone.PolySynth(Tone.Synth, {
+    oscillator: { type: data.padMode ? 'sine' : 'triangle' },
+    envelope: data.padMode
+      ? { attack: 0.02, decay: 1.2, sustain: 0.15, release: 1.4 }
+      : { attack: 0.008, decay: 0.55, sustain: 0.12, release: 0.5 },
+  });
+  melodySynth.volume.value = data.padMode ? -11 : -10;
+  melodySynth.connect(output);
+  melodySynth.connect(delay);
+  melodySynth.connect(reverb);
+
+  const bass = new Tone.Synth({
+    oscillator: { type: 'sine' },
+    envelope: { attack: 0.012, decay: 0.5, sustain: 0.35, release: 0.4 },
+  });
+  bass.volume.value = data.padMode ? -5 : -3;
+  bass.connect(output);
+
+  const kick = data.drums
+    ? new Tone.MembraneSynth({
+        pitchDecay: 0.04,
+        octaves: 2.8,
+        oscillator: { type: 'sine' },
+        envelope: { attack: 0.002, decay: 0.2, sustain: 0, release: 0.12 },
+      })
+    : null;
+  if (kick) {
+    kick.volume.value = -10;
+    kick.connect(output);
+  }
+
+  const shaker = data.drums
+    ? new Tone.NoiseSynth({
+        noise: { type: 'white' },
+        envelope: { attack: 0.002, decay: 0.055, sustain: 0, release: 0.02 },
+      })
+    : null;
+  if (shaker) {
+    shaker.volume.value = -21;
+    shaker.connect(output);
+  }
+
+  return {
+    reverb,
+    delay,
+    chordSynth,
+    melodySynth,
+    bass,
+    kick,
+    shaker,
+  };
+}
+
+type TrackChain = ReturnType<typeof createTrackChain>;
+
+function scheduleChords(
+  chain: TrackChain,
+  data: MusicTrackData,
+  baseDur: number,
+  startOffset: number,
+): void {
+  const barLengthSeconds =
+    STEPS_PER_BAR * baseDur - Math.abs(data.swing) * baseDur;
+  for (let bar = 0; bar < LOOP_BARS; bar += 1) {
+    const chord = data.chords[bar];
+    if (!chord) continue;
+    const barStep = bar * STEPS_PER_BAR;
+    const barTime = startOffset + stepTime(barStep, data, baseDur);
+    chain.chordSynth.triggerAttackRelease(
+      chord.map((note) => midiToFrequency(note)),
+      barLengthSeconds * (data.padMode ? 1.04 : 0.86),
+      barTime,
+      data.padMode ? 0.85 : 0.72,
+    );
+    if (data.comping) {
+      const compTime = startOffset + stepTime(barStep + 10, data, baseDur);
+      chain.chordSynth.triggerAttackRelease(
+        chord.slice(1).map((note) => midiToFrequency(note)),
+        baseDur * 2.6,
+        compTime,
+        0.42,
+      );
+    }
+  }
+}
+
+interface StepTiming {
+  chain: TrackChain;
+  data: MusicTrackData;
+  step: number;
+  time: number;
+  baseDur: number;
+}
+
+function scheduleBassStep({
+  chain,
+  data,
+  step,
+  time,
+  baseDur,
+}: StepTiming): void {
+  const degree = data.bass[step % data.bass.length];
+  const bar = Math.floor(step / STEPS_PER_BAR) % data.chords.length;
+  const chord = data.chords[bar];
+  if (degree === null || degree === undefined || !chord) return;
+  chain.bass.triggerAttackRelease(
+    midiToFrequency(bassMidi(chord, degree)),
+    data.padMode ? baseDur * 8 : baseDur * 3.2,
+    time,
+    data.padMode ? 0.55 : 0.72,
+  );
+}
+
+function scheduleMelodyStep({
+  chain,
+  data,
+  step,
+  time,
+  baseDur,
+}: StepTiming): void {
+  const melodyNote = data.melody[step % data.melody.length];
+  if (melodyNote === null || melodyNote === undefined) return;
+  chain.melodySynth.triggerAttackRelease(
+    midiToFrequency(melodyNote),
+    data.padMode ? baseDur * 6.5 : baseDur * 2.8,
+    time,
+    data.padMode ? 0.5 : 0.62,
+  );
+}
+
+function scheduleDrumStep(
+  chain: TrackChain,
+  baseDur: number,
+  stepInBar: number,
+  time: number,
+): void {
+  if (!chain.kick || !chain.shaker) return;
+  if (stepInBar % 4 === 0) {
+    chain.kick.triggerAttackRelease(
+      midiToFrequency(36),
+      baseDur * 1.4,
+      time,
+      stepInBar === 0 ? 0.82 : 0.55,
+    );
+  }
+  if (stepInBar % 2 === 0 || stepInBar % 4 === 3) {
+    chain.shaker.triggerAttackRelease(
+      baseDur * 0.6,
+      time,
+      stepInBar % 4 === 2 ? 0.5 : 0.28,
+    );
+  }
+}
+
+function scheduleOfflineTrack(
+  Tone: typeof ToneModule,
+  data: MusicTrackData,
+  startOffset: number,
+): Promise<void> {
+  const baseDur = 60 / data.bpm / 4;
+  const chain = createTrackChain(Tone, data);
+  scheduleChords(chain, data, baseDur, startOffset);
+  for (let step = 0; step < LOOP_STEPS; step += 1) {
+    const time = startOffset + stepTime(step, data, baseDur);
+    const timing: StepTiming = { chain, data, step, time, baseDur };
+    scheduleBassStep(timing);
+    scheduleMelodyStep(timing);
+    if (data.drums) {
+      scheduleDrumStep(chain, baseDur, step % STEPS_PER_BAR, time);
+    }
+  }
+  return chain.reverb.ready;
+}
+
+/**
+ * Copies the rendered loop into a new buffer, wrapping the effect tail that
+ * rings past the loop end back onto the start so the loop is seamless.
+ */
+export function wrapRenderedLoop(
+  rendered: AudioBuffer,
+  loopFrames: number,
+): AudioBuffer {
+  const channels = rendered.numberOfChannels;
+  const context = new OfflineAudioContext(1, 1, rendered.sampleRate);
+  const output = context.createBuffer(
+    channels,
+    loopFrames,
+    rendered.sampleRate,
+  );
+  const totalFrames = rendered.length;
+  for (let channel = 0; channel < channels; channel += 1) {
+    const input = rendered.getChannelData(channel);
+    const target = output.getChannelData(channel);
+    const copyFrames = Math.min(loopFrames, totalFrames);
+    for (let index = 0; index < copyFrames; index += 1) {
+      target[index] = input[index] ?? 0;
+    }
+    for (let index = loopFrames; index < totalFrames; index += 1) {
+      const wrapped = (index - loopFrames) % loopFrames;
+      target[wrapped] = (target[wrapped] ?? 0) + (input[index] ?? 0);
+    }
+  }
+  return output;
+}
+
+/**
+ * Renders all music tracks into `AudioBuffer`s using `Tone.Offline`. The
+ * effect tail is wrapped back onto the loop start so buffers loop
+ * seamlessly; Tone.js is loaded on demand here.
+ */
+export async function renderMusicBuffers(
+  sampleRate = MUSIC_SAMPLE_RATE,
+  onProgress?: (progress: MusicRenderProgress) => void,
+): Promise<MusicBuffers> {
+  const Tone = await import('tone');
+  const tracks: MusicTrack[] = ['morning', 'bustle', 'night'];
+  const result = {} as MusicBuffers;
+
+  const renderOne = async (track: MusicTrack) => {
+    const trackData = MUSIC_TRACKS[track];
+    const loopDuration = getMusicLoopSeconds(track);
+    const rendered = await Tone.Offline(
+      async () => {
+        await scheduleOfflineTrack(Tone, trackData, 0);
+      },
+      loopDuration + RENDER_TAIL_SECONDS,
+      2,
+      sampleRate,
+    );
+    const rawBuffer = rendered.get() as AudioBuffer;
+    const loopFrames = Math.max(1, Math.round(loopDuration * sampleRate));
+    result[track] = wrapRenderedLoop(rawBuffer, loopFrames);
+  };
+
+  let completed = 0;
+  await Promise.all(
+    tracks.map(async (track) => {
+      await renderOne(track);
+      completed += 1;
+      onProgress?.({ track, done: completed, total: tracks.length });
+    }),
+  );
+
+  return result;
+}
+
+interface PlayingTrack {
+  source: AudioBufferSourceNode;
+  gain: GainNode;
+}
+
+function createAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') {
     return null;
   }
@@ -306,366 +617,31 @@ function createGraph(): MusicGraph | null {
   if (!AudioCtor) {
     return null;
   }
-  const ctx = new AudioCtor();
-
-  // Master bus with gentle low-pass so music stays warm behind crisp SFX.
-  const lowpass = ctx.createBiquadFilter();
-  lowpass.type = 'lowpass';
-  lowpass.frequency.value = 3200;
-
-  const master = ctx.createGain();
-  master.gain.value = 0;
-  lowpass.connect(master);
-  master.connect(ctx.destination);
-
-  // Subtle tape-style echo for jazz/Rhodes space.
-  const delay = ctx.createDelay(1.0);
-  delay.delayTime.value = 0.34;
-  const feedback = ctx.createGain();
-  feedback.gain.value = 0.26;
-  const delayFilter = ctx.createBiquadFilter();
-  delayFilter.type = 'lowpass';
-  delayFilter.frequency.value = 1800;
-  delay.connect(delayFilter);
-  delayFilter.connect(feedback);
-  feedback.connect(delay);
-  delayFilter.connect(lowpass);
-
-  return {
-    ctx,
-    master,
-    input: lowpass,
-    delay,
-    noiseBuffer: createNoiseBuffer(ctx),
-  };
-}
-
-function rampGain(
-  param: AudioParam,
-  value: number,
-  now: number,
-  timeConstant: number,
-): void {
-  param.cancelScheduledValues(now);
-  param.setTargetAtTime(value, now, timeConstant);
-}
-
-function playRhodesChord(
-  graph: MusicGraph,
-  bus: AudioNode,
-  notes: readonly number[],
-  timing: NoteTiming,
-): void {
-  const { ctx } = graph;
-  notes.forEach((note, index) => {
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = index % 2 === 0 ? 'sine' : 'triangle';
-    osc.frequency.setValueAtTime(midiToFrequency(note), timing.time);
-    osc.detune.setValueAtTime((index - 2) * 2.5, timing.time);
-
-    const start = timing.time;
-    const attack = start + 0.025 + index * 0.012;
-    gain.gain.setValueAtTime(0.0001, start);
-    gain.gain.linearRampToValueAtTime(timing.gain, attack);
-    gain.gain.exponentialRampToValueAtTime(0.0001, start + timing.duration);
-
-    osc.connect(gain);
-    gain.connect(bus);
-    osc.start(start);
-    osc.stop(start + timing.duration + 0.05);
-  });
-}
-
-function playPadChord(
-  graph: MusicGraph,
-  bus: AudioNode,
-  notes: readonly number[],
-  timing: NoteTiming,
-): void {
-  const { ctx } = graph;
-  notes.forEach((note) => {
-    for (const detune of [-7, 7]) {
-      const osc = ctx.createOscillator();
-      const filter = ctx.createBiquadFilter();
-      const gain = ctx.createGain();
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(midiToFrequency(note), timing.time);
-      osc.detune.setValueAtTime(detune, timing.time);
-
-      filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(420, timing.time);
-      filter.frequency.exponentialRampToValueAtTime(
-        1100,
-        timing.time + timing.duration * 0.45,
-      );
-      filter.frequency.exponentialRampToValueAtTime(
-        400,
-        timing.time + timing.duration,
-      );
-
-      gain.gain.setValueAtTime(0.0001, timing.time);
-      gain.gain.linearRampToValueAtTime(
-        0.032,
-        timing.time + timing.duration * 0.35,
-      );
-      gain.gain.exponentialRampToValueAtTime(
-        0.0001,
-        timing.time + timing.duration,
-      );
-
-      osc.connect(filter);
-      filter.connect(gain);
-      gain.connect(bus);
-      osc.start(timing.time);
-      osc.stop(timing.time + timing.duration + 0.1);
-    }
-  });
-}
-
-function playBass(
-  graph: MusicGraph,
-  bus: AudioNode,
-  frequency: number,
-  timing: NoteTiming,
-): void {
-  const { ctx } = graph;
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  osc.type = 'sine';
-  osc.frequency.setValueAtTime(frequency, timing.time);
-
-  gain.gain.setValueAtTime(0.0001, timing.time);
-  gain.gain.linearRampToValueAtTime(0.22, timing.time + 0.02);
-  gain.gain.exponentialRampToValueAtTime(0.0001, timing.time + timing.duration);
-
-  osc.connect(gain);
-  gain.connect(bus);
-  osc.start(timing.time);
-  osc.stop(timing.time + timing.duration + 0.05);
-}
-
-function playMelodyNote({
-  graph,
-  bus,
-  frequency,
-  timing,
-  bellMode,
-}: {
-  graph: MusicGraph;
-  bus: AudioNode;
-  frequency: number;
-  timing: NoteTiming;
-  bellMode: boolean;
-}): void {
-  const { ctx } = graph;
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  osc.type = bellMode ? 'sine' : 'triangle';
-  osc.frequency.setValueAtTime(frequency, timing.time);
-
-  gain.gain.setValueAtTime(0.0001, timing.time);
-  gain.gain.linearRampToValueAtTime(timing.gain, timing.time + 0.015);
-  gain.gain.exponentialRampToValueAtTime(0.0001, timing.time + timing.duration);
-
-  osc.connect(gain);
-  gain.connect(bus);
-  osc.start(timing.time);
-  osc.stop(timing.time + timing.duration + 0.05);
-}
-
-function playBrushKick(
-  graph: MusicGraph,
-  bus: AudioNode,
-  time: number,
-  volume: number,
-): void {
-  const { ctx } = graph;
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  osc.type = 'sine';
-  osc.frequency.setValueAtTime(110, time);
-  osc.frequency.exponentialRampToValueAtTime(42, time + 0.12);
-
-  gain.gain.setValueAtTime(0.0001, time);
-  gain.gain.linearRampToValueAtTime(volume, time + 0.008);
-  gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.16);
-
-  osc.connect(gain);
-  gain.connect(bus);
-  osc.start(time);
-  osc.stop(time + 0.18);
-}
-
-function playShaker(
-  graph: MusicGraph,
-  bus: AudioNode,
-  time: number,
-  volume: number,
-): void {
-  const { ctx, noiseBuffer } = graph;
-  const source = ctx.createBufferSource();
-  source.buffer = noiseBuffer;
-  const filter = ctx.createBiquadFilter();
-  filter.type = 'highpass';
-  filter.frequency.value = 5200;
-  const gain = ctx.createGain();
-  gain.gain.setValueAtTime(0.0001, time);
-  gain.gain.linearRampToValueAtTime(volume, time + 0.006);
-  gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.05);
-
-  source.connect(filter);
-  filter.connect(gain);
-  gain.connect(bus);
-  source.start(time, Math.random() * 0.2);
-  source.stop(time + 0.06);
-}
-
-interface StepContext {
-  track: MusicTrackData;
-  step: number;
-  time: number;
-  graph: MusicGraph;
-  bus: AudioNode;
-}
-
-function bassMidi(chord: readonly number[], degree: BassDegree): number {
-  const root = chord[0] ?? 48;
-  if (degree === 0) return root - 12;
-  if (degree === 3) return root;
-  return (chord[degree] ?? root) - 12;
-}
-
-function scheduleChordStep({
-  track,
-  step,
-  time,
-  graph,
-  bus,
-}: StepContext): void {
-  const bar = Math.floor(step / STEPS_PER_BAR) % track.chords.length;
-  const stepInBar = step % STEPS_PER_BAR;
-  const isBarStart = stepInBar === 0;
-  const isComp = track.comping && stepInBar === 10;
-  if (!isBarStart && !isComp) {
-    return;
-  }
-  const chord = track.chords[bar];
-  if (!chord) {
-    return;
-  }
-  const beats = 60 / track.bpm;
-  const duration = track.padMode
-    ? beats * 4.4
-    : beats * (isBarStart ? 3.2 : 1.1);
-  const notes = track.padMode ? chord.slice(0, 4) : chord;
-  const timing: NoteTiming = {
-    time,
-    duration,
-    gain: isBarStart ? 0.085 : 0.055,
-  };
-  if (track.padMode) {
-    playPadChord(graph, bus, notes, timing);
-  } else {
-    playRhodesChord(graph, bus, notes, timing);
-  }
-}
-
-function scheduleBassStep({
-  track,
-  step,
-  time,
-  graph,
-  bus,
-}: StepContext): void {
-  const degree = track.bass[step % track.bass.length];
-  if (degree === null || degree === undefined) {
-    return;
-  }
-  const bar = Math.floor(step / STEPS_PER_BAR) % track.chords.length;
-  const chord = track.chords[bar];
-  if (!chord) {
-    return;
-  }
-  const beats = 60 / track.bpm;
-  const duration = beats * (track.padMode ? 3.6 : 0.9);
-  playBass(graph, bus, midiToFrequency(bassMidi(chord, degree)), {
-    time,
-    duration,
-    gain: 0.22,
-  });
-}
-
-function scheduleMelodyStep({
-  track,
-  step,
-  time,
-  graph,
-  bus,
-}: StepContext): void {
-  const note = track.melody[step % track.melody.length];
-  if (note === null || note === undefined) {
-    return;
-  }
-  const beats = 60 / track.bpm;
-  playMelodyNote({
-    graph,
-    bus,
-    frequency: midiToFrequency(note),
-    timing: {
-      time,
-      duration: beats * (track.padMode ? 1.8 : 0.8),
-      gain: track.padMode ? 0.08 : 0.095,
-    },
-    bellMode: track.padMode,
-  });
-}
-
-function scheduleDrumStep({
-  track,
-  step,
-  time,
-  graph,
-  bus,
-}: StepContext): void {
-  if (!track.drums) {
-    return;
-  }
-  const stepInBar = step % STEPS_PER_BAR;
-  if (stepInBar % 4 === 0) {
-    playBrushKick(graph, bus, time, 0.14);
-  }
-  if (stepInBar % 2 === 0 || stepInBar % 4 === 3) {
-    playShaker(
-      graph,
-      bus,
-      time,
-      (stepInBar % 4 === 2 ? 0.045 : 0.025) * jitter(),
-    );
-  }
+  return new AudioCtor();
 }
 
 export class EggTowerMusic {
-  private graph: MusicGraph | null = null;
-  private trackBus: GainNode | null = null;
+  private buffers: MusicBuffers | null = null;
+  private ctx: AudioContext | null = null;
+  private master: GainNode | null = null;
+  private current: PlayingTrack | null = null;
+  private currentTrack: MusicTrack | null = null;
+  private desiredTrack: MusicTrack | null = null;
   private armed = false;
   private muted = false;
-  private volume = MASTER_VOLUME;
-  private desiredTrack: MusicTrack | null = null;
-  private currentTrack: MusicTrack | null = null;
-  private timerId: number | null = null;
-  private step = 0;
-  private nextNoteTime = 0;
+  private volume = NATIVE_GAIN;
+  private fadeTimer: ReturnType<typeof setTimeout> | null = null;
 
-  /**
-   * Marks that the page has received a user gesture, then creates/resumes the
-   * audio context. Browsers block audio until a gesture, so music stays silent
-   * until `arm()` is called from one.
-   */
-  public arm(): void {
-    this.armed = true;
-    this.ensureGraph();
-    this.syncPlayback();
+  /** Installs pre-rendered music loops; callable before or after arming. */
+  public setBuffers(buffers: MusicBuffers): void {
+    this.buffers = buffers;
+    if (this.armed) {
+      this.syncPlayback();
+    }
+  }
+
+  public get hasBuffers(): boolean {
+    return this.buffers !== null;
   }
 
   public get isArmed(): boolean {
@@ -680,6 +656,13 @@ export class EggTowerMusic {
     return this.currentTrack;
   }
 
+  /** Marks that the page has received a user gesture. */
+  public arm(): void {
+    this.armed = true;
+    this.ensureContext();
+    this.syncPlayback();
+  }
+
   public setMuted(muted: boolean): void {
     this.muted = muted;
     this.syncPlayback();
@@ -687,12 +670,11 @@ export class EggTowerMusic {
 
   public setVolume(volume: number): void {
     this.volume = Math.max(0, Math.min(1, volume));
-    if (this.graph && this.currentTrack && !this.muted) {
-      rampGain(
-        this.graph.master.gain,
+    if (this.master && this.ctx && !this.muted) {
+      this.master.gain.setTargetAtTime(
         this.volume,
-        this.graph.ctx.currentTime,
-        0.05,
+        this.ctx.currentTime,
+        FADE_TIME_CONSTANT,
       );
     }
   }
@@ -706,132 +688,110 @@ export class EggTowerMusic {
     this.syncPlayback();
   }
 
-  private ensureGraph(): MusicGraph | null {
-    if (!this.graph) {
-      const graph = createGraph();
-      if (!graph) {
-        return null;
-      }
-      this.graph = graph;
-    }
-    if (this.graph.ctx.state === 'suspended') {
-      void this.graph.ctx.resume();
-    }
-    return this.graph;
-  }
-
-  private syncPlayback(): void {
-    const desired = this.desiredTrack;
-    const shouldPlay = this.armed && !this.muted && desired !== null;
-    if (!shouldPlay || desired === null) {
-      this.halt();
-      return;
-    }
-    const graph = this.ensureGraph();
-    if (!graph) {
-      return;
-    }
-    const now = graph.ctx.currentTime;
-    if (this.currentTrack === desired && this.timerId !== null) {
-      return;
-    }
-    if (this.currentTrack !== null) {
-      this.fadeTrackBus(this.trackBus, now);
-      this.trackBus = null;
-    }
-    this.startTrack(desired, graph);
-  }
-
-  private startTrack(track: MusicTrack, graph: MusicGraph): void {
-    const { ctx } = graph;
-    const now = ctx.currentTime;
-    const bus = ctx.createGain();
-    bus.gain.value = 1;
-    bus.connect(graph.input);
-    bus.connect(graph.delay);
-
-    this.trackBus = bus;
-    this.currentTrack = track;
-    this.step = 0;
-    this.nextNoteTime = now + 0.1;
-    rampGain(graph.master.gain, this.volume, now, 0.12);
-
-    if (this.timerId === null) {
-      this.timerId = window.setInterval(
-        () => this.scheduler(),
-        SCHEDULER_INTERVAL_MS,
-      );
-    }
-    this.scheduler();
-  }
-
-  private fadeTrackBus(bus: GainNode | null, now: number): void {
-    if (!bus) {
-      return;
-    }
-    bus.gain.cancelScheduledValues(now);
-    bus.gain.setValueAtTime(bus.gain.value, now);
-    bus.gain.linearRampToValueAtTime(0.0001, now + TRACK_BUS_FADE_SECONDS);
-    window.setTimeout(() => bus.disconnect(), 500);
-  }
-
-  private halt(): void {
-    if (this.timerId !== null) {
-      window.clearInterval(this.timerId);
-      this.timerId = null;
-    }
-    if (this.graph) {
-      rampGain(this.graph.master.gain, 0, this.graph.ctx.currentTime, 0.08);
-      this.fadeTrackBus(this.trackBus, this.graph.ctx.currentTime);
-      this.trackBus = null;
-    }
-    this.currentTrack = null;
-    this.step = 0;
-  }
-
   /** Stops playback and clears the desired track (used on unmount). */
   public stop(): void {
     this.desiredTrack = null;
     this.halt();
   }
 
-  private scheduler(): void {
-    const graph = this.graph;
-    const trackName = this.currentTrack;
-    const bus = this.trackBus;
-    if (!graph || !trackName || !bus) {
+  private ensureContext(): AudioContext | null {
+    if (!this.ctx) {
+      const ctx = createAudioContext();
+      if (!ctx) {
+        return null;
+      }
+      const master = ctx.createGain();
+      master.gain.value = 0;
+      master.connect(ctx.destination);
+      this.ctx = ctx;
+      this.master = master;
+    }
+    if (this.ctx.state === 'suspended') {
+      void this.ctx.resume();
+    }
+    return this.ctx;
+  }
+
+  private syncPlayback(): void {
+    const desired = this.desiredTrack;
+    const shouldPlay =
+      this.armed && !this.muted && desired !== null && this.buffers !== null;
+    if (!shouldPlay || desired === null) {
+      this.halt();
       return;
     }
-    const { ctx } = graph;
-    if (ctx.state === 'suspended') {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.master) {
+      return;
+    }
+    if (this.currentTrack === desired && this.current !== null) {
+      return;
+    }
+    if (this.current !== null) {
+      this.fadeOut(this.current, ctx.currentTime);
+      this.current = null;
+    }
+    this.startTrack(desired, ctx);
+  }
+
+  private startTrack(track: MusicTrack, ctx: AudioContext): void {
+    const buffer = this.buffers?.[track];
+    if (!buffer || !this.master) {
       return;
     }
     const now = ctx.currentTime;
-    if (this.nextNoteTime < now - LOOKAHEAD_RESET_SECONDS) {
-      this.nextNoteTime = now + 0.05;
-    }
-    const track = TRACKS[trackName];
-    const baseDur = 60 / track.bpm / 4;
-    while (this.nextNoteTime < now + LOOKAHEAD_SECONDS) {
-      const stepContext: StepContext = {
-        track,
-        step: this.step,
-        time: this.nextNoteTime,
-        graph,
-        bus,
-      };
-      scheduleChordStep(stepContext);
-      scheduleBassStep(stepContext);
-      scheduleMelodyStep(stepContext);
-      scheduleDrumStep(stepContext);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(1, now + CROSSFADE_SECONDS);
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.loop = true;
+    source.connect(gain);
+    gain.connect(this.master);
+    source.start(now);
 
-      const isOdd = this.step % 2 === 1;
-      const swingOffset = isOdd
-        ? -track.swing * baseDur
-        : track.swing * baseDur;
-      this.nextNoteTime += baseDur + swingOffset;
-      this.step = (this.step + 1) % LOOP_STEPS;
+    this.master.gain.cancelScheduledValues(now);
+    this.master.gain.setTargetAtTime(this.volume, now, FADE_TIME_CONSTANT);
+
+    this.current = { source, gain };
+    this.currentTrack = track;
+  }
+
+  private fadeOut(playing: PlayingTrack, now: number): void {
+    const { source, gain } = playing;
+    gain.gain.cancelScheduledValues(now);
+    gain.gain.setTargetAtTime(0, now, FADE_TIME_CONSTANT);
+    const timer = setTimeout(
+      () => {
+        try {
+          source.stop();
+        } catch {
+          // Already stopped.
+        }
+        source.disconnect();
+        gain.disconnect();
+        if (this.fadeTimer === timer) {
+          this.fadeTimer = null;
+        }
+      },
+      CROSSFADE_SECONDS * 1000 + 120,
+    );
+    this.fadeTimer = timer;
+  }
+
+  private halt(): void {
+    if (this.ctx && this.master) {
+      const now = this.ctx.currentTime;
+      this.master.gain.cancelScheduledValues(now);
+      this.master.gain.setTargetAtTime(0, now, FADE_TIME_CONSTANT);
     }
+    if (this.current) {
+      this.current.source.stop();
+      this.current.source.disconnect();
+      this.current.gain.disconnect();
+      this.current = null;
+    }
+    this.currentTrack = null;
   }
 }
 

@@ -6,6 +6,7 @@ import {
   applyRedpillCheat,
   applyToobigtofailCheat,
   HESOYAM_CHEAT_AMOUNT,
+  isViewerCommand,
   MOTHERLOAD_CHEAT_AMOUNT,
 } from './cheats';
 import { DAY_SECONDS } from './config';
@@ -174,6 +175,15 @@ describe('egg tower cheats', () => {
     expect(next.stats.customersExploded).toBe(1);
     expect(next.cheats.cheated).toBe(true);
     expect(next.coins).toBe(state.coins);
+  });
+
+  it('leaves the save untouched for the viewer-only showcase command', () => {
+    const state = createInitialState();
+    const next = applyCheatCode(state, 'youspinmeround');
+    expect(next).toBe(state);
+    expect(next.cheats.cheated).toBe(false);
+    expect(isViewerCommand('youspinmeround')).toBe(true);
+    expect(isViewerCommand('motherload')).toBe(false);
   });
 
   it('dispatches all codes through applyCheatCode', () => {

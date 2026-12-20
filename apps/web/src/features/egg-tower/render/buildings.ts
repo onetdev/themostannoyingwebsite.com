@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { FARM_LAYOUT, QUEUE_STAND } from '../game';
 import { buildCoopYard } from './coop-model';
+import { createCornCobMesh } from './corn-model';
 import { createEggCrate } from './egg-crate';
 import { createEggStack, type EggStack } from './egg-stack';
 import { animateFigure, createFigure, type FigureRig } from './figures';
@@ -831,11 +832,10 @@ export function createWorker(world: FarmWorld): Worker {
   scythe.visible = false;
   const cornStack: THREE.Mesh[] = [];
   for (let index = 0; index < 6; index += 1) {
-    const cob = new THREE.Mesh(geometries.sphere, materials.corn);
-    cob.castShadow = true;
-    cob.receiveShadow = true;
-    cob.scale.set(0.17, 0.26, 0.17);
+    const cob = createCornCobMesh(world);
+    cob.scale.setScalar(0.62);
     cob.position.set((index % 2) * 0.1 - 0.05, -0.14 + index * 0.2, 0);
+    cob.rotation.y = index * 1.1;
     cob.visible = false;
     carriedParent.add(cob);
     cornStack.push(cob);

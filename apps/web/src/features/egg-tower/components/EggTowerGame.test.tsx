@@ -297,6 +297,40 @@ describe('EggTowerGame', () => {
     expect(useEggTowerStore.getState().game.cheats.cheated).toBe(true);
   });
 
+  it('opens and closes the model showcase with YOUSPINMEROUND without cheating', async () => {
+    render(<EggTowerGame />);
+    await waitFor(() => expect(latestStateRef).not.toBeNull());
+
+    for (const key of 'youspinmeround') {
+      fireEvent.keyDown(window, { key });
+    }
+
+    expect(screen.getByTestId('egg-tower-showcase')).toBeInTheDocument();
+    expect(screen.getByTestId('egg-tower-announcement')).toHaveTextContent(
+      'announcements.cheatShowcase',
+    );
+    expect(latestStateRef?.current.cheats.cheated).toBe(false);
+    expect(useEggTowerStore.getState().game.cheats.cheated).toBe(false);
+
+    fireEvent.click(screen.getByTestId('egg-tower-showcase-close'));
+    expect(screen.queryByTestId('egg-tower-showcase')).toBeNull();
+
+    for (const key of 'youspinmeround') {
+      fireEvent.keyDown(window, { key });
+    }
+    expect(screen.getByTestId('egg-tower-showcase')).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByTestId('egg-tower-showcase')).toBeNull();
+  });
+
+  it('shows the audio loading screen until preload settles', async () => {
+    render(<EggTowerGame />);
+    expect(screen.getByTestId('egg-tower-loading')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByTestId('egg-tower-loading')).toBeNull(),
+    );
+  });
+
   it('toggles the redpill debug overlay and announces it', async () => {
     render(<EggTowerGame />);
     await waitFor(() => expect(latestStateRef).not.toBeNull());

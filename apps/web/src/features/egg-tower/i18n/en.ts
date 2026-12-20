@@ -10,7 +10,7 @@ export default {
     dayNightHelp:
       'Day and night cycle every 120 seconds. Customers stop arriving at night while the queue stays open; weasels only raid after dark.',
     cheatsHelp:
-      'Cheats: motherload, hesoyam, toobigtofail, iddqd, redpill, kaboomerang. Any cheat disqualifies achievements.',
+      'Cheats: motherload, hesoyam, toobigtofail, iddqd, redpill, kaboomerang, youspinmeround. Gameplay cheats disqualify achievements.',
     controls:
       'Move with WASD or arrow keys, or tap the ground to walk there. Walk close to stations to act. Stop on a purchase pad or coop plot for 666 ms to fund its remaining amount; the longer you stay, the faster it fills. Hens only lay while the silo has corn: buy the barn, scythe and silo, cut corn in the field and deposit it in the silo. Open the loan drawer to borrow up to three stacked loans; a fully repaid loan unlocks the skyscraper.',
     mapHint:
@@ -24,6 +24,35 @@ export default {
     resetConfirmTitle: 'Reset the farm?',
     resetConfirmDescription:
       'This clears your wallet, loans, hens, upgrades and automation.',
+  },
+  loading: {
+    title: 'Waking up the farm…',
+    sfx: 'Synthesizing sounds {done} / {total}',
+    music: 'Rendering music {done} / {total}',
+    fallback: 'Audio pre-rendering is unavailable — using live synthesis.',
+  },
+  showcase: {
+    title: 'Model showcase',
+    subtitle: 'Every building and level spinning round',
+    close: 'Close showcase',
+    objectColumn: 'Object',
+    scrollHint: 'Scroll or swipe to move between rows',
+    labels: {
+      coop: 'Coop',
+      barn: 'Barn',
+      tower: 'Tower',
+      silo: 'Silo',
+      dairy: 'Dairy',
+      bakery: 'Bakery',
+      stand: 'Market stand',
+      trash: 'Trash bin',
+      worker: 'Worker',
+      employee: 'Helpers',
+      customer: 'Customers',
+      weasel: 'Weasel',
+      corn: 'Corn',
+    },
+    level: 'Lv {level}',
   },
   hud: {
     coins: 'Cash',
@@ -249,6 +278,7 @@ export default {
     cheatRedpillOn: 'Red pill taken: debug overlay shown.',
     cheatRedpillOff: 'Back to the matrix: debug overlay hidden.',
     cheatKaboomerang: 'Kaboomerang! Mad customers exploded.',
+    cheatShowcase: 'You spin me round — model showcase opened.',
     loanTaken: 'Loan taken: {amount} added to your wallet.',
     loanRepaid: 'Loan payment: {amount} paid.',
     milestone: 'Loan milestone reached: {name}.',

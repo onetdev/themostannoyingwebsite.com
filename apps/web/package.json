@@ -58,6 +58,7 @@
     "reflect-metadata": "^0.2.2",
     "server-only": "^0.0.1",
     "three": "^0.180.0",
+    "tone": "^15.1.22",
     "zod": "catalog:",
     "zustand": "^5.1.0"
   },

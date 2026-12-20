@@ -7,7 +7,14 @@ import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { emit } from '@/platform/events/event-bus';
 import { useUserPreferencesStore } from '@/stores';
-import { getMusicTrackForElapsed, music, SfxDirector, sfx } from '../audio';
+import {
+  type AudioPreloadProgress,
+  getMusicTrackForElapsed,
+  music,
+  preloadAudio,
+  SfxDirector,
+  sfx,
+} from '../audio';
 import {
   AUTOMATION_ORDER,
   type AutomationId,
@@ -31,7 +38,9 @@ import type { StationTitleResolver } from '../render/scene';
 import { useEggTowerStore } from '../store';
 import { DebugFps } from './DebugFps';
 import { GameHud } from './GameHud';
+import { GameLoadingScreen } from './GameLoadingScreen';
 import { GameSidePanel } from './GameSidePanel';
+import { ModelShowcase } from './ModelShowcase';
 import { ResetFarmDialog } from './ResetFarmDialog';
 import { useCheatCode } from './useCheatCode';
 import { useKeyboardMovement } from './useKeyboardMovement';
@@ -119,7 +128,12 @@ export function EggTowerGame() {
   const [hudState, setHudState] = useState<GameState>(storeGame);
   const [isWebglFallback, setIsWebglFallback] = useState(false);
   const [isResetDialogOpen, setIsResetDialogOpen] = useState(false);
+  const [isShowcaseOpen, setIsShowcaseOpen] = useState(false);
   const [announcement, setAnnouncement] = useState('');
+  const [audioProgress, setAudioProgress] =
+    useState<AudioPreloadProgress | null>(null);
+  const [isAudioPreloaded, setIsAudioPreloaded] = useState(false);
+  const [isAudioPreloadFailed, setIsAudioPreloadFailed] = useState(false);
   const enableSound = useUserPreferencesStore((state) => state.enableSound);
   const setEnableSound = useUserPreferencesStore(
     (state) => state.setEnableSound,
@@ -162,6 +176,38 @@ export function EggTowerGame() {
     return () => {
       sfx.stopLoops();
       music.stop();
+    };
+  }, []);
+
+  // Pre-render every SFX and music loop behind the loading screen so gameplay
+  // never synthesizes audio at runtime. Never blocks forever: offline
+  // failures fall back to live synthesis and a safety timeout releases the UI.
+  useEffect(() => {
+    if (typeof window === 'undefined') {
+      return;
+    }
+    let cancelled = false;
+    const timeout = window.setTimeout(() => {
+      if (!cancelled) {
+        setIsAudioPreloaded(true);
+      }
+    }, 8_000);
+    void preloadAudio((progress) => {
+      if (!cancelled) {
+        setAudioProgress(progress);
+      }
+    }).then((result) => {
+      if (cancelled) {
+        return;
+      }
+      if (!result.ok) {
+        setIsAudioPreloadFailed(true);
+      }
+      setIsAudioPreloaded(true);
+    });
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timeout);
     };
   }, []);
 
@@ -323,6 +369,13 @@ export function EggTowerGame() {
 
   const handleCheat = useCallback(
     (code: CheatCode) => {
+      if (code === 'youspinmeround') {
+        // Viewer-only command: toggles the showcase without touching the save.
+        setIsShowcaseOpen((open) => !open);
+        sfx.play('cheat-redpill', 1);
+        setAnnouncement(t('announcements.cheatShowcase'));
+        return;
+      }
       // useCheatCode already applied the code to the transient state ref.
       const next = stateRef.current;
       tickStateRef.current = next;
@@ -486,6 +539,12 @@ export function EggTowerGame() {
               onFireEmployee={handleFireEmployee}
             />
             {hudState.cheats.debugPaths ? <DebugFps /> : null}
+            {!isAudioPreloaded ? (
+              <GameLoadingScreen
+                progress={audioProgress}
+                isFailed={isAudioPreloadFailed}
+              />
+            ) : null}
           </>
         )}
       </div>
@@ -503,6 +562,10 @@ export function EggTowerGame() {
           onCancel={() => setIsResetDialogOpen(false)}
           onConfirm={handleReset}
         />
+      ) : null}
+
+      {isShowcaseOpen ? (
+        <ModelShowcase onClose={() => setIsShowcaseOpen(false)} />
       ) : null}
     </div>
   );

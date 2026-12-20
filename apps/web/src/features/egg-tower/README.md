@@ -156,9 +156,16 @@ case-insensitively:
   before the next tick). Waiting and happily served customers are untouched; no
   reward and no penalty. Each explosion spawns a short orange burst in the
   scene and increments `stats.customersExploded`.
+- `youspinmeround` — viewer-only command that opens the **Model showcase**
+  dialog: every building, level variant, worker, helper, customer, weasel and
+  corn model spinning in place on a grid (`Object | Lv 1..5`). Only three rows
+  are visible at a time; `W`/`S`, the mouse wheel or a swipe scrolls smoothly
+  through all rows. `Esc` or the close button returns to the game. It never
+  modifies game state and never marks the save as cheated.
 
-Any cheat permanently marks the save as `cheated`, which disqualifies it from
-all five Egg Tower achievements (already-earned achievements stay earned).
+Gameplay cheats permanently mark the save as `cheated`, which disqualifies it
+from all five Egg Tower achievements (already-earned achievements stay earned).
+The viewer-only showcase command is exempt.
 
 ## Worker loop
 
@@ -462,19 +469,24 @@ kept.
 - `render/` — three.js renderer (`scene`, `world`, `materials` with toon
   banded shading, shadows, fog and ACES tone mapping; `gltf` GLB loader),
   `buildings` (3 barn tiers + trash bin), `buildings-farm` (cornfield, silo,
-  dairy, bakery), `explosions` (kaboomerang bursts), `skyscraper` (5 stories),
+  dairy, bakery), `corn-model` (shared merged low-poly corn plant + husked cob
+  geometries for the field, background boundary, worker/silo stacks and
+  showcase), `explosions` (kaboomerang bursts), `skyscraper` (5 stories),
   `coop-model` (3 coop tiers), `day-night`, `debug-overlay`, `path-layout`,
   `chicken-wander`, `egg-crate`,
   `employees`, `stations` (ground pads), `customers` (with order bubbles),
-  `environment` (instanced cornfield, cut clumps), `fence`,
+  `environment` (instanced corn boundary), `fence`,
   `camera`, `egg-flights`, `egg-stack`, `egg-stack-layout`, `figures`,
   `floating-coins`, `geometry`, `road-layout`, `traffic`, `traffic-layout`,
-  `weasels`, `progress`, `zzz`, materials/world helpers.
-- `audio/` — procedural Web Audio SFX engine, background music engine and
-  simulation-event director.
+  `weasels`, `progress`, `zzz`, `showcase` + `showcase-layout` (model showcase
+  grid, labels, camera, 3-row scroll animation), materials/world helpers.
+- `audio/` — pre-rendered Web Audio SFX engine (`engine.ts`), Tone.js offline
+  background music renderer + buffer player (`music.ts`), preload orchestrator
+  (`preload.ts`) and simulation-event director.
 - `components/` — `EggTowerPage`, `EggTowerGame`, `GameHud`, `GameSidePanel`
-  (in-frame overlay rail/drawers), `GameInfoOverlays`, `DebugFps`,
-  `ResetFarmDialog`, keyboard movement and cheat-code hooks.
+  (in-frame overlay rail/drawers), `GameInfoOverlays`, `GameLoadingScreen`
+  (audio pre-render progress overlay), `ModelShowcase` (showcase dialog),
+  `DebugFps`, `ResetFarmDialog`, keyboard movement and cheat-code hooks.
 
 ## Rendering (three.js)
 
@@ -486,23 +498,50 @@ three-step toon materials, `PCFSoftShadowMap` sun shadows, scene fog and
 The camera uses the same follow math and raycasts ground picks with
 `THREE.Raycaster`; WebGL construction failures still route to the fallback card.
 
-## Audio (procedural Web Audio)
+## Audio (pre-rendered Web Audio + Tone.js)
 
-Sound effects are synthesized at runtime in `audio/engine.ts` (oscillators and
-a 2 s noise buffer, no audio assets). `audio/director.ts` maps simulation
-events (`sale`, `egg-transfer`, `purchase-complete`, `weasel-ate`) and state
-deltas (laying, cooking, bakery/dairy production, rot, day charge, angry
-customers, empty silo, game over) to those sounds with a short throttle for
-ambient cues. Playback respects the global sound preference (`enableSound`),
-stays locked until the first user gesture arms the audio context, and the icon
-rail exposes a mute toggle. Pad dwell/bank loops follow `purchaseDwell`.
+No audio assets are shipped. All sound effects and music are **rendered once
+during a loading screen** (`GameLoadingScreen`) when the game mounts, then
+played from in-memory `AudioBuffer`s at runtime so gameplay does no synthesis.
+The cache is memory-only: a fresh page load re-renders (about 3–6 s total,
+music tracks in parallel).
 
-`audio/music.ts` adds three seamlessly looping procedural tracks — `morning`
-(warm jazz-farm groove), `bustle` (upbeat daytime groove) and `night` (slow
-detuned pads and floating arp) — selected from the day/night phase
-(`morning` → `morning`, `noon`/`dusk` → `bustle`, `night` → `night`). Music
-shares the same gesture arming, `enableSound` mute state and unmount teardown
-as the SFX engine, crossfades between tracks, and writes no audio assets.
+- **SFX** (`audio/engine.ts`): `renderSfxBank` renders a pool of eight
+  `OfflineAudioContext`s × three variants per event plus the pad dwell/bank
+  loops. `EggTowerSfx.preload()` / `setPreloaded()` install the buffers and
+  `play()` replays them through native `AudioBufferSourceNode`s. If a buffer is
+  missing the engine still falls back to live synthesis. `audio/director.ts`
+  maps simulation events (`sale`, `egg-transfer`, `purchase-complete`,
+  `weasel-ate`) and state deltas (laying, cooking, bakery/dairy production,
+  rot, day charge, angry customers, empty silo, game over) to sounds with a
+  short throttle for ambient cues. Playback respects the global sound
+  preference (`enableSound`), stays locked until the first user gesture arms the
+  audio context, and the icon rail exposes a mute toggle. Pad dwell/bank loops
+  follow `purchaseDwell`.
+- **Music** (`audio/music.ts`): built on **Tone.js** (`tone@^15.1.22`,
+  lazy-loaded). Three tracks are rendered offline via `Tone.Offline` at 24 kHz
+  with a wrapped equal-power tail for seamless loops: `morning` (warm
+  jazz-farm groove), `bustle` (upbeat daytime groove) and `night` (slow detuned
+  pads and floating arp), selected from the day/night phase (`morning` →
+  `morning`, `noon`/`dusk` → `bustle`, `night` → `night`). Runtime playback is
+  native `AudioBufferSourceNode` looping with gain crossfades/mute, sharing the
+  same gesture arming and unmount teardown as the SFX engine.
+- **Preload** (`audio/preload.ts`): `preloadAudio` orchestrates SFX + music in
+  parallel, dedupes concurrent calls, reports `{ loaded, total, stage }`
+  progress to the loading screen and installs the buffers as singletons.
+  `EggTowerGame` gates gameplay behind the loading overlay (with an 8 s safety
+  timeout and a fallback flag if pre-rendering fails).
+
+### Model showcase (`YOUSPINMEROUND`)
+
+Typing `youspinmeround` opens `ModelShowcase` (`render/showcase.ts`). It builds
+one row per model family (`SHOWCASE_ROWS`, 13 rows) from the existing
+builders, normalizes each variant into its cell, draws fixed `Object`/`Lv 1..5`
+headers and per-row pills, and shows exactly three rows at a time. Pure grid and
+scroll math live in `render/showcase-layout.ts`. `W`/`S`, wheel and touch wheel
+scroll rows with eased slide-in/out animation while every visible model rotates
+individually. The command is a viewer helper (`isViewerCommand`) and does not
+touch the save or declare the player cheated.
 
 ### GLB model pipeline
 
