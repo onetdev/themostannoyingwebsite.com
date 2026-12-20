@@ -12,10 +12,12 @@ import {
   getDerivedStats,
   getFrontCustomer,
   getPayrollPerMinute,
+  getPickupTruckLoad,
   getQueueCustomers,
   getTotalLoanRemaining,
   hasActiveLoan,
   isNight,
+  PICKUP_TRUCK_CAPACITY,
 } from '../game';
 import { getSiloCapacity } from '../game/config';
 
@@ -129,6 +131,8 @@ export function GameHud({ state }: { state: GameState }) {
   const payroll = getPayrollPerMinute(state);
   const showFeedWarning = noCorn;
   const showPayrollWarning = state.accounting.payrollUnpaid && payroll > 0;
+  const showTruck = state.truck.phase !== 'away';
+  const truckLoad = getPickupTruckLoad(state.truck);
 
   const isNegative = state.coins < 0;
   const streak = state.accounting.negativeStreak;
@@ -292,18 +296,34 @@ export function GameHud({ state }: { state: GameState }) {
             </span>
           ) : null}
         </div>
-        <Badge
-          variant="secondary"
-          className="text-xs"
-          title={
-            front
-              ? t('hud.customerTooltip', { remaining: front.remaining })
-              : t('hud.noCustomer')
-          }
-          data-testid="egg-tower-front-order"
-        >
-          {front ? t('hud.order', { order: frontOrder }) : t('hud.noCustomer')}
-        </Badge>
+        <div className="flex flex-wrap items-end gap-2">
+          {showTruck ? (
+            <Badge
+              variant="default"
+              className="text-xs"
+              data-testid="egg-tower-truck"
+            >
+              {t('hud.truck', {
+                count: truckLoad,
+                capacity: PICKUP_TRUCK_CAPACITY,
+              })}
+            </Badge>
+          ) : null}
+          <Badge
+            variant="secondary"
+            className="text-xs"
+            title={
+              front
+                ? t('hud.customerTooltip', { remaining: front.remaining })
+                : t('hud.noCustomer')
+            }
+            data-testid="egg-tower-front-order"
+          >
+            {front
+              ? t('hud.order', { order: frontOrder })
+              : t('hud.noCustomer')}
+          </Badge>
+        </div>
       </div>
     </>
   );

@@ -33,7 +33,7 @@ type CoopFootprintSource =
 export function getActiveObstacles(
   coops: readonly CoopFootprintSource[],
   skyscraperLevel = 0,
-  buildings?: Pick<BuildingsState, 'barnBuilt' | 'silo' | 'dairy'>,
+  buildings?: Pick<BuildingsState, 'barnBuilt' | 'silo' | 'dairy' | 'bakery'>,
 ): RectObstacle[] {
   const obstacles: RectObstacle[] = [];
 
@@ -50,15 +50,17 @@ export function getActiveObstacles(
     });
   }
 
-  // The barn plot footprint always blocks movement (even before purchase) so
-  // the worker cannot target inside the plot; the plot is flat ground visually.
-  obstacles.push({
-    id: 'kitchen',
-    minX: FARM_LAYOUT.kitchen.x - BARN_HALF_WIDTH,
-    maxX: FARM_LAYOUT.kitchen.x + BARN_HALF_WIDTH,
-    minZ: FARM_LAYOUT.kitchen.z - BARN_HALF_DEPTH,
-    maxZ: FARM_LAYOUT.kitchen.z + BARN_HALF_DEPTH,
-  });
+  // The barn footprint only blocks movement once the barn is actually built;
+  // the unpurchased plot is just a flat ground pad.
+  if (buildings?.barnBuilt) {
+    obstacles.push({
+      id: 'kitchen',
+      minX: FARM_LAYOUT.kitchen.x - BARN_HALF_WIDTH,
+      maxX: FARM_LAYOUT.kitchen.x + BARN_HALF_WIDTH,
+      minZ: FARM_LAYOUT.kitchen.z - BARN_HALF_DEPTH,
+      maxZ: FARM_LAYOUT.kitchen.z + BARN_HALF_DEPTH,
+    });
+  }
 
   if (buildings?.silo.built) {
     obstacles.push({
@@ -80,7 +82,17 @@ export function getActiveObstacles(
     });
   }
 
-  // The single sales stand (counter, crates and chalkboard) blocks movement.
+  if (buildings?.bakery) {
+    obstacles.push({
+      id: 'bakery',
+      minX: FARM_LAYOUT.bakery.x - 0.78,
+      maxX: FARM_LAYOUT.bakery.x + 0.78,
+      minZ: FARM_LAYOUT.bakery.z - 0.65,
+      maxZ: FARM_LAYOUT.bakery.z + 0.65,
+    });
+  }
+
+  // The single sales stand is always present on the farm and blocks movement.
   obstacles.push({
     id: 'stand',
     minX: QUEUE_STAND.x - STAND_HALF_WIDTH,

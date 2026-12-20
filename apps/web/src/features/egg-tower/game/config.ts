@@ -296,6 +296,23 @@ export function getUpgradeMaxLevel(id: UpgradeId): number {
   return UPGRADE_DEFINITIONS[id].maxLevel;
 }
 
+/** Street lamp posts around the farm yard (all light up at night). */
+export const LAMP_POSTS: readonly {
+  x: number;
+  z: number;
+  rotationY: number;
+}[] = [
+  // Gate approach, front walkway and yard edges.
+  { x: 1.4, z: 5.15, rotationY: 0 },
+  { x: 5.8, z: 5.15, rotationY: Math.PI },
+  { x: -1.1, z: 3.6, rotationY: 0 },
+  { x: 7.0, z: -4.3, rotationY: Math.PI / 2 },
+  { x: -4.8, z: 2.0, rotationY: 0 },
+  { x: 10.4, z: 1.5, rotationY: -Math.PI / 2 },
+  { x: -0.9, z: -8.6, rotationY: Math.PI },
+  { x: 6.0, z: -10.2, rotationY: 0 },
+];
+
 // Plot 1 is the starting coop; plots 2-3 are bought one at a time.
 export const COOP_PLOT_COSTS: readonly number[] = [0, 200, 600];
 
@@ -318,6 +335,32 @@ export const WEASEL_DIG_SECONDS = 1.1;
 export const WEASEL_GRAB_SECONDS = 0.9;
 /** Seconds the weasel ducks back down and the hole closes. */
 export const WEASEL_RETREAT_SECONDS = 0.8;
+
+// Pickup truck: an off-schedule buyer that parks inside the gate and hauls
+// large loads for a much lower per-egg price than walk-up customers.
+export const PICKUP_TRUCK_CAPACITY = 40;
+export const PICKUP_TRUCK_FIRST_DELAY = 10;
+export const PICKUP_TRUCK_ARRIVAL_INTERVAL_MIN = 55;
+export const PICKUP_TRUCK_ARRIVAL_INTERVAL_MAX = 80;
+/** Seconds after the truck parks before the worker can start loading. */
+export const PICKUP_TRUCK_PARK_SECONDS = 1.2;
+/** Patience window once loading starts before it drives off with a partial load. */
+export const PICKUP_TRUCK_MAX_WAIT_SECONDS = 45;
+/** Per-egg base payout; each upgrade level of the truck improves it. */
+export const PICKUP_TRUCK_RAW_PRICE = 1.1;
+export const PICKUP_TRUCK_COOKED_PRICE = 1.7;
+export const PICKUP_TRUCK_COOKED_PER_KITCHEN = 0.15;
+export const PICKUP_TRUCK_PRICE_PER_MARKET = 0.1;
+export const PICKUP_TRUCK_LOAD_RADIUS = 2.3;
+export const PICKUP_TRUCK_LOAD_PER_SECOND = 6;
+export const PICKUP_TRUCK_DRIVE_SPEED = 5.2;
+// The truck approaches from the customer road, drives in through the south
+// gate (z = 6.0) and parks just inside the yard by the gate. It leaves back
+// out through the gate once the bed is full.
+export const PICKUP_TRUCK_ARRIVAL_POINT: Vec2 = { x: 3.6, z: 4.7 };
+export const PICKUP_TRUCK_OFFSCREEN: Vec2 = { x: 3.6, z: 17.5 };
+export const PICKUP_TRUCK_DEPARTURE_POINT: Vec2 = { x: 3.6, z: 17.5 };
+export const PICKUP_TRUCK_GATE_Z = 6.0;
 
 export const AUTOMATION_ORDER = [
   'autoCollector',
@@ -466,6 +509,23 @@ export function getDairyPadPosition(): Vec2 {
 
 export function getSiloPadPosition(): Vec2 {
   return { x: FARM_LAYOUT.silo.x + 1.6, z: FARM_LAYOUT.silo.z + 1.4 };
+}
+
+export function getPickupTruckPrices(upgrades: UpgradeLevels): {
+  raw: number;
+  cooked: number;
+} {
+  return {
+    raw: roundPrice(
+      PICKUP_TRUCK_RAW_PRICE +
+        PICKUP_TRUCK_PRICE_PER_MARKET * (upgrades.market - 1),
+    ),
+    cooked: roundPrice(
+      PICKUP_TRUCK_COOKED_PRICE +
+        PICKUP_TRUCK_COOKED_PER_KITCHEN * (upgrades.kitchen - 1) +
+        PICKUP_TRUCK_PRICE_PER_MARKET * (upgrades.market - 1),
+    ),
+  };
 }
 
 /** Harvestable corn clumps along the northern field edge (reachable). */

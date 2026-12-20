@@ -71,6 +71,9 @@ function transferSfx(
   if (event.toTarget === 'trash') {
     return 'trash-dump';
   }
+  if (event.toTarget === 'truck') {
+    return 'truck-load';
+  }
   if (event.product === 'corn') {
     return 'corn-cut';
   }
@@ -149,6 +152,19 @@ export class SfxDirector {
     if (event.type === 'weasel-ate') {
       this.sink('weasel-eat');
       this.sink('hen-lost');
+      return;
+    }
+    if (event.type === 'truck-arrived') {
+      this.sink('truck-arrive');
+      return;
+    }
+    if (event.type === 'truck-departed') {
+      this.sink('truck-leave');
+      return;
+    }
+    if (event.type === 'truck-sold') {
+      this.sink('truck-sale');
+      return;
     }
   }
 

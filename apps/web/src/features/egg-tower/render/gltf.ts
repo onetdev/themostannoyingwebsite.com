@@ -14,6 +14,14 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
  */
 export const GLB_MODEL_BASE_PATH = '/assets/egg-tower/models';
 
+/**
+ * Cache-busting revision appended to every GLB URL. `/assets/*` is served with
+ * a one-year immutable cache, so re-exported models at the same path would be
+ * hidden behind already-cached responses. Bump this whenever models are
+ * re-exported with `build:egg-tower-models`.
+ */
+export const GLB_MODEL_VERSION = '3';
+
 export interface LoadedGltfModel {
   scene: THREE.Group;
   animations: THREE.AnimationClip[];
@@ -123,7 +131,7 @@ function disposeGltfScene(root: THREE.Object3D): void {
 }
 
 function modelUrl(name: string): string {
-  return `${GLB_MODEL_BASE_PATH}/${name}`;
+  return `${GLB_MODEL_BASE_PATH}/${name}?v=${GLB_MODEL_VERSION}`;
 }
 
 function loadEntry(url: string): CacheEntry {

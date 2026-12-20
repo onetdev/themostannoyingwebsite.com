@@ -219,7 +219,11 @@ describe('egg tower simulation', () => {
 
   it('cannot target a point inside a building', () => {
     const state = createInitialState();
-    const target = setWorkerTarget(state, {
+    const withBarn = {
+      ...state,
+      buildings: { ...state.buildings, barnBuilt: true },
+    };
+    const target = setWorkerTarget(withBarn, {
       x: FARM_LAYOUT.kitchen.x,
       z: FARM_LAYOUT.kitchen.z,
     });
@@ -228,6 +232,18 @@ describe('egg tower simulation', () => {
       Math.abs((target.worker.target?.x ?? 0) - FARM_LAYOUT.kitchen.x) > 1 ||
         Math.abs((target.worker.target?.z ?? 0) - FARM_LAYOUT.kitchen.z) > 1,
     ).toBe(true);
+  });
+
+  it('leaves the unpurchased barn plot walkable until the barn is built', () => {
+    const state = createInitialState();
+    const target = setWorkerTarget(state, {
+      x: FARM_LAYOUT.kitchen.x,
+      z: FARM_LAYOUT.kitchen.z,
+    });
+    expect(target.worker.target).toEqual({
+      x: FARM_LAYOUT.kitchen.x,
+      z: FARM_LAYOUT.kitchen.z,
+    });
   });
 
   it('collects eggs automatically near a coop up to carrying capacity', () => {

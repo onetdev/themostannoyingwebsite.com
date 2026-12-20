@@ -15,9 +15,9 @@ import {
 } from './buildings';
 import { createBakery, createDairy, createSilo } from './buildings-farm';
 import { createCornPlantMesh } from './corn-model';
+import { createDataCenter, syncDataCenter } from './datacenter';
 import { createEmployeeViews } from './employees';
 import { createFigure } from './figures';
-import { createSkyscraper, syncSkyscraper } from './skyscraper';
 import { createWeaselPool } from './weasels';
 import type { FarmWorld } from './world';
 
@@ -101,9 +101,9 @@ function buildBarnCells(world: FarmWorld): ShowcaseRawCell[] {
 function buildTowerCells(world: FarmWorld): ShowcaseRawCell[] {
   return Array.from({ length: SKYSCRAPER_MAX_LEVEL }, (_, index) => {
     const level = index + 1;
-    const view = createSkyscraper(world);
+    const view = createDataCenter(world);
     view.root.position.set(0, 0, 0);
-    syncSkyscraper(view, level);
+    syncDataCenter(view, level, 0, 0);
     return { model: view.root, level };
   });
 }

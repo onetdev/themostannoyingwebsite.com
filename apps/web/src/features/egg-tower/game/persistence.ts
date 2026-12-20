@@ -19,6 +19,9 @@ import {
   KITCHEN_MAX_LEVEL,
   LOAN_OFFER_ORDER,
   LOAN_OFFERS,
+  PICKUP_TRUCK_ARRIVAL_INTERVAL_MAX,
+  PICKUP_TRUCK_CAPACITY,
+  PICKUP_TRUCK_OFFSCREEN,
   SILO_MAX_LEVEL,
   SKYSCRAPER_MAX_LEVEL,
 } from './config';
@@ -41,6 +44,7 @@ import type {
   LoanOfferId,
   LoanState,
   OrderLine,
+  PickupTruckState,
   ProductId,
   QueueStandState,
   UpgradeLevels,
@@ -224,6 +228,8 @@ function readStats(raw: unknown, fallback: GameState['stats']) {
     eggsCollected: readNonNegative(raw.eggsCollected),
     eggsCooked: readNonNegative(raw.eggsCooked),
     eggsSold: readNonNegative(raw.eggsSold),
+    eggsShipped: readNonNegative(raw.eggsShipped),
+    truckTrips: readNonNegative(raw.truckTrips),
     coinsEarned: readNonNegative(raw.coinsEarned),
     upgradesBought: readNonNegative(raw.upgradesBought),
     customersServed: readNonNegative(raw.customersServed),
@@ -657,6 +663,45 @@ function readPurchaseBanks(raw: unknown): Record<string, number> {
   return banks;
 }
 
+const TRUCK_PHASES: readonly PickupTruckState['phase'][] = [
+  'away',
+  'arriving',
+  'parked',
+  'loading',
+  'leaving',
+];
+
+function readTruck(raw: unknown, initial: GameState): PickupTruckState {
+  if (!isRecord(raw)) {
+    return initial.truck;
+  }
+  const phase = TRUCK_PHASES.includes(raw.phase as PickupTruckState['phase'])
+    ? (raw.phase as PickupTruckState['phase'])
+    : 'away';
+  return {
+    phase,
+    x: readCoordinate(raw.x) || PICKUP_TRUCK_OFFSCREEN.x,
+    z: readCoordinate(raw.z) || PICKUP_TRUCK_OFFSCREEN.z,
+    facing: readCoordinate(raw.facing),
+    loadRaw: Math.min(
+      Math.floor(readNonNegative(raw.loadRaw)),
+      PICKUP_TRUCK_CAPACITY,
+    ),
+    loadCooked: Math.min(
+      Math.floor(readNonNegative(raw.loadCooked)),
+      PICKUP_TRUCK_CAPACITY,
+    ),
+    phaseTimer: readNonNegative(raw.phaseTimer),
+    nextArrivalTimer: Math.min(
+      raw.nextArrivalTimer === undefined
+        ? initial.truck.nextArrivalTimer
+        : readNonNegative(raw.nextArrivalTimer),
+      PICKUP_TRUCK_ARRIVAL_INTERVAL_MAX,
+    ),
+    loadTimer: readNonNegative(raw.loadTimer),
+  };
+}
+
 function readKitchen(
   raw: unknown,
   derived: ReturnType<typeof getDerivedStats>,
@@ -897,6 +942,7 @@ export function parseSavedState(raw: unknown): GameState {
           ),
         }
       : initial.market,
+    truck: readTruck(raw.truck, initial),
     worker: isRecord(raw.worker)
       ? {
           ...initial.worker,

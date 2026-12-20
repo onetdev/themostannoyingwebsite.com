@@ -46,6 +46,11 @@ export type SfxEvent =
   | 'speed-upgrade'
   | 'employee-hired'
   | 'employee-fired'
+  // Pickup truck
+  | 'truck-arrive'
+  | 'truck-load'
+  | 'truck-sale'
+  | 'truck-leave'
   // Tower & achievements
   | 'story-built'
   | 'tower-topped'
@@ -67,6 +72,8 @@ const NOISE_SECONDS = 2;
 const MIN_FREQUENCY = 20;
 const DEFAULT_ATTACK = 0.005;
 const DWELL_BUFFER_SECONDS = 0.68;
+const HUM_BUFFER_SECONDS = 2;
+const HUM_BASE_HZ = 55;
 const BANK_TICK_COUNT = 8;
 const BANK_TICK_INTERVAL = 0.17;
 const BANK_PITCHES = [0.94, 1.02, 0.98, 1.08, 0.92, 1.05, 0.96, 1];
@@ -417,6 +424,35 @@ const SOUNDS: Record<SfxEvent, SoundBuilder> = {
       ['sine', 261.63, 210, 0.22, 0.14, 0.12],
     ]);
   },
+  'truck-arrive': (voice) => {
+    tones(voice, [
+      ['sawtooth', 120, 150, 0.28, 0.07, 0, 0.03],
+      ['square', 392, 523.25, 0.12, 0.08, 0.3],
+      ['square', 392, 523.25, 0.16, 0.08, 0.46],
+    ]);
+    noises(voice, [[0.5, 'lowpass', 700, 260, 1, 0.08, 0, 0.04]]);
+  },
+  'truck-load': (voice) => {
+    const p = jitter(0.94, 1.08);
+    tones(voice, [
+      ['triangle', 320 * p, 190 * p, 0.06, 0.18],
+      ['triangle', 280 * p, 170 * p, 0.06, 0.14, 0.055],
+    ]);
+    noises(voice, [[0.08, 'bandpass', 1600, 900, 2, 0.08, 0.01]]);
+  },
+  'truck-sale': (voice) => {
+    [523.25, 659.25, 783.99, 1046.5].forEach((frequency, index) => {
+      voice.tone(['sine', frequency, null, 0.3, 0.16, index * 0.06]);
+    });
+    tones(voice, [['square', 1760, null, 0.08, 0.05, 0.26]]);
+  },
+  'truck-leave': (voice) => {
+    tones(voice, [
+      ['sawtooth', 130, 90, 0.42, 0.07, 0, 0.03],
+      ['triangle', 330, 220, 0.14, 0.1, 0.04],
+    ]);
+    noises(voice, [[0.5, 'lowpass', 650, 200, 1, 0.08, 0.04, 0.04]]);
+  },
   'story-built': (voice) => {
     tones(voice, [
       ['sine', 130, 42, 0.22, 0.45],
@@ -531,6 +567,8 @@ export type SfxBank = Partial<Record<SfxEvent, AudioBuffer[]>>;
 export interface SfxLoopBuffers {
   dwell: AudioBuffer[];
   bank: AudioBuffer[];
+  /** Low server-rack electrical hum loop for the data center. */
+  hum: AudioBuffer[];
 }
 
 function buildNoiseBuffer(
@@ -694,7 +732,34 @@ export async function renderSfxBank(
   );
   tick();
 
-  return { bank, loops: { dwell: [dwell], bank: [bankLoop] } };
+  // Seamless low hum for the data center: every partial completes an integer
+  // number of cycles over the loop so repeating it produces no click.
+  const hum = await renderOfflineBuffer(
+    ctx,
+    HUM_BUFFER_SECONDS,
+    (voice, _m, base) => {
+      voice.tone(['sine', HUM_BASE_HZ, null, HUM_BUFFER_SECONDS, 0.09, base]);
+      voice.tone([
+        'sine',
+        HUM_BASE_HZ * 2,
+        null,
+        HUM_BUFFER_SECONDS,
+        0.04,
+        base,
+      ]);
+      voice.tone([
+        'triangle',
+        HUM_BASE_HZ * 3,
+        null,
+        HUM_BUFFER_SECONDS,
+        0.016,
+        base,
+      ]);
+    },
+  );
+  tick();
+
+  return { bank, loops: { dwell: [dwell], bank: [bankLoop], hum: [hum] } };
 }
 
 export class EggTowerSfx {
@@ -708,6 +773,124 @@ export class EggTowerSfx {
   private volume = MASTER_GAIN;
   private dwellStop: (() => void) | null = null;
   private bankStop: (() => void) | null = null;
+  private humStop: (() => void) | null = null;
+  private humLevel = 0;
+
+  /**
+   * Starts, retunes or stops the continuous data-center hum. The engine keeps
+   * the requested level even before the first user gesture, so the hum fades
+   * in as soon as audio is armed/unmuted.
+   */
+  public syncDataCenterHum(level: number): void {
+    const target = Math.max(0, Math.min(4, level));
+    this.humLevel = target;
+    if (target <= 0) {
+      this.stopDataCenterHum();
+      return;
+    }
+    if (this.humStop) {
+      this.applyHumLevel();
+      return;
+    }
+    if (this.muted || !this.armed) {
+      return;
+    }
+    this.startHumSource();
+  }
+
+  public stopDataCenterHum(): void {
+    this.humLevel = 0;
+    this.humStop?.();
+    this.humStop = null;
+  }
+
+  public get isDataCenterHumActive(): boolean {
+    return this.humStop !== null;
+  }
+
+  private applyHumLevel(): void {
+    const ctx = this.ctx;
+    const master = this.master;
+    if (!ctx || !master || !this.humStop) {
+      return;
+    }
+    const gain = this.ctxHumGain;
+    if (gain) {
+      gain.gain.setTargetAtTime(
+        Math.min(1, 0.45 + this.humLevel * 0.16),
+        ctx.currentTime,
+        0.2,
+      );
+    }
+  }
+
+  private ctxHumGain: GainNode | null = null;
+
+  private startHumSource(): void {
+    const ctx = this.unlock();
+    if (!ctx || !this.master || this.humStop) {
+      return;
+    }
+    const gain = ctx.createGain();
+    gain.gain.value = Math.min(1, 0.45 + this.humLevel * 0.16);
+    gain.connect(this.master);
+    const humBuffer = this.loops?.hum[0];
+    if (humBuffer) {
+      const source = ctx.createBufferSource();
+      source.buffer = humBuffer;
+      source.loop = true;
+      source.connect(gain);
+      source.start();
+      const stop = () => {
+        try {
+          source.stop(ctx.currentTime + 0.03);
+        } catch {
+          // Already stopped.
+        }
+        source.disconnect();
+        gain.disconnect();
+        if (this.humStop === stop) {
+          this.humStop = null;
+          this.ctxHumGain = null;
+        }
+      };
+      this.humStop = stop;
+      this.ctxHumGain = gain;
+      return;
+    }
+    // Live fallback when the offline bank is unavailable: two low oscillators.
+    const base = ctx.createOscillator();
+    base.type = 'sine';
+    base.frequency.setValueAtTime(HUM_BASE_HZ, ctx.currentTime);
+    const overtone = ctx.createOscillator();
+    overtone.type = 'triangle';
+    overtone.frequency.setValueAtTime(HUM_BASE_HZ * 2, ctx.currentTime);
+    const overtoneGain = ctx.createGain();
+    overtoneGain.gain.value = 0.35;
+    base.connect(gain);
+    overtone.connect(overtoneGain);
+    overtoneGain.connect(gain);
+    base.start();
+    overtone.start();
+    const stop = () => {
+      try {
+        base.stop(ctx.currentTime + 0.05);
+        overtone.stop(ctx.currentTime + 0.05);
+      } catch {
+        // Already stopped.
+      }
+      base.disconnect();
+      overtone.disconnect();
+      overtoneGain.disconnect();
+      gain.disconnect();
+      if (this.humStop === stop) {
+        this.humStop = null;
+        this.ctxHumGain = null;
+      }
+    };
+    this.humStop = stop;
+    this.ctxHumGain = gain;
+  }
 
   /** Installs pre-rendered SFX buffers; runtime playback uses these first. */
   public setPreloaded(bank: SfxBank, loops?: SfxLoopBuffers): void {
@@ -727,6 +910,9 @@ export class EggTowerSfx {
   public arm(): void {
     this.armed = true;
     this.unlock();
+    if (this.humLevel > 0 && !this.humStop) {
+      this.startHumSource();
+    }
   }
 
   /**
@@ -813,6 +999,8 @@ export class EggTowerSfx {
     }
     if (muted) {
       this.stopLoops();
+    } else if (this.humLevel > 0 && !this.humStop) {
+      this.startHumSource();
     }
   }
 
@@ -1014,10 +1202,17 @@ export class EggTowerSfx {
     this.bankStop?.();
   }
 
+  /** Stops pad-related loops only (dwell/bank), keeping the data-center hum. */
+  public stopPadLoops(): void {
+    this.stopPadDwell();
+    this.stopPadBank();
+  }
+
   /** Stops all looped effects. Call when the scene unmounts or the game resets. */
   public stopLoops(): void {
     this.stopPadDwell();
     this.stopPadBank();
+    this.stopDataCenterHum();
   }
 }
 

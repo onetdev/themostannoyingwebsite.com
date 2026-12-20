@@ -24,7 +24,7 @@ export interface AudioPreloadResult {
 }
 
 export const SFX_VARIANTS = 3;
-export const SFX_PRELOAD_STEPS = SFX_EVENTS.length * SFX_VARIANTS + 2;
+export const SFX_PRELOAD_STEPS = SFX_EVENTS.length * SFX_VARIANTS + 3;
 export const AUDIO_PRELOAD_TOTAL = SFX_PRELOAD_STEPS + 3;
 const PRELOAD_SAMPLE_RATE = 48_000;
 

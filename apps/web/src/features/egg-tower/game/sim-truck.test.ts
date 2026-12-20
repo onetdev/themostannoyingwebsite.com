@@ -1,0 +1,262 @@
+import {
+  getPickupTruckPrices,
+  PICKUP_TRUCK_ARRIVAL_POINT,
+  PICKUP_TRUCK_CAPACITY,
+  PICKUP_TRUCK_DEPARTURE_POINT,
+  PICKUP_TRUCK_DRIVE_SPEED,
+  PICKUP_TRUCK_MAX_WAIT_SECONDS,
+  PICKUP_TRUCK_OFFSCREEN,
+  PICKUP_TRUCK_PARK_SECONDS,
+} from './config';
+import { createInitialState } from './create-state';
+import { parseSavedState } from './persistence';
+import {
+  getPickupTruckFreeSpace,
+  getPickupTruckLoad,
+  updateTruck,
+} from './sim-truck';
+import { stepSimulation } from './simulation';
+import type { GameState, SimulationEvent } from './types';
+
+const IDLE = { move: { x: 0, z: 0 } };
+
+function step(
+  state: GameState,
+  seconds: number,
+  events: SimulationEvent[] = [],
+): GameState {
+  const dt = 0.05;
+  let current = state;
+  const steps = Math.round(seconds / dt);
+  for (let i = 0; i < steps; i += 1) {
+    current = stepSimulation(current, IDLE, dt, events);
+  }
+  return current;
+}
+
+function arriveTruck(
+  state: GameState,
+  events: SimulationEvent[] = [],
+): GameState {
+  const ready: GameState = {
+    ...state,
+    truck: {
+      ...state.truck,
+      phase: 'away',
+      nextArrivalTimer: 0,
+    },
+  };
+  const dt = 0.05;
+  let current = ready;
+  for (let i = 0; i < 400; i += 1) {
+    current = stepSimulation(current, IDLE, dt, events);
+    if (current.truck.phase !== 'away' && current.truck.phase !== 'arriving') {
+      break;
+    }
+  }
+  return current;
+}
+
+describe('pickup truck', () => {
+  it('prices truck loads far below walk-up customer prices', () => {
+    const state = createInitialState();
+    const prices = getPickupTruckPrices(state.upgrades);
+    expect(prices.raw).toBeLessThan(3);
+    expect(prices.cooked).toBeLessThan(7);
+    expect(prices.raw).toBeGreaterThan(0);
+    expect(prices.cooked).toBeGreaterThan(prices.raw);
+    const upgraded = getPickupTruckPrices({
+      worker: 1,
+      market: 5,
+      kitchen: 3,
+      queue: 1,
+    });
+    expect(upgraded.raw).toBeGreaterThan(prices.raw);
+    expect(upgraded.cooked).toBeGreaterThan(prices.cooked);
+  });
+
+  it('arrives through the gate and parks inside the yard', () => {
+    const events: SimulationEvent[] = [];
+    const state = arriveTruck(createInitialState(), events);
+    expect(state.truck.phase).toBe('parked');
+    expect(state.truck.x).toBeCloseTo(PICKUP_TRUCK_ARRIVAL_POINT.x, 4);
+    expect(state.truck.z).toBeCloseTo(PICKUP_TRUCK_ARRIVAL_POINT.z, 4);
+    expect(events.some((event) => event.type === 'truck-arrived')).toBe(true);
+    // Parked for a short beat before loading opens.
+    const loading = step(state, PICKUP_TRUCK_PARK_SECONDS + 0.2);
+    expect(loading.truck.phase).toBe('loading');
+  });
+
+  it('loads carried eggs into the bed once the worker stands near the truck', () => {
+    const parked = arriveTruck(createInitialState());
+    const loading = step(parked, PICKUP_TRUCK_PARK_SECONDS + 0.2);
+    const nearby: GameState = {
+      ...loading,
+      worker: {
+        ...loading.worker,
+        x: PICKUP_TRUCK_ARRIVAL_POINT.x,
+        z: PICKUP_TRUCK_ARRIVAL_POINT.z + 1.2,
+        carriedRaw: 5,
+        carriedCooked: 3,
+      },
+    };
+    const loaded = step(nearby, 2);
+    expect(getPickupTruckLoad(loaded.truck)).toBe(8);
+    expect(loaded.truck.loadCooked).toBe(3);
+    expect(loaded.truck.loadRaw).toBe(5);
+    expect(loaded.worker.carriedRaw).toBe(0);
+    expect(loaded.worker.carriedCooked).toBe(0);
+    expect(getPickupTruckFreeSpace(loaded.truck)).toBe(
+      PICKUP_TRUCK_CAPACITY - 8,
+    );
+  });
+
+  it('loads only when the worker is close to the truck', () => {
+    const parked = arriveTruck(createInitialState());
+    const loading = step(parked, PICKUP_TRUCK_PARK_SECONDS + 0.2);
+    const far: GameState = {
+      ...loading,
+      worker: {
+        ...loading.worker,
+        x: PICKUP_TRUCK_ARRIVAL_POINT.x + 8,
+        z: PICKUP_TRUCK_ARRIVAL_POINT.z,
+        carriedRaw: 6,
+      },
+    };
+    const waited = step(far, 2);
+    expect(getPickupTruckLoad(waited.truck)).toBe(0);
+    expect(waited.worker.carriedRaw).toBe(6);
+  });
+
+  it('drives off once full and pays the reduced truck price through loans', () => {
+    const events: SimulationEvent[] = [];
+    const base = arriveTruck(createInitialState());
+    const loading = step(base, PICKUP_TRUCK_PARK_SECONDS + 0.2);
+    const withLoan: GameState = {
+      ...loading,
+      loans: [{ id: 'small', remaining: 1_000, paid: 0, milestonesReached: 0 }],
+      worker: {
+        ...loading.worker,
+        x: PICKUP_TRUCK_ARRIVAL_POINT.x,
+        z: PICKUP_TRUCK_ARRIVAL_POINT.z + 1,
+        carriedRaw: PICKUP_TRUCK_CAPACITY,
+      },
+    };
+    const shipped = step(withLoan, 12, events);
+    expect(shipped.truck.phase).not.toBe('loading');
+    expect(shipped.stats.eggsShipped).toBe(PICKUP_TRUCK_CAPACITY);
+    expect(shipped.stats.truckTrips).toBe(1);
+    expect(shipped.stats.eggsSold).toBe(PICKUP_TRUCK_CAPACITY);
+    const sold = events.find((event) => event.type === 'truck-sold');
+    expect(sold).toBeDefined();
+    if (sold?.type === 'truck-sold') {
+      // Reduced per-egg rate: 40 raw eggs at $1.10 = $44 gross.
+      expect(sold.gross).toBeCloseTo(44, 2);
+      expect(sold.garnish).toBeGreaterThan(0);
+      expect(sold.wallet).toBeLessThan(sold.gross);
+    }
+    // The loan took its garnish from the truck sale.
+    expect(shipped.loans[0]?.remaining).toBeLessThan(1_000);
+    const leavingZ = shipped.truck.z;
+    const away = step(shipped, 6);
+    expect(away.truck.phase).toBe('away');
+    expect(events.some((event) => event.type === 'truck-departed')).toBe(true);
+    expect(leavingZ).toBeGreaterThanOrEqual(PICKUP_TRUCK_ARRIVAL_POINT.z);
+    expect(away.truck.nextArrivalTimer).toBeGreaterThan(0);
+    expect(
+      Math.abs(away.truck.z - PICKUP_TRUCK_DEPARTURE_POINT.z),
+    ).toBeLessThan(PICKUP_TRUCK_DRIVE_SPEED);
+  });
+
+  it('leaves with a partial load after the patience window', () => {
+    const events: SimulationEvent[] = [];
+    const parked = arriveTruck(createInitialState());
+    const loading = step(parked, PICKUP_TRUCK_PARK_SECONDS + 0.2);
+    const withLoad: GameState = {
+      ...loading,
+      worker: {
+        ...loading.worker,
+        x: PICKUP_TRUCK_ARRIVAL_POINT.x,
+        z: PICKUP_TRUCK_ARRIVAL_POINT.z + 1,
+        carriedRaw: PICKUP_TRUCK_CAPACITY,
+      },
+    };
+    // Load one egg, then walk away so loading stalls.
+    const started = step(withLoad, 0.3, events);
+    expect(getPickupTruckLoad(started.truck)).toBeGreaterThan(0);
+    const stalled: GameState = {
+      ...started,
+      worker: { ...started.worker, x: -8, z: -8 },
+    };
+    const left = step(stalled, PICKUP_TRUCK_MAX_WAIT_SECONDS + 1, events);
+    expect(left.truck.phase).not.toBe('loading');
+    expect(
+      events.some((event) => event.type === 'truck-sold' && event.count > 0),
+    ).toBe(true);
+  });
+
+  it('drives in from offscreen toward the parking spot', () => {
+    const state = createInitialState();
+    const arriving: GameState = {
+      ...state,
+      truck: {
+        ...state.truck,
+        phase: 'arriving',
+        x: PICKUP_TRUCK_OFFSCREEN.x,
+        z: PICKUP_TRUCK_OFFSCREEN.z,
+      },
+    };
+    const events: SimulationEvent[] = [];
+    const midway = step(arriving, 1, events);
+    expect(midway.truck.phase).toBe('arriving');
+    expect(midway.truck.z).toBeLessThan(PICKUP_TRUCK_OFFSCREEN.z);
+    expect(midway.truck.z).toBeGreaterThan(PICKUP_TRUCK_ARRIVAL_POINT.z);
+    const arrived = step(midway, 4, events);
+    expect(['parked', 'loading']).toContain(arrived.truck.phase);
+    expect(events.some((event) => event.type === 'truck-arrived')).toBe(true);
+  });
+
+  it('keeps an idle worker-loading state at rest when the truck is away', () => {
+    const state = createInitialState();
+    const events: SimulationEvent[] = [];
+    updateTruck(state, 0.05, events);
+    expect(state.truck.phase).toBe('away');
+  });
+
+  it('persists the truck state and clamps invalid saved values', () => {
+    const base = createInitialState();
+    const saved = JSON.parse(
+      JSON.stringify({
+        ...base,
+        truck: {
+          phase: 'loading',
+          x: 3.6,
+          z: 4.7,
+          facing: 0,
+          loadRaw: 12,
+          loadCooked: 5,
+          phaseTimer: 3,
+          nextArrivalTimer: 60,
+          loadTimer: 0.5,
+        },
+        stats: { ...base.stats, eggsShipped: 17, truckTrips: 1 },
+      }),
+    );
+    const parsed = parseSavedState(saved);
+    expect(parsed.truck.phase).toBe('loading');
+    expect(parsed.truck.loadRaw).toBe(12);
+    expect(parsed.truck.loadCooked).toBe(5);
+    expect(parsed.truck.phaseTimer).toBe(3);
+    expect(parsed.stats.eggsShipped).toBe(17);
+    expect(parsed.stats.truckTrips).toBe(1);
+
+    const bad = parseSavedState({
+      ...JSON.parse(JSON.stringify(base)),
+      truck: { phase: 'bogus', loadRaw: 999, loadCooked: -5, x: 'no' },
+    });
+    expect(bad.truck.phase).toBe('away');
+    expect(bad.truck.loadRaw).toBe(PICKUP_TRUCK_CAPACITY);
+    expect(bad.truck.loadCooked).toBe(0);
+    expect(bad.truck.x).toBe(PICKUP_TRUCK_OFFSCREEN.x);
+  });
+});

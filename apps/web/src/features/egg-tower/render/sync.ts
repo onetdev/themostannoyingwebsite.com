@@ -34,14 +34,16 @@ import {
 } from './chicken-wander';
 import { COOP_CHICKEN_Y, COOP_YARD_ROAM } from './coop-model';
 import { type CustomerPool, syncCustomers } from './customers';
+import { type DataCenterView, syncDataCenter } from './datacenter';
 import { type EggFlights, pendingEggs } from './egg-flights';
 import { updateEggStack } from './egg-stack';
 import { type EmployeeViews, syncEmployees } from './employees';
 import { type ExplosionPool, syncExplosions } from './explosions';
+import { type LampsView, syncLamps } from './lamps';
 import type { Materials } from './materials';
 import { updateProgressBar } from './progress';
-import { type SkyscraperView, syncSkyscraper } from './skyscraper';
 import { type StationLabel, type StationViews, syncStations } from './stations';
+import { syncTruck, type TruckView } from './truck';
 import { syncWeasels, type WeaselPool } from './weasels';
 import { updateZzzIndicator } from './zzz';
 
@@ -63,11 +65,13 @@ export interface SceneViews {
   weasels: WeaselPool;
   explosions: ExplosionPool;
   trashBin: TrashBin;
-  skyscraper: SkyscraperView;
+  skyscraper: DataCenterView;
   silo: SiloView;
   dairy: DairyView;
   bakery: BakeryView;
   cornfield: CornfieldView;
+  truck: TruckView;
+  lamps: LampsView;
   materials: Materials;
 }
 
@@ -336,6 +340,8 @@ export interface SyncOptions {
   formatStation: (station: PurchaseStation) => StationLabel;
   runtime?: SceneRuntime;
   deltaSeconds?: number;
+  /** 0 = daytime, 1 = deep night; drives data-center LED brightness. */
+  nightness?: number;
 }
 
 export function syncSceneViews(
@@ -362,6 +368,8 @@ export function syncSceneViews(
     dairy,
     bakery,
     cornfield,
+    truck,
+    lamps,
     materials,
     trashBin,
   } = views;
@@ -404,7 +412,10 @@ export function syncSceneViews(
   syncStations(stations, state, options.formatStation);
   syncWeasels(weasels, state);
   syncExplosions(explosions, state);
-  syncSkyscraper(skyscraper, state.skyscraperLevel);
+  const nightness = options.nightness ?? 0;
+  syncDataCenter(skyscraper, state.skyscraperLevel, state.elapsed, nightness);
+  syncTruck(truck, state);
+  syncLamps(lamps, nightness);
 
   const kitchenRawVisible = Math.max(
     0,

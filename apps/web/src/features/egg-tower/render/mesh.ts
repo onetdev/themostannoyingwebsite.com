@@ -41,7 +41,8 @@ export function addMesh(
 
 export function disposeObject(root: THREE.Object3D): void {
   // Shared geometries and materials live on the world, so only per-object
-  // textures (canvas sprites) and the render lists are released here.
+  // textures (canvas sprites) and the render lists are released here. Objects
+  // that create their own material mark it with `userData.eggTowerOwned`.
   root.traverse((object) => {
     if (object instanceof THREE.Mesh) {
       const material = object.material;
@@ -49,6 +50,9 @@ export function disposeObject(root: THREE.Object3D): void {
       for (const entry of list) {
         const map = (entry as THREE.MeshBasicMaterial).map;
         map?.dispose?.();
+        if (entry.userData?.eggTowerOwned === true) {
+          entry.dispose();
+        }
       }
     }
   });

@@ -30,6 +30,7 @@ import {
   workerNearBarn,
 } from './sim-farm';
 import { sellStandToCustomer, sellToCustomer } from './sim-sales';
+import { updateTruck } from './sim-truck';
 import { updatePurchaseBanks } from './stations';
 import type {
   CoopState,
@@ -905,6 +906,7 @@ export function advanceSimulation(
       target: state.worker.target ? { ...state.worker.target } : null,
       path: state.worker.path.map((point) => ({ ...point })),
     },
+    truck: { ...state.truck },
     stats: { ...state.stats },
   };
 
@@ -918,6 +920,7 @@ export function advanceSimulation(
   updateCornfield(next, dt);
   updateDairy(next, dt);
   updateWeasels(next, dt, events);
+  updateTruck(next, dt, events);
   updateRottenEggs(next, dt);
   updateEmployees(next, dt, events);
   const { nearKitchen } = updateWorkerInteractions(next, events);

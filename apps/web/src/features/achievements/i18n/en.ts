@@ -107,8 +107,8 @@ export default {
       description: 'Pay off a taken loan in Egg Tower.',
     },
     eggTowerTowerTopped: {
-      name: 'Skyline Mogul',
-      description: 'Finish all five stories of the Egg Tower skyscraper.',
+      name: 'Server Farmer',
+      description: 'Finish all five blocks of the Egg Tower data center.',
     },
     eggTowerFullCrew: {
       name: 'Full Crew',

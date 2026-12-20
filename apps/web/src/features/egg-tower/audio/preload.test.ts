@@ -92,6 +92,7 @@ describe('EggTowerSfx preloaded buffers', () => {
     const loops: SfxLoopBuffers = {
       dwell: [makeBuffer(0.68)],
       bank: [makeBuffer(1.5)],
+      hum: [makeBuffer(2)],
     };
     engine.setPreloaded(bank, loops);
     expect(engine.hasPreloaded).toBe(true);

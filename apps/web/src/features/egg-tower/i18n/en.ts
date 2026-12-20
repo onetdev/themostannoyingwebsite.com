@@ -12,9 +12,9 @@ export default {
     cheatsHelp:
       'Cheats: motherload, hesoyam, toobigtofail, iddqd, redpill, kaboomerang, youspinmeround. Gameplay cheats disqualify achievements.',
     controls:
-      'Move with WASD or arrow keys, or tap the ground to walk there. Press F to toggle fullscreen. Walk close to stations to act. Stop on a purchase pad or coop plot for 666 ms to fund its remaining amount; the longer you stay, the faster it fills. Hens only lay while the silo has corn: buy the barn, scythe and silo, cut corn in the field and deposit it in the silo. Open the loan drawer to borrow up to three stacked loans; a fully repaid loan unlocks the skyscraper.',
+      'Move with WASD or arrow keys, or tap the ground to walk there. Press F to toggle fullscreen. Walk close to stations to act. Stop on a purchase pad or coop plot for 666 ms to fund its remaining amount; the longer you stay, the faster it fills. Hens only lay while the silo has corn: buy the barn, scythe and silo, cut corn in the field and deposit it in the silo. Open the loan drawer to borrow up to three stacked loans; a fully repaid loan unlocks the data center. A pickup truck periodically drives in through the gate: carry eggs to it to load a bulk haul for a lower per-egg price, and it leaves once full.',
     mapHint:
-      'Upgrades, new coops, per-coop hens and speed, hired help and the post-loan skyscraper are bought on the farm map: stop on a pad for 666 ms and your cash fills its remaining balance automatically, speeding up the longer you stand there. Eggs go rotten over time: step near the trash bin to toss carried or nearby rotten eggs, or hire the trash collector. Cornmeal, cornbread, milk, cheese and butter also spoil over time.',
+      'Upgrades, new coops, per-coop hens and speed, hired help and the post-loan data center are bought on the farm map: stop on a pad for 666 ms and your cash fills its remaining balance automatically, speeding up the longer you stand there. Eggs go rotten over time: step near the trash bin to toss carried or nearby rotten eggs, or hire the trash collector. Cornmeal, cornbread, milk, cheese and butter also spoil over time.',
     restart: 'Start over',
     muteSound: 'Mute sound',
     unmuteSound: 'Unmute sound',
@@ -42,7 +42,7 @@ export default {
     labels: {
       coop: 'Coop',
       barn: 'Barn',
-      tower: 'Tower',
+      tower: 'Data center',
       silo: 'Silo',
       dairy: 'Dairy',
       bakery: 'Bakery',
@@ -90,6 +90,7 @@ export default {
     noCustomer: 'Next customer is on the way',
     queue: 'Queue {count} / {capacity}',
     stand: 'Stand {count} / {capacity}',
+    truck: 'Truck {count} / {capacity}',
     debtTooltip: '{count} active loan(s), {remaining} left to repay',
     dayCycleTooltip: 'Day {day} — next cycle in {seconds}s',
     queueTooltip: '{count} of {capacity} queue slots in use',
@@ -140,7 +141,7 @@ export default {
     repayPartial: 'Pay extra',
     repaid: 'Loan payment: {amount} paid.',
     paidOff: 'All loans paid off — you keep 100% of sales.',
-    none: 'No loans taken yet. The skyscraper unlocks once every taken loan is repaid.',
+    none: 'No loans taken yet. The data center unlocks once every taken loan is repaid.',
     total: 'Total debt {remaining}',
   },
   progress: {
@@ -149,6 +150,8 @@ export default {
     eggsCollected: 'Collected',
     eggsCooked: 'Cooked',
     eggsSold: 'Sold',
+    eggsShipped: 'Truck haul',
+    truckTrips: 'Truck trips',
     customersServed: 'Customers served',
     eggsRotten: 'Eggs rotten',
     eggsTrashed: 'Eggs trashed',
@@ -167,7 +170,7 @@ export default {
     title: 'Farm buildings',
     coops: 'Coop plots',
     upgrades: 'Barn & farm upgrades',
-    tower: 'Skyscraper',
+    tower: 'Data center',
   },
   upgrades: {
     title: 'Farm upgrades',
@@ -250,7 +253,7 @@ export default {
     hen: 'Hen',
     quota: 'Quota',
     storage: 'Storage',
-    tower: 'Tower',
+    tower: 'Data center',
     barn: 'Barn',
     silo: 'Silo',
     scythe: 'Scythe',
@@ -265,11 +268,17 @@ export default {
     },
   },
   skyscraper: {
-    title: 'Skyscraper',
-    level: 'Floor {level} / {max}',
-    locked: 'Pay off every taken loan to start building the skyscraper.',
-    saveProgress: 'Stand on the tower pad to save up {cost}',
-    maxed: 'Topped out — all 5 stories built.',
+    title: 'Data center',
+    level: 'Block {level} / {max}',
+    locked: 'Pay off every taken loan to start building the data center.',
+    saveProgress: 'Stand on the data center pad to save up {cost}',
+    maxed: 'Complete — all 5 server blocks built.',
+  },
+  truck: {
+    title: 'Pickup truck',
+    arrived: 'A pickup truck pulled in to buy eggs in bulk.',
+    loading: 'Loading eggs {count} / {capacity}',
+    maxWait: 'The truck will leave with a partial load soon.',
   },
   announcements: {
     farmReset: 'Farm reset. Fresh eggs await.',
@@ -284,6 +293,7 @@ export default {
     loanTaken: 'Loan taken: {amount} added to your wallet.',
     loanRepaid: 'Loan payment: {amount} paid.',
     milestone: 'Loan milestone reached: {name}.',
-    storyBuilt: 'Skyscraper level {level} built.',
+    storyBuilt: 'Data center block {level} built.',
+    truckSold: 'Truck hauled {count} eggs for {amount}.',
   },
 };

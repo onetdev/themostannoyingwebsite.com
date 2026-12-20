@@ -34,11 +34,24 @@ function mixColor(
 
 const SKY_DAY: [number, number, number] = [0.66, 0.82, 0.9];
 const SKY_DUSK: [number, number, number] = [0.9, 0.56, 0.36];
-const SKY_NIGHT: [number, number, number] = [0.09, 0.12, 0.24];
+// Deep night is blue-tinted rather than plain dark.
+const SKY_NIGHT: [number, number, number] = [0.06, 0.1, 0.28];
 
 const SUN_DAY: [number, number, number] = [1.0, 0.98, 0.92];
 const SUN_DUSK: [number, number, number] = [1.0, 0.66, 0.4];
-const SUN_NIGHT: [number, number, number] = [0.45, 0.52, 0.72];
+const SUN_NIGHT: [number, number, number] = [0.4, 0.52, 0.85];
+
+/**
+ * True visual night strength 0..1 (0 at day, 1 at midnight), used for lamp
+ * posts, data-center LEDs and the night tint on the sky/ambient light.
+ */
+export function getNightness(
+  lighting: Pick<DayNightLighting, 'ambient'>,
+): number {
+  // Ambient is 0.3 at midnight and 0.58 at midday.
+  const t = (0.58 - lighting.ambient) / 0.28;
+  return Math.min(1, Math.max(0, t));
+}
 
 /**
  * Pure visual day/night curve derived from elapsed time. 60s of each 120s

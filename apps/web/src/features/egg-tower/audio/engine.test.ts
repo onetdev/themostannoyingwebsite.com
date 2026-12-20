@@ -115,6 +115,10 @@ const ALL_EVENTS: SfxEvent[] = [
   'speed-upgrade',
   'employee-hired',
   'employee-fired',
+  'truck-arrive',
+  'truck-load',
+  'truck-sale',
+  'truck-leave',
   'story-built',
   'tower-topped',
   'achievement-unlock',
@@ -225,6 +229,7 @@ describe('EggTowerSfx explicit variants', () => {
       { 'cheat-god': buffers },
       {
         dwell: [makeBuffer()],
+        hum: [makeBuffer()],
         bank: [makeBuffer()],
       },
     );

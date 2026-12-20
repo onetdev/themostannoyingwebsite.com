@@ -12,11 +12,12 @@ import {
   WORKER_RADIUS,
 } from '../game';
 import { addMesh } from './mesh';
-import type { FarmWorld } from './world';
+import { type FarmWorld, GROUND_DEPTH, GROUND_WIDTH } from './world';
 
 export interface DebugOverlay {
   group: THREE.Group;
-  obstacleBoxes: ObstacleBox[];
+  /** Diagonal-strike hatched fills marking unwalkable building footprints. */
+  obstacleFills: ObstacleHatch[];
   pathSegments: THREE.Mesh[];
   pathMarkers: THREE.Mesh[];
   padBoxes: ObstacleBox[];
@@ -27,6 +28,11 @@ interface ObstacleBox {
   meshes: [THREE.Mesh, THREE.Mesh, THREE.Mesh, THREE.Mesh];
 }
 
+interface ObstacleHatch {
+  mesh: THREE.Mesh;
+  texture: THREE.CanvasTexture;
+}
+
 const MAX_OBSTACLE_BOXES = 12;
 const MAX_PATH_SEGMENTS = 32;
 const MAX_PATH_MARKERS = 20;
@@ -34,6 +40,8 @@ const MAX_PAD_BOXES = 16;
 const LINE_Y = 0.08;
 const LINE_HEIGHT = 0.025;
 const LINE_THICKNESS = 0.08;
+const HATCH_Y = 0.045;
+const HATCH_TILE = 0.36;
 
 function createBoxOutline(
   world: FarmWorld,
@@ -78,17 +86,90 @@ function setBoxOutlineVisible(box: ObstacleBox, visible: boolean): void {
   }
 }
 
+/**
+ * Repeating diagonal-stripe canvas texture used to hatch unwalkable building
+ * footprints in the redpill debug overlay. Transparent between the stripes so
+ * the building silhouette stays readable underneath.
+ */
+function createHatchTexture(): THREE.CanvasTexture {
+  const size = 64;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.clearRect(0, 0, size, size);
+    ctx.strokeStyle = 'rgba(224, 69, 58, 0.78)';
+    ctx.lineWidth = 9;
+    // Two parallel diagonal strikes wrap seamlessly around the tile.
+    ctx.beginPath();
+    ctx.moveTo(-size / 2, size * 1.5);
+    ctx.lineTo(size * 1.5, -size / 2);
+    ctx.moveTo(-size / 2, size * 0.5);
+    ctx.lineTo(size * 0.5, -size / 2);
+    ctx.moveTo(size * 0.5, size * 1.5);
+    ctx.lineTo(size * 1.5, size * 0.5);
+    ctx.stroke();
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+function createObstacleHatch(
+  world: FarmWorld,
+  parent: THREE.Group,
+): ObstacleHatch {
+  const { geometries } = world;
+  const texture = createHatchTexture();
+  const material = new THREE.MeshBasicMaterial({
+    map: texture,
+    transparent: true,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  material.userData.eggTowerOwned = true;
+  // Reuse the unit ground plane rotated flat; scale to each footprint.
+  const mesh = new THREE.Mesh(geometries.ground, material);
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.position.set(0, HATCH_Y, 0);
+  mesh.visible = false;
+  mesh.renderOrder = 1;
+  parent.add(mesh);
+  // Keep the material on the mesh so `mesh.material.dispose()` runs on clear.
+  return { mesh, texture };
+}
+
+function setObstacleHatch(
+  hatch: ObstacleHatch,
+  rect: { minX: number; maxX: number; minZ: number; maxZ: number },
+): void {
+  const width = Math.max(0.02, rect.maxX - rect.minX);
+  const depth = Math.max(0.02, rect.maxZ - rect.minZ);
+  const cx = (rect.minX + rect.maxX) / 2;
+  const cz = (rect.minZ + rect.maxZ) / 2;
+  hatch.mesh.position.set(cx, HATCH_Y, cz);
+  hatch.mesh.scale.set(width / GROUND_WIDTH, depth / GROUND_DEPTH, 1);
+  hatch.texture.repeat.set(
+    Math.max(1, Math.round(width / HATCH_TILE)),
+    Math.max(1, Math.round(depth / HATCH_TILE)),
+  );
+  hatch.texture.needsUpdate = true;
+}
+
 export function createDebugOverlay(world: FarmWorld): DebugOverlay {
   const { gl, geometries, materials } = world;
   const group = new THREE.Group();
   group.visible = false;
   world.scene.add(group);
 
-  const obstacleBoxes: ObstacleBox[] = [];
+  const obstacleFills: ObstacleHatch[] = [];
   for (let index = 0; index < MAX_OBSTACLE_BOXES; index += 1) {
-    const box = createBoxOutline(world, group, materials.angry);
-    setBoxOutlineVisible(box, false);
-    obstacleBoxes.push(box);
+    const hatch = createObstacleHatch(world, group);
+    hatch.mesh.visible = false;
+    obstacleFills.push(hatch);
   }
 
   const padBoxes: ObstacleBox[] = [];
@@ -158,7 +239,7 @@ export function createDebugOverlay(world: FarmWorld): DebugOverlay {
   workerMarker.visible = false;
   rings.push(workerMarker);
 
-  return { group, obstacleBoxes, pathSegments, pathMarkers, padBoxes, rings };
+  return { group, obstacleFills, pathSegments, pathMarkers, padBoxes, rings };
 }
 
 function segmentController(segments: readonly THREE.Mesh[]) {
@@ -225,11 +306,11 @@ function drawObstacles(overlay: DebugOverlay, state: GameState): void {
     state.skyscraperLevel,
     state.buildings,
   );
-  overlay.obstacleBoxes.forEach((box, index) => {
+  overlay.obstacleFills.forEach((hatch, index) => {
     const obstacle = obstacles[index];
-    setBoxOutlineVisible(box, obstacle !== undefined);
+    hatch.mesh.visible = obstacle !== undefined;
     if (obstacle) {
-      setBoxOutline(box, obstacle);
+      setObstacleHatch(hatch, obstacle);
     }
   });
 }

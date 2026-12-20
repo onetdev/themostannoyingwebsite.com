@@ -3,6 +3,7 @@ import {
   acquireGltfModel,
   clearGltfModelCache,
   GLB_MODEL_BASE_PATH,
+  GLB_MODEL_VERSION,
   loadGltfModel,
 } from './gltf';
 
@@ -40,7 +41,9 @@ describe('egg tower GLB model loader', () => {
     const second = await loadGltfModel('worker.glb');
 
     expect(mockLoad).toHaveBeenCalledTimes(1);
-    expect(mockLoad).toHaveBeenCalledWith(`${GLB_MODEL_BASE_PATH}/worker.glb`);
+    expect(mockLoad).toHaveBeenCalledWith(
+      `${GLB_MODEL_BASE_PATH}/worker.glb?v=${GLB_MODEL_VERSION}`,
+    );
     expect(second).toBe(first);
     expect(first.scene).toBe(scene);
   });

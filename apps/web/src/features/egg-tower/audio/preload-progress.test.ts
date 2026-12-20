@@ -39,7 +39,7 @@ describe('preloadAudio progress', () => {
   });
 
   it('streams every SFX progress update to the loading screen', async () => {
-    const { preloadAudio } = loadPreload();
+    const { preloadAudio, SFX_PRELOAD_STEPS } = loadPreload();
     const updates: Progress[] = [];
     renderSfxBank.mockImplementation(
       async (
@@ -69,7 +69,7 @@ describe('preloadAudio progress', () => {
     const sfxDones = updates
       .filter((u) => u.stage === 'sfx')
       .map((u) => u.done);
-    expect(sfxDones).toEqual([1, 2, 5, 8]);
+    expect(sfxDones).toEqual([1, 2, 5, SFX_PRELOAD_STEPS]);
     const musicDones = updates
       .filter((u) => u.stage === 'music')
       .map((u) => u.done);
@@ -80,7 +80,7 @@ describe('preloadAudio progress', () => {
   });
 
   it('delivers updates to concurrent callers and dedupes the render', async () => {
-    const { preloadAudio } = loadPreload();
+    const { preloadAudio, SFX_PRELOAD_STEPS } = loadPreload();
     let finishSfx: (() => void) | undefined;
     renderSfxBank.mockImplementation(
       (
@@ -110,8 +110,8 @@ describe('preloadAudio progress', () => {
     finishSfx?.();
     const results = await Promise.all([p1, p2]);
     expect(results.every((result) => result.ok)).toBe(true);
-    expect(first.map((u) => u.done)).toEqual([1, 4, 8]);
-    expect(second.map((u) => u.done)).toEqual([1, 4, 8]);
+    expect(first.map((u) => u.done)).toEqual([1, 4, SFX_PRELOAD_STEPS]);
+    expect(second.map((u) => u.done)).toEqual([1, 4, SFX_PRELOAD_STEPS]);
     expect(first.at(-1)?.stage).toBe('sfx');
     expect(setPreloaded).toHaveBeenCalledTimes(1);
     expect(setBuffers).toHaveBeenCalledTimes(1);

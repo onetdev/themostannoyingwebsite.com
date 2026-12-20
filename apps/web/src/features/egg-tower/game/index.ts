@@ -8,6 +8,7 @@ export * from './persistence';
 export * from './rot';
 export * from './sim-customers';
 export * from './sim-employees';
+export * from './sim-truck';
 export * from './simulation';
 export * from './stations';
 export type * from './types';

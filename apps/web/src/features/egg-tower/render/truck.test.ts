@@ -1,0 +1,59 @@
+import {
+  createInitialState,
+  getPickupTruckLoad,
+  PICKUP_TRUCK_ARRIVAL_POINT,
+  PICKUP_TRUCK_CAPACITY,
+  PICKUP_TRUCK_GATE_Z,
+} from '../game';
+import { createTruckView, getGateOpenAmount, syncTruck } from './truck';
+import { createFarmWorld } from './world';
+
+function truckState(
+  patch: Partial<ReturnType<typeof createInitialState>['truck']>,
+) {
+  const base = createInitialState();
+  return {
+    ...base,
+    truck: { ...base.truck, ...patch },
+  };
+}
+
+describe('pickup truck view', () => {
+  it('is hidden while away and shows while parked at the gate', () => {
+    const world = createFarmWorld(null);
+    const view = createTruckView(world);
+    const away = truckState({ phase: 'away' });
+    syncTruck(view, away);
+    expect(view.root.visible).toBe(false);
+
+    const parked = truckState({
+      phase: 'loading',
+      x: PICKUP_TRUCK_ARRIVAL_POINT.x,
+      z: PICKUP_TRUCK_ARRIVAL_POINT.z,
+      loadRaw: 10,
+      loadCooked: 2,
+    });
+    syncTruck(view, parked);
+    expect(view.root.visible).toBe(true);
+    expect(view.root.position.x).toBeCloseTo(PICKUP_TRUCK_ARRIVAL_POINT.x, 4);
+    const visibleEggs = view.loadStack.items.filter((item) => item.visible);
+    expect(visibleEggs.length).toBeGreaterThan(0);
+    expect(getPickupTruckLoad(parked.truck)).toBe(12);
+    expect(PICKUP_TRUCK_CAPACITY).toBeGreaterThan(12);
+    world.dispose();
+  });
+
+  it('opens the gate while the truck passes through and closes it when away', () => {
+    expect(getGateOpenAmount(truckState({ phase: 'away' }))).toBe(0);
+    expect(getGateOpenAmount(truckState({ phase: 'parked', z: 4.7 }))).toBe(1);
+    expect(
+      getGateOpenAmount(
+        truckState({ phase: 'arriving', z: PICKUP_TRUCK_GATE_Z }),
+      ),
+    ).toBe(1);
+    const far = getGateOpenAmount(
+      truckState({ phase: 'arriving', z: PICKUP_TRUCK_GATE_Z + 8 }),
+    );
+    expect(far).toBeLessThan(0.1);
+  });
+});

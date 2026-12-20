@@ -280,23 +280,42 @@ export function EggTowerGame() {
       if (!dwell || dwell.elapsed <= 0.02) {
         if (padModeRef.current !== 'none') {
           padModeRef.current = 'none';
-          sfx.stopLoops();
+          sfx.stopPadLoops();
         }
       } else if (dwell.elapsed < PURCHASE_DWELL_SECONDS) {
         if (padModeRef.current !== 'dwell') {
           padModeRef.current = 'dwell';
-          sfx.stopLoops();
+          sfx.stopPadLoops();
           sfx.startPadDwell(
             Math.max(120, (PURCHASE_DWELL_SECONDS - dwell.elapsed) * 1000),
           );
         }
       } else if (padModeRef.current !== 'bank') {
         padModeRef.current = 'bank';
-        sfx.stopLoops();
+        sfx.stopPadLoops();
         sfx.startPadBank();
       }
+      // The data center hums once at least one block is built; each added
+      // block raises the hum slightly.
+      sfx.syncDataCenterHum(next.skyscraperLevel);
+      // Surface truck arrival and payout announcements to the HUD.
+      for (const event of events) {
+        if (event.type === 'truck-arrived') {
+          setAnnouncement(t('truck.arrived'));
+          break;
+        }
+        if (event.type === 'truck-sold') {
+          setAnnouncement(
+            t('announcements.truckSold', {
+              count: event.count,
+              amount: formatCurrency(event.wallet),
+            }),
+          );
+          break;
+        }
+      }
     },
-    [],
+    [t],
   );
 
   // Keep the transient simulation ref in step with store-driven changes
@@ -478,6 +497,7 @@ export function EggTowerGame() {
   const handleReset = useCallback(() => {
     padModeRef.current = 'none';
     sfx.stopLoops();
+    sfx.syncDataCenterHum(0);
     music.restart();
     sfx.play('farm-reset');
     sfxDirectorRef.current?.reset();

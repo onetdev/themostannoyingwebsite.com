@@ -116,12 +116,14 @@ function addHair(
   hair: THREE.Material,
   hasHat: boolean,
 ): void {
+  // Under a hat the hair sits lower and flatter so it stays below the brim
+  // (y = 0.19) instead of poking through the crown.
   addMesh(world.gl, {
     parent,
     geometry: world.geometries.sphere,
     program: hair,
-    position: [0, 0.1, -0.06],
-    scale: [0.44, 0.3, 0.42],
+    position: [0, hasHat ? 0.02 : 0.1, -0.06],
+    scale: hasHat ? [0.43, 0.24, 0.41] : [0.44, 0.3, 0.42],
   });
   if (!hasHat) {
     addMesh(world.gl, {

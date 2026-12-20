@@ -18,7 +18,14 @@ export type ProductId =
   | 'butter';
 
 export type TransferTarget =
-  'worker' | 'employee' | 'kitchen' | 'stand' | 'market' | 'trash' | 'silo';
+  | 'worker'
+  | 'employee'
+  | 'kitchen'
+  | 'stand'
+  | 'market'
+  | 'trash'
+  | 'silo'
+  | 'truck';
 
 export interface EggTransferEvent {
   type: 'egg-transfer';
@@ -41,6 +48,9 @@ export interface SaleEvent {
 }
 
 export type LoanMilestoneId = 'coopYard' | 'pond' | 'barn' | 'land';
+
+export type PickupTruckPhase =
+  'away' | 'arriving' | 'parked' | 'loading' | 'leaving';
 export type LoanOfferId = 'small' | 'medium' | 'large';
 
 export interface LoanMilestoneEvent {
@@ -56,6 +66,28 @@ export interface WeaselAteEvent {
   x: number;
   z: number;
   hensLeft: number;
+}
+
+export interface TruckSoldEvent {
+  type: 'truck-sold';
+  count: number;
+  gross: number;
+  wallet: number;
+  garnish: number;
+  x: number;
+  z: number;
+}
+
+export interface TruckArrivedEvent {
+  type: 'truck-arrived';
+  x: number;
+  z: number;
+}
+
+export interface TruckDepartedEvent {
+  type: 'truck-departed';
+  x: number;
+  z: number;
 }
 
 export interface ExplosionState {
@@ -84,7 +116,10 @@ export type SimulationEvent =
   | LoanMilestoneEvent
   | WeaselAteEvent
   | CustomerExplodedEvent
-  | PurchaseCompleteEvent;
+  | PurchaseCompleteEvent
+  | TruckSoldEvent
+  | TruckArrivedEvent
+  | TruckDepartedEvent;
 
 export interface CoopState {
   id: string;
@@ -308,6 +343,8 @@ export interface GameStats {
   eggsCollected: number;
   eggsCooked: number;
   eggsSold: number;
+  eggsShipped: number;
+  truckTrips: number;
   coinsEarned: number;
   upgradesBought: number;
   customersServed: number;
@@ -352,6 +389,29 @@ export interface PurchaseDwellState {
   elapsed: number;
 }
 
+/**
+ * Off-schedule egg buyer: a pickup truck drives in through the farm gate,
+ * parks at the loading point and the worker can load a mixed (raw or cooked)
+ * egg haul into its bed. When the bed is full it leaves and pays a reduced
+ * per-egg rate. All positions are world coordinates.
+ */
+export interface PickupTruckState {
+  phase: PickupTruckPhase;
+  x: number;
+  z: number;
+  facing: number;
+  /** Raw eggs currently loaded in the bed. */
+  loadRaw: number;
+  /** Cooked eggs currently loaded in the bed. */
+  loadCooked: number;
+  /** Seconds spent in the current phase (parked countdown). */
+  phaseTimer: number;
+  /** Seconds until the next truck arrives (while `away`). */
+  nextArrivalTimer: number;
+  /** Fractional timer for loading one egg at a time. */
+  loadTimer: number;
+}
+
 export interface GameState {
   version: 2;
   elapsed: number;
@@ -381,5 +441,6 @@ export interface GameState {
   market: MarketState;
   worker: WorkerState;
   buildings: BuildingsState;
+  truck: PickupTruckState;
   stats: GameStats;
 }

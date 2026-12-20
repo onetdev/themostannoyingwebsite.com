@@ -663,6 +663,16 @@ function StatTiles({ state }: PanelProps) {
       value: state.stats.customersExploded,
       tone: 'text-destructive',
     },
+    {
+      key: 'eggsShipped',
+      value: state.stats.eggsShipped,
+      tone: 'text-info',
+    },
+    {
+      key: 'truckTrips',
+      value: state.stats.truckTrips,
+      tone: 'text-info',
+    },
   ] as const;
 
   return (

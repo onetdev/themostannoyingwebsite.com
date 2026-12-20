@@ -2,6 +2,11 @@ import * as THREE from 'three';
 import { FARM_LAYOUT } from '../game';
 import { getCornModelAssets } from './corn-model';
 import { createPerimeterFence } from './fence';
+import {
+  createGroundMaterials,
+  type GroundMaterials,
+  getPathPatchMaterial,
+} from './ground-textures';
 import { addMesh } from './mesh';
 import { FARM_PATH_PATCHES } from './path-layout';
 import {
@@ -19,15 +24,20 @@ interface PatchSpec {
   rotation?: number;
 }
 
+interface EnvironmentContext {
+  ground: GroundMaterials;
+}
+
 function addGroundPatch(
   world: FarmWorld,
+  context: EnvironmentContext,
   { x, z, width, depth, rotation = 0 }: PatchSpec,
 ) {
-  const { gl, scene, geometries, materials } = world;
+  const { gl, scene, geometries } = world;
   const mesh = addMesh(gl, {
     parent: scene,
     geometry: geometries.ground,
-    program: materials.path,
+    program: getPathPatchMaterial(context.ground, width, depth),
     position: [x, 0.002, z],
     scale: [width / GROUND_WIDTH, depth / GROUND_DEPTH, 1],
     rotationY: rotation,
@@ -124,9 +134,9 @@ function addCustomerRoad(world: FarmWorld) {
   }
 }
 
-function addDirtPaths(world: FarmWorld) {
+function addDirtPaths(world: FarmWorld, context: EnvironmentContext) {
   for (const spec of FARM_PATH_PATCHES) {
-    addGroundPatch(world, spec);
+    addGroundPatch(world, context, spec);
   }
 }
 
@@ -393,32 +403,61 @@ function updatePondDuck(duck: THREE.Group, elapsed: number): void {
   );
 }
 
-function addGate(world: FarmWorld) {
+export interface GateLeaves {
+  left: THREE.Group;
+  right: THREE.Group;
+}
+
+/**
+ * Two swinging wooden leaves at the gate opening, each pivoting on its outer
+ * hinge post. Closed at rest; `setGateOpen` rotates them inward/outward.
+ */
+function addGate(world: FarmWorld): GateLeaves {
   const { gl, scene, geometries, materials } = world;
   const { gate } = FARM_LAYOUT;
-  // Two closed wooden leaves at the gate opening.
-  for (const side of [-0.5, 0.5]) {
+  const leaves: GateLeaves = {
+    left: new THREE.Group(),
+    right: new THREE.Group(),
+  };
+  leaves.left.position.set(gate.x - gate.width / 2, 0, gate.z);
+  leaves.right.position.set(gate.x + gate.width / 2, 0, gate.z);
+  scene.add(leaves.left, leaves.right);
+  const leafWidth = gate.width / 2 - 0.08;
+  for (const [leaf, direction] of [
+    [leaves.left, 1],
+    [leaves.right, -1],
+  ] as const) {
+    const centerX = (leafWidth / 2) * direction;
     addMesh(gl, {
-      parent: scene,
+      parent: leaf,
       geometry: geometries.box,
       program: materials.gate,
-      position: [gate.x + side, 0.5, gate.z],
-      scale: [gate.width / 2 - 0.08, 1.0, 0.16],
+      position: [centerX, 0.5, 0],
+      scale: [leafWidth, 1.0, 0.16],
     });
     addMesh(gl, {
-      parent: scene,
+      parent: leaf,
       geometry: geometries.box,
       program: materials.gate,
-      position: [gate.x + side, 0.8, gate.z],
-      scale: [gate.width / 2 - 0.08, 0.12, 0.2],
+      position: [centerX, 0.8, 0],
+      scale: [leafWidth, 0.12, 0.2],
     });
     addMesh(gl, {
-      parent: scene,
+      parent: leaf,
       geometry: geometries.box,
       program: materials.gate,
-      position: [gate.x + side, 0.25, gate.z],
-      scale: [gate.width / 2 - 0.08, 0.12, 0.2],
+      position: [centerX, 0.25, 0],
+      scale: [leafWidth, 0.12, 0.2],
     });
+    // Diagonal brace for the plank-gate look.
+    const brace = addMesh(gl, {
+      parent: leaf,
+      geometry: geometries.box,
+      program: materials.gate,
+      position: [centerX, 0.52, 0.02],
+      scale: [leafWidth * 0.95, 0.09, 0.06],
+    });
+    brace.rotation.z = direction * 0.46;
   }
   for (const edge of [-1, 1]) {
     addMesh(gl, {
@@ -429,6 +468,7 @@ function addGate(world: FarmWorld) {
       scale: [0.26, 1.4, 0.26],
     });
   }
+  return leaves;
 }
 
 function addWildflowers(world: FarmWorld) {
@@ -469,37 +509,51 @@ function addWildflowers(world: FarmWorld) {
 
 export interface StaticEnvironment {
   duck: THREE.Group;
+  gate: GateLeaves;
 }
 
 export function createStaticEnvironment(world: FarmWorld): StaticEnvironment {
-  const { gl, scene, geometries, materials } = world;
+  const { gl, scene, geometries } = world;
+  const ground = createGroundMaterials();
+  // Keep the textured grass material on the world palette so teardown
+  // disposes it with the rest of the shared materials. The base dirt material
+  // is only a template for the per-patch tiling clones.
+  world.materials.grass = ground.grass;
+  const context: EnvironmentContext = { ground };
 
   const groundMesh = addMesh(gl, {
     parent: scene,
     geometry: geometries.ground,
-    program: materials.grass,
+    program: ground.grass,
     position: [0, -0.01, 0],
     scale: [1, 1, 1],
   });
   groundMesh.rotation.x = -Math.PI / 2;
 
   addCustomerRoad(world);
-  addDirtPaths(world);
+  addDirtPaths(world, context);
+  ground.path.map?.dispose();
+  ground.path.dispose();
   addCornfield(world);
   addPond(world);
-  addGate(world);
+  const gate = addGate(world);
 
   addWildflowers(world);
   createPerimeterFence(world);
   addForestBoundary(world, 'east');
   addForestBoundary(world, 'west');
   const duck = addDuck(world);
-  return { duck };
+  return { duck, gate };
 }
 
 export function updateStaticEnvironment(
   environment: StaticEnvironment,
   elapsed: number,
+  gateOpen = 0,
 ): void {
   updatePondDuck(environment.duck, elapsed);
+  // Swing both leaves open around their hinge posts (0 = closed, 1 = open).
+  const angle = Math.min(1, Math.max(0, gateOpen)) * 1.35;
+  environment.gate.left.rotation.y = angle;
+  environment.gate.right.rotation.y = -angle;
 }

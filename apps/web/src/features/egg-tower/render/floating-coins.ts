@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { SaleEvent } from '../game';
+import type { SaleEvent, TruckSoldEvent } from '../game';
 import { BILLBOARD_PITCH } from './camera';
 import { createLabelCanvas, createSpriteMesh, drawPill } from './draw-sprite';
 import { createCanvasSprite, refreshCanvasSprite } from './textures';
@@ -141,10 +141,10 @@ export function spawnSalePopups(
   billboardYaw: number,
 ): void {
   for (const event of events) {
-    if (event.type !== 'sale') {
+    if (event.type !== 'sale' && event.type !== 'truck-sold') {
       continue;
     }
-    const sale = event as SaleEvent;
+    const sale = event as SaleEvent | TruckSoldEvent;
     const wallet = nextWallet(popups.wallet);
     if (wallet) {
       const walletText = `+${formatDollar(sale.wallet)}`;

@@ -5,7 +5,6 @@ import {
   type GameState,
   KITCHEN_MAX_LEVEL,
   SILO_MAX_LEVEL,
-  SKYSCRAPER_MAX_LEVEL,
 } from '../game';
 import type { Coop, Kitchen, QueueStand, TrashBin, Worker } from './buildings';
 import type { BakeryView, DairyView, SiloView } from './buildings-farm';
@@ -14,7 +13,6 @@ import type { EmployeeView, EmployeeViews } from './employees';
 import type { FigureRig } from './figures';
 import type { GlbMount } from './glb-mount';
 import { createGlbMount } from './glb-mount';
-import type { SkyscraperView } from './skyscraper';
 import type { WeaselPool, WeaselView } from './weasels';
 
 export interface RuntimeGlbTargets {
@@ -26,7 +24,6 @@ export interface RuntimeGlbTargets {
   customers: CustomerPool;
   employees: EmployeeViews;
   weasels: WeaselPool;
-  skyscraper: SkyscraperView;
   silo: SiloView;
   dairy: DairyView;
   bakery: BakeryView;
@@ -227,10 +224,7 @@ export function createRuntimeGlbBindings(
     weaselMounts.set(view, mount);
   }
 
-  // Buildings & skyscraper.
-  const skyscraperMount = track(
-    createGlbMount({ root: targets.skyscraper.root }),
-  );
+  // Buildings; the data center stays procedural so its rack LEDs animate.
   const siloMount = track(
     createGlbMount({
       root: targets.silo.root,
@@ -288,11 +282,6 @@ export function createRuntimeGlbBindings(
         weaselMounts.get(view)?.setModel('weasel.glb');
       }
 
-      skyscraperMount.setModel(
-        state.skyscraperLevel > 0
-          ? modelName('tower', state.skyscraperLevel, SKYSCRAPER_MAX_LEVEL)
-          : null,
-      );
       siloMount.setModel(
         modelName('silo', state.buildings.silo.level, SILO_MAX_LEVEL),
       );

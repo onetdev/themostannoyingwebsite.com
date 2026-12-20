@@ -74,7 +74,7 @@ The farm follows the blueprint and is deliberately **sparse**:
   **barn plot**, **silo plot** (beside the spine), **scythe** tool, **bakery**
   (beside the barn), **dairy pasture** (south-west frontage),
   three pads in front of every unlocked coop (Hen, Quota and Storage), and a
-  post-loan skyscraper pad; locked plots (coops, barn, silo, bakery, dairy)
+  post-loan data-center pad; locked plots (coops, barn, silo, bakery, dairy)
   are flat ground outlines instead of 3D buildings so nothing blocks the view.
   The cook hire pad sits beside the kitchen upgrade near the barn and the trash
   collector pad sits on the central walkway near the trash bin
@@ -82,15 +82,40 @@ The farm follows the blueprint and is deliberately **sparse**:
   that blocks movement.
 - **Fence opening**: the south perimeter fence has an opening at the sales
   stand as well as at the gate, so customers are not served through rails.
-- **Skyscraper**: a construction lot sits between the cornfield and the barn
-  (`FARM_LAYOUT.skyscraper`); once at least one taken loan is paid off and no
-  loan remains active its pad builds 5 visible stories one at a time (each story is 2 units tall, taller than a
-  person, and the tower is 3× wider than the plot base), with a roof and
-  antenna on level 5. After the first story the next-story pad moves beside
-  the building so it stays reachable.
+- **Data center** (replaces the old skyscraper; same `FARM_LAYOUT.skyscraper`
+  lot and `skyscraperLevel` state field for save compatibility): once at least
+  one taken loan is paid off and no loan remains active, its pad builds one
+  5×5 server block per level (5 levels), stacked vertically. Each block has a
+  dark glass band with rows of blinking rack LEDs and a roof trim; a roof,
+  antenna and blinking red beacon finish the 5th block. After the first block
+  the next pad moves beside the building so it stays reachable. Once one block
+  exists the data center emits a quiet server hum that rises slightly with
+  each block (`audio/engine.ts` `syncDataCenterHum`).
+- **Pickup truck**: an off-schedule bulk buyer. Every 55–80 s (first visit
+  after 10 s) a little pickup truck drives in from the customer road through
+  the south gate (the gate leaves swing open on approach), parks just inside
+  the yard at `PICKUP_TRUCK_ARRIVAL_POINT`, waits `PICKUP_TRUCK_PARK_SECONDS`
+  then opens for loading. Walking within `PICKUP_TRUCK_LOAD_RADIUS` with carried
+  eggs loads them at `PICKUP_TRUCK_LOAD_PER_SECOND` (cooked eggs first) into
+  the 40-egg bed until full; the load is shown in the bed and on a progress
+  bar. A full bed (or `PICKUP_TRUCK_MAX_WAIT_SECONDS` of waiting) makes it
+  drive back out through the gate, paying a much lower per-egg price than
+  walk-up customers (`getPickupTruckPrices`: raw `$1.10`, cooked `$1.70`, both
+  up to `+$0.50` with market/kitchen levels) through the normal loan-garnish
+  `applySaleProceeds` path. `truck-sold`, `truck-arrived` and `truck-departed`
+  events drive popups and SFX; `stats.eggsShipped` and `stats.truckTrips`
+  track the hauls.
+- **Lamp posts & night lighting**: eight lamp posts (`LAMP_POSTS`) line the
+  gate, front walkway and yard edges. At night the sky, ambient and hemisphere
+  fill shift to a cooler blue tint, the lamp lantern heads glow warm with an
+  additive halo and a warm point light pool that fades with `getNightness`.
+- **Ground textures**: the grass and dirt path patches use seeded procedural
+  canvas textures (`render/ground-textures.ts`) with mottled patches, blade
+  strokes and pebbles, tiled in world units so dirt density stays constant on
+  every path width. They are live-only (not embedded in exported GLBs).
 - **Paths**: dirt walkways (`game/path-network.ts`, rendered by
   `render/path-layout.ts`) form one connected loop linking the stand, gate,
-  barn window, every coop front/pads, pond, skyscraper lot + next-story pad,
+  barn window, every coop front/pads, pond, data-center lot + next-block pad,
   silo and its pad, dairy and its pad, a cornfield-front track under every
   clump, trash point and every employee home. Employees **only
   walk on dirt**: routes are planned with A* over a dirt-only grid that avoids
@@ -116,16 +141,19 @@ Gameplay rules tied to the cycle:
 - **GUI**: all farm info lives inside the game frame. A compact HUD shows cash,
   loan, queue, carrying and day/night with hover tooltips for details; an icon
   rail toggles slide-over drawers (loans, farm buildings — coops, upgrades
-  and skyscraper in one tab —, staff, progress and help), a fullscreen toggle
+  and data center in one tab —, staff, progress and help), a fullscreen toggle
   (`F` also toggles fullscreen on the game frame) and the reset button.
   The progress drawer shows an egg funnel bar chart (laid → collected → cooked
   → sold, scaled to eggs laid), an egg-fate stacked bar (sold / cooked /
   spoiled) and stat tiles for customers served, rotten, trashed and exploded
   customers. There is no external side panel. The
   frame is 4:3 on desktop and switches to a taller aspect on small screens.
-  The worker collides with the barn, unlocked coops, the sales stand and the
-  pond, and is clamped inside the fenced farm bounds. The stand's counter is a
-  solid obstacle, so the worker cannot walk through it.
+  The worker collides with the sales stand, the pond and any building only
+  **once it actually exists** (the built barn, unlocked coops, built silo,
+  dairy, bakery and at least one data-center block); unpurchased plots stay
+  walkable flat ground. The worker is clamped inside the fenced farm bounds.
+  The stand's counter is a solid obstacle, so the worker cannot walk through
+  it.
 
 ## Controls
 
@@ -150,10 +178,11 @@ case-insensitively:
   enters game over.
 - `toobigtofail` — erases every taken loan (marks it fully paid and all
   milestones reached) without changing the wallet, earnings, or stats; the
-  skyscraper pad unlocks as if the loans had been repaid.
+  data-center pad unlocks as if the loans had been repaid.
 - `redpill` — toggles the debug overlay: walkable farm bounds, collision
-  footprints, purchase pad boxes, worker footprint, AI target points,
-  employee/weasel pathway lines and a live FPS readout in the canvas corner.
+  footprints filled with red diagonal hatching, purchase pad boxes, worker
+  footprint, AI target points, employee/weasel pathway lines and a live FPS
+  readout in the canvas corner.
 - `kaboomerang` — instantly explodes every mad customer who already gave up
   waiting and is walking home angry (`phase === 'leaving' &&
   leaveReason === 'angry'`, plus any waiting customer whose anger has reached 1
@@ -280,7 +309,8 @@ One real-world minute is compressed into one in-game day (`DAY_SECONDS = 60`).
 | Coop Storage upgrade     | `$35` base, `×1.8` per level (per coop, 3 levels; eggs 4→8→12)         |
 | Loan offers              | Small `$1,000`/`15%`, Medium `$3,000`/`25%`, Large `$7,000`/`30%`      |
 | Egg rot time             | `120 s` (`EGG_ROT_SECONDS`)                                            |
-| Skyscraper               | 5 levels after loan payoff, `$3,000` base, `×2` per level ($93k total) |
+| Data center              | 5 blocks after loan payoff, `$3,000` base, `×2` per level ($93k total) |
+| Pickup truck prices      | Raw `$1.10`, cooked `$1.70` (+ upgrades); 40-egg bed, 55–80 s visits   |
 | Purchase bank fill rate  | `$12/s` + `$3/s` per worker level, ramping `+0.25/s` to `2.5×`         |
 | Pad activation delay     | `0.666 s` (`PURCHASE_DWELL_SECONDS`)                                   |
 | Max funded purchase time | `3 s` (`PURCHASE_MAX_COMPLETE_SECONDS`)                                |
@@ -321,10 +351,10 @@ zero, the unpaid flag clears and staff resumes.
   loan. Pay **any amount up to the wallet cash and the remaining balance**
   immediately (`repayLoan`), or use the full payoff shortcut when affordable;
   partial payments still garnish future sales until the loan reaches `$0`.
-- The skyscraper pad stays locked until at least one taken loan is fully
+- The data-center pad stays locked until at least one taken loan is fully
   repaid and no other taken loan still has a balance. If no loan was ever
-  taken, sales still pay `100%` into the wallet, but the tower needs a repaid
-  loan to unlock.
+  taken, sales still pay `100%` into the wallet, but the data center needs a
+  repaid loan to unlock.
 - Legacy saves containing the old single `loan` object are migrated into a
   taken Medium loan; the current save format still uses version 2 under
   `egg-tower-save-v2`.
@@ -455,7 +485,7 @@ global event bus (`egg-tower:achievement`):
 
 - `egg-tower-loan-paid` — repay every taken loan (at least one loan must have
   been taken).
-- `egg-tower-tower-topped` — build all 5 skyscraper stories.
+- `egg-tower-tower-topped` — build all 5 data-center blocks.
 - `egg-tower-full-crew` — hire all five farm helpers.
 - `egg-tower-egg-magnate` — sell 500 eggs (progressive).
 - `egg-tower-people-pleaser` — serve 100 customers (progressive).
@@ -469,7 +499,8 @@ kept.
 - `store.ts` — local Zustand store + `persist` middleware (the only writer).
 - `game/` — pure simulation with no React/WebGL imports: `config`, `economy`,
   `create-state`, `sim-tick`, `sim-customers`, `sim-sales`, `sim-employees`,
-  `sim-farm` (corn, silo, dairy and coop tick helpers), `stations`, `targeting`,
+  `sim-farm` (corn, silo, dairy and coop tick helpers), `sim-truck` (pickup
+  truck lifecycle and bulk loading), `stations`, `targeting`,
   `worker-path` (click-to-move grid A* around obstacles), `cheats`, `collision`,
   `weasels`, `rot`, `rng`, `persistence` (parser only),
   `path-network` (shared dirt path data + routing grid), `goods` (product
@@ -480,7 +511,10 @@ kept.
   `buildings` (3 barn tiers + trash bin), `buildings-farm` (cornfield, silo,
   dairy, bakery), `corn-model` (shared merged low-poly corn plant + husked cob
   geometries for the field, background boundary, worker/silo stacks and
-  showcase), `explosions` (kaboomerang bursts), `skyscraper` (5 stories),
+  showcase), `explosions` (kaboomerang bursts), `datacenter` (5 stacked 5×5
+  server blocks with blinking rack LEDs and beacon), `lamps` (lamp posts with
+  night glow + point lights), `truck` (pickup truck view, bed egg stack and
+  gate-open sync), `ground-textures` (procedural grass/dirt canvases),
   `coop-model` (3 coop tiers), `day-night`, `debug-overlay`, `path-layout`,
   `chicken-wander`, `egg-crate`,
   `employees`, `stations` (ground pads), `customers` (with order bubbles),
@@ -519,16 +553,18 @@ music tracks in parallel).
 
 - **SFX** (`audio/engine.ts`): `renderSfxBank` renders a pool of eight
   `OfflineAudioContext`s × three variants per event plus the pad dwell/bank
-  loops. `EggTowerSfx.preload()` / `setPreloaded()` install the buffers and
+  loops and the data-center hum loop. `EggTowerSfx.preload()` / `setPreloaded()` install the buffers and
   `play()` replays them through native `AudioBufferSourceNode`s. If a buffer is
   missing the engine still falls back to live synthesis. `audio/director.ts`
   maps simulation events (`sale`, `egg-transfer`, `purchase-complete`,
   `weasel-ate`) and state deltas (laying, cooking, bakery/dairy production,
   rot, day charge, angry customers, empty silo, game over) to sounds with a
-  short throttle for ambient cues. Playback respects the global sound
-  preference (`enableSound`), stays locked until the first user gesture arms the
-  audio context, and the icon rail exposes a mute toggle. Pad dwell/bank loops
-  follow `purchaseDwell`.
+  short throttle for ambient cues (plus truck arrive/load/sale/leave). Playback
+  respects the global sound preference (`enableSound`), stays locked until the
+  first user gesture arms the audio context, and the icon rail exposes a mute
+  toggle. Pad dwell/bank loops follow `purchaseDwell`; the data-center hum
+  follows `skyscraperLevel` via `syncDataCenterHum` and survives pad loop
+  stops (`stopPadLoops`).
 - **Music** (`audio/music.ts`): built on **Tone.js** (`tone@^15.1.22`,
   lazy-loaded). Three tracks are rendered offline via `Tone.Offline` at 24 kHz
   with a wrapped equal-power tail for seamless loops: `morning` (warm

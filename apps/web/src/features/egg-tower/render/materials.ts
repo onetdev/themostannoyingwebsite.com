@@ -202,13 +202,21 @@ export function applyLighting(
   const { lightDirection, sunColor, ambient, sky, fog } = dayNight;
   const [sx, sy, sz] = sunColor;
   const [lx, ly, lz] = lightDirection;
+  // Night shifts the fill light toward a cool blue so shadows, the ground and
+  // the sky all read as moonlit rather than just dimmed.
+  const night = Math.min(1, Math.max(0, (0.58 - ambient) / 0.28));
+  const cool = 1 - night * 0.55;
   lighting.directional.color.setRGB(sx, sy, sz);
   lighting.directional.position.set(lx * 14, Math.max(4, ly * 16), lz * 14);
   lighting.directional.intensity = 1.25 * (0.35 + ambient);
-  lighting.hemisphere.color.setRGB(sx * 0.95, sy * 0.97, sz);
-  lighting.hemisphere.groundColor.setRGB(0.32, 0.4, 0.28);
+  lighting.hemisphere.color.setRGB(sx * 0.95 * cool, sy * 0.97, sz);
+  lighting.hemisphere.groundColor.setRGB(
+    0.32 * cool,
+    0.4 * (1 - night * 0.35),
+    0.28 + night * 0.22,
+  );
   lighting.hemisphere.intensity = 0.55 + ambient * 0.6;
-  lighting.ambient.color.setRGB(sx, sy, sz);
+  lighting.ambient.color.setRGB(sx * 0.8, sy * 0.9, sz);
   lighting.ambient.intensity = 0.22 + ambient * 0.35;
   lighting.fog.color.setRGB(fog[0], fog[1], fog[2]);
   void sky;

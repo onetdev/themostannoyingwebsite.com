@@ -24,7 +24,8 @@ import {
 } from './buildings-farm';
 import { createFollowCamera } from './camera';
 import { createCustomerPool } from './customers';
-import { getDayNightLighting } from './day-night';
+import { createDataCenter } from './datacenter';
+import { getDayNightLighting, getNightness } from './day-night';
 import { createDebugOverlay, syncDebugOverlay } from './debug-overlay';
 import { createEggFlights, processEggTransfers } from './egg-flights';
 import { createEmployeeViews } from './employees';
@@ -39,12 +40,13 @@ import {
   updateSalePopups,
 } from './floating-coins';
 import { createRuntimeGlbBindings } from './glb-bindings';
+import { createLamps } from './lamps';
 import { applySceneLighting, type SharedLighting } from './materials';
 import { addMesh, disposeObject, enableShadows } from './mesh';
-import { createSkyscraper } from './skyscraper';
 import { createStationViews, type StationLabel } from './stations';
 import { createSceneRuntime, syncSceneViews } from './sync';
 import { createTraffic, updateTraffic } from './traffic';
+import { createTruckView, getGateOpenAmount } from './truck';
 import { createWeaselPool, syncWeasels } from './weasels';
 import { createFarmWorld } from './world';
 
@@ -227,11 +229,13 @@ export function createFarmScene(
   const traffic = createTraffic(world);
   const weasels = createWeaselPool(world);
   const explosions = createExplosionPool(world);
-  const skyscraper = createSkyscraper(world);
+  const skyscraper = createDataCenter(world);
   const silo = createSilo(world);
   const dairy = createDairy(world);
   const bakery = createBakery(world);
   const cornfield = createCornfield(world);
+  const truck = createTruckView(world);
+  const lamps = createLamps(world);
   const debugOverlay = createDebugOverlay(world);
   const runtime = createSceneRuntime();
   const marker = addMesh(renderer, {
@@ -265,6 +269,8 @@ export function createFarmScene(
     dairy,
     bakery,
     cornfield,
+    truck,
+    lamps,
     debugOverlay,
     materials: world.materials,
   };
@@ -277,7 +283,6 @@ export function createFarmScene(
     customers,
     employees,
     weasels,
-    skyscraper,
     silo,
     dairy,
     bakery,
@@ -350,17 +355,22 @@ export function createFarmScene(
       }
       onSimulationEvents?.(events, next);
       processEggTransfers(flights, events, next.elapsed);
+      const currentLighting = getDayNightLighting(next.elapsed);
       syncSceneViews(views, next, {
         formatStation,
         runtime,
         deltaSeconds,
+        nightness: getNightness(currentLighting),
       });
       glbBindings.sync(next);
       spawnSalePopups(salePopups, events, next.elapsed, 0);
       updateSalePopups(salePopups, next.elapsed, 0);
       updateTraffic(world, traffic, deltaSeconds);
-      updateStaticEnvironment(environment, next.elapsed);
-      const currentLighting = getDayNightLighting(next.elapsed);
+      updateStaticEnvironment(
+        environment,
+        next.elapsed,
+        getGateOpenAmount(next),
+      );
       applySceneLighting(world.scene, lighting, currentLighting);
       syncWeasels(weasels, next);
       syncExplosions(explosions, next);

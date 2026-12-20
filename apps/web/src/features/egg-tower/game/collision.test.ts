@@ -70,6 +70,36 @@ describe('egg tower collision', () => {
     }
   });
 
+  it('only blocks building footprints once the building is actually built', () => {
+    const state = createInitialState();
+    const initial = getActiveObstacles(state.coops, 0, state.buildings).map(
+      (obstacle) => obstacle.id,
+    );
+    expect(initial).not.toContain('kitchen');
+    expect(initial).not.toContain('silo');
+    expect(initial).not.toContain('dairy');
+    expect(initial).not.toContain('bakery');
+    expect(initial).not.toContain('skyscraper');
+
+    const built = getActiveObstacles(state.coops, 0, {
+      ...state.buildings,
+      barnBuilt: true,
+      bakery: true,
+      silo: { ...state.buildings.silo, built: true },
+      dairy: { ...state.buildings.dairy, built: true },
+    }).map((obstacle) => obstacle.id);
+    expect(built).toContain('kitchen');
+    expect(built).toContain('silo');
+    expect(built).toContain('dairy');
+    expect(built).toContain('bakery');
+    expect(built).not.toContain('skyscraper');
+    expect(
+      getActiveObstacles(state.coops, 1, state.buildings).some(
+        (obstacle) => obstacle.id === 'skyscraper',
+      ),
+    ).toBe(true);
+  });
+
   it('keeps the starting position unobstructed', () => {
     const state = createInitialState();
     const obstacles = getActiveObstacles(state.coops);

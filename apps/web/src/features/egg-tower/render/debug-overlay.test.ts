@@ -4,15 +4,23 @@ import { createInitialState } from '../game/create-state';
 describe('debug overlay data sources', () => {
   it('lists the blocking footprints for the walkable area', () => {
     const state = createInitialState();
-    const obstacles = getActiveObstacles(state.coops, 0);
+    const obstacles = getActiveObstacles(state.coops, 0, state.buildings);
     const ids = obstacles.map((obstacle) => obstacle.id);
     expect(ids.some((id) => id.startsWith('coop-'))).toBe(true);
-    expect(ids).toContain('kitchen');
+    // The barn plot does not block until the barn is actually built.
+    expect(ids).not.toContain('kitchen');
     expect(ids).toContain('stand');
     expect(ids).toContain('pond');
     expect(ids).not.toContain('skyscraper');
+    const built = getActiveObstacles(state.coops, 0, {
+      ...state.buildings,
+      barnBuilt: true,
+    });
+    expect(built.map((o) => o.id)).toContain('kitchen');
     expect(
-      getActiveObstacles(state.coops, 1).some((o) => o.id === 'skyscraper'),
+      getActiveObstacles(state.coops, 1, state.buildings).some(
+        (o) => o.id === 'skyscraper',
+      ),
     ).toBe(true);
   });
 
