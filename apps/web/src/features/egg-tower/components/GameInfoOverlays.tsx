@@ -1,6 +1,13 @@
 'use client';
 
-import { Badge, Button, Icon, type IconAliaseKey, Progress } from '@maw/ui-lib';
+import {
+  Badge,
+  Button,
+  Icon,
+  type IconAliaseKey,
+  Progress,
+  Slider,
+} from '@maw/ui-lib';
 import { formatCurrency } from '@maw/utils/formatter';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
@@ -26,13 +33,22 @@ import {
   type UpgradeId,
 } from '../game';
 
-export type OverlayPanelId = 'loan' | 'farm' | 'staff' | 'progress' | 'help';
+export type OverlayPanelId =
+  'loan' | 'farm' | 'staff' | 'progress' | 'sound' | 'help';
 
 interface PanelProps {
   state: GameState;
 }
 
-export interface GameInfoPanelProps extends PanelProps {
+export interface SoundPanelProps {
+  musicVolume: number;
+  sfxVolume: number;
+  onMusicVolumeChange?: (volume: number) => void;
+  onSfxVolumeChange?: (volume: number) => void;
+  onResetVolumes?: () => void;
+}
+
+export interface GameInfoPanelProps extends PanelProps, SoundPanelProps {
   panel: OverlayPanelId;
   onTakeLoan?: (offerId: LoanOfferId) => void;
   onRepayLoan?: (offerId: LoanOfferId, amount?: number) => void;
@@ -737,6 +753,70 @@ function BuildingsPanel({ state }: PanelProps) {
   );
 }
 
+function VolumeSlider({
+  label,
+  value,
+  onChange,
+  testId,
+}: {
+  label: string;
+  value: number;
+  onChange?: (volume: number) => void;
+  testId: string;
+}) {
+  const percent = Math.round(Math.min(1, Math.max(0, value)) * 100);
+  return (
+    <div className="flex flex-col gap-1.5" data-testid={testId}>
+      <div className="flex items-center justify-between text-xs">
+        <span className="font-medium">{label}</span>
+        <span className="text-muted-foreground tabular-nums">{percent}%</span>
+      </div>
+      <Slider
+        min={0}
+        max={100}
+        value={[percent]}
+        onValueChange={(next) => {
+          const raw = Array.isArray(next) ? next[0] : next;
+          if (typeof raw === 'number') {
+            onChange?.(raw / 100);
+          }
+        }}
+        aria-label={label}
+        data-testid={`${testId}-slider`}
+      />
+    </div>
+  );
+}
+
+function SoundPanel({
+  musicVolume,
+  sfxVolume,
+  onMusicVolumeChange,
+  onSfxVolumeChange,
+}: SoundPanelProps) {
+  const t = useTranslations('eggTower');
+  return (
+    <div
+      className="flex flex-col gap-4 text-xs"
+      data-testid="egg-tower-sound-panel"
+    >
+      <p className="text-muted-foreground">{t('game.soundHelp')}</p>
+      <VolumeSlider
+        label={t('game.musicVolume')}
+        value={musicVolume}
+        onChange={onMusicVolumeChange}
+        testId="egg-tower-music-volume"
+      />
+      <VolumeSlider
+        label={t('game.sfxVolume')}
+        value={sfxVolume}
+        onChange={onSfxVolumeChange}
+        testId="egg-tower-sfx-volume"
+      />
+    </div>
+  );
+}
+
 function HelpPanel() {
   const t = useTranslations('eggTower');
 
@@ -758,6 +838,7 @@ export const OVERLAY_PANELS: readonly {
   { id: 'farm', icon: 'warehouse' },
   { id: 'staff', icon: 'users' },
   { id: 'progress', icon: 'chartLine' },
+  { id: 'sound', icon: 'volumeHigh' },
   { id: 'help', icon: 'info' },
 ];
 
@@ -766,6 +847,7 @@ const PANEL_TITLES: Record<OverlayPanelId, string> = {
   farm: 'buildings.title',
   staff: 'automation.title',
   progress: 'progress.title',
+  sound: 'game.soundTitle',
   help: 'game.helpTitle',
 };
 
@@ -775,6 +857,11 @@ export function GameInfoPanel({
   onTakeLoan,
   onRepayLoan,
   onFireEmployee,
+  musicVolume,
+  sfxVolume,
+  onMusicVolumeChange,
+  onSfxVolumeChange,
+  onResetVolumes,
 }: GameInfoPanelProps) {
   switch (panel) {
     case 'loan':
@@ -791,6 +878,16 @@ export function GameInfoPanel({
       return <AutomationList state={state} onFireEmployee={onFireEmployee} />;
     case 'progress':
       return <ProgressPanel state={state} />;
+    case 'sound':
+      return (
+        <SoundPanel
+          musicVolume={musicVolume}
+          sfxVolume={sfxVolume}
+          onMusicVolumeChange={onMusicVolumeChange}
+          onSfxVolumeChange={onSfxVolumeChange}
+          onResetVolumes={onResetVolumes}
+        />
+      );
     case 'help':
       return <HelpPanel />;
   }

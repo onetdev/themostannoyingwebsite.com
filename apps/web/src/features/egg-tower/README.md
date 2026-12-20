@@ -35,27 +35,32 @@ pad, path strip and prop footprint is a whole-tile rectangle authored in
 `TILE_PLACEMENTS` / `PAD_TILES` / `TILE_PATH_RECTS`; world-space layout,
 collision, pathfinding and rendering all derive from that single table.
 
-Tile map schematic (north at the top, `+X` east, `+Z` south; farm tiles are
-`x ∈ [-12, 12)`, `z ∈ [-12, 6)`):
+Tile map schematic (north at the top, `+X` east, `+Z` south; the enlarged
+farm tiles are `x ∈ [-16, 16)`, `z ∈ [-16, 10)` — 32×26 tiles):
 
-- **North / cornfield**: harvestable clumps sit on two tile rows north of a
-  full-width dirt track under the field edge. The field itself is a large
-  natural boundary extending past the fence (`FARM_LAYOUT.cornfield`).
+- **North / cornfield**: harvestable clumps (17 columns × 2 tile rows) sit on
+  two tile rows north of a full-width dirt track under the field edge. The
+  field itself is a large natural boundary extending past the fence
+  (`FARM_LAYOUT.cornfield`).
 - **North-west**: the **data center** occupies a 5×5 tile lot; one 5×5 block is
   built per level on the same lot (the next pad moves one tile row south).
-- **North-east**: **Coop 1** (4×4) and **Coop 2** (4×4) side by side with a
-  1-tile dirt path between them; their Hen / Quota / Storage pads sit on the
-  1×3 tile row directly south of each yard.
+- **North-east**: **Coop 1** (4×4) and **Coop 2** (4×4) spaced apart with wide
+  grass and dirt corridors; their Hen / Quota / Storage pads sit on the 1×3
+  tile row directly south of each yard.
 - **Mid-west**: **Barn** (4×3), **Silo** (2×2), **Bakery** (2×2) and **Coop 3**
   (4×4, east) with dirt paths along every frontage and kitchen-window wall.
 - **South-west**: **Dairy** (4×3) with its upgrade pad on the tile directly
-  north.
+  north, and the 1×1 **trash bin** on the west trash row.
 - **South-east**: the **pond** is a **5×3** tile basin with reeds, lily pads
   and a duck that orbits inside the basin.
-- **South-center**: the **stand** (3×2), **trash bin** (1×1) and the 2-tile
-  **gate** gap aligned to a straight 2-tile truck lane running north to the
-  parked truck footprint (2×3 tiles). South of the fence are a 2-tile paved
+- **South-center**: the **stand** (3×2) and the 2-tile **gate** gap aligned to
+  a straight 2-tile truck lane. The truck parks on the three tile rows directly
+  north of the gate, its nose at the fence line, **facing the road** (+Z) so
+  it backs in and drives out forward. South of the fence are a 2-tile paved
   customer pavement and a 2-tile two-lane road, both built from whole tiles.
+- **Spacing**: the 32×26 expansion leaves generous grass margins between the
+  yards, paths and crop rows so the farm reads less crowded at the follow
+  camera zoom.
 - **Purchase pads**: every upgrade, automation, tool and building pad is a 1×1
   tile squircle with radius 0.5, labeled on the floor. The **scythe** and
   **silo upgrade** pads are available from the start; the **silo** is pre-built
@@ -79,8 +84,9 @@ Tile map schematic (north at the top, `+X` east, `+Z` south; farm tiles are
   the south-west frontage; both are optional buildings unlocked through their
   own pads.
 - **Cornfield**: the northern cornfield is made of harvestable clumps on two
-  tile rows (`z` tiles -12 and -11, x tiles -6..6, one clump per tile center)
-  on a dirt track along its front. The player must buy a **scythe** before cutting (available from the start); walking into mature
+  tile rows (`z` tiles -15 and -14, x tiles -8..8, one clump per tile center)
+  on a dirt track along its front. The player must buy a **scythe** before
+  cutting (available from the start); walking into mature
   corn cuts the clump to stubble, yields corn cobs that stack on the worker's
   head, and the clump regrows over time. The cornfield renders as an
   `InstancedMesh` so cutting/regrowing is cheap. The farmhand cuts corn into
@@ -123,17 +129,19 @@ Tile map schematic (north at the top, `+X` east, `+Z` south; farm tiles are
 - **Data center** (replaces the old skyscraper; same `FARM_LAYOUT.skyscraper`
   lot and `skyscraperLevel` state field for save compatibility): once at least
   one taken loan is paid off and no loan remains active, its pad builds one
-  5×5 server block per level (5 levels), stacked vertically. Each block has a
-  dark glass band with rows of blinking rack LEDs and a roof trim; a roof,
-  antenna and blinking red beacon finish the 5th block. After the first block
-  the next pad moves beside the building so it stays reachable. Once one block
-  exists the data center emits a quiet server hum that rises slightly with
-  each block (`audio/engine.ts` `syncDataCenterHum`).
+  5×5 server block per level (5 levels), stacked vertically. The shell is
+  matte near-black with a darker glass band, rows of blinking rack LEDs and
+  roof trim; a roof, antenna and blinking red beacon finish the 5th block.
+  After the first block the next pad moves beside the building so it stays
+  reachable. Once one block exists the data center emits a global, level-scaled
+  server hum + fan-noise bed (`audio/engine.ts` `syncDataCenterHum`): silent at
+  level 0, then louder and slightly higher-pitched at each level up to 5.
 - **Pickup truck**: an off-schedule bulk buyer. Every 55–80 s (first visit
-  after 10 s) a little pickup truck drives in from the customer road through
-  the south 2-tile gate (the gate leaves swing open on approach) and follows
-  the 2-tile lane north to its 2×3 tile parking spot at
-  `PICKUP_TRUCK_ARRIVAL_POINT`. **The truck is solid**: while parked, loading,
+  after 10 s) a little pickup truck backs in from the customer road through the
+  south 2-tile gate (the gate leaves swing outward on approach) and follows the
+  2-tile lane to its 2×3 tile parking spot at `PICKUP_TRUCK_ARRIVAL_POINT`,
+  which sits one tile from the south fence so the cab faces the road. **The
+  truck is solid**: while parked, loading,
   arriving or leaving, its quantized 2×3 tile footprint is in
   `getActiveObstacles`, so the worker cannot walk or click-path through it.
   It waits `PICKUP_TRUCK_PARK_SECONDS`
@@ -148,7 +156,7 @@ Tile map schematic (north at the top, `+X` east, `+Z` south; farm tiles are
   events drive popups and SFX; `stats.eggsShipped` and `stats.truckTrips`
   track the hauls.
 - **Lamp posts & night lighting**: eight lamp posts (`LAMP_POSTS`) line the
-  gate, front walkway and yard edges. At night the sky, ambient and hemisphere
+  widened gate, walkways and yard edges. At night the sky, ambient and hemisphere
   fill shift to a cooler blue tint, the lamp lantern heads glow warm with an
   additive halo and a warm point light pool that fades with `getNightness`.
 - **Ground textures**: the grass and dirt path patches use seeded procedural
@@ -196,8 +204,10 @@ Gameplay rules tied to the cycle:
   level-1 silo, dairy, bakery and at least one data-center block); unpurchased
   plots stay walkable flat ground. The pickup truck is a solid 2×3 tile
   obstacle whenever it is on the farm. The worker is clamped inside the fenced
-  tile bounds. The stand's counter is a solid obstacle, so the worker cannot
-  walk through it.
+  tile bounds inset by `WORKER_FENCE_CLEARANCE` (`0.35`, matching the worker
+  radius), so its body never overlaps the perimeter fence rails — for WASD
+  movement, click targets, pathfinding and collision push-out. The stand's
+  counter is a solid obstacle, so the worker cannot walk through it.
 
 ## Controls
 
@@ -575,9 +585,11 @@ kept.
   grid, labels, camera, 3-row scroll animation), materials/world helpers.
 - `audio/` — pre-rendered Web Audio SFX engine (`engine.ts`), Tone.js offline
   background music renderer + buffer player (`music.ts`), preload orchestrator
-  (`preload.ts`) and simulation-event director.
+  (`preload.ts`), simulation-event director and persisted Music/SFX level store
+  (`volume-settings.ts`).
 - `components/` — `EggTowerPage`, `EggTowerGame`, `GameHud`, `GameSidePanel`
-  (in-frame overlay rail/drawers), `GameInfoOverlays`, `GameLoadingScreen`
+  (in-frame overlay rail/drawers, including the Sound panel volume sliders),
+  `GameInfoOverlays`, `GameLoadingScreen`
   (audio pre-render progress overlay), `ModelShowcase` (showcase dialog),
   `DebugFps`, `ResetFarmDialog`, keyboard movement, cheat-code and fullscreen
   hooks.
@@ -611,9 +623,9 @@ music tracks in parallel).
   short throttle for ambient cues (plus truck arrive/load/sale/leave). Playback
   respects the global sound preference (`enableSound`), stays locked until the
   first user gesture arms the audio context, and the icon rail exposes a mute
-  toggle. Pad dwell/bank loops follow `purchaseDwell`; the data-center hum
-  follows `skyscraperLevel` via `syncDataCenterHum` and survives pad loop
-  stops (`stopPadLoops`).
+  toggle. Pad dwell/bank loops follow `purchaseDwell`; the data-center
+  ambience follows `skyscraperLevel` via `syncDataCenterHum` (level-scaled gain
+  and pitch up to 5) and survives pad loop stops (`stopPadLoops`).
 - **Music** (`audio/music.ts`): built on **Tone.js** (`tone@^15.1.22`,
   lazy-loaded). Three tracks are rendered offline via `Tone.Offline` at 24 kHz
   with a wrapped equal-power tail for seamless loops: `morning` (warm
@@ -623,7 +635,11 @@ music tracks in parallel).
   track's end; it does **not** switch with the day/night phase. Playback runs
   through native `AudioBufferSourceNode`s at a quieter `0.5` bed gain under
   the `0.7` SFX master, sharing the same gesture arming and unmount teardown as
-  the SFX engine.
+  the SFX engine. Both levels are user-adjustable from the **Sound** overlay
+  panel (Music volume slider and SFX volume slider, shown as percentages) and
+  persisted in `egg-tower-volume-settings-v1` via `audio/volume-settings.ts`,
+  separate from the farm save so resetting the farm keeps the player's audio
+  levels.
 - **Preload** (`audio/preload.ts`): `preloadAudio` orchestrates SFX + music in
   parallel, dedupes concurrent calls, broadcasts every
   `{ stage, done, total }` progress update (plus the latest snapshot to late

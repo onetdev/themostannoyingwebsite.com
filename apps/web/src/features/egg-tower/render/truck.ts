@@ -4,6 +4,7 @@ import {
   getPickupTruckLoad,
   PICKUP_TRUCK_CAPACITY,
   PICKUP_TRUCK_GATE_Z,
+  PICKUP_TRUCK_PARKED_FACING,
 } from '../game';
 import { createEggStack, type EggStack } from './egg-stack';
 import { addMesh } from './mesh';
@@ -15,9 +16,10 @@ import {
 import type { FarmWorld } from './world';
 
 /**
- * Pickup truck that parks on the customer pavement just outside the gate when
- * it arrives, waits for the worker to load bulk eggs into its bed, then drives
- * off south down the road once full.
+ * Pickup truck that backs in through the gate and parks on the tiles directly
+ * north of the south fence, cab facing the road (+Z). It waits for the worker
+ * to load bulk eggs into its bed, then drives out forward down the road once
+ * full.
  */
 
 const WHEEL_RADIUS = 0.24;
@@ -61,8 +63,8 @@ export function createTruckView(world: FarmWorld): TruckView {
   const body = new THREE.Group();
   root.add(body);
 
-  // Chassis and bed floor (truck faces +Z when driving in; arrival heading
-  // faces the gate, so the cab is at the farm side of the parked truck).
+  // Chassis and bed floor (model front is +Z; the parked truck faces the road
+  // so the cab sits at the gate side and the bed faces the farm).
   addMesh(gl, {
     parent: body,
     geometry: geometries.box,
@@ -190,10 +192,9 @@ export function syncTruck(view: TruckView, state: GameState): void {
     return;
   }
   view.root.position.set(truck.x, 0, truck.z);
-  // Model front is +Z. Driving north (-Z) into the farm is a half turn;
-  // leaving heads south (+Z) so it faces forward along the road.
-  const leaving = truck.phase === 'leaving';
-  view.root.rotation.y = leaving ? 0 : Math.PI;
+  // Model front is +Z. The truck backs in through the gate and parks facing
+  // the road (+Z), so it always points toward the gate and drives out forward.
+  view.root.rotation.y = PICKUP_TRUCK_PARKED_FACING;
 
   // Subtle suspension bob + wheel spin while driving.
   const load = getPickupTruckLoad(truck);

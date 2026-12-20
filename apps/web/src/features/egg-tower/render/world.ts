@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import { createGableGeometry } from './geometry';
 import { createMaterials, type Materials } from './materials';
 
-export const GROUND_WIDTH = 40;
-export const GROUND_DEPTH = 38;
+export const GROUND_WIDTH = 56;
+export const GROUND_DEPTH = 54;
 
 /**
  * Shared render world for the farm: one three.js scene with cached primitives

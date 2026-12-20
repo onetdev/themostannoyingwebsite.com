@@ -88,7 +88,7 @@ export function getDayNightLighting(elapsed: number): DayNightLighting {
     sunColor,
     lightDirection,
     fog: [sky[0] * 0.94, sky[1] * 0.96, sky[2] * 0.98],
-    fogNear: 26,
-    fogFar: 52,
+    fogNear: 32,
+    fogFar: 64,
   };
 }

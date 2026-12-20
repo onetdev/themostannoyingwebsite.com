@@ -72,8 +72,15 @@ const NOISE_SECONDS = 2;
 const MIN_FREQUENCY = 20;
 const DEFAULT_ATTACK = 0.005;
 const DWELL_BUFFER_SECONDS = 0.68;
-const HUM_BUFFER_SECONDS = 2;
+const HUM_BUFFER_SECONDS = 3;
 const HUM_BASE_HZ = 55;
+/** Data-center ambience builds with each purchased level (max level 5). */
+const HUM_MAX_LEVEL = 5;
+/** Hum gain ramps from this floor at level 1 up to 1.0 at max level. */
+const HUM_BASE_GAIN = 0.38;
+const HUM_GAIN_PER_LEVEL = 0.12;
+/** Pitch rises a little per level so a tall rack stack sounds denser. */
+const HUM_PITCH_PER_LEVEL = 0.07;
 const BANK_TICK_COUNT = 8;
 const BANK_TICK_INTERVAL = 0.17;
 const BANK_PITCHES = [0.94, 1.02, 0.98, 1.08, 0.92, 1.05, 0.96, 1];
@@ -732,8 +739,9 @@ export async function renderSfxBank(
   );
   tick();
 
-  // Seamless low hum for the data center: every partial completes an integer
-  // number of cycles over the loop so repeating it produces no click.
+  // Seamless low hum plus steady server-fan noise for the data center. Every
+  // partial completes an integer number of cycles over the loop and the noise
+  // bed is full-length (no fade), so repeating it produces no click.
   const hum = await renderOfflineBuffer(
     ctx,
     HUM_BUFFER_SECONDS,
@@ -744,7 +752,7 @@ export async function renderSfxBank(
         HUM_BASE_HZ * 2,
         null,
         HUM_BUFFER_SECONDS,
-        0.04,
+        0.05,
         base,
       ]);
       voice.tone([
@@ -752,8 +760,28 @@ export async function renderSfxBank(
         HUM_BASE_HZ * 3,
         null,
         HUM_BUFFER_SECONDS,
-        0.016,
+        0.02,
         base,
+      ]);
+      voice.noise([
+        HUM_BUFFER_SECONDS,
+        'bandpass',
+        320,
+        320,
+        0.7,
+        0.05,
+        base,
+        0.001,
+      ]);
+      voice.noise([
+        HUM_BUFFER_SECONDS,
+        'lowpass',
+        180,
+        180,
+        0.5,
+        0.035,
+        base,
+        0.001,
       ]);
     },
   );
@@ -775,14 +803,17 @@ export class EggTowerSfx {
   private bankStop: (() => void) | null = null;
   private humStop: (() => void) | null = null;
   private humLevel = 0;
+  private humSource: AudioBufferSourceNode | null = null;
+  private humGainValue = 0;
 
   /**
-   * Starts, retunes or stops the continuous data-center hum. The engine keeps
-   * the requested level even before the first user gesture, so the hum fades
-   * in as soon as audio is armed/unmuted.
+   * Starts, retunes or stops the continuous data-center ambience. The engine
+   * keeps the requested level even before the first user gesture, so the hum
+   * fades in as soon as audio is armed/unmuted. It gets louder and slightly
+   * higher-pitched per built level up to `HUM_MAX_LEVEL`.
    */
   public syncDataCenterHum(level: number): void {
-    const target = Math.max(0, Math.min(4, level));
+    const target = Math.max(0, Math.min(HUM_MAX_LEVEL, Math.round(level)));
     this.humLevel = target;
     if (target <= 0) {
       this.stopDataCenterHum();
@@ -798,8 +829,24 @@ export class EggTowerSfx {
     this.startHumSource();
   }
 
+  /** Current level-scaled data-center ambience gain (0 while silent). */
+  public get dataCenterHumGain(): number {
+    return this.humLevel <= 0 ? 0 : this.humGainValue;
+  }
+
+  /** Current level-scaled data-center ambience playback rate. */
+  public get dataCenterHumRate(): number {
+    return 1 + Math.max(0, this.humLevel - 1) * HUM_PITCH_PER_LEVEL;
+  }
+
+  private humGainForLevel(level: number): number {
+    return Math.min(1, HUM_BASE_GAIN + level * HUM_GAIN_PER_LEVEL);
+  }
+
   public stopDataCenterHum(): void {
     this.humLevel = 0;
+    this.humGainValue = 0;
+    this.humSource = null;
     this.humStop?.();
     this.humStop = null;
   }
@@ -810,14 +857,17 @@ export class EggTowerSfx {
 
   private applyHumLevel(): void {
     const ctx = this.ctx;
-    const master = this.master;
-    if (!ctx || !master || !this.humStop) {
+    if (!ctx || !this.humStop) {
       return;
     }
+    this.humGainValue = this.humGainForLevel(this.humLevel);
     const gain = this.ctxHumGain;
     if (gain) {
-      gain.gain.setTargetAtTime(
-        Math.min(1, 0.45 + this.humLevel * 0.16),
+      gain.gain.setTargetAtTime(this.humGainValue, ctx.currentTime, 0.2);
+    }
+    if (this.humSource) {
+      this.humSource.playbackRate.setTargetAtTime(
+        this.dataCenterHumRate,
         ctx.currentTime,
         0.2,
       );
@@ -832,15 +882,18 @@ export class EggTowerSfx {
       return;
     }
     const gain = ctx.createGain();
-    gain.gain.value = Math.min(1, 0.45 + this.humLevel * 0.16);
+    this.humGainValue = this.humGainForLevel(this.humLevel);
+    gain.gain.value = this.humGainValue;
     gain.connect(this.master);
     const humBuffer = this.loops?.hum[0];
     if (humBuffer) {
       const source = ctx.createBufferSource();
       source.buffer = humBuffer;
       source.loop = true;
+      source.playbackRate.value = this.dataCenterHumRate;
       source.connect(gain);
       source.start();
+      this.humSource = source;
       const stop = () => {
         try {
           source.stop(ctx.currentTime + 0.03);
@@ -852,6 +905,7 @@ export class EggTowerSfx {
         if (this.humStop === stop) {
           this.humStop = null;
           this.ctxHumGain = null;
+          this.humSource = null;
         }
       };
       this.humStop = stop;
@@ -886,6 +940,7 @@ export class EggTowerSfx {
       if (this.humStop === stop) {
         this.humStop = null;
         this.ctxHumGain = null;
+        this.humSource = null;
       }
     };
     this.humStop = stop;

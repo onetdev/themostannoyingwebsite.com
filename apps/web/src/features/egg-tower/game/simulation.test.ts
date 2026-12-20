@@ -194,12 +194,12 @@ describe('egg tower simulation', () => {
     const state = createInitialState();
     const target = setWorkerTarget(state, { x: 500, z: -500 });
 
-    expect(target.worker.target?.x).toBeLessThanOrEqual(12);
-    expect(target.worker.target?.z).toBeGreaterThanOrEqual(-12);
+    expect(target.worker.target?.x).toBeLessThanOrEqual(16);
+    expect(target.worker.target?.z).toBeGreaterThanOrEqual(-16);
 
     const moved = stepMany(target, 30);
-    expect(moved.worker.x).toBeLessThanOrEqual(12);
-    expect(moved.worker.z).toBeGreaterThanOrEqual(-12);
+    expect(moved.worker.x).toBeLessThanOrEqual(16);
+    expect(moved.worker.z).toBeGreaterThanOrEqual(-16);
   });
 
   it('cannot walk through a coop building with keyboard movement', () => {
@@ -1426,11 +1426,14 @@ describe('egg tower rotten eggs and trash', () => {
         index === 0 ? { ...coop, eggs: 2, rotten: 2 } : { ...coop },
       ),
     };
+    // Stand right beside the 1×1 trash bin: near the bin but close enough
+    // to the barn's rotten stock (trash radius 2.2 from the kitchen/goods).
+    const besideTrash = {
+      x: FARM_LAYOUT.trash.x,
+      z: FARM_LAYOUT.trash.z,
+    };
     const trashed = stepMany(
-      placeWorker(loaded, {
-        x: FARM_LAYOUT.trash.x,
-        z: FARM_LAYOUT.trash.z,
-      }),
+      placeWorker(loaded, besideTrash),
       MAX_STEP_SECONDS,
     );
     expect(trashed.worker.carriedRotten).toBe(0);

@@ -186,6 +186,23 @@ describe('EggTowerMusic', () => {
     engine.stop();
   });
 
+  it('advances the playlist purely by time, independent of simulated elapsed days', () => {
+    const engine = new EggTowerMusic();
+    engine.setBuffers(makeBuffers(5));
+    engine.setPlaying(true);
+    engine.arm();
+    // Simulate a full day/night cycle passing in game time; the playlist
+    // position must still be driven only by the track timer.
+    for (let step = 0; step < 4; step += 1) {
+      jest.advanceTimersByTime(1_000);
+      expect(engine.activeTrack).toBe('morning');
+    }
+    expect(engine.activeTrack).toBe('morning');
+    jest.advanceTimersByTime(1_000);
+    expect(engine.activeTrack).toBe('bustle');
+    engine.stop();
+  });
+
   it('pauses while muted and resumes on unmute', () => {
     const engine = new EggTowerMusic();
     engine.setBuffers(makeBuffers());

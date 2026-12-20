@@ -4,6 +4,11 @@ import {
   resolveWorkerPositionForState,
   WORKER_RADIUS,
 } from './collision';
+import {
+  clampWorkerToFarmBounds,
+  FARM_BOUNDS,
+  WORKER_FENCE_CLEARANCE,
+} from './config';
 import { createInitialState } from './simulation';
 import type { Vec2 } from './types';
 
@@ -156,5 +161,47 @@ describe('egg tower collision', () => {
     expect(
       resolveWorkerPositionForState({ ...state, truck: parked }, outside),
     ).toEqual(outside);
+  });
+
+  it('keeps the worker clear of all four perimeter fence edges', () => {
+    // Every fence edge shrinks the walkable rect by the worker clearance.
+    const edges = [
+      { point: { x: -99, z: 0 }, axis: 'x' as const, bound: 'min' as const },
+      { point: { x: 99, z: 0 }, axis: 'x' as const, bound: 'max' as const },
+      { point: { x: 0, z: -99 }, axis: 'z' as const, bound: 'min' as const },
+      { point: { x: 0, z: 99 }, axis: 'z' as const, bound: 'max' as const },
+    ];
+    for (const edge of edges) {
+      const clamped = clampWorkerToFarmBounds(edge.point);
+      if (edge.axis === 'x') {
+        expect(clamped.x).toBe(
+          edge.bound === 'min'
+            ? FARM_BOUNDS.minX + WORKER_FENCE_CLEARANCE
+            : FARM_BOUNDS.maxX - WORKER_FENCE_CLEARANCE,
+        );
+        expect(clamped.z).toBe(0);
+      } else {
+        expect(clamped.z).toBe(
+          edge.bound === 'min'
+            ? FARM_BOUNDS.minZ + WORKER_FENCE_CLEARANCE
+            : FARM_BOUNDS.maxZ - WORKER_FENCE_CLEARANCE,
+        );
+        expect(clamped.x).toBe(0);
+      }
+    }
+  });
+
+  it('pushes the worker away from a fence edge on resolution', () => {
+    const state = createInitialState();
+    // A point sitting right on the south fence line gets pulled inside by
+    // the worker radius, so the body never overlaps the rails.
+    const onFence = { x: 0, z: FARM_BOUNDS.maxZ };
+    const resolved = resolveWorkerPositionForState(state, onFence);
+    expect(resolved.z).toBeLessThanOrEqual(
+      FARM_BOUNDS.maxZ - WORKER_FENCE_CLEARANCE + 0.0001,
+    );
+    // Points inside the walkable area are untouched.
+    const inside = { x: 0.5, z: 1.5 };
+    expect(resolveWorkerPositionForState(state, inside)).toEqual(inside);
   });
 });

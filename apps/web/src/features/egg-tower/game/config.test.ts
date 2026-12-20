@@ -106,8 +106,8 @@ describe('egg tower config', () => {
 
   it('clamps points to the farm bounds', () => {
     expect(clampToFarmBounds({ x: 100, z: -100 })).toEqual({
-      x: 12,
-      z: -12,
+      x: 16,
+      z: -16,
     });
     expect(clampToFarmBounds({ x: 0, z: 0 })).toEqual({ x: 0, z: 0 });
   });

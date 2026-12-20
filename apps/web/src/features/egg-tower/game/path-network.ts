@@ -1,6 +1,6 @@
 import type { RectObstacle } from './collision';
 import { tileRectToWorld } from './grid';
-import { TILE_PATH_RECTS } from './tile-map';
+import { FARM_TILE_BOUNDS, TILE_PATH_RECTS } from './tile-map';
 import type { Vec2 } from './types';
 
 export interface PathPatch {
@@ -97,10 +97,10 @@ interface GridSpec {
 
 const PATH_GRID: GridSpec = (() => {
   const step = 0.25;
-  const minX = -11.5;
-  const maxX = 11.5;
-  const minZ = -12.6;
-  const maxZ = 6.3;
+  const minX = FARM_TILE_BOUNDS.minTX + 0.5;
+  const maxX = FARM_TILE_BOUNDS.maxTX - 0.5;
+  const minZ = FARM_TILE_BOUNDS.minTZ - 0.6;
+  const maxZ = FARM_TILE_BOUNDS.maxTZ + 0.3;
   return {
     step,
     minX,

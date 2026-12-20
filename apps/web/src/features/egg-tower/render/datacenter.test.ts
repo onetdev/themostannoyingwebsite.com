@@ -47,4 +47,18 @@ describe('data center block model', () => {
     expect(view.roof.visible).toBe(true);
     world.dispose();
   });
+
+  it('renders the data-center shell matte near-black while keeping LEDs bright', () => {
+    const { world, view } = makeView();
+    const block = view.blocks[0];
+    if (!block) throw new Error('expected a block');
+    const bodyMaterial = (block.root.children[0] as THREE.Mesh)
+      .material as THREE.MeshToonMaterial;
+    const hsl = { h: 0, s: 0, l: 0 };
+    bodyMaterial.color.getHSL(hsl);
+    expect(hsl.l).toBeLessThan(0.12);
+    // Rack LEDs stay emissive-looking against the black shell.
+    expect(block.leds.length).toBeGreaterThan(8);
+    world.dispose();
+  });
 });

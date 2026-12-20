@@ -20,7 +20,7 @@ export const GLB_MODEL_BASE_PATH = '/assets/egg-tower/models';
  * hidden behind already-cached responses. Bump this whenever models are
  * re-exported with `build:egg-tower-models`.
  */
-export const GLB_MODEL_VERSION = '4';
+export const GLB_MODEL_VERSION = '5';
 
 export interface LoadedGltfModel {
   scene: THREE.Group;

@@ -6,8 +6,8 @@ const NEAR = 0.1;
 const FAR = 120;
 const FOCUS_HEIGHT = 0.6;
 const FOLLOW_SPEED = 6;
-const ZOOM_HEIGHT = 11.4;
-const ZOOM_DISTANCE = 12.3;
+const ZOOM_HEIGHT = 12.4;
+const ZOOM_DISTANCE = 13.4;
 // Camera pitch pointing at the farm: billboards use the opposite pitch so
 // they stay upright facing the follow camera.
 export const BILLBOARD_PITCH = -Math.atan2(

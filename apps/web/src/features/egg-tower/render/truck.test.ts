@@ -4,6 +4,7 @@ import {
   PICKUP_TRUCK_ARRIVAL_POINT,
   PICKUP_TRUCK_CAPACITY,
   PICKUP_TRUCK_GATE_Z,
+  PICKUP_TRUCK_PARKED_FACING,
 } from '../game';
 import { createTruckView, getGateOpenAmount, syncTruck } from './truck';
 import { createFarmWorld } from './world';
@@ -36,6 +37,8 @@ describe('pickup truck view', () => {
     syncTruck(view, parked);
     expect(view.root.visible).toBe(true);
     expect(view.root.position.x).toBeCloseTo(PICKUP_TRUCK_ARRIVAL_POINT.x, 4);
+    // Parked truck faces the road (+Z) so the cab is beside the gate.
+    expect(view.root.rotation.y).toBeCloseTo(PICKUP_TRUCK_PARKED_FACING, 4);
     const visibleEggs = view.loadStack.items.filter((item) => item.visible);
     expect(visibleEggs.length).toBeGreaterThan(0);
     expect(getPickupTruckLoad(parked.truck)).toBe(12);
@@ -55,5 +58,20 @@ describe('pickup truck view', () => {
       truckState({ phase: 'arriving', z: PICKUP_TRUCK_GATE_Z + 8 }),
     );
     expect(far).toBeLessThan(0.1);
+  });
+
+  it('keeps the truck facing the road while leaving', () => {
+    const world = createFarmWorld(null);
+    const view = createTruckView(world);
+    syncTruck(
+      view,
+      truckState({
+        phase: 'leaving',
+        x: PICKUP_TRUCK_ARRIVAL_POINT.x,
+        z: PICKUP_TRUCK_ARRIVAL_POINT.z,
+      }),
+    );
+    expect(view.root.rotation.y).toBeCloseTo(PICKUP_TRUCK_PARKED_FACING, 4);
+    world.dispose();
   });
 });

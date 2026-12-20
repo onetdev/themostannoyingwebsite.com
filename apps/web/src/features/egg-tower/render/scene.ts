@@ -161,14 +161,14 @@ function createLighting(scene: THREE.Scene): SharedLighting {
   directional.castShadow = true;
   directional.shadow.mapSize.set(2048, 2048);
   directional.shadow.camera.near = 1;
-  directional.shadow.camera.far = 70;
-  directional.shadow.camera.left = -18;
-  directional.shadow.camera.right = 18;
-  directional.shadow.camera.top = 18;
-  directional.shadow.camera.bottom = -18;
+  directional.shadow.camera.far = 80;
+  directional.shadow.camera.left = -22;
+  directional.shadow.camera.right = 22;
+  directional.shadow.camera.top = 22;
+  directional.shadow.camera.bottom = -22;
   directional.shadow.bias = -0.0008;
   directional.shadow.normalBias = 0.02;
-  directional.target.position.set(0, 0, -2);
+  directional.target.position.set(0, 0, -3);
   scene.add(directional);
   scene.add(directional.target);
 

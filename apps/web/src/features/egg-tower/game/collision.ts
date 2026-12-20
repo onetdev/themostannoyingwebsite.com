@@ -5,6 +5,7 @@ import {
   COOP_PLOT_HALF_WIDTH,
   COOP_WORLD_BOUNDS,
   clampToFarmBounds,
+  clampWorkerToFarmBounds,
   DAIRY_WORLD_BOUNDS,
   DATA_CENTER_WORLD_BOUNDS,
   POND_WORLD_BOUNDS,
@@ -205,14 +206,16 @@ export function resolveWorkerPosition(
   point: Vec2,
   obstacles: readonly RectObstacle[],
 ): Vec2 {
-  let resolved = clampToFarmBounds(point);
+  // The worker is inset by its radius from the perimeter fence so the body
+  // never overlaps the rails, then pushed out of every obstacle footprint.
+  let resolved = clampWorkerToFarmBounds(point);
 
   for (let pass = 0; pass < 3; pass += 1) {
     let changed = false;
     for (const obstacle of obstacles) {
       const next = pushOutOfObstacle(resolved, obstacle);
       if (next.x !== resolved.x || next.z !== resolved.z) {
-        resolved = clampToFarmBounds(next);
+        resolved = clampWorkerToFarmBounds(next);
         changed = true;
       }
     }

@@ -122,8 +122,8 @@ describe('egg tower persistence', () => {
       parsed.market.stand.raw + parsed.market.stand.cooked,
     ).toBeLessThanOrEqual(6);
     expect(parsed.employees.autoCollector).toMatchObject({
-      x: 0.5,
-      z: -4.5,
+      x: 4.5,
+      z: -5.5,
       goal: 'idle',
       targetCoop: 0,
       carriedRaw: 2,
@@ -313,10 +313,10 @@ describe('egg tower persistence', () => {
     expect(parsed.truck.phase).toBe('away');
     expect(parsed.weasels).toEqual([]);
     for (const slot of parsed.market.customers) {
-      expect(slot.x).toBeGreaterThanOrEqual(-12);
-      expect(slot.x).toBeLessThanOrEqual(12);
-      expect(slot.z).toBeGreaterThanOrEqual(-12);
-      expect(slot.z).toBeLessThanOrEqual(7);
+      expect(slot.x).toBeGreaterThanOrEqual(-16);
+      expect(slot.x).toBeLessThanOrEqual(16);
+      expect(slot.z).toBeGreaterThanOrEqual(-16);
+      expect(slot.z).toBeLessThanOrEqual(11);
     }
   });
 });

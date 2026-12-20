@@ -13,6 +13,7 @@ import {
   preloadAudio,
   SfxDirector,
   sfx,
+  useEggTowerVolumeStore,
 } from '../audio';
 import {
   AUTOMATION_ORDER,
@@ -144,6 +145,12 @@ export function EggTowerGame() {
   const setEnableSound = useUserPreferencesStore(
     (state) => state.setEnableSound,
   );
+  const musicVolume = useEggTowerVolumeStore((state) => state.musicVolume);
+  const sfxVolume = useEggTowerVolumeStore((state) => state.sfxVolume);
+  const setMusicVolume = useEggTowerVolumeStore(
+    (state) => state.setMusicVolume,
+  );
+  const setSfxVolume = useEggTowerVolumeStore((state) => state.setSfxVolume);
   const sfxDirectorRef = useRef<SfxDirector | null>(null);
   if (!sfxDirectorRef.current) {
     sfxDirectorRef.current = new SfxDirector();
@@ -161,6 +168,13 @@ export function EggTowerGame() {
     sfx.setMuted(!enableSound);
     music.setMuted(!enableSound);
   }, [enableSound]);
+
+  // Apply the player's saved Music/SFX levels to the runtime engines as soon
+  // as hydration (or a slider change) updates them.
+  useEffect(() => {
+    music.setVolume(musicVolume);
+    sfx.setVolume(sfxVolume);
+  }, [musicVolume, sfxVolume]);
 
   useEffect(() => {
     if (typeof window === 'undefined') {
@@ -295,8 +309,8 @@ export function EggTowerGame() {
         sfx.stopPadLoops();
         sfx.startPadBank();
       }
-      // The data center hums once at least one block is built; each added
-      // block raises the hum slightly.
+      // The data center ambience is silent until a block is built, then gets
+      // louder and slightly higher-pitched with every added level (1–5).
       sfx.syncDataCenterHum(next.skyscraperLevel);
       // Surface truck arrival and payout announcements to the HUD.
       for (const event of events) {
@@ -626,6 +640,10 @@ export function EggTowerGame() {
               onTakeLoan={handleTakeLoan}
               onRepayLoan={handleRepayLoan}
               onFireEmployee={handleFireEmployee}
+              musicVolume={musicVolume}
+              sfxVolume={sfxVolume}
+              onMusicVolumeChange={setMusicVolume}
+              onSfxVolumeChange={setSfxVolume}
             />
             {hudState.cheats.debugPaths ? <DebugFps /> : null}
             {!isAudioPreloaded ? (

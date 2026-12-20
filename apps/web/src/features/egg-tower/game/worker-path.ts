@@ -1,5 +1,5 @@
 import { type RectObstacle, WORKER_RADIUS } from './collision';
-import { FARM_BOUNDS } from './config';
+import { clampWorkerToFarmBounds, FARM_BOUNDS } from './config';
 import type { Vec2 } from './types';
 
 /**
@@ -23,11 +23,18 @@ interface WorkerGrid {
   minZ: number;
 }
 
+// The pathfinding grid spans the walkable (fence-inset) area so every
+// waypoint stays clear of the perimeter fence by the worker radius.
+const PATHS_MIN_X = FARM_BOUNDS.minX + WORKER_RADIUS;
+const PATHS_MAX_X = FARM_BOUNDS.maxX - WORKER_RADIUS;
+const PATHS_MIN_Z = FARM_BOUNDS.minZ + WORKER_RADIUS;
+const PATHS_MAX_Z = FARM_BOUNDS.maxZ - WORKER_RADIUS;
+
 const GRID: WorkerGrid = {
-  cols: Math.round((FARM_BOUNDS.maxX - FARM_BOUNDS.minX) / GRID_STEP) + 1,
-  rows: Math.round((FARM_BOUNDS.maxZ - FARM_BOUNDS.minZ) / GRID_STEP) + 1,
-  minX: FARM_BOUNDS.minX,
-  minZ: FARM_BOUNDS.minZ,
+  cols: Math.round((PATHS_MAX_X - PATHS_MIN_X) / GRID_STEP) + 1,
+  rows: Math.round((PATHS_MAX_Z - PATHS_MIN_Z) / GRID_STEP) + 1,
+  minX: PATHS_MIN_X,
+  minZ: PATHS_MIN_Z,
 };
 
 function blocked(point: Vec2, obstacles: readonly RectObstacle[]): boolean {
@@ -46,11 +53,10 @@ function blocked(point: Vec2, obstacles: readonly RectObstacle[]): boolean {
 }
 
 function inBounds(point: Vec2): boolean {
+  const clamped = clampWorkerToFarmBounds(point);
   return (
-    point.x >= FARM_BOUNDS.minX - CORNER_MARGIN &&
-    point.x <= FARM_BOUNDS.maxX + CORNER_MARGIN &&
-    point.z >= FARM_BOUNDS.minZ - CORNER_MARGIN &&
-    point.z <= FARM_BOUNDS.maxZ + CORNER_MARGIN
+    Math.abs(clamped.x - point.x) <= CORNER_MARGIN &&
+    Math.abs(clamped.z - point.z) <= CORNER_MARGIN
   );
 }
 

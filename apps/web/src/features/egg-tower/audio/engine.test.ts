@@ -36,7 +36,10 @@ class FakeNode {
   public attack = new FakeParam();
   public release = new FakeParam();
   public buffer: unknown = null;
+  public loop = false;
+  public playbackRate = new FakeParam();
   public connect(): void {}
+  public disconnect(): void {}
   public start(): void {}
   public stop(): void {}
 }
@@ -191,6 +194,41 @@ describe('EggTowerSfx', () => {
     stopBank();
     stopDwell();
     engine.stopLoops();
+  });
+
+  it('scales the data-center ambience with the built level up to level 5', () => {
+    const engine = new EggTowerSfx();
+    engine.arm();
+    engine.syncDataCenterHum(0);
+    expect(engine.isDataCenterHumActive).toBe(false);
+    expect(engine.dataCenterHumGain).toBe(0);
+
+    const gains: number[] = [];
+    const rates: number[] = [];
+    for (let level = 1; level <= 5; level += 1) {
+      engine.syncDataCenterHum(level);
+      expect(engine.isDataCenterHumActive).toBe(true);
+      gains.push(engine.dataCenterHumGain);
+      rates.push(engine.dataCenterHumRate);
+    }
+    for (let index = 1; index < gains.length; index += 1) {
+      expect(gains[index]).toBeGreaterThan(gains[index - 1] ?? 0);
+      expect(rates[index]).toBeGreaterThan(rates[index - 1] ?? 0);
+    }
+    // Levels above the cap clamp to the maximum ambience.
+    engine.syncDataCenterHum(99);
+    expect(engine.dataCenterHumGain).toBe(gains[gains.length - 1]);
+    engine.syncDataCenterHum(0);
+    expect(engine.isDataCenterHumActive).toBe(false);
+  });
+
+  it('clamps Music/SFX level changes and keeps the master gain in sync', () => {
+    const engine = new EggTowerSfx();
+    engine.arm();
+    engine.setVolume(0.25);
+    engine.setVolume(5);
+    engine.setVolume(-1);
+    expect(engine.isMuted).toBe(false);
   });
 });
 

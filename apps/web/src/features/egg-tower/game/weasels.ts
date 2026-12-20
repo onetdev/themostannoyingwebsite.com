@@ -18,6 +18,7 @@ import { nextRandom } from './rng';
 import type { GameState, SimulationEvent, Vec2, WeaselState } from './types';
 
 const REACH_COOP_DISTANCE = 0.3;
+/** Legacy above-ground weasels retreat up toward the cornfield edge. */
 const EXIT_Z = FARM_LAYOUT.cornfield.maxZ - 0.5;
 
 function randomValue(state: GameState): number {

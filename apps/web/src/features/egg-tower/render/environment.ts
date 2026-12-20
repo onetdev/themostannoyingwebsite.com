@@ -145,8 +145,8 @@ function addDirtPaths(world: FarmWorld, context: EnvironmentContext) {
 function addCornfield(world: FarmWorld) {
   const { gl, scene, geometries, materials } = world;
   const { cornfield } = FARM_LAYOUT;
-  const minX = -19;
-  const maxX = 19;
+  const minX = -27;
+  const maxX = 27;
   const centerZ = (cornfield.minZ + cornfield.maxZ) / 2;
   const depth = cornfield.maxZ - cornfield.minZ;
 
@@ -198,10 +198,12 @@ function addForestBoundary(world: FarmWorld, side: 'east' | 'west') {
   const { gl, scene, geometries, materials } = world;
   // Multi-row forest belts sit well outside the fence and extend past the
   // viewport, so the screen stays filled when the worker stands at an edge.
-  const baseX = side === 'west' ? -13.6 : 13.6;
+  const baseX = side === 'west' ? -17.6 : 17.6;
   const direction = side === 'west' ? -1 : 1;
   const rows = 4;
-  const zPositions = [-12.4, -9.8, -7.2, -4.6, -2.0, 0.6, 3.2, 5.8, 8.4];
+  const zPositions = [
+    -16.4, -13.8, -11.2, -8.6, -6.0, -3.4, -0.8, 1.8, 4.4, 7.0, 9.6, 12.2, 14.8,
+  ];
   for (let row = 0; row < rows; row += 1) {
     const x = baseX + direction * row * 2.1;
     zPositions.forEach((z, index) => {
@@ -548,6 +550,7 @@ export function updateStaticEnvironment(
   updatePondDuck(environment.duck, elapsed);
   // Swing both leaves open around their hinge posts (0 = closed, 1 = open).
   const angle = Math.min(1, Math.max(0, gateOpen)) * 1.35;
+  // Leaves swing outward (south) so the open gate clears the parked truck.
   environment.gate.left.rotation.y = angle;
   environment.gate.right.rotation.y = -angle;
 }

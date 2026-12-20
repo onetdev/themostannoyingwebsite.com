@@ -1,5 +1,6 @@
 import { getTruckObstacle, WORKER_RADIUS } from './collision';
 import {
+  FARM_BOUNDS,
   getPickupTruckPrices,
   PICKUP_TRUCK_ARRIVAL_POINT,
   PICKUP_TRUCK_CAPACITY,
@@ -8,6 +9,8 @@ import {
   PICKUP_TRUCK_MAX_WAIT_SECONDS,
   PICKUP_TRUCK_OFFSCREEN,
   PICKUP_TRUCK_PARK_SECONDS,
+  PICKUP_TRUCK_PARKED_FACING,
+  TRUCK_PARKED_WORLD_BOUNDS,
 } from './config';
 import { createInitialState } from './create-state';
 import { parseSavedState } from './persistence';
@@ -306,5 +309,26 @@ describe('pickup truck', () => {
       expect(moving.maxX - moving.minX).toBe(2);
       expect(moving.minX).toBe(blocker.minX);
     }
+  });
+
+  it('parks one tile from the south fence and faces the road', () => {
+    // The parked footprint sits on the gate-adjacent tile row: its south edge
+    // is exactly the farm fence line (maxZ), one tile closer to the road than
+    // the two-row-yards layout would allow.
+    expect(TRUCK_PARKED_WORLD_BOUNDS.maxZ).toBe(FARM_BOUNDS.maxZ);
+    // The truck fills the three tiles directly north of the gate so its
+    // southern edge reaches the fence line, one tile closer to the road.
+    expect(FARM_BOUNDS.maxZ - TRUCK_PARKED_WORLD_BOUNDS.minZ).toBe(3);
+    const state = arriveTruck(createInitialState());
+    expect(state.truck.z).toBeCloseTo(
+      (TRUCK_PARKED_WORLD_BOUNDS.minZ + TRUCK_PARKED_WORLD_BOUNDS.maxZ) / 2,
+      4,
+    );
+    // Cab faces south toward the road (+Z, facing = 0) while parked.
+    expect(state.truck.facing).toBeCloseTo(PICKUP_TRUCK_PARKED_FACING, 4);
+    expect(state.truck.facing).toBeCloseTo(0, 4);
+    // Backing in keeps that facing through arrival, parking and leaving.
+    const loading = step(state, PICKUP_TRUCK_PARK_SECONDS + 0.2);
+    expect(loading.truck.facing).toBeCloseTo(0, 4);
   });
 });

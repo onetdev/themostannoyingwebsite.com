@@ -462,6 +462,36 @@ describe('EggTowerGame', () => {
   });
 });
 
+describe('EggTowerGame sound panel', () => {
+  beforeEach(() => {
+    mockEmit.mockReset();
+    useEggTowerStore.setState({
+      game: createInitialState(),
+      hasHydrated: true,
+    });
+    window.localStorage.clear();
+    latestStateRef = null;
+    latestOnPick = null;
+  });
+
+  it('opens the sound panel with Music and SFX volume sliders at default levels', () => {
+    render(<EggTowerGame />);
+
+    fireEvent.click(screen.getByTestId('egg-tower-overlay-sound'));
+    expect(screen.getByTestId('egg-tower-sound-panel')).toBeInTheDocument();
+    expect(screen.getByTestId('egg-tower-music-volume')).toHaveTextContent(
+      '50%',
+    );
+    expect(screen.getByTestId('egg-tower-sfx-volume')).toHaveTextContent('70%');
+    expect(
+      screen.getByTestId('egg-tower-music-volume-slider'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByTestId('egg-tower-sfx-volume-slider'),
+    ).toBeInTheDocument();
+  });
+});
+
 describe('EggTowerGame progress panel', () => {
   beforeEach(() => {
     mockEmit.mockReset();

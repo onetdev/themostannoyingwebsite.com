@@ -12,9 +12,14 @@ export default {
     cheatsHelp:
       'Cheats: motherload, hesoyam, toobigtofail, iddqd, redpill, kaboomerang, youspinmeround. Gameplay cheats disqualify achievements.',
     controls:
-      'Move with WASD or arrow keys, or tap the ground to walk there. Press F to toggle fullscreen. Walk close to stations to act. Stop on a purchase pad or coop plot for 666 ms to fund its remaining amount; the longer you stay, the faster it fills. The farm is laid out on a 1×1 tile grid. The silo starts built at level 1 and the scythe pad is available right away: buy the scythe, cut corn in the field and deposit it in the pre-built silo so hens keep laying; buy the barn plot to cook and sell more goods. Open the loan drawer to borrow up to three stacked loans; a fully repaid loan unlocks the data center. A pickup truck periodically drives in through the gate and blocks movement while it is on the farm: carry eggs to it to load a bulk haul for a lower per-egg price, and it leaves once full.',
+      'Move with WASD or arrow keys, or tap the ground to walk there. Press F to toggle fullscreen. Walk close to stations to act. Stop on a purchase pad or coop plot for 666 ms to fund its remaining amount; the longer you stay, the faster it fills. The farm is laid out on a 1×1 tile grid. The silo starts built at level 1 and the scythe pad is available right away: buy the scythe, cut corn in the field and deposit it in the pre-built silo so hens keep laying; buy the barn plot to cook and sell more goods. Open the loan drawer to borrow up to three stacked loans; a fully repaid loan unlocks the data center. A pickup truck periodically backs in through the gate, faces the road while parked, and blocks movement while it is on the farm: carry eggs to it to load a bulk haul for a lower per-egg price, and it drives out once full.',
     mapHint:
       'Upgrades, new coops, per-coop hens and speed, hired help and the post-loan data center are bought on the tile-grid farm map: stop on a 1×1 pad for 666 ms and your cash fills its remaining balance automatically, speeding up the longer you stand there. Eggs go rotten over time: step near the 1×1 trash bin to toss carried or nearby rotten eggs, or hire the trash collector. Cornmeal, cornbread, milk, cheese and butter also spoil over time.',
+    soundTitle: 'Sound',
+    soundHelp:
+      'Adjust the background music and sound effects levels independently. The mute button turns all game audio off without changing these levels.',
+    musicVolume: 'Music volume',
+    sfxVolume: 'SFX volume',
     restart: 'Start over',
     muteSound: 'Mute sound',
     unmuteSound: 'Unmute sound',

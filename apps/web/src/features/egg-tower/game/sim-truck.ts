@@ -14,6 +14,7 @@ import {
   PICKUP_TRUCK_MAX_WAIT_SECONDS,
   PICKUP_TRUCK_OFFSCREEN,
   PICKUP_TRUCK_PARK_SECONDS,
+  PICKUP_TRUCK_PARKED_FACING,
 } from './config';
 import { applySaleProceeds, roundCurrency } from './economy';
 import { nextRandom } from './rng';
@@ -37,6 +38,7 @@ function moveToward(
   truck: GameState['truck'],
   target: Vec2,
   dt: number,
+  facing: number,
 ): boolean {
   const deltaX = target.x - truck.x;
   const deltaZ = target.z - truck.z;
@@ -45,11 +47,12 @@ function moveToward(
   if (distance <= step || distance < 0.0001) {
     truck.x = target.x;
     truck.z = target.z;
+    truck.facing = facing;
     return true;
   }
   truck.x += (deltaX / distance) * step;
   truck.z += (deltaZ / distance) * step;
-  truck.facing = Math.atan2(deltaX, deltaZ);
+  truck.facing = facing;
   return false;
 }
 
@@ -176,14 +179,22 @@ export function updateTruck(
       truck.phase = 'arriving';
       truck.x = PICKUP_TRUCK_OFFSCREEN.x;
       truck.z = PICKUP_TRUCK_OFFSCREEN.z;
-      truck.facing = Math.PI;
+      // The truck backs in through the gate so its cab faces the road south.
+      truck.facing = PICKUP_TRUCK_PARKED_FACING;
       truck.loadRaw = 0;
       truck.loadCooked = 0;
       truck.loadTimer = 0;
       return;
     }
     case 'arriving': {
-      if (moveToward(truck, PICKUP_TRUCK_ARRIVAL_POINT, dt)) {
+      if (
+        moveToward(
+          truck,
+          PICKUP_TRUCK_ARRIVAL_POINT,
+          dt,
+          PICKUP_TRUCK_PARKED_FACING,
+        )
+      ) {
         truck.phase = 'parked';
         truck.phaseTimer = PICKUP_TRUCK_PARK_SECONDS;
         events.push({
@@ -213,7 +224,14 @@ export function updateTruck(
       return;
     }
     case 'leaving': {
-      if (moveToward(truck, PICKUP_TRUCK_DEPARTURE_POINT, dt)) {
+      if (
+        moveToward(
+          truck,
+          PICKUP_TRUCK_DEPARTURE_POINT,
+          dt,
+          PICKUP_TRUCK_PARKED_FACING,
+        )
+      ) {
         truck.phase = 'away';
         truck.loadRaw = 0;
         truck.loadCooked = 0;

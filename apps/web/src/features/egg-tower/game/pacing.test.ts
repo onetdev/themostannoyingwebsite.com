@@ -13,8 +13,8 @@ import { createInitialState } from './create-state';
 import { IDLE_INPUT } from './test-helpers';
 
 const DT = MAX_STEP_SECONDS;
-const STAND_FRONT = { x: 0.5, z: 5.0 };
-const KITCHEN_FRONT = { x: -6.5, z: -1.5 };
+const STAND_FRONT = { x: -0.5, z: 9.0 };
+const KITCHEN_FRONT = { x: -9.5, z: -1.5 };
 
 const PRIORITY = [
   'coop-0-hen',

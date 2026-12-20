@@ -492,6 +492,8 @@ export const PICKUP_TRUCK_LANE_TILES = TILE_PLACEMENTS.truckLane;
 export const PICKUP_TRUCK_ARRIVAL_POINT: Vec2 = tileRectCenterWorld(
   TILE_PLACEMENTS.truckParked,
 );
+/** Parked heading (radians): the cab faces the road to the south (+Z). */
+export const PICKUP_TRUCK_PARKED_FACING = 0;
 export const PICKUP_TRUCK_GATE_Z = tileCenterZ(FARM_TILE_BOUNDS.maxTZ);
 export const PICKUP_TRUCK_OFFSCREEN: Vec2 = {
   x: PICKUP_TRUCK_ARRIVAL_POINT.x,
@@ -763,6 +765,27 @@ export function clampToFarmBounds(point: Vec2): Vec2 {
   return {
     x: Math.min(Math.max(point.x, FARM_BOUNDS.minX), FARM_BOUNDS.maxX),
     z: Math.min(Math.max(point.z, FARM_BOUNDS.minZ), FARM_BOUNDS.maxZ),
+  };
+}
+
+/**
+ * Worker-radius inset from the perimeter fence. The fenced farm edge is
+ * physical: the worker body (radius) stops before the rails instead of
+ * standing flush against the tile boundary where the model would overlap.
+ */
+export const WORKER_FENCE_CLEARANCE = 0.35;
+
+/** Keeps a worker point inside the fenced farm area, clear of the fence. */
+export function clampWorkerToFarmBounds(point: Vec2): Vec2 {
+  return {
+    x: Math.min(
+      Math.max(point.x, FARM_BOUNDS.minX + WORKER_FENCE_CLEARANCE),
+      FARM_BOUNDS.maxX - WORKER_FENCE_CLEARANCE,
+    ),
+    z: Math.min(
+      Math.max(point.z, FARM_BOUNDS.minZ + WORKER_FENCE_CLEARANCE),
+      FARM_BOUNDS.maxZ - WORKER_FENCE_CLEARANCE,
+    ),
   };
 }
 

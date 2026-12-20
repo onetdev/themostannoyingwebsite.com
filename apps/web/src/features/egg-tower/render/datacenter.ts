@@ -6,10 +6,10 @@ import type { FarmWorld } from './world';
 
 /**
  * Data-center venue. Replaces the old skyscraper: the same fenced lot now
- * grows one 5×5 server block per purchased level, stacked in a column. Each
- * block has a glass band with rows of blinking rack LEDs and a roof vent.
- * The pad label in `stations.ts` / `GameInfoOverlays.tsx` calls it the data
- * center.
+ * grows one 5×5 server block per purchased level, stacked in a column. The
+ * shell is matte near-black, with a dark glass band holding rows of blinking
+ * rack LEDs and a roof vent. The pad label in `stations.ts` /
+ * `GameInfoOverlays.tsx` calls it the data center.
  */
 
 const BLOCK_HEIGHT = 2.1;

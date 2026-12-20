@@ -233,7 +233,7 @@ export function createGroundMaterials(): GroundMaterials {
   const grassCanvas = drawGrassTexture(0x9e3779b1);
   const pathCanvas = drawDirtTexture(0x51f15e);
   const grassTexture = makeTexture(grassCanvas);
-  grassTexture.repeat.set(40 / GRASS_TILE_WORLD, 38 / GRASS_TILE_WORLD);
+  grassTexture.repeat.set(56 / GRASS_TILE_WORLD, 54 / GRASS_TILE_WORLD);
   const grass = new THREE.MeshToonMaterial({
     color: '#ffffff',
     map: grassTexture,
