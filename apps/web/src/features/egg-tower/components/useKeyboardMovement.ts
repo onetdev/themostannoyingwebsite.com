@@ -26,9 +26,16 @@ function isEditableTarget(target: EventTarget | null): boolean {
   );
 }
 
+export interface KeyboardMovementOptions {
+  /** When false, held keys are cleared and new movement input is ignored. */
+  enabled?: boolean;
+}
+
 export function useKeyboardMovement(
   stateRef: RefObject<GameState>,
+  options: KeyboardMovementOptions = {},
 ): RefObject<GameInput> {
+  const enabled = options.enabled ?? true;
   const movementRef = useRef<GameInput>({ move: { x: 0, z: 0 } });
   const keysRef = useRef(new Set<string>());
 
@@ -48,6 +55,7 @@ export function useKeyboardMovement(
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (
+        !enabled ||
         isEditableTarget(event.target) ||
         event.metaKey ||
         event.ctrlKey ||
@@ -81,6 +89,11 @@ export function useKeyboardMovement(
       updateMovement();
     };
 
+    if (!enabled) {
+      keysRef.current.clear();
+      updateMovement();
+      return;
+    }
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
     window.addEventListener('blur', onBlur);
@@ -89,7 +102,7 @@ export function useKeyboardMovement(
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onBlur);
     };
-  }, [stateRef]);
+  }, [stateRef, enabled]);
 
   return movementRef;
 }

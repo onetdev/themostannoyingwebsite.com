@@ -44,6 +44,8 @@ function buildBurrow(world: FarmWorld): {
   const { gl, geometries, materials } = world;
   const burrow = new THREE.Group();
   burrow.visible = false;
+  burrow.userData.eggTowerDynamic = true;
+  burrow.userData.eggTowerKeep = true;
 
   // Dark opening flush with the grass; scaled open during the dig phase.
   const holeMesh = addMesh(gl, {
@@ -103,6 +105,7 @@ function buildWeasel(world: FarmWorld): WeaselView {
   burrow.userData.opener = opener;
 
   const body = new THREE.Group();
+  body.name = 'body';
   body.position.y = 0;
   group.add(body);
 
@@ -137,6 +140,7 @@ function buildWeasel(world: FarmWorld): WeaselView {
     });
   }
   const tail = new THREE.Group();
+  tail.name = 'tail';
   tail.position.set(0, 0.17, -0.2);
   body.add(tail);
   addMesh(gl, {

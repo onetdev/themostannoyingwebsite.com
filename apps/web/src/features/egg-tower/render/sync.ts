@@ -100,7 +100,7 @@ interface ChickenSyncContext {
   coopIndex: number;
   elapsed: number;
   visibleChickens: number;
-  raid: { weasel: WeaselState; henIndex: number } | null;
+  raid: { weasel: WeaselState; henIndex: number; dragging: boolean } | null;
 }
 
 function syncChicken(
@@ -112,7 +112,7 @@ function syncChicken(
   const isGrabbed = raid?.henIndex === birdIndex;
   const visible =
     birdIndex < visibleChickens &&
-    !(isGrabbed && raid?.weasel.phase === 'retreating');
+    !(isGrabbed && raid?.dragging && raid.weasel.phase === 'retreating');
   bird.visible = visible;
   if (!visible || !chicken) {
     return;
@@ -126,7 +126,7 @@ function syncChicken(
   bird.rotation.y = chicken.heading;
   bird.scale.setScalar(1);
   if (isGrabbed && raid) {
-    applyChickenRaid(bird, chicken, raid.weasel);
+    applyChickenRaid(bird, chicken, raid.weasel, raid.dragging);
   }
 }
 
@@ -134,6 +134,7 @@ function applyChickenRaid(
   bird: THREE.Group,
   chicken: ChickenWanderState,
   raid: WeaselState,
+  dragging: boolean,
 ): void {
   const facing = Math.atan2(raid.x - chicken.x, raid.z - chicken.z);
   if (raid.phase === 'digging') {
@@ -142,7 +143,7 @@ function applyChickenRaid(
     bird.rotation.y = facing;
     return;
   }
-  if (raid.phase !== 'grabbing') {
+  if (raid.phase !== 'grabbing' || !dragging) {
     return;
   }
   const pull = Math.min(1, Math.max(0, raid.phaseTimer / WEASEL_GRAB_SECONDS));
@@ -157,7 +158,12 @@ function applyChickenRaid(
 function findCoopRaid(
   weasels: readonly WeaselState[],
   coopIndex: number,
-): { weasel: WeaselState; henIndex: number } | null {
+  state: GameState,
+): { weasel: WeaselState; henIndex: number; dragging: boolean } | null {
+  const coop = state.coops[coopIndex];
+  if (!coop) {
+    return null;
+  }
   for (const weasel of weasels) {
     if (
       weasel.targetCoop === coopIndex &&
@@ -165,7 +171,12 @@ function findCoopRaid(
         weasel.phase === 'grabbing' ||
         weasel.phase === 'retreating')
     ) {
-      return { weasel, henIndex: weasel.targetHen };
+      // Mirror `eatHen`: god mode and the last-two-hens rule keep the targeted
+      // hen safe, so the visual only drags the hen when the sim will eat it.
+      const willEat =
+        !state.cheats.godMode &&
+        (weasel.phase === 'grabbing' ? coop.hens > 2 : weasel.ate);
+      return { weasel, henIndex: weasel.targetHen, dragging: willEat };
     }
   }
   return null;
@@ -237,7 +248,7 @@ function syncCoopBody({
     coopIndex: index,
     elapsed: state.elapsed,
     visibleChickens,
-    raid: findCoopRaid(state.weasels, index),
+    raid: findCoopRaid(state.weasels, index, state),
   };
   coop.chickens.forEach((bird, birdIndex) => {
     syncChicken(bird, states[birdIndex], birdIndex, chickenContext);

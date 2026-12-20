@@ -11,6 +11,8 @@ import {
 interface CheatCodeOptions {
   stateRef: RefObject<GameState>;
   onCheat: (code: CheatCode) => void;
+  /** When false, typed cheat codes are ignored (e.g. while a dialog is open). */
+  enabled?: boolean;
 }
 
 const LONGEST_CODE_LENGTH = Math.max(...CHEAT_CODES.map((code) => code.length));
@@ -32,12 +34,20 @@ function isEditableTarget(target: EventTarget | null): boolean {
  * (`motherload`, `hesoyam`, `iddqd`) applies it and invokes `onCheat` so the
  * shell can announce / persist it.
  */
-export function useCheatCode({ stateRef, onCheat }: CheatCodeOptions): void {
+export function useCheatCode({
+  stateRef,
+  onCheat,
+  enabled = true,
+}: CheatCodeOptions): void {
   const bufferRef = useRef('');
   const onCheatRef = useRef(onCheat);
   onCheatRef.current = onCheat;
 
   useEffect(() => {
+    if (!enabled) {
+      bufferRef.current = '';
+      return;
+    }
     const onKeyDown = (event: KeyboardEvent) => {
       if (
         isEditableTarget(event.target) ||
@@ -67,5 +77,5 @@ export function useCheatCode({ stateRef, onCheat }: CheatCodeOptions): void {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [stateRef]);
+  }, [stateRef, enabled]);
 }

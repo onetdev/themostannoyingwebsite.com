@@ -14,6 +14,8 @@ import {
 interface GameOverlaysProps {
   state: GameState;
   soundEnabled?: boolean;
+  isFullscreen?: boolean;
+  onToggleFullscreen?: () => void;
   onToggleSound?: () => void;
   onReset: () => void;
   onTakeLoan: (offerId: LoanOfferId) => void;
@@ -28,6 +30,8 @@ interface GameOverlaysProps {
 export function GameSidePanel({
   state,
   soundEnabled = true,
+  isFullscreen = false,
+  onToggleFullscreen,
   onToggleSound,
   onReset,
   onTakeLoan,
@@ -78,6 +82,31 @@ export function GameSidePanel({
             </button>
           );
         })}
+        {onToggleFullscreen ? (
+          <button
+            type="button"
+            aria-label={
+              isFullscreen
+                ? t('game.exitFullscreen')
+                : t('game.enterFullscreen')
+            }
+            aria-pressed={isFullscreen}
+            title={
+              isFullscreen
+                ? t('game.exitFullscreen')
+                : t('game.enterFullscreen')
+            }
+            onClick={onToggleFullscreen}
+            data-testid="egg-tower-fullscreen-toggle"
+            className="bg-background/85 hover:bg-background flex size-8 items-center justify-center rounded-lg border shadow-sm backdrop-blur-sm sm:size-9"
+          >
+            <Icon
+              icon={isFullscreen ? 'compress' : 'expand'}
+              aria-hidden
+              className="size-4"
+            />
+          </button>
+        ) : null}
         {onToggleSound ? (
           <button
             type="button"

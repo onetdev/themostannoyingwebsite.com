@@ -298,7 +298,10 @@ function addChicken(
 ): THREE.Group {
   const { gl, geometries, materials } = world;
   const bird = new THREE.Group();
+  bird.name = 'chicken';
   bird.position.set(x, COOP_CHICKEN_Y, z);
+  bird.userData.eggTowerDynamic = true;
+  bird.userData.eggTowerKeep = true;
   parent.add(bird);
   addMesh(gl, {
     parent: bird,
@@ -347,6 +350,8 @@ function addCoopSign(
   const label = createLabelCanvas(256, 96);
   const sprite = createCanvasSprite(gl, label.canvas);
   const mesh = createSpriteMesh(gl, sprite);
+  mesh.userData.eggTowerKeep = true;
+  mesh.userData.eggTowerGlbExclude = true;
   parent.add(mesh);
   mesh.position.set(-1.12, 0.78, YARD_Z + 0.04);
   mesh.rotation.set(BILLBOARD_PITCH, 0, 0);

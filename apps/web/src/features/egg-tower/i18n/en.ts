@@ -12,12 +12,14 @@ export default {
     cheatsHelp:
       'Cheats: motherload, hesoyam, toobigtofail, iddqd, redpill, kaboomerang, youspinmeround. Gameplay cheats disqualify achievements.',
     controls:
-      'Move with WASD or arrow keys, or tap the ground to walk there. Walk close to stations to act. Stop on a purchase pad or coop plot for 666 ms to fund its remaining amount; the longer you stay, the faster it fills. Hens only lay while the silo has corn: buy the barn, scythe and silo, cut corn in the field and deposit it in the silo. Open the loan drawer to borrow up to three stacked loans; a fully repaid loan unlocks the skyscraper.',
+      'Move with WASD or arrow keys, or tap the ground to walk there. Press F to toggle fullscreen. Walk close to stations to act. Stop on a purchase pad or coop plot for 666 ms to fund its remaining amount; the longer you stay, the faster it fills. Hens only lay while the silo has corn: buy the barn, scythe and silo, cut corn in the field and deposit it in the silo. Open the loan drawer to borrow up to three stacked loans; a fully repaid loan unlocks the skyscraper.',
     mapHint:
       'Upgrades, new coops, per-coop hens and speed, hired help and the post-loan skyscraper are bought on the farm map: stop on a pad for 666 ms and your cash fills its remaining balance automatically, speeding up the longer you stand there. Eggs go rotten over time: step near the trash bin to toss carried or nearby rotten eggs, or hire the trash collector. Cornmeal, cornbread, milk, cheese and butter also spoil over time.',
     restart: 'Start over',
     muteSound: 'Mute sound',
     unmuteSound: 'Unmute sound',
+    enterFullscreen: 'Enter fullscreen',
+    exitFullscreen: 'Exit fullscreen',
     gameOverTitle: 'Game over',
     gameOverDescription:
       'The wallet stayed negative for three days in a row. Start over to try a fresh farm.',

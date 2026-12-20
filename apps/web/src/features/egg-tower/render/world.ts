@@ -14,6 +14,8 @@ export const GROUND_DEPTH = 38;
 export interface FarmWorld {
   gl: THREE.WebGLRenderer;
   scene: THREE.Scene;
+  /** Free shared geometries/materials/textures owned by this world. */
+  dispose: () => void;
   geometries: {
     box: THREE.BufferGeometry;
     sphere: THREE.BufferGeometry;
@@ -46,9 +48,15 @@ function createSphereGeometry(): THREE.BufferGeometry {
 function createCylinderGeometry(
   radiusTop: number,
   radiusBottom: number,
+  height: number,
   radialSegments: number,
 ): THREE.BufferGeometry {
-  return new THREE.CylinderGeometry(radiusTop, radiusBottom, 1, radialSegments);
+  return new THREE.CylinderGeometry(
+    radiusTop,
+    radiusBottom,
+    height,
+    radialSegments,
+  );
 }
 
 function createGroundGeometry(): THREE.BufferGeometry {
@@ -65,17 +73,32 @@ export function createFarmWorld(
   renderer: THREE.WebGLRenderer | null,
 ): FarmWorld {
   const scene = new THREE.Scene();
+  const geometries = {
+    box: createBoxGeometry(),
+    sphere: createSphereGeometry(),
+    cylinder: createCylinderGeometry(0.5, 0.5, 1, 10),
+    pyramid: createCylinderGeometry(0.02, 0.5, 4, 32),
+    gable: createGableGeometry(),
+    ground: createGroundGeometry(),
+  };
+  const materials = createMaterials();
+  // Note: gradient maps are module-level shared textures; never dispose them
+  // here or closing one scene (e.g. the showcase) would break another.
+  const dispose = () => {
+    for (const geometry of Object.values(geometries)) {
+      geometry.dispose();
+    }
+    for (const material of Object.values(materials)) {
+      if (material instanceof THREE.Material) {
+        material.dispose();
+      }
+    }
+  };
   return {
     gl: renderer as THREE.WebGLRenderer,
     scene,
-    geometries: {
-      box: createBoxGeometry(),
-      sphere: createSphereGeometry(),
-      cylinder: createCylinderGeometry(0.5, 0.5, 10),
-      pyramid: createCylinderGeometry(0.02, 0.5, 4),
-      gable: createGableGeometry(),
-      ground: createGroundGeometry(),
-    },
-    materials: createMaterials(),
+    dispose,
+    geometries,
+    materials,
   };
 }

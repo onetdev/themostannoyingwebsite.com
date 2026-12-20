@@ -146,6 +146,7 @@ export function createFigure(world: FarmWorld, style: FigureStyle): FigureRig {
   const shoe = materials.workerShoe;
 
   const root = new THREE.Group();
+  root.name = 'figure';
 
   const torso = addMesh(gl, {
     parent: root,
@@ -154,6 +155,7 @@ export function createFigure(world: FarmWorld, style: FigureStyle): FigureRig {
     position: [0, 0.88, 0],
     scale: [0.46, 0.62, 0.36],
   });
+  torso.name = 'torso';
   addMesh(gl, {
     parent: root,
     geometry: geometries.cylinder,
@@ -173,6 +175,7 @@ export function createFigure(world: FarmWorld, style: FigureStyle): FigureRig {
   }
 
   const leftArm = new THREE.Group();
+  leftArm.name = 'leftArm';
   leftArm.position.set(-0.28, 1.14, 0);
   root.add(leftArm);
   addMesh(gl, {
@@ -191,6 +194,7 @@ export function createFigure(world: FarmWorld, style: FigureStyle): FigureRig {
   });
 
   const rightArm = new THREE.Group();
+  rightArm.name = 'rightArm';
   rightArm.position.set(0.28, 1.14, 0);
   root.add(rightArm);
   addMesh(gl, {
@@ -209,6 +213,7 @@ export function createFigure(world: FarmWorld, style: FigureStyle): FigureRig {
   });
 
   const leftLeg = new THREE.Group();
+  leftLeg.name = 'leftLeg';
   leftLeg.position.set(-0.13, LEG_LENGTH + 0.06, 0);
   root.add(leftLeg);
   addMesh(gl, {
@@ -221,6 +226,7 @@ export function createFigure(world: FarmWorld, style: FigureStyle): FigureRig {
   addShoe(world, leftLeg, 0, shoe);
 
   const rightLeg = new THREE.Group();
+  rightLeg.name = 'rightLeg';
   rightLeg.position.set(0.13, LEG_LENGTH + 0.06, 0);
   root.add(rightLeg);
   addMesh(gl, {
@@ -233,6 +239,7 @@ export function createFigure(world: FarmWorld, style: FigureStyle): FigureRig {
   addShoe(world, rightLeg, 0, shoe);
 
   const head = new THREE.Group();
+  head.name = 'head';
   head.position.set(0, 1.52, 0);
   root.add(head);
   addMesh(gl, {

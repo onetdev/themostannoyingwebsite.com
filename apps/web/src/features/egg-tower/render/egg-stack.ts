@@ -39,6 +39,8 @@ export function createEggStack(
 ): EggStack {
   const container = new THREE.Group();
   container.position.set(...offset);
+  container.userData.eggTowerKeep = true;
+  container.userData.eggTowerGlbExclude = true;
   parent.add(container);
   const items: THREE.Mesh[] = [];
   for (let i = 0; i < maxVisible; i += 1) {

@@ -9,7 +9,6 @@ import { emit } from '@/platform/events/event-bus';
 import { useUserPreferencesStore } from '@/stores';
 import {
   type AudioPreloadProgress,
-  getMusicTrackForElapsed,
   music,
   preloadAudio,
   SfxDirector,
@@ -43,6 +42,7 @@ import { GameSidePanel } from './GameSidePanel';
 import { ModelShowcase } from './ModelShowcase';
 import { ResetFarmDialog } from './ResetFarmDialog';
 import { useCheatCode } from './useCheatCode';
+import { useFullscreen } from './useFullscreen';
 import { useKeyboardMovement } from './useKeyboardMovement';
 
 const EggTowerScene = dynamic(
@@ -124,7 +124,7 @@ export function EggTowerGame() {
   const setGame = useEggTowerStore((state) => state.setGame);
   const resetGame = useEggTowerStore((state) => state.resetGame);
   const stateRef = useRef<GameState>(storeGame);
-  const movementRef = useKeyboardMovement(stateRef);
+  const frameRef = useRef<HTMLDivElement>(null);
   const [hudState, setHudState] = useState<GameState>(storeGame);
   const [isWebglFallback, setIsWebglFallback] = useState(false);
   const [isResetDialogOpen, setIsResetDialogOpen] = useState(false);
@@ -134,6 +134,12 @@ export function EggTowerGame() {
     useState<AudioPreloadProgress | null>(null);
   const [isAudioPreloaded, setIsAudioPreloaded] = useState(false);
   const [isAudioPreloadFailed, setIsAudioPreloadFailed] = useState(false);
+  const isModalOpen = isResetDialogOpen || isShowcaseOpen;
+  const isInteractionEnabled = isAudioPreloaded && !isModalOpen;
+  const movementRef = useKeyboardMovement(stateRef, {
+    enabled: isInteractionEnabled,
+  });
+  const { isFullscreen, toggleFullscreen } = useFullscreen(frameRef);
   const enableSound = useUserPreferencesStore((state) => state.enableSound);
   const setEnableSound = useUserPreferencesStore(
     (state) => state.setEnableSound,
@@ -179,6 +185,14 @@ export function EggTowerGame() {
     };
   }, []);
 
+  // The OST playlist runs continuously once armed; it no longer follows the
+  // day/night phase.
+  useEffect(() => {
+    if (isAudioPreloaded) {
+      music.setPlaying(true);
+    }
+  }, [isAudioPreloaded]);
+
   // Pre-render every SFX and music loop behind the loading screen so gameplay
   // never synthesizes audio at runtime. Never blocks forever: offline
   // failures fall back to live synthesis and a safety timeout releases the UI.
@@ -211,6 +225,49 @@ export function EggTowerGame() {
     };
   }, []);
 
+  // `F` toggles fullscreen on the game frame. The handler is skipped while a
+  // dialog is open or the user is typing in a field.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey ||
+        event.repeat ||
+        isModalOpen ||
+        !isAudioPreloaded
+      ) {
+        return;
+      }
+      if (event.key.toLowerCase() !== 'f') {
+        return;
+      }
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.isContentEditable ||
+          target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT')
+      ) {
+        return;
+      }
+      // Let the browser handle fullscreen inside same-origin embeds.
+      const fsTarget = frameRef.current;
+      if (
+        fsTarget?.requestFullscreen === undefined ||
+        (typeof document !== 'undefined' &&
+          document.fullscreenEnabled === false)
+      ) {
+        return;
+      }
+      event.preventDefault();
+      toggleFullscreen();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isAudioPreloaded, isModalOpen, toggleFullscreen]);
+
   const handleSimulationEvents = useCallback(
     (events: readonly SimulationEvent[], next: GameState) => {
       const previous = tickStateRef.current;
@@ -218,7 +275,6 @@ export function EggTowerGame() {
       if (previous) {
         sfxDirectorRef.current?.process(previous, next, events);
       }
-      music.setTrack(getMusicTrackForElapsed(next.elapsed));
       // Keep the held-at-purchase pad loop in sync with the dwell/bank state.
       const dwell = next.purchaseDwell;
       if (!dwell || dwell.elapsed <= 0.02) {
@@ -254,7 +310,6 @@ export function EggTowerGame() {
       tickStateRef.current = storeGame;
     }
     setHudState(storeGame);
-    music.setTrack(getMusicTrackForElapsed(storeGame.elapsed));
     achievementBaselineRef.current = getAchievementBaseline(storeGame);
   }, [storeGame]);
 
@@ -414,13 +469,16 @@ export function EggTowerGame() {
     [setGame, t],
   );
 
-  useCheatCode({ stateRef, onCheat: handleCheat });
+  useCheatCode({
+    stateRef,
+    onCheat: handleCheat,
+    enabled: isInteractionEnabled,
+  });
 
   const handleReset = useCallback(() => {
     padModeRef.current = 'none';
     sfx.stopLoops();
-    music.stop();
-    music.setTrack('morning');
+    music.restart();
     sfx.play('farm-reset');
     sfxDirectorRef.current?.reset();
     const fresh = createInitialState();
@@ -499,7 +557,16 @@ export function EggTowerGame() {
       data-testid="egg-tower-game"
       data-track-section="games:egg-tower"
     >
-      <div className="bg-card relative aspect-[4/5] w-full overflow-hidden rounded-xl border shadow-sm sm:aspect-[16/10] lg:aspect-[4/3]">
+      <div
+        ref={frameRef}
+        data-testid="egg-tower-frame"
+        data-fullscreen={isFullscreen ? 'true' : undefined}
+        className={
+          isFullscreen
+            ? 'bg-card relative h-screen w-screen overflow-hidden rounded-none border-0 shadow-none'
+            : 'bg-card relative aspect-[4/5] w-full overflow-hidden rounded-xl border shadow-sm sm:aspect-[16/10] lg:aspect-[4/3]'
+        }
+      >
         {isWebglFallback ? (
           <div
             className="flex size-full flex-col items-center justify-center gap-3 p-6 text-center"
@@ -514,7 +581,7 @@ export function EggTowerGame() {
         ) : (
           <>
             <div className="absolute inset-0">
-              {isSceneReady ? (
+              {isSceneReady && isAudioPreloaded ? (
                 <EggTowerScene
                   stateRef={stateRef}
                   movementRef={movementRef}
@@ -529,6 +596,8 @@ export function EggTowerGame() {
             <GameSidePanel
               state={hudState}
               soundEnabled={enableSound}
+              isFullscreen={isFullscreen}
+              onToggleFullscreen={toggleFullscreen}
               onToggleSound={() => {
                 setEnableSound(!enableSound);
                 sfx.play('cheat-redpill', enableSound ? 0 : 1);

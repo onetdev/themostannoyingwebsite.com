@@ -154,6 +154,7 @@ export function createInitialState(): GameState {
       carriedCorn: 0,
       carriedMilk: 0,
       target: null,
+      path: [],
       isMoving: false,
     },
     stats: {

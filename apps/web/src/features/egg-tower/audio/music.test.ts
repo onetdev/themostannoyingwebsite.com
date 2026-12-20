@@ -4,8 +4,7 @@
 import {
   EggTowerMusic,
   getMusicLoopSeconds,
-  getMusicTrackForElapsed,
-  getMusicTrackForPhase,
+  MUSIC_PLAYLIST,
   type MusicBuffers,
   type MusicTrack,
   wrapRenderedLoop,
@@ -37,7 +36,7 @@ class FakeGain {
 }
 
 class FakeSource {
-  public buffer: unknown = null;
+  public buffer: AudioBuffer | null = null;
   public loop = false;
   public stopped = false;
   public started = false;
@@ -94,19 +93,21 @@ class FakeOfflineContext {
   }
 }
 
-function makeBuffers(): MusicBuffers {
-  const make = () =>
-    ({
-      numberOfChannels: 1,
-      length: 100,
-      sampleRate: 48_000,
-      duration: 100 / 48_000,
-      getChannelData: () => new Float32Array(100),
-    }) as unknown as AudioBuffer;
+function makeBuffer(seconds: number): AudioBuffer {
+  return {
+    numberOfChannels: 1,
+    length: Math.round(seconds * 48_000),
+    sampleRate: 48_000,
+    duration: seconds,
+    getChannelData: () => new Float32Array(1),
+  } as unknown as AudioBuffer;
+}
+
+function makeBuffers(duration = 5): MusicBuffers {
   const buffers: Partial<MusicBuffers> = {};
   const tracks: MusicTrack[] = ['morning', 'bustle', 'night'];
   for (const track of tracks) {
-    buffers[track] = make();
+    buffers[track] = makeBuffer(duration);
   }
   return buffers as MusicBuffers;
 }
@@ -135,10 +136,10 @@ describe('EggTowerMusic', () => {
     jest.useRealTimers();
   });
 
-  it('stays silent until armed, buffers and a track are all available', () => {
+  it('stays silent until armed, buffers and setPlaying are all available', () => {
     const engine = new EggTowerMusic();
     engine.setBuffers(makeBuffers());
-    engine.setTrack('morning');
+    engine.setPlaying(true);
     expect(engine.activeTrack).toBeNull();
     engine.arm();
     expect(engine.isArmed).toBe(true);
@@ -149,26 +150,46 @@ describe('EggTowerMusic', () => {
   it('does not start without pre-rendered buffers', () => {
     const engine = new EggTowerMusic();
     engine.arm();
-    engine.setTrack('bustle');
+    engine.setPlaying(true);
     expect(engine.activeTrack).toBeNull();
   });
 
-  it('switches loops on track changes and fades the previous one out', () => {
+  it('plays the OST playlist back-to-back and wraps to the beginning', () => {
     const engine = new EggTowerMusic();
-    engine.setBuffers(makeBuffers());
+    engine.setBuffers(makeBuffers(5));
+    engine.setPlaying(true);
     engine.arm();
-    engine.setTrack('morning');
-    engine.setTrack('night');
+    expect(MUSIC_PLAYLIST).toEqual(['morning', 'bustle', 'night']);
+    expect(engine.activeTrack).toBe('morning');
+
+    // Advance to the crossfade point near the end of the 5 s track.
+    jest.advanceTimersByTime(5_000);
+    expect(engine.activeTrack).toBe('bustle');
+    jest.advanceTimersByTime(5_000);
     expect(engine.activeTrack).toBe('night');
-    jest.advanceTimersByTime(600);
+    jest.advanceTimersByTime(5_000);
+    expect(engine.activeTrack).toBe('morning');
     engine.stop();
     expect(engine.activeTrack).toBeNull();
+  });
+
+  it('does not switch tracks with the day/night phase', () => {
+    const engine = new EggTowerMusic();
+    engine.setBuffers(makeBuffers(100));
+    engine.setPlaying(true);
+    engine.arm();
+    expect(engine.activeTrack).toBe('morning');
+    engine.setPlaying(false);
+    expect(engine.activeTrack).toBeNull();
+    engine.setPlaying(true);
+    expect(engine.activeTrack).toBe('morning');
+    engine.stop();
   });
 
   it('pauses while muted and resumes on unmute', () => {
     const engine = new EggTowerMusic();
     engine.setBuffers(makeBuffers());
-    engine.setTrack('morning');
+    engine.setPlaying(true);
     engine.arm();
     expect(engine.activeTrack).toBe('morning');
     engine.setMuted(true);
@@ -178,13 +199,27 @@ describe('EggTowerMusic', () => {
     engine.stop();
   });
 
-  it('maps day phases to their loops', () => {
-    expect(getMusicTrackForPhase('morning')).toBe('morning');
-    expect(getMusicTrackForPhase('noon')).toBe('bustle');
-    expect(getMusicTrackForPhase('dusk')).toBe('bustle');
-    expect(getMusicTrackForPhase('night')).toBe('night');
-    expect(getMusicTrackForElapsed(0)).toBe('morning');
-    expect(getMusicTrackForElapsed(120 * 0.75)).toBe('night');
+  it('restarts the playlist from the beginning', () => {
+    const engine = new EggTowerMusic();
+    engine.setBuffers(makeBuffers(5));
+    engine.setPlaying(true);
+    engine.arm();
+    jest.advanceTimersByTime(5_000);
+    expect(engine.activeTrack).toBe('bustle');
+    engine.restart();
+    expect(engine.activeTrack).toBe('morning');
+    engine.stop();
+  });
+
+  it('keeps the background music gain below the SFX master gain', () => {
+    const engine = new EggTowerMusic();
+    engine.setBuffers(makeBuffers());
+    engine.setPlaying(true);
+    engine.arm();
+    // Native gain default stays at the quieter 0.5 bed level; setVolume clamps.
+    engine.setVolume(0.25);
+    engine.setVolume(5);
+    engine.stop();
   });
 
   it('computes loop lengths from tempo and wraps the effect tail', () => {

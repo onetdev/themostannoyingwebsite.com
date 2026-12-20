@@ -238,6 +238,8 @@ export function createSilo(world: FarmWorld): SiloView {
     cob.rotation.y = index * 0.9;
     cob.rotation.z = 0.12;
     cob.visible = false;
+    cob.userData.eggTowerDynamic = true;
+    cob.userData.eggTowerKeep = true;
     root.add(cob);
     cornStack.push(cob);
   }
@@ -303,7 +305,10 @@ export function createDairy(world: FarmWorld): DairyView {
     [1.1, -0.4],
   ] as const) {
     const can = new THREE.Group();
+    can.name = 'milkCan';
     can.position.set(x, 0, z);
+    can.userData.eggTowerDynamic = true;
+    can.userData.eggTowerKeep = true;
     root.add(can);
     addMesh(gl, {
       parent: can,
@@ -325,7 +330,10 @@ export function createDairy(world: FarmWorld): DairyView {
   const cows: THREE.Group[] = [];
   for (const x of [-0.2, 0.7]) {
     const cow = new THREE.Group();
+    cow.name = 'cow';
     cow.position.set(x, 0, 0.35);
+    cow.userData.eggTowerDynamic = true;
+    cow.userData.eggTowerKeep = true;
     root.add(cow);
     addMesh(gl, {
       parent: cow,
@@ -431,6 +439,9 @@ export function createBakery(world: FarmWorld): BakeryView {
     position: [0.52, 0.5, -0.68],
     scale: [0.46, 0.42, 0.14],
   });
+  ovenGlow.userData.eggTowerDynamic = true;
+  ovenGlow.userData.eggTowerKeep = true;
+  ovenGlow.name = 'ovenGlow';
   addMesh(gl, {
     parent: root,
     geometry: geometries.box,
@@ -448,6 +459,9 @@ export function createBakery(world: FarmWorld): BakeryView {
       scale: [0.16, 0.16, 0.16],
     });
     puff.visible = false;
+    puff.userData.eggTowerDynamic = true;
+    puff.userData.eggTowerKeep = true;
+    puff.userData.eggTowerGlbExclude = true;
     chimney.push(puff);
   }
   return { root, chimney, ovenGlow };

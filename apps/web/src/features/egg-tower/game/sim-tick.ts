@@ -61,12 +61,44 @@ function moveWorker(
     const directionZ = input.move.z / moveLength;
     const step = moveSpeed * dt;
     worker.target = null;
+    worker.path = [];
     attempted = {
       x: worker.x + directionX * step,
       z: worker.z + directionZ * step,
     };
     worker.facing = Math.atan2(directionX, directionZ);
     isMoving = step > 0;
+  } else if (worker.path.length > 0) {
+    let remaining = moveSpeed * dt;
+    let cursorX = worker.x;
+    let cursorZ = worker.z;
+    while (remaining > 0 && worker.path.length > 0) {
+      const waypoint = worker.path[0];
+      if (!waypoint) {
+        break;
+      }
+      const deltaX = waypoint.x - cursorX;
+      const deltaZ = waypoint.z - cursorZ;
+      const distance = Math.hypot(deltaX, deltaZ);
+      if (distance <= remaining || distance < 0.0001) {
+        cursorX = waypoint.x;
+        cursorZ = waypoint.z;
+        remaining -= Math.min(distance, remaining);
+        worker.path.shift();
+        isMoving = distance > 0.0001 || isMoving;
+      } else {
+        worker.facing = Math.atan2(deltaX, deltaZ);
+        cursorX += (deltaX / distance) * remaining;
+        cursorZ += (deltaZ / distance) * remaining;
+        remaining = 0;
+        isMoving = true;
+      }
+    }
+    attempted = { x: cursorX, z: cursorZ };
+    if (worker.path.length === 0) {
+      worker.target = null;
+      worker.isMoving = false;
+    }
   } else if (worker.target) {
     const target = worker.target;
     const deltaX = target.x - worker.x;
@@ -77,6 +109,7 @@ function moveWorker(
     if (distance <= step || distance < 0.0001) {
       attempted = { x: target.x, z: target.z };
       worker.target = null;
+      worker.path = [];
       worker.isMoving = false;
     } else {
       attempted = {
@@ -834,6 +867,7 @@ export function advanceSimulation(
     worker: {
       ...state.worker,
       target: state.worker.target ? { ...state.worker.target } : null,
+      path: state.worker.path.map((point) => ({ ...point })),
     },
     stats: { ...state.stats },
   };

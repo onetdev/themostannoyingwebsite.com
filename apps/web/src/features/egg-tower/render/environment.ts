@@ -151,15 +151,17 @@ function addCornfield(world: FarmWorld) {
   // one InstancedMesh of the shared merged corn-plant geometry so the field is
   // cheap to render.
   const assets = getCornModelAssets(world);
-  const rowCount = 12;
-  const stalkCount = 52;
+  const rowCount = 10;
+  const stalkCount = 44;
   const total = rowCount * stalkCount;
   const plantMesh = new THREE.InstancedMesh(
     assets.plantGeometry,
     assets.plantMaterial,
     total,
   );
-  plantMesh.castShadow = true;
+  // The background field is hundreds of instances; keep it out of the shadow
+  // pass (the player-facing cornfield still casts shadows).
+  plantMesh.castShadow = false;
   plantMesh.receiveShadow = true;
   const dummy = new THREE.Object3D();
   let index = 0;

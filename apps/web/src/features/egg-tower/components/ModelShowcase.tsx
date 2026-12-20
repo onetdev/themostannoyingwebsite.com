@@ -45,6 +45,39 @@ export function ModelShowcase({ onClose }: ModelShowcaseProps) {
     sceneRef.current?.scrollBy(rows);
   }, []);
 
+  // React attaches wheel/touch listeners passively at the root, so a React
+  // onWheel preventDefault cannot stop the page behind the modal from
+  // scrolling. Register a non-passive native listener on the stage instead.
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) {
+      return;
+    }
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault();
+      const now = performance.now();
+      if (now < wheelLockRef.current) {
+        return;
+      }
+      wheelAccumRef.current += event.deltaY;
+      if (Math.abs(wheelAccumRef.current) >= WHEEL_THRESHOLD) {
+        const direction = wheelAccumRef.current > 0 ? 1 : -1;
+        wheelAccumRef.current = 0;
+        wheelLockRef.current = now + 180;
+        scroll(direction);
+      }
+    };
+    const onTouchMove = (event: TouchEvent) => {
+      event.preventDefault();
+    };
+    container.addEventListener('wheel', onWheel, { passive: false });
+    container.addEventListener('touchmove', onTouchMove, { passive: false });
+    return () => {
+      container.removeEventListener('wheel', onWheel);
+      container.removeEventListener('touchmove', onTouchMove);
+    };
+  }, [scroll]);
+
   useEffect(() => {
     const canvas = canvasRef.current;
     const container = containerRef.current;
@@ -84,39 +117,27 @@ export function ModelShowcase({ onClose }: ModelShowcaseProps) {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopImmediatePropagation();
         onCloseRef.current();
         return;
       }
       const key = event.key.toLowerCase();
       if (key === 'w' || key === 'arrowup') {
         event.preventDefault();
+        event.stopImmediatePropagation();
         scroll(-1);
       } else if (key === 's' || key === 'arrowdown') {
         event.preventDefault();
+        event.stopImmediatePropagation();
         scroll(1);
       }
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    // Capture phase so the showcase consumes W/S/arrows before the game's
+    // movement and cheat listeners see them.
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
   }, [scroll]);
-
-  const handleWheel = useCallback(
-    (event: React.WheelEvent<HTMLDivElement>) => {
-      event.preventDefault();
-      const now = performance.now();
-      if (now < wheelLockRef.current) {
-        return;
-      }
-      wheelAccumRef.current += event.deltaY;
-      if (Math.abs(wheelAccumRef.current) >= WHEEL_THRESHOLD) {
-        const direction = wheelAccumRef.current > 0 ? 1 : -1;
-        wheelAccumRef.current = 0;
-        wheelLockRef.current = now + 180;
-        scroll(direction);
-      }
-    },
-    [scroll],
-  );
 
   const handleTouchStart = useCallback(
     (event: React.TouchEvent<HTMLDivElement>) => {
@@ -181,7 +202,6 @@ export function ModelShowcase({ onClose }: ModelShowcaseProps) {
           ref={containerRef}
           className="relative min-h-0 flex-1 touch-none overflow-hidden bg-[#d7e8ef] select-none"
           data-testid="egg-tower-showcase-stage"
-          onWheel={handleWheel}
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
         >

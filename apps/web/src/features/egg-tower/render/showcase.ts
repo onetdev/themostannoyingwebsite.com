@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { addMesh } from './mesh';
+import { addMesh, disposeObject } from './mesh';
 import {
   createScrollWindow,
   getHeaderY,
@@ -405,6 +405,8 @@ export function createShowcaseScene(
       for (const row of rows) {
         row.group.removeFromParent();
       }
+      disposeObject(world.scene);
+      world.dispose();
       renderer.dispose();
     },
   };

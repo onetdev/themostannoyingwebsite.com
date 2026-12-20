@@ -495,6 +495,7 @@ export function createCornPlantGeometry(): THREE.BufferGeometry {
 function createToonMaterial(): THREE.MeshToonMaterial {
   return new THREE.MeshToonMaterial({
     color: '#ffffff',
+    name: 'cornModel',
     vertexColors: true,
     gradientMap: toonGradientMap,
     side: THREE.DoubleSide,

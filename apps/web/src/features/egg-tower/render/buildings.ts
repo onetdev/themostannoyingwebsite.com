@@ -351,6 +351,9 @@ function addChimney(world: FarmWorld, group: THREE.Group): THREE.Group[] {
   const smoke: THREE.Group[] = [];
   for (let index = 0; index < 4; index += 1) {
     const puff = new THREE.Group();
+    puff.userData.eggTowerDynamic = true;
+    puff.userData.eggTowerKeep = true;
+    puff.userData.eggTowerGlbExclude = true;
     group.add(puff);
     addMesh(gl, {
       parent: puff,
@@ -515,6 +518,9 @@ export function createKitchen(world: FarmWorld): Kitchen {
     position: [1.28, 1.2, 0.45],
     scale: [0.18, 0.26, 0.24],
   });
+  fire.userData.eggTowerDynamic = true;
+  fire.userData.eggTowerKeep = true;
+  fire.name = 'kitchenFire';
   const rawCratePosition: [number, number, number] = [1.46, 0.93, 0.44];
   const cookedCratePosition: [number, number, number] = [1.46, 0.93, -0.44];
   createEggCrate(world, group, rawCratePosition);
@@ -884,8 +890,11 @@ export function createTrashBin(world: FarmWorld): TrashBin {
     scale: [0.88, 0.1, 0.88],
   });
   const lid = new THREE.Group();
+  lid.name = 'lid';
   lid.position.set(0.18, 1.08, 0);
   lid.rotation.z = 0.28;
+  lid.userData.eggTowerDynamic = true;
+  lid.userData.eggTowerKeep = true;
   group.add(lid);
   addMesh(gl, {
     parent: lid,

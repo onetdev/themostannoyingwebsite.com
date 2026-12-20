@@ -232,6 +232,7 @@ export function buildShowcaseRawCells(
       return buildDairyCells(world);
     case 'bakery': {
       const view = createBakery(world);
+      view.root.position.set(0, 0, 0);
       view.root.visible = true;
       view.ovenGlow.visible = true;
       return [{ model: view.root, level: 1 }];
@@ -263,6 +264,8 @@ export function buildShowcaseRawCells(
 
 /** Showcase slot radius used to normalize oversized variants. */
 export const SHOWCASE_CELL_RADIUS = 1.22;
+/** Maximum rendered model height inside a row slot. */
+export const SHOWCASE_MAX_HEIGHT = 2.6;
 
 /**
  * Centers a model on its slot origin (bottom center) and shrinks oversized
@@ -280,8 +283,13 @@ export function fitModelInSlot(model: THREE.Group): void {
   const center = box.getCenter(new THREE.Vector3());
   const size = box.getSize(new THREE.Vector3());
   const radius = Math.max(size.x, size.z) * 0.5;
-  const scale =
+  // Keep tall variants (the 5-storey tower) shorter than the row spacing so
+  // they do not collide with the rows above/below while scrolling.
+  const horizontalScale =
     radius > SHOWCASE_CELL_RADIUS ? SHOWCASE_CELL_RADIUS / radius : 1;
+  const heightScale =
+    size.y > SHOWCASE_MAX_HEIGHT ? SHOWCASE_MAX_HEIGHT / size.y : 1;
+  const scale = Math.min(horizontalScale, heightScale);
   model.scale.multiplyScalar(scale);
   model.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
 }

@@ -395,8 +395,9 @@ describe('EggTowerGame', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('ignores keyboard movement when typing in a form field', () => {
+  it('ignores keyboard movement when typing in a form field', async () => {
     render(<EggTowerGame />);
+    await waitFor(() => expect(latestStateRef).not.toBeNull());
     const input = document.createElement('input');
     document.body.appendChild(input);
     input.focus();
@@ -443,6 +444,7 @@ describe('EggTowerGame', () => {
   it('resets the farm through the store after confirmation', async () => {
     setStoreGame({ coins: 50 });
     render(<EggTowerGame />);
+    await waitFor(() => expect(latestStateRef).not.toBeNull());
 
     fireEvent.click(screen.getByTestId('egg-tower-reset'));
     expect(screen.getByTestId('egg-tower-reset-dialog')).toBeInTheDocument();

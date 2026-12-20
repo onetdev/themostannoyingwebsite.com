@@ -38,7 +38,7 @@ import {
   spawnSalePopups,
   updateSalePopups,
 } from './floating-coins';
-import { loadGltfModel } from './gltf';
+import { createRuntimeGlbBindings } from './glb-bindings';
 import { applySceneLighting, type SharedLighting } from './materials';
 import { addMesh, disposeObject, enableShadows } from './mesh';
 import { createSkyscraper } from './skyscraper';
@@ -268,6 +268,20 @@ export function createFarmScene(
     debugOverlay,
     materials: world.materials,
   };
+  const glbBindings = createRuntimeGlbBindings({
+    coops,
+    kitchen,
+    stand,
+    trashBin,
+    worker,
+    customers,
+    employees,
+    weasels,
+    skyscraper,
+    silo,
+    dairy,
+    bakery,
+  });
 
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
@@ -277,50 +291,8 @@ export function createFarmScene(
 
   followCamera.snapTo(FARM_LAYOUT.workerStart);
 
-  // Swap the procedural worker for the authored GLB once it loads. The farm
-  // stays fully usable immediately; a failed load keeps the procedural rig.
-  let workerModel: THREE.Group | null = null;
-  let mixer: THREE.AnimationMixer | null = null;
-  let disposed = false;
-  void loadGltfModel('worker.glb')
-    .then((model) => {
-      if (disposed) {
-        model.dispose();
-        return;
-      }
-      const rigGroup = worker.group;
-      const carriedGroup = worker.carried.parent;
-      model.scene.name = 'worker-glb';
-      model.scene.position.set(0, 0, 0);
-      rigGroup.add(model.scene);
-      workerModel = model.scene;
-      if (model.animations.length > 0) {
-        mixer = new THREE.AnimationMixer(model.scene);
-        for (const clip of model.animations) {
-          mixer.clipAction(clip).play();
-        }
-      }
-      // Hide the procedural figure's visible meshes but keep its rig groups
-      // (the carried-egg stack lives under one) and the GLB visible.
-      rigGroup.traverse((object) => {
-        if (object instanceof THREE.Mesh) {
-          object.visible = false;
-        }
-      });
-      model.scene.traverse((object) => {
-        if (object instanceof THREE.Mesh) {
-          object.visible = true;
-        }
-      });
-      carriedGroup?.traverse((object) => {
-        if (object instanceof THREE.Mesh) {
-          object.visible = true;
-        }
-      });
-    })
-    .catch(() => {
-      // Keep the procedural worker; the GLB is an optional visual upgrade.
-    });
+  // Runtime GLB models are requested during the first sync; the procedural
+  // builders stay live until each authored model finishes loading.
 
   function resize(nextWidth: number, nextHeight: number) {
     width = Math.max(1, Math.round(nextWidth));
@@ -383,13 +355,10 @@ export function createFarmScene(
         runtime,
         deltaSeconds,
       });
+      glbBindings.sync(next);
       spawnSalePopups(salePopups, events, next.elapsed, 0);
       updateSalePopups(salePopups, next.elapsed, 0);
       updateTraffic(world, traffic, deltaSeconds);
-      if (mixer) {
-        mixer.update(deltaSeconds);
-      }
-      void workerModel;
       updateStaticEnvironment(environment, next.elapsed);
       const currentLighting = getDayNightLighting(next.elapsed);
       applySceneLighting(world.scene, lighting, currentLighting);
@@ -402,10 +371,10 @@ export function createFarmScene(
     },
     resize,
     destroy() {
-      disposed = true;
       canvas.removeEventListener('pointerup', handlePointerUp);
-      mixer?.stopAllAction();
+      glbBindings.dispose();
       disposeObject(world.scene);
+      world.dispose();
       renderer.dispose();
     },
   };

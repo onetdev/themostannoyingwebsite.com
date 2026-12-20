@@ -116,7 +116,8 @@ Gameplay rules tied to the cycle:
 - **GUI**: all farm info lives inside the game frame. A compact HUD shows cash,
   loan, queue, carrying and day/night with hover tooltips for details; an icon
   rail toggles slide-over drawers (loans, farm buildings — coops, upgrades
-  and skyscraper in one tab —, staff, progress and help) and the reset button.
+  and skyscraper in one tab —, staff, progress and help), a fullscreen toggle
+  (`F` also toggles fullscreen on the game frame) and the reset button.
   The progress drawer shows an egg funnel bar chart (laid → collected → cooked
   → sold, scaled to eggs laid), an egg-fate stacked bar (sold / cooked /
   spoiled) and stat tiles for customers served, rotten, trashed and exploded
@@ -129,7 +130,10 @@ Gameplay rules tied to the cycle:
 ## Controls
 
 - `WASD` / arrow keys: move the worker.
-- Tap / click the ground: walk to that point.
+- Tap / click the ground: walk to that point (grid A* pathfinds around
+  buildings and obstacles inside the farm bounds).
+- `F`: toggle fullscreen on the game frame (ignored while typing or in dialogs;
+  `Esc` exits fullscreen natively).
 - Walking close to a station performs its interaction automatically.
 
 ### Cheat code
@@ -466,7 +470,8 @@ kept.
 - `game/` — pure simulation with no React/WebGL imports: `config`, `economy`,
   `create-state`, `sim-tick`, `sim-customers`, `sim-sales`, `sim-employees`,
   `sim-farm` (corn, silo, dairy and coop tick helpers), `stations`, `targeting`,
-  `cheats`, `collision`, `weasels`, `rot`, `rng`, `persistence` (parser only),
+  `worker-path` (click-to-move grid A* around obstacles), `cheats`, `collision`,
+  `weasels`, `rot`, `rng`, `persistence` (parser only),
   `path-network` (shared dirt path data + routing grid), `goods` (product
   ids/stock helpers), `pacing.test` (15-minute economy proof),
   `map-layout.test` (station reachability, obstacle overlap, dirt routing).
@@ -479,7 +484,8 @@ kept.
   `coop-model` (3 coop tiers), `day-night`, `debug-overlay`, `path-layout`,
   `chicken-wander`, `egg-crate`,
   `employees`, `stations` (ground pads), `customers` (with order bubbles),
-  `environment` (instanced corn boundary), `fence`,
+  `environment` (instanced corn boundary), `glb-mount` + `glb-bindings`
+  (runtime GLB swapping), `fence`,
   `camera`, `egg-flights`, `egg-stack`, `egg-stack-layout`, `figures`,
   `floating-coins`, `geometry`, `road-layout`, `traffic`, `traffic-layout`,
   `weasels`, `progress`, `zzz`, `showcase` + `showcase-layout` (model showcase
@@ -490,7 +496,8 @@ kept.
 - `components/` — `EggTowerPage`, `EggTowerGame`, `GameHud`, `GameSidePanel`
   (in-frame overlay rail/drawers), `GameInfoOverlays`, `GameLoadingScreen`
   (audio pre-render progress overlay), `ModelShowcase` (showcase dialog),
-  `DebugFps`, `ResetFarmDialog`, keyboard movement and cheat-code hooks.
+  `DebugFps`, `ResetFarmDialog`, keyboard movement, cheat-code and fullscreen
+  hooks.
 
 ## Rendering (three.js)
 
@@ -526,15 +533,19 @@ music tracks in parallel).
   lazy-loaded). Three tracks are rendered offline via `Tone.Offline` at 24 kHz
   with a wrapped equal-power tail for seamless loops: `morning` (warm
   jazz-farm groove), `bustle` (upbeat daytime groove) and `night` (slow detuned
-  pads and floating arp), selected from the day/night phase (`morning` →
-  `morning`, `noon`/`dusk` → `bustle`, `night` → `night`). Runtime playback is
-  native `AudioBufferSourceNode` looping with gain crossfades/mute, sharing the
-  same gesture arming and unmount teardown as the SFX engine.
+  pads and floating arp). Runtime playback loops the fixed OST playlist
+  `morning → bustle → night → morning…` with a short crossfade near each
+  track's end; it does **not** switch with the day/night phase. Playback runs
+  through native `AudioBufferSourceNode`s at a quieter `0.5` bed gain under
+  the `0.7` SFX master, sharing the same gesture arming and unmount teardown as
+  the SFX engine.
 - **Preload** (`audio/preload.ts`): `preloadAudio` orchestrates SFX + music in
-  parallel, dedupes concurrent calls, reports `{ loaded, total, stage }`
-  progress to the loading screen and installs the buffers as singletons.
-  `EggTowerGame` gates gameplay behind the loading overlay (with an 8 s safety
-  timeout and a fallback flag if pre-rendering fails).
+  parallel, dedupes concurrent calls, broadcasts every
+  `{ stage, done, total }` progress update (plus the latest snapshot to late
+  subscribers) to the loading screen, and installs the buffers as singletons.
+  `EggTowerGame` gates the scene, keyboard movement, cheats and `F` fullscreen
+  behind the loading overlay (with an 8 s safety timeout and a fallback flag if
+  pre-rendering fails).
 
 ### Model showcase (`YOUSPINMEROUND`)
 
@@ -551,10 +562,18 @@ touch the save or declare the player cheated.
 
 Authored models live under `public/assets/egg-tower/models/` (`1 unit = 1 world
 unit`, `+Z` forward, origin at the feet/base). `render/gltf.ts` wraps
-`GLTFLoader` with a page-lifetime cache and tells callers to keep their
-procedural builder as the immediate/fallback visual, swapping the GLB in when
-loaded. `worker.glb` is swapped over the procedural worker at runtime (with the
-carried-egg stack, scythe and corn kept procedural).
+`GLTFLoader` with a cache that converts glTF `MeshStandardMaterial`s to the
+farm's banded `MeshToonMaterial` on load and hands out cloned instances
+(`acquireGltfModel`) with reference-counted disposal. `render/glb-mount.ts`
+swaps each procedural model subtree for its GLB when ready (recentring the
+exported base offset and keeping runtime-only children such as chickens, smoke,
+egg stacks, progress bars, the worker's scythe/corn and the weasel burrow), and
+`render/glb-bindings.ts` drives the variant choice from game state: tiered
+coops (`coop-l1..l3`), barn (`barn-l1..l3`), tower (`tower-l1..l5`), silo
+(`silo-l1..l3`), dairy (`dairy-l1..l3`), single `bakery`/`stand`/`trash`/
+`weasel`/`worker`, `employee-l1..l5` per role and `customer-l1..l4` by
+`colorIndex`. Failed loads silently keep the procedural fallback, and the
+cornfield/silo/carried corn stays instanced procedural geometry.
 
 **Exporting every procedural model:** the showcase models double as the source
 of truth for editable assets. `scripts/egg-tower-model-export/` builds each

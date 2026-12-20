@@ -189,3 +189,71 @@ describe('EggTowerSfx', () => {
     engine.stopLoops();
   });
 });
+
+describe('EggTowerSfx explicit variants', () => {
+  const originalAudioContext = window.AudioContext;
+
+  function setupEngine() {
+    const played: AudioBuffer[] = [];
+    (window as unknown as { AudioContext: unknown }).AudioContext = class {
+      public currentTime = 0;
+      public state = 'running';
+      public sampleRate = 48_000;
+      public destination = {};
+      createGain() {
+        return new FakeNode();
+      }
+      createBufferSource() {
+        const node = new FakeNode() as FakeNode & { buffer: unknown };
+        node.start = () => {
+          played.push(node.buffer as AudioBuffer);
+        };
+        return node;
+      }
+      createBuffer(_channels: number, length: number): FakeBuffer {
+        return new FakeBuffer(length);
+      }
+      resume(): Promise<void> {
+        return Promise.resolve();
+      }
+    };
+    const engine = new EggTowerSfx();
+    const buffers = [0, 1, 2].map(
+      (index) => ({ id: index }) as unknown as AudioBuffer,
+    );
+    engine.setPreloaded(
+      { 'cheat-god': buffers },
+      {
+        dwell: [makeBuffer()],
+        bank: [makeBuffer()],
+      },
+    );
+    engine.arm();
+    return { engine, played, buffers };
+  }
+
+  afterEach(() => {
+    (window as unknown as { AudioContext: unknown }).AudioContext =
+      originalAudioContext;
+  });
+
+  function makeBuffer(): AudioBuffer {
+    return {
+      duration: 0.1,
+      sampleRate: 48_000,
+      length: 4800,
+      numberOfChannels: 1,
+      getChannelData: () => new Float32Array(1),
+    } as unknown as AudioBuffer;
+  }
+
+  it('plays variant 0 (off) and 1 (on) selects, and a random take when omitted', () => {
+    const { engine, played, buffers } = setupEngine();
+    engine.play('cheat-god', 0);
+    engine.play('cheat-god', 1);
+    engine.play('cheat-god');
+    expect(played[0]).toBe(buffers[0]);
+    expect(played[1]).toBe(buffers[1]);
+    expect(buffers).toContain(played[2]);
+  });
+});

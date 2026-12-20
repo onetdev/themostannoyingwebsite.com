@@ -196,6 +196,8 @@ export interface WorkerState {
   carriedCorn: number;
   carriedMilk: number;
   target: Vec2 | null;
+  /** Click-to-move waypoints from pathfinding; the last one is `target`. */
+  path: Vec2[];
   isMoving: boolean;
 }
 

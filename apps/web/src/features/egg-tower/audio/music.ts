@@ -3,24 +3,32 @@
 /**
  * Procedural Web Audio music engine for Egg Tower.
  *
- * Three seamless loopable tracks (warm jazz-farm `morning`, bouncy `bustle`,
- * dreamy night pads) are authored with Tone.js instruments and rendered once
- * during the loading screen via `Tone.Offline` into plain `AudioBuffer`s.
- * Runtime playback just loops those buffers through a native AudioContext, so
- * no synthesis or scheduling happens during gameplay.
+ * Three seamless tracks (warm jazz-farm `morning`, bouncy `bustle`, dreamy
+ * night pads) are authored with Tone.js instruments and rendered once during
+ * the loading screen via `Tone.Offline` into plain `AudioBuffer`s. Runtime
+ * playback plays them back-to-back as a looping OST playlist through a native
+ * AudioContext, so no synthesis happens during gameplay.
  *
  * Tone.js is imported dynamically only when the preload runs; it never ships
  * in the initial route bundle.
  */
 
 import type * as ToneModule from 'tone';
-import { type DayPhase, getDayPhase } from '../game/day-cycle';
 
 export type MusicTrack = 'morning' | 'bustle' | 'night';
 
 export type MusicBuffers = Record<MusicTrack, AudioBuffer>;
 
-const NATIVE_GAIN = 0.9;
+/** OST playback order; wraps from the last track back to the first. */
+export const MUSIC_PLAYLIST: readonly MusicTrack[] = [
+  'morning',
+  'bustle',
+  'night',
+];
+
+// Kept below the SFX master gain (0.7) so the background music stays a bed
+// under gameplay sounds.
+const NATIVE_GAIN = 0.5;
 const CROSSFADE_SECONDS = 0.35;
 const FADE_TIME_CONSTANT = 0.08;
 const MUSIC_SAMPLE_RATE = 24_000;
@@ -254,20 +262,6 @@ export const MUSIC_TRACKS: Record<MusicTrack, MusicTrackData> = {
     ],
   },
 };
-
-export function getMusicTrackForPhase(phase: DayPhase): MusicTrack {
-  if (phase === 'night') {
-    return 'night';
-  }
-  if (phase === 'morning') {
-    return 'morning';
-  }
-  return 'bustle';
-}
-
-export function getMusicTrackForElapsed(elapsed: number): MusicTrack {
-  return getMusicTrackForPhase(getDayPhase(elapsed));
-}
 
 function midiToFrequency(midi: number): number {
   return 440 * 2 ** ((midi - 69) / 12);
@@ -620,17 +614,25 @@ function createAudioContext(): AudioContext | null {
   return new AudioCtor();
 }
 
+function getNextPlaylistTrack(track: MusicTrack): MusicTrack {
+  const index = MUSIC_PLAYLIST.indexOf(track);
+  const nextIndex = index < 0 ? 0 : (index + 1) % MUSIC_PLAYLIST.length;
+  return MUSIC_PLAYLIST[nextIndex] ?? 'morning';
+}
+
 export class EggTowerMusic {
   private buffers: MusicBuffers | null = null;
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
   private current: PlayingTrack | null = null;
   private currentTrack: MusicTrack | null = null;
-  private desiredTrack: MusicTrack | null = null;
+  private lastTrack: MusicTrack | null = null;
+  private shouldPlay = false;
   private armed = false;
   private muted = false;
   private volume = NATIVE_GAIN;
-  private fadeTimer: ReturnType<typeof setTimeout> | null = null;
+  private advanceTimer: ReturnType<typeof setTimeout> | null = null;
+  private teardownTimers = new Set<ReturnType<typeof setTimeout>>();
 
   /** Installs pre-rendered music loops; callable before or after arming. */
   public setBuffers(buffers: MusicBuffers): void {
@@ -679,18 +681,29 @@ export class EggTowerMusic {
     }
   }
 
-  /** Sets the desired loop (`null` pauses and fades out the music). */
-  public setTrack(track: MusicTrack | null): void {
-    if (this.desiredTrack === track) {
+  /** Starts or pauses the looping OST playlist. */
+  public setPlaying(playing: boolean): void {
+    if (this.shouldPlay === playing) {
       return;
     }
-    this.desiredTrack = track;
+    this.shouldPlay = playing;
     this.syncPlayback();
   }
 
-  /** Stops playback and clears the desired track (used on unmount). */
+  /**
+   * Restarts the playlist from the beginning while keeping it playing. Used
+   * when the farm resets so the OST starts over with the fresh game.
+   */
+  public restart(): void {
+    this.lastTrack = null;
+    this.halt();
+    this.syncPlayback();
+  }
+
+  /** Stops playback and resets the playlist position (used on unmount). */
   public stop(): void {
-    this.desiredTrack = null;
+    this.shouldPlay = false;
+    this.lastTrack = null;
     this.halt();
   }
 
@@ -713,10 +726,9 @@ export class EggTowerMusic {
   }
 
   private syncPlayback(): void {
-    const desired = this.desiredTrack;
     const shouldPlay =
-      this.armed && !this.muted && desired !== null && this.buffers !== null;
-    if (!shouldPlay || desired === null) {
+      this.armed && !this.muted && this.shouldPlay && this.buffers !== null;
+    if (!shouldPlay) {
       this.halt();
       return;
     }
@@ -724,14 +736,10 @@ export class EggTowerMusic {
     if (!ctx || !this.master) {
       return;
     }
-    if (this.currentTrack === desired && this.current !== null) {
+    if (this.current !== null) {
       return;
     }
-    if (this.current !== null) {
-      this.fadeOut(this.current, ctx.currentTime);
-      this.current = null;
-    }
-    this.startTrack(desired, ctx);
+    this.startTrack(this.lastTrack ?? MUSIC_PLAYLIST[0] ?? 'morning', ctx);
   }
 
   private startTrack(track: MusicTrack, ctx: AudioContext): void {
@@ -745,7 +753,7 @@ export class EggTowerMusic {
     gain.gain.linearRampToValueAtTime(1, now + CROSSFADE_SECONDS);
     const source = ctx.createBufferSource();
     source.buffer = buffer;
-    source.loop = true;
+    source.loop = false;
     source.connect(gain);
     gain.connect(this.master);
     source.start(now);
@@ -755,6 +763,33 @@ export class EggTowerMusic {
 
     this.current = { source, gain };
     this.currentTrack = track;
+    this.lastTrack = track;
+    this.clearAdvanceTimer();
+    const advanceAt = Math.max(0, (buffer.duration - CROSSFADE_SECONDS) * 1000);
+    this.advanceTimer = setTimeout(() => {
+      this.advanceTimer = null;
+      this.advancePlaylist(track);
+    }, advanceAt);
+  }
+
+  private advancePlaylist(finishedTrack: MusicTrack): void {
+    if (
+      !this.armed ||
+      this.muted ||
+      !this.shouldPlay ||
+      this.buffers === null
+    ) {
+      return;
+    }
+    const ctx = this.ensureContext();
+    if (!ctx || !this.master) {
+      return;
+    }
+    if (this.current !== null) {
+      this.fadeOut(this.current, ctx.currentTime);
+      this.current = null;
+    }
+    this.startTrack(getNextPlaylistTrack(finishedTrack), ctx);
   }
 
   private fadeOut(playing: PlayingTrack, now: number): void {
@@ -763,6 +798,7 @@ export class EggTowerMusic {
     gain.gain.setTargetAtTime(0, now, FADE_TIME_CONSTANT);
     const timer = setTimeout(
       () => {
+        this.teardownTimers.delete(timer);
         try {
           source.stop();
         } catch {
@@ -770,27 +806,40 @@ export class EggTowerMusic {
         }
         source.disconnect();
         gain.disconnect();
-        if (this.fadeTimer === timer) {
-          this.fadeTimer = null;
-        }
       },
       CROSSFADE_SECONDS * 1000 + 120,
     );
-    this.fadeTimer = timer;
+    this.teardownTimers.add(timer);
+  }
+
+  private clearAdvanceTimer(): void {
+    if (this.advanceTimer !== null) {
+      clearTimeout(this.advanceTimer);
+      this.advanceTimer = null;
+    }
   }
 
   private halt(): void {
+    this.clearAdvanceTimer();
     if (this.ctx && this.master) {
       const now = this.ctx.currentTime;
       this.master.gain.cancelScheduledValues(now);
       this.master.gain.setTargetAtTime(0, now, FADE_TIME_CONSTANT);
     }
     if (this.current) {
-      this.current.source.stop();
+      try {
+        this.current.source.stop();
+      } catch {
+        // Already stopped.
+      }
       this.current.source.disconnect();
       this.current.gain.disconnect();
       this.current = null;
     }
+    for (const timer of this.teardownTimers) {
+      clearTimeout(timer);
+    }
+    this.teardownTimers.clear();
     this.currentTrack = null;
   }
 }

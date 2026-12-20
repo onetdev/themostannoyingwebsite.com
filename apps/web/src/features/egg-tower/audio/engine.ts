@@ -633,10 +633,12 @@ export async function renderSfxBank(
   for (const event of SFX_EVENTS) {
     bank[event] = [];
     for (let variantIndex = 0; variantIndex < variants; variantIndex += 1) {
+      // Variant 0 is a real recipe variant (e.g. `cheat-god` off,
+      // `cheat-redpill` on), not a synonym for 1.
       jobs.push({
         event,
         variantIndex,
-        variant: variantIndex === 0 ? 1 : variantIndex + 1,
+        variant: variantIndex,
       });
     }
   }
@@ -821,8 +823,12 @@ export class EggTowerSfx {
     }
   }
 
-  /** Plays a one-shot sound. `variant` is sound-specific (e.g. toggle on/off). */
-  public play(event: SfxEvent, variant = 1): void {
+  /**
+   * Plays a one-shot sound. With an explicit `variant` the matching pre-rendered
+   * take is used (switch recipes such as `cheat-god`/`cheat-redpill` use 0/1);
+   * without one a random take is picked for variety.
+   */
+  public play(event: SfxEvent, variant?: number): void {
     const buffer = this.pickBuffer(event, variant);
     if (buffer) {
       this.playBuffer(buffer);
@@ -832,19 +838,25 @@ export class EggTowerSfx {
     if (!recipe) {
       return;
     }
-    this.playLive((voice) => recipe(voice, variant));
+    const liveVariant = variant ?? 1;
+    this.playLive((voice) => recipe(voice, liveVariant));
   }
 
-  private pickBuffer(event: SfxEvent, variant: number): AudioBuffer | null {
+  private pickBuffer(
+    event: SfxEvent,
+    variant: number | undefined,
+  ): AudioBuffer | null {
     const buffers = this.bank[event];
     if (!buffers || buffers.length === 0) {
       return null;
     }
-    const index =
-      variant > 1 && variant - 1 < buffers.length
-        ? variant - 1
-        : Math.floor(Math.random() * buffers.length);
-    return buffers[index] ?? null;
+    // Bank indices match the render variant indices: 0 = off, 1 = on for
+    // switch recipes and 3 jittered takes for ordinary one-shots.
+    if (variant !== undefined) {
+      const index = Math.max(0, Math.min(buffers.length - 1, variant));
+      return buffers[index] ?? null;
+    }
+    return buffers[Math.floor(Math.random() * buffers.length)] ?? null;
   }
 
   private playBuffer(buffer: AudioBuffer): void {
