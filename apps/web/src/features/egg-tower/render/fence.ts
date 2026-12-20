@@ -1,4 +1,4 @@
-import { FARM_LAYOUT } from '../game';
+import { FARM_BOUNDS, FARM_LAYOUT } from '../game';
 import { addMesh } from './mesh';
 import type { FarmWorld } from './world';
 
@@ -8,10 +8,12 @@ const FENCE_POST_SCALE = 0.2;
 const FENCE_RAIL_HEIGHT = 0.5;
 const FENCE_RAIL_THICKNESS = 0.1;
 const FENCE_LOW_RAIL_HEIGHT = 0.26;
-const FENCE_MIN_X = -12.2;
-const FENCE_MAX_X = 12.2;
-const FENCE_MIN_Z = -10.9;
-const FENCE_MAX_Z = 6.1;
+
+/** Fence runs sit exactly on the outer tile edges of the farm bounds. */
+export const FENCE_MIN_X = FARM_BOUNDS.minX;
+export const FENCE_MAX_X = FARM_BOUNDS.maxX;
+export const FENCE_MIN_Z = FARM_BOUNDS.minZ;
+export const FENCE_MAX_Z = FARM_BOUNDS.maxZ;
 
 interface FenceGap {
   center: number;
@@ -126,8 +128,8 @@ function addFenceRun(world: FarmWorld, options: FenceRunOptions) {
 }
 
 export function createPerimeterFence(world: FarmWorld) {
-  // South fence leaves openings for the closed gate and the sales stand so
-  // customers are not trading through rails.
+  // South fence leaves openings for the closed 2-tile gate and the sales stand
+  // so customers are not trading through rails.
   addFenceRun(world, {
     axis: 'x',
     fixed: FENCE_MAX_Z,

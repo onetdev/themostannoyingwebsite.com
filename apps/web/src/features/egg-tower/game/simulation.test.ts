@@ -194,12 +194,12 @@ describe('egg tower simulation', () => {
     const state = createInitialState();
     const target = setWorkerTarget(state, { x: 500, z: -500 });
 
-    expect(target.worker.target?.x).toBeLessThanOrEqual(11);
-    expect(target.worker.target?.z).toBeGreaterThanOrEqual(-11.4);
+    expect(target.worker.target?.x).toBeLessThanOrEqual(12);
+    expect(target.worker.target?.z).toBeGreaterThanOrEqual(-12);
 
     const moved = stepMany(target, 30);
-    expect(moved.worker.x).toBeLessThanOrEqual(11);
-    expect(moved.worker.z).toBeGreaterThanOrEqual(-11.4);
+    expect(moved.worker.x).toBeLessThanOrEqual(12);
+    expect(moved.worker.z).toBeGreaterThanOrEqual(-12);
   });
 
   it('cannot walk through a coop building with keyboard movement', () => {
@@ -423,7 +423,7 @@ describe('egg tower simulation', () => {
         nextWeaselTimer: 9999,
         market: { ...next.market, nextCustomerTimer: 999 },
       },
-      5,
+      14,
     );
     const settledQueue = getQueueCustomers(settled.market.customers);
     expect(settledQueue.every((c) => c.phase === 'waiting')).toBe(true);
@@ -972,7 +972,8 @@ describe('egg tower simulation', () => {
     expect(first).toBeDefined();
     expect(next).toBeDefined();
     if (!first || !next) return;
-    expect(next.x).not.toBe(first.x);
+    // The next pad moves one tile row south so the growing lot stays clear.
+    expect(next.z - first.z).toBe(3);
     expect(Math.hypot(next.x - first.x, next.z - first.z)).toBeGreaterThan(1);
   });
 
@@ -1400,7 +1401,7 @@ describe('egg tower rotten eggs and trash', () => {
       worker: { ...state.worker, carriedRaw: 2 },
     };
     const rotted = stepMany(
-      placeWorker(loaded, { x: 0, z: 3 }),
+      placeWorker(loaded, { x: 0.5, z: 2.5 }),
       EGG_ROT_SECONDS + 0.3,
     );
     expect(rotted.worker.carriedRaw).toBe(1);
@@ -1428,7 +1429,7 @@ describe('egg tower rotten eggs and trash', () => {
     const trashed = stepMany(
       placeWorker(loaded, {
         x: FARM_LAYOUT.trash.x,
-        z: FARM_LAYOUT.trash.z + 1.1,
+        z: FARM_LAYOUT.trash.z,
       }),
       MAX_STEP_SECONDS,
     );

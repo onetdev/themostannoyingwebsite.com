@@ -473,8 +473,14 @@ export function createKitchen(world: FarmWorld): Kitchen {
   group.position.set(FARM_LAYOUT.kitchen.x, 0, FARM_LAYOUT.kitchen.z);
   scene.add(group);
 
+  // The barn model was authored slightly west of its origin; center it inside
+  // the 4×3 tile footprint while dynamic props stay on the footprint axes.
+  const content = new THREE.Group();
+  content.position.set(0.3, 0, 0);
+  group.add(content);
+
   const tierOne = new THREE.Group();
-  group.add(tierOne);
+  content.add(tierOne);
   // Classic red barn body with pitched roof, gables, doors and kitchen window.
   addMesh(gl, {
     parent: tierOne,
@@ -500,29 +506,29 @@ export function createKitchen(world: FarmWorld): Kitchen {
   addBarnWindow(world, tierOne);
 
   const tierTwo = new THREE.Group();
-  group.add(tierTwo);
+  content.add(tierTwo);
   tierTwo.visible = false;
   addBarnTierTwo(world, tierTwo);
 
   const tierThree = new THREE.Group();
-  group.add(tierThree);
+  content.add(tierThree);
   tierThree.visible = false;
   addBarnTierThree(world, tierThree);
 
-  const smoke = addChimney(world, group);
+  const smoke = addChimney(world, content);
 
   const fire = addMesh(gl, {
     parent: group,
     geometry: geometries.sphere,
     program: materials.kitchenFire,
-    position: [1.28, 1.2, 0.45],
+    position: [1.58, 1.2, 0.45],
     scale: [0.18, 0.26, 0.24],
   });
   fire.userData.eggTowerDynamic = true;
   fire.userData.eggTowerKeep = true;
   fire.name = 'kitchenFire';
-  const rawCratePosition: [number, number, number] = [1.46, 0.93, 0.44];
-  const cookedCratePosition: [number, number, number] = [1.46, 0.93, -0.44];
+  const rawCratePosition: [number, number, number] = [1.76, 0.93, 0.44];
+  const cookedCratePosition: [number, number, number] = [1.76, 0.93, -0.44];
   createEggCrate(world, group, rawCratePosition);
   createEggCrate(world, group, cookedCratePosition);
   const rawStack = createEggStack(gl, {
@@ -547,11 +553,11 @@ export function createKitchen(world: FarmWorld): Kitchen {
   });
   const progress = createProgressBar(world, {
     parent: group,
-    position: [1.3, 3.65, 0.1],
+    position: [1.6, 3.65, 0.1],
     width: 1.6,
     fillProgram: materials.kitchenFire,
   });
-  const zzz = createZzzIndicator(world, group, [1.55, 2.5, 0.75]);
+  const zzz = createZzzIndicator(world, group, [1.85, 2.5, 0.75]);
   return {
     group,
     fire,

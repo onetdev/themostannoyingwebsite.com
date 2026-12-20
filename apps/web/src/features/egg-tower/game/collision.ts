@@ -1,11 +1,28 @@
 import {
+  BAKERY_WORLD_BOUNDS,
+  BARN_WORLD_BOUNDS,
   COOP_PLOT_HALF_DEPTH,
   COOP_PLOT_HALF_WIDTH,
+  COOP_WORLD_BOUNDS,
   clampToFarmBounds,
-  FARM_LAYOUT,
-  QUEUE_STAND,
+  DAIRY_WORLD_BOUNDS,
+  DATA_CENTER_WORLD_BOUNDS,
+  POND_WORLD_BOUNDS,
+  SILO_WORLD_BOUNDS,
+  STAND_WORLD_BOUNDS,
+  TRASH_WORLD_BOUNDS,
+  TRUCK_LANE_WORLD_BOUNDS,
+  TRUCK_PARKED_WORLD_BOUNDS,
+  type WorldRect,
 } from './config';
-import type { BuildingsState, CoopState, GameState, Vec2 } from './types';
+import { TILE_SIZE } from './grid';
+import type {
+  BuildingsState,
+  CoopState,
+  GameState,
+  PickupTruckState,
+  Vec2,
+} from './types';
 
 export interface RectObstacle {
   id: string;
@@ -17,14 +34,75 @@ export interface RectObstacle {
 
 export const WORKER_RADIUS = 0.35;
 
-const BARN_HALF_WIDTH = 1.95;
-const BARN_HALF_DEPTH = 1.5;
-const STAND_HALF_WIDTH = 1.7;
-const STAND_HALF_DEPTH = 0.9;
-
 type CoopFootprintSource =
   | Pick<CoopState, 'x' | 'z' | 'unlocked'>
   | { x: number; z: number; unlocked?: boolean };
+
+function obstacleFromRect(id: string, rect: WorldRect): RectObstacle {
+  return {
+    id,
+    minX: rect.minX,
+    maxX: rect.maxX,
+    minZ: rect.minZ,
+    maxZ: rect.maxZ,
+  };
+}
+
+function findCoopWorldBounds(coop: { x: number; z: number }): WorldRect {
+  const match = COOP_WORLD_BOUNDS.find(
+    (rect) =>
+      coop.x >= rect.minX &&
+      coop.x <= rect.maxX &&
+      coop.z >= rect.minZ &&
+      coop.z <= rect.maxZ,
+  );
+  if (match) {
+    return match;
+  }
+  // Custom positions (tests, transient states) still use the same 4×4 yard.
+  return {
+    minX: coop.x - COOP_PLOT_HALF_WIDTH,
+    maxX: coop.x + COOP_PLOT_HALF_WIDTH,
+    minZ: coop.z - COOP_PLOT_HALF_DEPTH,
+    maxZ: coop.z + COOP_PLOT_HALF_DEPTH,
+  };
+}
+
+/**
+ * Solid 2-tile-wide truck footprint along the gate lane. Parked/loading uses
+ * the authored 2×3 tile parking rect; arriving/leaving quantizes the truck's
+ * world position to the 3 tiles it currently covers, clipped to the walkable
+ * farm bounds so it only blocks once it reaches the gate.
+ */
+export function getTruckObstacle(
+  truck: Pick<PickupTruckState, 'phase' | 'x' | 'z'>,
+): RectObstacle | null {
+  if (truck.phase === 'away') {
+    return null;
+  }
+  if (truck.phase === 'parked' || truck.phase === 'loading') {
+    return obstacleFromRect('truck', TRUCK_PARKED_WORLD_BOUNDS);
+  }
+  const lane = TRUCK_LANE_WORLD_BOUNDS;
+  const minZ = Math.max(
+    lane.minZ,
+    Math.floor((truck.z - 1.5) / TILE_SIZE) * TILE_SIZE,
+  );
+  const maxZ = Math.min(
+    clampToFarmBounds({ x: 0, z: lane.maxZ }).z,
+    minZ + 3 * TILE_SIZE,
+  );
+  if (maxZ <= minZ) {
+    return null;
+  }
+  return {
+    id: 'truck',
+    minX: lane.minX,
+    maxX: lane.maxX,
+    minZ,
+    maxZ,
+  };
+}
 
 /**
  * Axis-aligned footprints of the farm buildings that block movement. Locked
@@ -34,6 +112,7 @@ export function getActiveObstacles(
   coops: readonly CoopFootprintSource[],
   skyscraperLevel = 0,
   buildings?: Pick<BuildingsState, 'barnBuilt' | 'silo' | 'dairy' | 'bakery'>,
+  truck?: Pick<PickupTruckState, 'phase' | 'x' | 'z'>,
 ): RectObstacle[] {
   const obstacles: RectObstacle[] = [];
 
@@ -43,89 +122,42 @@ export function getActiveObstacles(
     }
     obstacles.push({
       id: `coop-${coop.x}-${coop.z}`,
-      minX: coop.x - COOP_PLOT_HALF_WIDTH,
-      maxX: coop.x + COOP_PLOT_HALF_WIDTH,
-      minZ: coop.z - COOP_PLOT_HALF_DEPTH,
-      maxZ: coop.z + COOP_PLOT_HALF_DEPTH,
+      ...findCoopWorldBounds(coop),
     });
   }
 
   // The barn footprint only blocks movement once the barn is actually built;
   // the unpurchased plot is just a flat ground pad.
   if (buildings?.barnBuilt) {
-    obstacles.push({
-      id: 'kitchen',
-      minX: FARM_LAYOUT.kitchen.x - BARN_HALF_WIDTH,
-      maxX: FARM_LAYOUT.kitchen.x + BARN_HALF_WIDTH,
-      minZ: FARM_LAYOUT.kitchen.z - BARN_HALF_DEPTH,
-      maxZ: FARM_LAYOUT.kitchen.z + BARN_HALF_DEPTH,
-    });
+    obstacles.push(obstacleFromRect('kitchen', BARN_WORLD_BOUNDS));
   }
 
   if (buildings?.silo.built) {
-    obstacles.push({
-      id: 'silo',
-      minX: FARM_LAYOUT.silo.x - 0.85,
-      maxX: FARM_LAYOUT.silo.x + 0.85,
-      minZ: FARM_LAYOUT.silo.z - 0.85,
-      maxZ: FARM_LAYOUT.silo.z + 0.85,
-    });
+    obstacles.push(obstacleFromRect('silo', SILO_WORLD_BOUNDS));
   }
 
   if (buildings?.dairy.built) {
-    obstacles.push({
-      id: 'dairy',
-      minX: FARM_LAYOUT.dairy.x - 1.9,
-      maxX: FARM_LAYOUT.dairy.x + 1.9,
-      minZ: FARM_LAYOUT.dairy.z - 1.4,
-      maxZ: FARM_LAYOUT.dairy.z + 1.4,
-    });
+    obstacles.push(obstacleFromRect('dairy', DAIRY_WORLD_BOUNDS));
   }
 
   if (buildings?.bakery) {
-    obstacles.push({
-      id: 'bakery',
-      minX: FARM_LAYOUT.bakery.x - 0.78,
-      maxX: FARM_LAYOUT.bakery.x + 0.78,
-      minZ: FARM_LAYOUT.bakery.z - 0.65,
-      maxZ: FARM_LAYOUT.bakery.z + 0.65,
-    });
+    obstacles.push(obstacleFromRect('bakery', BAKERY_WORLD_BOUNDS));
   }
 
   // The single sales stand is always present on the farm and blocks movement.
-  obstacles.push({
-    id: 'stand',
-    minX: QUEUE_STAND.x - STAND_HALF_WIDTH,
-    maxX: QUEUE_STAND.x + STAND_HALF_WIDTH,
-    minZ: QUEUE_STAND.z - STAND_HALF_DEPTH,
-    maxZ: QUEUE_STAND.z + STAND_HALF_DEPTH,
-  });
+  obstacles.push(obstacleFromRect('stand', STAND_WORLD_BOUNDS));
 
   if (skyscraperLevel > 0) {
-    obstacles.push({
-      id: 'skyscraper',
-      minX: FARM_LAYOUT.skyscraper.x - 2.7,
-      maxX: FARM_LAYOUT.skyscraper.x + 2.7,
-      minZ: FARM_LAYOUT.skyscraper.z - 2.7,
-      maxZ: FARM_LAYOUT.skyscraper.z + 2.7,
-    });
+    obstacles.push(obstacleFromRect('skyscraper', DATA_CENTER_WORLD_BOUNDS));
   }
 
-  obstacles.push({
-    id: 'trash',
-    minX: FARM_LAYOUT.trash.x - 0.5,
-    maxX: FARM_LAYOUT.trash.x + 0.5,
-    minZ: FARM_LAYOUT.trash.z - 0.4,
-    maxZ: FARM_LAYOUT.trash.z + 0.4,
-  });
+  obstacles.push(obstacleFromRect('trash', TRASH_WORLD_BOUNDS));
+  obstacles.push(obstacleFromRect('pond', POND_WORLD_BOUNDS));
 
-  obstacles.push({
-    id: 'pond',
-    minX: FARM_LAYOUT.pond.x - FARM_LAYOUT.pond.width / 2,
-    maxX: FARM_LAYOUT.pond.x + FARM_LAYOUT.pond.width / 2,
-    minZ: FARM_LAYOUT.pond.z - FARM_LAYOUT.pond.depth / 2,
-    maxZ: FARM_LAYOUT.pond.z + FARM_LAYOUT.pond.depth / 2,
-  });
+  const truckObstacle = truck ? getTruckObstacle(truck) : null;
+  if (truckObstacle) {
+    obstacles.push(truckObstacle);
+  }
 
   return obstacles;
 }
@@ -194,7 +226,7 @@ export function resolveWorkerPosition(
 
 export function resolveWorkerPositionForState(
   state: Pick<GameState, 'coops' | 'buildings'> &
-    Partial<Pick<GameState, 'skyscraperLevel'>>,
+    Partial<Pick<GameState, 'skyscraperLevel' | 'truck'>>,
   point: Vec2,
 ): Vec2 {
   return resolveWorkerPosition(
@@ -203,6 +235,7 @@ export function resolveWorkerPositionForState(
       state.coops,
       state.skyscraperLevel ?? 0,
       state.buildings,
+      state.truck,
     ),
   );
 }

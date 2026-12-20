@@ -183,10 +183,15 @@ export function createSilo(world: FarmWorld): SiloView {
   root.position.set(FARM_LAYOUT.silo.x, 0, FARM_LAYOUT.silo.z);
   world.scene.add(root);
   root.visible = false;
+  // Scale the banded silo down so its roof and ladder fit inside 2×2 tiles.
+  // The scale lives on an inner group so GLB export keeps it after recentering.
+  const body = new THREE.Group();
+  body.scale.setScalar(0.74);
+  root.add(body);
 
   // Banded cylinder silo with dome roof and ladder.
   addMesh(gl, {
-    parent: root,
+    parent: body,
     geometry: geometries.cylinder,
     program: materials.silo,
     position: [0, 1.3, 0],
@@ -194,7 +199,7 @@ export function createSilo(world: FarmWorld): SiloView {
   });
   for (const y of [0.55, 1.4, 2.25]) {
     addMesh(gl, {
-      parent: root,
+      parent: body,
       geometry: geometries.cylinder,
       program: materials.siloBand,
       position: [0, y, 0],
@@ -202,7 +207,7 @@ export function createSilo(world: FarmWorld): SiloView {
     });
   }
   addMesh(gl, {
-    parent: root,
+    parent: body,
     geometry: geometries.sphere,
     program: materials.silo,
     position: [0, 2.65, 0],
@@ -210,7 +215,7 @@ export function createSilo(world: FarmWorld): SiloView {
   });
   for (const side of [-1, 1]) {
     addMesh(gl, {
-      parent: root,
+      parent: body,
       geometry: geometries.box,
       program: materials.barnRoofDark,
       position: [-1.32, 1.32, side * 0.14],
@@ -219,7 +224,7 @@ export function createSilo(world: FarmWorld): SiloView {
   }
   for (let index = 0; index < 6; index += 1) {
     addMesh(gl, {
-      parent: root,
+      parent: body,
       geometry: geometries.box,
       program: materials.barnRoofDark,
       position: [-1.32, 0.3 + index * 0.42, 0],
@@ -240,7 +245,7 @@ export function createSilo(world: FarmWorld): SiloView {
     cob.visible = false;
     cob.userData.eggTowerDynamic = true;
     cob.userData.eggTowerKeep = true;
-    root.add(cob);
+    body.add(cob);
     cornStack.push(cob);
   }
   return { root, cornStack };

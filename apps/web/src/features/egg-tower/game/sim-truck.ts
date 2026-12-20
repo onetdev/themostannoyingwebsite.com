@@ -1,3 +1,4 @@
+import { getTruckObstacle } from './collision';
 import {
   distanceBetween,
   FARM_LAYOUT,
@@ -225,6 +226,13 @@ export function updateTruck(
 
 export function getTruckInteractionPoint(): Vec2 {
   return { ...PICKUP_TRUCK_ARRIVAL_POINT };
+}
+
+/** Solid footprint the worker collides with while the truck is on the farm. */
+export function getTruckFootprint(
+  truck: GameState['truck'],
+): ReturnType<typeof getTruckObstacle> {
+  return getTruckObstacle(truck);
 }
 
 export function isWorkerNearTruck(state: GameState): boolean {

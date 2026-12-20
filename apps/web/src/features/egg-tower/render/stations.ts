@@ -39,8 +39,8 @@ export interface StationViews {
 }
 
 const LABEL_SIZE = 512;
-const LABEL_SCALE = 0.00209;
-const PAD_SIZE = 1.0725;
+const LABEL_SCALE = 0.00195;
+const PAD_SIZE = 1;
 const PAD_LABEL_Y = 0.06;
 
 function createStationView(
@@ -53,7 +53,8 @@ function createStationView(
   group.position.set(position.x, 0, position.z);
   scene.add(group);
 
-  // Four thin slabs form the ground outline used by coop plot stations.
+  // Four thin slabs form the ground outline used by plot stations; each is
+  // resized to the station's tile footprint when synced.
   const outline: THREE.Object3D[] = [];
   for (const side of [-1, 1]) {
     outline.push(
@@ -61,15 +62,15 @@ function createStationView(
         parent: group,
         geometry: geometries.box,
         program: materials.fenceDark,
-        position: [0, 0.03, side * 1.24],
-        scale: [2.78, 0.06, 0.1],
+        position: [0, 0.03, side * 0.5],
+        scale: [1, 0.06, 0.1],
       }),
       addMesh(gl, {
         parent: group,
         geometry: geometries.box,
         program: materials.fenceDark,
-        position: [side * 1.38, 0.03, 0],
-        scale: [0.1, 0.06, 2.58],
+        position: [side * 0.5, 0.03, 0],
+        scale: [0.1, 0.06, 1],
       }),
     );
   }
@@ -143,6 +144,19 @@ function syncPlotOutline(
   state: GameState,
 ): void {
   const outline = isOutlineKind(station, state);
+  const width = station.width ?? 2;
+  const depth = station.depth ?? 2;
+  const halfWidth = width / 2;
+  const halfDepth = depth / 2;
+  const [north, south, west, east] = view.outline;
+  north?.position.set(0, 0.03, -halfDepth);
+  north?.scale.set(width + 0.1, 0.06, 0.1);
+  south?.position.set(0, 0.03, halfDepth);
+  south?.scale.set(width + 0.1, 0.06, 0.1);
+  west?.position.set(-halfWidth, 0.03, 0);
+  west?.scale.set(0.1, 0.06, depth);
+  east?.position.set(halfWidth, 0.03, 0);
+  east?.scale.set(0.1, 0.06, depth);
   view.outline.forEach((mesh) => {
     mesh.visible = outline;
   });
@@ -209,7 +223,7 @@ function syncStationView({
     station.kind === 'barn-plot' ||
     (station.kind === 'silo' && !state.buildings.silo.built) ||
     (station.kind === 'dairy' && !state.buildings.dairy.built);
-  const scale = isPlot ? 1 : Math.max(0.72, station.radius / 0.47);
+  const scale = isPlot ? 1 : Math.max(0.72, station.radius / 0.5);
   view.group.scale.set(scale, 1, scale);
   view.lastKind = station.kind;
   syncPlotOutline(view, station, state);

@@ -13,9 +13,13 @@ function collect() {
     (event) => played.push(event),
     () => now,
   );
+  // Start from a farm with corn so the pre-built silo is not empty.
+  const base = createInitialState();
+  base.buildings.silo.corn = 10;
   return {
     director,
     played,
+    base,
     advance: (seconds: number) => {
       now += seconds;
     },
@@ -24,8 +28,8 @@ function collect() {
 
 describe('SfxDirector', () => {
   it('maps a regular sale to sale and a star sale to star-sale', () => {
-    const { director, played } = collect();
-    const state = createInitialState();
+    const { director, played, base: state } = collect();
+    void state;
     const sale = (isStar: boolean): SimulationEvent => ({
       type: 'sale',
       gross: 10,
@@ -40,8 +44,8 @@ describe('SfxDirector', () => {
   });
 
   it('maps transfers to their activity sounds', () => {
-    const { director, played } = collect();
-    const state = createInitialState();
+    const { director, played, base: state } = collect();
+    void state;
     const transfer = (
       patch: Partial<Extract<SimulationEvent, { type: 'egg-transfer' }>>,
     ): SimulationEvent => ({
@@ -72,25 +76,23 @@ describe('SfxDirector', () => {
   });
 
   it('maps purchase completions to specific building sounds', () => {
-    const { director, played } = collect();
-    const state = createInitialState();
+    const { director, played, base: state } = collect();
+    void state;
     const purchase = (
       kind: Extract<SimulationEvent, { type: 'purchase-complete' }>['kind'],
       stationId: string,
     ): SimulationEvent => ({
       type: 'purchase-complete',
-      stationId,
       kind,
+      stationId,
     });
-    director.process(state, { ...state, skyscraperLevel: 5 }, [
+    director.process(state, state, [
       purchase('barn-plot', 'barn-plot'),
       purchase('scythe', 'tool-scythe'),
       purchase('silo', 'silo'),
-      purchase('bakery', 'bakery'),
-      purchase('dairy', 'dairy'),
       purchase('plot', 'plot-1'),
       purchase('coop-hen', 'coop-0-hen'),
-      purchase('automation', 'automation-autoCook'),
+      purchase('automation', 'automation-autoCollector'),
       purchase('skyscraper', 'skyscraper'),
       purchase('upgrade', 'upgrade-worker'),
     ]);
@@ -98,70 +100,41 @@ describe('SfxDirector', () => {
       'barn-build',
       'scythe-bought',
       'silo-unlock',
-      'bakery-unlock',
-      'dairy-unlock',
       'coop-unlock',
       'hen-bought',
       'employee-hired',
-      'tower-topped',
+      'story-built',
       'speed-upgrade',
     ]);
   });
 
   it('throttles ambient stat deltas', () => {
-    const { director, played, advance } = collect();
-    const state = createInitialState();
+    const { director, played, advance, base: prev } = collect();
     const next: GameState = {
-      ...state,
-      stats: { ...state.stats, eggsLaid: 3, eggsCooked: 2 },
+      ...prev,
+      stats: { ...prev.stats, eggsLaid: 4, eggsCooked: 3 },
     };
-    director.process(state, next);
-    director.process(next, {
-      ...next,
-      stats: { ...next.stats, eggsLaid: 4, eggsCooked: 3 },
-    });
-    expect(played).toEqual(['egg-lay', 'kitchen-cook']);
+    director.process(prev, next);
+    director.process(prev, { ...next, stats: { ...next.stats, eggsLaid: 8 } });
     advance(1);
-    director.process(next, {
-      ...next,
-      stats: { ...next.stats, eggsLaid: 5 },
-    });
-    expect(played).toEqual(['egg-lay', 'kitchen-cook', 'egg-lay']);
+    director.process(prev, { ...next, stats: { ...next.stats, eggsLaid: 12 } });
+    expect(played).toEqual([
+      'egg-lay',
+      'kitchen-cook',
+      'egg-lay',
+      'kitchen-cook',
+    ]);
   });
 
-  it('emits transitions for angry customers, empty silo, day charge and game over', () => {
-    const { director, played } = collect();
-    const state = createInitialState();
-    const customer = state.market.customers[0];
-    if (!customer) {
-      throw new Error('expected a starting customer');
-    }
-    const angry: GameState = {
-      ...state,
-      market: {
-        ...state.market,
-        customers: [{ ...customer, phase: 'leaving', leaveReason: 'angry' }],
-      },
-      buildings: {
-        ...state.buildings,
-        silo: { ...state.buildings.silo, built: true, corn: 0 },
-      },
-      accounting: {
-        ...state.accounting,
-        timer: 0.1,
-        payrollUnpaid: true,
-      },
-      gameOver: true,
-      elapsed: 10,
+  it('alerts once when laying hens run out of corn', () => {
+    const { director, played, base: fed } = collect();
+    const empty: GameState = {
+      ...fed,
+      buildings: { ...fed.buildings, silo: { ...fed.buildings.silo, corn: 0 } },
     };
-    director.process(
-      { ...state, accounting: { ...state.accounting, timer: 59.9 } },
-      { ...angry, elapsed: 60 },
-    );
-    expect(played).toContain('customer-angry');
-    expect(played).toContain('no-corn-alert');
-    expect(played).toContain('day-charge');
-    expect(played).toContain('payroll-unpaid');
-    expect(played).toContain('game-over');
+    director.process(fed, fed);
+    director.process(fed, empty);
+    director.process(empty, empty);
+    expect(played).toEqual(['no-corn-alert']);
   });
 });

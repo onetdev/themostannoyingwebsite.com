@@ -74,6 +74,7 @@ function pickBurrowPoint(
     COOP_YARD_ROAM.minZ + 0.15,
     COOP_YARD_ROAM.maxZ - 0.15,
   );
+  // The yard model is drawn around the coop's yard center (x,z).
   return { x: coop.x + jitterX, z: coop.z + jitterZ };
 }
 
@@ -226,7 +227,7 @@ function stepLegacyApproach({
   const side = coop.x > 6 ? -1 : 1;
   const sideWaypoint = {
     x: coop.x + side * (COOP_PLOT_HALF_WIDTH + 0.63),
-    z: coop.z + 0.5,
+    z: coop.z,
   };
   const target = weasel.z < coop.z - 0.4 ? sideWaypoint : front;
   const arrived = moveWeaselToward(weasel, target, WEASEL_SPEED, dt);

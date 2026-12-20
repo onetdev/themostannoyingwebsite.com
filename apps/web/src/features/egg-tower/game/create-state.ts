@@ -98,7 +98,7 @@ export function createInitialState(): GameState {
       scythe: false,
       bakery: false,
       bakeryBank: 0,
-      silo: { built: false, corn: 0, level: 1, bank: 0 },
+      silo: { built: true, corn: 0, level: 1, bank: 0 },
       dairy: { built: false, milk: 0, level: 1, bank: 0, fillTimer: 0 },
       cornfield: getCornClumpPositions().map((point, index) => ({
         id: index,

@@ -23,40 +23,6 @@ import type { GameState, Vec2 } from './types';
 
 const IDLE = { move: { x: 0, z: 0 } };
 
-function segmentStaysInPatch({
-  from,
-  to,
-  steps,
-  patch,
-  obstacles,
-}: {
-  from: Vec2;
-  to: Vec2;
-  steps: number;
-  patch: (typeof FARM_PATH_PATCHES)[number];
-  obstacles: ReturnType<typeof getActiveObstacles>;
-}): boolean {
-  for (let i = 0; i <= steps; i += 1) {
-    const t = i / steps;
-    const x = from.x + (to.x - from.x) * t;
-    const z = from.z + (to.z - from.z) * t;
-    if (
-      Math.abs(x - patch.x) > patch.width / 2 - 0.08 ||
-      Math.abs(z - patch.z) > patch.depth / 2 - 0.08
-    ) {
-      return false;
-    }
-    if (
-      obstacles.some(
-        (o) => x > o.minX && x < o.maxX && z > o.minZ && z < o.maxZ,
-      )
-    ) {
-      return false;
-    }
-  }
-  return true;
-}
-
 function allBuiltState(skyscraperLevel = 0): GameState {
   const state = createInitialState();
   return {
@@ -217,9 +183,24 @@ describe('egg tower map layout', () => {
         1,
         Math.ceil(Math.hypot(to.x - from.x, to.z - from.z) / 0.05),
       );
-      return FARM_PATH_PATCHES.some((patch) =>
-        segmentStaysInPatch({ from, to, steps, patch, obstacles }),
-      );
+      // Routes may cross the shared seam between two tile patches, but every
+      // sample must stay on dirt (with a small inset) and clear obstacles.
+      for (let i = 0; i <= steps; i += 1) {
+        const t = i / steps;
+        const x = from.x + (to.x - from.x) * t;
+        const z = from.z + (to.z - from.z) * t;
+        if (!isPointOnPath({ x, z }, FARM_PATH_PATCHES, 0.02)) {
+          return false;
+        }
+        if (
+          obstacles.some(
+            (o) => x > o.minX && x < o.maxX && z > o.minZ && z < o.maxZ,
+          )
+        ) {
+          return false;
+        }
+      }
+      return true;
     };
     for (let i = 0; i < points.length; i += 1) {
       for (let j = i + 1; j < points.length; j += 1) {

@@ -289,6 +289,7 @@ function activeObstacles(state: GameState) {
     state.coops,
     state.skyscraperLevel,
     state.buildings,
+    state.truck,
   );
 }
 

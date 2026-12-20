@@ -161,15 +161,15 @@ export function createDataCenter(world: FarmWorld): DataCenterView {
       parent: root,
       geometry: geometries.box,
       program: materials.fenceDark,
-      position: [0, 0.03, side * 2.85],
-      scale: [5.88, 0.06, 0.08],
+      position: [0, 0.03, side * 2.46],
+      scale: [4.94, 0.06, 0.08],
     });
     addMesh(gl, {
       parent: root,
       geometry: geometries.box,
       program: materials.fenceDark,
-      position: [side * 2.85, 0.03, 0],
-      scale: [0.08, 0.06, 5.74],
+      position: [side * 2.46, 0.03, 0],
+      scale: [0.08, 0.06, 4.94],
     });
   }
 
@@ -190,7 +190,7 @@ export function createDataCenter(world: FarmWorld): DataCenterView {
     geometry: geometries.box,
     program: materials.skyscraperRoof,
     position: [0, 0.25, 0],
-    scale: [BLOCK_SIZE + 0.5, 0.5, BLOCK_SIZE + 0.5],
+    scale: [BLOCK_SIZE, 0.5, BLOCK_SIZE],
   });
   addMesh(gl, {
     parent: roof,
@@ -219,7 +219,7 @@ export function createDataCenter(world: FarmWorld): DataCenterView {
 
   const progress = createProgressBar(world, {
     parent: root,
-    position: [0, 0.18, BLOCK_SIZE / 2 + 0.5],
+    position: [0, 0.18, BLOCK_SIZE / 2 - 0.4],
     width: 3.2,
     fillProgram: materials.star,
   });

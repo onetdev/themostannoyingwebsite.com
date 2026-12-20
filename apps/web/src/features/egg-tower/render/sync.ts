@@ -312,7 +312,7 @@ function updateBarnSmoke(
     const phase = (((elapsed * 0.35 + index / puffs.length) % 1) + 1) % 1;
     puff.visible = true;
     puff.position.set(
-      0.62 + Math.sin(phase * Math.PI * 2) * 0.12,
+      0.92 + Math.sin(phase * Math.PI * 2) * 0.12,
       3.45 + phase * 0.95,
       -0.95 + Math.cos(phase * Math.PI * 2) * 0.08,
     );

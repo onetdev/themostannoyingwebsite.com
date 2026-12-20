@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { FARM_LAYOUT } from '../game';
+import { FARM_LAYOUT, TILE_SIZE } from '../game';
+import { WILDFLOWER_TILES } from '../game/tile-map';
 import { getCornModelAssets } from './corn-model';
 import { createPerimeterFence } from './fence';
 import {
@@ -64,7 +65,8 @@ function addCustomerRoad(world: FarmWorld) {
     scale: [1, pavementDepth / GROUND_DEPTH, 1],
   });
   pavement.rotation.x = -Math.PI / 2;
-  for (let x = -16.8; x <= 16.8; x += 1.8) {
+  // Pavement joints sit on the 1×1 tile edges.
+  for (let x = -16; x <= 16; x += TILE_SIZE) {
     addMesh(gl, {
       parent: scene,
       geometry: geometries.box,
@@ -99,7 +101,7 @@ function addCustomerRoad(world: FarmWorld) {
     scale: [GROUND_WIDTH, 0.1, 0.12],
   });
   // Dashed centre line dividing the two traffic directions.
-  for (let x = -16.5; x <= 16.5; x += 2.2) {
+  for (let x = -16; x <= 16.5; x += 2) {
     addMesh(gl, {
       parent: scene,
       geometry: geometries.box,
@@ -387,19 +389,20 @@ function addDuck(world: FarmWorld): THREE.Group {
   return duck;
 }
 
-const DUCK_ORBIT_RADIUS_X = 1.25;
-const DUCK_ORBIT_RADIUS_Z = 0.62;
 const DUCK_ORBIT_SPEED = 0.55;
 
 function updatePondDuck(duck: THREE.Group, elapsed: number): void {
   const { pond } = FARM_LAYOUT;
+  // Orbit stays inside the 5×3 pond basin with room for the duck's body.
+  const orbitX = Math.max(0.6, pond.width / 2 - 0.85);
+  const orbitZ = Math.max(0.4, pond.depth / 2 - 0.65);
   const angle = elapsed * DUCK_ORBIT_SPEED;
-  const x = pond.x + Math.cos(angle) * DUCK_ORBIT_RADIUS_X;
-  const z = pond.z + Math.sin(angle) * DUCK_ORBIT_RADIUS_Z;
+  const x = pond.x + Math.cos(angle) * orbitX;
+  const z = pond.z + Math.sin(angle) * orbitZ;
   duck.position.set(x, 0.03 + Math.sin(elapsed * 3.2) * 0.015, z);
   duck.rotation.y = Math.atan2(
-    -Math.sin(angle) * DUCK_ORBIT_RADIUS_X,
-    Math.cos(angle) * DUCK_ORBIT_RADIUS_Z,
+    -Math.sin(angle) * orbitX,
+    Math.cos(angle) * orbitZ,
   );
 }
 
@@ -473,18 +476,9 @@ function addGate(world: FarmWorld): GateLeaves {
 
 function addWildflowers(world: FarmWorld) {
   const { gl, scene, geometries, materials } = world;
-  const clusters: Array<[number, number]> = [
-    [-9.6, 3.1],
-    [-8.9, 2.4],
-    [-0.5, -4.2],
-    [6.2, -10.4],
-    [6.9, -10.2],
-    [10.8, -1.0],
-    [-4.5, 2.2],
-    [2.0, 2.8],
-    [1.5, -9.6],
-    [9.8, -9.8],
-  ];
+  const clusters: Array<[number, number]> = WILDFLOWER_TILES.map(
+    ({ tx, tz }) => [tx + 0.5, tz + 0.5],
+  );
   for (const [x, z] of clusters) {
     for (let index = 0; index < 3; index += 1) {
       const offsetX = (index - 1) * 0.24;

@@ -520,8 +520,8 @@ function distanceToRect(
   return Math.hypot(point.x - clampedX, point.z - clampedZ);
 }
 
-const KITCHEN_FOOTPRINT = { halfWidth: 1.95, halfDepth: 1.5 };
-const STAND_FOOTPRINT = { halfWidth: 1.7, halfDepth: 0.9 };
+const KITCHEN_FOOTPRINT = { halfWidth: 2, halfDepth: 1.5 };
+const STAND_FOOTPRINT = { halfWidth: 1.5, halfDepth: 1 };
 
 function visitTrashBin(state: GameState, events: SimulationEvent[]): boolean {
   const position: Vec2 = { x: state.worker.x, z: state.worker.z };
@@ -530,7 +530,7 @@ function visitTrashBin(state: GameState, events: SimulationEvent[]): boolean {
     distanceToRect(position, {
       ...FARM_LAYOUT.trash,
       halfWidth: 0.5,
-      halfDepth: 0.4,
+      halfDepth: 0.5,
     }) <= 1.25;
   if (!nearTrash) {
     return false;

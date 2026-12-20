@@ -6,11 +6,9 @@ import {
 } from './road-layout';
 
 describe('customer road layout', () => {
-  it('keeps a wide pavement between the fence and the road', () => {
+  it('keeps a two-tile pavement between the fence and the road', () => {
     expect(CUSTOMER_PAVEMENT.startZ).toBe(SIDEWALK_FENCE_Z);
-    expect(CUSTOMER_PAVEMENT.endZ - CUSTOMER_PAVEMENT.startZ).toBeGreaterThan(
-      2,
-    );
+    expect(CUSTOMER_PAVEMENT.endZ - CUSTOMER_PAVEMENT.startZ).toBe(2);
     expect(CUSTOMER_PAVEMENT.endZ).toBeLessThanOrEqual(
       CUSTOMER_ROAD.z - CUSTOMER_ROAD.depth / 2 + 0.001,
     );

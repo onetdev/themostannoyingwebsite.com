@@ -15,6 +15,7 @@ import {
   getDairyCapacity,
   getDerivedStats,
   getHenCapacity,
+  getQueueSlot,
   getSiloCapacity,
   KITCHEN_MAX_LEVEL,
   LOAN_OFFER_ORDER,
@@ -830,8 +831,12 @@ function readBuildings(
   }
   const siloRaw = isRecord(raw.silo) ? raw.silo : {};
   const dairyRaw = isRecord(raw.dairy) ? raw.dairy : {};
-  const siloBuilt = siloRaw.built === true;
-  const siloLevel = siloBuilt ? clampInt(siloRaw.level, 1, SILO_MAX_LEVEL) : 1;
+  // The silo is pre-built at level 1 on modern maps. Normalize legacy saves
+  // whose silo was still unbuilt so existing farms are not blocked by the
+  // starter gating change.
+  const siloBuilt = true;
+  const siloLevel =
+    siloRaw.built === true ? clampInt(siloRaw.level, 1, SILO_MAX_LEVEL) : 1;
   const dairyBuilt = dairyRaw.built === true;
   const dairyLevel = dairyBuilt
     ? clampInt(dairyRaw.level, 1, DAIRY_MAX_LEVEL)
@@ -843,7 +848,7 @@ function readBuildings(
     bakery: raw.bakery === true,
     bakeryBank: roundCurrency(readNonNegative(raw.bakeryBank)),
     silo: {
-      built: siloBuilt || legacyKitchen,
+      built: siloBuilt,
       corn: Math.min(readNonNegative(siloRaw.corn), getSiloCapacity(siloLevel)),
       level: siloLevel,
       bank: roundCurrency(readNonNegative(siloRaw.bank)),
@@ -861,6 +866,53 @@ function readBuildings(
     cornfield: readCornfield(raw.cornfield),
     cornfieldSeed: readNonNegative(raw.cornfieldSeed),
   };
+}
+
+function reseedCustomers(customers: CustomerState[]): CustomerState[] {
+  let queuedIndex = 0;
+  return customers.map((customer) => {
+    if (customer.phase === 'leaving') {
+      return {
+        ...customer,
+        x: FARM_LAYOUT.market.x,
+        z: FARM_LAYOUT.market.z + 1,
+        facing: Math.PI,
+      };
+    }
+    const slot = getQueueSlot(queuedIndex);
+    queuedIndex += 1;
+    return {
+      ...customer,
+      phase: 'waiting',
+      x: slot.x,
+      z: slot.z,
+      facing: Math.PI,
+    };
+  });
+}
+
+function seedEmployeesForGrid(
+  saved: Record<AutomationId, EmployeeState>,
+  fallback: Record<AutomationId, EmployeeState>,
+): Record<AutomationId, EmployeeState> {
+  const seeded = {} as Record<AutomationId, EmployeeState>;
+  for (const id of AUTOMATION_ORDER) {
+    const current = saved[id] ?? fallback[id];
+    const home = fallback[id];
+    seeded[id] = {
+      ...current,
+      x: home.x,
+      z: home.z,
+      facing: 0,
+      goal: 'idle',
+      targetCoop: 0,
+      rottenSource: null,
+      path: [],
+      cornTarget: -1,
+      timer: 0,
+    };
+  }
+  return seeded;
 }
 
 /**
@@ -891,13 +943,12 @@ export function parseSavedState(raw: unknown): GameState {
     ...initial,
     upgrades,
     automation: readAutomation(raw.automation),
-    employees: readEmployees(
-      raw.employees,
+    employees: seedEmployeesForGrid(
+      readEmployees(raw.employees, initial.employees, derived.employeeCapacity),
       initial.employees,
-      derived.employeeCapacity,
     ),
     purchaseBanks: readPurchaseBanks(raw.purchaseBanks),
-    purchaseDwell: readPurchaseDwell(raw.purchaseDwell),
+    purchaseDwell: null,
     coins: roundCurrency(readFinite(raw.coins)),
     gameOver: raw.gameOver === true,
     skyscraperLevel: clampInt(raw.skyscraperLevel, 0, SKYSCRAPER_MAX_LEVEL),
@@ -916,7 +967,7 @@ export function parseSavedState(raw: unknown): GameState {
     accounting: readAccounting(raw.accounting),
     stats: readStats(raw.stats, initial.stats),
     coops: restoredCoops,
-    weasels: readWeasels(raw.weasels),
+    weasels: [],
     nextWeaselTimer:
       raw.nextWeaselTimer === undefined
         ? initial.nextWeaselTimer
@@ -935,19 +986,24 @@ export function parseSavedState(raw: unknown): GameState {
             initial.market.nextCustomerId,
             clampInt(raw.market.nextCustomerId, 1, 999999),
           ),
-          customers: readCustomers(raw.market.customers, initial, derived),
+          customers: reseedCustomers(
+            readCustomers(raw.market.customers, initial, derived),
+          ),
           stand: clampStand(
             readStand(raw.market.stand, initial),
             derived.queueStandCapacity,
           ),
         }
       : initial.market,
-    truck: readTruck(raw.truck, initial),
+    // Transient world coordinates are re-seeded for the tile-grid map so a
+    // legacy save can never place the worker, truck or customers inside new
+    // building footprints.
+    truck: initial.truck,
     worker: isRecord(raw.worker)
       ? {
           ...initial.worker,
-          x: readCoordinate(raw.worker.x),
-          z: readCoordinate(raw.worker.z),
+          x: FARM_LAYOUT.workerStart.x,
+          z: FARM_LAYOUT.workerStart.z,
           facing: readCoordinate(raw.worker.facing),
           carriedRaw: readNonNegative(raw.worker.carriedRaw),
           carriedCooked: readNonNegative(raw.worker.carriedCooked),

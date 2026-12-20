@@ -46,7 +46,8 @@ describe('egg tower persistence', () => {
 
     expect(loaded.coins).toBe(42.5);
     expect(loaded.elapsed).toBe(12.5);
-    expect(loaded.worker).toMatchObject({ x: 1.5, z: -2.5, facing: 0.4 });
+    // World positions are re-seeded for the tile-grid map; progress persists.
+    expect(loaded.worker).toMatchObject({ x: 0.5, z: 1.5, facing: 0.4 });
     expect(loaded.upgrades).toEqual(state.upgrades);
     expect(loaded.loans).toEqual(state.loans);
     expect(loaded.accounting).toEqual(state.accounting);
@@ -121,13 +122,13 @@ describe('egg tower persistence', () => {
       parsed.market.stand.raw + parsed.market.stand.cooked,
     ).toBeLessThanOrEqual(6);
     expect(parsed.employees.autoCollector).toMatchObject({
-      x: 1.2,
-      z: -2.3,
-      goal: 'collect',
-      targetCoop: 2,
+      x: 0.5,
+      z: -4.5,
+      goal: 'idle',
+      targetCoop: 0,
       carriedRaw: 2,
     });
-    expect(parsed.employees.autoCollector.path).toEqual([{ x: 0.6, z: -2.3 }]);
+    expect(parsed.employees.autoCollector.path).toEqual([]);
     expect(parsed.purchaseBanks).toEqual({
       'upgrade-worker': 40,
       'automation-autoCook': 150,
@@ -197,7 +198,7 @@ describe('egg tower persistence', () => {
     expect(parsed.market.customers).toHaveLength(2);
     expect(parsed.market.customers[0]).toMatchObject({
       id: 1,
-      phase: 'walking',
+      phase: 'waiting',
       isStar: true,
       patience: 20,
     });
@@ -272,5 +273,50 @@ describe('egg tower persistence', () => {
     expect(parsed.explosions).toEqual([{ id: 3, x: 1, z: 2, startedAt: 5 }]);
     expect(parsed.stats.eggsRotten).toBe(4);
     expect(parsed.stats.eggsTrashed).toBe(2);
+  });
+
+  it('migrates an old save with an unbuilt silo to a pre-built level-1 silo', () => {
+    const base = serialized(createInitialState());
+    const legacy = {
+      ...base,
+      buildings: {
+        ...base.buildings,
+        silo: { built: false, corn: 4, level: 1, bank: 7 },
+        barnBuilt: true,
+      },
+    };
+    const parsed = parseSavedState(legacy);
+    expect(parsed.buildings.silo.built).toBe(true);
+    expect(parsed.buildings.silo.level).toBe(1);
+    expect(parsed.buildings.silo.corn).toBe(4);
+    expect(parsed.buildings.barnBuilt).toBe(true);
+  });
+
+  it('re-seeds transient truck, customers, weasels and dwell on load', () => {
+    const base = serialized(createInitialState());
+    const raw = {
+      ...base,
+      purchaseDwell: { stationId: 'upgrade-worker', elapsed: 2 },
+      truck: { ...base.truck, phase: 'loading', x: 3.6, z: 4.7 },
+      weasels: [{ id: 1, x: 0, z: 0, phase: 'digging', targetCoop: 0 }],
+      market: {
+        ...base.market,
+        customers: base.market.customers.map((customer: { phase: string }) => ({
+          ...customer,
+          x: 99,
+          z: 99,
+        })),
+      },
+    };
+    const parsed = parseSavedState(raw);
+    expect(parsed.purchaseDwell).toBeNull();
+    expect(parsed.truck.phase).toBe('away');
+    expect(parsed.weasels).toEqual([]);
+    for (const slot of parsed.market.customers) {
+      expect(slot.x).toBeGreaterThanOrEqual(-12);
+      expect(slot.x).toBeLessThanOrEqual(12);
+      expect(slot.z).toBeGreaterThanOrEqual(-12);
+      expect(slot.z).toBeLessThanOrEqual(7);
+    }
   });
 });

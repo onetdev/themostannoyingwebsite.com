@@ -108,13 +108,16 @@ describe('egg tower one-at-a-time queue + orders', () => {
           {
             ...baseCustomer,
             id: 2,
-            x: -4.4,
-            z: 7.4,
+            x: FARM_LAYOUT.market.x - 1,
+            z: FARM_LAYOUT.market.z + 1,
           },
         ],
       },
     };
-    const near = place(withTwo, { x: -3.4, z: 4.0 });
+    const near = place(withTwo, {
+      x: FARM_LAYOUT.market.x,
+      z: FARM_LAYOUT.market.z,
+    });
     const firstTick = stepSimulation(near, IDLE, MAX_STEP_SECONDS);
     // Only customer 1 served; customer 2 is still at slot 1, not serveable.
     expect(firstTick.stats.customersServed).toBe(1);
@@ -178,7 +181,7 @@ describe('egg tower one-at-a-time queue + orders', () => {
       },
     };
     const next = stepSimulation(
-      place(setup, { x: -3.4, z: 4.0 }),
+      place(setup, { x: FARM_LAYOUT.market.x, z: FARM_LAYOUT.market.z }),
       IDLE,
       MAX_STEP_SECONDS,
     );
@@ -188,11 +191,13 @@ describe('egg tower one-at-a-time queue + orders', () => {
 });
 
 describe('egg tower buildings, corn and feeding', () => {
-  it('starts with only the barn plot purchasable and buys the barn', () => {
+  it('offers the barn plot, scythe and silo upgrade from the start and buys the barn', () => {
     const state = createInitialState();
     expect(state.buildings.barnBuilt).toBe(false);
     const stations = getPurchaseStations(state).map((s) => s.id);
     expect(stations).toContain('barn-plot');
+    expect(stations).toContain('tool-scythe');
+    expect(stations).toContain('silo');
     expect(stations).not.toContain('upgrade-kitchen');
     expect(stations).not.toContain('bakery');
     const bought = buyStation(state, 'barn-plot');
@@ -244,11 +249,17 @@ describe('egg tower buildings, corn and feeding', () => {
     expect(laid.stats.eggsLaid).toBeGreaterThan(0);
   });
 
-  it('buys the optional silo and upgrades capacity', () => {
+  it('starts with a pre-built level-1 silo and upgrades capacity from its pad', () => {
     const state = withBarn(createInitialState());
+    expect(state.buildings.silo.built).toBe(true);
+    expect(state.buildings.silo.level).toBe(1);
+    const before = getSiloCapacity(state.buildings.silo.level);
     const bought = buyStation(state, 'silo');
     expect(bought.buildings.silo.built).toBe(true);
-    expect(getSiloCapacity(bought.buildings.silo.level)).toBeGreaterThan(0);
+    expect(bought.buildings.silo.level).toBeGreaterThan(1);
+    expect(getSiloCapacity(bought.buildings.silo.level)).toBeGreaterThan(
+      before,
+    );
   });
 });
 

@@ -305,6 +305,7 @@ function drawObstacles(overlay: DebugOverlay, state: GameState): void {
     state.coops,
     state.skyscraperLevel,
     state.buildings,
+    state.truck,
   );
   overlay.obstacleFills.forEach((hatch, index) => {
     const obstacle = obstacles[index];

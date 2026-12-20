@@ -1,4 +1,6 @@
 import type { RectObstacle } from './collision';
+import { tileRectToWorld } from './grid';
+import { TILE_PATH_RECTS } from './tile-map';
 import type { Vec2 } from './types';
 
 export interface PathPatch {
@@ -14,64 +16,46 @@ export interface PathPatch {
  * skyscraper lot, silo, dairy, cornfield entrance, trash point and homes.
  * Shared with rendering so employee routing and visuals match exactly.
  */
-export const FARM_PATH_PATCHES: readonly PathPatch[] = [
-  // Front approach along the fence linking the stand, gate and yard.
-  { x: 0, z: 5.85, width: 32, depth: 0.95 },
-  // Main north-south spine from the gate up to the cornfield track.
-  { x: 0.6, z: -2.4, width: 0.9, depth: 17 },
-  // Link the stand straight up to the barn kitchen.
-  { x: -3.4, z: 1.4, width: 0.9, depth: 8.2 },
-  // Branch from the stand link across to the main spine.
-  { x: -1.4, z: -2.6, width: 4.2, depth: 0.85 },
-  // Branch to the barn kitchen window.
-  { x: -5.0, z: -2.6, width: 5.4, depth: 0.85 },
-  // East link between the two coop columns and their front corridors.
-  { x: 6.5, z: -4.3, width: 0.9, depth: 12.5 },
-  // Horizontal connector from the main spine to the east link.
-  { x: 3.35, z: -4.3, width: 6.0, depth: 0.85 },
-  // North-south link from the kitchen branch up to the skyscraper corridor.
-  { x: -4.9, z: -5.15, width: 0.9, depth: 6.0 },
-  // Skyscraper corridor (lot pad before the tower exists).
-  { x: -4.9, z: -7.7, width: 4.2, depth: 0.85 },
-  // Corridor to the post-level-1 pad beside the tower and the main spine.
-  { x: -1.6, z: -7.7, width: 4.3, depth: 0.85 },
-  // Vertical link from the corridor down to the pad's own frontage.
-  { x: -2.0, z: -5.5, width: 0.9, depth: 5.6 },
-  // Front corridors for the three coops (back-left, back-right, front-left).
-  { x: 3.7, z: -6.25, width: 5.8, depth: 0.85 },
-  { x: 3.7, z: -1.15, width: 5.8, depth: 0.85 },
-  { x: 9.0, z: -6.25, width: 4.8, depth: 0.85 },
-  // Pond approach from the front walkway.
-  { x: 8.2, z: 4.6, width: 0.9, depth: 2.8 },
-  // Short spur through the gate opening to the customer lane.
-  { x: 3.6, z: 6.45, width: 1.4, depth: 1.4 },
-  // Spur from the stand/kitchen link east to the trash point.
-  { x: -4.2, z: 0.0, width: 1.9, depth: 0.9 },
-  // Spur from the main spine west to the silo and its pad.
-  { x: -0.8, z: -4.2, width: 3.0, depth: 0.9 },
-  // Spur from the stand link west to the dairy gate and pad.
-  { x: -6.6, z: 4.5, width: 6.8, depth: 0.9 },
-  // Apron linking the east link to the bakery annex.
-  { x: 8.2, z: -3.4, width: 5.2, depth: 0.9 },
-  // Track along the cornfield front linking the spine, east link and clumps.
-  { x: 0, z: -10.85, width: 20.4, depth: 1.0 },
-  // Housing pads beside the coops and trash point.
-  { x: 2.0, z: -1.15, width: 3.0, depth: 1.2 },
-  { x: -3.6, z: 0.0, width: 1.4, depth: 0.9 },
-];
+export const FARM_PATH_PATCHES: readonly PathPatch[] = TILE_PATH_RECTS.map(
+  (rect) => {
+    const { minX, maxX, minZ, maxZ } = tileRectToWorld(rect);
+    return {
+      x: (minX + maxX) / 2,
+      z: (minZ + maxZ) / 2,
+      width: maxX - minX,
+      depth: maxZ - minZ,
+    };
+  },
+);
 
 export const PATH_MARGIN = 0.08;
 
+/**
+ * True when the point lies on the dirt network. With a positive margin the
+ * whole margin-sized cross around the point must stay on dirt, so ramps that
+ * cross the shared seam between two adjacent tile patches still count.
+ */
 export function isPointOnPath(
   point: Vec2,
   patches: readonly PathPatch[] = FARM_PATH_PATCHES,
   margin = 0,
 ): boolean {
-  return patches.some(
-    (patch) =>
-      Math.abs(point.x - patch.x) <= patch.width / 2 - margin &&
-      Math.abs(point.z - patch.z) <= patch.depth / 2 - margin,
-  );
+  const inPatch = (x: number, z: number) =>
+    patches.some(
+      (patch) =>
+        Math.abs(x - patch.x) <= patch.width / 2 &&
+        Math.abs(z - patch.z) <= patch.depth / 2,
+    );
+  if (margin <= 0) {
+    return inPatch(point.x, point.z);
+  }
+  return [
+    [point.x, point.z],
+    [point.x - margin, point.z],
+    [point.x + margin, point.z],
+    [point.x, point.z - margin],
+    [point.x, point.z + margin],
+  ].every(([x, z]) => inPatch(x, z));
 }
 
 function rectsOverlap(a: PathPatch, b: PathPatch): boolean {
@@ -321,25 +305,16 @@ function aStar(
   return path;
 }
 
-function pointInPatch(point: Vec2, patch: PathPatch, margin: number): boolean {
-  return (
-    Math.abs(point.x - patch.x) <= patch.width / 2 - margin &&
-    Math.abs(point.z - patch.z) <= patch.depth / 2 - margin
-  );
-}
-
-function segmentInPatch(
+/**
+ * True when the whole straight segment stays on the dirt network (crossing
+ * seams between overlapping/adjacent tile patches is allowed) and avoids
+ * every obstacle footprint.
+ */
+function lineOfSight(
   from: Vec2,
   to: Vec2,
-  patch: PathPatch,
   obstacles: readonly RectObstacle[],
 ): boolean {
-  if (
-    !pointInPatch(from, patch, PATH_MARGIN) ||
-    !pointInPatch(to, patch, PATH_MARGIN)
-  ) {
-    return false;
-  }
   const distance = Math.hypot(to.x - from.x, to.z - from.z);
   const steps = Math.max(1, Math.ceil(distance / 0.03));
   for (let index = 0; index <= steps; index += 1) {
@@ -347,28 +322,13 @@ function segmentInPatch(
     const x = from.x + (to.x - from.x) * t;
     const z = from.z + (to.z - from.z) * t;
     if (
-      !pointInPatch({ x, z }, patch, PATH_MARGIN) ||
+      !isPointOnPath({ x, z }, FARM_PATH_PATCHES, PATH_MARGIN) ||
       inObstacle(x, z, obstacles)
     ) {
       return false;
     }
   }
   return true;
-}
-
-/**
- * True when the whole straight segment stays inside one dirt patch (so a
- * simplified route can never cut across grass between two touching patches)
- * and avoids every obstacle footprint.
- */
-function lineOfSight(
-  from: Vec2,
-  to: Vec2,
-  obstacles: readonly RectObstacle[],
-): boolean {
-  return FARM_PATH_PATCHES.some((patch) =>
-    segmentInPatch(from, to, patch, obstacles),
-  );
 }
 
 function simplifyPath(

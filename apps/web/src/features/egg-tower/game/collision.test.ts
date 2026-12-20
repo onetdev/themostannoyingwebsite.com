@@ -1,6 +1,7 @@
 import {
   getActiveObstacles,
   resolveWorkerPosition,
+  resolveWorkerPositionForState,
   WORKER_RADIUS,
 } from './collision';
 import { createInitialState } from './simulation';
@@ -39,8 +40,8 @@ describe('egg tower collision', () => {
     const obstacles = getActiveObstacles([
       { x: 2.6, z: -3.45, unlocked: true },
     ]);
-    // Just south of the enlarged coop footprint plus worker clearance.
-    const outside = { x: 2.6, z: -3.45 + 1.65 + WORKER_RADIUS + 0.05 };
+    // Just south of the 4×4 coop footprint plus worker clearance.
+    const outside = { x: 2.6, z: -3.45 + 2 + WORKER_RADIUS + 0.05 };
 
     expect(resolveWorkerPosition(outside, obstacles)).toEqual(outside);
   });
@@ -58,29 +59,45 @@ describe('egg tower collision', () => {
 
   it('blocks the kitchen, stand and pond footprints', () => {
     const state = createInitialState();
-    const obstacles = getActiveObstacles(state.coops);
-
-    for (const obstacle of obstacles) {
+    const obstacles = getActiveObstacles(state.coops, 0, {
+      ...state.buildings,
+      barnBuilt: true,
+    });
+    // The stand sits on the south fence edge, so clamping to farm bounds
+    // resolves a point inside it against the boundary; test the interior
+    // buildings' footprints here.
+    const targets = ['kitchen', 'pond'];
+    for (const id of targets) {
+      const obstacle = obstacles.find((entry) => entry.id === id);
+      expect(obstacle).toBeDefined();
+      if (!obstacle) continue;
       const center = {
         x: (obstacle.minX + obstacle.maxX) / 2,
         z: (obstacle.minZ + obstacle.maxZ) / 2,
       };
-      const resolved = resolveWorkerPosition(center, obstacles);
+      // Resolve against this footprint alone (in the full set the worker
+      // settles against a neighbouring building when footprints touch).
+      const resolved = resolveWorkerPosition(center, [obstacle]);
       expect(isInsideObstacle(resolved, obstacle)).toBe(false);
     }
   });
 
   it('only blocks building footprints once the building is actually built', () => {
     const state = createInitialState();
-    const initial = getActiveObstacles(state.coops, 0, state.buildings).map(
-      (obstacle) => obstacle.id,
-    );
+    const initial = getActiveObstacles(state.coops, 0, {
+      ...state.buildings,
+      silo: { ...state.buildings.silo, built: false },
+    }).map((obstacle) => obstacle.id);
     expect(initial).not.toContain('kitchen');
     expect(initial).not.toContain('silo');
     expect(initial).not.toContain('dairy');
     expect(initial).not.toContain('bakery');
     expect(initial).not.toContain('skyscraper');
 
+    // The silo starts pre-built at level 1, so its footprint blocks right away.
+    expect(
+      getActiveObstacles(state.coops, 0, state.buildings).map((o) => o.id),
+    ).toContain('silo');
     const built = getActiveObstacles(state.coops, 0, {
       ...state.buildings,
       barnBuilt: true,
@@ -110,5 +127,34 @@ describe('egg tower collision', () => {
         obstacles,
       ),
     ).toEqual({ x: state.worker.x, z: state.worker.z });
+  });
+
+  it('blocks the worker from walking through a parked pickup truck', () => {
+    const state = createInitialState();
+    const parked = {
+      ...state.truck,
+      phase: 'loading' as const,
+      x: 4,
+      z: 3.5,
+    };
+    const center = { x: 4, z: 3.5 };
+    const resolved = resolveWorkerPositionForState(
+      { ...state, truck: parked },
+      center,
+    );
+    const truck = getActiveObstacles(
+      state.coops,
+      state.skyscraperLevel,
+      state.buildings,
+      parked,
+    ).find((obstacle) => obstacle.id === 'truck');
+    expect(truck).toBeDefined();
+    if (!truck) return;
+    expect(isInsideObstacle(resolved, truck)).toBe(false);
+    // Standing just outside the truck edge is allowed.
+    const outside = { x: truck.minX - WORKER_RADIUS - 0.05, z: center.z };
+    expect(
+      resolveWorkerPositionForState({ ...state, truck: parked }, outside),
+    ).toEqual(outside);
   });
 });

@@ -118,4 +118,34 @@ describe('worker click pathfinding', () => {
     expect(targeted.worker.path.length).toBeGreaterThan(0);
     expect(targeted.worker.path.at(-1)).toEqual({ x: 1.5, z: 1.5 });
   });
+
+  it('does not click-target inside a parked truck', () => {
+    const state = createInitialState();
+    const parked = {
+      ...state.truck,
+      phase: 'parked' as const,
+      x: 4,
+      z: 3.5,
+    };
+    const targeted = setWorkerTarget(
+      { ...state, truck: parked },
+      { x: 4, z: 3.5 },
+    );
+    expect(targeted.worker.target).not.toBeNull();
+    if (!targeted.worker.target) return;
+    const truck = getActiveObstacles(
+      state.coops,
+      state.skyscraperLevel,
+      state.buildings,
+      parked,
+    ).find((obstacle) => obstacle.id === 'truck');
+    expect(truck).toBeDefined();
+    if (!truck) return;
+    const inside =
+      targeted.worker.target.x > truck.minX &&
+      targeted.worker.target.x < truck.maxX &&
+      targeted.worker.target.z > truck.minZ &&
+      targeted.worker.target.z < truck.maxZ;
+    expect(inside).toBe(false);
+  });
 });

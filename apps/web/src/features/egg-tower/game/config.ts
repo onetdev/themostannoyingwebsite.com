@@ -1,3 +1,33 @@
+import {
+  TILE_SIZE,
+  type TilePoint,
+  type TileRect,
+  tileCenter,
+  tileCenterX,
+  tileCenterZ,
+  tileRectCenter,
+  tileRectToWorld,
+} from './grid';
+import {
+  AUTO_COLLECTOR_HOME_TILE,
+  AUTO_TRASH_HOME_TILE,
+  BARN_POINT_TILE,
+  BARN_SILO_POINT_TILE,
+  COOP_TILE_RECTS,
+  CORN_CLUMP_TILE_COLS,
+  CORN_CLUMP_TILE_ROWS,
+  CORN_FIELD_ACTION_TILE,
+  DAIRY_GATE_TILE,
+  FARM_TILE_BOUNDS,
+  GATE_GAP_TILES,
+  KITCHEN_POINT_TILE,
+  LAMP_TILE_POSTS,
+  PAD_TILES,
+  STAND_POINT_TILE,
+  TILE_PLACEMENTS,
+  TRASH_POINT_TILE,
+  WORKER_START_TILE,
+} from './tile-map';
 import type {
   GameState,
   GameStats,
@@ -8,8 +38,8 @@ import type {
 } from './types';
 
 export const EGG_TOWER_SAVE_VERSION = 2 as const;
-// Starting wallet: exactly enough for the barn plot, scythe and silo so a
-// debt-free farm can start the corn -> feed -> egg loop without a loan.
+// Starting wallet: covers the barn plot and the early upgrades so a debt-free
+// farm can keep the corn → feed → egg loop running without a loan.
 export const STARTER_CASH = 50;
 // Barn plot + optional buildings (prices set the early-to-mid game curve).
 export const BARN_PLOT_COST = 25;
@@ -147,20 +177,70 @@ export const SKYSCRAPER_MAX_LEVEL = 5;
 export const SKYSCRAPER_BASE_COST = 3_000;
 export const SKYSCRAPER_COST_GROWTH = 2;
 
-/** Open yard ground where chickens wander (local x/z around the coop). */
+export interface WorldRect {
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+}
+
+/** Converts a tile rectangle to its world-space axis-aligned bounds. */
+export function tileRectWorld(rect: TileRect): WorldRect {
+  return tileRectToWorld(rect);
+}
+
+function tileRectCenterWorld(rect: TileRect): Vec2 {
+  return tileRectCenter(rect);
+}
+
+function pointAtTile(point: TilePoint): Vec2 {
+  return tileCenter(point.tx, point.tz);
+}
+
+const COOP_RECTS = COOP_TILE_RECTS;
+const COOP_WORLD_RECTS = COOP_RECTS.map((rect) => tileRectWorld(rect));
+const BARN_RECT = tileRectWorld(TILE_PLACEMENTS.barn);
+const SILO_RECT = tileRectWorld(TILE_PLACEMENTS.silo);
+const BAKERY_RECT = tileRectWorld(TILE_PLACEMENTS.bakery);
+const DAIRY_RECT = tileRectWorld(TILE_PLACEMENTS.dairy);
+const POND_RECT = tileRectWorld(TILE_PLACEMENTS.pond);
+const STAND_RECT = tileRectWorld(TILE_PLACEMENTS.stand);
+const TRASH_RECT = tileRectWorld(TILE_PLACEMENTS.trash);
+const DATA_CENTER_RECT = tileRectWorld(TILE_PLACEMENTS.datacenter);
+const TRUCK_PARKED_RECT = tileRectWorld(TILE_PLACEMENTS.truckParked);
+const TRUCK_LANE_RECT = tileRectWorld(TILE_PLACEMENTS.truckLane);
+
+/** World-space center of a coop's 4×4 yard (the yard is symmetric around it). */
+function coopYardCenter(index: number): Vec2 {
+  const rect = COOP_WORLD_RECTS[index];
+  if (!rect) {
+    return { x: 0, z: 0 };
+  }
+  return {
+    x: (rect.minX + rect.maxX) / 2,
+    z: (rect.minZ + rect.maxZ) / 2,
+  };
+}
+
+/**
+ * Open front strip of each coop's 4×4 fenced yard where chickens wander.
+ * Local coordinates are relative to the yard center; the coop house occupies
+ * the back of the yard as in the fenced model.
+ */
 export const COOP_YARD_ROAM = {
-  minX: -1.5,
-  maxX: 1.5,
+  minX: -1.6,
+  maxX: 1.6,
   minZ: 0.3,
-  maxZ: 1.35,
+  maxZ: 1.75,
 } as const;
-export const COOP_YARD_X = 1.75;
-export const COOP_YARD_Z = 1.55;
+// The fenced coop yard is exactly 4×4 tiles centered on the coop position.
+export const COOP_YARD_X = 2;
+export const COOP_YARD_Z = 2;
 
 // Standing on a purchase pad (plot outline or station pad) moves wallet money
 // into that purchase's bank at this dollar-per-second rate.
-export const COOP_PLOT_HALF_WIDTH = 1.85;
-export const COOP_PLOT_HALF_DEPTH = 1.65;
+export const COOP_PLOT_HALF_WIDTH = 2;
+export const COOP_PLOT_HALF_DEPTH = 2;
 export const PURCHASE_BANK_BASE_RATE = 12;
 export const PURCHASE_BANK_RATE_PER_WORKER_LEVEL = 3;
 export const PURCHASE_DWELL_SECONDS = 0.666;
@@ -181,39 +261,70 @@ export function getPurchaseBankRampMultiplier(activeSeconds: number): number {
 }
 
 // Employees skirt the farm buildings along a central north-south spine.
-export const SPINE_X = 0.6;
+export const SPINE_X = tileCenterX(0);
 
 export const FARM_BOUNDS = {
-  minX: -11.0,
-  maxX: 11.0,
-  minZ: -11.4,
-  maxZ: 5.4,
+  minX: FARM_TILE_BOUNDS.minTX * TILE_SIZE,
+  maxX: FARM_TILE_BOUNDS.maxTX * TILE_SIZE,
+  minZ: FARM_TILE_BOUNDS.minTZ * TILE_SIZE,
+  maxZ: FARM_TILE_BOUNDS.maxTZ * TILE_SIZE,
 } as const;
 
 export const FARM_LAYOUT = {
-  workerStart: { x: 0.2, z: 0.6 },
-  coops: [
-    { id: 'coop-1', x: 3.7, z: -8.4 },
-    { id: 'coop-2', x: 9.2, z: -8.4 },
-    { id: 'coop-3', x: 3.7, z: -3.4 },
-  ],
-  kitchen: { x: -8.2, z: -2.6 },
-  market: { x: -3.4, z: 5.35 },
-  pond: { x: 8.2, z: 1.5, width: 4.4, depth: 2.2 },
-  gate: { x: 3.6, z: 6.0, width: 2 },
-  cornfield: { minZ: -28.0, maxZ: -11.2 },
-  silo: { x: -2.0, z: -5.6 },
-  dairy: { x: -7.4, z: 2.6 },
-  bakery: { x: 10.2, z: -3.4 },
-  skyscraper: { x: -6.2, z: -7.7 },
-  trash: { x: -5.0, z: -0.9 },
+  workerStart: pointAtTile(WORKER_START_TILE),
+  coops: COOP_RECTS.map((_rect, index) => ({
+    id: `coop-${index + 1}`,
+    ...coopYardCenter(index),
+  })),
+  kitchen: tileRectCenterWorld(TILE_PLACEMENTS.barn),
+  market: tileRectCenterWorld(TILE_PLACEMENTS.stand),
+  pond: {
+    ...tileRectCenterWorld(TILE_PLACEMENTS.pond),
+    width: POND_RECT.maxX - POND_RECT.minX,
+    depth: POND_RECT.maxZ - POND_RECT.minZ,
+    minX: POND_RECT.minX,
+    maxX: POND_RECT.maxX,
+    minZ: POND_RECT.minZ,
+    maxZ: POND_RECT.maxZ,
+  },
+  gate: {
+    x:
+      (TILE_PLACEMENTS.truckLane.tx + TILE_PLACEMENTS.truckLane.tw / 2) *
+      TILE_SIZE,
+    z: FARM_TILE_BOUNDS.maxTZ * TILE_SIZE,
+    width: GATE_GAP_TILES.halfWidth * 2,
+  },
+  cornfield: {
+    minZ: tileCenterZ(CORN_CLUMP_TILE_ROWS[0] ?? -12) - TILE_SIZE * 16,
+    maxZ:
+      tileCenterZ(
+        CORN_CLUMP_TILE_ROWS[CORN_CLUMP_TILE_ROWS.length - 1] ?? -11,
+      ) + 0.5,
+  },
+  silo: tileRectCenterWorld(TILE_PLACEMENTS.silo),
+  dairy: tileRectCenterWorld(TILE_PLACEMENTS.dairy),
+  bakery: tileRectCenterWorld(TILE_PLACEMENTS.bakery),
+  skyscraper: tileRectCenterWorld(TILE_PLACEMENTS.datacenter),
+  trash: tileRectCenterWorld(TILE_PLACEMENTS.trash),
 } as const;
+
+export const COOP_WORLD_BOUNDS: readonly WorldRect[] = COOP_WORLD_RECTS;
+export const BARN_WORLD_BOUNDS: WorldRect = BARN_RECT;
+export const SILO_WORLD_BOUNDS: WorldRect = SILO_RECT;
+export const BAKERY_WORLD_BOUNDS: WorldRect = BAKERY_RECT;
+export const DAIRY_WORLD_BOUNDS: WorldRect = DAIRY_RECT;
+export const POND_WORLD_BOUNDS: WorldRect = POND_RECT;
+export const STAND_WORLD_BOUNDS: WorldRect = STAND_RECT;
+export const TRASH_WORLD_BOUNDS: WorldRect = TRASH_RECT;
+export const DATA_CENTER_WORLD_BOUNDS: WorldRect = DATA_CENTER_RECT;
+export const TRUCK_PARKED_WORLD_BOUNDS: WorldRect = TRUCK_PARKED_RECT;
+export const TRUCK_LANE_WORLD_BOUNDS: WorldRect = TRUCK_LANE_RECT;
 
 export const QUEUE_SLOTS: readonly Vec2[] = Array.from(
   { length: 7 },
   (_, index) => ({
-    x: FARM_LAYOUT.market.x - index * 1.0,
-    z: 7.4,
+    x: FARM_LAYOUT.market.x - index * TILE_SIZE,
+    z: tileCenterZ(FARM_TILE_BOUNDS.maxTZ),
   }),
 );
 
@@ -223,13 +334,19 @@ export const QUEUE_STAND: Vec2 = {
   x: FARM_LAYOUT.market.x,
   z: FARM_LAYOUT.market.z,
 };
-export const CUSTOMER_SPAWN: Vec2 = { x: -13.6, z: 7.4 };
-export const CUSTOMER_EXIT: Vec2 = { x: 13.6, z: 7.4 };
+export const CUSTOMER_SPAWN: Vec2 = {
+  x: FARM_BOUNDS.minX - 2,
+  z: tileCenterZ(FARM_TILE_BOUNDS.maxTZ),
+};
+export const CUSTOMER_EXIT: Vec2 = {
+  x: FARM_BOUNDS.maxX + 2,
+  z: tileCenterZ(FARM_TILE_BOUNDS.maxTZ),
+};
 export const QUEUE_FRONT_FACING = Math.PI;
 
 export function getQueueSlot(index: number): Vec2 {
   const safeIndex = Math.min(Math.max(index, 0), QUEUE_SLOTS.length - 1);
-  return QUEUE_SLOTS[safeIndex] ?? QUEUE_SLOTS[0] ?? { x: -3.4, z: 7.4 };
+  return QUEUE_SLOTS[safeIndex] ?? QUEUE_SLOTS[0] ?? { x: 0, z: 6.5 };
 }
 
 export const INTERACTION_RADIUS = {
@@ -238,33 +355,48 @@ export const INTERACTION_RADIUS = {
   market: 2.2,
 } as const;
 
+/** Exact tile center of a purchase pad station, or null if unknown. */
+export function getPadTile(stationId: string): TilePoint | null {
+  return PAD_TILES[stationId] ?? null;
+}
+
 export const STATION_POINTS = {
-  kitchen: { x: FARM_LAYOUT.kitchen.x + 2.15, z: FARM_LAYOUT.kitchen.z + 0.25 },
-  stand: { x: QUEUE_STAND.x, z: QUEUE_STAND.z - 1.35 },
+  kitchen: pointAtTile(KITCHEN_POINT_TILE),
+  stand: pointAtTile(STAND_POINT_TILE),
 } as const;
 
 export function getTrashPoint(): Vec2 {
-  return { x: FARM_LAYOUT.trash.x, z: FARM_LAYOUT.trash.z + 0.9 };
+  return pointAtTile(TRASH_POINT_TILE);
 }
 
 export function getCoopFrontPoint(coop: { x: number; z: number }): Vec2 {
-  return { x: coop.x, z: coop.z + COOP_PLOT_HALF_DEPTH + 0.5 };
+  const rect = COOP_WORLD_BOUNDS.find(
+    (candidate) =>
+      coop.x >= candidate.minX &&
+      coop.x <= candidate.maxX &&
+      coop.z >= candidate.minZ &&
+      coop.z <= candidate.maxZ,
+  );
+  if (!rect) {
+    return { x: coop.x, z: coop.z + COOP_PLOT_HALF_DEPTH + 0.5 };
+  }
+  return { x: coop.x, z: rect.maxZ + 0.5 };
 }
 
 export function getBarnSiloPoint(): Vec2 {
-  return { x: FARM_LAYOUT.silo.x + 0.2, z: FARM_LAYOUT.silo.z + 1.4 };
+  return pointAtTile(BARN_SILO_POINT_TILE);
 }
 
 export function getDairyGatePoint(): Vec2 {
-  return { x: FARM_LAYOUT.dairy.x + 0.4, z: FARM_LAYOUT.dairy.z + 1.9 };
+  return pointAtTile(DAIRY_GATE_TILE);
 }
 
 export function getCornFieldActionPoint(): Vec2 {
-  return { x: 0.6, z: -10.85 };
+  return pointAtTile(CORN_FIELD_ACTION_TILE);
 }
 
 export function getBarnPoint(): Vec2 {
-  return { x: FARM_LAYOUT.kitchen.x + 2.3, z: FARM_LAYOUT.kitchen.z + 0.25 };
+  return pointAtTile(BARN_POINT_TILE);
 }
 
 export const UPGRADE_ORDER = ['worker', 'market', 'kitchen', 'queue'] as const;
@@ -301,17 +433,11 @@ export const LAMP_POSTS: readonly {
   x: number;
   z: number;
   rotationY: number;
-}[] = [
-  // Gate approach, front walkway and yard edges.
-  { x: 1.4, z: 5.15, rotationY: 0 },
-  { x: 5.8, z: 5.15, rotationY: Math.PI },
-  { x: -1.1, z: 3.6, rotationY: 0 },
-  { x: 7.0, z: -4.3, rotationY: Math.PI / 2 },
-  { x: -4.8, z: 2.0, rotationY: 0 },
-  { x: 10.4, z: 1.5, rotationY: -Math.PI / 2 },
-  { x: -0.9, z: -8.6, rotationY: Math.PI },
-  { x: 6.0, z: -10.2, rotationY: 0 },
-];
+}[] = LAMP_TILE_POSTS.map((post) => ({
+  x: tileCenterX(post.tx),
+  z: tileCenterZ(post.tz),
+  rotationY: post.rotationY,
+}));
 
 // Plot 1 is the starting coop; plots 2-3 are bought one at a time.
 export const COOP_PLOT_COSTS: readonly number[] = [0, 200, 600];
@@ -354,13 +480,24 @@ export const PICKUP_TRUCK_PRICE_PER_MARKET = 0.1;
 export const PICKUP_TRUCK_LOAD_RADIUS = 2.3;
 export const PICKUP_TRUCK_LOAD_PER_SECOND = 6;
 export const PICKUP_TRUCK_DRIVE_SPEED = 5.2;
-// The truck approaches from the customer road, drives in through the south
-// gate (z = 6.0) and parks just inside the yard by the gate. It leaves back
-// out through the gate once the bed is full.
-export const PICKUP_TRUCK_ARRIVAL_POINT: Vec2 = { x: 3.6, z: 4.7 };
-export const PICKUP_TRUCK_OFFSCREEN: Vec2 = { x: 3.6, z: 17.5 };
-export const PICKUP_TRUCK_DEPARTURE_POINT: Vec2 = { x: 3.6, z: 17.5 };
-export const PICKUP_TRUCK_GATE_Z = 6.0;
+/** Tiles of the truck footprint when parked/loading (2 wide × 3 long). */
+export const PICKUP_TRUCK_FOOTPRINT_TILES = {
+  tx: TILE_PLACEMENTS.truckParked.tx,
+  tz: TILE_PLACEMENTS.truckParked.tz,
+  tw: TILE_PLACEMENTS.truckParked.tw,
+  td: TILE_PLACEMENTS.truckParked.td,
+} as const satisfies TileRect;
+/** 2-tile-wide lane running from the parking spot through the gate. */
+export const PICKUP_TRUCK_LANE_TILES = TILE_PLACEMENTS.truckLane;
+export const PICKUP_TRUCK_ARRIVAL_POINT: Vec2 = tileRectCenterWorld(
+  TILE_PLACEMENTS.truckParked,
+);
+export const PICKUP_TRUCK_GATE_Z = tileCenterZ(FARM_TILE_BOUNDS.maxTZ);
+export const PICKUP_TRUCK_OFFSCREEN: Vec2 = {
+  x: PICKUP_TRUCK_ARRIVAL_POINT.x,
+  z: PICKUP_TRUCK_GATE_Z + 14,
+};
+export const PICKUP_TRUCK_DEPARTURE_POINT: Vec2 = { ...PICKUP_TRUCK_OFFSCREEN };
 
 export const AUTOMATION_ORDER = [
   'autoCollector',
@@ -385,7 +522,7 @@ export const AUTOMATION_DEFINITIONS: Record<
   autoCollector: {
     cost: 80,
     wagePerMinute: 3,
-    home: { x: 2.0, z: -1.15 },
+    home: pointAtTile(AUTO_COLLECTOR_HOME_TILE),
     requirement: { stat: 'eggsCollected', target: 8 },
   },
   autoCook: {
@@ -403,7 +540,7 @@ export const AUTOMATION_DEFINITIONS: Record<
   autoTrash: {
     cost: 180,
     wagePerMinute: 3,
-    home: { x: FARM_LAYOUT.trash.x + 1.4, z: FARM_LAYOUT.trash.z + 0.9 },
+    home: pointAtTile(AUTO_TRASH_HOME_TILE),
     requirement: { stat: 'eggsLaid', target: 20 },
   },
   farmhand: {
@@ -504,11 +641,13 @@ export function getDairyCapacity(level: number): number {
 }
 
 export function getDairyPadPosition(): Vec2 {
-  return { x: FARM_LAYOUT.dairy.x + 1.0, z: FARM_LAYOUT.dairy.z + 2.0 };
+  const tile = PAD_TILES.dairy;
+  return tile ? pointAtTile(tile) : FARM_LAYOUT.dairy;
 }
 
 export function getSiloPadPosition(): Vec2 {
-  return { x: FARM_LAYOUT.silo.x + 1.6, z: FARM_LAYOUT.silo.z + 1.4 };
+  const tile = PAD_TILES.silo;
+  return tile ? pointAtTile(tile) : FARM_LAYOUT.silo;
 }
 
 export function getPickupTruckPrices(upgrades: UpgradeLevels): {
@@ -528,23 +667,16 @@ export function getPickupTruckPrices(upgrades: UpgradeLevels): {
   };
 }
 
-/** Harvestable corn clumps along the northern field edge (reachable). */
+/**
+ * Corn clumps sit on the two tile rows inside the field; x values are jittered
+ * per row so rows are offset by a quarter tile like Minecraft crop rows.
+ */
 export function getCornClumpPositions(): Vec2[] {
   const positions: Vec2[] = [];
-  const cols = 13;
-  const rows = [-11.1, -10.65];
-  const minX = -9.6;
-  const maxX = 9.6;
-  rows.forEach((z, row) => {
-    for (let col = 0; col < cols; col += 1) {
-      positions.push({
-        x:
-          minX +
-          ((maxX - minX) * col) / (cols - 1) +
-          (row % 2 === 0 ? 0.15 : -0.15),
-        z,
-      });
-    }
+  CORN_CLUMP_TILE_ROWS.forEach((tz) => {
+    CORN_CLUMP_TILE_COLS.forEach((tx) => {
+      positions.push(tileCenter(tx, tz));
+    });
   });
   return positions;
 }

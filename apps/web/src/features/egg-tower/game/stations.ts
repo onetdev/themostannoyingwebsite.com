@@ -4,9 +4,11 @@ import {
   type AutomationId,
   BAKERY_COST,
   BARN_PLOT_COST,
+  BARN_WORLD_BOUNDS,
   COOP_PLOT_HALF_DEPTH,
   COOP_PLOT_HALF_WIDTH,
   COOP_UPGRADE_MAX_LEVEL,
+  COOP_WORLD_BOUNDS,
   DAIRY_MAX_LEVEL,
   FARM_LAYOUT,
   getAutomationRequirementProgress,
@@ -17,6 +19,7 @@ import {
   getDairyPadPosition,
   getDerivedStats,
   getHenCapacity,
+  getPadTile,
   getPurchaseBankRampMultiplier,
   getSiloCost,
   getSiloPadPosition,
@@ -33,6 +36,7 @@ import {
   type UpgradeId,
 } from './config';
 import { hasActiveLoan, roundCurrency } from './economy';
+import { tileRectCenter } from './grid';
 import type { GameState, SimulationEvent, Vec2 } from './types';
 
 export type PurchaseStationKind =
@@ -63,40 +67,43 @@ export interface PurchaseStation {
   depth?: number;
 }
 
+function padPosition(stationId: string): Vec2 {
+  const tile = getPadTile(stationId);
+  if (!tile) {
+    throw new Error(`missing pad tile for ${stationId}`);
+  }
+  return tileRectCenter({ tx: tile.tx, tz: tile.tz, tw: 1, td: 1 });
+}
+
 export const PURCHASE_PAD_POSITIONS: Record<string, Vec2> = {
-  'upgrade-worker': { x: -2.8, z: -1.6 },
-  'upgrade-market': { x: -0.6, z: 4.7 },
-  'upgrade-kitchen': { x: -5.4, z: -4.8 },
-  'upgrade-queue': { x: -10.0, z: 1.8 },
-  'automation-autoCollector': { x: 6.2, z: -2.2 },
-  'automation-autoCook': { x: -4.0, z: -4.9 },
-  'automation-marketRunner': { x: -2.0, z: 1.8 },
-  'automation-autoTrash': { x: 0.6, z: -8.8 },
-  'automation-farmhand': { x: 0.6, z: -10.0 },
-  'tool-scythe': { x: -2.0, z: 3.4 },
-  'barn-plot': {
-    x: FARM_LAYOUT.kitchen.x + 2.3,
-    z: FARM_LAYOUT.kitchen.z + 0.25,
-  },
-  bakery: {
-    x: -4.4,
-    z: -2.2,
-  },
+  'upgrade-worker': padPosition('upgrade-worker'),
+  'upgrade-market': padPosition('upgrade-market'),
+  'upgrade-kitchen': padPosition('upgrade-kitchen'),
+  'upgrade-queue': padPosition('upgrade-queue'),
+  'automation-autoCollector': padPosition('automation-autoCollector'),
+  'automation-autoCook': padPosition('automation-autoCook'),
+  'automation-marketRunner': padPosition('automation-marketRunner'),
+  'automation-autoTrash': padPosition('automation-autoTrash'),
+  'automation-farmhand': padPosition('automation-farmhand'),
+  'tool-scythe': padPosition('tool-scythe'),
+  'barn-plot': { x: FARM_LAYOUT.kitchen.x, z: FARM_LAYOUT.kitchen.z },
+  bakery: padPosition('bakery'),
 };
 
-export const PURCHASE_PAD_RADIUS = 0.47;
-export const COOP_PAD_RADIUS = 0.42;
-export const COOP_PAD_OFFSET_X = 1.25;
-export const COOP_PAD_OFFSET_Z = COOP_PLOT_HALF_DEPTH + 0.67;
+/** Every purchase pad occupies one 1×1 tile, so its interaction radius is 0.5. */
+export const PURCHASE_PAD_RADIUS = 0.5;
+export const COOP_PAD_RADIUS = 0.5;
+export const COOP_PAD_OFFSET_X = 1;
+export const COOP_PAD_OFFSET_Z = COOP_PLOT_HALF_DEPTH + 0.5;
 export type CoopPadKind = 'hen' | 'quota' | 'storage';
 export const COOP_PAD_OFFSETS_X: Record<CoopPadKind, number> = {
   hen: -COOP_PAD_OFFSET_X,
   quota: 0,
   storage: COOP_PAD_OFFSET_X,
 };
-export const SKYSCRAPER_PAD_RADIUS = 1.1;
-export const SKYSCRAPER_NEXT_PAD_OFFSET_X = 4.2;
-export const SKYSCRAPER_NEXT_PAD_OFFSET_Z = 3.0;
+export const SKYSCRAPER_PAD_RADIUS = 0.5;
+export const SKYSCRAPER_NEXT_PAD_OFFSET_X = 0;
+export const SKYSCRAPER_NEXT_PAD_OFFSET_Z = 3;
 
 export function upgradeStationId(id: UpgradeId): string {
   return `upgrade-${id}`;
@@ -118,6 +125,22 @@ export function getCoopPadPosition(
   coop: { x: number; z: number },
   kind: CoopPadKind,
 ): Vec2 {
+  const bounds = COOP_WORLD_BOUNDS.find(
+    (rect) =>
+      coop.x >= rect.minX &&
+      coop.x <= rect.maxX &&
+      coop.z >= rect.minZ &&
+      coop.z <= rect.maxZ,
+  );
+  if (bounds) {
+    // Pad row sits on the tile row immediately south of the 4×4 coop yard:
+    // hen on the left tile, quota in the middle, storage on the right.
+    const offset = kind === 'hen' ? -1 : kind === 'storage' ? 1 : 0;
+    return {
+      x: (bounds.minX + bounds.maxX) / 2 + offset,
+      z: bounds.maxZ + 0.5,
+    };
+  }
   return {
     x: coop.x + COOP_PAD_OFFSETS_X[kind],
     z: coop.z + COOP_PAD_OFFSET_Z,
@@ -296,28 +319,14 @@ function buildingStation(options: BuildingStationOptions): PurchaseStation {
 function getBuildingStations(state: GameState): PurchaseStation[] {
   const stations: PurchaseStation[] = [];
   const buildings = state.buildings;
-  if (!buildings.barnBuilt) {
-    stations.push(
-      buildingStation({
-        id: 'barn-plot',
-        kind: 'barn-plot',
-        position: PURCHASE_PAD_POSITIONS['barn-plot'] ?? FARM_LAYOUT.kitchen,
-        radius: 1.5,
-        cost: BARN_PLOT_COST,
-        bank: buildings.barnBank,
-        width: 3.9,
-        depth: 3,
-      }),
-    );
-    // Nothing else in the barn branch is available until the barn exists.
-    return stations;
-  }
+  // Scythe and silo upgrades are offered from the very start: the silo is
+  // pre-built at level 1 and the scythe unlocks the corn loop immediately.
   if (!buildings.scythe) {
     stations.push(
       buildingStation({
         id: 'tool-scythe',
         kind: 'scythe',
-        position: PURCHASE_PAD_POSITIONS['tool-scythe'] ?? { x: -2, z: 3.4 },
+        position: PURCHASE_PAD_POSITIONS['tool-scythe'] ?? { x: -3.5, z: 2.5 },
         radius: PURCHASE_PAD_RADIUS,
         cost: SCYTHE_COST,
         bank: state.purchaseBanks['tool-scythe'] ?? 0,
@@ -347,12 +356,31 @@ function getBuildingStations(state: GameState): PurchaseStation[] {
       }),
     );
   }
+  if (!buildings.barnBuilt) {
+    stations.push(
+      buildingStation({
+        id: 'barn-plot',
+        kind: 'barn-plot',
+        position: PURCHASE_PAD_POSITIONS['barn-plot'] ?? FARM_LAYOUT.kitchen,
+        radius: Math.min(
+          (BARN_WORLD_BOUNDS.maxX - BARN_WORLD_BOUNDS.minX) / 2,
+          (BARN_WORLD_BOUNDS.maxZ - BARN_WORLD_BOUNDS.minZ) / 2,
+        ),
+        cost: BARN_PLOT_COST,
+        bank: buildings.barnBank,
+        width: BARN_WORLD_BOUNDS.maxX - BARN_WORLD_BOUNDS.minX,
+        depth: BARN_WORLD_BOUNDS.maxZ - BARN_WORLD_BOUNDS.minZ,
+      }),
+    );
+    // The rest of the barn branch stays locked until the barn exists.
+    return stations;
+  }
   if (!buildings.bakery) {
     stations.push(
       buildingStation({
         id: 'bakery',
         kind: 'bakery',
-        position: PURCHASE_PAD_POSITIONS.bakery ?? { x: -4.4, z: -2.2 },
+        position: PURCHASE_PAD_POSITIONS.bakery ?? { x: -2.5, z: -2.5 },
         radius: PURCHASE_PAD_RADIUS,
         cost: BAKERY_COST,
         bank: buildings.bakeryBank,

@@ -17,16 +17,54 @@ automation logic.
 - The saved payload is `{ state: { game }, version: 2 }` under
   `egg-tower-save-v2`. Invalid, old or hand-edited saves fall back to a fresh
   farm.
+- **Tile-map save migration**: progression (wallet, loans, upgrades,
+  automation, stats, buildings, coop levels, kitchen/stand stock, data-center
+  level, RNG state, elapsed, cheats) is preserved, while transient world
+  coordinates are re-seeded for the tile grid on load: the worker returns to
+  `workerStart`, the truck resets to `away`, customers re-queue at the front
+  slots, weasel raids clear, employees return to their homes idle and
+  `purchaseDwell` clears. Legacy saves with `silo.built = false` normalize to a
+  built level-1 silo.
 
 ## Map & layout
 
-The farm follows the blueprint and is deliberately **sparse**:
+The whole farm is aligned to a **Minecraft-style 1×1 tile grid** (`game/grid.ts`,
+`game/tile-map.ts`). One tile is exactly 1 world unit; tile `(tx, tz)` covers
+`[tx, tx+1) × [tz, tz+1)` and centers at `(tx+0.5, tz+0.5)`. Every building,
+pad, path strip and prop footprint is a whole-tile rectangle authored in
+`TILE_PLACEMENTS` / `PAD_TILES` / `TILE_PATH_RECTS`; world-space layout,
+collision, pathfinding and rendering all derive from that single table.
 
-- **North**: a large cornfield (natural boundary, no fence) that extends past
-  the fence so it fills the screen when the worker stands at the top edge. The
-  farm was extended north (`FARM_BOUNDS.minZ = -11.4`) so the three coops sit
-  further back with room for their larger yards and the cornfront track stays
-  walkable.
+Tile map schematic (north at the top, `+X` east, `+Z` south; farm tiles are
+`x ∈ [-12, 12)`, `z ∈ [-12, 6)`):
+
+- **North / cornfield**: harvestable clumps sit on two tile rows north of a
+  full-width dirt track under the field edge. The field itself is a large
+  natural boundary extending past the fence (`FARM_LAYOUT.cornfield`).
+- **North-west**: the **data center** occupies a 5×5 tile lot; one 5×5 block is
+  built per level on the same lot (the next pad moves one tile row south).
+- **North-east**: **Coop 1** (4×4) and **Coop 2** (4×4) side by side with a
+  1-tile dirt path between them; their Hen / Quota / Storage pads sit on the
+  1×3 tile row directly south of each yard.
+- **Mid-west**: **Barn** (4×3), **Silo** (2×2), **Bakery** (2×2) and **Coop 3**
+  (4×4, east) with dirt paths along every frontage and kitchen-window wall.
+- **South-west**: **Dairy** (4×3) with its upgrade pad on the tile directly
+  north.
+- **South-east**: the **pond** is a **5×3** tile basin with reeds, lily pads
+  and a duck that orbits inside the basin.
+- **South-center**: the **stand** (3×2), **trash bin** (1×1) and the 2-tile
+  **gate** gap aligned to a straight 2-tile truck lane running north to the
+  parked truck footprint (2×3 tiles). South of the fence are a 2-tile paved
+  customer pavement and a 2-tile two-lane road, both built from whole tiles.
+- **Purchase pads**: every upgrade, automation, tool and building pad is a 1×1
+  tile squircle with radius 0.5, labeled on the floor. The **scythe** and
+  **silo upgrade** pads are available from the start; the **silo** is pre-built
+  at level 1. The barn plot, bakery and dairy stay gated behind the barn where
+  noted below.
+
+- **North**: a large cornfield with a natural boundary (no perimeter fence)
+  that extends past the playable tiles so it fills the screen near the top
+  edge.
 - **East / West**: multi-row forest belts well outside the fence so the screen
   stays covered when the worker stands at either edge.
 - **West**: the classic red barn is a **purchasable plot** at the start of the
@@ -40,20 +78,20 @@ The farm follows the blueprint and is deliberately **sparse**:
   network, and a **dairy pasture** (fenced grass, cows and milk cans) stands on
   the south-west frontage; both are optional buildings unlocked through their
   own pads.
-- **Cornfield**: the northern cornfield is made of harvestable clumps (two
-  rows at `z = -11.1` and `-10.65`, x `-9.6..9.6`) on a dirt track along its
-  front. The player must buy a **scythe** before cutting; walking into mature
+- **Cornfield**: the northern cornfield is made of harvestable clumps on two
+  tile rows (`z` tiles -12 and -11, x tiles -6..6, one clump per tile center)
+  on a dirt track along its front. The player must buy a **scythe** before cutting (available from the start); walking into mature
   corn cuts the clump to stubble, yields corn cobs that stack on the worker's
   head, and the clump regrows over time. The cornfield renders as an
   `InstancedMesh` so cutting/regrowing is cheap. The farmhand cuts corn into
   the silo too once a scythe and silo exist.
 - **East**: three coop plots (back-left, back-right, front-left), plus an
-  enlarged pond (`FARM_LAYOUT.pond = 4.4 × 2.2`) with reeds, lily pads and a
+  enlarged pond (`FARM_LAYOUT.pond = 5 × 3` tiles) with reeds, lily pads and a
   duck swimming in circles. Each unlocked coop keeps the compact raised plank
   hen house on stilts, pitched wooden roof, open hatch, ramp, nest boxes and
   water trough, inside a **larger fenced free-walk yard**
-  (`COOP_PLOT_HALF_WIDTH = 1.85`, `COOP_PLOT_HALF_DEPTH = 1.65`) so chickens
-  have more room. Each coop has a `Coop N` sign and an egg crate. The coop has **three visual tiers** driven by its
+  (`COOP_PLOT_HALF_WIDTH = 2`, `COOP_PLOT_HALF_DEPTH = 2`, a 4×4 tile yard) so
+  chickens have more room. Each coop has a `Coop N` sign and an egg crate. The coop has **three visual tiers** driven by its
   Quota level: tier 1 is the base coop, tier 2 adds a second nest box, dormer
   window and feed barrel, and tier 3 adds a side extension, weathervane and
   flower boxes. The barn kitchen also has three visual tiers driven by its
@@ -93,8 +131,12 @@ The farm follows the blueprint and is deliberately **sparse**:
   each block (`audio/engine.ts` `syncDataCenterHum`).
 - **Pickup truck**: an off-schedule bulk buyer. Every 55–80 s (first visit
   after 10 s) a little pickup truck drives in from the customer road through
-  the south gate (the gate leaves swing open on approach), parks just inside
-  the yard at `PICKUP_TRUCK_ARRIVAL_POINT`, waits `PICKUP_TRUCK_PARK_SECONDS`
+  the south 2-tile gate (the gate leaves swing open on approach) and follows
+  the 2-tile lane north to its 2×3 tile parking spot at
+  `PICKUP_TRUCK_ARRIVAL_POINT`. **The truck is solid**: while parked, loading,
+  arriving or leaving, its quantized 2×3 tile footprint is in
+  `getActiveObstacles`, so the worker cannot walk or click-path through it.
+  It waits `PICKUP_TRUCK_PARK_SECONDS`
   then opens for loading. Walking within `PICKUP_TRUCK_LOAD_RADIUS` with carried
   eggs loads them at `PICKUP_TRUCK_LOAD_PER_SECOND` (cooked eggs first) into
   the 40-egg bed until full; the load is shown in the bed and on a progress
@@ -113,15 +155,16 @@ The farm follows the blueprint and is deliberately **sparse**:
   canvas textures (`render/ground-textures.ts`) with mottled patches, blade
   strokes and pebbles, tiled in world units so dirt density stays constant on
   every path width. They are live-only (not embedded in exported GLBs).
-- **Paths**: dirt walkways (`game/path-network.ts`, rendered by
-  `render/path-layout.ts`) form one connected loop linking the stand, gate,
-  barn window, every coop front/pads, pond, data-center lot + next-block pad,
-  silo and its pad, dairy and its pad, a cornfield-front track under every
-  clump, trash point and every employee home. Employees **only
+- **Paths**: dirt walkways are whole-tile strips (`TILE_PATH_RECTS`, rendered
+  by `render/path-layout.ts`) forming one connected network linking the stand,
+  gate, barn window, every coop front/pads, pond, data-center lot + next-block
+  pad, silo and its pad, dairy and its pad, the cornfield-front track under
+  every clump, trash point and every employee home. Every 1×1 pad has a dirt
+  tile under it. Employees **only
   walk on dirt**: routes are planned with A* over a dirt-only grid that avoids
   active building footprints, simplified with line-of-sight checks that keep
-  each segment inside a single dirt patch (never cutting across grass between
-  adjacent patches). Idle employees stay where they are (no walking home). The `redpill`
+  each segment on the dirt network (crossing shared tile seams is allowed,
+  never cutting across grass). Idle employees stay where they are (no walking home). The `redpill`
   overlay draws employee paths with joined corner segments; a unit test checks
   patch connectivity and dirt-only routes.
 
@@ -148,12 +191,13 @@ Gameplay rules tied to the cycle:
   spoiled) and stat tiles for customers served, rotten, trashed and exploded
   customers. There is no external side panel. The
   frame is 4:3 on desktop and switches to a taller aspect on small screens.
-  The worker collides with the sales stand, the pond and any building only
-  **once it actually exists** (the built barn, unlocked coops, built silo,
-  dairy, bakery and at least one data-center block); unpurchased plots stay
-  walkable flat ground. The worker is clamped inside the fenced farm bounds.
-  The stand's counter is a solid obstacle, so the worker cannot walk through
-  it.
+  The worker collides with the sales stand, the 5×3 pond and any building only
+  **once it actually exists** (the built barn, unlocked coops, the pre-built
+  level-1 silo, dairy, bakery and at least one data-center block); unpurchased
+  plots stay walkable flat ground. The pickup truck is a solid 2×3 tile
+  obstacle whenever it is on the farm. The worker is clamped inside the fenced
+  tile bounds. The stand's counter is a solid obstacle, so the worker cannot
+  walk through it.
 
 ## Controls
 
@@ -372,16 +416,20 @@ zero, the unpaid flag clears and staff resumes.
 ## Corn, silo, feeding & new products
 
 - **Starter farm**: a new farm starts with **$50** cash, the first coop
-  unlocked (2 hens), and **no barn** — only the barn plot (`$25`) is an initial
-  purchase; once the barn exists the scythe (`$10`) and silo (`$15`) pads
-  appear, so the whole starter corn→silo→feed loop is affordable debt-free.
-  The bakery and dairy remain optional later purchases on their pads.
+  unlocked (2 hens), a **pre-built level-1 silo**, the **scythe** pad (`$10`)
+  available from the very start, and **no barn** — the barn plot (`$25`) is a
+  starter purchase, and the starter cash covers the barn plot, scythe and
+  silo upgrade so the corn→silo→feed loop is affordable debt-free. The silo
+  pad only upgrades the pre-built silo to levels 2–3. The bakery and dairy
+  remain optional later purchases on their pads. Existing saves whose silo was
+  unbuilt normalize to a built level-1 silo on load.
 - **Scythe**: purchasable one-time tool pad. Without it the worker cannot cut
   corn. With it the worker carries a scythe and walking through mature corn
   cuts the clump down; each cut yields corn cobs (`corn`) that stack on the
   worker's head and count toward carry capacity.
-- **Silo**: optional purchasable building with capacity tiers. Walking near it
-  deposits carried corn cobs; clumps regrow over time.
+- **Silo**: pre-built at level 1 on a fresh farm (2×2 tiles) with capacity
+  tiers 2–3 bought from its 1×1 pad. Walking near it deposits carried corn
+  cobs; clumps regrow over time.
 - **Feeding coops**: hens only lay while fed corn from the silo. Laying
   consumes corn per hen over time; with no silo or an empty silo, laying pauses
   and the HUD warns `No corn — hens are not laying`. There is no cash feed
@@ -498,6 +546,7 @@ kept.
 
 - `store.ts` — local Zustand store + `persist` middleware (the only writer).
 - `game/` — pure simulation with no React/WebGL imports: `config`, `economy`,
+  `grid` (1×1 tile helpers), `tile-map` (authored tile placements/pads/paths),
   `create-state`, `sim-tick`, `sim-customers`, `sim-sales`, `sim-employees`,
   `sim-farm` (corn, silo, dairy and coop tick helpers), `sim-truck` (pickup
   truck lifecycle and bulk loading), `stations`, `targeting`,

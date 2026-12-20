@@ -1,3 +1,4 @@
+import { getTruckObstacle, WORKER_RADIUS } from './collision';
 import {
   getPickupTruckPrices,
   PICKUP_TRUCK_ARRIVAL_POINT,
@@ -243,10 +244,9 @@ describe('pickup truck', () => {
       }),
     );
     const parsed = parseSavedState(saved);
-    expect(parsed.truck.phase).toBe('loading');
-    expect(parsed.truck.loadRaw).toBe(12);
-    expect(parsed.truck.loadCooked).toBe(5);
-    expect(parsed.truck.phaseTimer).toBe(3);
+    // Truck position/phase is transient world data and re-seeds on load.
+    expect(parsed.truck.phase).toBe('away');
+    expect(parsed.truck.x).toBe(PICKUP_TRUCK_OFFSCREEN.x);
     expect(parsed.stats.eggsShipped).toBe(17);
     expect(parsed.stats.truckTrips).toBe(1);
 
@@ -255,8 +255,56 @@ describe('pickup truck', () => {
       truck: { phase: 'bogus', loadRaw: 999, loadCooked: -5, x: 'no' },
     });
     expect(bad.truck.phase).toBe('away');
-    expect(bad.truck.loadRaw).toBe(PICKUP_TRUCK_CAPACITY);
+    expect(bad.truck.loadRaw).toBe(0);
     expect(bad.truck.loadCooked).toBe(0);
     expect(bad.truck.x).toBe(PICKUP_TRUCK_OFFSCREEN.x);
+  });
+
+  it('blocks the worker from walking into the parked and arriving truck', () => {
+    const parked = arriveTruck(createInitialState());
+    const loading = step(parked, PICKUP_TRUCK_PARK_SECONDS + 0.2);
+    const blocker = getTruckObstacle(loading.truck);
+    expect(blocker).not.toBeNull();
+    if (!blocker) return;
+    // Approach from the west lane edge; the worker must stop outside the truck.
+    const start: GameState = {
+      ...loading,
+      worker: {
+        ...loading.worker,
+        x: blocker.minX - WORKER_RADIUS - 0.3,
+        z: (blocker.minZ + blocker.maxZ) / 2,
+        target: null,
+        path: [],
+      },
+    };
+    let current = start;
+    for (let i = 0; i < 30; i += 1) {
+      current = stepSimulation(current, { move: { x: 1, z: 0 } }, 0.05);
+      const obstacle = getTruckObstacle(current.truck);
+      if (!obstacle) continue;
+      expect(current.worker.x).toBeLessThanOrEqual(
+        obstacle.minX - WORKER_RADIUS + 0.001,
+      );
+    }
+    expect(current.worker.x).toBeLessThanOrEqual(
+      blocker.minX - WORKER_RADIUS + 0.001,
+    );
+
+    // While the truck drives in through the gate its footprint still blocks.
+    const arriving: GameState = {
+      ...createInitialState(),
+      truck: {
+        ...createInitialState().truck,
+        phase: 'arriving',
+        x: 4,
+        z: 5.2,
+      },
+    };
+    const moving = getTruckObstacle(arriving.truck);
+    expect(moving).not.toBeNull();
+    if (moving) {
+      expect(moving.maxX - moving.minX).toBe(2);
+      expect(moving.minX).toBe(blocker.minX);
+    }
   });
 });
