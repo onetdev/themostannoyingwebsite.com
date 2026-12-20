@@ -6,11 +6,8 @@ import { installDomShim } from './dom-shim';
 
 installDomShim();
 
-const { buildShowcaseRawCells, SHOWCASE_ROWS } = await import(
-  '../../src/features/egg-tower/render/showcase-models'
-);
-const { createFarmWorld } = await import(
-  '../../src/features/egg-tower/render/world'
+const { buildShowcaseRawCells, SHOWCASE_ROWS, createFarmWorld } = await import(
+  '../../src/features/egg-tower/render/export-entry'
 );
 const { convertToStandardMaterials, nameMeshesByMaterial, stripHelperObjects } =
   await import('./dom-shim');

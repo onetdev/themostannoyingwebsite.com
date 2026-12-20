@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
-import { EggTowerPage } from '@/features/egg-tower/components';
+import { EggTowerPage } from '@/features/egg-tower';
 import { NOINDEX_ROBOTS } from '@/platform/seo/robots';
 import { PageLayout } from '../../_components/PageLayout';
 

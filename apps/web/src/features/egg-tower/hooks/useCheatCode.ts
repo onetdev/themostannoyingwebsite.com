@@ -7,6 +7,7 @@ import {
   type CheatCode,
   type GameState,
 } from '../game';
+import { isEditableTarget } from '../utils/editable-target';
 
 interface CheatCodeOptions {
   stateRef: RefObject<GameState>;
@@ -16,18 +17,6 @@ interface CheatCodeOptions {
 }
 
 const LONGEST_CODE_LENGTH = Math.max(...CHEAT_CODES.map((code) => code.length));
-
-function isEditableTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) {
-    return false;
-  }
-  return (
-    target.isContentEditable ||
-    target.tagName === 'INPUT' ||
-    target.tagName === 'TEXTAREA' ||
-    target.tagName === 'SELECT'
-  );
-}
 
 /**
  * Tracks typed text while the game has focus. Typing any cheat code

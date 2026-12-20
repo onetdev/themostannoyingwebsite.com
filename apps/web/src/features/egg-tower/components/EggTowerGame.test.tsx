@@ -10,7 +10,7 @@ import {
   waitFor,
 } from '@testing-library/react';
 import { createInitialState, type GameState } from '../game';
-import { useEggTowerStore } from '../store';
+import { useEggTowerStore } from '../stores/egg-tower';
 import { EggTowerGame } from './EggTowerGame';
 
 let latestStateRef: React.MutableRefObject<GameState> | null = null;

@@ -5,22 +5,12 @@ import { formatCurrency } from '@maw/utils/formatter';
 import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { emit } from '@/platform/events/event-bus';
 import { useUserPreferencesStore } from '@/stores';
-import {
-  type AudioPreloadProgress,
-  music,
-  preloadAudio,
-  SfxDirector,
-  sfx,
-  useEggTowerVolumeStore,
-} from '../audio';
+import { music, SfxDirector, sfx } from '../audio';
 import {
   type AutomationId,
-  areAllLoansPaidOff,
   type CheatCode,
   createInitialState,
-  FULL_CREW_ORDER,
   fireEmployee,
   type GameInput,
   type GameState,
@@ -29,22 +19,25 @@ import {
   PURCHASE_DWELL_SECONDS,
   repayLoan,
   type SimulationEvent,
-  SKYSCRAPER_MAX_LEVEL,
   setWorkerTarget,
   takeLoan,
   type Vec2,
 } from '../game';
+import { useAchievementTracker } from '../hooks/useAchievementTracker';
+import { useAudioPreload } from '../hooks/useAudioPreload';
+import { useCheatCode } from '../hooks/useCheatCode';
+import { useFullscreen } from '../hooks/useFullscreen';
+import { useKeyboardMovement } from '../hooks/useKeyboardMovement';
 import type { StationTitleResolver } from '../render/scene';
-import { useEggTowerStore } from '../store';
+import { useEggTowerStore } from '../stores/egg-tower';
+import { useEggTowerVolumeStore } from '../stores/volume-settings';
+import { isEditableTarget } from '../utils/editable-target';
 import { DebugFps } from './DebugFps';
 import { GameHud } from './GameHud';
 import { GameLoadingScreen } from './GameLoadingScreen';
 import { GameSidePanel } from './GameSidePanel';
 import { ModelShowcase } from './ModelShowcase';
 import { ResetFarmDialog } from './ResetFarmDialog';
-import { useCheatCode } from './useCheatCode';
-import { useFullscreen } from './useFullscreen';
-import { useKeyboardMovement } from './useKeyboardMovement';
 
 const EggTowerScene = dynamic(
   () => import('./EggTowerScene').then((module) => module.EggTowerScene),
@@ -53,65 +46,6 @@ const EggTowerScene = dynamic(
 
 const HUD_UPDATE_INTERVAL_MS = 120;
 const PERSIST_INTERVAL_MS = 1000;
-
-interface AchievementBaseline {
-  eggsSold: number;
-  customersServed: number;
-  loanPaid: boolean;
-  towerTopped: boolean;
-  fullCrew: boolean;
-}
-
-function getAchievementBaseline(state: GameState): AchievementBaseline {
-  return {
-    eggsSold: state.stats.eggsSold,
-    customersServed: state.stats.customersServed,
-    loanPaid: areAllLoansPaidOff(state),
-    towerTopped: state.skyscraperLevel >= SKYSCRAPER_MAX_LEVEL,
-    fullCrew: FULL_CREW_ORDER.every((id) => state.automation[id]),
-  };
-}
-
-/**
- * Emits achievement deltas when the farm advances without having cheated.
- * Any cheat permanently disqualifies the save from achievement progress.
- */
-function emitAchievementProgress(
-  previous: AchievementBaseline,
-  next: GameState,
-): void {
-  if (next.gameOver || next.cheats.cheated) {
-    return;
-  }
-  const current = getAchievementBaseline(next);
-  let unlocked = false;
-  const eggsSold = current.eggsSold - previous.eggsSold;
-  if (eggsSold > 0) {
-    emit('egg-tower:achievement', { kind: 'eggs-sold', amount: eggsSold });
-  }
-  const customersServed = current.customersServed - previous.customersServed;
-  if (customersServed > 0) {
-    emit('egg-tower:achievement', {
-      kind: 'customers-served',
-      amount: customersServed,
-    });
-  }
-  if (current.loanPaid && !previous.loanPaid) {
-    emit('egg-tower:achievement', { kind: 'loan-paid' });
-    unlocked = true;
-  }
-  if (current.towerTopped && !previous.towerTopped) {
-    emit('egg-tower:achievement', { kind: 'tower-topped' });
-    unlocked = true;
-  }
-  if (current.fullCrew && !previous.fullCrew) {
-    emit('egg-tower:achievement', { kind: 'full-crew' });
-    unlocked = true;
-  }
-  if (unlocked) {
-    sfx.play('achievement-unlock');
-  }
-}
 
 /**
  * The scene mutates a transient ref at frame rate, then commits snapshots to
@@ -131,10 +65,11 @@ export function EggTowerGame() {
   const [isResetDialogOpen, setIsResetDialogOpen] = useState(false);
   const [isShowcaseOpen, setIsShowcaseOpen] = useState(false);
   const [announcement, setAnnouncement] = useState('');
-  const [audioProgress, setAudioProgress] =
-    useState<AudioPreloadProgress | null>(null);
-  const [isAudioPreloaded, setIsAudioPreloaded] = useState(false);
-  const [isAudioPreloadFailed, setIsAudioPreloadFailed] = useState(false);
+  const {
+    progress: audioProgress,
+    isPreloaded: isAudioPreloaded,
+    isFailed: isAudioPreloadFailed,
+  } = useAudioPreload();
   const isModalOpen = isResetDialogOpen || isShowcaseOpen;
   const isInteractionEnabled = isAudioPreloaded && !isModalOpen;
   const movementRef = useKeyboardMovement(stateRef, {
@@ -158,9 +93,7 @@ export function EggTowerGame() {
   const simulationStateRef = useRef<GameState | null>(null);
   const tickStateRef = useRef<GameState | null>(null);
   const padModeRef = useRef<'none' | 'dwell' | 'bank'>('none');
-  const achievementBaselineRef = useRef<AchievementBaseline>(
-    getAchievementBaseline(storeGame),
-  );
+  const achievements = useAchievementTracker(storeGame);
 
   // Respect the global sound preference and browser autoplay rules: the audio
   // context stays locked until the first user gesture inside the game.
@@ -199,46 +132,6 @@ export function EggTowerGame() {
     };
   }, []);
 
-  // The OST playlist runs continuously once armed; it no longer follows the
-  // day/night phase.
-  useEffect(() => {
-    if (isAudioPreloaded) {
-      music.setPlaying(true);
-    }
-  }, [isAudioPreloaded]);
-
-  // Pre-render every SFX and music loop behind the loading screen so gameplay
-  // never synthesizes audio at runtime. Never blocks forever: offline
-  // failures fall back to live synthesis and a safety timeout releases the UI.
-  useEffect(() => {
-    if (typeof window === 'undefined') {
-      return;
-    }
-    let cancelled = false;
-    const timeout = window.setTimeout(() => {
-      if (!cancelled) {
-        setIsAudioPreloaded(true);
-      }
-    }, 8_000);
-    void preloadAudio((progress) => {
-      if (!cancelled) {
-        setAudioProgress(progress);
-      }
-    }).then((result) => {
-      if (cancelled) {
-        return;
-      }
-      if (!result.ok) {
-        setIsAudioPreloadFailed(true);
-      }
-      setIsAudioPreloaded(true);
-    });
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timeout);
-    };
-  }, []);
-
   // `F` toggles fullscreen on the game frame. The handler is skipped while a
   // dialog is open or the user is typing in a field.
   useEffect(() => {
@@ -256,14 +149,7 @@ export function EggTowerGame() {
       if (event.key.toLowerCase() !== 'f') {
         return;
       }
-      const target = event.target;
-      if (
-        target instanceof HTMLElement &&
-        (target.isContentEditable ||
-          target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.tagName === 'SELECT')
-      ) {
+      if (isEditableTarget(event.target)) {
         return;
       }
       // Let the browser handle fullscreen inside same-origin embeds.
@@ -343,8 +229,8 @@ export function EggTowerGame() {
       tickStateRef.current = storeGame;
     }
     setHudState(storeGame);
-    achievementBaselineRef.current = getAchievementBaseline(storeGame);
-  }, [storeGame]);
+    achievements.reset(storeGame);
+  }, [storeGame, achievements.reset]);
 
   // Poll the simulation for HUD updates and commit snapshots to the store on
   // a slower cadence so localStorage persistence is not hit every frame.
@@ -362,8 +248,7 @@ export function EggTowerGame() {
     };
     const timer = window.setInterval(() => {
       const current = stateRef.current;
-      emitAchievementProgress(achievementBaselineRef.current, current);
-      achievementBaselineRef.current = getAchievementBaseline(current);
+      achievements.sync(current);
       setHudState(current);
       if (performance.now() - lastCommit >= PERSIST_INTERVAL_MS) {
         commit();
@@ -382,7 +267,7 @@ export function EggTowerGame() {
       document.removeEventListener('visibilitychange', onHide);
       window.removeEventListener('pagehide', onPageHide);
     };
-  }, [hasHydrated, setGame]);
+  }, [achievements.sync, hasHydrated, setGame]);
 
   const handlePick = useCallback((point: Vec2) => {
     stateRef.current = setWorkerTarget(stateRef.current, point);
@@ -519,13 +404,13 @@ export function EggTowerGame() {
     stateRef.current = fresh;
     simulationStateRef.current = fresh;
     tickStateRef.current = fresh;
-    achievementBaselineRef.current = getAchievementBaseline(fresh);
+    achievements.reset(fresh);
     movementRef.current = { move: { x: 0, z: 0 } } as GameInput;
     setHudState(fresh);
     resetGame();
     setIsResetDialogOpen(false);
     setAnnouncement(t('announcements.farmReset'));
-  }, [movementRef, resetGame, t]);
+  }, [achievements.reset, movementRef, resetGame, t]);
 
   const isSceneReady = hasHydrated && !isWebglFallback;
 

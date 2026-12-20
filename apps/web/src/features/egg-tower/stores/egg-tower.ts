@@ -6,7 +6,7 @@ import {
   EGG_TOWER_SAVE_VERSION,
   type GameState,
   parseSavedState,
-} from './game';
+} from '../game';
 
 interface EggTowerStoreState {
   /** Current simulation snapshot; the single source of truth for the game. */

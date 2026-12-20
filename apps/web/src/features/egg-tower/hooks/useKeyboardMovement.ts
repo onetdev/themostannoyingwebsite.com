@@ -2,6 +2,7 @@
 
 import { type RefObject, useEffect, useRef } from 'react';
 import type { GameInput, GameState } from '../game';
+import { isEditableTarget } from '../utils/editable-target';
 
 const KEY_TO_DIRECTION: Record<string, { x: number; z: number }> = {
   w: { x: 0, z: -1 },
@@ -13,18 +14,6 @@ const KEY_TO_DIRECTION: Record<string, { x: number; z: number }> = {
   d: { x: 1, z: 0 },
   arrowright: { x: 1, z: 0 },
 };
-
-function isEditableTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) {
-    return false;
-  }
-  return (
-    target.isContentEditable ||
-    target.tagName === 'INPUT' ||
-    target.tagName === 'TEXTAREA' ||
-    target.tagName === 'SELECT'
-  );
-}
 
 export interface KeyboardMovementOptions {
   /** When false, held keys are cleared and new movement input is ignored. */
