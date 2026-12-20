@@ -74,9 +74,9 @@ egg-tower/
   (`useEggTowerStore`). Components read from it; the 3D scene advances a
   transient snapshot per frame and commits throttled snapshots back.
 - Persistence is Zustand `persist` + `localStorage` under `egg-tower-save-v2`
-  (version 2). Only `parseSavedState` in `game/simulation`/`game/persistence.ts`
-  reads raw saves; the store calls it from `merge` and `migrate`. Invalid saves
-  fall back to `createInitialState()`.
+  (version 2). Only `parseSavedState` in `game/persistence.ts` reads raw saves;
+  the store calls it from `merge` and `migrate`. Invalid saves fall back to
+  `createInitialState()`.
 - `stores/volume-settings.ts` persists music/SFX levels separately under
   `egg-tower-volume-settings-v1`.
 - The simulation is pure and deterministic: `stepSimulation(state, input, dt,
