@@ -37,15 +37,6 @@ function segmentClearsObstacles(
   return true;
 }
 
-function stepMany(state: GameState, seconds: number): GameState {
-  const steps = Math.ceil(seconds / 0.05);
-  let current = state;
-  for (let i = 0; i < steps; i += 1) {
-    current = stepSimulation(current, IDLE, seconds / steps);
-  }
-  return current;
-}
-
 describe('worker click pathfinding', () => {
   it('routes around obstacles instead of walking through them', () => {
     const state = createInitialState();

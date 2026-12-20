@@ -65,6 +65,51 @@ function cellCenter(col: number, row: number): Vec2 {
   };
 }
 
+interface RingSearch {
+  point: Vec2;
+  centerCol: number;
+  centerRow: number;
+  ring: number;
+  obstacles: readonly RectObstacle[];
+}
+
+function bestOpenCellOnRing({
+  point,
+  centerCol,
+  centerRow,
+  ring,
+  obstacles,
+}: RingSearch): number | null {
+  let best: number | null = null;
+  let bestDistance = Infinity;
+  for (let dRow = -ring; dRow <= ring; dRow += 1) {
+    for (let dCol = -ring; dCol <= ring; dCol += 1) {
+      const onRing = Math.abs(dRow) === ring || Math.abs(dCol) === ring;
+      const col = centerCol + dCol;
+      const row = centerRow + dRow;
+      if (
+        !onRing ||
+        col < 0 ||
+        row < 0 ||
+        col >= GRID.cols ||
+        row >= GRID.rows
+      ) {
+        continue;
+      }
+      const center = cellCenter(col, row);
+      if (blocked(center, obstacles)) {
+        continue;
+      }
+      const distance = Math.hypot(center.x - point.x, center.z - point.z);
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        best = cellIndex(col, row);
+      }
+    }
+  }
+  return best;
+}
+
 function nearestOpenCell(
   point: Vec2,
   obstacles: readonly RectObstacle[],
@@ -73,29 +118,13 @@ function nearestOpenCell(
   const centerRow = Math.round((point.z - GRID.minZ) / GRID_STEP);
   const maxRing = Math.max(GRID.cols, GRID.rows);
   for (let ring = 0; ring <= maxRing; ring += 1) {
-    let best: number | null = null;
-    let bestDistance = Infinity;
-    for (let dRow = -ring; dRow <= ring; dRow += 1) {
-      for (let dCol = -ring; dCol <= ring; dCol += 1) {
-        if (Math.abs(dRow) !== ring && Math.abs(dCol) !== ring) {
-          continue;
-        }
-        const col = centerCol + dCol;
-        const row = centerRow + dRow;
-        if (col < 0 || row < 0 || col >= GRID.cols || row >= GRID.rows) {
-          continue;
-        }
-        const center = cellCenter(col, row);
-        if (blocked(center, obstacles)) {
-          continue;
-        }
-        const distance = Math.hypot(center.x - point.x, center.z - point.z);
-        if (distance < bestDistance) {
-          bestDistance = distance;
-          best = cellIndex(col, row);
-        }
-      }
-    }
+    const best = bestOpenCellOnRing({
+      point,
+      centerCol,
+      centerRow,
+      ring,
+      obstacles,
+    });
     if (best !== null) {
       return best;
     }
@@ -138,39 +167,46 @@ class MinHeap {
     const last = items.pop();
     if (top && last && items.length > 0) {
       items[0] = last;
-      let parent = 0;
-      const length = items.length;
-      for (;;) {
-        const left = parent * 2 + 1;
-        const right = left + 1;
-        let smallest = parent;
-        const smallestNode = items[smallest];
-        const leftNode = items[left];
-        if (leftNode && smallestNode && leftNode.f < smallestNode.f) {
-          smallest = left;
-        }
-        const rightNode = items[right];
-        const currentSmallest = items[smallest];
-        if (rightNode && currentSmallest && rightNode.f < currentSmallest.f) {
-          smallest = right;
-        }
-        if (smallest === parent) {
-          break;
-        }
-        const swap = items[parent];
-        const target = items[smallest];
-        if (!swap || !target) {
-          break;
-        }
-        items[parent] = target;
-        items[smallest] = swap;
-        parent = smallest;
-        if (parent >= length) {
-          break;
-        }
-      }
+      this.siftDown(0);
     }
     return top;
+  }
+
+  private siftDown(start: number): void {
+    const items = this.items;
+    let parent = start;
+    while (true) {
+      const left = parent * 2 + 1;
+      const right = left + 1;
+      const smallest = this.smallestChild(parent, left, right);
+      if (smallest === parent) {
+        return;
+      }
+      const current = items[parent];
+      const target = items[smallest];
+      if (!current || !target) {
+        return;
+      }
+      items[parent] = target;
+      items[smallest] = current;
+      parent = smallest;
+    }
+  }
+
+  private smallestChild(parent: number, left: number, right: number): number {
+    const items = this.items;
+    const parentNode = items[parent];
+    const leftNode = items[left];
+    let smallest = parent;
+    if (parentNode && leftNode && leftNode.f < parentNode.f) {
+      smallest = left;
+    }
+    const rightNode = items[right];
+    const current = items[smallest];
+    if (rightNode && current && rightNode.f < current.f) {
+      smallest = right;
+    }
+    return smallest;
   }
 }
 
@@ -194,6 +230,41 @@ interface SearchState {
   heuristic: (index: number) => number;
 }
 
+interface CellStep {
+  col: number;
+  row: number;
+  nextCol: number;
+  nextRow: number;
+  obstacles: readonly RectObstacle[];
+}
+
+function canEnterCell({
+  col,
+  row,
+  nextCol,
+  nextRow,
+  obstacles,
+}: CellStep): boolean {
+  if (
+    nextCol < 0 ||
+    nextRow < 0 ||
+    nextCol >= GRID.cols ||
+    nextRow >= GRID.rows
+  ) {
+    return false;
+  }
+  const isDiagonal = col !== nextCol && row !== nextRow;
+  if (
+    isDiagonal &&
+    // Prevent slipping diagonally through blocked corners.
+    (blocked(cellCenter(nextCol, row), obstacles) ||
+      blocked(cellCenter(col, nextRow), obstacles))
+  ) {
+    return false;
+  }
+  return !blocked(cellCenter(nextCol, nextRow), obstacles);
+}
+
 function expandNode(state: SearchState, index: number, g: number): void {
   const { obstacles, closed, cameFrom, gScore, heap, heuristic } = state;
   const col = index % GRID.cols;
@@ -201,32 +272,14 @@ function expandNode(state: SearchState, index: number, g: number): void {
   for (const [dx, dz] of DIRECTIONS) {
     const nextCol = col + dx;
     const nextRow = row + dz;
-    if (
-      nextCol < 0 ||
-      nextRow < 0 ||
-      nextCol >= GRID.cols ||
-      nextRow >= GRID.rows
-    ) {
+    if (!canEnterCell({ col, row, nextCol, nextRow, obstacles })) {
       continue;
     }
     const nextIndex = cellIndex(nextCol, nextRow);
     if (closed[nextIndex]) {
       continue;
     }
-    const isDiagonal = dx !== 0 && dz !== 0;
-    if (isDiagonal) {
-      // Prevent slipping diagonally through blocked corners.
-      if (
-        blocked(cellCenter(col + dx, row), obstacles) ||
-        blocked(cellCenter(col, row + dz), obstacles)
-      ) {
-        continue;
-      }
-    }
-    if (blocked(cellCenter(nextCol, nextRow), obstacles)) {
-      continue;
-    }
-    const tentative = g + (isDiagonal ? Math.SQRT2 : 1);
+    const tentative = g + (dx !== 0 && dz !== 0 ? Math.SQRT2 : 1);
     if (tentative < (gScore[nextIndex] ?? Infinity)) {
       gScore[nextIndex] = tentative;
       cameFrom[nextIndex] = index;
@@ -369,16 +422,24 @@ export function planWorkerPath(
   if (!raw) {
     return [];
   }
-  return buildRoute(from, to, raw, startIndex, obstacles);
+  return buildRoute({ from, to, raw, startIndex, obstacles });
 }
 
-function buildRoute(
-  from: Vec2,
-  to: Vec2,
-  raw: readonly Vec2[],
-  startIndex: number,
-  obstacles: readonly RectObstacle[],
-): Vec2[] {
+interface BuildRouteContext {
+  from: Vec2;
+  to: Vec2;
+  raw: readonly Vec2[];
+  startIndex: number;
+  obstacles: readonly RectObstacle[];
+}
+
+function buildRoute({
+  from,
+  to,
+  raw,
+  startIndex,
+  obstacles,
+}: BuildRouteContext): Vec2[] {
   const gridStart = cellCenter(
     startIndex % GRID.cols,
     Math.floor(startIndex / GRID.cols),

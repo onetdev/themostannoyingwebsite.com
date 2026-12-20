@@ -45,6 +45,90 @@ const WORKER_CARRY_OFFSET: Vec2 = { x: 0, z: 0.35 };
 const KITCHEN_STACK_OFFSET: Vec2 = { x: 2.15, z: 0.25 };
 const KITCHEN_COOKED_OFFSET: Vec2 = { x: 2.15, z: -0.35 };
 
+interface WorkerMove {
+  x: number;
+  z: number;
+  facing: number;
+  isMoving: boolean;
+}
+
+function stepKeyboardMove(
+  worker: GameState['worker'],
+  input: GameInput,
+  step: number,
+): WorkerMove {
+  const moveLength = Math.hypot(input.move.x, input.move.z);
+  const directionX = input.move.x / moveLength;
+  const directionZ = input.move.z / moveLength;
+  return {
+    x: worker.x + directionX * step,
+    z: worker.z + directionZ * step,
+    facing: Math.atan2(directionX, directionZ),
+    isMoving: step > 0,
+  };
+}
+
+function stepPathMove(worker: GameState['worker'], step: number): WorkerMove {
+  let remaining = step;
+  let x = worker.x;
+  let z = worker.z;
+  let facing = worker.facing;
+  let moving = false;
+  while (remaining > 0 && worker.path.length > 0) {
+    const waypoint = worker.path[0];
+    if (!waypoint) {
+      break;
+    }
+    const deltaX = waypoint.x - x;
+    const deltaZ = waypoint.z - z;
+    const distance = Math.hypot(deltaX, deltaZ);
+    if (distance <= remaining || distance < 0.0001) {
+      x = waypoint.x;
+      z = waypoint.z;
+      remaining -= Math.min(distance, remaining);
+      worker.path.shift();
+      moving = distance > 0.0001 || moving;
+    } else {
+      facing = Math.atan2(deltaX, deltaZ);
+      x += (deltaX / distance) * remaining;
+      z += (deltaZ / distance) * remaining;
+      remaining = 0;
+      moving = true;
+    }
+  }
+  if (worker.path.length === 0) {
+    worker.target = null;
+    moving = false;
+  }
+  return { x, z, facing, isMoving: moving };
+}
+
+function stepTargetMove(worker: GameState['worker'], step: number): WorkerMove {
+  const target = worker.target;
+  if (!target) {
+    return {
+      x: worker.x,
+      z: worker.z,
+      facing: worker.facing,
+      isMoving: false,
+    };
+  }
+  const deltaX = target.x - worker.x;
+  const deltaZ = target.z - worker.z;
+  const distance = Math.hypot(deltaX, deltaZ);
+  if (distance <= step || distance < 0.0001) {
+    worker.target = null;
+    worker.path = [];
+    return { x: target.x, z: target.z, facing: worker.facing, isMoving: false };
+  }
+  return {
+    x: worker.x + (deltaX / distance) * step,
+    z: worker.z + (deltaZ / distance) * step,
+    facing: Math.atan2(deltaX, deltaZ),
+    isMoving: true,
+  };
+}
+
 function moveWorker(
   state: GameState,
   input: GameInput,
@@ -52,82 +136,34 @@ function moveWorker(
   moveSpeed: number,
 ): void {
   const worker = state.worker;
-  const moveLength = Math.hypot(input.move.x, input.move.z);
-  let attempted: Vec2 = { x: worker.x, z: worker.z };
-  let isMoving = false;
-
-  if (moveLength > 0.001) {
-    const directionX = input.move.x / moveLength;
-    const directionZ = input.move.z / moveLength;
-    const step = moveSpeed * dt;
+  const step = moveSpeed * dt;
+  let planned: WorkerMove;
+  if (Math.hypot(input.move.x, input.move.z) > 0.001) {
     worker.target = null;
     worker.path = [];
-    attempted = {
-      x: worker.x + directionX * step,
-      z: worker.z + directionZ * step,
-    };
-    worker.facing = Math.atan2(directionX, directionZ);
-    isMoving = step > 0;
+    planned = stepKeyboardMove(worker, input, step);
   } else if (worker.path.length > 0) {
-    let remaining = moveSpeed * dt;
-    let cursorX = worker.x;
-    let cursorZ = worker.z;
-    while (remaining > 0 && worker.path.length > 0) {
-      const waypoint = worker.path[0];
-      if (!waypoint) {
-        break;
-      }
-      const deltaX = waypoint.x - cursorX;
-      const deltaZ = waypoint.z - cursorZ;
-      const distance = Math.hypot(deltaX, deltaZ);
-      if (distance <= remaining || distance < 0.0001) {
-        cursorX = waypoint.x;
-        cursorZ = waypoint.z;
-        remaining -= Math.min(distance, remaining);
-        worker.path.shift();
-        isMoving = distance > 0.0001 || isMoving;
-      } else {
-        worker.facing = Math.atan2(deltaX, deltaZ);
-        cursorX += (deltaX / distance) * remaining;
-        cursorZ += (deltaZ / distance) * remaining;
-        remaining = 0;
-        isMoving = true;
-      }
-    }
-    attempted = { x: cursorX, z: cursorZ };
-    if (worker.path.length === 0) {
-      worker.target = null;
-      worker.isMoving = false;
-    }
+    planned = stepPathMove(worker, step);
   } else if (worker.target) {
-    const target = worker.target;
-    const deltaX = target.x - worker.x;
-    const deltaZ = target.z - worker.z;
-    const distance = Math.hypot(deltaX, deltaZ);
-    const step = moveSpeed * dt;
-
-    if (distance <= step || distance < 0.0001) {
-      attempted = { x: target.x, z: target.z };
-      worker.target = null;
-      worker.path = [];
-      worker.isMoving = false;
-    } else {
-      attempted = {
-        x: worker.x + (deltaX / distance) * step,
-        z: worker.z + (deltaZ / distance) * step,
-      };
-      worker.facing = Math.atan2(deltaX, deltaZ);
-      isMoving = true;
-    }
+    planned = stepTargetMove(worker, step);
   } else {
-    worker.isMoving = false;
+    planned = {
+      x: worker.x,
+      z: worker.z,
+      facing: worker.facing,
+      isMoving: false,
+    };
   }
 
-  const resolved = resolveWorkerPositionForState(state, attempted);
+  const resolved = resolveWorkerPositionForState(state, {
+    x: planned.x,
+    z: planned.z,
+  });
   const moved = resolved.x !== worker.x || resolved.z !== worker.z;
   worker.x = resolved.x;
   worker.z = resolved.z;
-  worker.isMoving = isMoving && moved;
+  worker.facing = planned.facing;
+  worker.isMoving = planned.isMoving && moved;
 }
 
 function workerPoint(state: GameState): Vec2 {
