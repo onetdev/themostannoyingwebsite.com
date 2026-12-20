@@ -31,11 +31,7 @@ import {
   stepChickenWander,
 } from './chicken-wander';
 import { COOP_CHICKEN_Y, COOP_YARD_ROAM } from './coop-model';
-import {
-  type CustomerPool,
-  type OrderProductLabel,
-  syncCustomers,
-} from './customers';
+import { type CustomerPool, syncCustomers } from './customers';
 import { type EggFlights, pendingEggs } from './egg-flights';
 import { updateEggStack } from './egg-stack';
 import { type EmployeeViews, syncEmployees } from './employees';
@@ -231,7 +227,6 @@ function syncMarker(marker: THREE.Mesh, target: Vec2 | null) {
 
 export interface SyncOptions {
   formatStation: (station: PurchaseStation) => StationLabel;
-  productLabel?: OrderProductLabel;
   runtime?: SceneRuntime;
   deltaSeconds?: number;
 }
@@ -297,7 +292,7 @@ export function syncSceneViews(
   syncWorkerScytheAndCorn(worker, state);
   syncStand(stand, state);
   syncTrashBin(trashBin, state);
-  syncCustomers(customers, state, materials, options.productLabel);
+  syncCustomers(customers, state, materials);
   syncEmployees(employees, state);
   syncStations(stations, state, options.formatStation);
   syncWeasels(weasels, state);

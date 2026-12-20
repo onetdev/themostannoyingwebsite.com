@@ -23,7 +23,7 @@ import {
   createSilo,
 } from './buildings-farm';
 import { createFollowCamera } from './camera';
-import { createCustomerPool, type OrderProductLabel } from './customers';
+import { createCustomerPool } from './customers';
 import { getDayNightLighting } from './day-night';
 import { createDebugOverlay, syncDebugOverlay } from './debug-overlay';
 import { createEggFlights, processEggTransfers } from './egg-flights';
@@ -184,7 +184,6 @@ function createLighting(scene: THREE.Scene): SharedLighting {
 
 export interface FarmSceneOptions {
   resolveStationTitle?: StationTitleResolver;
-  resolveProductLabel?: OrderProductLabel;
 }
 
 export function createFarmScene(
@@ -247,7 +246,6 @@ export function createFarmScene(
     mesh.castShadow = true;
   }
   const formatStation = makeStationFormatter(options.resolveStationTitle);
-  const resolveProductLabel = options.resolveProductLabel;
   const views = {
     coops,
     kitchen,
@@ -382,7 +380,6 @@ export function createFarmScene(
       processEggTransfers(flights, events, next.elapsed);
       syncSceneViews(views, next, {
         formatStation,
-        productLabel: resolveProductLabel,
         runtime,
         deltaSeconds,
       });

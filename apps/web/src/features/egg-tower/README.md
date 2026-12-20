@@ -401,6 +401,9 @@ requirement is still met.
 - The barn kitchen shelf and each coop hold wooden crates: eggs fill a 2x2 base
   layer and additional eggs stack upward. The kitchen shows floating `Zzz` when
   cooking is stopped.
+- Order bubbles draw a count plus product pictogram per pending line (raw egg,
+  cooked egg, cornbread, cheese, butter) from `render/order-bubble.ts` instead
+  of product names, so they stay readable in any locale.
 - Customers show a rotating star while waiting, an **order bubble** above their
   head with the products they want, a spinning coin when served and a red `!`
   when angry.
@@ -467,7 +470,8 @@ kept.
   `camera`, `egg-flights`, `egg-stack`, `egg-stack-layout`, `figures`,
   `floating-coins`, `geometry`, `road-layout`, `traffic`, `traffic-layout`,
   `weasels`, `progress`, `zzz`, materials/world helpers.
-- `audio/` — procedural Web Audio SFX engine and simulation-event director.
+- `audio/` — procedural Web Audio SFX engine, background music engine and
+  simulation-event director.
 - `components/` — `EggTowerPage`, `EggTowerGame`, `GameHud`, `GameSidePanel`
   (in-frame overlay rail/drawers), `GameInfoOverlays`, `DebugFps`,
   `ResetFarmDialog`, keyboard movement and cheat-code hooks.
@@ -492,6 +496,13 @@ customers, empty silo, game over) to those sounds with a short throttle for
 ambient cues. Playback respects the global sound preference (`enableSound`),
 stays locked until the first user gesture arms the audio context, and the icon
 rail exposes a mute toggle. Pad dwell/bank loops follow `purchaseDwell`.
+
+`audio/music.ts` adds three seamlessly looping procedural tracks — `morning`
+(warm jazz-farm groove), `bustle` (upbeat daytime groove) and `night` (slow
+detuned pads and floating arp) — selected from the day/night phase
+(`morning` → `morning`, `noon`/`dusk` → `bustle`, `night` → `night`). Music
+shares the same gesture arming, `enableSound` mute state and unmount teardown
+as the SFX engine, crossfades between tracks, and writes no audio assets.
 
 ### GLB model pipeline
 

@@ -7,7 +7,7 @@ import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { emit } from '@/platform/events/event-bus';
 import { useUserPreferencesStore } from '@/stores';
-import { SfxDirector, sfx } from '../audio';
+import { getMusicTrackForElapsed, music, SfxDirector, sfx } from '../audio';
 import {
   AUTOMATION_ORDER,
   type AutomationId,
@@ -19,7 +19,6 @@ import {
   type GameState,
   LOAN_OFFERS,
   type LoanOfferId,
-  type ProductId,
   PURCHASE_DWELL_SECONDS,
   repayLoan,
   type SimulationEvent,
@@ -140,13 +139,17 @@ export function EggTowerGame() {
   // context stays locked until the first user gesture inside the game.
   useEffect(() => {
     sfx.setMuted(!enableSound);
+    music.setMuted(!enableSound);
   }, [enableSound]);
 
   useEffect(() => {
     if (typeof window === 'undefined') {
       return;
     }
-    const arm = () => sfx.arm();
+    const arm = () => {
+      sfx.arm();
+      music.arm();
+    };
     window.addEventListener('pointerdown', arm, { once: true });
     window.addEventListener('keydown', arm, { once: true });
     return () => {
@@ -158,6 +161,7 @@ export function EggTowerGame() {
   useEffect(() => {
     return () => {
       sfx.stopLoops();
+      music.stop();
     };
   }, []);
 
@@ -168,6 +172,7 @@ export function EggTowerGame() {
       if (previous) {
         sfxDirectorRef.current?.process(previous, next, events);
       }
+      music.setTrack(getMusicTrackForElapsed(next.elapsed));
       // Keep the held-at-purchase pad loop in sync with the dwell/bank state.
       const dwell = next.purchaseDwell;
       if (!dwell || dwell.elapsed <= 0.02) {
@@ -203,6 +208,7 @@ export function EggTowerGame() {
       tickStateRef.current = storeGame;
     }
     setHudState(storeGame);
+    music.setTrack(getMusicTrackForElapsed(storeGame.elapsed));
     achievementBaselineRef.current = getAchievementBaseline(storeGame);
   }, [storeGame]);
 
@@ -360,6 +366,8 @@ export function EggTowerGame() {
   const handleReset = useCallback(() => {
     padModeRef.current = 'none';
     sfx.stopLoops();
+    music.stop();
+    music.setTrack('morning');
     sfx.play('farm-reset');
     sfxDirectorRef.current?.reset();
     const fresh = createInitialState();
@@ -375,12 +383,6 @@ export function EggTowerGame() {
   }, [movementRef, resetGame, t]);
 
   const isSceneReady = hasHydrated && !isWebglFallback;
-  // Keeps a stable resolver so the scene only rebuilds labels when the
-  // translator changes, and station labels stay localized.
-  const resolveProductLabel = useCallback(
-    (product: ProductId) => t(`hud.product.${product}` as const),
-    [t],
-  );
 
   const resolveStationTitle = useCallback<StationTitleResolver>(
     (station) => {
@@ -466,7 +468,6 @@ export function EggTowerGame() {
                   onPick={handlePick}
                   onFallback={handleFallback}
                   resolveStationTitle={resolveStationTitle}
-                  resolveProductLabel={resolveProductLabel}
                   onSimulationEvents={handleSimulationEvents}
                 />
               ) : null}

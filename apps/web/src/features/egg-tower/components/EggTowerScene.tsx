@@ -2,14 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef } from 'react';
-import type {
-  GameInput,
-  GameState,
-  ProductId,
-  SimulationEvent,
-  Vec2,
-} from '../game';
-import type { OrderProductLabel } from '../render/customers';
+import type { GameInput, GameState, SimulationEvent, Vec2 } from '../game';
 import {
   createFarmScene,
   type SceneHandle,
@@ -22,7 +15,6 @@ export interface EggTowerSceneProps {
   onPick: (point: Vec2) => void;
   onFallback: () => void;
   resolveStationTitle?: StationTitleResolver;
-  resolveProductLabel?: OrderProductLabel;
   /** Receives the simulation events and resulting state for each tick. */
   onSimulationEvents?: (
     events: readonly SimulationEvent[],
@@ -43,7 +35,6 @@ export function EggTowerScene({
   onPick,
   onFallback,
   resolveStationTitle,
-  resolveProductLabel,
   onSimulationEvents,
 }: EggTowerSceneProps) {
   const t = useTranslations('eggTower');
@@ -53,7 +44,6 @@ export function EggTowerScene({
     onPick,
     onFallback,
     resolveStationTitle,
-    resolveProductLabel,
     onSimulationEvents,
     lockedLabel: t('station.locked'),
   });
@@ -61,7 +51,6 @@ export function EggTowerScene({
     onPick,
     onFallback,
     resolveStationTitle,
-    resolveProductLabel,
     onSimulationEvents,
     lockedLabel: t('station.locked'),
   };
@@ -83,8 +72,6 @@ export function EggTowerScene({
             title: station.id,
             lockedLabel: handlersRef.current.lockedLabel,
           },
-        resolveProductLabel: (product: ProductId) =>
-          handlersRef.current.resolveProductLabel?.(product) ?? product,
       });
     } catch {
       handlersRef.current.onFallback();

@@ -1,10 +1,18 @@
 import * as THREE from 'three';
-import type { GameState, ProductId } from '../game';
+import type { GameState } from '../game';
 import { BILLBOARD_PITCH } from './camera';
-import { createLabelCanvas, createSpriteMesh, drawPill } from './draw-sprite';
+import { createLabelCanvas, createSpriteMesh } from './draw-sprite';
 import { animateFigure, createFigure, type FigureRig } from './figures';
 import type { ColorKey, Materials } from './materials';
 import { addMesh } from './mesh';
+import {
+  drawOrderBubble,
+  getOrderBubbleItems,
+  getOrderBubbleKey,
+  ORDER_BUBBLE_HEIGHT,
+  ORDER_BUBBLE_PIXEL_SCALE,
+  ORDER_BUBBLE_WIDTH,
+} from './order-bubble';
 import { createCanvasSprite, refreshCanvasSprite } from './textures';
 import type { FarmWorld } from './world';
 
@@ -128,7 +136,10 @@ export function createCustomerPool(world: FarmWorld): CustomerPool {
 
     // Order bubbles are scene-level billboards so they always face the follow
     // camera regardless of which way the customer is rotated.
-    const orderLabel = createLabelCanvas(256, 64);
+    const orderLabel = createLabelCanvas(
+      ORDER_BUBBLE_WIDTH,
+      ORDER_BUBBLE_HEIGHT,
+    );
     const orderSprite = createCanvasSprite(gl, orderLabel.canvas);
     const orderBubble = createSpriteMesh(gl, orderSprite);
     orderBubble.position.set(0, 2.55, 0);
@@ -155,13 +166,10 @@ function animateWalk(view: CustomerView, elapsed: number, isMoving: boolean) {
   animateFigure(view.rig, elapsed * 9, isMoving, 0.48);
 }
 
-export type OrderProductLabel = (product: ProductId) => string;
-
 export function syncCustomers(
   pool: CustomerPool,
   state: GameState,
   materials: Materials,
-  productLabel: OrderProductLabel = (product) => product,
 ) {
   const { views } = pool;
   views.forEach((view, index) => {
@@ -179,26 +187,20 @@ export function syncCustomers(
         SHIRT_KEYS[customer.colorIndex % SHIRT_KEYS.length] ?? 'customerShirt0'
       ];
     const isLeaving = customer.phase === 'leaving';
-    const pendingLines = customer.order.filter((line) => line.remaining > 0);
-    view.orderBubble.visible = !isLeaving && pendingLines.length > 0;
+    const items = getOrderBubbleItems(customer.order);
+    view.orderBubble.visible = !isLeaving && items.length > 0;
     if (view.orderBubble.visible) {
-      const label = pendingLines
-        .map((line) => `${line.remaining}× ${productLabel(line.product)}`)
-        .join(' · ');
       refreshCanvasSprite(
         view.orderSprite,
-        () =>
-          drawPill(view.orderLabel, {
-            text: label,
-            background: '#fff7e0',
-            foreground: '#3b2a24',
-            fontSize: 26,
-            padX: 18,
-            padY: 10,
-          }),
-        label,
+        () => drawOrderBubble(view.orderLabel, items),
+        getOrderBubbleKey(items),
       );
-      view.orderBubble.scale.set(1.35, 0.3375, 1);
+      const scale = ORDER_BUBBLE_PIXEL_SCALE;
+      view.orderBubble.scale.set(
+        ORDER_BUBBLE_WIDTH * scale,
+        ORDER_BUBBLE_HEIGHT * scale,
+        1,
+      );
       // Stagger bubble heights by queue position so adjacent customers do not
       // hide each other's orders.
       view.orderBubble.position.set(
