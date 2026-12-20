@@ -1,0 +1,187 @@
+# Egg Tower — Architecture
+
+Technical reference for the `egg-tower` feature. Gameplay rules, economy tables
+and map content live in [`../README.md`](../README.md). This document covers how
+the code is organised, how data flows, and the checklists for extending the game.
+
+## Folder layout
+
+```
+egg-tower/
+  index.ts                 public entry (EggTowerPage, EggTowerGame, shared types)
+  types.ts                 public feature types (achievement event, i18n shape)
+  i18n/en.ts               English UI strings
+  README.md                gameplay, economy and map reference
+  docs/architecture.md     this file
+  components/              React UI (page, game shell, HUD, drawers, dialogs, showcase)
+    overlays/              one file per slide-over drawer panel + shared types
+  hooks/                   React hooks (input, fullscreen, cheats, preload, titles, achievements)
+  stores/                  Zustand stores (farm save + volume settings)
+  utils/                   small framework-free helpers
+  game/                    pure simulation, no React or WebGL imports
+    index.ts               barrel: the only import path other layers need
+    types.ts               GameState, events, stock and entity shapes
+    cheats.ts              cheat code effects
+    rng.ts                 deterministic PRNG
+    persistence.ts         save parser/migrator (parseSavedState)
+    station-registry.ts    station descriptors, positions and lookup
+    stations.ts            station banking/completion, re-exports registry
+    test-helpers.ts        shared simulation test fixtures
+    config/                balance constants, layout, progression tables, derived stats
+    layout/                1×1 tile grid helpers, authored tile map, dirt path network
+    economy/               money/loans/payroll helpers, generic goods stock helpers
+    sim/                   simulation tick and subsystems
+      simulation.ts        public stepSimulation entry
+      sim-tick.ts          per-tick orchestrator (clones state, delegates)
+      create-state.ts      fresh-farm state
+      sim-worker.ts        worker movement and interactions
+      sim-kitchen.ts       kitchen processing and operating costs
+      sim-farm.ts          coops, cornfield, silo, dairy
+      sim-rot.ts           egg spoilage
+      sim-customers.ts     customer spawn, queue and patience
+      sim-sales.ts         selling to customers (worker or stand)
+      sim-employees.ts     employee dispatch
+      sim-truck.ts         pickup truck lifecycle
+      weasels.ts           nocturnal weasel raids
+      targeting.ts         click-to-move target and path planning
+      collision.ts         obstacles and movement resolution
+      worker-path.ts       grid A* pathfinding
+      day-cycle.ts         day/night clock
+      employees/           one route per hired role
+  render/                  three.js scene and model builders
+    scene.ts               scene composition and tick entry
+    sync.ts                syncs scene views from simulation state
+    debug-overlay.ts       redpill overlay
+    export-entry.ts        stable entry for the headless GLB export script
+    core/                  world, materials, geometry, textures, camera, layouts, sprites
+    glb/                   GLB loader, mount swapping, state-driven bindings
+    models/                procedural building/prop/figure model builders
+    actors/                animated actors (customers, employees, chickens, flights, coins, bubbles)
+    showcase/              model showcase grid (layout, models, scene)
+  audio/                   pre-rendered Web Audio SFX and Tone.js music
+    sfx-definitions.ts     SFX event ids, constants, recipes, types
+    sfx-render.ts          OfflineAudioContext bank renderer
+    sfx-runtime.ts         EggTowerSfx runtime player + singleton `sfx`
+    engine.ts              compatibility barrel re-exporting the three sfx modules
+    music.ts               Tone.js offline music renderer + buffer player
+    preload.ts             loading-screen orchestrator (SFX + music in parallel)
+    director.ts            simulation-event → SFX mapping
+```
+
+## State flow
+
+- `stores/egg-tower.ts` is the single source of truth for the farm save
+  (`useEggTowerStore`). Components read from it; the 3D scene advances a
+  transient snapshot per frame and commits throttled snapshots back.
+- Persistence is Zustand `persist` + `localStorage` under `egg-tower-save-v2`
+  (version 2). Only `parseSavedState` in `game/simulation`/`game/persistence.ts`
+  reads raw saves; the store calls it from `merge` and `migrate`. Invalid saves
+  fall back to `createInitialState()`.
+- `stores/volume-settings.ts` persists music/SFX levels separately under
+  `egg-tower-volume-settings-v1`.
+- The simulation is pure and deterministic: `stepSimulation(state, input, dt,
+  events)` clones and advances the state, returning the next snapshot. Rules
+  must stay free of React/WebGL imports.
+- `game/index.ts` is the barrel every layer imports from; folder moves inside
+  `game/` should only touch that barrel and internal relative imports.
+
+## Rendering
+
+- `components/EggTowerScene.tsx` is the only `next/dynamic` boundary to three.js
+  (`ssr: false`); `render/scene.ts` builds the renderer, lights, fog, camera and
+  world, and exposes the tick loop.
+- `render/sync.ts` maps simulation state to scene views each frame (models,
+  actors, progress bars, labels). Models are procedural builders under
+  `render/models/` and `render/actors/`.
+- Fullscreen layout: the farm uses `MeshToonMaterial` banded shading, sun
+  shadows (`PCFSoftShadowMap`), fog and `ACESFilmicToneMapping`; `day-night.ts`
+  drives sky, sun and ambient colors from `elapsed` with no saved state.
+
+## GLB model pipeline
+
+- Authored models live under `public/assets/egg-tower/models/` (1 unit = 1
+  world unit, +Z forward, origin at feet/base).
+- `render/glb/gltf.ts` wraps `GLTFLoader`: caches prototypes, converts glTF
+  `MeshStandardMaterial` to banded `MeshToonMaterial`, and hands out cloned
+  instances with reference-counted disposal.
+- `render/glb/glb-mount.ts` swaps a procedural subtree for a GLB when ready
+  (keeping runtime-only children such as chickens, smoke, egg stacks, smoke,
+  scythe/corn and burrow); `render/glb/glb-bindings.ts` picks variants from
+  game state. Failed loads silently keep the procedural fallback.
+- Cache busting: `GLB_MODEL_VERSION` in `render/glb/gltf.ts` is appended to
+  every GLB URL; bump it whenever models are re-exported.
+- Exporting: `apps/web/scripts/egg-tower-model-export/` builds every showcase
+  row/variant headlessly through `render/export-entry.ts` and writes 33 GLBs
+  (`coop-l1..l3`, `barn-l1..l3`, `tower-l1..l5`, `silo-l1..l3`,
+  `dairy-l1..l3`, `bakery`, `stand`, `trash`, `weasel`, `corn`, `worker`,
+  `employee-l1..l5`, `harvester`, `customer-l1..l4`).
+- Commands: `pnpm --filter @maw/web run build:egg-tower-models` regenerates
+  them; `pnpm --filter @maw/web run verify:egg-tower-models` parses every file
+  and checks non-empty bounds.
+
+## Audio
+
+- All audio is rendered once during `GameLoadingScreen` and replayed from
+  `AudioBuffer`s; nothing is synthesized during gameplay unless a buffer is
+  missing.
+- SFX: `sfx-definitions.ts` holds the event union and compact tone/noise
+  recipes; `sfx-render.ts` (`renderSfxBank`) renders three variants per event
+  plus pad dwell/bank loops and the data-center hum; `sfx-runtime.ts` holds
+  `EggTowerSfx` (`arm`, `preload`, `setPreloaded`, `play`, pad loops,
+  `syncDataCenterHum`). `engine.ts` re-exports all three.
+- Music: `music.ts` renders three Tone.js offline loops (`morning`, `bustle`,
+  `night`) and loops them with a short crossfade; playback is independent of
+  the day/night phase.
+- `preload.ts` runs SFX and music in parallel, dedupes concurrent calls and
+  broadcasts `{ stage, done, total }` progress to the loading screen.
+- `director.ts` maps simulation events/deltas to SFX with throttling for
+  ambient cues.
+
+## Model showcase
+
+`ModelShowcase.tsx` (`YOUSPINMEROUND`) mounts `render/showcase/showcase.ts`.
+`showcase-models.ts` lists the 14 model families (`SHOWCASE_ROWS`) and builds
+one variant per level from the existing builders; `showcase-layout.ts` holds
+the pure 3-row grid/scroll math.
+
+## Testing
+
+- `pnpm --filter @maw/web exec jest src/features/egg-tower` runs the unit
+  suites. Simulation tests share fixtures from `game/test-helpers.ts`
+  (`stepMany`, `place`, `withBarn`, `buyStation`).
+- `game/contracts.test.ts` guards content wiring: every upgrade/automation
+  track has a pad tile, pad position and localized title, every showcase row
+  variant has a GLB on disk, and coop pads sit south of their yard.
+- `pnpm --filter @maw/web run verify:egg-tower-models` validates the GLB files.
+
+## Checklist: adding a new upgrade track
+
+1. Add the id to `UPGRADE_ORDER` and an entry to `UPGRADE_DEFINITIONS`
+   (`game/config/progression.ts`).
+2. Add a pad tile to `PAD_TILES` in `game/layout/tile-map.ts`; tile paths get
+   a dirt tile automatically from `PAD_TILES`.
+3. Add the lab title to `en.ts` under `station.upgrades`.
+4. Use the track's derived stat in `getDerivedStats` (`game/config/stats.ts`)
+   and in the relevant simulation subsystem.
+5. If the track unlocks a physical prop, add a tile in `UPGRADE_PROP_TILES`
+   (`game/layout/tile-map.ts`) and a builder/visibility entry in
+   `render/models/upgrade-props.ts`.
+6. Add gameplay coverage in `game/features.test.ts` or a sim test; the
+   contracts test will flag a missing tile, position or title.
+7. Run `check-types`, the egg-tower Jest suite and `biome check`.
+
+## Checklist: adding a new automation role
+
+1. Add the id to `AUTOMATION_ORDER` and `AUTOMATION_DEFINITIONS`
+   (`game/config/progression.ts`).
+2. Add the pad tile and `PURCHASE_PAD_POSITIONS` entry; add the localized
+   title under `station.automation`.
+3. Add the employee to `AutomationState`/`EmployeeState` (`game/types.ts`),
+   `createEmployees`, the save readers in `game/persistence.ts`, and
+   `employeesForState` in `game/sim/sim-tick.ts`.
+4. Implement the route in `game/sim/employees/` and register it in
+   `sim-employees.ts`.
+5. Extend `render/actors/employees.ts` (or the GLB binding in
+   `render/glb/glb-bindings.ts`) so the role is rendered.
+6. Add or update GLBs if the role has an authored model, bump
+   `GLB_MODEL_VERSION`, and regenerate with `build:egg-tower-models`.

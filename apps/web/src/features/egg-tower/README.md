@@ -6,12 +6,12 @@ automation logic.
 
 ## State management
 
-- Game state lives in a **local Zustand store** (`store.ts`, `useEggTowerStore`).
+- Game state lives in a **local Zustand store** (`stores/egg-tower.ts`, `useEggTowerStore`).
   The 3D scene advances a transient snapshot each frame and commits it to the
   store; React components read from the store.
 - Persistence is handled exclusively by Zustand's `persist` middleware using
   `createJSONStorage(() => localStorage)`. No component, scene module or game
-  helper writes to `localStorage` directly. `persistence.ts` only provides the
+  helper writes to `localStorage` directly. `game/persistence.ts` only provides the
   versioned `parseSavedState` sanitizer/migrator used by the store's
   `merge`/`migrate` hooks.
 - The saved payload is `{ state: { game }, version: 2 }` under
@@ -28,44 +28,16 @@ automation logic.
 
 ## Map & layout
 
-The whole farm is aligned to a **Minecraft-style 1×1 tile grid** (`game/grid.ts`,
-`game/tile-map.ts`). One tile is exactly 1 world unit; tile `(tx, tz)` covers
+The whole farm is aligned to a **Minecraft-style 1×1 tile grid** (`game/layout/grid.ts`,
+`game/layout/tile-map.ts`). One tile is exactly 1 world unit; tile `(tx, tz)` covers
 `[tx, tx+1) × [tz, tz+1)` and centers at `(tx+0.5, tz+0.5)`. Every building,
 pad, path strip and prop footprint is a whole-tile rectangle authored in
 `TILE_PLACEMENTS` / `PAD_TILES` / `TILE_PATH_RECTS`; world-space layout,
 collision, pathfinding and rendering all derive from that single table.
 
-Tile map schematic (north at the top, `+X` east, `+Z` south; the farm tiles
-are `x ∈ [-14, 14)`, `z ∈ [-10, 10)` — 28×20 tiles):
-
-- **North / cornfield**: harvestable clumps (17 columns × 2 tile rows) sit on
-  two tile rows north of a full-width dirt track under the field edge. The
-  field itself is a large natural boundary extending past the fence
-  (`FARM_LAYOUT.cornfield`).
-- **North-west**: the **data center** occupies a 5×5 tile lot; one 5×5 block is
-  built per level on the same lot, and after the first block the next pad moves
-  to the east/right of the lot.
-- **North-east**: **Coop 1** (4×4) and **Coop 2** (4×4) spaced apart with wide
-  grass and dirt corridors; their Hen / Quota / Storage pads sit on the 1×3
-  tile row directly south of each yard.
-- **Mid-west**: **Barn** (4×3), **Silo** (2×2), **Bakery** (2×2) and **Coop 3**
-  (4×4, east) with dirt paths along every frontage and kitchen-window wall.
-- **South-west**: **Dairy** (4×3) with its upgrade pad on the tile directly
-  north, and the 1×1 **trash bin** on the west trash row.
-- **South-east**: the **pond** is a **5×3** tile basin with reeds, lily pads
-  and a duck that orbits inside the basin.
-- **South-center**: the **stand** (3×2) and the 2-tile **gate** gap aligned to
-  a straight 2-tile truck lane. The truck parks on the three tile rows directly
-  north of the gate, its nose at the fence line, **facing the road** (+Z) so
-  it backs in and drives out forward. South of the fence are a 2-tile paved
-  customer pavement and a 2-tile two-lane road, both built from whole tiles.
-- **Spacing**: the compact 28×20 layout keeps the yards, paths and crop rows
-  close enough to read at the follow camera zoom without wasted margins.
-- **Purchase pads**: every upgrade, automation, tool and building pad is a 1×1
-  tile squircle with radius 0.5, labeled on the floor. The **scythe** and
-  **silo upgrade** pads are available from the start; the **silo** is pre-built
-  at level 1. The barn plot, bakery and dairy stay gated behind the barn where
-  noted below.
+The tile map is 28×20 tiles: `x ∈ [-14, 14)`, `z ∈ [-10, 10)`, north at the
+top (`-Z`), `+X` east, `+Z` south. The list below describes each zone; the authoritative tile
+placements live in `game/layout/tile-map.ts`.
 
 - **North**: a large cornfield with a natural boundary (no perimeter fence)
   that extends past the playable tiles so it fills the screen near the top
@@ -112,7 +84,7 @@ are `x ∈ [-14, 14)`, `z ∈ [-10, 10)` — 28×20 tiles):
   line and lane arrows below it. Incoming customers walk in from the left along
   the pavement; departing customers walk out to the right. Roadside trees are
   skipped inside the pavement/road corridor so none grow on or overhang the
-  paving. The old separate market stall was removed; the timber stand with a
+  paving. The timber stand with a
   cream-and-tan striped awning, stacked egg crates, bowls and chalkboard price
   sign sits behind the queue and serves customers from its own stock. Random
   cars drive both ways along the road.
@@ -134,15 +106,15 @@ are `x ∈ [-14, 14)`, `z ∈ [-10, 10)` — 28×20 tiles):
   that blocks movement.
 - **Fence opening**: the south perimeter fence has an opening at the sales
   stand as well as at the gate, so customers are not served through rails.
-- **Data center** (replaces the old skyscraper; same `FARM_LAYOUT.skyscraper`
-  lot and `skyscraperLevel` state field for save compatibility): once at least
+- **Data center** (`FARM_LAYOUT.dataCenter` 5×5 lot, `dataCenterLevel` state field;
+  legacy saves using `skyscraperLevel` are migrated on load): once at least
   one taken loan is paid off and no loan remains active, its pad builds one
   5×5 server block per level (5 levels), stacked vertically. The shell is
   matte dark charcoal with a darker glass band, rows of blinking rack LEDs and
   roof trim; a roof, antenna and blinking red beacon finish the 5th block.
   After the first block the next pad moves to the east (right) side of the
   lot so it stays reachable. Once one block exists the data center emits a global, level-scaled
-  server hum + fan-noise bed (`audio/engine.ts` `syncDataCenterHum`): silent at
+  server hum + fan-noise bed (`audio/sfx-runtime.ts` `syncDataCenterHum`): silent at
   level 0, then louder and slightly higher-pitched at each level up to 5.
 - **Pickup truck**: an off-schedule bulk buyer. Every 55–80 s (first visit
   after 10 s) a little pickup truck backs in from the customer road through the
@@ -168,11 +140,11 @@ are `x ∈ [-14, 14)`, `z ∈ [-10, 10)` — 28×20 tiles):
   fill shift to a cooler blue tint, the lamp lantern heads glow warm with an
   additive halo and a warm point light pool that fades with `getNightness`.
 - **Ground textures**: the grass and dirt path patches use seeded procedural
-  canvas textures (`render/ground-textures.ts`) with mottled patches, blade
+  canvas textures (`render/models/ground-textures.ts`) with mottled patches, blade
   strokes and pebbles, tiled in world units so dirt density stays constant on
   every path width. They are live-only (not embedded in exported GLBs).
 - **Paths**: dirt walkways are whole-tile strips (`TILE_PATH_RECTS`, rendered
-  by `render/path-layout.ts`) forming one connected network linking the stand,
+  by `render/models/environment.ts`) forming one connected network linking the stand,
   gate, barn window, every coop front/pads, pond, data-center lot + next-block
   pad, silo and its pad, dairy and its pad, the cornfield-front track under
   every clump, trash point and every employee home. Every 1×1 pad has a dirt
@@ -189,7 +161,7 @@ A **day-night cycle** runs every 120 seconds (`DAY_NIGHT_CYCLE_SECONDS`):
 sky color, sun direction, ambient light and a warm dusk tint shift from daytime
 through sunset to night and back, derived from `elapsed` with no saved state.
 The night window is the **midnight core**, phase `0.6–0.95`
-(`NIGHT_START_PHASE`/`NIGHT_END_PHASE` in `game/day-cycle.ts`). The HUD shows a
+(`NIGHT_START_PHASE`/`NIGHT_END_PHASE` in `game/sim/day-cycle.ts`). The HUD shows a
 day/night widget (sun/moon icon, phase label, day number and cycle progress).
 Gameplay rules tied to the cycle:
 
@@ -278,7 +250,7 @@ The viewer-only showcase command is exempt.
    served customer walks away with a spinning coin indicator; an impatient
    customer leaves angry with a red `!`.
 4. **Purchase pads (in-world buying)**: upgrades, coop plots, hens and hired
-   help are bought on the map, not from the side panel. Each purchase is a flat
+   help are bought on the map, not from the overlay drawers. Each purchase is a flat
    **ground squircle** with its upgrade type and **remaining amount** printed
    directly on the floor (no floating billboards or pill tags) and a slim
    progress strip along its bottom edge. Pad titles and the `Locked` note are
@@ -308,8 +280,8 @@ The viewer-only showcase command is exempt.
    - **Automation pads** unlock only once the progress requirement is met; until
      then the pad is marked locked.
      Pads are spread around their related buildings with clear gaps, and the
-     farm keeps wide paths and outer fields so it stays sparse. The side panel
-     only shows progress/status; it has no purchase buttons.
+     farm keeps wide paths and outer fields so it stays sparse. The overlay drawers
+     only show progress/status; they have no purchase buttons.
 5. **Rotten eggs & trash**: eggs have a freshness timer of `EGG_ROT_SECONDS =
    120` seconds (~2 game days). One fresh egg per stock turns rotten every 120s
    in each unlocked coop (`eggs` + `rotten`), in the kitchen (`raw`/`cooked` +
@@ -524,7 +496,7 @@ requirement is still met.
   layer and additional eggs stack upward. The kitchen shows floating `Zzz` when
   cooking is stopped.
 - Order bubbles draw a count plus product pictogram per pending line (raw egg,
-  cooked egg, cornbread, cheese, butter) from `render/order-bubble.ts` instead
+  cooked egg, cornbread, cheese, butter) from `render/actors/order-bubble.ts` instead
   of product names, so they stay readable in any locale.
 - Customers show a rotating star while waiting, an **order bubble** above their
   head with the products they want, a spinning coin when served and a red `!`
@@ -539,7 +511,7 @@ requirement is still met.
   their body.
 - The HUD shows carried corn/milk, silo stock and a `No corn — hens are not
   laying` warning; the front-customer badge shows the current order.
-- The HUD and side panel use FontAwesome icons from `@maw/ui-lib` for cash,
+- The HUD and overlay drawers use FontAwesome icons from `@maw/ui-lib` for cash,
   loan, queue, carrying, farm sections, upgrades and employees. The icon map
   includes `egg`, `basket`, `sackDollar`, `warehouse`, `store`, `kitchen`,
   `truck`, `users`, `gears`, `house`, `peopleLine` and `chartLine` aliases for
@@ -574,51 +546,47 @@ kept.
 
 ## Module map
 
-- `store.ts` — local Zustand store + `persist` middleware (the only writer).
-- `game/` — pure simulation with no React/WebGL imports: `config`, `economy`,
-  `grid` (1×1 tile helpers), `tile-map` (authored tile placements/pads/paths),
-  `create-state`, `sim-tick`, `sim-customers`, `sim-sales`, `sim-employees`,
-  `sim-farm` (corn, silo, dairy and coop tick helpers), `sim-truck` (pickup
-  truck lifecycle and bulk loading), `stations`, `targeting`,
-  `worker-path` (click-to-move grid A* around obstacles), `cheats`, `collision`,
-  `weasels`, `rot`, `rng`, `persistence` (parser only),
-  `path-network` (shared dirt path data + routing grid), `goods` (product
-  ids/stock helpers), `pacing.test` (15-minute economy proof),
-  `map-layout.test` (station reachability, obstacle overlap, dirt routing).
-- `render/` — three.js renderer (`scene`, `world`, `materials` with toon
-  banded shading, shadows, fog and ACES tone mapping; `gltf` GLB loader),
-  `buildings` (3 barn tiers + trash bin), `buildings-farm` (cornfield, silo,
-  dairy, bakery), `corn-model` (shared merged low-poly corn plant + husked cob
-  geometries for the field, background boundary, worker/silo stacks and
-  showcase), `explosions` (kaboomerang bursts), `datacenter` (5 stacked 5×5
-  server blocks with blinking rack LEDs and beacon), `lamps` (lamp posts with
-  night glow + point lights), `truck` (pickup truck view, bed egg stack and
-  gate-open sync), `ground-textures` (procedural grass/dirt canvases),
-  `coop-model` (3 coop tiers), `day-night`, `debug-overlay`, `path-layout`,
-  `chicken-wander`, `egg-crate`,
-  `employees`, `upgrade-props` (unlockable upgrade props), `stations` (ground pads), `customers` (with order bubbles),
-  `environment` (instanced corn boundary), `glb-mount` + `glb-bindings`
-  (runtime GLB swapping), `fence`,
-  `camera`, `egg-flights`, `egg-stack`, `egg-stack-layout`, `figures`,
-  `floating-coins`, `geometry`, `road-layout`, `traffic`, `traffic-layout`,
-  `weasels`, `progress`, `zzz`, `showcase` + `showcase-layout` (model showcase
-  grid, labels, camera, 3-row scroll animation), materials/world helpers.
-- `audio/` — pre-rendered Web Audio SFX engine (`engine.ts`), Tone.js offline
-  background music renderer + buffer player (`music.ts`), preload orchestrator
-  (`preload.ts`), simulation-event director and persisted Music/SFX level store
-  (`volume-settings.ts`).
+The code is organised into `components/`, `hooks/`, `stores/`, `game/`,
+`render/`, `audio/` and `i18n/`. See
+[`docs/architecture.md`](docs/architecture.md) for the full folder tree, state
+flow and rendering/audio/GLB pipeline.
+
+- `stores/egg-tower.ts` — local Zustand store + `persist` middleware (the only
+  farm-save writer). `stores/volume-settings.ts` persists music/SFX levels.
+- `game/` — pure simulation with no React/WebGL imports. `config/` holds
+  balance, layout, progression and derived stats; `layout/` holds the 1×1 tile
+  grid, authored tile map and dirt path network; `economy/` holds money/loans
+  and goods stock helpers; `sim/` holds the simulation tick and its subsystems
+  (worker, kitchen, farm, rot, customers, sales, employees, truck, weasels,
+  targeting, collision, pathfinding, day cycle); `persistence.ts` is the save
+  parser; `station-registry.ts`/`stations.ts` define purchase pads and banking.
+  Tests cover simulation, pacing (`pacing.test.ts`), map layout
+  (`map-layout.test.ts`) and content contracts (`contracts.test.ts`).
+- `render/` — three.js scene and views: `scene.ts` and `sync.ts`; `core/`
+  (world, materials, geometry, textures, camera, day/night, layouts, sprites);
+  `glb/` (GLB loader, mount swapping, state-driven bindings); `models/`
+  (buildings, corn, datacenter, lamps, truck, ground textures, coop tiers,
+  upgrade props, stations, figures, fence, environment, showcase pieces);
+  `actors/` (customers, employees, chickens, egg flights, floating coins,
+  order bubbles, zzz); `showcase/` (model showcase grid); `debug-overlay.ts`
+  and `export-entry.ts`.
+- `audio/` — `sfx-definitions.ts` (event union + recipes), `sfx-render.ts`
+  (offline bank renderer), `sfx-runtime.ts` (`EggTowerSfx` player + `sfx`
+  singleton), `engine.ts` (barrel), `music.ts` (Tone.js offline loops),
+  `preload.ts` (loading-screen orchestrator), `director.ts` (event → SFX map).
 - `components/` — `EggTowerPage`, `EggTowerGame`, `GameHud`, `GameSidePanel`
-  (in-frame overlay rail/drawers, including the Sound panel volume sliders),
-  `GameInfoOverlays`, `GameLoadingScreen`
-  (audio pre-render progress overlay), `ModelShowcase` (showcase dialog),
-  `DebugFps`, `ResetFarmDialog`, keyboard movement, cheat-code and fullscreen
-  hooks.
+  (in-frame overlay rail/drawers), `GameInfoOverlays` + `overlays/` (one file
+  per drawer panel), `GameLoadingScreen`, `ModelShowcase`, `DebugFps`,
+  `ResetFarmDialog`.
+- `hooks/` — keyboard movement, cheat code, fullscreen, audio preload,
+  achievement tracker and the shared station title resolver.
+- `i18n/en.ts` — English UI strings.
 
 ## Rendering (three.js)
 
-Egg Tower renders with `three.js` behind the existing lazy `EggTowerScene`
-boundary (`next/dynamic`, `ssr: false`), so the three bundle is only downloaded
-on `/games/egg-tower`; the screensaver stays on `ogl` untouched. Visuals use
+Egg Tower renders with `three.js` behind the lazy `EggTowerScene` boundary
+(`next/dynamic`, `ssr: false`), so the three bundle is only downloaded on
+`/games/egg-tower`; the screensaver stays on `ogl` untouched. Visuals use
 three-step toon materials, `PCFSoftShadowMap` sun shadows, scene fog and
 `ACESFilmicToneMapping`, with day/night driving real lights, background and fog.
 The camera uses the same follow math and raycasts ground picks with
@@ -627,81 +595,80 @@ The camera uses the same follow math and raycasts ground picks with
 ## Audio (pre-rendered Web Audio + Tone.js)
 
 No audio assets are shipped. All sound effects and music are **rendered once
-during a loading screen** (`GameLoadingScreen`) when the game mounts, then
+during the loading screen** (`GameLoadingScreen`) when the game mounts, then
 played from in-memory `AudioBuffer`s at runtime so gameplay does no synthesis.
 The cache is memory-only: a fresh page load re-renders (about 3–6 s total,
-music tracks in parallel).
+music tracks in parallel). See
+[`docs/architecture.md`](docs/architecture.md#audio) for the module split.
 
-- **SFX** (`audio/engine.ts`): `renderSfxBank` renders a pool of eight
+- **SFX** (`audio/sfx-definitions.ts`, `sfx-render.ts`, `sfx-runtime.ts`,
+  re-exported by `audio/engine.ts`): `renderSfxBank` renders a pool of eight
   `OfflineAudioContext`s × three variants per event plus the pad dwell/bank
-  loops and the data-center hum loop. `EggTowerSfx.preload()` / `setPreloaded()` install the buffers and
-  `play()` replays them through native `AudioBufferSourceNode`s. If a buffer is
-  missing the engine still falls back to live synthesis. `audio/director.ts`
-  maps simulation events (`sale`, `egg-transfer`, `purchase-complete`,
-  `weasel-ate`) and state deltas (laying, cooking, bakery/dairy production,
-  rot, day charge, angry customers, empty silo, game over) to sounds with a
+  loops and the data-center hum loop. `EggTowerSfx.preload()` / `setPreloaded()`
+  install the buffers and `play()` replays them through native
+  `AudioBufferSourceNode`s; a missing buffer falls back to live synthesis.
+  `audio/director.ts` maps simulation events and state deltas to sounds with a
   short throttle for ambient cues (plus truck arrive/load/sale/leave). Playback
   respects the global sound preference (`enableSound`), stays locked until the
   first user gesture arms the audio context, and the icon rail exposes a mute
-  toggle. Pad dwell/bank loops follow `purchaseDwell`; the data-center
-  ambience follows `skyscraperLevel` via `syncDataCenterHum` (level-scaled gain
-  and pitch up to 5) and survives pad loop stops (`stopPadLoops`).
+  toggle. Pad dwell/bank loops follow `purchaseDwell`; the data-center ambience
+  follows `dataCenterLevel` via `syncDataCenterHum` (level-scaled gain and
+  pitch up to 5) and survives pad loop stops (`stopPadLoops`).
 - **Music** (`audio/music.ts`): built on **Tone.js** (`tone@^15.1.22`,
   lazy-loaded). Three tracks are rendered offline via `Tone.Offline` at 24 kHz
-  with a wrapped equal-power tail for seamless loops: `morning` (warm
-  jazz-farm groove), `bustle` (upbeat daytime groove) and `night` (slow detuned
-  pads and floating arp). Runtime playback loops the fixed OST playlist
+  with a wrapped equal-power tail for seamless loops: `morning`, `bustle` and
+  `night`. Runtime playback loops the fixed OST playlist
   `morning → bustle → night → morning…` with a short crossfade near each
   track's end; it does **not** switch with the day/night phase. Playback runs
   through native `AudioBufferSourceNode`s at a quieter `0.5` bed gain under
   the `0.7` SFX master, sharing the same gesture arming and unmount teardown as
-  the SFX engine. Both levels are user-adjustable from the **Sound** overlay
-  panel (Music volume slider and SFX volume slider, shown as percentages) and
-  persisted in `egg-tower-volume-settings-v1` via `audio/volume-settings.ts`,
-  separate from the farm save so resetting the farm keeps the player's audio
-  levels.
+  the SFX engine. Both levels are adjustable from the **Sound** overlay panel
+  and persisted in `egg-tower-volume-settings-v1` via
+  `stores/volume-settings.ts`, separate from the farm save.
 - **Preload** (`audio/preload.ts`): `preloadAudio` orchestrates SFX + music in
-  parallel, dedupes concurrent calls, broadcasts every
-  `{ stage, done, total }` progress update (plus the latest snapshot to late
-  subscribers) to the loading screen, and installs the buffers as singletons.
-  `EggTowerGame` gates the scene, keyboard movement, cheats and `F` fullscreen
-  behind the loading overlay (with an 8 s safety timeout and a fallback flag if
-  pre-rendering fails).
+  parallel, dedupes concurrent calls, broadcasts every `{ stage, done, total }`
+  progress update (plus the latest snapshot to late subscribers) to the loading
+  screen, and installs the buffers as singletons. `EggTowerGame` gates the
+  scene, keyboard movement, cheats and `F` fullscreen behind the loading overlay
+  (with an 8 s safety timeout and a fallback flag if pre-rendering fails).
 
 ### Model showcase (`YOUSPINMEROUND`)
 
-Typing `youspinmeround` opens `ModelShowcase` (`render/showcase.ts`). It builds
-one row per model family (`SHOWCASE_ROWS`, 14 rows) from the existing
-builders, normalizes each variant into its cell, draws fixed `Object`/`Lv 1..5`
-headers and per-row pills, and shows exactly three rows at a time. Pure grid and
-scroll math live in `render/showcase-layout.ts`. `W`/`S`, wheel and touch wheel
-scroll rows with eased slide-in/out animation while every visible model rotates
+Typing `youspinmeround` opens `ModelShowcase`
+(`render/showcase/showcase.ts`). It builds one row per model family
+(`SHOWCASE_ROWS`, 14 rows) from the existing builders, normalizes each variant
+into its cell, draws fixed `Object`/`Lv 1..5` headers and per-row pills, and
+shows exactly three rows at a time. Pure grid and scroll math live in
+`render/showcase/showcase-layout.ts`. `W`/`S`, wheel and touch wheel scroll
+rows with eased slide-in/out animation while every visible model rotates
 individually. The command is a viewer helper (`isViewerCommand`) and does not
 touch the save or declare the player cheated.
 
 ### GLB model pipeline
 
 Authored models live under `public/assets/egg-tower/models/` (`1 unit = 1 world
-unit`, `+Z` forward, origin at the feet/base). `render/gltf.ts` wraps
+unit`, `+Z` forward, origin at the feet/base). `render/glb/gltf.ts` wraps
 `GLTFLoader` with a cache that converts glTF `MeshStandardMaterial`s to the
 farm's banded `MeshToonMaterial` on load and hands out cloned instances
-(`acquireGltfModel`) with reference-counted disposal. `render/glb-mount.ts`
+(`acquireGltfModel`) with reference-counted disposal. `render/glb/glb-mount.ts`
 swaps each procedural model subtree for its GLB when ready (recentring the
 exported base offset and keeping runtime-only children such as chickens, smoke,
 egg stacks, progress bars, the worker's scythe/corn and the weasel burrow), and
-`render/glb-bindings.ts` drives the variant choice from game state: tiered
+`render/glb/glb-bindings.ts` drives the variant choice from game state: tiered
 coops (`coop-l1..l3`), barn (`barn-l1..l3`), tower (`tower-l1..l5`), silo
 (`silo-l1..l3`), dairy (`dairy-l1..l3`), single `bakery`/`stand`/`trash`/
 `weasel`/`worker`, `employee-l1..l5` per role, `harvester` and
-`customer-l1..l4` by `colorIndex`. Failed loads silently keep the procedural fallback, and the
-cornfield/silo/carried corn stays instanced procedural geometry.
+`customer-l1..l4` by `colorIndex`. Failed loads silently keep the procedural
+fallback, and the cornfield/silo/carried corn stays instanced procedural
+geometry. Bump `GLB_MODEL_VERSION` in `render/glb/gltf.ts` whenever models are
+re-exported.
 
 **Exporting every procedural model:** the showcase models double as the source
-of truth for editable assets. `scripts/egg-tower-model-export/` builds each
-showcase row/variant headlessly (canvas sprites and UI helpers stripped,
-materials converted to glTF-friendly `MeshStandardMaterial`, meshes named after
-their palette material) and writes 33 standalone GLBs at native game scale
-centered on their base:
+of truth for editable assets. `apps/web/scripts/egg-tower-model-export/` builds
+each showcase row/variant headlessly through `render/export-entry.ts` (canvas
+sprites and UI helpers stripped, materials converted to glTF-friendly
+`MeshStandardMaterial`, meshes named after their palette material) and writes
+33 standalone GLBs at native game scale centered on their base:
 
 - `coop-l1..l3`, `barn-l1..l3`, `tower-l1..l5`, `silo-l1..l3`, `dairy-l1..l3`
 - `bakery`, `stand`, `trash`, `weasel`, `corn`, `worker`
@@ -710,5 +677,6 @@ centered on their base:
 Run `pnpm --filter @maw/web run build:egg-tower-models` to regenerate them and
 `pnpm --filter @maw/web run verify:egg-tower-models` to check every file parses
 with non-empty bounds. The showcase itself keeps building procedurally from the
-same `render/showcase-models.ts` builders so the GLBs can be edited externally
-(including with agentic CAD tools such as Sculta) and re-imported later.
+same `render/showcase/showcase-models.ts` builders so the GLBs can be edited
+externally (including with agentic CAD tools such as Sculta) and re-imported
+later.
