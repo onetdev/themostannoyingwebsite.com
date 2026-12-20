@@ -14,6 +14,20 @@ import {
 import { getDerivedStats, MAX_STEP_SECONDS } from '../config';
 import { getActiveObstacles } from '../sim/collision';
 import { createInitialState, stepSimulation } from '../sim/simulation';
+import { IDLE_INPUT as IDLE, place, stepMany, withBarn } from '../test-helpers';
+
+function withBarnBuilt(state: GameState): GameState {
+  const barn = withBarn(state, 5);
+  return {
+    ...barn,
+    buildings: {
+      ...barn.buildings,
+      scythe: true,
+      dairy: { ...barn.buildings.dairy, built: true },
+    },
+  };
+}
+
 import type { GameState, Vec2 } from '../types';
 import {
   arePathsConnected,
@@ -21,34 +35,6 @@ import {
   isPointOnPath,
   planDirtPath,
 } from './path-network';
-
-const IDLE = { move: { x: 0, z: 0 } };
-
-function withBarnBuilt(state: GameState): GameState {
-  return {
-    ...state,
-    buildings: {
-      ...state.buildings,
-      barnBuilt: true,
-      scythe: true,
-      silo: { ...state.buildings.silo, built: true, corn: 5 },
-      dairy: { ...state.buildings.dairy, built: true },
-    },
-  };
-}
-
-function stepMany(state: GameState, seconds: number): GameState {
-  const steps = Math.ceil(seconds / MAX_STEP_SECONDS);
-  let current = state;
-  for (let i = 0; i < steps; i += 1) {
-    current = stepSimulation(current, IDLE, seconds / steps);
-  }
-  return current;
-}
-
-function place(state: GameState, point: Vec2): GameState {
-  return { ...state, worker: { ...state.worker, x: point.x, z: point.z } };
-}
 
 describe('farm dirt path network', () => {
   it('connects every patch into one network and covers all service points', () => {

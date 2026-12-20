@@ -14,55 +14,13 @@ import {
 import { FARM_LAYOUT } from './config';
 import { getFrontCustomer } from './sim/sim-customers';
 import { createInitialState, stepSimulation } from './sim/simulation';
-import type { GameState, Vec2 } from './types';
-
-const IDLE = { move: { x: 0, z: 0 } };
-
-function stepMany(state: GameState, seconds: number): GameState {
-  const steps = Math.ceil(seconds / MAX_STEP_SECONDS);
-  let current = state;
-  for (let i = 0; i < steps; i += 1) {
-    current = stepSimulation(current, IDLE, seconds / steps);
-  }
-  return current;
-}
-
-function place(state: GameState, point: Vec2): GameState {
-  return {
-    ...state,
-    worker: {
-      ...state.worker,
-      x: point.x,
-      z: point.z,
-      isMoving: false,
-      target: null,
-    },
-  };
-}
-
-function withBarn(state: GameState): GameState {
-  return {
-    ...state,
-    buildings: {
-      ...state.buildings,
-      barnBuilt: true,
-      silo: { ...state.buildings.silo, built: true, corn: 20 },
-    },
-  };
-}
-
-function buyStation(state: GameState, id: string): GameState {
-  const station = getPurchaseStations(state).find((entry) => entry.id === id);
-  if (!station) {
-    throw new Error(`missing station ${id}`);
-  }
-  const rich: GameState = { ...state, coins: station.cost + 100 };
-  const bought = stepMany(
-    place(rich, { x: station.x, z: station.z }),
-    PURCHASE_DWELL_SECONDS + 4,
-  );
-  return bought;
-}
+import {
+  buyStation,
+  IDLE_INPUT as IDLE,
+  place,
+  stepMany,
+  withBarn,
+} from './test-helpers';
 
 describe('egg tower loan instant repayment', () => {
   it('repays a loan in full immediately and unlocks the data center', () => {

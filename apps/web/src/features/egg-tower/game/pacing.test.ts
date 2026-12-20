@@ -10,7 +10,7 @@ import {
 } from '.';
 import { MAX_STEP_SECONDS } from './config';
 import { createInitialState } from './sim/create-state';
-import { IDLE_INPUT } from './test-helpers';
+import { IDLE_INPUT, place } from './test-helpers';
 
 const DT = MAX_STEP_SECONDS;
 const STAND_FRONT = { x: -0.5, z: 9.0 };
@@ -36,13 +36,6 @@ const PRIORITY = [
   'coop-2-hen',
 ];
 
-function place(state: GameState, x: number, z: number): GameState {
-  return {
-    ...state,
-    worker: { ...state.worker, x, z, isMoving: false, target: null },
-  };
-}
-
 function chooseStation(state: GameState): PurchaseStation | null {
   const stations = getPurchaseStations(state).filter(
     (station) => !station.locked,
@@ -65,7 +58,11 @@ function stepScripted(input: GameState): GameState {
       : input;
   const station = chooseStation(state);
   if (station) {
-    return stepSimulation(place(state, station.x, station.z), IDLE_INPUT, DT);
+    return stepSimulation(
+      place(state, { x: station.x, z: station.z }),
+      IDLE_INPUT,
+      DT,
+    );
   }
   const coop = state.coops.find((entry) => entry.unlocked && entry.eggs > 0);
   const carried =
@@ -76,34 +73,34 @@ function stepScripted(input: GameState): GameState {
 
   if (state.worker.carriedRaw > 0 && hasKitchenRoom) {
     return stepSimulation(
-      place(state, KITCHEN_FRONT.x, KITCHEN_FRONT.z),
+      place(state, { x: KITCHEN_FRONT.x, z: KITCHEN_FRONT.z }),
       IDLE_INPUT,
       DT,
     );
   }
   if (state.worker.carriedCooked > 0 || state.kitchen.cooked > 0) {
     return stepSimulation(
-      place(state, KITCHEN_FRONT.x, KITCHEN_FRONT.z),
+      place(state, { x: KITCHEN_FRONT.x, z: KITCHEN_FRONT.z }),
       IDLE_INPUT,
       DT,
     );
   }
   if (state.worker.carriedRaw > 0) {
     return stepSimulation(
-      place(state, STAND_FRONT.x, STAND_FRONT.z),
+      place(state, { x: STAND_FRONT.x, z: STAND_FRONT.z }),
       IDLE_INPUT,
       DT,
     );
   }
   if (coop && carried < 8) {
     return stepSimulation(
-      place(state, coop.x, coop.z + COOP_PLOT_HALF_DEPTH + 0.5),
+      place(state, { x: coop.x, z: coop.z + COOP_PLOT_HALF_DEPTH + 0.5 }),
       IDLE_INPUT,
       DT,
     );
   }
   return stepSimulation(
-    place(state, STAND_FRONT.x, STAND_FRONT.z),
+    place(state, { x: STAND_FRONT.x, z: STAND_FRONT.z }),
     IDLE_INPUT,
     DT,
   );
