@@ -11,17 +11,13 @@ import {
   SILO_MAX_LEVEL,
 } from './config';
 import { roundCurrency } from './economy';
+import type { AutomationId, UpgradeId } from './progression';
 import {
   getStationAt,
   type PurchaseStation,
   parseCoopStationIndex,
 } from './station-registry';
-import type {
-  AutomationId,
-  GameState,
-  SimulationEvent,
-  UpgradeId,
-} from './types';
+import type { GameState, SimulationEvent } from './types';
 
 export * from './station-registry';
 
