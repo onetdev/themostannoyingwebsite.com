@@ -16,6 +16,8 @@ export interface CornfieldView {
 export interface SiloView {
   root: THREE.Group;
   cornStack: THREE.Mesh[];
+  /** Height tiers (level 1 base, level 2 mid, level 3 top + dome). */
+  tiers: THREE.Group[];
 }
 
 export interface DairyView {
@@ -189,51 +191,123 @@ export function createSilo(world: FarmWorld): SiloView {
   body.scale.setScalar(0.74);
   root.add(body);
 
-  // Banded cylinder silo with dome roof and ladder.
+  // Silo height tiers: level 1 is a single band, level 2 adds a second band
+  // and level 3 adds the dome roof. Tiers are cumulative and toggled by
+  // `syncSilo`; the ladder always spans the full maximum height.
+  const tierBase = new THREE.Group();
+  tierBase.name = 'siloTierBase';
+  body.add(tierBase);
   addMesh(gl, {
-    parent: body,
+    parent: tierBase,
+    geometry: geometries.cylinder,
+    program: materials.silo,
+    position: [0, 0.58, 0],
+    scale: [1.3, 1.16, 1.3],
+  });
+  addMesh(gl, {
+    parent: tierBase,
+    geometry: geometries.cylinder,
+    program: materials.siloBand,
+    position: [0, 0.55, 0],
+    scale: [1.34, 0.08, 1.34],
+  });
+  // Ladder climbs tier by tier with the silo. Rails hug the tank wall
+  // (cylinder radius 0.65 at the inner body scale).
+  const ladderX = -0.7;
+  const addLadderSegment = (options: {
+    parent: THREE.Group;
+    centerY: number;
+    height: number;
+    rungCount: number;
+    firstRungY: number;
+    rungStep: number;
+  }) => {
+    const { parent, centerY, height, rungCount, firstRungY, rungStep } =
+      options;
+    for (const side of [-1, 1]) {
+      addMesh(gl, {
+        parent,
+        geometry: geometries.box,
+        program: materials.barnRoofDark,
+        position: [ladderX, centerY, side * 0.14],
+        scale: [0.06, height, 0.06],
+      });
+    }
+    for (let index = 0; index < rungCount; index += 1) {
+      addMesh(gl, {
+        parent,
+        geometry: geometries.box,
+        program: materials.barnRoofDark,
+        position: [ladderX, firstRungY + index * rungStep, 0],
+        scale: [0.05, 0.05, 0.34],
+      });
+    }
+  };
+  addLadderSegment({
+    parent: tierBase,
+    centerY: 0.58,
+    height: 1.16,
+    rungCount: 2,
+    firstRungY: 0.3,
+    rungStep: 0.45,
+  });
+  const tierMid = new THREE.Group();
+  tierMid.name = 'siloTierMid';
+  body.add(tierMid);
+  addMesh(gl, {
+    parent: tierMid,
     geometry: geometries.cylinder,
     program: materials.silo,
     position: [0, 1.3, 0],
-    scale: [1.3, 2.6, 1.3],
+    scale: [1.3, 1.2, 1.3],
   });
-  for (const y of [0.55, 1.4, 2.25]) {
-    addMesh(gl, {
-      parent: body,
-      geometry: geometries.cylinder,
-      program: materials.siloBand,
-      position: [0, y, 0],
-      scale: [1.34, 0.08, 1.34],
-    });
-  }
   addMesh(gl, {
-    parent: body,
+    parent: tierMid,
+    geometry: geometries.cylinder,
+    program: materials.siloBand,
+    position: [0, 1.4, 0],
+    scale: [1.34, 0.08, 1.34],
+  });
+  addLadderSegment({
+    parent: tierMid,
+    centerY: 1.76,
+    height: 1.24,
+    rungCount: 3,
+    firstRungY: 1.3,
+    rungStep: 0.42,
+  });
+  const tierTop = new THREE.Group();
+  tierTop.name = 'siloTierTop';
+  body.add(tierTop);
+  addMesh(gl, {
+    parent: tierTop,
+    geometry: geometries.cylinder,
+    program: materials.silo,
+    position: [0, 2.05, 0],
+    scale: [1.3, 1.3, 1.3],
+  });
+  addMesh(gl, {
+    parent: tierTop,
+    geometry: geometries.cylinder,
+    program: materials.siloBand,
+    position: [0, 2.25, 0],
+    scale: [1.34, 0.08, 1.34],
+  });
+  addMesh(gl, {
+    parent: tierTop,
     geometry: geometries.sphere,
     program: materials.silo,
     position: [0, 2.65, 0],
     scale: [1.38, 0.95, 1.38],
   });
-  // Ladder sits flush against the silo wall (cylinder radius 0.65 at the
-  // inner body scale, so rails hug x ≈ -0.68 with just a sliver of clearance).
-  const ladderX = -0.7;
-  for (const side of [-1, 1]) {
-    addMesh(gl, {
-      parent: body,
-      geometry: geometries.box,
-      program: materials.barnRoofDark,
-      position: [ladderX, 1.32, side * 0.14],
-      scale: [0.06, 2.55, 0.06],
-    });
-  }
-  for (let index = 0; index < 6; index += 1) {
-    addMesh(gl, {
-      parent: body,
-      geometry: geometries.box,
-      program: materials.barnRoofDark,
-      position: [ladderX, 0.3 + index * 0.42, 0],
-      scale: [0.05, 0.05, 0.34],
-    });
-  }
+  addLadderSegment({
+    parent: tierTop,
+    centerY: 2.48,
+    height: 0.6,
+    rungCount: 2,
+    firstRungY: 2.36,
+    rungStep: 0.24,
+  });
   const cornStack: THREE.Mesh[] = [];
   for (let index = 0; index < 10; index += 1) {
     const cob = createCornCobMesh(world);
@@ -251,11 +325,23 @@ export function createSilo(world: FarmWorld): SiloView {
     body.add(cob);
     cornStack.push(cob);
   }
-  return { root, cornStack };
+  return { root, cornStack, tiers: [tierBase, tierMid, tierTop] };
 }
 
-export function syncSilo(view: SiloView, built: boolean, corn: number): void {
+export function syncSilo(
+  view: SiloView,
+  built: boolean,
+  corn: number,
+  level = 1,
+): void {
   view.root.visible = built;
+  const clampedLevel = Math.max(
+    1,
+    Math.min(view.tiers.length, Math.floor(level)),
+  );
+  view.tiers.forEach((tier, index) => {
+    tier.visible = built && index < clampedLevel;
+  });
   const shown = Math.min(view.cornStack.length, Math.ceil(corn / 2));
   view.cornStack.forEach((cob, index) => {
     cob.visible = built && index < shown;

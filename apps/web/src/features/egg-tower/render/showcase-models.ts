@@ -123,12 +123,19 @@ function cloneAcrossLevels(
 }
 
 function buildSiloCells(world: FarmWorld): ShowcaseRawCell[] {
-  const view = createSilo(world);
-  view.root.visible = true;
-  view.cornStack.forEach((cob, index) => {
-    cob.visible = index < 4;
+  return Array.from({ length: SILO_MAX_LEVEL }, (_, index) => {
+    const level = index + 1;
+    const view = createSilo(world);
+    view.root.position.set(0, 0, 0);
+    view.root.visible = true;
+    view.tiers.forEach((tier, tierIndex) => {
+      tier.visible = tierIndex < level;
+    });
+    view.cornStack.forEach((cob, cobIndex) => {
+      cob.visible = cobIndex < 4;
+    });
+    return { model: view.root, level };
   });
-  return cloneAcrossLevels(view.root, SILO_MAX_LEVEL);
 }
 
 function buildDairyCells(world: FarmWorld): ShowcaseRawCell[] {

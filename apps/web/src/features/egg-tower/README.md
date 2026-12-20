@@ -138,7 +138,7 @@ are `x ∈ [-14, 14)`, `z ∈ [-10, 10)` — 28×20 tiles):
   lot and `skyscraperLevel` state field for save compatibility): once at least
   one taken loan is paid off and no loan remains active, its pad builds one
   5×5 server block per level (5 levels), stacked vertically. The shell is
-  matte near-black with a darker glass band, rows of blinking rack LEDs and
+  matte dark charcoal with a darker glass band, rows of blinking rack LEDs and
   roof trim; a roof, antenna and blinking red beacon finish the 5th block.
   After the first block the next pad moves to the east (right) side of the
   lot so it stays reachable. Once one block exists the data center emits a global, level-scaled

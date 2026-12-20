@@ -388,7 +388,12 @@ export function syncSceneViews(
       state.buildings.barnBuilt &&
       (index === 0 || state.upgrades.kitchen > index);
   });
-  syncSilo(silo, state.buildings.silo.built, state.buildings.silo.corn);
+  syncSilo(
+    silo,
+    state.buildings.silo.built,
+    state.buildings.silo.corn,
+    state.buildings.silo.level,
+  );
   syncDairy(
     dairy,
     state.buildings.dairy.built,

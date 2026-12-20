@@ -84,15 +84,15 @@ export const COLORS = {
   guestHouse: '#d9c8a8',
   guestRoof: '#8a4b3c',
   markedPath: '#e3c689',
-  // Data-center shell is matte near-black so the blinking rack LEDs and red
-  // beacon carry the silhouette day and night.
-  skyscraperConcrete: '#0c0f13',
+  // Data-center shell is dark charcoal (not pitch black) so the glowing rack
+  // LEDs and red beacon pop with contrast day and night.
+  skyscraperConcrete: '#2b323d',
   skyscraperGlass: '#1f6f8c',
   skyscraperGlassLit: '#f4b84a',
-  skyscraperDark: '#05070a',
-  skyscraperRoof: '#11151b',
+  skyscraperDark: '#11151c',
+  skyscraperRoof: '#232a33',
   skyscraperAntenna: '#d64545',
-  skyscraperFrame: '#1c222b',
+  skyscraperFrame: '#3a4452',
   workerCap: '#f0b93a',
   workerHair: '#5a3d28',
   workerShirt: '#4f86d6',

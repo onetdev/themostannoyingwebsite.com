@@ -48,7 +48,7 @@ describe('data center block model', () => {
     world.dispose();
   });
 
-  it('renders the data-center shell matte near-black while keeping LEDs bright', () => {
+  it('renders the data-center shell dark charcoal with contrast against the LEDs', () => {
     const { world, view } = makeView();
     const block = view.blocks[0];
     if (!block) throw new Error('expected a block');
@@ -56,7 +56,23 @@ describe('data center block model', () => {
       .material as THREE.MeshToonMaterial;
     const hsl = { h: 0, s: 0, l: 0 };
     bodyMaterial.color.getHSL(hsl);
+    // Charcoal shell (linear lightness ~0.035) instead of the old near-black.
+    expect(hsl.l).toBeGreaterThan(0.02);
     expect(hsl.l).toBeLessThan(0.12);
+    // Dark glass and lighter frame keep the facade readable instead of flat black.
+    let frameColor: THREE.Color | null = null;
+    block.root.traverse((child) => {
+      if (
+        child instanceof THREE.Mesh &&
+        (child.material as THREE.MeshToonMaterial).name === 'skyscraperFrame'
+      ) {
+        frameColor = (child.material as THREE.MeshToonMaterial).color;
+      }
+    });
+    expect(frameColor).not.toBeNull();
+    const frameHsl = { h: 0, s: 0, l: 0 };
+    (frameColor as unknown as THREE.Color).getHSL(frameHsl);
+    expect(frameHsl.l).toBeGreaterThan(hsl.l);
     // Rack LEDs stay emissive-looking against the black shell.
     expect(block.leds.length).toBeGreaterThan(8);
     world.dispose();
