@@ -6,6 +6,8 @@ import {
   CORNBREAD_CAPACITY,
   CORNMEAL_CAPACITY,
   CUSTOMER_COLOR_COUNT,
+  createDefaultAutomation,
+  createDefaultUpgrades,
   DAIRY_MAX_LEVEL,
   DAIRY_PRODUCT_CAPACITY,
   DATA_CENTER_MAX_LEVEL,
@@ -82,18 +84,7 @@ function readFinite(value: unknown): number {
 }
 
 function readUpgrades(raw: unknown): UpgradeLevels {
-  const upgrades: UpgradeLevels = {
-    worker: 1,
-    market: 1,
-    kitchen: 1,
-    queue: 1,
-    coldCellar: 1,
-    irrigation: 1,
-    guardDog: 1,
-    marketing: 1,
-    bakery: 1,
-    dairy: 1,
-  };
+  const upgrades: UpgradeLevels = createDefaultUpgrades();
   if (!isRecord(raw)) {
     return upgrades;
   }
@@ -105,23 +96,13 @@ function readUpgrades(raw: unknown): UpgradeLevels {
 
 function readAutomation(raw: unknown): AutomationState {
   if (!isRecord(raw)) {
-    return {
-      autoCollector: false,
-      autoCook: false,
-      marketRunner: false,
-      autoTrash: false,
-      farmhand: false,
-      harvester: false,
-    };
+    return createDefaultAutomation();
   }
-  return {
-    autoCollector: raw.autoCollector === true,
-    autoCook: raw.autoCook === true,
-    marketRunner: raw.marketRunner === true,
-    autoTrash: raw.autoTrash === true,
-    farmhand: raw.farmhand === true,
-    harvester: raw.harvester === true,
-  };
+  const automation = createDefaultAutomation();
+  for (const id of AUTOMATION_ORDER) {
+    automation[id] = raw[id] === true;
+  }
+  return automation;
 }
 
 function isLoanOfferId(value: unknown): value is LoanOfferId {

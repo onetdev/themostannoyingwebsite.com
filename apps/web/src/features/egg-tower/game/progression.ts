@@ -13,7 +13,7 @@ import {
   LAMP_TILE_POSTS,
   TILE_PLACEMENTS,
 } from './tile-map';
-import type { Vec2 } from './types';
+import type { AutomationState, UpgradeLevels, Vec2 } from './types';
 
 export const UPGRADE_ORDER = [
   'worker',
@@ -94,6 +94,24 @@ export const UPGRADE_DEFINITIONS: Record<
 
 export function getUpgradeMaxLevel(id: UpgradeId): number {
   return UPGRADE_DEFINITIONS[id].maxLevel;
+}
+
+/** Every upgrade track starts at level 1; buys advance it from there. */
+export function createDefaultUpgrades(): UpgradeLevels {
+  const upgrades = {} as Record<UpgradeId, number>;
+  for (const id of UPGRADE_ORDER) {
+    upgrades[id] = 1;
+  }
+  return upgrades;
+}
+
+/** Nobody is hired on a fresh farm. */
+export function createDefaultAutomation(): AutomationState {
+  const automation = {} as Record<AutomationId, boolean>;
+  for (const id of AUTOMATION_ORDER) {
+    automation[id] = false;
+  }
+  return automation;
 }
 
 /** Street lamp posts around the farm yard (all light up at night). */
