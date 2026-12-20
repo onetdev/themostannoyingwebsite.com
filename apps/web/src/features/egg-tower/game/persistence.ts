@@ -8,6 +8,8 @@ import {
   CUSTOMER_COLOR_COUNT,
   DAIRY_MAX_LEVEL,
   DAIRY_PRODUCT_CAPACITY,
+  DATA_CENTER_MAX_LEVEL,
+  EGG_TOWER_SAVE_VERSION,
   FARM_LAYOUT,
   getCoopEggCapacity,
   getCornClumpPositions,
@@ -19,11 +21,7 @@ import {
   getSiloCapacity,
   LOAN_OFFER_ORDER,
   LOAN_OFFERS,
-  PICKUP_TRUCK_ARRIVAL_INTERVAL_MAX,
-  PICKUP_TRUCK_CAPACITY,
-  PICKUP_TRUCK_OFFSCREEN,
   SILO_MAX_LEVEL,
-  SKYSCRAPER_MAX_LEVEL,
   UPGRADE_DEFINITIONS,
   type UpgradeId,
 } from './config';
@@ -46,11 +44,9 @@ import type {
   LoanOfferId,
   LoanState,
   OrderLine,
-  PickupTruckState,
   ProductId,
   QueueStandState,
   UpgradeLevels,
-  WeaselState,
 } from './types';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -619,50 +615,6 @@ function readEmployees(
   return employees;
 }
 
-function readWeasels(raw: unknown): WeaselState[] {
-  if (!Array.isArray(raw)) {
-    return [];
-  }
-  const weasels: WeaselState[] = [];
-  raw.forEach((entry, index) => {
-    if (!isRecord(entry)) {
-      return;
-    }
-    const phases = [
-      'digging',
-      'grabbing',
-      'retreating',
-      'approaching',
-      'fleeing',
-    ] as const;
-    const phase =
-      phases.find((candidate) => candidate === entry.phase) ??
-      (entry.phase === 'fleeing' ? 'fleeing' : 'approaching');
-    weasels.push({
-      id: clampInt(entry.id, 1, 999999) || index + 1,
-      x: readCoordinate(entry.x),
-      z: readCoordinate(entry.z),
-      facing: readCoordinate(entry.facing),
-      phase,
-      targetCoop: clampInt(entry.targetCoop, 0, FARM_LAYOUT.coops.length - 1),
-      phaseTimer: Math.min(Math.max(readNonNegative(entry.phaseTimer), 0), 10),
-      targetHen: clampInt(entry.targetHen, 0, 32),
-      ate: entry.ate === true,
-    });
-  });
-  return weasels.slice(0, 4);
-}
-
-function readPurchaseDwell(raw: unknown): GameState['purchaseDwell'] {
-  if (!isRecord(raw) || typeof raw.stationId !== 'string') {
-    return null;
-  }
-  return {
-    stationId: raw.stationId.slice(0, 64),
-    elapsed: Math.min(readNonNegative(raw.elapsed), 3600),
-  };
-}
-
 function readPurchaseBanks(raw: unknown): Record<string, number> {
   if (!isRecord(raw)) {
     return {};
@@ -675,45 +627,6 @@ function readPurchaseBanks(raw: unknown): Record<string, number> {
     }
   }
   return banks;
-}
-
-const TRUCK_PHASES: readonly PickupTruckState['phase'][] = [
-  'away',
-  'arriving',
-  'parked',
-  'loading',
-  'leaving',
-];
-
-function readTruck(raw: unknown, initial: GameState): PickupTruckState {
-  if (!isRecord(raw)) {
-    return initial.truck;
-  }
-  const phase = TRUCK_PHASES.includes(raw.phase as PickupTruckState['phase'])
-    ? (raw.phase as PickupTruckState['phase'])
-    : 'away';
-  return {
-    phase,
-    x: readCoordinate(raw.x) || PICKUP_TRUCK_OFFSCREEN.x,
-    z: readCoordinate(raw.z) || PICKUP_TRUCK_OFFSCREEN.z,
-    facing: readCoordinate(raw.facing),
-    loadRaw: Math.min(
-      Math.floor(readNonNegative(raw.loadRaw)),
-      PICKUP_TRUCK_CAPACITY,
-    ),
-    loadCooked: Math.min(
-      Math.floor(readNonNegative(raw.loadCooked)),
-      PICKUP_TRUCK_CAPACITY,
-    ),
-    phaseTimer: readNonNegative(raw.phaseTimer),
-    nextArrivalTimer: Math.min(
-      raw.nextArrivalTimer === undefined
-        ? initial.truck.nextArrivalTimer
-        : readNonNegative(raw.nextArrivalTimer),
-      PICKUP_TRUCK_ARRIVAL_INTERVAL_MAX,
-    ),
-    loadTimer: readNonNegative(raw.loadTimer),
-  };
 }
 
 function readKitchen(
@@ -935,7 +848,7 @@ function seedEmployeesForGrid(
  */
 export function parseSavedState(raw: unknown): GameState {
   const initial = createInitialState();
-  if (!isRecord(raw) || raw.version !== 2) {
+  if (!isRecord(raw) || raw.version !== EGG_TOWER_SAVE_VERSION) {
     return initial;
   }
 
@@ -964,7 +877,12 @@ export function parseSavedState(raw: unknown): GameState {
     purchaseDwell: null,
     coins: roundCurrency(readFinite(raw.coins)),
     gameOver: raw.gameOver === true,
-    skyscraperLevel: clampInt(raw.skyscraperLevel, 0, SKYSCRAPER_MAX_LEVEL),
+    // `skyscraperLevel` is the legacy persisted key for the data-center level.
+    dataCenterLevel: clampInt(
+      raw.dataCenterLevel ?? raw.skyscraperLevel,
+      0,
+      DATA_CENTER_MAX_LEVEL,
+    ),
     cheats: {
       godMode: isRecord(raw.cheats) && raw.cheats.godMode === true,
       debugPaths: isRecord(raw.cheats) && raw.cheats.debugPaths === true,

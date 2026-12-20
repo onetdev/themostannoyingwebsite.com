@@ -1,5 +1,6 @@
 import {
   COOP_PLOT_COSTS,
+  EGG_TOWER_SAVE_VERSION,
   FARM_LAYOUT,
   getCornClumpPositions,
   getDerivedStats,
@@ -32,11 +33,11 @@ export function createInitialState(): GameState {
   const derived = getDerivedStats(upgrades);
 
   return {
-    version: 2,
+    version: EGG_TOWER_SAVE_VERSION,
     elapsed: 0,
     coins: STARTING_COINS,
     gameOver: false,
-    skyscraperLevel: 0,
+    dataCenterLevel: 0,
     cheats: { godMode: false, debugPaths: false, cheated: false },
     rngState: INITIAL_RNG_SEED,
     upgrades,

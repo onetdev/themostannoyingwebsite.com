@@ -89,7 +89,7 @@ function createHarvesterView(world: FarmWorld): EmployeeView {
   addMesh(gl, {
     parent: body,
     geometry: geometries.box,
-    program: materials.skyscraperDark,
+    program: materials.dataCenterDark,
     position: [0, 0.66, 0.4],
     scale: [0.56, 0.28, 0.08],
   });

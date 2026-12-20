@@ -1,11 +1,11 @@
 import * as THREE from 'three';
-import { FARM_LAYOUT, SKYSCRAPER_MAX_LEVEL } from '../game';
+import { DATA_CENTER_MAX_LEVEL, FARM_LAYOUT } from '../game';
 import { addMesh } from './mesh';
 import { createProgressBar, type ProgressBar } from './progress';
 import type { FarmWorld } from './world';
 
 /**
- * Data-center venue. Replaces the old skyscraper: the same fenced lot now
+ * Data-center venue on the fenced lot.
  * grows one 5×5 server block per purchased level, stacked in a column. The
  * shell is matte near-black, with a dark glass band holding rows of blinking
  * rack LEDs and a roof vent. The pad label in `stations.ts` /
@@ -69,7 +69,7 @@ function addLedStrip({
       const led = addMesh(gl, {
         parent,
         geometry: geometries.box,
-        program: lit ? materials.skyscraperGlassLit : materials.skyscraperGlass,
+        program: lit ? materials.dataCenterGlassLit : materials.dataCenterGlass,
         position,
         scale,
       });
@@ -93,7 +93,7 @@ function createBlock(world: FarmWorld, level: number): DataBlock {
   const body = addMesh(gl, {
     parent: root,
     geometry: geometries.box,
-    program: materials.skyscraperConcrete,
+    program: materials.dataCenterConcrete,
     position: [0, BLOCK_HEIGHT / 2, 0],
     scale: [BLOCK_SIZE, BLOCK_HEIGHT - 0.06, BLOCK_SIZE],
   });
@@ -104,14 +104,14 @@ function createBlock(world: FarmWorld, level: number): DataBlock {
     addMesh(gl, {
       parent: root,
       geometry: geometries.box,
-      program: materials.skyscraperDark,
+      program: materials.dataCenterDark,
       position: [0, BLOCK_HEIGHT * 0.48, side * (BLOCK_SIZE / 2 + 0.005)],
       scale: [BLOCK_SIZE - 0.36, BLOCK_HEIGHT * 0.44, 0.02],
     });
     addMesh(gl, {
       parent: root,
       geometry: geometries.box,
-      program: materials.skyscraperDark,
+      program: materials.dataCenterDark,
       position: [side * (BLOCK_SIZE / 2 + 0.005), BLOCK_HEIGHT * 0.48, 0],
       scale: [0.02, BLOCK_HEIGHT * 0.44, BLOCK_SIZE - 0.36],
     });
@@ -120,7 +120,7 @@ function createBlock(world: FarmWorld, level: number): DataBlock {
   addMesh(gl, {
     parent: root,
     geometry: geometries.box,
-    program: materials.skyscraperFrame,
+    program: materials.dataCenterFrame,
     position: [0, BLOCK_HEIGHT - 0.04, 0],
     scale: [BLOCK_SIZE + 0.14, 0.08, BLOCK_SIZE + 0.14],
   });
@@ -152,7 +152,7 @@ function createBlock(world: FarmWorld, level: number): DataBlock {
 export function createDataCenter(world: FarmWorld): DataCenterView {
   const { gl, geometries, materials } = world;
   const root = new THREE.Group();
-  root.position.set(FARM_LAYOUT.skyscraper.x, 0, FARM_LAYOUT.skyscraper.z);
+  root.position.set(FARM_LAYOUT.dataCenter.x, 0, FARM_LAYOUT.dataCenter.z);
   world.scene.add(root);
 
   // Fenced equipment pad around the lot.
@@ -174,7 +174,7 @@ export function createDataCenter(world: FarmWorld): DataCenterView {
   }
 
   const blocks: DataBlock[] = [];
-  for (let level = 0; level < SKYSCRAPER_MAX_LEVEL; level += 1) {
+  for (let level = 0; level < DATA_CENTER_MAX_LEVEL; level += 1) {
     const block = createBlock(world, level);
     block.root.visible = false;
     root.add(block.root);
@@ -182,27 +182,27 @@ export function createDataCenter(world: FarmWorld): DataCenterView {
   }
 
   const roof = new THREE.Group();
-  roof.position.set(0, SKYSCRAPER_MAX_LEVEL * BLOCK_HEIGHT, 0);
+  roof.position.set(0, DATA_CENTER_MAX_LEVEL * BLOCK_HEIGHT, 0);
   root.add(roof);
   roof.visible = false;
   addMesh(gl, {
     parent: roof,
     geometry: geometries.box,
-    program: materials.skyscraperRoof,
+    program: materials.dataCenterRoof,
     position: [0, 0.25, 0],
     scale: [BLOCK_SIZE, 0.5, BLOCK_SIZE],
   });
   addMesh(gl, {
     parent: roof,
     geometry: geometries.box,
-    program: materials.skyscraperConcrete,
+    program: materials.dataCenterConcrete,
     position: [0, 0.75, 0],
     scale: [2.0, 0.5, 2.0],
   });
   addMesh(gl, {
     parent: roof,
     geometry: geometries.cylinder,
-    program: materials.skyscraperAntenna,
+    program: materials.dataCenterAntenna,
     position: [0, 2.2, 0],
     scale: [0.09, 2.5, 0.09],
   });
@@ -210,7 +210,7 @@ export function createDataCenter(world: FarmWorld): DataCenterView {
   const beacon = addMesh(gl, {
     parent: roof,
     geometry: geometries.sphere,
-    program: materials.skyscraperAntenna,
+    program: materials.dataCenterAntenna,
     position: [0, 3.5, 0],
     scale: [0.16, 0.16, 0.16],
   });
@@ -238,7 +238,7 @@ export function syncDataCenter(
   elapsed: number,
   nightness = 0,
 ): void {
-  const clamped = Math.max(0, Math.min(SKYSCRAPER_MAX_LEVEL, level));
+  const clamped = Math.max(0, Math.min(DATA_CENTER_MAX_LEVEL, level));
   view.blocks.forEach((block, index) => {
     block.root.visible = index < clamped;
     if (!block.root.visible) {
@@ -255,7 +255,7 @@ export function syncDataCenter(
       led.visible = fast > -0.25 && slow;
     });
   });
-  view.roof.visible = clamped >= SKYSCRAPER_MAX_LEVEL;
+  view.roof.visible = clamped >= DATA_CENTER_MAX_LEVEL;
   if (view.roof.visible) {
     // Red aviation beacon blinks twice a second at night.
     const pulse = 0.55 + 0.45 * nightness;
@@ -264,6 +264,3 @@ export function syncDataCenter(
     view.beacon.visible = false;
   }
 }
-
-export { BLOCK_SIZE as DATA_CENTER_BLOCK_SIZE };
-export const DATA_CENTER_BLOCK_HEIGHT = BLOCK_HEIGHT;

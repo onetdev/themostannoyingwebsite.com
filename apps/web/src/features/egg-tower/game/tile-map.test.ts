@@ -13,9 +13,9 @@ import {
 import { createInitialState } from './simulation';
 import {
   COOP_TILE_RECTS,
+  DATA_CENTER_NEXT_PAD_TILE,
   FARM_TILE_BOUNDS,
   PAD_TILES,
-  SKYSCRAPER_NEXT_PAD_TILE,
   TILE_PATH_RECTS,
   TILE_PLACEMENTS,
 } from './tile-map';
@@ -138,7 +138,7 @@ describe('tile map layout', () => {
 
   it('places the next data-center pad east of the lot', () => {
     const first = TILE_PLACEMENTS.datacenter;
-    const next = SKYSCRAPER_NEXT_PAD_TILE;
+    const next = DATA_CENTER_NEXT_PAD_TILE;
     expect(next.tx).toBeGreaterThanOrEqual(first.tx + first.tw);
     expect(next.tx).toBeLessThan(first.tx + first.tw + 2);
     expect(next.tz).toBeLessThan(first.tz + first.td);

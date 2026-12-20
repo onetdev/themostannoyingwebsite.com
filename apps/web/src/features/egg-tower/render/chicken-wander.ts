@@ -1,5 +1,3 @@
-import type { Vec2 } from '../game';
-
 export interface ChickenWanderState {
   x: number;
   z: number;
@@ -99,13 +97,4 @@ export function stepChickenWander(
   z = clamp(z, bounds.minZ, bounds.maxZ);
 
   return { ...state, x, z, heading, turnTimer };
-}
-
-/** Chicken forward vector used for the model rotation (OGL +Z forward). */
-export function chickenFacing(heading: number): number {
-  return heading;
-}
-
-export function getChickenPosition(state: ChickenWanderState): Vec2 {
-  return { x: state.x, z: state.z };
 }

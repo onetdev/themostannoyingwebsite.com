@@ -68,6 +68,7 @@ describe('EggTowerScene', () => {
         movementRef={movementRef}
         onPick={overrides?.onPick ?? jest.fn()}
         onFallback={overrides?.onFallback ?? jest.fn()}
+        resolveStationTitle={() => ({ title: 'x' })}
       />,
     );
     return { stateRef, movementRef };
@@ -121,6 +122,7 @@ describe('EggTowerScene', () => {
         movementRef={{ current: { move: { x: 0, z: 0 } } }}
         onPick={jest.fn()}
         onFallback={jest.fn()}
+        resolveStationTitle={() => ({ title: 'x' })}
       />,
     );
 

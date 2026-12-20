@@ -10,7 +10,7 @@ export function setWorkerTarget(state: GameState, target: Vec2): GameState {
   const resolved = resolveWorkerPositionForState(state, target);
   const obstacles = getActiveObstacles(
     state.coops,
-    state.skyscraperLevel,
+    state.dataCenterLevel,
     state.buildings,
     state.truck,
   );

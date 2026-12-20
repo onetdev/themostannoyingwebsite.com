@@ -23,11 +23,11 @@ import type { GameState, Vec2 } from './types';
 
 const IDLE = { move: { x: 0, z: 0 } };
 
-function allBuiltState(skyscraperLevel = 0): GameState {
+function allBuiltState(dataCenterLevel = 0): GameState {
   const state = createInitialState();
   return {
     ...state,
-    skyscraperLevel,
+    dataCenterLevel,
     buildings: {
       ...state.buildings,
       barnBuilt: true,
@@ -84,7 +84,7 @@ function isStationReachable(
 }
 
 describe('egg tower map layout', () => {
-  it('keeps every purchase pad on walkable ground at every skyscraper level', () => {
+  it('keeps every purchase pad on walkable ground at every data-center level', () => {
     for (let level = 0; level <= 5; level += 1) {
       const state = allBuiltState(level);
       for (const station of getPurchaseStations(state)) {
@@ -101,7 +101,7 @@ describe('egg tower map layout', () => {
     const state = allBuiltState(5);
     const obstacles = getActiveObstacles(
       state.coops,
-      state.skyscraperLevel,
+      state.dataCenterLevel,
       state.buildings,
     );
     for (let i = 0; i < obstacles.length; i += 1) {
@@ -126,7 +126,7 @@ describe('egg tower map layout', () => {
     const state = allBuiltState(1);
     const obstacles = getActiveObstacles(
       state.coops,
-      state.skyscraperLevel,
+      state.dataCenterLevel,
       state.buildings,
     );
     // The sales stand straddles the south fence gap on purpose; every other
@@ -167,7 +167,7 @@ describe('egg tower map layout', () => {
     const state = allBuiltState(1);
     const obstacles = getActiveObstacles(
       state.coops,
-      state.skyscraperLevel,
+      state.dataCenterLevel,
       state.buildings,
     );
     const points: Vec2[] = [

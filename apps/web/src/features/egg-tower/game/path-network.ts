@@ -13,7 +13,7 @@ export interface PathPatch {
 /**
  * Dirt walkway patches painted on the grass. They overlap into one connected
  * loop linking the stand, gate, kitchen, all three coop fronts/pads, pond,
- * skyscraper lot, silo, dairy, cornfield entrance, trash point and homes.
+ * data-center lot, silo, dairy, cornfield entrance, trash point and homes.
  * Shared with rendering so employee routing and visuals match exactly.
  */
 export const FARM_PATH_PATCHES: readonly PathPatch[] = TILE_PATH_RECTS.map(
@@ -356,10 +356,6 @@ function simplifyPath(
     result.push(last);
   }
   return result;
-}
-
-export interface DirtPathPlanner {
-  plan(from: Vec2, to: Vec2, obstacles: readonly RectObstacle[]): Vec2[];
 }
 
 /**

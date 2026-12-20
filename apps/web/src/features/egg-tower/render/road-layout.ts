@@ -39,9 +39,4 @@ export function isOnCustomerRoadCorridor(z: number): boolean {
   );
 }
 
-export const QUEUE_TILE_XS: readonly number[] = Array.from(
-  { length: 28 },
-  (_, index) => index - 14,
-).map((tx) => tx + 0.5);
-
 export { CUSTOMER_EXIT, CUSTOMER_SPAWN, getQueueSlot, QUEUE_SLOTS };

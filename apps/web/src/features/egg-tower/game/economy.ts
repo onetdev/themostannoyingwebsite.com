@@ -24,13 +24,6 @@ export function roundCurrency(value: number): number {
   return Math.round((value + Number.EPSILON) * 100) / 100;
 }
 
-export function getTotalHens(state: Pick<GameState, 'coops'>): number {
-  return state.coops.reduce(
-    (total, coop) => total + (coop.unlocked ? coop.hens : 0),
-    0,
-  );
-}
-
 export function getPayrollPerMinute(
   state: Pick<GameState, 'automation'>,
 ): number {
@@ -75,12 +68,6 @@ export function canTakeLoan(
     return false;
   }
   return !state.loans.some((loan) => loan.id === offerId);
-}
-
-export function getAvailableLoanOffers(
-  state: Pick<GameState, 'loans'>,
-): LoanOfferId[] {
-  return LOAN_OFFER_ORDER.filter((offerId) => canTakeLoan(state, offerId));
 }
 
 /** Adds a loan's principal to the wallet and records it as an unpaid loan. */

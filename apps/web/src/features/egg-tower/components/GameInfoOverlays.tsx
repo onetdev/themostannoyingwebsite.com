@@ -16,19 +16,19 @@ import {
   AUTOMATION_ORDER,
   type AutomationId,
   canTakeLoan,
+  DATA_CENTER_MAX_LEVEL,
   type GameState,
   getAutomationRequirementProgress,
   getCoopEggCapacity,
+  getDataCenterCost,
   getHenCapacity,
   getLoanOfferState,
-  getSkyscraperCost,
   getTotalLoanRemaining,
   getUpgradeCost,
   getUpgradeMaxLevel,
   LOAN_OFFER_ORDER,
   LOAN_OFFERS,
   type LoanOfferId,
-  SKYSCRAPER_MAX_LEVEL,
   UPGRADE_ORDER,
   type UpgradeId,
 } from '../game';
@@ -515,12 +515,12 @@ function LoanPanel({
 
 function TowerPanel({ state }: PanelProps) {
   const t = useTranslations('eggTower');
-  const isMaxed = state.skyscraperLevel >= SKYSCRAPER_MAX_LEVEL;
+  const isMaxed = state.dataCenterLevel >= DATA_CENTER_MAX_LEVEL;
   const isLocked =
     state.loans.some((loan) => loan.remaining > 0.005) ||
     state.loans.length === 0;
-  const nextCost = getSkyscraperCost(state.skyscraperLevel + 1);
-  const bank = state.purchaseBanks.skyscraper ?? 0;
+  const nextCost = getDataCenterCost(state.dataCenterLevel + 1);
+  const bank = state.purchaseBanks['data-center'] ?? 0;
 
   return (
     <div

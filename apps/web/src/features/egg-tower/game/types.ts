@@ -433,7 +433,8 @@ export interface GameState {
   elapsed: number;
   coins: number;
   gameOver: boolean;
-  skyscraperLevel: number;
+  /** Data-center block count (1–5). Persisted under the legacy `skyscraperLevel` key. */
+  dataCenterLevel: number;
   cheats: {
     godMode: boolean;
     debugPaths: boolean;

@@ -1,4 +1,4 @@
-import { type TilePoint, type TileRect, tileCenter } from './grid';
+import type { TilePoint, TileRect } from './grid';
 
 /**
  * Authored tile map for the whole farm. Every building, pad, path strip and
@@ -31,8 +31,6 @@ export const TILE_PLACEMENTS = {
   truckLane: { tx: 5, tz: 7, tw: 2, td: 3 },
 } as const satisfies Record<string, TileRect>;
 
-export type TilePlacementId = keyof typeof TILE_PLACEMENTS;
-
 export const COOP_TILE_RECTS: readonly TileRect[] = [
   TILE_PLACEMENTS.coop1,
   TILE_PLACEMENTS.coop2,
@@ -45,11 +43,6 @@ export const GATE_TILE_RECT: TileRect = { tx: 5, tz: 9, tw: 2, td: 1 };
 export const GATE_GAP_TILES = {
   centerTX: GATE_TILE_RECT.tx + GATE_TILE_RECT.tw / 2,
   halfWidth: GATE_TILE_RECT.tw / 2,
-} as const;
-
-export const STAND_GAP_TILES = {
-  centerTX: TILE_PLACEMENTS.stand.tx + TILE_PLACEMENTS.stand.tw / 2,
-  halfWidth: TILE_PLACEMENTS.stand.tw / 2,
 } as const;
 
 /** 1×1 purchase pad tiles keyed by station id. */
@@ -118,8 +111,7 @@ export const TILE_PATH_RECTS: readonly TileRect[] = [
   })),
 ];
 
-export const SKYSCRAPER_FIRST_PAD_TILE: TilePoint = { tx: -11, tz: -4 };
-export const SKYSCRAPER_NEXT_PAD_TILE: TilePoint = { tx: -8, tz: -4 };
+export const DATA_CENTER_NEXT_PAD_TILE: TilePoint = { tx: -8, tz: -4 };
 
 /** Small unlockable prop tiles for the new upgrade tracks. */
 export const UPGRADE_PROP_TILES = {
@@ -178,12 +170,3 @@ export const WILDFLOWER_TILES: readonly TilePoint[] = [
   { tx: 3, tz: -4 },
   { tx: 11, tz: -5 },
 ];
-
-export const QUEUE_SLOT_TILES: readonly TilePoint[] = Array.from(
-  { length: 7 },
-  (_, index) => ({ tx: -index, tz: FARM_TILE_BOUNDS.maxTZ }),
-);
-
-export function tilePointToWorld(point: TilePoint): { x: number; z: number } {
-  return tileCenter(point.tx, point.tz);
-}

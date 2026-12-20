@@ -77,7 +77,7 @@ describe('farm dirt path network', () => {
     const state = createInitialState();
     const obstacles = getActiveObstacles(
       state.coops,
-      state.skyscraperLevel,
+      state.dataCenterLevel,
       state.buildings,
     );
     const routes: [Vec2, Vec2][] = [

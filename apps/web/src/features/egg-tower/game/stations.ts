@@ -10,6 +10,7 @@ import {
   COOP_UPGRADE_MAX_LEVEL,
   COOP_WORLD_BOUNDS,
   DAIRY_MAX_LEVEL,
+  DATA_CENTER_MAX_LEVEL,
   FARM_LAYOUT,
   getAutomationRequirementProgress,
   getCoopPlotCost,
@@ -17,13 +18,13 @@ import {
   getCoopStorageCost,
   getDairyCost,
   getDairyPadPosition,
+  getDataCenterCost,
   getDerivedStats,
   getHenCapacity,
   getPadTile,
   getPurchaseBankRampMultiplier,
   getSiloCost,
   getSiloPadPosition,
-  getSkyscraperCost,
   getUpgradeCost,
   getUpgradeMaxLevel,
   HEN_COST,
@@ -31,14 +32,13 @@ import {
   PURCHASE_MAX_COMPLETE_SECONDS,
   SCYTHE_COST,
   SILO_MAX_LEVEL,
-  SKYSCRAPER_MAX_LEVEL,
   UPGRADE_DEFINITIONS,
   UPGRADE_ORDER,
   type UpgradeId,
 } from './config';
 import { hasActiveLoan, roundCurrency } from './economy';
 import { tileRectCenter } from './grid';
-import { SKYSCRAPER_NEXT_PAD_TILE } from './tile-map';
+import { DATA_CENTER_NEXT_PAD_TILE } from './tile-map';
 import type { GameState, SimulationEvent, Vec2 } from './types';
 
 export type PurchaseStationKind =
@@ -48,7 +48,7 @@ export type PurchaseStationKind =
   | 'coop-quota'
   | 'coop-storage'
   | 'automation'
-  | 'skyscraper'
+  | 'data-center'
   | 'barn-plot'
   | 'silo'
   | 'scythe'
@@ -110,13 +110,13 @@ export const COOP_PAD_OFFSETS_X: Record<CoopPadKind, number> = {
   quota: 0,
   storage: COOP_PAD_OFFSET_X,
 };
-export const SKYSCRAPER_PAD_RADIUS = 0.5;
+export const DATA_CENTER_PAD_RADIUS = 0.5;
 /** Next data-center pad sits one tile east of the lot (not below it). */
-export const SKYSCRAPER_NEXT_PAD_OFFSET_X = 3;
-export const SKYSCRAPER_NEXT_PAD_OFFSET_Z = 0;
+export const DATA_CENTER_NEXT_PAD_OFFSET_X = 3;
+export const DATA_CENTER_NEXT_PAD_OFFSET_Z = 0;
 
-function skyscraperPadTile(level: number): ReturnType<typeof getPadTile> {
-  return level > 0 ? SKYSCRAPER_NEXT_PAD_TILE : null;
+function dataCenterPadTile(level: number): ReturnType<typeof getPadTile> {
+  return level > 0 ? DATA_CENTER_NEXT_PAD_TILE : null;
 }
 
 export function upgradeStationId(id: UpgradeId): string {
@@ -276,12 +276,12 @@ function getCoopStations(state: GameState): PurchaseStation[] {
   return stations;
 }
 
-export function getSkyscraperPadPosition(level: number): Vec2 {
-  const base = FARM_LAYOUT.skyscraper;
+export function getDataCenterPadPosition(level: number): Vec2 {
+  const base = FARM_LAYOUT.dataCenter;
   if (level <= 0) {
     return { x: base.x, z: base.z };
   }
-  const nextTile = skyscraperPadTile(level);
+  const nextTile = dataCenterPadTile(level);
   if (nextTile) {
     return {
       x: nextTile.tx + 0.5,
@@ -289,32 +289,32 @@ export function getSkyscraperPadPosition(level: number): Vec2 {
     };
   }
   return {
-    x: base.x + SKYSCRAPER_NEXT_PAD_OFFSET_X,
-    z: base.z + SKYSCRAPER_NEXT_PAD_OFFSET_Z,
+    x: base.x + DATA_CENTER_NEXT_PAD_OFFSET_X,
+    z: base.z + DATA_CENTER_NEXT_PAD_OFFSET_Z,
   };
 }
 
 /** True until at least one loan was taken, fully repaid, and none is active. */
-export function isSkyscraperLocked(state: Pick<GameState, 'loans'>): boolean {
+export function isDataCenterLocked(state: Pick<GameState, 'loans'>): boolean {
   const hasRepaidLoan = state.loans.some((loan) => loan.remaining <= 0.005);
   return hasActiveLoan(state) || !hasRepaidLoan;
 }
 
-function getSkyscraperStation(state: GameState): PurchaseStation[] {
-  if (state.skyscraperLevel >= SKYSCRAPER_MAX_LEVEL) {
+function getDataCenterStation(state: GameState): PurchaseStation[] {
+  if (state.dataCenterLevel >= DATA_CENTER_MAX_LEVEL) {
     return [];
   }
-  const position = getSkyscraperPadPosition(state.skyscraperLevel);
+  const position = getDataCenterPadPosition(state.dataCenterLevel);
   return [
     {
-      id: 'skyscraper',
-      kind: 'skyscraper',
+      id: 'data-center',
+      kind: 'data-center',
       x: position.x,
       z: position.z,
-      radius: SKYSCRAPER_PAD_RADIUS,
-      cost: getSkyscraperCost(state.skyscraperLevel + 1),
-      bank: state.purchaseBanks.skyscraper ?? 0,
-      locked: isSkyscraperLocked(state),
+      radius: DATA_CENTER_PAD_RADIUS,
+      cost: getDataCenterCost(state.dataCenterLevel + 1),
+      bank: state.purchaseBanks['data-center'] ?? 0,
+      locked: isDataCenterLocked(state),
     },
   ];
 }
@@ -484,7 +484,7 @@ export function getPurchaseStations(state: GameState): PurchaseStation[] {
     ...getPlotStations(state),
     ...getCoopStations(state),
     ...getAutomationStations(state),
-    ...getSkyscraperStation(state),
+    ...getDataCenterStation(state),
   ];
 }
 
@@ -732,10 +732,10 @@ function completeStation(state: GameState, station: PurchaseStation): void {
     resetStationBank(state, station);
     return;
   }
-  if (station.kind === 'skyscraper') {
-    state.skyscraperLevel = Math.min(
-      SKYSCRAPER_MAX_LEVEL,
-      state.skyscraperLevel + 1,
+  if (station.kind === 'data-center') {
+    state.dataCenterLevel = Math.min(
+      DATA_CENTER_MAX_LEVEL,
+      state.dataCenterLevel + 1,
     );
     state.stats.upgradesBought += 1;
     resetStationBank(state, station);

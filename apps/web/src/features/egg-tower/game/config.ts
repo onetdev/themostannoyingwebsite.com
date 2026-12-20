@@ -88,7 +88,6 @@ export const KITCHEN_BASE_CHURN_DURATION = 2.8;
 export const DAIRY_PRODUCT_CAPACITY = 10;
 export const CORNMEAL_CAPACITY = 8;
 export const CORNBREAD_CAPACITY = 8;
-export const BARN_FEED_RADIUS = 2.1;
 export const EGG_TOWER_SAVE_KEY = 'egg-tower-save-v2';
 export const EGG_TOWER_MAX_UPGRADE_LEVEL = 5;
 export const KITCHEN_MAX_LEVEL = 3;
@@ -170,7 +169,6 @@ export const COOKED_EGG_PRICE = 7;
 export const COOKED_EGG_PRICE_PER_MARKET = 2;
 export const COOKED_EGG_PRICE_PER_KITCHEN = 4;
 export const HEN_COST = 15;
-export const FEED_COST_PER_HEN_PER_MINUTE = 0.15;
 export const COOP_LAY_BASE_INTERVAL = 3.2;
 export const COOP_BASE_CAPACITY = 4;
 export const COOP_CAPACITY_PER_LEVEL = 4;
@@ -193,9 +191,9 @@ export const KITCHEN_COOK_DURATION_PER_LEVEL = 0.7;
 export const KITCHEN_BASE_RAW_CAPACITY = 8;
 export const KITCHEN_CAPACITY_PER_LEVEL = 8;
 
-export const SKYSCRAPER_MAX_LEVEL = 5;
-export const SKYSCRAPER_BASE_COST = 3_000;
-export const SKYSCRAPER_COST_GROWTH = 2;
+export const DATA_CENTER_MAX_LEVEL = 5;
+export const DATA_CENTER_BASE_COST = 3_000;
+export const DATA_CENTER_COST_GROWTH = 2;
 
 export interface WorldRect {
   minX: number;
@@ -280,9 +278,6 @@ export function getPurchaseBankRampMultiplier(activeSeconds: number): number {
   );
 }
 
-// Employees skirt the farm buildings along a central north-south spine.
-export const SPINE_X = tileCenterX(0);
-
 export const FARM_BOUNDS = {
   minX: FARM_TILE_BOUNDS.minTX * TILE_SIZE,
   maxX: FARM_TILE_BOUNDS.maxTX * TILE_SIZE,
@@ -324,7 +319,7 @@ export const FARM_LAYOUT = {
   silo: tileRectCenterWorld(TILE_PLACEMENTS.silo),
   dairy: tileRectCenterWorld(TILE_PLACEMENTS.dairy),
   bakery: tileRectCenterWorld(TILE_PLACEMENTS.bakery),
-  skyscraper: tileRectCenterWorld(TILE_PLACEMENTS.datacenter),
+  dataCenter: tileRectCenterWorld(TILE_PLACEMENTS.datacenter),
   trash: tileRectCenterWorld(TILE_PLACEMENTS.trash),
 } as const;
 
@@ -554,13 +549,6 @@ export const PICKUP_TRUCK_PRICE_PER_MARKET = 0.1;
 export const PICKUP_TRUCK_LOAD_RADIUS = 2.3;
 export const PICKUP_TRUCK_LOAD_PER_SECOND = 6;
 export const PICKUP_TRUCK_DRIVE_SPEED = 5.2;
-/** Tiles of the truck footprint when parked/loading (2 wide × 3 long). */
-export const PICKUP_TRUCK_FOOTPRINT_TILES = {
-  tx: TILE_PLACEMENTS.truckParked.tx,
-  tz: TILE_PLACEMENTS.truckParked.tz,
-  tw: TILE_PLACEMENTS.truckParked.tw,
-  td: TILE_PLACEMENTS.truckParked.td,
-} as const satisfies TileRect;
 /** 2-tile-wide lane running from the parking spot through the gate. */
 export const PICKUP_TRUCK_LANE_TILES = TILE_PLACEMENTS.truckLane;
 export const PICKUP_TRUCK_ARRIVAL_POINT: Vec2 = tileRectCenterWorld(
@@ -720,9 +708,9 @@ export function getCoopStorageCost(currentLevel: number): number {
   );
 }
 
-export function getSkyscraperCost(level: number): number {
+export function getDataCenterCost(level: number): number {
   return Math.round(
-    SKYSCRAPER_BASE_COST * SKYSCRAPER_COST_GROWTH ** Math.max(0, level - 1),
+    DATA_CENTER_BASE_COST * DATA_CENTER_COST_GROWTH ** Math.max(0, level - 1),
   );
 }
 

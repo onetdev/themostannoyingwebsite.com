@@ -174,7 +174,7 @@ export function createDebugOverlay(world: FarmWorld): DebugOverlay {
 
   const padBoxes: ObstacleBox[] = [];
   for (let index = 0; index < MAX_PAD_BOXES; index += 1) {
-    const box = createBoxOutline(world, group, materials.skyscraperGlassLit);
+    const box = createBoxOutline(world, group, materials.dataCenterGlassLit);
     setBoxOutlineVisible(box, false);
     padBoxes.push(box);
   }
@@ -184,7 +184,7 @@ export function createDebugOverlay(world: FarmWorld): DebugOverlay {
     const segment = addMesh(gl, {
       parent: group,
       geometry: geometries.box,
-      program: materials.skyscraperGlass,
+      program: materials.dataCenterGlass,
       position: [0, LINE_Y + 0.01, 0],
       scale: [LINE_THICKNESS, LINE_HEIGHT, 0.05],
     });
@@ -303,7 +303,7 @@ function markerController(markers: readonly THREE.Mesh[]) {
 function drawObstacles(overlay: DebugOverlay, state: GameState): void {
   const obstacles = getActiveObstacles(
     state.coops,
-    state.skyscraperLevel,
+    state.dataCenterLevel,
     state.buildings,
     state.truck,
   );

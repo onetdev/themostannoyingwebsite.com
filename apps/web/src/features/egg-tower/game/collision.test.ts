@@ -97,7 +97,7 @@ describe('egg tower collision', () => {
     expect(initial).not.toContain('silo');
     expect(initial).not.toContain('dairy');
     expect(initial).not.toContain('bakery');
-    expect(initial).not.toContain('skyscraper');
+    expect(initial).not.toContain('data-center');
 
     // The silo starts pre-built at level 1, so its footprint blocks right away.
     expect(
@@ -114,10 +114,10 @@ describe('egg tower collision', () => {
     expect(built).toContain('silo');
     expect(built).toContain('dairy');
     expect(built).toContain('bakery');
-    expect(built).not.toContain('skyscraper');
+    expect(built).not.toContain('data-center');
     expect(
       getActiveObstacles(state.coops, 1, state.buildings).some(
-        (obstacle) => obstacle.id === 'skyscraper',
+        (obstacle) => obstacle.id === 'data-center',
       ),
     ).toBe(true);
   });
@@ -149,7 +149,7 @@ describe('egg tower collision', () => {
     );
     const truck = getActiveObstacles(
       state.coops,
-      state.skyscraperLevel,
+      state.dataCenterLevel,
       state.buildings,
       parked,
     ).find((obstacle) => obstacle.id === 'truck');

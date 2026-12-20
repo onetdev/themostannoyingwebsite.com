@@ -42,7 +42,8 @@ import { type ExplosionPool, syncExplosions } from './explosions';
 import { type LampsView, syncLamps } from './lamps';
 import type { Materials } from './materials';
 import { updateProgressBar } from './progress';
-import { type StationLabel, type StationViews, syncStations } from './stations';
+import type { StationLabel } from './station-label';
+import { type StationViews, syncStations } from './stations';
 import { syncTruck, type TruckView } from './truck';
 import { syncWeasels, type WeaselPool } from './weasels';
 import { updateZzzIndicator } from './zzz';
@@ -65,7 +66,7 @@ export interface SceneViews {
   weasels: WeaselPool;
   explosions: ExplosionPool;
   trashBin: TrashBin;
-  skyscraper: DataCenterView;
+  dataCenter: DataCenterView;
   silo: SiloView;
   dairy: DairyView;
   bakery: BakeryView;
@@ -363,7 +364,7 @@ export function syncSceneViews(
     marker,
     weasels,
     explosions,
-    skyscraper,
+    dataCenter,
     silo,
     dairy,
     bakery,
@@ -418,7 +419,7 @@ export function syncSceneViews(
   syncWeasels(weasels, state);
   syncExplosions(explosions, state);
   const nightness = options.nightness ?? 0;
-  syncDataCenter(skyscraper, state.skyscraperLevel, state.elapsed, nightness);
+  syncDataCenter(dataCenter, state.dataCenterLevel, state.elapsed, nightness);
   syncTruck(truck, state);
   syncLamps(lamps, nightness);
 

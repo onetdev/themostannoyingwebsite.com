@@ -16,15 +16,3 @@ export function nextRandom(seed: number): RandomResult {
   const value = ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   return { seed: t >>> 0, value };
 }
-
-export function randomRange(
-  seed: number,
-  min: number,
-  max: number,
-): RandomResult & { value: number } {
-  const result = nextRandom(seed);
-  return {
-    seed: result.seed,
-    value: min + (max - min) * result.value,
-  };
-}

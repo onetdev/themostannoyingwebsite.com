@@ -3,12 +3,12 @@ import { hasActiveLoan, takeLoan } from './economy';
 import { getPurchaseStations } from './stations';
 import type { GameState } from './types';
 
-function skyscraperLocked(state: GameState): boolean {
+function dataCenterLocked(state: GameState): boolean {
   const station = getPurchaseStations(state).find(
-    (entry) => entry.id === 'skyscraper',
+    (entry) => entry.id === 'data-center',
   );
   if (!station) {
-    throw new Error('expected the skyscraper pad');
+    throw new Error('expected the data-center pad');
   }
   return station.locked;
 }
@@ -32,13 +32,13 @@ describe('egg tower automation and loan pads', () => {
     expect(unlockedPad?.locked).toBe(false);
   });
 
-  it('keeps the skyscraper locked until a taken loan is repaid', () => {
+  it('keeps the data center locked until a taken loan is repaid', () => {
     const state = createInitialState();
-    expect(skyscraperLocked(state)).toBe(true);
+    expect(dataCenterLocked(state)).toBe(true);
 
     const indebted = takeLoan(state, 'small');
     expect(hasActiveLoan(indebted)).toBe(true);
-    expect(skyscraperLocked(indebted)).toBe(true);
+    expect(dataCenterLocked(indebted)).toBe(true);
 
     const repaid: GameState = {
       ...indebted,
@@ -48,6 +48,6 @@ describe('egg tower automation and loan pads', () => {
         paid: loan.remaining,
       })),
     };
-    expect(skyscraperLocked(repaid)).toBe(false);
+    expect(dataCenterLocked(repaid)).toBe(false);
   });
 });

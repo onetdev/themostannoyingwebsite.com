@@ -67,20 +67,6 @@ export function worldToTile(point: Vec2): TilePoint {
   };
 }
 
-export function worldRectFromTiles(rect: TileRect): TileWorldRect {
-  return tileRectToWorld(rect);
-}
-
-export function tileRectContainsPoint(rect: TileRect, point: Vec2): boolean {
-  const world = tileRectToWorld(rect);
-  return (
-    point.x >= world.minX &&
-    point.x < world.maxX &&
-    point.z >= world.minZ &&
-    point.z < world.maxZ
-  );
-}
-
 export function isWholeTileRect(rect: TileRect): boolean {
   return (
     Number.isInteger(rect.tx) &&

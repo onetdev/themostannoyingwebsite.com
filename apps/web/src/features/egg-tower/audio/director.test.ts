@@ -93,7 +93,7 @@ describe('SfxDirector', () => {
       purchase('plot', 'plot-1'),
       purchase('coop-hen', 'coop-0-hen'),
       purchase('automation', 'automation-autoCollector'),
-      purchase('skyscraper', 'skyscraper'),
+      purchase('data-center', 'data-center'),
       purchase('upgrade', 'upgrade-worker'),
     ]);
     expect(played).toEqual([

@@ -14,12 +14,12 @@ import {
   getPayrollPerMinute,
   getPickupTruckLoad,
   getQueueCustomers,
+  getSiloCapacity,
   getTotalLoanRemaining,
   hasActiveLoan,
   isNight,
   PICKUP_TRUCK_CAPACITY,
 } from '../game';
-import { getSiloCapacity } from '../game/config';
 
 function DayCycleBadge({ state }: { state: GameState }) {
   const t = useTranslations('eggTower');

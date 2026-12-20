@@ -1,6 +1,7 @@
 import {
   AUTOMATION_DEFINITIONS,
   CUSTOMER_EXIT,
+  DATA_CENTER_MAX_LEVEL,
   DAY_SECONDS,
   EGG_ROT_SECONDS,
   FARM_LAYOUT,
@@ -16,7 +17,6 @@ import {
   MAX_STEP_SECONDS,
   PURCHASE_DWELL_SECONDS,
   RAW_EGG_PRICE,
-  SKYSCRAPER_MAX_LEVEL,
   STATION_POINTS,
   WEASEL_DIG_SECONDS,
   WEASEL_FIRST_INTERVAL,
@@ -910,10 +910,10 @@ describe('egg tower simulation', () => {
     expect(autoBought.automation.autoCollector).toBe(true);
   });
 
-  it('unlocks the skyscraper pad after the loan and builds a story', () => {
+  it('unlocks the data-center pad after the loan and builds a block', () => {
     const state = createInitialState();
     const locked = getPurchaseStations(state).find(
-      (station) => station.id === 'skyscraper',
+      (station) => station.id === 'data-center',
     );
     expect(locked?.locked).toBe(true);
 
@@ -922,23 +922,25 @@ describe('egg tower simulation', () => {
       loans: withLoanPaidFully(state).loans,
     };
     const pad = getPurchaseStations(paidOff).find(
-      (station) => station.id === 'skyscraper',
+      (station) => station.id === 'data-center',
     );
-    if (!pad) throw new Error('expected skyscraper pad');
+    if (!pad) throw new Error('expected data-center pad');
     expect(pad.locked).toBe(false);
     const built = stepMany(
       withCoins(placeWorker(paidOff, pad), pad.cost + 5),
       PURCHASE_DWELL_SECONDS + Math.ceil(pad.cost / 12) + 2,
     );
-    expect(paidOff.skyscraperLevel).toBe(0);
-    expect(built.skyscraperLevel).toBe(1);
+    expect(paidOff.dataCenterLevel).toBe(0);
+    expect(built.dataCenterLevel).toBe(1);
 
     const maxed: GameState = {
       ...paidOff,
-      skyscraperLevel: SKYSCRAPER_MAX_LEVEL,
+      dataCenterLevel: DATA_CENTER_MAX_LEVEL,
     };
     expect(
-      getPurchaseStations(maxed).some((station) => station.id === 'skyscraper'),
+      getPurchaseStations(maxed).some(
+        (station) => station.id === 'data-center',
+      ),
     ).toBe(false);
   });
 
@@ -950,25 +952,25 @@ describe('egg tower simulation', () => {
       loans: withLoanPaidFully(state).loans,
     };
     const pad = getPurchaseStations(paidOff).find(
-      (station) => station.id === 'skyscraper',
+      (station) => station.id === 'data-center',
     );
-    if (!pad) throw new Error('expected skyscraper pad');
+    if (!pad) throw new Error('expected data-center pad');
     const done = stepMany(placeWorker(paidOff, pad), 3);
-    expect(done.skyscraperLevel).toBe(1);
+    expect(done.dataCenterLevel).toBe(1);
     expect(done.coins).toBeLessThan(paidOff.coins);
   });
 
-  it('moves the next-story pad beside the skyscraper after level 1', () => {
+  it('moves the next-block pad beside the data center after level 1', () => {
     const state = createInitialState();
     const paid: GameState = {
       ...state,
       loans: withLoanPaidFully(state).loans,
     };
-    const first = getPurchaseStations(paid).find((s) => s.id === 'skyscraper');
+    const first = getPurchaseStations(paid).find((s) => s.id === 'data-center');
     const next = getPurchaseStations({
       ...paid,
-      skyscraperLevel: 1,
-    }).find((s) => s.id === 'skyscraper');
+      dataCenterLevel: 1,
+    }).find((s) => s.id === 'data-center');
     expect(first).toBeDefined();
     expect(next).toBeDefined();
     if (!first || !next) return;

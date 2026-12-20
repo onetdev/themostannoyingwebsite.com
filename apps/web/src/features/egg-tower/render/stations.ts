@@ -13,14 +13,11 @@ import {
 } from './draw-sprite';
 import { addMesh } from './mesh';
 import { createProgressBar, updateProgressBar } from './progress';
+import type { StationLabel } from './station-label';
 import { createCanvasSprite, refreshCanvasSprite } from './textures';
 import type { FarmWorld } from './world';
 
-export interface StationLabel {
-  title: string;
-  cost: string;
-  lockedLabel?: string;
-}
+export type { StationLabel };
 
 export interface StationView {
   id: string;

@@ -64,7 +64,7 @@ describe('data center block model', () => {
     block.root.traverse((child) => {
       if (
         child instanceof THREE.Mesh &&
-        (child.material as THREE.MeshToonMaterial).name === 'skyscraperFrame'
+        (child.material as THREE.MeshToonMaterial).name === 'dataCenterFrame'
       ) {
         frameColor = (child.material as THREE.MeshToonMaterial).color;
       }

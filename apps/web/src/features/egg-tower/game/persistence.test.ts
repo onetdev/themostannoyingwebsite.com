@@ -317,4 +317,13 @@ describe('egg tower persistence', () => {
       expect(slot.z).toBeLessThanOrEqual(11);
     }
   });
+
+  it('restores the data-center level from the legacy skyscraperLevel key', () => {
+    const base = serialized(createInitialState());
+    const { dataCenterLevel: _ignored, ...legacyBase } = base;
+    const legacy = { ...legacyBase, skyscraperLevel: 3 };
+    expect(parseSavedState(legacy).dataCenterLevel).toBe(3);
+    const current = { ...base, dataCenterLevel: 2 };
+    expect(parseSavedState(current).dataCenterLevel).toBe(2);
+  });
 });

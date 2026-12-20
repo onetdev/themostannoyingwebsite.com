@@ -111,7 +111,7 @@ export function getTruckObstacle(
  */
 export function getActiveObstacles(
   coops: readonly CoopFootprintSource[],
-  skyscraperLevel = 0,
+  dataCenterLevel = 0,
   buildings?: Pick<BuildingsState, 'barnBuilt' | 'silo' | 'dairy' | 'bakery'>,
   truck?: Pick<PickupTruckState, 'phase' | 'x' | 'z'>,
 ): RectObstacle[] {
@@ -148,8 +148,8 @@ export function getActiveObstacles(
   // The single sales stand is always present on the farm and blocks movement.
   obstacles.push(obstacleFromRect('stand', STAND_WORLD_BOUNDS));
 
-  if (skyscraperLevel > 0) {
-    obstacles.push(obstacleFromRect('skyscraper', DATA_CENTER_WORLD_BOUNDS));
+  if (dataCenterLevel > 0) {
+    obstacles.push(obstacleFromRect('data-center', DATA_CENTER_WORLD_BOUNDS));
   }
 
   obstacles.push(obstacleFromRect('trash', TRASH_WORLD_BOUNDS));
@@ -229,14 +229,14 @@ export function resolveWorkerPosition(
 
 export function resolveWorkerPositionForState(
   state: Pick<GameState, 'coops' | 'buildings'> &
-    Partial<Pick<GameState, 'skyscraperLevel' | 'truck'>>,
+    Partial<Pick<GameState, 'dataCenterLevel' | 'truck'>>,
   point: Vec2,
 ): Vec2 {
   return resolveWorkerPosition(
     point,
     getActiveObstacles(
       state.coops,
-      state.skyscraperLevel ?? 0,
+      state.dataCenterLevel ?? 0,
       state.buildings,
       state.truck,
     ),

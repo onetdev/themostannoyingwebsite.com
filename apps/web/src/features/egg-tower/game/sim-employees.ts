@@ -291,7 +291,7 @@ function dairyPoint(): Vec2 {
 function activeObstacles(state: GameState) {
   return getActiveObstacles(
     state.coops,
-    state.skyscraperLevel,
+    state.dataCenterLevel,
     state.buildings,
     state.truck,
   );

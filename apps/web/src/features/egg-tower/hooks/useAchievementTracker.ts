@@ -5,9 +5,9 @@ import { emit } from '@/platform/events/event-bus';
 import { sfx } from '../audio';
 import {
   areAllLoansPaidOff,
+  DATA_CENTER_MAX_LEVEL,
   FULL_CREW_ORDER,
   type GameState,
-  SKYSCRAPER_MAX_LEVEL,
 } from '../game';
 
 interface AchievementBaseline {
@@ -23,7 +23,7 @@ function getAchievementBaseline(state: GameState): AchievementBaseline {
     eggsSold: state.stats.eggsSold,
     customersServed: state.stats.customersServed,
     loanPaid: areAllLoansPaidOff(state),
-    towerTopped: state.skyscraperLevel >= SKYSCRAPER_MAX_LEVEL,
+    towerTopped: state.dataCenterLevel >= DATA_CENTER_MAX_LEVEL,
     fullCrew: FULL_CREW_ORDER.every((id) => state.automation[id]),
   };
 }

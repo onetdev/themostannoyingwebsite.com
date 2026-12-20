@@ -2,9 +2,9 @@ import * as THREE from 'three';
 import {
   COOP_UPGRADE_MAX_LEVEL,
   DAIRY_MAX_LEVEL,
+  DATA_CENTER_MAX_LEVEL,
   KITCHEN_MAX_LEVEL,
   SILO_MAX_LEVEL,
-  SKYSCRAPER_MAX_LEVEL,
 } from '../game';
 import {
   createCoop,
@@ -50,7 +50,7 @@ export interface ShowcaseRow {
 export const SHOWCASE_ROWS: readonly ShowcaseRow[] = [
   { id: 'coop', levels: COOP_UPGRADE_MAX_LEVEL },
   { id: 'barn', levels: KITCHEN_MAX_LEVEL },
-  { id: 'tower', levels: SKYSCRAPER_MAX_LEVEL },
+  { id: 'tower', levels: DATA_CENTER_MAX_LEVEL },
   { id: 'silo', levels: SILO_MAX_LEVEL },
   { id: 'dairy', levels: DAIRY_MAX_LEVEL },
   { id: 'bakery', levels: 1 },
@@ -101,7 +101,7 @@ function buildBarnCells(world: FarmWorld): ShowcaseRawCell[] {
 }
 
 function buildTowerCells(world: FarmWorld): ShowcaseRawCell[] {
-  return Array.from({ length: SKYSCRAPER_MAX_LEVEL }, (_, index) => {
+  return Array.from({ length: DATA_CENTER_MAX_LEVEL }, (_, index) => {
     const level = index + 1;
     const view = createDataCenter(world);
     view.root.position.set(0, 0, 0);

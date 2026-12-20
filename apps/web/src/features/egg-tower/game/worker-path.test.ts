@@ -42,7 +42,7 @@ describe('worker click pathfinding', () => {
     const state = createInitialState();
     const obstacles = getActiveObstacles(
       state.coops,
-      state.skyscraperLevel,
+      state.dataCenterLevel,
       state.buildings,
     );
     // Direct route from west of the barn plot to east of it crosses the barn.
@@ -77,7 +77,7 @@ describe('worker click pathfinding', () => {
     expect(targeted.worker.path.length).toBeGreaterThan(1);
     const obstacles = getActiveObstacles(
       state.coops,
-      state.skyscraperLevel,
+      state.dataCenterLevel,
       state.buildings,
     );
 
@@ -135,7 +135,7 @@ describe('worker click pathfinding', () => {
     if (!targeted.worker.target) return;
     const truck = getActiveObstacles(
       state.coops,
-      state.skyscraperLevel,
+      state.dataCenterLevel,
       state.buildings,
       parked,
     ).find((obstacle) => obstacle.id === 'truck');

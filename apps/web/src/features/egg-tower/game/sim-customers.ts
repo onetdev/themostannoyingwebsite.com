@@ -154,13 +154,6 @@ export function getFrontCustomer(
   return front;
 }
 
-/** True when the customer still has at least one unfulfilled order line. */
-export function customerHasPendingOrder(customer: CustomerState): boolean {
-  return (
-    customer.remaining > 0 && customer.order.some((line) => line.remaining > 0)
-  );
-}
-
 function randomValue(state: GameState): number {
   const result = nextRandom(state.rngState);
   state.rngState = result.seed;

@@ -43,13 +43,20 @@ import { createRuntimeGlbBindings } from './glb-bindings';
 import { createLamps } from './lamps';
 import { applySceneLighting, type SharedLighting } from './materials';
 import { addMesh, disposeObject, enableShadows } from './mesh';
-import { createStationViews, type StationLabel } from './stations';
+import {
+  makeStationFormatter,
+  type StationLabel,
+  type StationTitleResolver,
+} from './station-label';
+import { createStationViews } from './stations';
 import { createSceneRuntime, syncSceneViews } from './sync';
 import { createTraffic, updateTraffic } from './traffic';
 import { createTruckView, getGateOpenAmount } from './truck';
 import { createUpgradeProps, syncUpgradeProps } from './upgrade-props';
 import { createWeaselPool, syncWeasels } from './weasels';
 import { createFarmWorld } from './world';
+
+export type { StationLabel, StationTitleResolver };
 
 export interface SceneTick {
   state: GameState;
@@ -67,101 +74,6 @@ export interface SceneHandle {
   tick(params: SceneTick): GameState;
   resize(width: number, height: number): void;
   destroy(): void;
-}
-
-const UPGRADE_TITLES: Record<string, string> = {
-  'upgrade-worker': 'Worker',
-  'upgrade-market': 'Market',
-  'upgrade-kitchen': 'Kitchen',
-  'upgrade-queue': 'Queue',
-  'upgrade-coldCellar': 'Cold cellar',
-  'upgrade-irrigation': 'Irrigation',
-  'upgrade-guardDog': 'Guard dog',
-  'upgrade-marketing': 'Marketing',
-  'upgrade-bakery': 'Bakery oven',
-  'upgrade-dairy': 'Dairy churn',
-};
-
-const AUTOMATION_TITLES: Record<string, string> = {
-  'automation-autoCollector': 'Picker',
-  'automation-autoCook': 'Cook',
-  'automation-marketRunner': 'Carrier',
-  'automation-autoTrash': 'Trash',
-  'automation-farmhand': 'Farmhand',
-  'automation-harvester': 'Harvester',
-};
-
-export type StationTitleResolver = (station: PurchaseStation) => {
-  title: string;
-  lockedLabel?: string;
-};
-
-export function defaultStationTitle(station: PurchaseStation): {
-  title: string;
-  lockedLabel: string;
-} {
-  const upgradeTitle = UPGRADE_TITLES[station.id];
-  if (upgradeTitle) {
-    return { title: upgradeTitle, lockedLabel: 'Locked' };
-  }
-  if (station.kind === 'plot') {
-    return {
-      title: `Coop ${Number(station.id.replace('plot-', '')) + 1}`,
-      lockedLabel: 'Locked',
-    };
-  }
-  if (station.kind === 'coop-hen') {
-    return { title: 'Hen', lockedLabel: 'Locked' };
-  }
-  if (station.kind === 'coop-quota') {
-    return { title: 'Quota', lockedLabel: 'Locked' };
-  }
-  if (station.kind === 'coop-storage') {
-    return { title: 'Storage', lockedLabel: 'Locked' };
-  }
-  if (station.kind === 'skyscraper') {
-    return { title: 'Tower', lockedLabel: 'Locked' };
-  }
-  if (station.kind === 'barn-plot') {
-    return { title: 'Barn', lockedLabel: 'Locked' };
-  }
-  if (station.kind === 'silo') {
-    return { title: 'Silo', lockedLabel: 'Locked' };
-  }
-  if (station.kind === 'scythe') {
-    return { title: 'Scythe', lockedLabel: 'Locked' };
-  }
-  if (station.kind === 'bakery') {
-    return { title: 'Bakery', lockedLabel: 'Locked' };
-  }
-  if (station.kind === 'dairy') {
-    return { title: 'Dairy', lockedLabel: 'Locked' };
-  }
-  return {
-    title:
-      AUTOMATION_TITLES[station.id] ?? station.id.replace('automation-', ''),
-    lockedLabel: 'Locked',
-  };
-}
-
-function formatCost(cost: number): string {
-  return `$${Math.ceil(cost).toLocaleString('en-US')}`;
-}
-
-function makeStationFormatter(
-  resolveTitle?: StationTitleResolver,
-): (station: PurchaseStation) => StationLabel {
-  return (station) => {
-    const remaining = Math.max(0, station.cost - station.bank);
-    const resolved = resolveTitle
-      ? resolveTitle(station)
-      : defaultStationTitle(station);
-    return {
-      title: resolved.title,
-      cost: formatCost(remaining),
-      lockedCost: resolved.lockedLabel,
-    } as StationLabel & { lockedCost?: string };
-  };
 }
 
 function createLighting(scene: THREE.Scene): SharedLighting {
@@ -193,7 +105,7 @@ function createLighting(scene: THREE.Scene): SharedLighting {
 }
 
 export interface FarmSceneOptions {
-  resolveStationTitle?: StationTitleResolver;
+  resolveStationTitle: StationTitleResolver;
 }
 
 export function createFarmScene(
@@ -237,7 +149,7 @@ export function createFarmScene(
   const traffic = createTraffic(world);
   const weasels = createWeaselPool(world);
   const explosions = createExplosionPool(world);
-  const skyscraper = createDataCenter(world);
+  const dataCenter = createDataCenter(world);
   const silo = createSilo(world);
   const dairy = createDairy(world);
   const bakery = createBakery(world);
@@ -273,7 +185,7 @@ export function createFarmScene(
     marker,
     weasels,
     explosions,
-    skyscraper,
+    dataCenter,
     silo,
     dairy,
     bakery,

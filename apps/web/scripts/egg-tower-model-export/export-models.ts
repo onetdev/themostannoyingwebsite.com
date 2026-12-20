@@ -29,7 +29,7 @@ const { convertToStandardMaterials, nameMeshesByMaterial, stripHelperObjects } =
 
 const OUTPUT_DIR = resolve(process.cwd(), 'public/assets/egg-tower/models');
 
-// See scripts/build-egg-tower-models.ts: GLTFExporter's binary path expects a
+// GLTFExporter's binary path expects a
 // browser FileReader/Blob, so provide the tiny slice Node needs.
 function installFileReaderPolyfill(): void {
   const globalScope = globalThis as unknown as {

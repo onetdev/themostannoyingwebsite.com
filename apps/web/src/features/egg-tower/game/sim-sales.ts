@@ -5,12 +5,7 @@ import {
   STAR_BONUS_MULTIPLIER,
 } from './config';
 import { applySaleProceeds, roundCurrency } from './economy';
-import {
-  addStandProduct,
-  getOrderRemaining,
-  getStandProduct,
-  takeStandProduct,
-} from './goods';
+import { getOrderRemaining, getStandProduct, takeStandProduct } from './goods';
 import { getFrontCustomer } from './sim-customers';
 import type {
   CustomerState,
@@ -379,12 +374,4 @@ export function sellStandToCustomer(
     events,
     source: QUEUE_STAND,
   });
-}
-
-export function addStandStock(
-  stand: GameState['market']['stand'],
-  product: ProductId,
-  count: number,
-): void {
-  addStandProduct(stand, product, count);
 }

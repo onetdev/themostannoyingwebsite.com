@@ -66,7 +66,7 @@ export function createLamps(world: FarmWorld): LampsView {
     addMesh(gl, {
       parent: root,
       geometry: geometries.box,
-      program: materials.skyscraperDark,
+      program: materials.dataCenterDark,
       position: [0, POST_HEIGHT - 0.08, 0.32],
       scale: [0.18, 0.12, 0.18],
     });

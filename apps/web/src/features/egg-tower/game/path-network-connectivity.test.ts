@@ -1,5 +1,5 @@
-import { FARM_LAYOUT, getCoopFrontPoint, STATION_POINTS } from '../game';
-import { arePathsConnected, FARM_PATH_PATCHES } from './path-layout';
+import { FARM_LAYOUT, getCoopFrontPoint, STATION_POINTS } from './config';
+import { arePathsConnected, FARM_PATH_PATCHES } from './path-network';
 
 function patchAt(point: { x: number; z: number }): boolean {
   return FARM_PATH_PATCHES.some(

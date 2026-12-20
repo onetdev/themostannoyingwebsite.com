@@ -5,35 +5,6 @@ import type {
   QueueStandState,
 } from './types';
 
-export const PRODUCT_IDS: readonly ProductId[] = [
-  'rawEgg',
-  'cookedEgg',
-  'corn',
-  'cornmeal',
-  'cornbread',
-  'milk',
-  'cheese',
-  'butter',
-];
-
-export interface StandStock {
-  raw: number;
-  cooked: number;
-  rawRotten: number;
-  cookedRotten: number;
-  rawRotTimer: number;
-  cookedRotTimer: number;
-  cornbread: number;
-  cheese: number;
-  butter: number;
-  cornbreadRotten: number;
-  cheeseRotten: number;
-  butterRotten: number;
-  cornbreadRotTimer: number;
-  cheeseRotTimer: number;
-  butterRotTimer: number;
-}
-
 export function getStandProduct(
   stand: QueueStandState,
   product: ProductId,
@@ -140,27 +111,6 @@ export function getStandRottenTotal(stand: QueueStandState): number {
     stand.cheeseRotten +
     stand.butterRotten
   );
-}
-
-export function hasStandProduct(
-  stand: QueueStandState,
-  product: ProductId,
-): boolean {
-  return getStandProduct(stand, product) > 0;
-}
-
-/** True when the customer still has any unfulfilled order line. */
-export function hasPendingOrder(customer: {
-  order: readonly OrderLine[];
-  remaining: number;
-}): boolean {
-  return (
-    customer.remaining > 0 && customer.order.some((line) => line.remaining > 0)
-  );
-}
-
-export function getOrderTotal(order: readonly OrderLine[]): number {
-  return order.reduce((total, line) => total + line.count, 0);
 }
 
 export function getOrderRemaining(order: readonly OrderLine[]): number {

@@ -14,7 +14,7 @@ export interface EggTowerSceneProps {
   movementRef: React.MutableRefObject<GameInput>;
   onPick: (point: Vec2) => void;
   onFallback: () => void;
-  resolveStationTitle?: StationTitleResolver;
+  resolveStationTitle: StationTitleResolver;
   /** Receives the simulation events and resulting state for each tick. */
   onSimulationEvents?: (
     events: readonly SimulationEvent[],
@@ -45,14 +45,12 @@ export function EggTowerScene({
     onFallback,
     resolveStationTitle,
     onSimulationEvents,
-    lockedLabel: t('station.locked'),
   });
   handlersRef.current = {
     onPick,
     onFallback,
     resolveStationTitle,
     onSimulationEvents,
-    lockedLabel: t('station.locked'),
   };
 
   // The scene is created once; station labels resolve through a ref so
@@ -68,10 +66,7 @@ export function EggTowerScene({
     try {
       scene = createFarmScene(canvas, {
         resolveStationTitle: (station) =>
-          handlersRef.current.resolveStationTitle?.(station) ?? {
-            title: station.id,
-            lockedLabel: handlersRef.current.lockedLabel,
-          },
+          handlersRef.current.resolveStationTitle(station),
       });
     } catch {
       handlersRef.current.onFallback();

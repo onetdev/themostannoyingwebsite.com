@@ -1,7 +1,10 @@
 import * as THREE from 'three';
-import type { UpgradeLevels } from '../game';
-import { tileCenter } from '../game/grid';
-import { UPGRADE_PROP_TILES, type UpgradePropId } from '../game/tile-map';
+import {
+  tileCenter,
+  UPGRADE_PROP_TILES,
+  type UpgradeLevels,
+  type UpgradePropId,
+} from '../game';
 import { addMesh } from './mesh';
 import type { FarmWorld } from './world';
 

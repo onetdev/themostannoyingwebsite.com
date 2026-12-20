@@ -47,8 +47,8 @@ function purchaseSfx(
       return 'hen-bought';
     case 'automation':
       return 'employee-hired';
-    case 'skyscraper':
-      return state.skyscraperLevel >= 5 ? 'tower-topped' : 'story-built';
+    case 'data-center':
+      return state.dataCenterLevel >= 5 ? 'tower-topped' : 'story-built';
     case 'upgrade':
       return event.stationId === 'upgrade-worker'
         ? 'speed-upgrade'
@@ -101,8 +101,6 @@ const STAT_SFX: ReadonlyArray<readonly [keyof GameState['stats'], SfxEvent]> = [
   ['butterMade', 'dairy-churn'],
   ['eggsRotten', 'egg-rot'],
 ];
-
-export type SfxDirectorSnapshot = Omit<SfxDirectorState, 'lastPlayed'>;
 
 /**
  * Turns simulation events and state deltas into SFX calls, throttling repeated

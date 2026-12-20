@@ -11,7 +11,7 @@ describe('debug overlay data sources', () => {
     expect(ids).not.toContain('kitchen');
     expect(ids).toContain('stand');
     expect(ids).toContain('pond');
-    expect(ids).not.toContain('skyscraper');
+    expect(ids).not.toContain('data-center');
     const built = getActiveObstacles(state.coops, 0, {
       ...state.buildings,
       barnBuilt: true,
@@ -19,7 +19,7 @@ describe('debug overlay data sources', () => {
     expect(built.map((o) => o.id)).toContain('kitchen');
     expect(
       getActiveObstacles(state.coops, 1, state.buildings).some(
-        (o) => o.id === 'skyscraper',
+        (o) => o.id === 'data-center',
       ),
     ).toBe(true);
   });

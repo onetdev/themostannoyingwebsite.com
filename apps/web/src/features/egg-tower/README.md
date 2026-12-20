@@ -709,7 +709,6 @@ centered on their base:
 
 Run `pnpm --filter @maw/web run build:egg-tower-models` to regenerate them and
 `pnpm --filter @maw/web run verify:egg-tower-models` to check every file parses
-with non-empty bounds. `scripts/build-egg-tower-models.ts` remains as a
-compatibility wrapper. The showcase itself keeps building procedurally from the
+with non-empty bounds. The showcase itself keeps building procedurally from the
 same `render/showcase-models.ts` builders so the GLBs can be edited externally
 (including with agentic CAD tools such as Sculta) and re-imported later.

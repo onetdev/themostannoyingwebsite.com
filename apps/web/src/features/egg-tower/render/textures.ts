@@ -39,8 +39,3 @@ export function refreshCanvasSprite(
   sprite.texture.needsUpdate = true;
   sprite.lastDrawKey = drawKey;
 }
-
-export function disposeCanvasSprite(sprite: CanvasSprite): void {
-  sprite.material.dispose();
-  sprite.texture.dispose();
-}

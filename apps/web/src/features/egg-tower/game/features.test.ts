@@ -65,7 +65,7 @@ function buyStation(state: GameState, id: string): GameState {
 }
 
 describe('egg tower loan instant repayment', () => {
-  it('repays a loan in full immediately and unlocks the skyscraper', () => {
+  it('repays a loan in full immediately and unlocks the data center', () => {
     const state = takeLoan({ ...createInitialState(), coins: 2_000 }, 'small');
     const { state: repaid, paid } = repayLoan(state, 'small');
     expect(paid).toBe(1_000);
@@ -73,7 +73,7 @@ describe('egg tower loan instant repayment', () => {
     expect(repaid.loans[0]?.paid).toBe(LOAN_OFFERS.small.principal);
     expect(repaid.coins).toBe(state.coins - 1_000);
     const tower = getPurchaseStations(repaid).find(
-      (s) => s.id === 'skyscraper',
+      (s) => s.id === 'data-center',
     );
     expect(tower?.locked).toBe(false);
   });

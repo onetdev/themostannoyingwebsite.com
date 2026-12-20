@@ -28,7 +28,7 @@ import { useAudioPreload } from '../hooks/useAudioPreload';
 import { useCheatCode } from '../hooks/useCheatCode';
 import { useFullscreen } from '../hooks/useFullscreen';
 import { useKeyboardMovement } from '../hooks/useKeyboardMovement';
-import type { StationTitleResolver } from '../render/scene';
+import { useStationTitleResolver } from '../hooks/useStationTitleResolver';
 import { useEggTowerStore } from '../stores/egg-tower';
 import { useEggTowerVolumeStore } from '../stores/volume-settings';
 import { isEditableTarget } from '../utils/editable-target';
@@ -197,7 +197,7 @@ export function EggTowerGame() {
       }
       // The data center ambience is silent until a block is built, then gets
       // louder and slightly higher-pitched with every added level (1–5).
-      sfx.syncDataCenterHum(next.skyscraperLevel);
+      sfx.syncDataCenterHum(next.dataCenterLevel);
       // Surface truck arrival and payout announcements to the HUD.
       for (const event of events) {
         if (event.type === 'truck-arrived') {
@@ -413,62 +413,7 @@ export function EggTowerGame() {
   }, [achievements.reset, movementRef, resetGame, t]);
 
   const isSceneReady = hasHydrated && !isWebglFallback;
-
-  const resolveStationTitle = useCallback<StationTitleResolver>(
-    (station) => {
-      const upgradeId = station.id.replace('upgrade-', '');
-      if (station.kind === 'upgrade') {
-        return {
-          title: t(`station.upgrades.${upgradeId}` as never),
-          lockedLabel: t('station.locked'),
-        };
-      }
-      if (station.kind === 'plot') {
-        return {
-          title: t('station.coop', {
-            number: Number(station.id.replace('plot-', '')) + 1,
-          }),
-          lockedLabel: t('station.locked'),
-        };
-      }
-      if (station.kind === 'coop-hen') {
-        return { title: t('station.hen'), lockedLabel: t('station.locked') };
-      }
-      if (station.kind === 'coop-quota') {
-        return { title: t('station.quota'), lockedLabel: t('station.locked') };
-      }
-      if (station.kind === 'coop-storage') {
-        return {
-          title: t('station.storage'),
-          lockedLabel: t('station.locked'),
-        };
-      }
-      if (station.kind === 'skyscraper') {
-        return { title: t('station.tower'), lockedLabel: t('station.locked') };
-      }
-      if (station.kind === 'barn-plot') {
-        return { title: t('station.barn'), lockedLabel: t('station.locked') };
-      }
-      if (station.kind === 'silo') {
-        return { title: t('station.silo'), lockedLabel: t('station.locked') };
-      }
-      if (station.kind === 'scythe') {
-        return { title: t('station.scythe'), lockedLabel: t('station.locked') };
-      }
-      if (station.kind === 'bakery') {
-        return { title: t('station.bakery'), lockedLabel: t('station.locked') };
-      }
-      if (station.kind === 'dairy') {
-        return { title: t('station.dairy'), lockedLabel: t('station.locked') };
-      }
-      const id = station.id.replace('automation-', '');
-      return {
-        title: t(`station.automation.${id}` as never),
-        lockedLabel: t('station.locked'),
-      };
-    },
-    [t],
-  );
+  const resolveStationTitle = useStationTitleResolver();
 
   return (
     <div

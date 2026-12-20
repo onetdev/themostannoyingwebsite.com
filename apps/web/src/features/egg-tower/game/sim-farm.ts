@@ -12,12 +12,8 @@ import {
   getDerivedStats,
   getSiloCapacity,
   hasBarn,
-  STARTER_CASH,
 } from './config';
-import { addStandProduct, getStandRottenTotal, getStandTotal } from './goods';
 import type { GameState, SimulationEvent, Vec2 } from './types';
-
-export { STARTER_CASH };
 
 const CORN_CUT_RADIUS = 0.75;
 const SILO_DEPOSIT_RADIUS = 1.8;
@@ -380,5 +376,3 @@ export function workerNearBarn(state: GameState): boolean {
     ) <= BARN_INTERACTION_RADIUS
   );
 }
-
-export { addStandProduct, getStandRottenTotal, getStandTotal };

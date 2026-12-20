@@ -1,6 +1,10 @@
 import * as THREE from 'three';
-import { FARM_LAYOUT, TILE_SIZE } from '../game';
-import { WILDFLOWER_TILES } from '../game/tile-map';
+import {
+  FARM_LAYOUT,
+  FARM_PATH_PATCHES,
+  TILE_SIZE,
+  WILDFLOWER_TILES,
+} from '../game';
 import { getCornModelAssets } from './corn-model';
 import { createPerimeterFence } from './fence';
 import {
@@ -9,7 +13,7 @@ import {
   getPathPatchMaterial,
 } from './ground-textures';
 import { addMesh } from './mesh';
-import { FARM_PATH_PATCHES } from './path-layout';
+
 import {
   CUSTOMER_PAVEMENT,
   CUSTOMER_ROAD,
