@@ -1,6 +1,5 @@
 import {
   distanceBetween,
-  FARM_LAYOUT,
   getPickupTruckPrices,
   PICKUP_TRUCK_ARRIVAL_INTERVAL_MAX,
   PICKUP_TRUCK_ARRIVAL_INTERVAL_MIN,

@@ -1,7 +1,6 @@
 import {
   AUTOMATION_DEFINITIONS,
   AUTOMATION_ORDER,
-  LOAN_OFFER_ORDER,
   LOAN_OFFERS,
   MAX_LOANS,
 } from './config';

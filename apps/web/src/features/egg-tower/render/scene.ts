@@ -4,7 +4,6 @@ import {
   type GameInput,
   type GameState,
   MAX_STEP_SECONDS,
-  type PurchaseStation,
   type SimulationEvent,
   stepSimulation,
   type Vec2,
