@@ -40,6 +40,8 @@ export interface Worker {
   group: THREE.Group;
   rig: FigureRig;
   carried: EggStack;
+  scythe: THREE.Group;
+  cornStack: THREE.Mesh[];
 }
 
 export interface TrashBin {
@@ -329,54 +331,6 @@ function addBarnWindow(world: FarmWorld, group: THREE.Group) {
   }
 }
 
-function addSilo(world: FarmWorld, group: THREE.Group) {
-  const { gl, geometries, materials } = world;
-  const x = 1.5;
-  const z = -1.55;
-  addMesh(gl, {
-    parent: group,
-    geometry: geometries.cylinder,
-    program: materials.silo,
-    position: [x, 1.24, z],
-    scale: [0.74, 2.5, 0.74],
-  });
-  for (const y of [0.55, 1.45, 2.35]) {
-    addMesh(gl, {
-      parent: group,
-      geometry: geometries.cylinder,
-      program: materials.siloBand,
-      position: [x, y, z],
-      scale: [0.77, 0.08, 0.77],
-    });
-  }
-  addMesh(gl, {
-    parent: group,
-    geometry: geometries.sphere,
-    program: materials.silo,
-    position: [x, 2.5, z],
-    scale: [0.8, 0.62, 0.8],
-  });
-  // Ladder up the side of the silo.
-  for (const side of [-1, 1]) {
-    addMesh(gl, {
-      parent: group,
-      geometry: geometries.box,
-      program: materials.barnRoofDark,
-      position: [x - 0.78, 1.25, z + side * 0.12],
-      scale: [0.06, 2.45, 0.06],
-    });
-  }
-  for (let index = 0; index < 6; index += 1) {
-    addMesh(gl, {
-      parent: group,
-      geometry: geometries.box,
-      program: materials.barnRoofDark,
-      position: [x - 0.78, 0.25 + index * 0.4, z],
-      scale: [0.05, 0.05, 0.3],
-    });
-  }
-}
-
 function addChimney(world: FarmWorld, group: THREE.Group): THREE.Group[] {
   const { gl, geometries, materials } = world;
   addMesh(gl, {
@@ -540,7 +494,6 @@ export function createKitchen(world: FarmWorld): Kitchen {
   addBarnRoof(world, tierOne);
   addBarnFront(world, tierOne);
   addBarnWindow(world, tierOne);
-  addSilo(world, tierOne);
 
   const tierTwo = new THREE.Group();
   group.add(tierTwo);
@@ -855,7 +808,39 @@ export function createWorker(world: FarmWorld): Worker {
   carried.items.forEach((item) => {
     item.scale.set(0.25, 0.33, 0.25);
   });
-  return { group: rig.root, rig, carried };
+  const carriedParent = carried.parent ?? rig.root;
+  const scythe = new THREE.Group();
+  scythe.position.set(0.34, -0.91, 0.12);
+  scythe.rotation.z = -0.45;
+  carriedParent.add(scythe);
+  addMesh(gl, {
+    parent: scythe,
+    geometry: geometries.cylinder,
+    program: materials.barnWindow,
+    position: [0, 0.55, 0],
+    scale: [0.06, 1.2, 0.06],
+  });
+  const blade = addMesh(gl, {
+    parent: scythe,
+    geometry: geometries.box,
+    program: materials.strawHatBand,
+    position: [0.3, 1.15, 0],
+    scale: [0.64, 0.07, 0.12],
+  });
+  blade.rotation.z = 0.35;
+  scythe.visible = false;
+  const cornStack: THREE.Mesh[] = [];
+  for (let index = 0; index < 6; index += 1) {
+    const cob = new THREE.Mesh(geometries.sphere, materials.corn);
+    cob.castShadow = true;
+    cob.receiveShadow = true;
+    cob.scale.set(0.17, 0.26, 0.17);
+    cob.position.set((index % 2) * 0.1 - 0.05, -0.14 + index * 0.2, 0);
+    cob.visible = false;
+    carriedParent.add(cob);
+    cornStack.push(cob);
+  }
+  return { group: rig.root, rig, carried, scythe, cornStack };
 }
 
 export function syncWorkerFigure(

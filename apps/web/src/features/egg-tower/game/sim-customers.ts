@@ -10,12 +10,15 @@ import {
   QUEUE_FRONT_FACING,
 } from './config';
 import { isNight } from './day-cycle';
+import { createOrderLine, getOrderRemaining } from './goods';
 import { nextRandom } from './rng';
 import type {
   CustomerPhase,
   CustomerState,
   GameState,
   MarketState,
+  OrderLine,
+  ProductId,
   Vec2,
 } from './types';
 
@@ -26,6 +29,47 @@ export interface CreateCustomerOptions {
   derived: DerivedStats;
   phase: CustomerPhase;
   slotIndex: number;
+  /** Products the farm can currently sell; defaults to plain eggs. */
+  unlockedProducts?: readonly ProductId[];
+}
+
+/** Builds the order lines a customer wants from what the farm produces. */
+export function buildCustomerOrder(
+  demand: number,
+  unlockedProducts: readonly ProductId[] = ['rawEgg', 'cookedEgg'],
+): OrderLine[] {
+  const products = unlockedProducts.filter(
+    (product) =>
+      product === 'rawEgg' ||
+      product === 'cookedEgg' ||
+      product === 'cornbread' ||
+      product === 'cheese' ||
+      product === 'butter',
+  );
+  if (products.length === 0) {
+    return [createOrderLine('rawEgg', demand)];
+  }
+  // Keep egg orders as the primary demand and give specialty goods one line
+  // each so orders stay readable in the bubble.
+  const eggs = products.filter(
+    (product) => product === 'rawEgg' || product === 'cookedEgg',
+  );
+  const specialties = products.filter(
+    (product) => product !== 'rawEgg' && product !== 'cookedEgg',
+  );
+  const lines: OrderLine[] = [];
+  const mainEgg = eggs[0] ?? 'rawEgg';
+  const specialtyCount = specialties.length;
+  const eggCount = Math.max(1, demand - specialtyCount);
+  lines.push(createOrderLine(mainEgg, eggCount));
+  for (const product of specialties) {
+    lines.push(createOrderLine(product, 1));
+  }
+  const total = getOrderRemaining(lines);
+  if (total < demand) {
+    lines[0] = createOrderLine(mainEgg, eggCount + (demand - total));
+  }
+  return lines;
 }
 
 export function createQueueCustomer({
@@ -35,9 +79,11 @@ export function createQueueCustomer({
   derived,
   phase,
   slotIndex,
+  unlockedProducts,
 }: CreateCustomerOptions): CustomerState {
   const slot = getQueueSlot(slotIndex);
   const waiting = phase === 'waiting';
+  const order = buildCustomerOrder(derived.customerDemand, unlockedProducts);
   return {
     id,
     colorIndex,
@@ -46,13 +92,25 @@ export function createQueueCustomer({
     z: waiting ? slot.z : CUSTOMER_SPAWN.z,
     facing: waiting ? QUEUE_FRONT_FACING : Math.PI,
     demand: derived.customerDemand,
-    remaining: derived.customerDemand,
+    remaining: getOrderRemaining(order),
+    order,
     anger: 0,
     patience: derived.customerPatience,
     isStar,
     served: false,
     leaveReason: null,
   };
+}
+
+function orderProductsForState(state: GameState): ProductId[] {
+  const products: ProductId[] = ['rawEgg', 'cookedEgg'];
+  if (state.buildings.bakery && state.buildings.barnBuilt) {
+    products.push('cornbread');
+  }
+  if (state.buildings.dairy.built) {
+    products.push('cheese', 'butter');
+  }
+  return products;
 }
 
 function isQueued(customer: CustomerState): boolean {
@@ -77,7 +135,20 @@ export function getFrontCustomer(
   if (front?.phase !== 'waiting') {
     return null;
   }
+  // Only a customer physically standing at the front slot is serveable; the
+  // next customer must walk up to slot 0 after the previous one leaves.
+  const slot = getQueueSlot(0);
+  if (distanceBetween(front, slot) > CUSTOMER_ARRIVE_DISTANCE) {
+    return null;
+  }
   return front;
+}
+
+/** True when the customer still has at least one unfulfilled order line. */
+export function customerHasPendingOrder(customer: CustomerState): boolean {
+  return (
+    customer.remaining > 0 && customer.order.some((line) => line.remaining > 0)
+  );
 }
 
 function randomValue(state: GameState): number {
@@ -112,6 +183,7 @@ function spawnCustomer(state: GameState, derived: DerivedStats): void {
       derived,
       phase: 'walking',
       slotIndex: 0,
+      unlockedProducts: orderProductsForState(state),
     }),
   );
   market.nextCustomerId += 1;
@@ -163,28 +235,62 @@ function moveToward(
   return false;
 }
 
+function advanceQueueSlot(
+  customer: CustomerState,
+  slotIndex: number,
+  dt: number,
+): void {
+  const slot = getQueueSlot(slotIndex);
+  const distance = Math.hypot(customer.x - slot.x, customer.z - slot.z);
+  if (distance > CUSTOMER_ARRIVE_DISTANCE) {
+    const arrived = moveToward(customer, slot, dt);
+    if (!arrived) {
+      customer.phase = 'walking';
+      customer.facing = Math.atan2(slot.x - customer.x, slot.z - customer.z);
+      return;
+    }
+  }
+  customer.x = slot.x;
+  customer.z = slot.z;
+  customer.phase = 'waiting';
+  customer.facing = QUEUE_FRONT_FACING;
+}
+
 function updateQueuedCustomer(
   customer: CustomerState,
   slotIndex: number,
   dt: number,
 ): void {
   const slot = getQueueSlot(slotIndex);
-
-  if (customer.phase === 'walking') {
-    if (moveToward(customer, slot, dt)) {
-      customer.phase = 'waiting';
-      customer.facing = QUEUE_FRONT_FACING;
+  const isFront = slotIndex === 0;
+  const distance = Math.hypot(customer.x - slot.x, customer.z - slot.z);
+  // The next customer steps forward to slot 0 only when the slot is free.
+  if (isFront && distance > CUSTOMER_ARRIVE_DISTANCE) {
+    customer.phase = 'walking';
+  } else if (!isFront && customer.phase === 'walking') {
+    // A new arrival still heading to their slot.
+    advanceQueueSlot(customer, slotIndex, dt);
+    return;
+  } else if (!isFront && distance > CUSTOMER_ARRIVE_DISTANCE) {
+    // A waiting customer from a shifted queue (e.g. save) walks to their slot.
+    if (customer.phase === 'waiting') {
+      customer.phase = 'walking';
     }
+    advanceQueueSlot(customer, slotIndex, dt);
     return;
   }
 
-  const distance = Math.hypot(customer.x - slot.x, customer.z - slot.z);
-  if (distance > CUSTOMER_ARRIVE_DISTANCE) {
-    moveToward(customer, slot, dt);
+  if (customer.phase === 'walking') {
+    advanceQueueSlot(customer, slotIndex, dt);
+    if ((customer.phase as CustomerPhase) !== 'waiting') {
+      return;
+    }
   }
-  customer.facing = QUEUE_FRONT_FACING;
 
-  // Hidden anger meter: only customers standing in line lose patience.
+  // Reached the slot: waiting customers at the counter lose patience only.
+  customer.x = slot.x;
+  customer.z = slot.z;
+  customer.facing = QUEUE_FRONT_FACING;
   customer.anger = Math.min(
     1,
     customer.anger + dt / Math.max(customer.patience, 0.1),
@@ -199,6 +305,8 @@ function updateQueuedCustomer(
 
 function updateQueue(state: GameState, dt: number): void {
   const queued = getQueueCustomers(state.market.customers);
+  // Process from front to back so a just-served customer freeing slot 0 lets
+  // the next customer start walking this tick (never instant service).
   queued.forEach((customer, index) => {
     updateQueuedCustomer(customer, index, dt);
   });

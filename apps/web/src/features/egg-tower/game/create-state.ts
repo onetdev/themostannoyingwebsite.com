@@ -1,7 +1,9 @@
 import {
   COOP_PLOT_COSTS,
   FARM_LAYOUT,
+  getCornClumpPositions,
   getDerivedStats,
+  STARTER_CASH,
   WEASEL_FIRST_INTERVAL,
 } from './config';
 import { INITIAL_RNG_SEED } from './rng';
@@ -10,7 +12,7 @@ import { createEmployees } from './sim-employees';
 import type { GameState } from './types';
 
 const STARTING_HENS = 2;
-const STARTING_COINS = 0;
+const STARTING_COINS = STARTER_CASH;
 
 export function createInitialState(): GameState {
   const upgrades = { worker: 1, market: 1, kitchen: 1, queue: 1 };
@@ -30,6 +32,7 @@ export function createInitialState(): GameState {
       autoCook: false,
       marketRunner: false,
       autoTrash: false,
+      farmhand: false,
     },
     employees: createEmployees(),
     purchaseBanks: {},
@@ -69,6 +72,41 @@ export function createInitialState(): GameState {
       cookTimer: 0,
       rawRotTimer: 0,
       cookedRotTimer: 0,
+      cornmeal: 0,
+      cornbread: 0,
+      milk: 0,
+      milkRotten: 0,
+      cheese: 0,
+      butter: 0,
+      cornbreadRotten: 0,
+      cheeseRotten: 0,
+      butterRotten: 0,
+      bakeTimer: 0,
+      churnTimer: 0,
+      millTimer: 0,
+      cornmealRotTimer: 0,
+      cornbreadRotTimer: 0,
+      milkRotTimer: 0,
+      cheeseRotTimer: 0,
+      butterRotTimer: 0,
+    },
+    buildings: {
+      barnBuilt: false,
+      barnBank: 0,
+      scythe: false,
+      bakery: false,
+      bakeryBank: 0,
+      silo: { built: false, corn: 0, level: 1, bank: 0, feedTimer: 0 },
+      dairy: { built: false, milk: 0, level: 1, bank: 0, fillTimer: 0 },
+      cornfield: getCornClumpPositions().map((point, index) => ({
+        id: index,
+        row: Math.floor(index / 10),
+        index: index % 10,
+        x: point.x,
+        z: point.z,
+        regrowTimer: 0,
+      })),
+      cornfieldSeed: 1,
     },
     market: {
       x: FARM_LAYOUT.market.x,
@@ -90,6 +128,15 @@ export function createInitialState(): GameState {
         cookedRotten: 0,
         rawRotTimer: 0,
         cookedRotTimer: 0,
+        cornbread: 0,
+        cheese: 0,
+        butter: 0,
+        cornbreadRotten: 0,
+        cheeseRotten: 0,
+        butterRotten: 0,
+        cornbreadRotTimer: 0,
+        cheeseRotTimer: 0,
+        butterRotTimer: 0,
       },
       nextCustomerTimer: derived.customerSpawnMin,
       nextCustomerId: 2,
@@ -102,6 +149,8 @@ export function createInitialState(): GameState {
       carriedCooked: 0,
       carriedRotten: 0,
       carriedRotTimer: 0,
+      carriedCorn: 0,
+      carriedMilk: 0,
       target: null,
       isMoving: false,
     },
@@ -117,6 +166,11 @@ export function createInitialState(): GameState {
       eggsRotten: 0,
       eggsTrashed: 0,
       customersExploded: 0,
+      cornHarvested: 0,
+      cornbreadBaked: 0,
+      milkCollected: 0,
+      cheeseMade: 0,
+      butterMade: 0,
     },
   };
 }

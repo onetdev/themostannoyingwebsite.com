@@ -4,14 +4,20 @@ import {
   COOP_PLOT_COSTS,
   COOP_UPGRADE_MAX_LEVEL,
   CUSTOMER_COLOR_COUNT,
+  DAIRY_MAX_LEVEL,
+  DAIRY_PRODUCT_CAPACITY,
   EGG_TOWER_MAX_UPGRADE_LEVEL,
   FARM_LAYOUT,
   getCoopEggCapacity,
+  getCornClumpPositions,
+  getDairyCapacity,
   getDerivedStats,
   getHenCapacity,
+  getSiloCapacity,
   KITCHEN_MAX_LEVEL,
   LOAN_OFFER_ORDER,
   LOAN_OFFERS,
+  SILO_MAX_LEVEL,
   SKYSCRAPER_MAX_LEVEL,
 } from './config';
 import { roundCurrency } from './economy';
@@ -20,15 +26,21 @@ import { createInitialState } from './simulation';
 import type {
   AccountingState,
   AutomationState,
+  BuildingsState,
   CoopState,
+  CornClumpState,
   CustomerPhase,
   CustomerState,
   EmployeeGoal,
   EmployeeState,
   ExplosionState,
   GameState,
+  KitchenState,
   LoanOfferId,
   LoanState,
+  OrderLine,
+  ProductId,
+  QueueStandState,
   UpgradeLevels,
   WeaselState,
 } from './types';
@@ -84,6 +96,7 @@ function readAutomation(raw: unknown): AutomationState {
       autoCook: false,
       marketRunner: false,
       autoTrash: false,
+      farmhand: false,
     };
   }
   return {
@@ -91,6 +104,7 @@ function readAutomation(raw: unknown): AutomationState {
     autoCook: raw.autoCook === true,
     marketRunner: raw.marketRunner === true,
     autoTrash: raw.autoTrash === true,
+    farmhand: raw.farmhand === true,
   };
 }
 
@@ -217,6 +231,11 @@ function readStats(raw: unknown, fallback: GameState['stats']) {
     eggsRotten: readNonNegative(raw.eggsRotten),
     eggsTrashed: readNonNegative(raw.eggsTrashed),
     customersExploded: readNonNegative(raw.customersExploded),
+    cornHarvested: readNonNegative(raw.cornHarvested),
+    cornbreadBaked: readNonNegative(raw.cornbreadBaked),
+    milkCollected: readNonNegative(raw.milkCollected),
+    cheeseMade: readNonNegative(raw.cheeseMade),
+    butterMade: readNonNegative(raw.butterMade),
   };
 }
 
@@ -302,6 +321,42 @@ function readCoordinate(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : 0;
 }
 
+const ORDER_PRODUCTS: readonly ProductId[] = [
+  'rawEgg',
+  'cookedEgg',
+  'cornmeal',
+  'cornbread',
+  'milk',
+  'cheese',
+  'butter',
+];
+
+function readOrder(
+  raw: unknown,
+  demand: number,
+  _isPending: boolean,
+): OrderLine[] {
+  if (!Array.isArray(raw) || raw.length === 0) {
+    return [{ product: 'rawEgg', count: demand, remaining: demand }];
+  }
+  const lines: OrderLine[] = [];
+  for (const entry of raw) {
+    if (!isRecord(entry)) {
+      continue;
+    }
+    const product = ORDER_PRODUCTS.includes(entry.product as ProductId)
+      ? (entry.product as ProductId)
+      : 'rawEgg';
+    const count = clampInt(entry.count, 1, 999);
+    const remaining = clampInt(entry.remaining, 0, count);
+    lines.push({ product, count, remaining });
+  }
+  if (lines.length === 0) {
+    return [{ product: 'rawEgg', count: demand, remaining: demand }];
+  }
+  return lines;
+}
+
 function readCustomer(
   raw: unknown,
   derived: ReturnType<typeof getDerivedStats>,
@@ -317,6 +372,8 @@ function readCustomer(
   const phase = readCustomerPhase(raw.phase);
   const served = raw.served === true;
   const isPending = phase === 'walking' || (phase === 'waiting' && !served);
+  const order = readOrder(raw.order, demand, isPending);
+  const remaining = order.reduce((total, line) => total + line.remaining, 0);
   return {
     id: Math.max(1, clampInt(raw.id, 1, 999999)),
     colorIndex: clampInt(raw.colorIndex, 0, CUSTOMER_COLOR_COUNT - 1),
@@ -325,7 +382,11 @@ function readCustomer(
     z: readCoordinate(raw.z),
     facing: readCoordinate(raw.facing),
     demand,
-    remaining: isPending ? clampInt(raw.remaining, 0, demand) : 0,
+    remaining: isPending ? remaining : 0,
+    order: order.map((line) => ({
+      ...line,
+      remaining: isPending ? line.remaining : 0,
+    })),
     anger: clampUnit(raw.anger),
     patience: Math.max(
       1,
@@ -358,7 +419,7 @@ function readCustomers(
   return customers;
 }
 
-function readStand(raw: unknown, initial: GameState) {
+function readStand(raw: unknown, initial: GameState): QueueStandState {
   if (!isRecord(raw)) {
     return initial.market.stand;
   }
@@ -369,31 +430,41 @@ function readStand(raw: unknown, initial: GameState) {
     cookedRotten: readNonNegative(raw.cookedRotten),
     rawRotTimer: Math.min(readNonNegative(raw.rawRotTimer), 120),
     cookedRotTimer: Math.min(readNonNegative(raw.cookedRotTimer), 120),
+    cornbread: readNonNegative(raw.cornbread),
+    cheese: readNonNegative(raw.cheese),
+    butter: readNonNegative(raw.butter),
+    cornbreadRotten: readNonNegative(raw.cornbreadRotten),
+    cheeseRotten: readNonNegative(raw.cheeseRotten),
+    butterRotten: readNonNegative(raw.butterRotten),
+    cornbreadRotTimer: Math.min(readNonNegative(raw.cornbreadRotTimer), 120),
+    cheeseRotTimer: Math.min(readNonNegative(raw.cheeseRotTimer), 120),
+    butterRotTimer: Math.min(readNonNegative(raw.butterRotTimer), 120),
   };
 }
 
-function clampStand(
-  stand: GameState['market']['stand'],
-  capacity: number,
-): GameState['market']['stand'] {
-  const total = stand.raw + stand.cooked;
+function clampStand(stand: QueueStandState, capacity: number): QueueStandState {
   const clamped = { ...stand };
-  if (total > capacity) {
-    clamped.raw = Math.min(Math.floor(stand.raw), capacity);
-    clamped.cooked = Math.max(
-      0,
-      Math.min(Math.floor(stand.cooked), capacity - clamped.raw),
-    );
+  let remaining = capacity;
+  for (const key of [
+    'raw',
+    'cooked',
+    'cornbread',
+    'cheese',
+    'butter',
+  ] as const) {
+    clamped[key] = Math.min(Math.floor(clamped[key]), remaining);
+    remaining -= clamped[key];
   }
-  const rottenTotal = clamped.rawRotten + clamped.cookedRotten;
-  clamped.rawRotten = Math.floor(clamped.rawRotten);
-  clamped.cookedRotten = Math.floor(clamped.cookedRotten);
-  if (rottenTotal > capacity) {
-    clamped.rawRotten = Math.min(clamped.rawRotten, capacity);
-    clamped.cookedRotten = Math.max(
-      0,
-      Math.min(clamped.cookedRotten, capacity - clamped.rawRotten),
-    );
+  let rottenRemaining = capacity;
+  for (const key of [
+    'rawRotten',
+    'cookedRotten',
+    'cornbreadRotten',
+    'cheeseRotten',
+    'butterRotten',
+  ] as const) {
+    clamped[key] = Math.min(Math.floor(clamped[key]), rottenRemaining);
+    rottenRemaining -= clamped[key];
   }
   return clamped;
 }
@@ -405,6 +476,10 @@ const EMPLOYEE_GOALS: readonly EmployeeGoal[] = [
   'deliver-stand',
   'collect-rotten',
   'deliver-trash',
+  'cut-corn',
+  'deliver-silo',
+  'collect-milk',
+  'deliver-barn',
 ];
 
 function readEmployeeGoal(value: unknown): EmployeeGoal {
@@ -441,13 +516,43 @@ function readEmployee(raw: unknown, fallback: EmployeeState): EmployeeState {
       raw.rottenSource === 'stand'
         ? raw.rottenSource
         : null,
-    path: path.slice(0, 8),
+    path: path.slice(0, 32),
     carriedRaw: readNonNegative(raw.carriedRaw),
     carriedCooked: readNonNegative(raw.carriedCooked),
     carriedRotten: readNonNegative(raw.carriedRotten),
     carriedRotTimer: Math.min(readNonNegative(raw.carriedRotTimer), 120),
+    carriedCorn: readNonNegative(raw.carriedCorn),
+    carriedMilk: readNonNegative(raw.carriedMilk),
+    carriedSpecialty: readSpecialtyCarry(raw.carriedSpecialty),
+    cornTarget: clampInt(raw.cornTarget, -1, 999),
     timer: readNonNegative(raw.timer),
   };
+}
+
+function readSpecialtyCarry(
+  raw: unknown,
+): { product: ProductId; count: number }[] {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+  const result: { product: ProductId; count: number }[] = [];
+  for (const entry of raw) {
+    if (!isRecord(entry)) {
+      continue;
+    }
+    if (
+      entry.product !== 'cornbread' &&
+      entry.product !== 'cheese' &&
+      entry.product !== 'butter'
+    ) {
+      continue;
+    }
+    const count = clampInt(entry.count, 0, 99);
+    if (count > 0) {
+      result.push({ product: entry.product, count });
+    }
+  }
+  return result;
 }
 
 function clampEmployeeCarry(
@@ -455,7 +560,11 @@ function clampEmployeeCarry(
   capacity: number,
 ): EmployeeState {
   const rotten = Math.min(employee.carriedRotten, capacity);
-  const freshCapacity = capacity - rotten;
+  const specialty = employee.carriedSpecialty.reduce(
+    (total, item) => total + item.count,
+    0,
+  );
+  const freshCapacity = capacity - rotten - specialty;
   const freshTotal = employee.carriedRaw + employee.carriedCooked;
   if (freshTotal <= freshCapacity) {
     return { ...employee, carriedRotten: rotten };
@@ -536,6 +645,150 @@ function readPurchaseBanks(raw: unknown): Record<string, number> {
   return banks;
 }
 
+function readKitchen(
+  raw: unknown,
+  derived: ReturnType<typeof getDerivedStats>,
+  fallback: KitchenState,
+): KitchenState {
+  if (!isRecord(raw)) {
+    return fallback;
+  }
+  return {
+    ...fallback,
+    raw: Math.floor(
+      Math.min(readNonNegative(raw.raw), derived.kitchenRawCapacity),
+    ),
+    cooked: Math.floor(
+      Math.min(readNonNegative(raw.cooked), derived.kitchenCookedCapacity),
+    ),
+    rawRotten: Math.floor(
+      Math.min(readNonNegative(raw.rawRotten), derived.kitchenRawCapacity),
+    ),
+    cookedRotten: Math.floor(
+      Math.min(
+        readNonNegative(raw.cookedRotten),
+        derived.kitchenCookedCapacity,
+      ),
+    ),
+    cookTimer: readNonNegative(raw.cookTimer),
+    rawRotTimer: Math.min(readNonNegative(raw.rawRotTimer), 120),
+    cookedRotTimer: Math.min(readNonNegative(raw.cookedRotTimer), 120),
+    cornmeal: Math.min(Math.floor(readNonNegative(raw.cornmeal)), 8),
+    cornbread: Math.min(Math.floor(readNonNegative(raw.cornbread)), 8),
+    milk: Math.min(
+      Math.floor(readNonNegative(raw.milk)),
+      DAIRY_PRODUCT_CAPACITY,
+    ),
+    milkRotten: Math.min(
+      Math.floor(readNonNegative(raw.milkRotten)),
+      DAIRY_PRODUCT_CAPACITY,
+    ),
+    cheese: Math.min(
+      Math.floor(readNonNegative(raw.cheese)),
+      DAIRY_PRODUCT_CAPACITY,
+    ),
+    butter: Math.min(
+      Math.floor(readNonNegative(raw.butter)),
+      DAIRY_PRODUCT_CAPACITY,
+    ),
+    cornbreadRotten: Math.min(
+      Math.floor(readNonNegative(raw.cornbreadRotten)),
+      8,
+    ),
+    cheeseRotten: Math.min(
+      Math.floor(readNonNegative(raw.cheeseRotten)),
+      DAIRY_PRODUCT_CAPACITY,
+    ),
+    butterRotten: Math.min(
+      Math.floor(readNonNegative(raw.butterRotten)),
+      DAIRY_PRODUCT_CAPACITY,
+    ),
+    bakeTimer: readNonNegative(raw.bakeTimer),
+    churnTimer: readNonNegative(raw.churnTimer),
+    millTimer: readNonNegative(raw.millTimer),
+    cornmealRotTimer: Math.min(readNonNegative(raw.cornmealRotTimer), 120),
+    cornbreadRotTimer: Math.min(readNonNegative(raw.cornbreadRotTimer), 120),
+    milkRotTimer: Math.min(readNonNegative(raw.milkRotTimer), 120),
+    cheeseRotTimer: Math.min(readNonNegative(raw.cheeseRotTimer), 120),
+    butterRotTimer: Math.min(readNonNegative(raw.butterRotTimer), 120),
+  };
+}
+
+function readCornfield(raw: unknown): CornClumpState[] {
+  const base = getCornClumpPositions().map((point, index) => ({
+    id: index,
+    row: Math.floor(index / 10),
+    index: index % 10,
+    x: point.x,
+    z: point.z,
+    regrowTimer: 0,
+  }));
+  if (!Array.isArray(raw)) {
+    return base;
+  }
+  const timers = new Map<number, number>();
+  raw.forEach((entry, index) => {
+    if (isRecord(entry) && typeof entry.id === 'number') {
+      timers.set(entry.id, readNonNegative(entry.regrowTimer));
+    } else {
+      timers.set(index, readNonNegative(entry));
+    }
+  });
+  return base.map((clump) => ({
+    ...clump,
+    regrowTimer: timers.get(clump.id) ?? 0,
+  }));
+}
+
+function readBuildings(
+  raw: unknown,
+  initial: GameState,
+  hadLegacyKitchen: boolean,
+): BuildingsState {
+  if (!isRecord(raw)) {
+    // Old saves existed before the barn plot: keep their kitchen built so
+    // existing farms do not regress into an unbuilt barn.
+    return {
+      ...initial.buildings,
+      barnBuilt: hadLegacyKitchen,
+      scythe: hadLegacyKitchen,
+      silo: { ...initial.buildings.silo, built: hadLegacyKitchen },
+    };
+  }
+  const siloRaw = isRecord(raw.silo) ? raw.silo : {};
+  const dairyRaw = isRecord(raw.dairy) ? raw.dairy : {};
+  const siloBuilt = siloRaw.built === true;
+  const siloLevel = clampInt(siloRaw.level, 1, SILO_MAX_LEVEL);
+  const dairyBuilt = dairyRaw.built === true;
+  const dairyLevel = clampInt(dairyRaw.level, 1, DAIRY_MAX_LEVEL);
+  return {
+    barnBuilt: raw.barnBuilt === true,
+    barnBank: roundCurrency(readNonNegative(raw.barnBank)),
+    scythe: raw.scythe === true,
+    bakery: raw.bakery === true,
+    bakeryBank: roundCurrency(readNonNegative(raw.bakeryBank)),
+    silo: {
+      built: siloBuilt,
+      corn: Math.min(readNonNegative(siloRaw.corn), getSiloCapacity(siloLevel)),
+      level: siloLevel,
+      bank: roundCurrency(readNonNegative(siloRaw.bank)),
+      feedTimer: readNonNegative(siloRaw.feedTimer),
+    },
+    dairy: {
+      built: dairyBuilt,
+      milk: Math.min(
+        readNonNegative(dairyRaw.milk),
+        getDairyCapacity(dairyLevel),
+      ),
+      level: dairyLevel,
+      bank: roundCurrency(readNonNegative(dairyRaw.bank)),
+      fillTimer: readNonNegative(dairyRaw.fillTimer),
+    },
+    cornfield: readCornfield(raw.cornfield),
+    cornfieldSeed: readNonNegative(raw.cornfieldSeed),
+  };
+}
+
 /**
  * Loads and migrates a saved farm state. Any invalid or missing field falls
  * back to the fresh-state default so a stale or hand-edited save can never
@@ -598,40 +851,8 @@ export function parseSavedState(raw: unknown): GameState {
       initial.nextWeaselId,
       clampInt(raw.nextWeaselId, 1, 999999),
     ),
-    kitchen: isRecord(raw.kitchen)
-      ? {
-          raw: Math.floor(
-            Math.min(
-              readNonNegative(raw.kitchen.raw),
-              derived.kitchenRawCapacity,
-            ),
-          ),
-          cooked: Math.floor(
-            Math.min(
-              readNonNegative(raw.kitchen.cooked),
-              derived.kitchenCookedCapacity,
-            ),
-          ),
-          rawRotten: Math.floor(
-            Math.min(
-              readNonNegative(raw.kitchen.rawRotten),
-              derived.kitchenRawCapacity,
-            ),
-          ),
-          cookedRotten: Math.floor(
-            Math.min(
-              readNonNegative(raw.kitchen.cookedRotten),
-              derived.kitchenCookedCapacity,
-            ),
-          ),
-          cookTimer: readNonNegative(raw.kitchen.cookTimer),
-          rawRotTimer: Math.min(readNonNegative(raw.kitchen.rawRotTimer), 120),
-          cookedRotTimer: Math.min(
-            readNonNegative(raw.kitchen.cookedRotTimer),
-            120,
-          ),
-        }
-      : initial.kitchen,
+    kitchen: readKitchen(raw.kitchen, derived, initial.kitchen),
+    buildings: readBuildings(raw.buildings, initial, raw.kitchen !== undefined),
     market: isRecord(raw.market)
       ? {
           ...initial.market,
@@ -660,6 +881,8 @@ export function parseSavedState(raw: unknown): GameState {
             readNonNegative(raw.worker.carriedRotTimer),
             120,
           ),
+          carriedCorn: readNonNegative(raw.worker.carriedCorn),
+          carriedMilk: readNonNegative(raw.worker.carriedMilk),
         }
       : initial.worker,
   };

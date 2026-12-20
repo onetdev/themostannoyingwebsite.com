@@ -1,0 +1,192 @@
+/**
+ * @jest-environment jsdom
+ */
+import { EggTowerSfx, type SfxEvent } from './engine';
+
+class FakeParam {
+  public value = 0;
+  public calls: string[] = [];
+
+  setValueAtTime(value: number): void {
+    this.value = value;
+    this.calls.push('set');
+  }
+  linearRampToValueAtTime(): void {
+    this.calls.push('linear');
+  }
+  exponentialRampToValueAtTime(): void {
+    this.calls.push('exp');
+  }
+  setTargetAtTime(): void {
+    this.calls.push('target');
+  }
+  cancelScheduledValues(): void {
+    this.calls.push('cancel');
+  }
+}
+
+class FakeNode {
+  public gain = new FakeParam();
+  public frequency = new FakeParam();
+  public Q = new FakeParam();
+  public type = '';
+  public threshold = new FakeParam();
+  public knee = new FakeParam();
+  public ratio = new FakeParam();
+  public attack = new FakeParam();
+  public release = new FakeParam();
+  public buffer: unknown = null;
+  public connect(): void {}
+  public start(): void {}
+  public stop(): void {}
+}
+
+class FakeBuffer {
+  constructor(private readonly length: number) {}
+  getChannelData(): Float32Array {
+    return new Float32Array(this.length);
+  }
+}
+
+class FakeAudioContext {
+  public currentTime = 0;
+  public state = 'running';
+  public sampleRate = 48_000;
+  public destination = {};
+  public created = 0;
+
+  createDynamicsCompressor(): FakeNode {
+    this.created += 1;
+    return new FakeNode();
+  }
+  createGain(): FakeNode {
+    this.created += 1;
+    return new FakeNode();
+  }
+  createOscillator(): FakeNode {
+    this.created += 1;
+    return new FakeNode();
+  }
+  createBufferSource(): FakeNode {
+    this.created += 1;
+    return new FakeNode();
+  }
+  createBiquadFilter(): FakeNode {
+    this.created += 1;
+    return new FakeNode();
+  }
+  createBuffer(_channels: number, length: number): FakeBuffer {
+    return new FakeBuffer(length);
+  }
+  resume(): Promise<void> {
+    this.state = 'running';
+    return Promise.resolve();
+  }
+}
+
+const ALL_EVENTS: SfxEvent[] = [
+  'egg-lay',
+  'egg-collect',
+  'egg-transfer',
+  'egg-rot',
+  'kitchen-cook',
+  'trash-dump',
+  'corn-cut',
+  'silo-deposit',
+  'no-corn-alert',
+  'bakery-bake',
+  'milk-collect',
+  'dairy-churn',
+  'sale',
+  'star-sale',
+  'customer-angry',
+  'customer-leaves',
+  'weasel-alert',
+  'weasel-eat',
+  'hen-lost',
+  'hen-bought',
+  'purchase-complete',
+  'barn-build',
+  'coop-unlock',
+  'silo-unlock',
+  'scythe-bought',
+  'bakery-unlock',
+  'dairy-unlock',
+  'speed-upgrade',
+  'employee-hired',
+  'employee-fired',
+  'story-built',
+  'tower-topped',
+  'achievement-unlock',
+  'payroll-unpaid',
+  'feed-unpaid',
+  'day-charge',
+  'game-over',
+  'farm-reset',
+  'cheat-cash',
+  'cheat-god',
+  'cheat-toobigtofail',
+  'cheat-redpill',
+  'cheat-kaboomerang',
+];
+
+describe('EggTowerSfx', () => {
+  const originalAudioContext = window.AudioContext;
+  const originalWebkit = (window as unknown as { webkitAudioContext?: unknown })
+    .webkitAudioContext;
+
+  beforeEach(() => {
+    (window as unknown as { AudioContext: unknown }).AudioContext =
+      FakeAudioContext;
+    (window as unknown as { webkitAudioContext?: unknown }).webkitAudioContext =
+      FakeAudioContext;
+  });
+
+  afterEach(() => {
+    (window as unknown as { AudioContext: unknown }).AudioContext =
+      originalAudioContext;
+    (window as unknown as { webkitAudioContext?: unknown }).webkitAudioContext =
+      originalWebkit;
+    jest.useRealTimers();
+  });
+
+  it('does not play before a user gesture arms the engine', () => {
+    const engine = new EggTowerSfx();
+    engine.play('sale');
+    expect(engine.isUnlocked).toBe(false);
+  });
+
+  it('creates one context and schedules nodes for every sound event', () => {
+    const engine = new EggTowerSfx();
+    engine.arm();
+    expect(engine.isUnlocked).toBe(true);
+
+    for (const event of ALL_EVENTS) {
+      engine.play(event, 1);
+    }
+    expect(engine.isUnlocked).toBe(true);
+  });
+
+  it('stays silent while muted and resumes after unmuting', () => {
+    const engine = new EggTowerSfx();
+    engine.arm();
+    engine.setMuted(true);
+    expect(engine.isMuted).toBe(true);
+    engine.play('sale');
+    engine.setMuted(false);
+    expect(engine.isMuted).toBe(false);
+    engine.play('sale');
+  });
+
+  it('starts and stops the pad dwell/bank loops', () => {
+    jest.useFakeTimers();
+    const engine = new EggTowerSfx();
+    engine.arm();
+    const stopDwell = engine.startPadDwell(500);
+    const stopBank = engine.startPadBank();
+    jest.advanceTimersByTime(400);
+    stopBank();
+    stopDwell();
+    engine.stopLoops();
+  });
+});

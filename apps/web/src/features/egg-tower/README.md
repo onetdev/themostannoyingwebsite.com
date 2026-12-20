@@ -28,9 +28,21 @@ The farm follows the blueprint and is deliberately **sparse**:
   further back with room for their larger yards.
 - **East / West**: multi-row forest belts well outside the fence so the screen
   stays covered when the worker stands at either edge.
-- **West**: classic red barn with a grey gable roof, white X-braced double
-  doors, loft door, cupola and weathervane, hay bales, barrel, banded silo with
-  ladder, chimney with animated smoke and a striped kitchen window awning.
+- **West**: the classic red barn is a **purchasable plot** at the start of the
+  game (flat outline + floor label + bank, like locked coop plots); buying it
+  builds the barn with its grey gable roof, white X-braced double doors, loft
+  door, cupola and weathervane, hay bales, barrel, chimney with animated smoke
+  and a striped kitchen window awning. The **silo** is a separate optional
+  building on its own plot (banded cylinder with ladder) and stores harvested
+  corn cobs. A **bakery** add-on and a **dairy pasture** (fenced grass, cows
+  and milk cans) are further optional buildings unlocked through their own
+  pads.
+- **Cornfield**: the northern cornfield is made of harvestable clumps. The
+  player must buy a **scythe** before cutting; walking into mature corn cuts
+  the clump to stubble, yields corn cobs that stack on the worker's head, and
+  the clump regrows over time. The cornfield renders as an `InstancedMesh` so
+  cutting/regrowing is cheap. The farmhands can cut corn too once a scythe and
+  silo exist.
 - **East**: three coop plots (back-left, back-right, front-left), plus an
   enlarged pond (`FARM_LAYOUT.pond = 4.4 × 2.2`) with reeds, lily pads and a
   duck swimming in circles. Each unlocked coop keeps the compact raised plank
@@ -54,13 +66,15 @@ The farm follows the blueprint and is deliberately **sparse**:
   sign sits behind the queue and serves customers from its own stock. Random
   cars drive both ways along the road.
 - **Purchase pads**: compact floor pads for the 4 global upgrades (worker,
-  market, kitchen, queue), 4 automation hires, three pads in front of every
-  unlocked coop (Hen, Quota and Storage), and a post-loan skyscraper pad; the
-  locked coop plots are flat ground outlines instead of 3D shacks so nothing
-  blocks the view. The cook hire pad sits beside the kitchen upgrade near the
-  barn and the trash collector pad sits on the central walkway near the trash
-  bin (`FARM_LAYOUT.trash = (-5.0, -0.9)`), a metal bin with a tilted lid and
-  ribs that blocks movement.
+  market, kitchen, queue), 4 automation hires (+ optional **farmhand**), the
+  **barn plot**, **silo plot**, **scythe** tool, **bakery**, **dairy pasture**,
+  three pads in front of every unlocked coop (Hen, Quota and Storage), and a
+  post-loan skyscraper pad; locked plots (coops, barn, silo, bakery, dairy)
+  are flat ground outlines instead of 3D buildings so nothing blocks the view.
+  The cook hire pad sits beside the kitchen upgrade near the barn and the trash
+  collector pad sits on the central walkway near the trash bin
+  (`FARM_LAYOUT.trash = (-5.0, -0.9)`), a metal bin with a tilted lid and ribs
+  that blocks movement.
 - **Fence opening**: the south perimeter fence has an opening at the sales
   stand as well as at the gate, so customers are not served through rails.
 - **Skyscraper**: a construction lot sits between the cornfield and the barn
@@ -69,10 +83,15 @@ The farm follows the blueprint and is deliberately **sparse**:
   person, and the tower is 3× wider than the plot base), with a roof and
   antenna on level 5. After the first story the next-story pad moves beside
   the building so it stays reachable.
-- **Paths**: dirt walkways (`render/path-layout.ts`) form one connected loop
-  linking the stand, gate, barn window, every coop front/pads, pond and
-  skyscraper lot; a unit test checks patch connectivity. The `redpill` overlay
-  draws employee paths with joined corner segments.
+- **Paths**: dirt walkways (`game/path-network.ts`, rendered by
+  `render/path-layout.ts`) form one connected loop linking the stand, gate,
+  barn window, every coop front/pads, pond, skyscraper lot, silo, dairy,
+  cornfield entrance, trash point and every employee home. Employees **only
+  walk on dirt**: routes are planned with A* over a dirt-only grid that avoids
+  active building footprints, simplified with line-of-sight checks that stay on
+  dirt. Idle employees stay where they are (no walking home). The `redpill`
+  overlay draws employee paths with joined corner segments; a unit test checks
+  patch connectivity and dirt-only routes.
 
 The camera is a slightly zoomed, top-down follow camera locked to the worker.
 A **day-night cycle** runs every 120 seconds (`DAY_NIGHT_CYCLE_SECONDS`):
@@ -142,14 +161,13 @@ all five Egg Tower achievements (already-earned achievements stay earned).
 2. **Barn kitchen**: walking near the kitchen deposits carried raw eggs into the
    kitchen (up to raw capacity) and picks up cooked eggs into the basket (up to
    carrying capacity, cooked first).
-3. **Sales stand**: the single stand behind the queue is where eggs are sold.
-   Walking near it sells carried eggs straight to the front waiting customer.
-   The stand also holds stock delivered by the hired carrier (up to stand
-   capacity) and serves the front customer from it whenever the stand is
-   staffed (worker nearby or hired help active). Cooked eggs are always sold
-   before raw eggs. Star customers pay double. A served customer walks away
-   with a spinning coin indicator; an impatient customer leaves angry with a red
-   `!`.
+3. **Sales stand**: the single stand behind the queue is where goods are sold.
+   Walking near it sells carried goods straight to the front waiting customer's
+   order. The stand also holds stock delivered by the hired carrier (up to
+   stand capacity) and serves the front customer from it whenever the stand is
+   staffed (worker nearby or hired help active). Star customers pay double. A
+   served customer walks away with a spinning coin indicator; an impatient
+   customer leaves angry with a red `!`.
 4. **Purchase pads (in-world buying)**: upgrades, coop plots, hens and hired
    help are bought on the map, not from the side panel. Each purchase is a flat
    **ground squircle** with its upgrade type and **remaining amount** printed
@@ -279,6 +297,10 @@ clear and hens/employees resume.
 - Each offer has four milestones reached as it is repaid (e.g. Medium: `$600`
   coop yard, `$1,200` pond, `$2,100` barn, `$3,000` land; Small and Large
   scale proportionally to their principal).
+- **Instant repayment**: the Loan drawer has a **Repay** action per active
+  loan. Pay **any amount up to the wallet cash and the remaining balance**
+  immediately (`repayLoan`), or use the full payoff shortcut when affordable;
+  partial payments still garnish future sales until the loan reaches `$0`.
 - The skyscraper pad stays locked while any taken loan has a remaining balance
   and unlocks once at least one taken loan is fully repaid. If no loan was ever
   taken, sales still pay `100%` into the wallet, but the tower needs a repaid
@@ -296,6 +318,34 @@ clear and hens/employees resume.
   overlay explains the outcome and the player can restart. The reset flow
   creates a fresh farm; the saved game-over state is persisted so reload shows
   the same outcome.
+
+## Corn, silo, feeding & new products
+
+- **Starter farm**: a new farm starts with **$50** cash, the first coop
+  unlocked (2 hens), and **no barn** — only the barn is an initial purchasable
+  plot; the silo, scythe, bakery and dairy are optional purchases on their
+  pads.
+- **Scythe**: purchasable one-time tool pad. Without it the worker cannot cut
+  corn. With it the worker carries a scythe and walking through mature corn
+  cuts the clump down; each cut yields corn cobs (`corn`) that stack on the
+  worker's head and count toward carry capacity.
+- **Silo**: optional purchasable building with capacity tiers. Walking near it
+  deposits carried corn cobs; clumps regrow over time.
+- **Feeding coops**: hens only lay while fed corn from the silo. Laying
+  consumes corn per hen over time; with no silo or an empty silo, laying pauses
+  and the HUD warns `No corn — hens are not laying`. The old per-day cash feed
+  fee is replaced by this corn feed loop (wages and the three-day negative
+  balance rule remain).
+- **Goods**: `rawEgg`, `cookedEgg`, `corn`, `cornmeal`, `cornbread`, `milk`,
+  `cheese` and `butter` share a generic stock model across barn, silo, stand,
+  worker and employee carry.
+- **Bakery**: purchasable barn add-on. Once built, the barn can mill silo corn
+  into `cornmeal` and bake `cornmeal + rawEgg` into `cornbread`; customers can
+  order cornbread and its price scales with market level.
+- **Dairy pasture**: purchasable plot with cows and milk cans. Milk
+  accumulates over time up to pasture capacity; the worker (or farmhand)
+  collects milk cans and carries them to the barn. The barn churns `milk` into
+  `cheese` and `butter`, and customers can order them once dairy is built.
 
 ## Automation employees
 
@@ -317,18 +367,22 @@ The hired help is split into four dedicated roles, one per route:
   carrier is physically at the stand.
 - **Trash collector** (`autoTrash`, `$180`, `$3/day`, requirement `eggsLaid >=
   20`, capacity as other pickers): roams to coops, kitchen or stand with rotten
-  eggs, picks up the rotten ones (`collect-rotten`) and dumps them at the trash
-  bin (`deliver-trash`), then returns to its home beside the bin.
+  goods, picks up the rotten ones (`collect-rotten`) and dumps them at the
+  trash bin (`deliver-trash`), then idles beside the bin.
+- **Farmhand** (`farmhand`, optional hire, requirement `eggsCollected >= 6`):
+  when a scythe and silo exist, cuts mature corn and carries cobs to the silo;
+  when dairy exists, collects milk cans to the barn. Otherwise idles.
 
-All employees route around blocking footprints (direct when clear, otherwise via
-the central walkway spine at `x = 0.6`), and their carried eggs balance in a
-stack on top of their heads (rotten ones render in the `rottenEgg` tint). A
-hired employee can be **fired** from the Staff drawer: firing is free (no
-refund), removes their wage, returns carried fresh eggs to the nearest source
-stock (picker → first unlocked coop, others → kitchen; any overflow is trashed),
-sends carried rotten eggs to the trash, and resets the employee to their home
-spot; the map pad becomes purchasable again while the requirement is still
-met.
+Employees **only walk on dirt paths** (A* over the shared path grid restricted
+to dirt patches and clear of active building footprints; line-of-sight
+simplification stays on dirt; legacy off-path positions walk to the nearest
+dirt). When idle they **stand still** — they do not walk home and their walk
+animation stops. Their carried goods balance in a stack on top of their heads.
+A hired employee can be **fired** from the Staff drawer: firing is free (no
+refund), removes their wage, returns carried fresh goods to stock, sends
+carried rotten goods to the trash, and resets the employee beside their home
+without walking away; the map pad becomes purchasable again while the
+requirement is still met.
 
 ## Visual feedback
 
@@ -339,14 +393,19 @@ met.
 - The barn kitchen shelf and each coop hold wooden crates: eggs fill a 2x2 base
   layer and additional eggs stack upward. The kitchen shows floating `Zzz` when
   cooking is stopped.
-- Customers show a rotating star while waiting, a spinning coin when served and
-  a red `!` when angry.
+- Customers show a rotating star while waiting, an **order bubble** above their
+  head with the products they want, a spinning coin when served and a red `!`
+  when angry.
+- Carried corn cobs (and milk cans) stack on the worker's head like eggs. The
+  worker visibly holds a scythe once purchased.
 - Player, employees and customers are simple low-poly humanoids with distinct
   heads, hair/caps, torsos, swinging arms and legs, and shoes. The worker wears
   a wide-brim straw hat and blue overalls; employees each have a different
   uniform stripe and hat. Carried eggs now balance in a tall stack directly on
   top of the worker's or employee's head instead of sitting in a basket box on
   their body.
+- The HUD shows carried corn/milk, silo stock and a `No corn — hens are not
+  laying` warning; the front-customer badge shows the current order.
 - The HUD and side panel use FontAwesome icons from `@maw/ui-lib` for cash,
   loan, queue, carrying, farm sections, upgrades and employees. The icon map
   includes `egg`, `basket`, `sackDollar`, `warehouse`, `store`, `kitchen`,
@@ -385,16 +444,19 @@ kept.
 - `game/` — pure simulation with no React/WebGL imports: `config`, `economy`,
   `create-state`, `sim-tick`, `sim-customers`, `sim-sales`, `sim-employees`,
   `stations`, `targeting`, `cheats`, `collision`, `weasels`,
-  `rot`, `rng`, `persistence` (parser only), `pacing.test` (15-minute economy
-  proof).
+  `rot`, `rng`, `persistence` (parser only), `path-network` (shared dirt path
+  data + routing grid), `goods` (product ids/stock helpers), `pacing.test`
+  (15-minute economy proof).
 - `render/` — three.js renderer (`scene`, `world`, `materials` with toon
   banded shading, shadows, fog and ACES tone mapping; `gltf` GLB loader),
   `buildings` (3 barn tiers + trash bin), `explosions`
   (kaboomerang bursts), `skyscraper` (5 stories),
   `coop-model` (3 coop tiers), `day-night`, `debug-overlay`, `path-layout`,
   `chicken-wander`, `egg-crate`,
-  `employees`, `stations` (ground pads), `customers`, `environment`, `fence`,
-  `camera`, `egg-flights`, `egg-stack`, `egg-stack-layout`, `figures`,
+  `employees`, `stations` (ground pads), `customers` (with order bubbles),
+  `environment` (instanced cornfield, cut clumps), `fence`,
+  `camera`, `egg-flights`, `egg-stack`, `egg-stack-layout`, `goods-stack`,
+  `bakery`, `dairy`, `silo`, `scythe`, `figures`,
   `floating-coins`, `geometry`, `road-layout`, `traffic`, `traffic-layout`,
   `weasels`, `progress`, `zzz`, materials/world helpers.
 - `components/` — `EggTowerPage`, `EggTowerGame`, `GameHud`, `GameSidePanel`
@@ -410,6 +472,17 @@ three-step toon materials, `PCFSoftShadowMap` sun shadows, scene fog and
 `ACESFilmicToneMapping`, with day/night driving real lights, background and fog.
 The camera uses the same follow math and raycasts ground picks with
 `THREE.Raycaster`; WebGL construction failures still route to the fallback card.
+
+## Audio (procedural Web Audio)
+
+Sound effects are synthesized at runtime in `audio/engine.ts` (oscillators and
+a 2 s noise buffer, no audio assets). `audio/director.ts` maps simulation
+events (`sale`, `egg-transfer`, `purchase-complete`, `weasel-ate`) and state
+deltas (laying, cooking, bakery/dairy production, rot, day charge, angry
+customers, empty silo, game over) to those sounds with a short throttle for
+ambient cues. Playback respects the global sound preference (`enableSound`),
+stays locked until the first user gesture arms the audio context, and the icon
+rail exposes a mute toggle. Pad dwell/bank loops follow `purchaseDwell`.
 
 ### GLB model pipeline
 

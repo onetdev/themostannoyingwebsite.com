@@ -5,7 +5,7 @@ import {
   FARM_LAYOUT,
   QUEUE_STAND,
 } from './config';
-import type { CoopState, GameState, Vec2 } from './types';
+import type { BuildingsState, CoopState, GameState, Vec2 } from './types';
 
 export interface RectObstacle {
   id: string;
@@ -33,6 +33,7 @@ type CoopFootprintSource =
 export function getActiveObstacles(
   coops: readonly CoopFootprintSource[],
   skyscraperLevel = 0,
+  buildings?: Pick<BuildingsState, 'barnBuilt' | 'silo' | 'dairy'>,
 ): RectObstacle[] {
   const obstacles: RectObstacle[] = [];
 
@@ -49,6 +50,8 @@ export function getActiveObstacles(
     });
   }
 
+  // The barn plot footprint always blocks movement (even before purchase) so
+  // the worker cannot target inside the plot; the plot is flat ground visually.
   obstacles.push({
     id: 'kitchen',
     minX: FARM_LAYOUT.kitchen.x - BARN_HALF_WIDTH,
@@ -56,6 +59,26 @@ export function getActiveObstacles(
     minZ: FARM_LAYOUT.kitchen.z - BARN_HALF_DEPTH,
     maxZ: FARM_LAYOUT.kitchen.z + BARN_HALF_DEPTH,
   });
+
+  if (buildings?.silo.built) {
+    obstacles.push({
+      id: 'silo',
+      minX: FARM_LAYOUT.silo.x - 0.85,
+      maxX: FARM_LAYOUT.silo.x + 0.85,
+      minZ: FARM_LAYOUT.silo.z - 0.85,
+      maxZ: FARM_LAYOUT.silo.z + 0.85,
+    });
+  }
+
+  if (buildings?.dairy.built) {
+    obstacles.push({
+      id: 'dairy',
+      minX: FARM_LAYOUT.dairy.x - 1.9,
+      maxX: FARM_LAYOUT.dairy.x + 1.9,
+      minZ: FARM_LAYOUT.dairy.z - 1.4,
+      maxZ: FARM_LAYOUT.dairy.z + 1.4,
+    });
+  }
 
   // The single sales stand (counter, crates and chalkboard) blocks movement.
   obstacles.push({
@@ -158,11 +181,16 @@ export function resolveWorkerPosition(
 }
 
 export function resolveWorkerPositionForState(
-  state: Pick<GameState, 'coops'> & Partial<Pick<GameState, 'skyscraperLevel'>>,
+  state: Pick<GameState, 'coops' | 'buildings'> &
+    Partial<Pick<GameState, 'skyscraperLevel'>>,
   point: Vec2,
 ): Vec2 {
   return resolveWorkerPosition(
     point,
-    getActiveObstacles(state.coops, state.skyscraperLevel ?? 0),
+    getActiveObstacles(
+      state.coops,
+      state.skyscraperLevel ?? 0,
+      state.buildings,
+    ),
   );
 }

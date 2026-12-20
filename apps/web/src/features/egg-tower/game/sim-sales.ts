@@ -5,177 +5,248 @@ import {
   STAR_BONUS_MULTIPLIER,
 } from './config';
 import { applySaleProceeds, roundCurrency } from './economy';
+import {
+  addStandProduct,
+  getOrderRemaining,
+  getStandProduct,
+  takeStandProduct,
+} from './goods';
 import { getFrontCustomer } from './sim-customers';
-import type { CustomerState, GameState, SimulationEvent, Vec2 } from './types';
+import type {
+  CustomerState,
+  GameState,
+  OrderLine,
+  ProductId,
+  SimulationEvent,
+  Vec2,
+} from './types';
 
 interface Stock {
   raw: number;
   cooked: number;
 }
 
+interface OrderProduct {
+  product: ProductId;
+  count: number;
+}
+
 function finishCustomer(state: GameState, customer: CustomerState): void {
   customer.phase = 'leaving';
   customer.remaining = 0;
+  customer.order.forEach((line) => {
+    line.remaining = 0;
+  });
   customer.served = true;
   customer.leaveReason = 'served';
   state.stats.customersServed += 1;
 }
 
-interface SaleOptions {
-  sources: Stock[];
-  remaining: number;
-  maxCount: number;
-}
-
-function takeFromSources({ sources, remaining, maxCount }: SaleOptions): {
-  raw: number;
-  cooked: number;
-} {
-  let sold = 0;
-  let needed = remaining;
-  let cookedTotal = 0;
-  let rawTotal = 0;
-
-  // Cooked eggs are worth more, so they are sold first across all stock.
-  for (const source of sources) {
-    if (sold >= maxCount || needed <= 0) {
-      break;
-    }
-    const cooked = Math.min(source.cooked, needed, maxCount - sold);
-    if (cooked > 0) {
-      source.cooked -= cooked;
-      needed -= cooked;
-      sold += cooked;
-      cookedTotal += cooked;
-    }
-  }
-
-  for (const source of sources) {
-    if (sold >= maxCount || needed <= 0) {
-      break;
-    }
-    const raw = Math.min(source.raw, needed, maxCount - sold);
-    if (raw > 0) {
-      source.raw -= raw;
-      needed -= raw;
-      sold += raw;
-      rawTotal += raw;
-    }
-  }
-
-  return { raw: rawTotal, cooked: cookedTotal };
-}
-
-function writeBackWorker(state: GameState, carried: Stock, stand: Stock) {
-  state.worker.carriedRaw = carried.raw;
-  state.worker.carriedCooked = carried.cooked;
-  state.market.stand.raw = stand.raw;
-  state.market.stand.cooked = stand.cooked;
-}
-
-interface TransferEmit {
-  events: SimulationEvent[];
-  source: Vec2;
-  before: Stock;
-  after: Stock;
-  market: Vec2;
-}
-
-function emitSaleEvents({
-  events,
-  source,
-  before,
-  after,
-  market,
-}: TransferEmit): void {
-  const raw = before.raw - after.raw;
-  const cooked = before.cooked - after.cooked;
-  if (raw > 0) {
-    events.push({
-      type: 'egg-transfer',
-      from: source,
-      to: market,
-      toTarget: 'market',
-      count: raw,
-      cooked: false,
-    });
-  }
-  if (cooked > 0) {
-    events.push({
-      type: 'egg-transfer',
-      from: source,
-      to: market,
-      toTarget: 'market',
-      count: cooked,
-      cooked: true,
-    });
+function productPrice(state: GameState, product: ProductId): number {
+  const derived = getDerivedStats(state.upgrades);
+  switch (product) {
+    case 'rawEgg':
+      return derived.rawPrice;
+    case 'cookedEgg':
+      return derived.cookedPrice;
+    case 'cornbread':
+      return derived.cornbreadPrice;
+    case 'cheese':
+      return derived.cheesePrice;
+    case 'butter':
+      return derived.butterPrice;
+    default:
+      return 0;
   }
 }
 
-function primaryStockFor(
+function sourceStockFor(
   state: GameState,
   user: SellCustomerRequest['user'],
-  stand: Stock,
-): Stock {
+): { stock: Stock; stand: boolean } {
   if (user === 'stand') {
-    return { raw: stand.raw, cooked: stand.cooked };
+    return {
+      stock: {
+        raw: state.market.stand.raw,
+        cooked: state.market.stand.cooked,
+      },
+      stand: true,
+    };
   }
-  return { raw: state.worker.carriedRaw, cooked: state.worker.carriedCooked };
+  return {
+    stock: {
+      raw: state.worker.carriedRaw,
+      cooked: state.worker.carriedCooked,
+    },
+    stand: false,
+  };
 }
 
-function writeBackPrimary(
+function writeBackStock(
   state: GameState,
   user: SellCustomerRequest['user'],
-  primary: Stock,
-  stand: Stock,
+  stock: Stock,
 ): void {
   if (user === 'stand') {
-    state.market.stand.raw = primary.raw;
-    state.market.stand.cooked = primary.cooked;
+    state.market.stand.raw = stock.raw;
+    state.market.stand.cooked = stock.cooked;
     return;
   }
-  writeBackWorker(state, primary, stand);
+  state.worker.carriedRaw = stock.raw;
+  state.worker.carriedCooked = stock.cooked;
 }
 
-function sourcePointFor(
+interface TakeResult {
+  sold: OrderProduct[];
+  count: number;
+}
+
+/**
+ * Eggs are interchangeable: a raw/cooked egg order line can be filled with
+ * cooked eggs first, then raw eggs from the same stock.
+ */
+function takeEggProduct(
+  cooked: number,
+  raw: number,
+  wanted: number,
+  maxCount: number,
+): { cooked: number; raw: number; count: number } {
+  const cookedTake = Math.min(cooked, wanted, maxCount);
+  const rawTake = Math.min(raw, wanted - cookedTake, maxCount - cookedTake);
+  return { cooked: cookedTake, raw: rawTake, count: cookedTake + rawTake };
+}
+
+function takeFromStand(
+  stand: GameState['market']['stand'],
+  order: readonly OrderLine[],
+  maxCount: number,
+): TakeResult {
+  const sold: OrderProduct[] = [];
+  let count = 0;
+  for (const line of order) {
+    if (count >= maxCount || line.remaining <= 0) {
+      continue;
+    }
+    const wanted = line.remaining;
+    if (line.product === 'rawEgg' || line.product === 'cookedEgg') {
+      const taken = takeEggProduct(
+        stand.cooked,
+        stand.raw,
+        wanted,
+        maxCount - count,
+      );
+      if (taken.cooked > 0) {
+        takeStandProduct(stand, 'cookedEgg', taken.cooked);
+        sold.push({ product: 'cookedEgg', count: taken.cooked });
+      }
+      if (taken.raw > 0) {
+        takeStandProduct(stand, 'rawEgg', taken.raw);
+        sold.push({ product: 'rawEgg', count: taken.raw });
+      }
+      count += taken.count;
+      continue;
+    }
+    const available = getStandProduct(stand, line.product);
+    const take = Math.min(available, wanted, maxCount - count);
+    if (take > 0) {
+      takeStandProduct(stand, line.product, take);
+      sold.push({ product: line.product, count: take });
+      count += take;
+    }
+  }
+  return { sold, count };
+}
+
+function takeFromWorkerAndStand(
   state: GameState,
-  user: SellCustomerRequest['user'],
-  source: Vec2 | undefined,
-): Vec2 {
-  if (source) {
-    return source;
+  order: readonly OrderLine[],
+  maxCount: number,
+): TakeResult {
+  const sold: OrderProduct[] = [];
+  let count = 0;
+  for (const line of order) {
+    if (count >= maxCount || line.remaining <= 0) {
+      continue;
+    }
+    const wanted = line.remaining;
+    if (line.product === 'rawEgg' || line.product === 'cookedEgg') {
+      // Worker carries sale first; fall back to stand eggs.
+      const fromWorker = takeEggProduct(
+        state.worker.carriedCooked,
+        state.worker.carriedRaw,
+        wanted,
+        maxCount - count,
+      );
+      if (fromWorker.cooked > 0) {
+        state.worker.carriedCooked -= fromWorker.cooked;
+        sold.push({ product: 'cookedEgg', count: fromWorker.cooked });
+      }
+      if (fromWorker.raw > 0) {
+        state.worker.carriedRaw -= fromWorker.raw;
+        sold.push({ product: 'rawEgg', count: fromWorker.raw });
+      }
+      count += fromWorker.count;
+      if (fromWorker.count < Math.min(wanted, maxCount - count)) {
+        const fromStand = takeEggProduct(
+          state.market.stand.cooked,
+          state.market.stand.raw,
+          wanted - fromWorker.count,
+          maxCount - count,
+        );
+        if (fromStand.cooked > 0) {
+          takeStandProduct(state.market.stand, 'cookedEgg', fromStand.cooked);
+          sold.push({ product: 'cookedEgg', count: fromStand.cooked });
+        }
+        if (fromStand.raw > 0) {
+          takeStandProduct(state.market.stand, 'rawEgg', fromStand.raw);
+          sold.push({ product: 'rawEgg', count: fromStand.raw });
+        }
+        count += fromStand.count;
+      }
+      continue;
+    }
+    // Specialty goods come from the stand even when the worker is at the counter.
+    const available = getStandProduct(state.market.stand, line.product);
+    const take = Math.min(available, wanted, maxCount - count);
+    if (take > 0) {
+      takeStandProduct(state.market.stand, line.product, take);
+      sold.push({ product: line.product, count: take });
+      count += take;
+    }
   }
-  if (user === 'stand') {
-    return QUEUE_STAND;
-  }
-  return { x: state.worker.x, z: state.worker.z };
+  return { sold, count };
 }
 
-function emitSaleForBothSources(
-  events: SimulationEvent[],
-  options: {
-    user: SellCustomerRequest['user'];
-    primary: { before: Stock; after: Stock };
-    stand: { before: Stock; after: Stock };
-    sourcePoint: Vec2;
-    salePoint: Vec2;
-  },
-): void {
-  const { user, primary, stand, sourcePoint, salePoint } = options;
-  emitSaleEvents({
-    events,
-    source: sourcePoint,
-    before: primary.before,
-    after: primary.after,
-    market: salePoint,
-  });
-  if (user !== 'stand') {
-    emitSaleEvents({
-      events,
-      source: QUEUE_STAND,
-      before: stand.before,
-      after: stand.after,
-      market: salePoint,
+interface SalePointContext {
+  state: GameState;
+  user: SellCustomerRequest['user'];
+  sold: OrderProduct[];
+  events: SimulationEvent[];
+  source: Vec2 | undefined;
+}
+
+function emitSaleEvents(context: SalePointContext): void {
+  const { state, user, sold, events, source } = context;
+  const salePoint: Vec2 = {
+    x: FARM_LAYOUT.market.x,
+    z: FARM_LAYOUT.market.z + 0.7,
+  };
+  for (const entry of sold) {
+    const from =
+      source ??
+      (user === 'stand'
+        ? QUEUE_STAND
+        : entry.product === 'rawEgg' || entry.product === 'cookedEgg'
+          ? { x: state.worker.x, z: state.worker.z }
+          : { x: FARM_LAYOUT.market.x, z: FARM_LAYOUT.market.z });
+    events.push({
+      type: 'egg-transfer',
+      from,
+      to: salePoint,
+      toTarget: 'market',
+      count: entry.count,
+      cooked: entry.product !== 'rawEgg' && entry.product !== 'corn',
+      product: entry.product,
     });
   }
 }
@@ -196,73 +267,100 @@ export function sellToCustomer({
   source,
 }: SellCustomerRequest): boolean {
   const customer = getFrontCustomer(state.market);
-  if (!customer || customer.remaining <= 0) {
+  if (!customer?.order.length) {
+    return false;
+  }
+  const staffing = sourceStockFor(state, user);
+  // Snapshot for events/flights, then apply the sale from the right stock.
+  const result =
+    user === 'stand'
+      ? takeFromStand(state.market.stand, customer.order, maxToSell)
+      : takeFromWorkerAndStand(state, customer.order, maxToSell);
+
+  if (result.count <= 0) {
+    void staffing;
     return false;
   }
 
-  const derived = getDerivedStats(state.upgrades);
-  // Rotten stock occupies capacity but is never sold.
-  const stand: Stock = {
-    raw: state.market.stand.raw,
-    cooked: state.market.stand.cooked,
-  };
-  const primary = primaryStockFor(state, user, stand);
-  const multiplier = customer.isStar ? STAR_BONUS_MULTIPLIER : 1;
-  const primaryBefore = { raw: primary.raw, cooked: primary.cooked };
-  const standBefore = { raw: stand.raw, cooked: stand.cooked };
-
-  const sources = user === 'stand' ? [primary] : [primary, stand];
-  const sold = takeFromSources({
-    sources,
-    remaining: customer.remaining,
-    maxCount: maxToSell,
-  });
-  customer.remaining -= sold.raw + sold.cooked;
-  writeBackPrimary(state, user, primary, stand);
-
-  const count = sold.raw + sold.cooked;
-  const location: Vec2 = { x: customer.x, z: customer.z };
-  if (count > 0) {
-    const gross = roundCurrency(
-      (sold.raw * derived.rawPrice + sold.cooked * derived.cookedPrice) *
-        multiplier,
+  // Distribute sold units across order lines in order (eggs satisfy egg lines).
+  const soldCounts = new Map<ProductId, number>();
+  for (const entry of result.sold) {
+    soldCounts.set(
+      entry.product,
+      (soldCounts.get(entry.product) ?? 0) + entry.count,
     );
-    state.stats.eggsSold += count;
-    const proceeds = applySaleProceeds(state, gross);
-    events.push({
-      type: 'sale',
-      gross: proceeds.gross,
-      wallet: proceeds.wallet,
-      garnish: proceeds.garnish,
-      x: location.x,
-      z: location.z,
-    });
-    for (const milestone of proceeds.milestones) {
-      events.push({
-        type: 'loan-milestone',
-        offerId: milestone.offerId,
-        milestoneId: milestone.milestoneId,
-        remaining: proceeds.remaining,
-      });
-    }
   }
+  const consumedEggs =
+    (soldCounts.get('rawEgg') ?? 0) + (soldCounts.get('cookedEgg') ?? 0);
+  let eggPool = consumedEggs;
+  customer.order.forEach((line) => {
+    if (line.remaining <= 0) {
+      return;
+    }
+    if (line.product === 'rawEgg' || line.product === 'cookedEgg') {
+      const taken = Math.min(line.remaining, eggPool);
+      line.remaining -= taken;
+      eggPool -= taken;
+      return;
+    }
+    const taken = Math.min(line.remaining, soldCounts.get(line.product) ?? 0);
+    if (taken > 0) {
+      soldCounts.set(line.product, (soldCounts.get(line.product) ?? 0) - taken);
+      line.remaining -= taken;
+    }
+  });
+  customer.remaining = getOrderRemaining(customer.order);
 
-  emitSaleForBothSources(events, {
+  const multiplier = customer.isStar ? STAR_BONUS_MULTIPLIER : 1;
+  const gross = roundCurrency(
+    result.sold.reduce(
+      (total, entry) =>
+        total + productPrice(state, entry.product) * entry.count,
+      0,
+    ) * multiplier,
+  );
+  state.stats.eggsSold += result.sold
+    .filter(
+      (entry) => entry.product === 'rawEgg' || entry.product === 'cookedEgg',
+    )
+    .reduce((total, entry) => total + entry.count, 0);
+  const proceeds = applySaleProceeds(state, gross);
+  events.push({
+    type: 'sale',
+    gross: proceeds.gross,
+    wallet: proceeds.wallet,
+    garnish: proceeds.garnish,
+    x: customer.x,
+    z: customer.z,
+    isStar: customer.isStar,
+  });
+  for (const milestone of proceeds.milestones) {
+    events.push({
+      type: 'loan-milestone',
+      offerId: milestone.offerId,
+      milestoneId: milestone.milestoneId,
+      remaining: proceeds.remaining,
+    });
+  }
+  // Keep hired employees' carried eggs balanced after a worker sale.
+  if (user === 'worker') {
+    writeBackStock(state, user, {
+      raw: state.worker.carriedRaw,
+      cooked: state.worker.carriedCooked,
+    });
+  }
+  emitSaleEvents({
+    state,
     user,
-    primary: { before: primaryBefore, after: primary },
-    stand: { before: standBefore, after: stand },
-    sourcePoint: sourcePointFor(state, user, source),
-    salePoint: {
-      x: FARM_LAYOUT.market.x,
-      z: FARM_LAYOUT.market.z + 0.7,
-    },
+    sold: result.sold,
+    events,
+    source,
   });
 
   if (customer.remaining <= 0) {
     finishCustomer(state, customer);
   }
-
-  return count > 0;
+  return result.count > 0;
 }
 
 /** The sales stand serves the front customer from its own stock. */
@@ -274,10 +372,6 @@ export function sellStandToCustomer(
   if (!customer || customer.remaining <= 0) {
     return false;
   }
-  const stand = state.market.stand;
-  if (stand.raw + stand.cooked <= 0) {
-    return false;
-  }
   return sellToCustomer({
     state,
     user: 'stand',
@@ -285,4 +379,12 @@ export function sellStandToCustomer(
     events,
     source: QUEUE_STAND,
   });
+}
+
+export function addStandStock(
+  stand: GameState['market']['stand'],
+  product: ProductId,
+  count: number,
+): void {
+  addStandProduct(stand, product, count);
 }

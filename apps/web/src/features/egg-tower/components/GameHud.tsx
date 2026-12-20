@@ -18,6 +18,7 @@ import {
   hasActiveLoan,
   isNight,
 } from '../game';
+import { getSiloCapacity } from '../game/config';
 
 function DayCycleBadge({ state }: { state: GameState }) {
   const t = useTranslations('eggTower');
@@ -92,18 +93,35 @@ export function GameHud({ state }: { state: GameState }) {
     state.worker.carriedCooked +
     state.worker.carriedRotten;
   const front = getFrontCustomer(state.market);
+  const frontOrder = front
+    ? front.order
+        .filter((line) => line.remaining > 0)
+        .map((line) =>
+          t('hud.orderItem', {
+            count: line.remaining,
+            product: t(`hud.product.${line.product}` as const),
+          }),
+        )
+        .join(', ')
+    : '';
   const queued = getQueueCustomers(state.market.customers).length;
   const standStock = state.market.stand;
   const standCount =
     standStock.raw +
     standStock.cooked +
     standStock.rawRotten +
-    standStock.cookedRotten;
+    standStock.cookedRotten +
+    standStock.cornbread +
+    standStock.cheese +
+    standStock.butter;
+  const silo = state.buildings.silo;
+  const siloCapacity = getSiloCapacity(silo.level);
+  const noCorn = silo.built && silo.corn <= 0.01;
   const totalLoanRemaining = getTotalLoanRemaining(state);
   const hasLoans = hasActiveLoan(state);
   const feedCost = getFeedCostPerMinute(state);
   const payroll = getPayrollPerMinute(state);
-  const showFeedWarning = state.accounting.feedUnpaid;
+  const showFeedWarning = state.accounting.feedUnpaid || noCorn;
   const showPayrollWarning = state.accounting.payrollUnpaid && payroll > 0;
 
   const isNegative = state.coins < 0;
@@ -231,6 +249,25 @@ export function GameHud({ state }: { state: GameState }) {
               {t('hud.rottenEggs', { count: state.worker.carriedRotten })}
             </span>
           ) : null}
+          {state.worker.carriedCorn > 0 ? (
+            <span>
+              {t('hud.corn', {
+                count: state.worker.carriedCorn,
+                capacity: derived.capacity,
+              })}
+            </span>
+          ) : null}
+          {state.worker.carriedMilk > 0 ? (
+            <span>{t('hud.milk', { count: state.worker.carriedMilk })}</span>
+          ) : null}
+          {state.buildings.silo.built ? (
+            <span data-testid="egg-tower-silo-count">
+              {t('hud.silo', {
+                count: Math.floor(silo.corn),
+                capacity: siloCapacity,
+              })}
+            </span>
+          ) : null}
           <span>
             {t('hud.stand', {
               count: standCount,
@@ -257,10 +294,9 @@ export function GameHud({ state }: { state: GameState }) {
               ? t('hud.customerTooltip', { remaining: front.remaining })
               : t('hud.noCustomer')
           }
+          data-testid="egg-tower-front-order"
         >
-          {front
-            ? t('hud.customer', { remaining: front.remaining })
-            : t('hud.noCustomer')}
+          {front ? t('hud.order', { order: frontOrder }) : t('hud.noCustomer')}
         </Badge>
       </div>
     </>

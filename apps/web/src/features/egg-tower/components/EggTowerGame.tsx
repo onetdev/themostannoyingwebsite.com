@@ -6,6 +6,8 @@ import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { emit } from '@/platform/events/event-bus';
+import { useUserPreferencesStore } from '@/stores';
+import { SfxDirector, sfx } from '../audio';
 import {
   AUTOMATION_ORDER,
   type AutomationId,
@@ -17,6 +19,9 @@ import {
   type GameState,
   LOAN_OFFERS,
   type LoanOfferId,
+  PURCHASE_DWELL_SECONDS,
+  repayLoan,
+  type SimulationEvent,
   SKYSCRAPER_MAX_LEVEL,
   setWorkerTarget,
   takeLoan,
@@ -69,6 +74,7 @@ function emitAchievementProgress(
     return;
   }
   const current = getAchievementBaseline(next);
+  let unlocked = false;
   const eggsSold = current.eggsSold - previous.eggsSold;
   if (eggsSold > 0) {
     emit('egg-tower:achievement', { kind: 'eggs-sold', amount: eggsSold });
@@ -82,12 +88,18 @@ function emitAchievementProgress(
   }
   if (current.loanPaid && !previous.loanPaid) {
     emit('egg-tower:achievement', { kind: 'loan-paid' });
+    unlocked = true;
   }
   if (current.towerTopped && !previous.towerTopped) {
     emit('egg-tower:achievement', { kind: 'tower-topped' });
+    unlocked = true;
   }
   if (current.fullCrew && !previous.fullCrew) {
     emit('egg-tower:achievement', { kind: 'full-crew' });
+    unlocked = true;
+  }
+  if (unlocked) {
+    sfx.play('achievement-unlock');
   }
 }
 
@@ -108,14 +120,81 @@ export function EggTowerGame() {
   const [isWebglFallback, setIsWebglFallback] = useState(false);
   const [isResetDialogOpen, setIsResetDialogOpen] = useState(false);
   const [announcement, setAnnouncement] = useState('');
+  const enableSound = useUserPreferencesStore((state) => state.enableSound);
+  const setEnableSound = useUserPreferencesStore(
+    (state) => state.setEnableSound,
+  );
+  const sfxDirectorRef = useRef<SfxDirector | null>(null);
+  if (!sfxDirectorRef.current) {
+    sfxDirectorRef.current = new SfxDirector();
+  }
+  const simulationStateRef = useRef<GameState | null>(null);
+  const padModeRef = useRef<'none' | 'dwell' | 'bank'>('none');
   const achievementBaselineRef = useRef<AchievementBaseline>(
     getAchievementBaseline(storeGame),
+  );
+
+  // Respect the global sound preference and browser autoplay rules: the audio
+  // context stays locked until the first user gesture inside the game.
+  useEffect(() => {
+    sfx.setMuted(!enableSound);
+  }, [enableSound]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') {
+      return;
+    }
+    const arm = () => sfx.arm();
+    window.addEventListener('pointerdown', arm, { once: true });
+    window.addEventListener('keydown', arm, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', arm);
+      window.removeEventListener('keydown', arm);
+    };
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      sfx.stopLoops();
+    };
+  }, []);
+
+  const handleSimulationEvents = useCallback(
+    (events: readonly SimulationEvent[], next: GameState) => {
+      const previous = simulationStateRef.current;
+      simulationStateRef.current = next;
+      if (previous) {
+        sfxDirectorRef.current?.process(previous, next, events);
+      }
+      // Keep the held-at-purchase pad loop in sync with the dwell/bank state.
+      const dwell = next.purchaseDwell;
+      if (!dwell || dwell.elapsed <= 0.02) {
+        if (padModeRef.current !== 'none') {
+          padModeRef.current = 'none';
+          sfx.stopLoops();
+        }
+      } else if (dwell.elapsed < PURCHASE_DWELL_SECONDS) {
+        if (padModeRef.current !== 'dwell') {
+          padModeRef.current = 'dwell';
+          sfx.stopLoops();
+          sfx.startPadDwell(
+            Math.max(120, (PURCHASE_DWELL_SECONDS - dwell.elapsed) * 1000),
+          );
+        }
+      } else if (padModeRef.current !== 'bank') {
+        padModeRef.current = 'bank';
+        sfx.stopLoops();
+        sfx.startPadBank();
+      }
+    },
+    [],
   );
 
   // Keep the transient simulation ref in step with store-driven changes
   // (hydration, reset, or another tab updating the persisted state).
   useEffect(() => {
     stateRef.current = storeGame;
+    simulationStateRef.current = storeGame;
     setHudState(storeGame);
     achievementBaselineRef.current = getAchievementBaseline(storeGame);
   }, [storeGame]);
@@ -176,9 +255,30 @@ export function EggTowerGame() {
       stateRef.current = next;
       setHudState(next);
       setGame(next);
+      sfx.play('purchase-complete');
       setAnnouncement(
         t('announcements.loanTaken', {
           amount: formatCurrency(LOAN_OFFERS[offerId].principal),
+        }),
+      );
+    },
+    [setGame, t],
+  );
+
+  const handleRepayLoan = useCallback(
+    (offerId: LoanOfferId, amount?: number) => {
+      const current = stateRef.current;
+      const { state: next, paid } = repayLoan(current, offerId, amount);
+      if (paid <= 0) {
+        return;
+      }
+      stateRef.current = next;
+      setHudState(next);
+      setGame(next);
+      sfx.play('purchase-complete');
+      setAnnouncement(
+        t('announcements.loanRepaid', {
+          amount: formatCurrency(paid),
         }),
       );
     },
@@ -195,6 +295,7 @@ export function EggTowerGame() {
       stateRef.current = next;
       setHudState(next);
       setGame(next);
+      sfx.play('employee-fired');
       setAnnouncement(
         t('automation.fired', {
           name: t(`automation.${id}.label` as const),
@@ -212,15 +313,19 @@ export function EggTowerGame() {
       setGame(next);
       switch (code) {
         case 'hesoyam':
+          sfx.play('cheat-cash');
           setAnnouncement(t('announcements.cheatHesoyam'));
           break;
         case 'iddqd':
+          sfx.play('cheat-god', next.cheats.godMode ? 1 : 0);
           setAnnouncement(t('announcements.cheatIddqd'));
           break;
         case 'toobigtofail':
+          sfx.play('cheat-toobigtofail');
           setAnnouncement(t('announcements.cheatToobigtofail'));
           break;
         case 'redpill':
+          sfx.play('cheat-redpill', next.cheats.debugPaths ? 1 : 0);
           setAnnouncement(
             next.cheats.debugPaths
               ? t('announcements.cheatRedpillOn')
@@ -228,9 +333,11 @@ export function EggTowerGame() {
           );
           break;
         case 'kaboomerang':
+          sfx.play('cheat-kaboomerang');
           setAnnouncement(t('announcements.cheatKaboomerang'));
           break;
         default:
+          sfx.play('cheat-cash');
           setAnnouncement(t('announcements.cheatMotherload'));
       }
     },
@@ -240,8 +347,13 @@ export function EggTowerGame() {
   useCheatCode({ stateRef, onCheat: handleCheat });
 
   const handleReset = useCallback(() => {
+    padModeRef.current = 'none';
+    sfx.stopLoops();
+    sfx.play('farm-reset');
+    sfxDirectorRef.current?.reset();
     const fresh = createInitialState();
     stateRef.current = fresh;
+    simulationStateRef.current = fresh;
     achievementBaselineRef.current = getAchievementBaseline(fresh);
     movementRef.current = { move: { x: 0, z: 0 } } as GameInput;
     setHudState(fresh);
@@ -285,6 +397,21 @@ export function EggTowerGame() {
       if (station.kind === 'skyscraper') {
         return { title: t('station.tower'), lockedLabel: t('station.locked') };
       }
+      if (station.kind === 'barn-plot') {
+        return { title: t('station.barn'), lockedLabel: t('station.locked') };
+      }
+      if (station.kind === 'silo') {
+        return { title: t('station.silo'), lockedLabel: t('station.locked') };
+      }
+      if (station.kind === 'scythe') {
+        return { title: t('station.scythe'), lockedLabel: t('station.locked') };
+      }
+      if (station.kind === 'bakery') {
+        return { title: t('station.bakery'), lockedLabel: t('station.locked') };
+      }
+      if (station.kind === 'dairy') {
+        return { title: t('station.dairy'), lockedLabel: t('station.locked') };
+      }
       const id = station.id.replace('automation-', '');
       return {
         title: t(`station.automation.${id}` as never),
@@ -322,14 +449,21 @@ export function EggTowerGame() {
                   onPick={handlePick}
                   onFallback={handleFallback}
                   resolveStationTitle={resolveStationTitle}
+                  onSimulationEvents={handleSimulationEvents}
                 />
               ) : null}
             </div>
             <GameHud state={hudState} />
             <GameSidePanel
               state={hudState}
+              soundEnabled={enableSound}
+              onToggleSound={() => {
+                setEnableSound(!enableSound);
+                sfx.play('cheat-redpill', enableSound ? 0 : 1);
+              }}
               onReset={() => setIsResetDialogOpen(true)}
               onTakeLoan={handleTakeLoan}
+              onRepayLoan={handleRepayLoan}
               onFireEmployee={handleFireEmployee}
             />
             {hudState.cheats.debugPaths ? <DebugFps /> : null}

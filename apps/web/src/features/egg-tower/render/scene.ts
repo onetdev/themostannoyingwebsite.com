@@ -16,6 +16,7 @@ import {
   createTrashBin,
   createWorker,
 } from './buildings';
+import { createCornfield, createDairy, createSilo } from './buildings-farm';
 import { createFollowCamera } from './camera';
 import { createCustomerPool } from './customers';
 import { getDayNightLighting } from './day-night';
@@ -47,6 +48,11 @@ export interface SceneTick {
   input: GameInput;
   deltaSeconds: number;
   onPick: (point: Vec2) => void;
+  /** Receives the simulation events and resulting state for this tick. */
+  onSimulationEvents?: (
+    events: readonly SimulationEvent[],
+    next: GameState,
+  ) => void;
 }
 
 export interface SceneHandle {
@@ -67,6 +73,7 @@ const AUTOMATION_TITLES: Record<string, string> = {
   'automation-autoCook': 'Cook',
   'automation-marketRunner': 'Carrier',
   'automation-autoTrash': 'Trash',
+  'automation-farmhand': 'Farmhand',
 };
 
 export type StationTitleResolver = (station: PurchaseStation) => {
@@ -99,6 +106,21 @@ export function defaultStationTitle(station: PurchaseStation): {
   }
   if (station.kind === 'skyscraper') {
     return { title: 'Tower', lockedLabel: 'Locked' };
+  }
+  if (station.kind === 'barn-plot') {
+    return { title: 'Barn', lockedLabel: 'Locked' };
+  }
+  if (station.kind === 'silo') {
+    return { title: 'Silo', lockedLabel: 'Locked' };
+  }
+  if (station.kind === 'scythe') {
+    return { title: 'Scythe', lockedLabel: 'Locked' };
+  }
+  if (station.kind === 'bakery') {
+    return { title: 'Bakery', lockedLabel: 'Locked' };
+  }
+  if (station.kind === 'dairy') {
+    return { title: 'Dairy', lockedLabel: 'Locked' };
   }
   return {
     title:
@@ -201,6 +223,9 @@ export function createFarmScene(
   const weasels = createWeaselPool(world);
   const explosions = createExplosionPool(world);
   const skyscraper = createSkyscraper(world);
+  const silo = createSilo(world);
+  const dairy = createDairy(world);
+  const cornfield = createCornfield(world);
   const debugOverlay = createDebugOverlay(world);
   const runtime = createSceneRuntime();
   const marker = addMesh(renderer, {
@@ -230,6 +255,9 @@ export function createFarmScene(
     weasels,
     explosions,
     skyscraper,
+    silo,
+    dairy,
+    cornfield,
     debugOverlay,
     materials: world.materials,
   };
@@ -331,7 +359,7 @@ export function createFarmScene(
   resize(1, 1);
 
   return {
-    tick({ state, input, deltaSeconds, onPick }) {
+    tick({ state, input, deltaSeconds, onPick, onSimulationEvents }) {
       pickHandler = onPick;
       let next = state;
       let remaining = deltaSeconds;
@@ -341,6 +369,7 @@ export function createFarmScene(
         remaining -= step;
         next = stepSimulation(next, input, step, events);
       }
+      onSimulationEvents?.(events, next);
       processEggTransfers(flights, events, next.elapsed);
       syncSceneViews(views, next, {
         formatStation,

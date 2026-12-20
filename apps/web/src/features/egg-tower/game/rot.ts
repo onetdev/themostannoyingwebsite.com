@@ -8,7 +8,7 @@ export interface RotResult {
 }
 
 /**
- * Ages a fresh stock: every `EGG_ROT_SECONDS` one fresh egg turns rotten.
+ * Ages a fresh stock: every `EGG_ROT_SECONDS` one fresh unit turns rotten.
  * Empty stocks reset their timer so a new batch starts fresh.
  */
 export function stepRot(

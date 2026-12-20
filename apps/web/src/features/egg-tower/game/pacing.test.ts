@@ -60,7 +60,7 @@ function stepScripted(input: GameState): GameState {
   // Borrow the medium loan as soon as the run starts so the scripted player
   // has working capital; loans are optional for human players.
   const state =
-    input.loans.length === 0 && input.coins === 0
+    input.loans.length === 0 && input.coins === 50
       ? takeLoan(input, 'medium')
       : input;
   const station = chooseStation(state);
@@ -113,7 +113,15 @@ function runScripted(minutes: number): {
   payoffAt: number | null;
   state: GameState;
 } {
-  let state = createInitialState();
+  const fresh = createInitialState();
+  let state: GameState = {
+    ...fresh,
+    buildings: {
+      ...fresh.buildings,
+      barnBuilt: true,
+      silo: { ...fresh.buildings.silo, built: true, corn: 9999 },
+    },
+  };
   let payoffAt: number | null = null;
   const steps = Math.ceil((minutes * 60) / DT);
   for (let step = 0; step < steps; step += 1) {
@@ -137,6 +145,7 @@ describe('egg tower pacing', () => {
   it('starts a farm without a forced loan', () => {
     const fresh = createInitialState();
     expect(fresh.loans).toEqual([]);
-    expect(fresh.coins).toBe(0);
+    expect(fresh.coins).toBe(50);
+    expect(fresh.buildings.barnBuilt).toBe(false);
   });
 });

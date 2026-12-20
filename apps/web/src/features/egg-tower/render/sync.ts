@@ -16,6 +16,14 @@ import type {
 } from './buildings';
 import { syncWorkerFigure } from './buildings';
 import {
+  type CornfieldView,
+  type DairyView,
+  type SiloView,
+  syncCornfield,
+  syncDairy,
+  syncSilo,
+} from './buildings-farm';
+import {
   type ChickenWanderState,
   createChickenWander,
   stepChickenWander,
@@ -52,6 +60,9 @@ export interface SceneViews {
   explosions: ExplosionPool;
   trashBin: TrashBin;
   skyscraper: SkyscraperView;
+  silo: SiloView;
+  dairy: DairyView;
+  cornfield: CornfieldView;
   materials: Materials;
 }
 
@@ -142,7 +153,11 @@ function syncCoops(
     const layInterval = getCoopLayInterval();
 
     const isFull = data.eggs + data.rotten >= eggCapacity;
-    const isLaying = !isFull && data.hens > 0;
+    const fed =
+      state.buildings.silo.built &&
+      state.buildings.silo.corn > 0 &&
+      !state.accounting.feedUnpaid;
+    const isLaying = !isFull && data.hens > 0 && fed;
     const progress = isFull
       ? 1
       : isLaying
@@ -236,6 +251,9 @@ export function syncSceneViews(
     weasels,
     explosions,
     skyscraper,
+    silo,
+    dairy,
+    cornfield,
     materials,
     trashBin,
   } = views;
@@ -247,10 +265,26 @@ export function syncSceneViews(
   syncWorkerFigure(worker, state.elapsed, state.worker.isMoving);
 
   syncCoops(coops, state, runtime, deltaSeconds);
-  // Barn tiers are cumulative: base barn plus additions at higher levels.
+  // Barn exists only once its plot is purchased.
+  kitchen.group.visible = state.buildings.barnBuilt;
   kitchen.modelTiers.forEach((tier, index) => {
-    tier.visible = index === 0 || state.upgrades.kitchen > index;
+    tier.visible =
+      state.buildings.barnBuilt &&
+      (index === 0 || state.upgrades.kitchen > index);
   });
+  syncSilo(silo, state.buildings.silo.built, state.buildings.silo.corn);
+  syncDairy(
+    dairy,
+    state.buildings.dairy.built,
+    state.buildings.dairy.milk,
+    state.elapsed,
+  );
+  syncCornfield(
+    cornfield,
+    state.buildings.cornfield.map((clump) => clump.regrowTimer),
+    state.elapsed,
+  );
+  syncWorkerScytheAndCorn(worker, state);
   syncStand(stand, state);
   syncTrashBin(trashBin, state);
   syncCustomers(customers, state, materials);
@@ -280,7 +314,7 @@ export function syncSceneViews(
     true,
     state.kitchen.cookedRotten,
   );
-  const isBarnCooking = state.kitchen.raw > 0;
+  const isBarnCooking = state.buildings.barnBuilt && state.kitchen.raw > 0;
   kitchen.fire.visible = isBarnCooking;
   kitchen.fire.scale.set(
     0.18 + Math.abs(Math.sin(state.elapsed * 5)) * 0.04,
@@ -305,7 +339,11 @@ export function syncSceneViews(
       state: isOutputFull ? 'full' : isCooking ? 'progress' : 'idle',
     },
   );
-  updateZzzIndicator(kitchen.zzz, state.elapsed, !isCooking && !isOutputFull);
+  updateZzzIndicator(
+    kitchen.zzz,
+    state.elapsed,
+    state.buildings.barnBuilt && !isCooking && !isOutputFull,
+  );
 
   updateEggStack(
     worker.carried,
@@ -317,4 +355,11 @@ export function syncSceneViews(
     state.worker.carriedRotten,
   );
   syncMarker(marker, state.worker.target);
+}
+
+function syncWorkerScytheAndCorn(worker: WorkerView, state: GameState): void {
+  worker.scythe.visible = state.buildings.scythe;
+  worker.cornStack.forEach((cob, index) => {
+    cob.visible = index < Math.floor(state.worker.carriedCorn);
+  });
 }

@@ -61,7 +61,7 @@ describe('EggTowerGame', () => {
     render(<EggTowerGame />);
 
     expect(screen.getByTestId('egg-tower-game')).toBeInTheDocument();
-    expect(screen.getByTestId('egg-tower-coins')).toHaveTextContent('$0.00');
+    expect(screen.getByTestId('egg-tower-coins')).toHaveTextContent('$50.00');
     expect(screen.getByTestId('egg-tower-debt')).toHaveTextContent(
       'hud.noDebt',
     );
@@ -78,10 +78,10 @@ describe('EggTowerGame', () => {
     expect(latestStateRef?.current.loans).toEqual([
       { id: 'small', remaining: 1_000, paid: 0, milestonesReached: 0 },
     ]);
-    expect(latestStateRef?.current.coins).toBe(1_000);
+    expect(latestStateRef?.current.coins).toBe(1_050);
     await waitFor(() =>
       expect(screen.getByTestId('egg-tower-coins')).toHaveTextContent(
-        '$1,000.00',
+        '$1,050.00',
       ),
     );
     expect(screen.getByTestId('egg-tower-announcement')).toHaveTextContent(
@@ -249,11 +249,11 @@ describe('EggTowerGame', () => {
 
     await waitFor(() =>
       expect(screen.getByTestId('egg-tower-coins')).toHaveTextContent(
-        '$50,000.00',
+        '$50,050.00',
       ),
     );
-    expect(latestStateRef?.current.coins).toBe(50_000);
-    expect(useEggTowerStore.getState().game.coins).toBe(50_000);
+    expect(latestStateRef?.current.coins).toBe(50_050);
+    expect(useEggTowerStore.getState().game.coins).toBe(50_050);
     expect(screen.getByTestId('egg-tower-announcement')).toHaveTextContent(
       'announcements.cheatMotherload',
     );
@@ -264,7 +264,7 @@ describe('EggTowerGame', () => {
     await waitFor(() => expect(latestStateRef).not.toBeNull());
 
     for (const key of 'hesoyam') fireEvent.keyDown(window, { key });
-    await waitFor(() => expect(latestStateRef?.current.coins).toBe(250_000));
+    await waitFor(() => expect(latestStateRef?.current.coins).toBe(250_050));
     expect(screen.getByTestId('egg-tower-announcement')).toHaveTextContent(
       'announcements.cheatHesoyam',
     );
@@ -330,7 +330,7 @@ describe('EggTowerGame', () => {
       fireEvent.keyDown(input, { key });
     }
 
-    expect(latestStateRef?.current.coins).toBe(0);
+    expect(latestStateRef?.current.coins).toBe(50);
     input.remove();
   });
 
@@ -421,8 +421,8 @@ describe('EggTowerGame', () => {
     expect(screen.getByTestId('egg-tower-announcement')).toHaveTextContent(
       'announcements.farmReset',
     );
-    expect(useEggTowerStore.getState().game.coins).toBe(0);
-    expect(latestStateRef?.current.coins).toBe(0);
+    expect(useEggTowerStore.getState().game.coins).toBe(50);
+    expect(latestStateRef?.current.coins).toBe(50);
   });
 });
 

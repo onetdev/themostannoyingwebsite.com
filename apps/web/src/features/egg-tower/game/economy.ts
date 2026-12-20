@@ -1,7 +1,6 @@
 import {
   AUTOMATION_DEFINITIONS,
   AUTOMATION_ORDER,
-  FEED_COST_PER_HEN_PER_MINUTE,
   LOAN_OFFER_ORDER,
   LOAN_OFFERS,
   MAX_LOANS,
@@ -32,8 +31,12 @@ export function getTotalHens(state: Pick<GameState, 'coops'>): number {
   );
 }
 
-export function getFeedCostPerMinute(state: Pick<GameState, 'coops'>): number {
-  return getTotalHens(state) * FEED_COST_PER_HEN_PER_MINUTE;
+/**
+ * Daily feed is no longer charged in cash: hens eat corn from the silo.
+ * Kept as a zero-value helper for compatibility with older callers.
+ */
+export function getFeedCostPerMinute(_state: Pick<GameState, 'coops'>): number {
+  return 0;
 }
 
 export function getPayrollPerMinute(
@@ -177,5 +180,63 @@ export function applySaleProceeds(
     garnish: totalGarnish,
     milestones,
     remaining: state.loans.reduce((total, loan) => total + loan.remaining, 0),
+  };
+}
+
+/**
+ * Repays a loan immediately from the wallet. Without an explicit amount the
+ * whole remaining balance is paid; with an amount, up to that many dollars (and
+ * up to wallet cash) is paid. Returns the next state and the amount paid.
+ */
+export function repayLoan(
+  state: GameState,
+  offerId: LoanOfferId,
+  amount?: number,
+): { state: GameState; paid: number } {
+  const loan = state.loans.find((entry) => entry.id === offerId);
+  if (!loan || loan.remaining <= 0.005) {
+    return { state, paid: 0 };
+  }
+  const offer = LOAN_OFFERS[offerId];
+  const maxPayable = Math.min(loan.remaining, Math.max(0, state.coins));
+  const requested =
+    amount === undefined
+      ? maxPayable
+      : Math.min(maxPayable, Math.max(0, amount));
+  const paid = roundCurrency(Math.min(maxPayable, requested));
+  if (paid <= 0) {
+    return { state, paid: 0 };
+  }
+  const remaining = roundCurrency(Math.max(0, loan.remaining - paid));
+  const paidTotal = roundCurrency(Math.min(offer.principal, loan.paid + paid));
+  let milestonesReached = loan.milestonesReached;
+  while (
+    milestonesReached < offer.milestones.length &&
+    paidTotal >=
+      (offer.milestones[milestonesReached]?.threshold ?? Infinity) - 0.005
+  ) {
+    milestonesReached += 1;
+  }
+  const coins = roundCurrency(state.coins - paid);
+  return {
+    state: {
+      ...state,
+      coins,
+      loans: state.loans.map((entry) =>
+        entry.id === offerId
+          ? { ...entry, remaining, paid: paidTotal, milestonesReached }
+          : entry,
+      ),
+      accounting:
+        coins >= 0
+          ? {
+              ...state.accounting,
+              negativeStreak: 0,
+              feedUnpaid: false,
+              payrollUnpaid: false,
+            }
+          : state.accounting,
+    },
+    paid,
   };
 }

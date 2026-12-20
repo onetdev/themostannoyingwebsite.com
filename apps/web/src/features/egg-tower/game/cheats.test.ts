@@ -17,7 +17,7 @@ describe('egg tower cheats', () => {
     const state = createInitialState();
     const next = applyMotherloadCheat(state);
 
-    expect(next.coins).toBe(MOTHERLOAD_CHEAT_AMOUNT);
+    expect(next.coins).toBe(state.coins + MOTHERLOAD_CHEAT_AMOUNT);
     expect(next.loans).toEqual(state.loans);
     expect(next.stats).toEqual(state.stats);
   });
@@ -36,7 +36,7 @@ describe('egg tower cheats', () => {
     };
     const next = applyMotherloadCheat(rough);
 
-    expect(next.coins).toBe(MOTHERLOAD_CHEAT_AMOUNT - 120);
+    expect(next.coins).toBe(rough.coins + MOTHERLOAD_CHEAT_AMOUNT);
     expect(next.accounting.negativeStreak).toBe(0);
     expect(next.accounting.feedUnpaid).toBe(false);
     expect(next.accounting.payrollUnpaid).toBe(false);
@@ -46,7 +46,7 @@ describe('egg tower cheats', () => {
     const state = createInitialState();
     const next = applyHesoyamCheat(state);
 
-    expect(next.coins).toBe(HESOYAM_CHEAT_AMOUNT);
+    expect(next.coins).toBe(state.coins + HESOYAM_CHEAT_AMOUNT);
     expect(next.loans).toEqual(state.loans);
     expect(next.stats).toEqual(state.stats);
   });
@@ -180,10 +180,12 @@ describe('egg tower cheats', () => {
 
   it('dispatches all codes through applyCheatCode', () => {
     const state = createInitialState();
-    expect(applyCheatCode(state, 'hesoyam').coins).toBe(HESOYAM_CHEAT_AMOUNT);
+    expect(applyCheatCode(state, 'hesoyam').coins).toBe(
+      state.coins + HESOYAM_CHEAT_AMOUNT,
+    );
     expect(applyCheatCode(state, 'iddqd').cheats.godMode).toBe(true);
     expect(applyCheatCode(state, 'motherload').coins).toBe(
-      MOTHERLOAD_CHEAT_AMOUNT,
+      state.coins + MOTHERLOAD_CHEAT_AMOUNT,
     );
     expect(
       applyCheatCode(state, 'toobigtofail').loans.some(

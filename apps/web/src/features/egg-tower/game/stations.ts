@@ -2,29 +2,38 @@ import {
   AUTOMATION_DEFINITIONS,
   AUTOMATION_ORDER,
   type AutomationId,
+  BAKERY_COST,
+  BARN_PLOT_COST,
   COOP_PLOT_HALF_DEPTH,
   COOP_PLOT_HALF_WIDTH,
   COOP_UPGRADE_MAX_LEVEL,
+  DAIRY_MAX_LEVEL,
   FARM_LAYOUT,
   getAutomationRequirementProgress,
   getCoopPlotCost,
   getCoopQuotaCost,
   getCoopStorageCost,
+  getDairyCost,
+  getDairyPadPosition,
   getDerivedStats,
   getHenCapacity,
   getPurchaseBankRampMultiplier,
+  getSiloCost,
+  getSiloPadPosition,
   getSkyscraperCost,
   getUpgradeCost,
   getUpgradeMaxLevel,
   HEN_COST,
   PURCHASE_DWELL_SECONDS,
   PURCHASE_MAX_COMPLETE_SECONDS,
+  SCYTHE_COST,
+  SILO_MAX_LEVEL,
   SKYSCRAPER_MAX_LEVEL,
   UPGRADE_ORDER,
   type UpgradeId,
 } from './config';
 import { hasActiveLoan, roundCurrency } from './economy';
-import type { GameState, Vec2 } from './types';
+import type { GameState, SimulationEvent, Vec2 } from './types';
 
 export type PurchaseStationKind =
   | 'upgrade'
@@ -33,7 +42,12 @@ export type PurchaseStationKind =
   | 'coop-quota'
   | 'coop-storage'
   | 'automation'
-  | 'skyscraper';
+  | 'skyscraper'
+  | 'barn-plot'
+  | 'silo'
+  | 'scythe'
+  | 'bakery'
+  | 'dairy';
 
 export interface PurchaseStation {
   id: string;
@@ -58,6 +72,12 @@ export const PURCHASE_PAD_POSITIONS: Record<string, Vec2> = {
   'automation-autoCook': { x: -4.0, z: -4.9 },
   'automation-marketRunner': { x: -2.0, z: 1.8 },
   'automation-autoTrash': { x: 0.6, z: -8.8 },
+  'automation-farmhand': { x: 0.6, z: -11.55 },
+  'tool-scythe': { x: -2.0, z: 3.4 },
+  'barn-plot': {
+    x: FARM_LAYOUT.kitchen.x + 2.3,
+    z: FARM_LAYOUT.kitchen.z + 0.25,
+  },
 };
 
 export const PURCHASE_PAD_RADIUS = 0.47;
@@ -93,6 +113,18 @@ export function getStationBank(
     const index = Number(station.id.replace('plot-', ''));
     return state.coops[index]?.bank ?? 0;
   }
+  if (station.kind === 'barn-plot') {
+    return state.buildings.barnBank;
+  }
+  if (station.kind === 'silo') {
+    return state.buildings.silo.bank;
+  }
+  if (station.kind === 'bakery') {
+    return state.buildings.bakeryBank;
+  }
+  if (station.kind === 'dairy') {
+    return state.buildings.dairy.bank;
+  }
   return state.purchaseBanks[station.id] ?? 0;
 }
 
@@ -122,6 +154,10 @@ function getUpgradeStations(state: GameState): PurchaseStation[] {
     const position = PURCHASE_PAD_POSITIONS[stationId];
     const level = state.upgrades[id];
     if (!position || level >= getUpgradeMaxLevel(id)) {
+      continue;
+    }
+    // Barn-dependent upgrades stay hidden until the barn is built.
+    if (id === 'kitchen' && !state.buildings.barnBuilt) {
       continue;
     }
     stations.push({
@@ -239,10 +275,140 @@ function getSkyscraperStation(state: GameState): PurchaseStation[] {
   ];
 }
 
+interface BuildingStationOptions {
+  id: string;
+  kind: PurchaseStationKind;
+  position: Vec2;
+  radius: number;
+  cost: number;
+  bank: number;
+  locked?: boolean;
+  width?: number;
+  depth?: number;
+}
+
+function buildingStation(options: BuildingStationOptions): PurchaseStation {
+  const { id, kind, position, radius, cost, bank, locked, width, depth } =
+    options;
+  return {
+    id,
+    kind,
+    x: position.x,
+    z: position.z,
+    radius,
+    cost,
+    bank,
+    locked: locked ?? false,
+    ...(width !== undefined ? { width } : {}),
+    ...(depth !== undefined ? { depth } : {}),
+  };
+}
+
+function getBuildingStations(state: GameState): PurchaseStation[] {
+  const stations: PurchaseStation[] = [];
+  const buildings = state.buildings;
+  if (!buildings.barnBuilt) {
+    stations.push(
+      buildingStation({
+        id: 'barn-plot',
+        kind: 'barn-plot',
+        position: PURCHASE_PAD_POSITIONS['barn-plot'] ?? FARM_LAYOUT.kitchen,
+        radius: 1.5,
+        cost: BARN_PLOT_COST,
+        bank: buildings.barnBank,
+        width: 3.9,
+        depth: 3,
+      }),
+    );
+    // Nothing else in the barn branch is available until the barn exists.
+    return stations;
+  }
+  if (!buildings.scythe) {
+    stations.push(
+      buildingStation({
+        id: 'tool-scythe',
+        kind: 'scythe',
+        position: PURCHASE_PAD_POSITIONS['tool-scythe'] ?? { x: -2, z: 3.4 },
+        radius: PURCHASE_PAD_RADIUS,
+        cost: SCYTHE_COST,
+        bank: state.purchaseBanks['tool-scythe'] ?? 0,
+      }),
+    );
+  }
+  if (!buildings.silo.built) {
+    stations.push(
+      buildingStation({
+        id: 'silo',
+        kind: 'silo',
+        position: getSiloPadPosition(),
+        radius: PURCHASE_PAD_RADIUS,
+        cost: getSiloCost(1),
+        bank: buildings.silo.bank,
+      }),
+    );
+  } else if (buildings.silo.level < SILO_MAX_LEVEL) {
+    stations.push(
+      buildingStation({
+        id: 'silo',
+        kind: 'silo',
+        position: getSiloPadPosition(),
+        radius: PURCHASE_PAD_RADIUS,
+        cost: getSiloCost(buildings.silo.level),
+        bank: buildings.silo.bank,
+      }),
+    );
+  }
+  if (!buildings.bakery) {
+    stations.push(
+      buildingStation({
+        id: 'bakery',
+        kind: 'bakery',
+        position: {
+          x: FARM_LAYOUT.kitchen.x + 2.3,
+          z: FARM_LAYOUT.kitchen.z + 1.9,
+        },
+        radius: PURCHASE_PAD_RADIUS,
+        cost: BAKERY_COST,
+        bank: buildings.bakeryBank,
+      }),
+    );
+  }
+  if (!buildings.dairy.built) {
+    stations.push(
+      buildingStation({
+        id: 'dairy',
+        kind: 'dairy',
+        position: getDairyPadPosition(),
+        radius: PURCHASE_PAD_RADIUS,
+        cost: getDairyCost(0),
+        bank: buildings.dairy.bank,
+      }),
+    );
+  } else if (buildings.dairy.level < DAIRY_MAX_LEVEL) {
+    stations.push(
+      buildingStation({
+        id: 'dairy',
+        kind: 'dairy',
+        position: getDairyPadPosition(),
+        radius: PURCHASE_PAD_RADIUS,
+        cost: getDairyCost(buildings.dairy.level),
+        bank: buildings.dairy.bank,
+      }),
+    );
+  }
+  return stations;
+}
+
 function getAutomationStations(state: GameState): PurchaseStation[] {
   const stations: PurchaseStation[] = [];
   for (const id of AUTOMATION_ORDER) {
     if (state.automation[id]) {
+      continue;
+    }
+    if (
+      !state.buildings.barnBuilt &&
+      (id === 'autoCook' || id === 'marketRunner')
+    ) {
       continue;
     }
     const stationId = automationStationId(id);
@@ -267,6 +433,7 @@ function getAutomationStations(state: GameState): PurchaseStation[] {
 
 export function getPurchaseStations(state: GameState): PurchaseStation[] {
   return [
+    ...getBuildingStations(state),
     ...getUpgradeStations(state),
     ...getPlotStations(state),
     ...getCoopStations(state),
@@ -313,6 +480,28 @@ function addToBank(
   station: PurchaseStation,
   amount: number,
 ): void {
+  if (station.kind === 'barn-plot') {
+    state.buildings.barnBank = roundCurrency(state.buildings.barnBank + amount);
+    return;
+  }
+  if (station.kind === 'silo') {
+    state.buildings.silo.bank = roundCurrency(
+      state.buildings.silo.bank + amount,
+    );
+    return;
+  }
+  if (station.kind === 'bakery') {
+    state.buildings.bakeryBank = roundCurrency(
+      state.buildings.bakeryBank + amount,
+    );
+    return;
+  }
+  if (station.kind === 'dairy') {
+    state.buildings.dairy.bank = roundCurrency(
+      state.buildings.dairy.bank + amount,
+    );
+    return;
+  }
   if (station.kind === 'plot') {
     const index = Number(station.id.replace('plot-', ''));
     const coop = state.coops[index];
@@ -343,6 +532,22 @@ function addToBank(
 }
 
 function resetStationBank(state: GameState, station: PurchaseStation): void {
+  if (station.kind === 'barn-plot') {
+    state.buildings.barnBank = 0;
+    return;
+  }
+  if (station.kind === 'silo') {
+    state.buildings.silo.bank = 0;
+    return;
+  }
+  if (station.kind === 'bakery') {
+    state.buildings.bakeryBank = 0;
+    return;
+  }
+  if (station.kind === 'dairy') {
+    state.buildings.dairy.bank = 0;
+    return;
+  }
   if (station.kind === 'plot') {
     const index = Number(station.id.replace('plot-', ''));
     const coop = state.coops[index];
@@ -412,8 +617,56 @@ function completeCoopStation(
   return false;
 }
 
+function completeBuildingStation(
+  state: GameState,
+  station: PurchaseStation,
+): boolean {
+  if (station.kind === 'barn-plot') {
+    state.buildings.barnBuilt = true;
+    state.buildings.barnBank = 0;
+    state.stats.upgradesBought += 1;
+    return true;
+  }
+  if (station.kind === 'scythe') {
+    state.buildings.scythe = true;
+    state.stats.upgradesBought += 1;
+    resetStationBank(state, station);
+    return true;
+  }
+  if (station.kind === 'silo') {
+    const wasBuilt = state.buildings.silo.built;
+    state.buildings.silo.built = true;
+    state.buildings.silo.level = wasBuilt
+      ? Math.min(SILO_MAX_LEVEL, state.buildings.silo.level + 1)
+      : 1;
+    state.buildings.silo.bank = 0;
+    state.stats.upgradesBought += 1;
+    return true;
+  }
+  if (station.kind === 'bakery') {
+    state.buildings.bakery = true;
+    state.buildings.bakeryBank = 0;
+    state.stats.upgradesBought += 1;
+    return true;
+  }
+  if (station.kind === 'dairy') {
+    const wasBuilt = state.buildings.dairy.built;
+    state.buildings.dairy.built = true;
+    state.buildings.dairy.level = wasBuilt
+      ? Math.min(DAIRY_MAX_LEVEL, state.buildings.dairy.level + 1)
+      : 1;
+    state.buildings.dairy.bank = 0;
+    state.stats.upgradesBought += 1;
+    return true;
+  }
+  return false;
+}
+
 function completeStation(state: GameState, station: PurchaseStation): void {
   if (completeCoopStation(state, station)) {
+    return;
+  }
+  if (completeBuildingStation(state, station)) {
     return;
   }
   if (station.kind === 'plot') {
@@ -455,7 +708,11 @@ function completeStation(state: GameState, station: PurchaseStation): void {
  * Transfers wallet money into the bank of the station the worker is standing
  * on, and completes the purchase once the bank reaches the station cost.
  */
-export function updatePurchaseBanks(state: GameState, dt: number): void {
+export function updatePurchaseBanks(
+  state: GameState,
+  dt: number,
+  events: SimulationEvent[] = [],
+): void {
   if (state.gameOver) {
     state.purchaseDwell = null;
     return;
@@ -479,7 +736,7 @@ export function updatePurchaseBanks(state: GameState, dt: number): void {
 
   const remaining = roundCurrency(station.cost - station.bank);
   if (remaining <= 0) {
-    completeStation(state, station);
+    completeStationWithEvent(state, station, events);
     return;
   }
   if (state.coins <= 0) {
@@ -508,6 +765,19 @@ export function updatePurchaseBanks(state: GameState, dt: number): void {
     bank: roundCurrency(station.bank + amount),
   };
   if (updated.bank >= updated.cost - 0.005) {
-    completeStation(state, updated);
+    completeStationWithEvent(state, updated, events);
   }
+}
+
+function completeStationWithEvent(
+  state: GameState,
+  station: PurchaseStation,
+  events: SimulationEvent[],
+): void {
+  completeStation(state, station);
+  events.push({
+    type: 'purchase-complete',
+    stationId: station.id,
+    kind: station.kind,
+  });
 }

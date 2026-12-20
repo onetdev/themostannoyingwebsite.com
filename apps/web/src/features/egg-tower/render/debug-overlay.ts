@@ -220,7 +220,11 @@ function markerController(markers: readonly THREE.Mesh[]) {
 }
 
 function drawObstacles(overlay: DebugOverlay, state: GameState): void {
-  const obstacles = getActiveObstacles(state.coops, state.skyscraperLevel);
+  const obstacles = getActiveObstacles(
+    state.coops,
+    state.skyscraperLevel,
+    state.buildings,
+  );
   overlay.obstacleBoxes.forEach((box, index) => {
     const obstacle = obstacles[index];
     setBoxOutlineVisible(box, obstacle !== undefined);

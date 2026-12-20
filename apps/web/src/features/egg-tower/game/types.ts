@@ -7,8 +7,18 @@ export interface GameInput {
   move: Vec2;
 }
 
+export type ProductId =
+  | 'rawEgg'
+  | 'cookedEgg'
+  | 'corn'
+  | 'cornmeal'
+  | 'cornbread'
+  | 'milk'
+  | 'cheese'
+  | 'butter';
+
 export type TransferTarget =
-  'worker' | 'employee' | 'kitchen' | 'stand' | 'market' | 'trash';
+  'worker' | 'employee' | 'kitchen' | 'stand' | 'market' | 'trash' | 'silo';
 
 export interface EggTransferEvent {
   type: 'egg-transfer';
@@ -17,6 +27,7 @@ export interface EggTransferEvent {
   toTarget: TransferTarget;
   count: number;
   cooked: boolean;
+  product?: ProductId;
 }
 
 export interface SaleEvent {
@@ -26,6 +37,7 @@ export interface SaleEvent {
   garnish: number;
   x: number;
   z: number;
+  isStar: boolean;
 }
 
 export type LoanMilestoneId = 'coopYard' | 'pond' | 'barn' | 'land';
@@ -60,12 +72,19 @@ export interface CustomerExplodedEvent {
   z: number;
 }
 
+export interface PurchaseCompleteEvent {
+  type: 'purchase-complete';
+  stationId: string;
+  kind: import('./stations').PurchaseStationKind;
+}
+
 export type SimulationEvent =
   | EggTransferEvent
   | SaleEvent
   | LoanMilestoneEvent
   | WeaselAteEvent
-  | CustomerExplodedEvent;
+  | CustomerExplodedEvent
+  | PurchaseCompleteEvent;
 
 export interface CoopState {
   id: string;
@@ -92,6 +111,30 @@ export interface KitchenState {
   cookTimer: number;
   rawRotTimer: number;
   cookedRotTimer: number;
+  // Bakery & dairy stocks and timers (defaults keep old saves valid).
+  cornmeal: number;
+  cornbread: number;
+  milk: number;
+  milkRotten: number;
+  cheese: number;
+  butter: number;
+  cornbreadRotten: number;
+  cheeseRotten: number;
+  butterRotten: number;
+  bakeTimer: number;
+  churnTimer: number;
+  millTimer: number;
+  cornmealRotTimer: number;
+  cornbreadRotTimer: number;
+  milkRotTimer: number;
+  cheeseRotTimer: number;
+  butterRotTimer: number;
+}
+
+export interface OrderLine {
+  product: ProductId;
+  count: number;
+  remaining: number;
 }
 
 export type CustomerPhase = 'walking' | 'waiting' | 'leaving';
@@ -106,6 +149,7 @@ export interface CustomerState {
   facing: number;
   demand: number;
   remaining: number;
+  order: OrderLine[];
   anger: number;
   patience: number;
   isStar: boolean;
@@ -120,6 +164,15 @@ export interface QueueStandState {
   cookedRotten: number;
   rawRotTimer: number;
   cookedRotTimer: number;
+  cornbread: number;
+  cheese: number;
+  butter: number;
+  cornbreadRotten: number;
+  cheeseRotten: number;
+  butterRotten: number;
+  cornbreadRotTimer: number;
+  cheeseRotTimer: number;
+  butterRotTimer: number;
 }
 
 export interface MarketState {
@@ -139,6 +192,8 @@ export interface WorkerState {
   carriedCooked: number;
   carriedRotten: number;
   carriedRotTimer: number;
+  carriedCorn: number;
+  carriedMilk: number;
   target: Vec2 | null;
   isMoving: boolean;
 }
@@ -148,17 +203,22 @@ export interface AutomationState {
   autoCook: boolean;
   marketRunner: boolean;
   autoTrash: boolean;
+  farmhand: boolean;
 }
 
 export type EmployeeId =
-  'autoCollector' | 'autoCook' | 'marketRunner' | 'autoTrash';
+  'autoCollector' | 'autoCook' | 'marketRunner' | 'autoTrash' | 'farmhand';
 export type EmployeeGoal =
   | 'idle'
   | 'collect'
   | 'deliver-kitchen'
   | 'deliver-stand'
   | 'collect-rotten'
-  | 'deliver-trash';
+  | 'deliver-trash'
+  | 'cut-corn'
+  | 'deliver-silo'
+  | 'collect-milk'
+  | 'deliver-barn';
 
 export type RottenSource = 'coop' | 'kitchen' | 'stand';
 
@@ -175,6 +235,10 @@ export interface EmployeeState {
   carriedCooked: number;
   carriedRotten: number;
   carriedRotTimer: number;
+  carriedCorn: number;
+  carriedMilk: number;
+  carriedSpecialty: { product: ProductId; count: number }[];
+  cornTarget: number;
   timer: number;
 }
 
@@ -200,6 +264,44 @@ export interface AccountingState {
   negativeStreak: number;
 }
 
+export interface CornClumpState {
+  id: number;
+  row: number;
+  index: number;
+  x: number;
+  z: number;
+  /** Seconds until the clump regrows; 0 means mature/cuttable. */
+  regrowTimer: number;
+}
+
+export interface SiloState {
+  built: boolean;
+  corn: number;
+  level: number;
+  bank: number;
+  feedTimer: number;
+}
+
+export interface DairyState {
+  built: boolean;
+  milk: number;
+  level: number;
+  bank: number;
+  fillTimer: number;
+}
+
+export interface BuildingsState {
+  barnBuilt: boolean;
+  barnBank: number;
+  scythe: boolean;
+  bakery: boolean;
+  bakeryBank: number;
+  silo: SiloState;
+  dairy: DairyState;
+  cornfield: CornClumpState[];
+  cornfieldSeed: number;
+}
+
 export interface GameStats {
   eggsLaid: number;
   eggsCollected: number;
@@ -212,6 +314,11 @@ export interface GameStats {
   eggsRotten: number;
   eggsTrashed: number;
   customersExploded: number;
+  cornHarvested: number;
+  cornbreadBaked: number;
+  milkCollected: number;
+  cheeseMade: number;
+  butterMade: number;
 }
 
 export type WeaselPhase = 'approaching' | 'fleeing';
@@ -258,5 +365,6 @@ export interface GameState {
   kitchen: KitchenState;
   market: MarketState;
   worker: WorkerState;
+  buildings: BuildingsState;
   stats: GameStats;
 }

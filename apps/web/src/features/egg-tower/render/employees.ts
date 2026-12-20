@@ -78,6 +78,10 @@ export function createEmployeeViews(world: FarmWorld): EmployeeViews {
         hat: 'cap',
         apron: materials.trashBinDark,
       }),
+      farmhand: createEmployeeView(world, 'farmhand', {
+        shirt: materials.employeeA,
+        hat: 'straw',
+      }),
     },
   };
 }
@@ -88,6 +92,7 @@ export function syncEmployees(views: EmployeeViews, state: GameState): void {
     'autoCook',
     'marketRunner',
     'autoTrash',
+    'farmhand',
   ];
   for (const id of ids) {
     const view = views.views[id];
@@ -105,7 +110,11 @@ export function syncEmployees(views: EmployeeViews, state: GameState): void {
       ? Math.abs(Math.sin(state.elapsed * 9)) * 0.04
       : 0;
     const carriedCount =
-      employee.carriedRaw + employee.carriedCooked + employee.carriedRotten;
+      employee.carriedRaw +
+      employee.carriedCooked +
+      employee.carriedRotten +
+      employee.carriedCorn +
+      employee.carriedMilk;
     view.carried.items.forEach((item, index) => {
       item.visible = index < carriedCount;
       if (index < carriedCount) {
@@ -116,7 +125,9 @@ export function syncEmployees(views: EmployeeViews, state: GameState): void {
           item.material =
             index < employee.carriedCooked
               ? view.carried.cookedProgram
-              : view.carried.rawProgram;
+              : employee.carriedCorn > 0 && index >= employee.carriedCooked
+                ? view.carried.cookedProgram
+                : view.carried.rawProgram;
         }
         item.position.set(...getEggSlotPosition('tower', index));
       }

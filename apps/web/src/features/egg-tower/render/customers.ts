@@ -1,8 +1,11 @@
 import * as THREE from 'three';
 import type { GameState } from '../game';
+import { BILLBOARD_PITCH } from './camera';
+import { createLabelCanvas, createSpriteMesh, drawPill } from './draw-sprite';
 import { animateFigure, createFigure, type FigureRig } from './figures';
 import type { ColorKey, Materials } from './materials';
 import { addMesh } from './mesh';
+import { createCanvasSprite, refreshCanvasSprite } from './textures';
 import type { FarmWorld } from './world';
 
 export interface CustomerView {
@@ -12,6 +15,9 @@ export interface CustomerView {
   star: THREE.Group;
   servedMark: THREE.Group;
   angryMark: THREE.Group;
+  orderBubble: THREE.Mesh;
+  orderSprite: ReturnType<typeof createCanvasSprite>;
+  orderLabel: ReturnType<typeof createLabelCanvas>;
 }
 
 export interface CustomerPool {
@@ -120,7 +126,26 @@ export function createCustomerPool(world: FarmWorld): CustomerPool {
     });
     angryMark.visible = false;
 
-    views.push({ group, rig, body, star, servedMark, angryMark });
+    // Order bubbles are scene-level billboards so they always face the follow
+    // camera regardless of which way the customer is rotated.
+    const orderLabel = createLabelCanvas(256, 64);
+    const orderSprite = createCanvasSprite(gl, orderLabel.canvas);
+    const orderBubble = createSpriteMesh(gl, orderSprite);
+    orderBubble.position.set(0, 2.55, 0);
+    orderBubble.rotation.set(BILLBOARD_PITCH, 0, 0);
+    orderBubble.visible = false;
+    scene.add(orderBubble);
+    views.push({
+      group,
+      rig,
+      body,
+      star,
+      servedMark,
+      angryMark,
+      orderBubble,
+      orderSprite,
+      orderLabel,
+    });
   }
 
   return { views };
@@ -140,6 +165,7 @@ export function syncCustomers(
     const customer = state.market.customers[index];
     if (!customer) {
       view.group.visible = false;
+      view.orderBubble.visible = false;
       return;
     }
     view.group.visible = true;
@@ -150,6 +176,42 @@ export function syncCustomers(
         SHIRT_KEYS[customer.colorIndex % SHIRT_KEYS.length] ?? 'customerShirt0'
       ];
     const isLeaving = customer.phase === 'leaving';
+    const pendingOrder = customer.order
+      .filter((line) => line.remaining > 0)
+      .map((line) => `${line.product}:${line.remaining}`)
+      .join(',');
+    view.orderBubble.visible = !isLeaving && pendingOrder.length > 0;
+    if (view.orderBubble.visible) {
+      const label = pendingOrder
+        .split(',')
+        .map((entry) => {
+          const [product, count] = entry.split(':');
+          return `${count}× ${product}`;
+        })
+        .join(' · ');
+      refreshCanvasSprite(
+        view.orderSprite,
+        () =>
+          drawPill(view.orderLabel, {
+            text: label,
+            background: '#fff7e0',
+            foreground: '#3b2a24',
+            fontSize: 26,
+            padX: 18,
+            padY: 10,
+          }),
+        label,
+      );
+      view.orderBubble.scale.set(1.35, 0.3375, 1);
+      // Stagger bubble heights by queue position so adjacent customers do not
+      // hide each other's orders.
+      view.orderBubble.position.set(
+        customer.x + 0.35,
+        2.45 + (index % 2) * 0.42 + Math.sin(state.elapsed * 3 + index) * 0.03,
+        customer.z,
+      );
+      view.orderBubble.rotation.set(BILLBOARD_PITCH, 0, 0);
+    }
     view.star.visible = customer.isStar && !isLeaving;
     view.star.rotation.y = state.elapsed * 2.4;
     view.servedMark.visible = isLeaving && customer.leaveReason === 'served';

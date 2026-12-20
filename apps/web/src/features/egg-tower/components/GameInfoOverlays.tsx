@@ -35,6 +35,7 @@ interface PanelProps {
 export interface GameInfoPanelProps extends PanelProps {
   panel: OverlayPanelId;
   onTakeLoan?: (offerId: LoanOfferId) => void;
+  onRepayLoan?: (offerId: LoanOfferId, amount?: number) => void;
   onFireEmployee?: (id: AutomationId) => void;
 }
 
@@ -50,6 +51,7 @@ const AUTOMATION_ICONS: Record<AutomationId, IconAliaseKey> = {
   autoCook: 'kitchen',
   marketRunner: 'truck',
   autoTrash: 'trash',
+  farmhand: 'basket',
 };
 
 function SectionCard({
@@ -319,9 +321,11 @@ function LoanOfferCard({
   state,
   offerId,
   onTakeLoan,
+  onRepayLoan,
 }: PanelProps & {
   offerId: LoanOfferId;
   onTakeLoan?: (offerId: LoanOfferId) => void;
+  onRepayLoan?: (offerId: LoanOfferId, amount?: number) => void;
 }) {
   const t = useTranslations('eggTower');
   const offer = LOAN_OFFERS[offerId];
@@ -400,6 +404,38 @@ function LoanOfferCard({
           {t('loan.take', { amount: formatCurrency(offer.principal) })}
         </Button>
       ) : null}
+      {isActive && onRepayLoan ? (
+        <div className="flex flex-wrap gap-1.5">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={state.coins <= 0}
+            onClick={() => onRepayLoan(offerId)}
+            data-testid={`egg-tower-repay-loan-${offerId}`}
+          >
+            {t('loan.repay', {
+              amount: formatCurrency(Math.min(taken.remaining, state.coins)),
+            })}
+          </Button>
+          {state.coins > 0 && state.coins < taken.remaining ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() =>
+                onRepayLoan(
+                  offerId,
+                  Math.min(taken.remaining, state.coins * 0.5),
+                )
+              }
+              data-testid={`egg-tower-repay-half-${offerId}`}
+            >
+              {t('loan.repayPartial')}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
     </SectionCard>
   );
 }
@@ -407,8 +443,10 @@ function LoanOfferCard({
 function LoanPanel({
   state,
   onTakeLoan,
+  onRepayLoan,
 }: PanelProps & {
   onTakeLoan?: (offerId: LoanOfferId) => void;
+  onRepayLoan?: (offerId: LoanOfferId, amount?: number) => void;
 }) {
   const t = useTranslations('eggTower');
   const totalRemaining = getTotalLoanRemaining(state);
@@ -445,6 +483,7 @@ function LoanPanel({
           state={state}
           offerId={offerId}
           onTakeLoan={onTakeLoan}
+          onRepayLoan={onRepayLoan}
         />
       ))}
     </div>
@@ -724,11 +763,18 @@ export function GameInfoPanel({
   state,
   panel,
   onTakeLoan,
+  onRepayLoan,
   onFireEmployee,
 }: GameInfoPanelProps) {
   switch (panel) {
     case 'loan':
-      return <LoanPanel state={state} onTakeLoan={onTakeLoan} />;
+      return (
+        <LoanPanel
+          state={state}
+          onTakeLoan={onTakeLoan}
+          onRepayLoan={onRepayLoan}
+        />
+      );
     case 'farm':
       return <BuildingsPanel state={state} />;
     case 'staff':

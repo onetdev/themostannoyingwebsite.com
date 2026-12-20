@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef } from 'react';
-import type { GameInput, GameState, Vec2 } from '../game';
+import type { GameInput, GameState, SimulationEvent, Vec2 } from '../game';
 import {
   createFarmScene,
   type SceneHandle,
@@ -15,6 +15,11 @@ export interface EggTowerSceneProps {
   onPick: (point: Vec2) => void;
   onFallback: () => void;
   resolveStationTitle?: StationTitleResolver;
+  /** Receives the simulation events and resulting state for each tick. */
+  onSimulationEvents?: (
+    events: readonly SimulationEvent[],
+    next: GameState,
+  ) => void;
 }
 
 const MAX_FRAME_TIME = 0.1;
@@ -30,6 +35,7 @@ export function EggTowerScene({
   onPick,
   onFallback,
   resolveStationTitle,
+  onSimulationEvents,
 }: EggTowerSceneProps) {
   const t = useTranslations('eggTower');
   const containerRef = useRef<HTMLDivElement>(null);
@@ -38,12 +44,14 @@ export function EggTowerScene({
     onPick,
     onFallback,
     resolveStationTitle,
+    onSimulationEvents,
     lockedLabel: t('station.locked'),
   });
   handlersRef.current = {
     onPick,
     onFallback,
     resolveStationTitle,
+    onSimulationEvents,
     lockedLabel: t('station.locked'),
   };
 
@@ -112,6 +120,8 @@ export function EggTowerScene({
         input: movementRef.current,
         deltaSeconds,
         onPick: (point) => handlersRef.current.onPick(point),
+        onSimulationEvents: (events, next) =>
+          handlersRef.current.onSimulationEvents?.(events, next),
       });
       if (next) {
         stateRef.current = next;

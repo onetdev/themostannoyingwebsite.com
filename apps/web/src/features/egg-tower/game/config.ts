@@ -1,4 +1,5 @@
 import type {
+  GameState,
   GameStats,
   LoanMilestoneId,
   LoanOfferId,
@@ -7,6 +8,34 @@ import type {
 } from './types';
 
 export const EGG_TOWER_SAVE_VERSION = 2 as const;
+// Starting wallet: enough to buy the scythe and begin farm upgrades.
+export const STARTER_CASH = 50;
+// Barn plot + optional buildings (prices set the early-to-mid game curve).
+export const BARN_PLOT_COST = 120;
+export const SILO_BASE_COST = 100;
+export const SILO_COST_GROWTH = 1.8;
+export const SILO_BASE_CAPACITY = 12;
+export const SILO_CAPACITY_PER_LEVEL = 12;
+export const SILO_MAX_LEVEL = 3;
+export const SCYTHE_COST = 40;
+export const BAKERY_COST = 220;
+export const DAIRY_COST = 260;
+export const DAIRY_BASE_CAPACITY = 8;
+export const DAIRY_CAPACITY_PER_LEVEL = 4;
+export const DAIRY_MAX_LEVEL = 3;
+export const DAIRY_FILL_INTERVAL = 4;
+// Corn loop tuning.
+export const CORN_CLUMP_REGROW_SECONDS = 35;
+export const CORN_PER_CUT = 2;
+export const CORN_FEED_PER_HEN_PER_SECOND = 1 / 30;
+export const CORNBREAD_PRICE = 9;
+export const CHEESE_PRICE = 11;
+export const BUTTER_PRICE = 8;
+export const KITCHEN_BASE_MILL_DURATION = 2.2;
+export const KITCHEN_BASE_BAKE_DURATION = 3.2;
+export const KITCHEN_BASE_CHURN_DURATION = 2.8;
+export const DAIRY_PRODUCT_CAPACITY = 10;
+export const BARN_FEED_RADIUS = 2.1;
 export const EGG_TOWER_SAVE_KEY = 'egg-tower-save-v2';
 export const EGG_TOWER_MAX_UPGRADE_LEVEL = 5;
 export const KITCHEN_MAX_LEVEL = 3;
@@ -175,6 +204,8 @@ export const FARM_LAYOUT = {
   pond: { x: 8.2, z: 1.5, width: 4.4, depth: 2.2 },
   gate: { x: 3.6, z: 6.0, width: 2 },
   cornfield: { minZ: -28.0, maxZ: -11.2 },
+  silo: { x: -8.0, z: -6.6 },
+  dairy: { x: -10.2, z: -2.6 },
   skyscraper: { x: -6.2, z: -7.7 },
   trash: { x: -5.0, z: -0.9 },
 } as const;
@@ -219,6 +250,22 @@ export function getTrashPoint(): Vec2 {
 
 export function getCoopFrontPoint(coop: { x: number; z: number }): Vec2 {
   return { x: coop.x, z: coop.z + COOP_PLOT_HALF_DEPTH + 0.5 };
+}
+
+export function getBarnSiloPoint(): Vec2 {
+  return { x: FARM_LAYOUT.silo.x + 0.2, z: FARM_LAYOUT.silo.z + 1.4 };
+}
+
+export function getDairyGatePoint(): Vec2 {
+  return { x: FARM_LAYOUT.dairy.x + 0.4, z: FARM_LAYOUT.dairy.z + 1.9 };
+}
+
+export function getCornFieldActionPoint(): Vec2 {
+  return { x: 0.6, z: -11.6 };
+}
+
+export function getBarnPoint(): Vec2 {
+  return { x: FARM_LAYOUT.kitchen.x + 2.3, z: FARM_LAYOUT.kitchen.z + 0.25 };
 }
 
 export const UPGRADE_ORDER = ['worker', 'market', 'kitchen', 'queue'] as const;
@@ -270,6 +317,7 @@ export const AUTOMATION_ORDER = [
   'autoCook',
   'marketRunner',
   'autoTrash',
+  'farmhand',
 ] as const;
 export type AutomationId = (typeof AUTOMATION_ORDER)[number];
 
@@ -287,7 +335,7 @@ export const AUTOMATION_DEFINITIONS: Record<
   autoCollector: {
     cost: 80,
     wagePerMinute: 3,
-    home: { x: 3.2, z: 0.2 },
+    home: { x: 2.0, z: -1.15 },
     requirement: { stat: 'eggsCollected', target: 8 },
   },
   autoCook: {
@@ -307,6 +355,12 @@ export const AUTOMATION_DEFINITIONS: Record<
     wagePerMinute: 3,
     home: { x: FARM_LAYOUT.trash.x + 1.4, z: FARM_LAYOUT.trash.z + 0.9 },
     requirement: { stat: 'eggsLaid', target: 20 },
+  },
+  farmhand: {
+    cost: 200,
+    wagePerMinute: 3,
+    home: { x: getCornFieldActionPoint().x, z: getCornFieldActionPoint().z },
+    requirement: { stat: 'eggsCollected', target: 6 },
   },
 };
 
@@ -329,6 +383,14 @@ export interface DerivedStats {
   cookBatch: number;
   cookDuration: number;
   purchaseBankRate: number;
+  millDuration: number;
+  bakeDuration: number;
+  churnDuration: number;
+  siloCapacity: number;
+  dairyCapacity: number;
+  cornbreadPrice: number;
+  cheesePrice: number;
+  butterPrice: number;
 }
 
 function roundPrice(value: number): number {
@@ -369,6 +431,55 @@ export function getSkyscraperCost(level: number): number {
   return Math.round(
     SKYSCRAPER_BASE_COST * SKYSCRAPER_COST_GROWTH ** Math.max(0, level - 1),
   );
+}
+
+export function getSiloCost(currentLevel: number): number {
+  return Math.round(
+    SILO_BASE_COST * SILO_COST_GROWTH ** Math.max(0, currentLevel - 1),
+  );
+}
+
+export function getSiloCapacity(level: number): number {
+  return SILO_BASE_CAPACITY + SILO_CAPACITY_PER_LEVEL * Math.max(0, level - 1);
+}
+
+export function getDairyCost(currentLevel: number): number {
+  return Math.round(DAIRY_COST + currentLevel * 80);
+}
+
+export function getDairyCapacity(level: number): number {
+  return (
+    DAIRY_BASE_CAPACITY + DAIRY_CAPACITY_PER_LEVEL * Math.max(0, level - 1)
+  );
+}
+
+export function getDairyPadPosition(): Vec2 {
+  return { x: FARM_LAYOUT.dairy.x + 2.8, z: FARM_LAYOUT.dairy.z + 1.5 };
+}
+
+export function getSiloPadPosition(): Vec2 {
+  return { x: FARM_LAYOUT.silo.x + 1.6, z: FARM_LAYOUT.silo.z + 1.4 };
+}
+
+/** Harvestable corn clumps along the northern field edge (reachable). */
+export function getCornClumpPositions(): Vec2[] {
+  const positions: Vec2[] = [];
+  const cols = 13;
+  const rows = [-10.9, -10.45];
+  const minX = -9.6;
+  const maxX = 9.6;
+  rows.forEach((z, row) => {
+    for (let col = 0; col < cols; col += 1) {
+      positions.push({
+        x:
+          minX +
+          ((maxX - minX) * col) / (cols - 1) +
+          (row % 2 === 0 ? 0.15 : -0.15),
+        z,
+      });
+    }
+  });
+  return positions;
 }
 
 export function getUpgradeCost(id: UpgradeId, currentLevel: number): number {
@@ -415,7 +526,25 @@ export function getDerivedStats(upgrades: UpgradeLevels): DerivedStats {
     purchaseBankRate:
       PURCHASE_BANK_BASE_RATE +
       PURCHASE_BANK_RATE_PER_WORKER_LEVEL * (worker - 1),
+    millDuration:
+      KITCHEN_BASE_MILL_DURATION /
+      (1 + KITCHEN_COOK_DURATION_PER_LEVEL * (kitchen - 1)),
+    bakeDuration:
+      KITCHEN_BASE_BAKE_DURATION /
+      (1 + KITCHEN_COOK_DURATION_PER_LEVEL * (kitchen - 1)),
+    churnDuration:
+      KITCHEN_BASE_CHURN_DURATION /
+      (1 + KITCHEN_COOK_DURATION_PER_LEVEL * (kitchen - 1)),
+    siloCapacity: getSiloCapacity(1),
+    dairyCapacity: getDairyCapacity(1),
+    cornbreadPrice: roundPrice(CORNBREAD_PRICE + 2 * (market - 1)),
+    cheesePrice: roundPrice(CHEESE_PRICE + 2.5 * (market - 1)),
+    butterPrice: roundPrice(BUTTER_PRICE + 2 * (market - 1)),
   };
+}
+
+export function hasBarn(state: Pick<GameState, 'buildings'>): boolean {
+  return state.buildings.barnBuilt;
 }
 
 export function getAutomationRequirementProgress(

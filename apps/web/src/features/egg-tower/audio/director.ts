@@ -1,0 +1,223 @@
+'use client';
+
+import type { GameState, SaleEvent, SimulationEvent } from '../game';
+import { type SfxEvent, sfx } from './engine';
+
+const THROTTLE_SECONDS = 0.45;
+
+interface SfxDirectorState {
+  lastPlayed: Partial<Record<string, number>>;
+  noCornActive: boolean;
+  gameOver: boolean;
+}
+
+type SfxSink = (event: SfxEvent, variant?: number) => void;
+type SfxClock = () => number;
+
+function defaultSink(event: SfxEvent, variant?: number): void {
+  sfx.play(event, variant);
+}
+
+function defaultClock(): number {
+  if (typeof performance === 'undefined') {
+    return 0;
+  }
+  return performance.now() / 1000;
+}
+
+/** Maps a completed purchase station to its dedicated sound. */
+function purchaseSfx(
+  event: Extract<SimulationEvent, { type: 'purchase-complete' }>,
+  state: GameState,
+): SfxEvent {
+  switch (event.kind) {
+    case 'barn-plot':
+      return 'barn-build';
+    case 'scythe':
+      return 'scythe-bought';
+    case 'silo':
+      return 'silo-unlock';
+    case 'bakery':
+      return 'bakery-unlock';
+    case 'dairy':
+      return 'dairy-unlock';
+    case 'plot':
+      return 'coop-unlock';
+    case 'coop-hen':
+      return 'hen-bought';
+    case 'automation':
+      return 'employee-hired';
+    case 'skyscraper':
+      return state.skyscraperLevel >= 5 ? 'tower-topped' : 'story-built';
+    case 'upgrade':
+      return event.stationId === 'upgrade-worker'
+        ? 'speed-upgrade'
+        : 'purchase-complete';
+    default:
+      return 'purchase-complete';
+  }
+}
+
+function saleSfx(event: SaleEvent): SfxEvent {
+  return event.isStar ? 'star-sale' : 'sale';
+}
+
+function transferSfx(
+  event: Extract<SimulationEvent, { type: 'egg-transfer' }>,
+): SfxEvent | null {
+  if (event.toTarget === 'silo') {
+    return 'silo-deposit';
+  }
+  if (event.toTarget === 'trash') {
+    return 'trash-dump';
+  }
+  if (event.product === 'corn') {
+    return 'corn-cut';
+  }
+  if (event.product === 'milk') {
+    return event.toTarget === 'kitchen' ? 'egg-transfer' : 'milk-collect';
+  }
+  if (event.toTarget === 'worker' || event.toTarget === 'employee') {
+    return 'egg-collect';
+  }
+  if (event.toTarget === 'kitchen' || event.toTarget === 'stand') {
+    return 'egg-transfer';
+  }
+  if (event.toTarget === 'market') {
+    return 'egg-transfer';
+  }
+  return null;
+}
+
+/** Ambient stat-delta sounds keyed by the stat that advanced. */
+const STAT_SFX: ReadonlyArray<readonly [keyof GameState['stats'], SfxEvent]> = [
+  ['eggsLaid', 'egg-lay'],
+  ['eggsCooked', 'kitchen-cook'],
+  ['cornbreadBaked', 'bakery-bake'],
+  ['cheeseMade', 'dairy-churn'],
+  ['butterMade', 'dairy-churn'],
+  ['eggsRotten', 'egg-rot'],
+];
+
+export type SfxDirectorSnapshot = Omit<SfxDirectorState, 'lastPlayed'>;
+
+/**
+ * Turns simulation events and state deltas into SFX calls, throttling repeated
+ * ambient sounds (laying, cooking, rot) so busy ticks never spam the mixer.
+ */
+export class SfxDirector {
+  private state: SfxDirectorState = {
+    lastPlayed: {},
+    noCornActive: false,
+    gameOver: false,
+  };
+
+  private readonly sink: SfxSink;
+  private readonly clock: SfxClock;
+
+  constructor(sink: SfxSink = defaultSink, clock: SfxClock = defaultClock) {
+    this.sink = sink;
+    this.clock = clock;
+  }
+
+  private throttle(key: string, event: SfxEvent): void {
+    const now = this.clock();
+    const last = this.state.lastPlayed[key] ?? -Infinity;
+    if (now - last < THROTTLE_SECONDS) {
+      return;
+    }
+    this.state.lastPlayed[key] = now;
+    this.sink(event);
+  }
+
+  private playEvent(next: GameState, event: SimulationEvent): void {
+    if (event.type === 'sale') {
+      this.sink(saleSfx(event));
+      return;
+    }
+    if (event.type === 'egg-transfer') {
+      const sound = transferSfx(event);
+      if (sound) {
+        this.sink(sound);
+      }
+      return;
+    }
+    if (event.type === 'purchase-complete') {
+      this.sink(purchaseSfx(event, next));
+      return;
+    }
+    if (event.type === 'weasel-ate') {
+      this.sink('weasel-eat');
+      this.sink('hen-lost');
+    }
+  }
+
+  private playStateDeltas(prev: GameState, next: GameState): void {
+    for (const [stat, sound] of STAT_SFX) {
+      if (next.stats[stat] > prev.stats[stat]) {
+        this.throttle(sound, sound);
+      }
+    }
+    if (next.weasels.length > prev.weasels.length) {
+      this.sink('weasel-alert');
+    }
+    const dayRolled =
+      next.elapsed > prev.elapsed &&
+      next.accounting.timer < prev.accounting.timer;
+    if (dayRolled) {
+      if (next.accounting.payrollUnpaid && !prev.accounting.payrollUnpaid) {
+        this.sink('payroll-unpaid');
+      }
+      if (next.accounting.feedUnpaid && !prev.accounting.feedUnpaid) {
+        this.sink('feed-unpaid');
+      }
+      this.sink('day-charge');
+    }
+    this.playTransitionDeltas(prev, next);
+  }
+
+  private playTransitionDeltas(prev: GameState, next: GameState): void {
+    if (next.gameOver && !prev.gameOver) {
+      this.sink('game-over');
+    }
+    const isAngryLeaving = (
+      customer: GameState['market']['customers'][number],
+    ) => customer.phase === 'leaving' && customer.leaveReason === 'angry';
+    if (
+      next.market.customers.some(isAngryLeaving) &&
+      !prev.market.customers.some(isAngryLeaving)
+    ) {
+      this.sink('customer-angry');
+    }
+    const noCornNow =
+      next.buildings.silo.built &&
+      next.buildings.silo.corn <= 0.01 &&
+      next.coops.some((coop) => coop.unlocked && coop.hens > 0);
+    if (noCornNow && !this.state.noCornActive) {
+      this.sink('no-corn-alert');
+    }
+    this.state.noCornActive = noCornNow;
+    this.state.gameOver = next.gameOver;
+  }
+
+  /** Feed one simulation tick's events and state snapshots. */
+  public process(
+    previous: GameState,
+    next: GameState,
+    events: readonly SimulationEvent[] = [],
+  ): void {
+    for (const event of events) {
+      this.playEvent(next, event);
+    }
+    this.playStateDeltas(previous, next);
+  }
+
+  /** Resets internal transition tracking (used by tests and resets). */
+  public reset(): void {
+    this.state = {
+      lastPlayed: {},
+      noCornActive: false,
+      gameOver: false,
+    };
+  }
+}

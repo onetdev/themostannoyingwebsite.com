@@ -121,10 +121,30 @@ export function createStationViews(world: FarmWorld): StationViews {
   return { views, world };
 }
 
-function syncPlotOutline(view: StationView, station: PurchaseStation): void {
-  const isPlot = station.kind === 'plot';
+function isOutlineKind(station: PurchaseStation, state: GameState): boolean {
+  if (station.kind === 'plot') {
+    return true;
+  }
+  if (station.kind === 'barn-plot') {
+    return !state.buildings.barnBuilt;
+  }
+  if (station.kind === 'silo') {
+    return !state.buildings.silo.built;
+  }
+  if (station.kind === 'dairy') {
+    return !state.buildings.dairy.built;
+  }
+  return false;
+}
+
+function syncPlotOutline(
+  view: StationView,
+  station: PurchaseStation,
+  state: GameState,
+): void {
+  const outline = isOutlineKind(station, state);
   view.outline.forEach((mesh) => {
-    mesh.visible = isPlot;
+    mesh.visible = outline;
   });
 }
 
@@ -184,11 +204,15 @@ function syncStationView({
 }: StationViewSync): void {
   view.group.visible = true;
   view.group.position.set(station.x, 0, station.z);
-  const scale =
-    station.kind === 'plot' ? 1 : Math.max(0.72, station.radius / 0.47);
+  const isPlot =
+    station.kind === 'plot' ||
+    station.kind === 'barn-plot' ||
+    (station.kind === 'silo' && !state.buildings.silo.built) ||
+    (station.kind === 'dairy' && !state.buildings.dairy.built);
+  const scale = isPlot ? 1 : Math.max(0.72, station.radius / 0.47);
   view.group.scale.set(scale, 1, scale);
   view.lastKind = station.kind;
-  syncPlotOutline(view, station);
+  syncPlotOutline(view, station, state);
 
   const label = formatStation(station);
   const banking = station.bank > 0;
@@ -201,7 +225,7 @@ function syncStationView({
         locked: station.locked,
         lockedLabel: label.lockedLabel,
         banking,
-        outlineOnly: station.kind === 'plot',
+        outlineOnly: isPlot,
       }),
     `${label.title}|${label.cost}|${label.lockedLabel ?? ''}|${station.locked}|${banking}|${station.kind}`,
   );
