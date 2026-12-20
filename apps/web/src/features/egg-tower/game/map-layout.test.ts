@@ -1,4 +1,3 @@
-import { getActiveObstacles, resolveWorkerPositionForState } from './collision';
 import {
   AUTOMATION_DEFINITIONS,
   AUTOMATION_ORDER,
@@ -11,9 +10,17 @@ import {
   MAX_STEP_SECONDS,
   PURCHASE_DWELL_SECONDS,
   STATION_POINTS,
-} from './index';
-import { FARM_PATH_PATCHES, isPointOnPath, planDirtPath } from './path-network';
-import { createInitialState, stepSimulation } from './simulation';
+} from '.';
+import {
+  FARM_PATH_PATCHES,
+  isPointOnPath,
+  planDirtPath,
+} from './layout/path-network';
+import {
+  getActiveObstacles,
+  resolveWorkerPositionForState,
+} from './sim/collision';
+import { createInitialState, stepSimulation } from './sim/simulation';
 import {
   getPurchaseStations,
   isPointInStation,

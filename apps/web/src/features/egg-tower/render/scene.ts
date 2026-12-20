@@ -8,52 +8,52 @@ import {
   stepSimulation,
   type Vec2,
 } from '../game';
+import { createCustomerPool } from './actors/customers';
+import { createEggFlights, processEggTransfers } from './actors/egg-flights';
+import { createEmployeeViews } from './actors/employees';
+import {
+  createSalePopups,
+  spawnSalePopups,
+  updateSalePopups,
+} from './actors/floating-coins';
+import { createFollowCamera } from './core/camera';
+import { getDayNightLighting, getNightness } from './core/day-night';
+import { applySceneLighting, type SharedLighting } from './core/materials';
+import { addMesh, disposeObject, enableShadows } from './core/mesh';
+import { createFarmWorld } from './core/world';
+import { createDebugOverlay, syncDebugOverlay } from './debug-overlay';
+import { createRuntimeGlbBindings } from './glb/glb-bindings';
 import {
   createCoop,
   createKitchen,
   createQueueStand,
   createTrashBin,
   createWorker,
-} from './buildings';
+} from './models/buildings';
 import {
   createBakery,
   createCornfield,
   createDairy,
   createSilo,
-} from './buildings-farm';
-import { createFollowCamera } from './camera';
-import { createCustomerPool } from './customers';
-import { createDataCenter } from './datacenter';
-import { getDayNightLighting, getNightness } from './day-night';
-import { createDebugOverlay, syncDebugOverlay } from './debug-overlay';
-import { createEggFlights, processEggTransfers } from './egg-flights';
-import { createEmployeeViews } from './employees';
+} from './models/buildings-farm';
+import { createDataCenter } from './models/datacenter';
 import {
   createStaticEnvironment,
   updateStaticEnvironment,
-} from './environment';
-import { createExplosionPool, syncExplosions } from './explosions';
-import {
-  createSalePopups,
-  spawnSalePopups,
-  updateSalePopups,
-} from './floating-coins';
-import { createRuntimeGlbBindings } from './glb-bindings';
-import { createLamps } from './lamps';
-import { applySceneLighting, type SharedLighting } from './materials';
-import { addMesh, disposeObject, enableShadows } from './mesh';
+} from './models/environment';
+import { createExplosionPool, syncExplosions } from './models/explosions';
+import { createLamps } from './models/lamps';
 import {
   makeStationFormatter,
   type StationLabel,
   type StationTitleResolver,
-} from './station-label';
-import { createStationViews } from './stations';
+} from './models/station-label';
+import { createStationViews } from './models/stations';
+import { createTraffic, updateTraffic } from './models/traffic';
+import { createTruckView, getGateOpenAmount } from './models/truck';
+import { createUpgradeProps, syncUpgradeProps } from './models/upgrade-props';
+import { createWeaselPool, syncWeasels } from './models/weasels';
 import { createSceneRuntime, syncSceneViews } from './sync';
-import { createTraffic, updateTraffic } from './traffic';
-import { createTruckView, getGateOpenAmount } from './truck';
-import { createUpgradeProps, syncUpgradeProps } from './upgrade-props';
-import { createWeaselPool, syncWeasels } from './weasels';
-import { createFarmWorld } from './world';
 
 export type { StationLabel, StationTitleResolver };
 

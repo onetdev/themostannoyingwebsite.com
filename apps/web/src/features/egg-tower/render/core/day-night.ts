@@ -1,0 +1,94 @@
+import { DAY_NIGHT_CYCLE_SECONDS, getCyclePhase } from '../../game';
+
+export interface DayNightLighting {
+  /** Sky / clear color in normalised RGB. */
+  sky: [number, number, number, number];
+  /** Shared lighting values. */
+  ambient: number;
+  sunColor: [number, number, number];
+  lightDirection: [number, number, number];
+  /** Fog color (RGB) and distance band for the farm horizon. */
+  fog: [number, number, number];
+  fogNear: number;
+  fogFar: number;
+}
+
+export { DAY_NIGHT_CYCLE_SECONDS };
+
+function smoothstep(edge0: number, edge1: number, x: number): number {
+  const t = Math.min(1, Math.max(0, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
+
+function mix(a: number, b: number, t: number): number {
+  return a + (b - a) * t;
+}
+
+function mixColor(
+  a: readonly [number, number, number],
+  b: readonly [number, number, number],
+  t: number,
+): [number, number, number] {
+  return [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
+}
+
+const SKY_DAY: [number, number, number] = [0.66, 0.82, 0.9];
+const SKY_DUSK: [number, number, number] = [0.9, 0.56, 0.36];
+// Deep night is blue-tinted rather than plain dark.
+const SKY_NIGHT: [number, number, number] = [0.06, 0.1, 0.28];
+
+const SUN_DAY: [number, number, number] = [1.0, 0.98, 0.92];
+const SUN_DUSK: [number, number, number] = [1.0, 0.66, 0.4];
+const SUN_NIGHT: [number, number, number] = [0.4, 0.52, 0.85];
+
+/**
+ * True visual night strength 0..1 (0 at day, 1 at midnight), used for lamp
+ * posts, data-center LEDs and the night tint on the sky/ambient light.
+ */
+export function getNightness(
+  lighting: Pick<DayNightLighting, 'ambient'>,
+): number {
+  // Ambient is 0.3 at midnight and 0.58 at midday.
+  const t = (0.58 - lighting.ambient) / 0.28;
+  return Math.min(1, Math.max(0, t));
+}
+
+/**
+ * Pure visual day/night curve derived from elapsed time. 60s of each 120s
+ * cycle is daylight; the half-way point is sunset and 90s is midnight.
+ */
+export function getDayNightLighting(elapsed: number): DayNightLighting {
+  const phase = getCyclePhase(elapsed);
+  // Daylight centred at phase 0.25, night centred at 0.75.
+  const dayAmount = Math.cos(phase * Math.PI * 2 - Math.PI * 0.5) * 0.5 + 0.5;
+  const daylight = smoothstep(0.18, 0.62, dayAmount);
+  const dusk = Math.max(0, 1 - Math.abs(dayAmount - 0.45) * 3.2);
+
+  const skyBase = mixColor(SKY_NIGHT, SKY_DAY, daylight);
+  const sky = mixColor(skyBase, SKY_DUSK, dusk * 0.55);
+  const sunColor = mixColor(
+    mixColor(SUN_NIGHT, SUN_DAY, daylight),
+    SUN_DUSK,
+    dusk * 0.6,
+  );
+  const ambient = mix(0.3, 0.58, daylight);
+
+  // Sun swings overhead from east to west through the day, below the horizon
+  // at night so the moonlight comes from the opposite side.
+  const sunAngle = (dayAmount - 0.5) * Math.PI;
+  const lightDirection: [number, number, number] = [
+    Math.sin(sunAngle) * 0.9 + 0.2,
+    Math.max(0.35, Math.cos(sunAngle)),
+    Math.cos(sunAngle * 0.5) * 0.55,
+  ];
+
+  return {
+    sky: [sky[0], sky[1], sky[2], 1],
+    ambient,
+    sunColor,
+    lightDirection,
+    fog: [sky[0] * 0.94, sky[1] * 0.96, sky[2] * 0.98],
+    fogNear: 32,
+    fogFar: 64,
+  };
+}

@@ -1,4 +1,3 @@
-import { FARM_LAYOUT } from './config';
 import {
   BAKERY_COST,
   BARN_PLOT_COST,
@@ -11,9 +10,10 @@ import {
   PURCHASE_DWELL_SECONDS,
   repayLoan,
   takeLoan,
-} from './index';
-import { getFrontCustomer } from './sim-customers';
-import { createInitialState, stepSimulation } from './simulation';
+} from '.';
+import { FARM_LAYOUT } from './config';
+import { getFrontCustomer } from './sim/sim-customers';
+import { createInitialState, stepSimulation } from './sim/simulation';
 import type { GameState, Vec2 } from './types';
 
 const IDLE = { move: { x: 0, z: 0 } };

@@ -10,7 +10,7 @@ import {
   MOTHERLOAD_CHEAT_AMOUNT,
 } from './cheats';
 import { DAY_SECONDS } from './config';
-import { createInitialState } from './create-state';
+import { createInitialState } from './sim/create-state';
 import { stepMany } from './test-helpers';
 
 describe('egg tower cheats', () => {

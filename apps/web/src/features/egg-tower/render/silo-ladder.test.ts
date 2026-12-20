@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { createSilo, syncSilo } from './buildings-farm';
-import { createFarmWorld } from './world';
+import { createFarmWorld } from './core/world';
+import { createSilo, syncSilo } from './models/buildings-farm';
 
 describe('silo ladder', () => {
   it('sits flush against the silo cylinder wall', () => {

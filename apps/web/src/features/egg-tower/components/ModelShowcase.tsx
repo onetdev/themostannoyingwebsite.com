@@ -7,7 +7,7 @@ import {
   createShowcaseScene,
   type ShowcaseRowId,
   type ShowcaseSceneHandle,
-} from '../render/showcase';
+} from '../render/showcase/showcase';
 
 interface ModelShowcaseProps {
   onClose: () => void;

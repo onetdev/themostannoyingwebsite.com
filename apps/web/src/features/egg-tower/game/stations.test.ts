@@ -1,5 +1,5 @@
-import { createInitialState } from './create-state';
 import { hasActiveLoan, takeLoan } from './economy';
+import { createInitialState } from './sim/create-state';
 import { getPurchaseStations } from './stations';
 import type { GameState } from './types';
 

@@ -11,8 +11,8 @@ import {
   type Vec2,
   WORKER_RADIUS,
 } from '../game';
-import { addMesh } from './mesh';
-import { type FarmWorld, GROUND_DEPTH, GROUND_WIDTH } from './world';
+import { addMesh } from './core/mesh';
+import { type FarmWorld, GROUND_DEPTH, GROUND_WIDTH } from './core/world';
 
 export interface DebugOverlay {
   group: THREE.Group;

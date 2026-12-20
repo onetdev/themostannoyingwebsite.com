@@ -7,9 +7,9 @@ import {
   type PurchaseStation,
   stepSimulation,
   takeLoan,
-} from '../game';
+} from '.';
 import { MAX_STEP_SECONDS } from './config';
-import { createInitialState } from './create-state';
+import { createInitialState } from './sim/create-state';
 import { IDLE_INPUT } from './test-helpers';
 
 const DT = MAX_STEP_SECONDS;

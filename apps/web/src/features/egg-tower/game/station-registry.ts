@@ -33,8 +33,8 @@ import {
   type UpgradeId,
 } from './config';
 import { hasActiveLoan } from './economy';
-import { tileRectCenter } from './grid';
-import { DATA_CENTER_NEXT_PAD_TILE } from './tile-map';
+import { tileRectCenter } from './layout/grid';
+import { DATA_CENTER_NEXT_PAD_TILE } from './layout/tile-map';
 import type { GameState, Vec2 } from './types';
 
 export type PurchaseStationKind =

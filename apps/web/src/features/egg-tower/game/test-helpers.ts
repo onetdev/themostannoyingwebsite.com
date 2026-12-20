@@ -1,5 +1,5 @@
 import { MAX_STEP_SECONDS } from './config';
-import { stepSimulation } from './simulation';
+import { stepSimulation } from './sim/simulation';
 import type { GameInput, GameState } from './types';
 
 export const IDLE_INPUT: GameInput = { move: { x: 0, z: 0 } };

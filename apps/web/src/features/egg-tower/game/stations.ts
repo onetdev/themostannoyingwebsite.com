@@ -10,8 +10,8 @@ import {
   PURCHASE_MAX_COMPLETE_SECONDS,
   SILO_MAX_LEVEL,
 } from './config';
+import type { AutomationId, UpgradeId } from './config/progression';
 import { roundCurrency } from './economy';
-import type { AutomationId, UpgradeId } from './progression';
 import {
   getStationAt,
   type PurchaseStation,

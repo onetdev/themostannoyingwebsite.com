@@ -1,5 +1,5 @@
 import { getActiveObstacles, getPurchaseStations } from '../game';
-import { createInitialState } from '../game/create-state';
+import { createInitialState } from '../game/sim/create-state';
 
 describe('debug overlay data sources', () => {
   it('lists the blocking footprints for the walkable area', () => {

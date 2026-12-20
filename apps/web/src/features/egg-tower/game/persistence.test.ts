@@ -1,5 +1,5 @@
 import { parseSavedState } from './persistence';
-import { createInitialState } from './simulation';
+import { createInitialState } from './sim/simulation';
 
 function serialized<T>(state: T): T {
   return JSON.parse(JSON.stringify(state)) as T;

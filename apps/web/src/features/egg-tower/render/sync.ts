@@ -9,14 +9,25 @@ import {
   WEASEL_GRAB_SECONDS,
   type WeaselState,
 } from '../game';
+import {
+  type ChickenWanderState,
+  createChickenWander,
+  stepChickenWander,
+} from './actors/chicken-wander';
+import { type CustomerPool, syncCustomers } from './actors/customers';
+import { type EggFlights, pendingEggs } from './actors/egg-flights';
+import { type EmployeeViews, syncEmployees } from './actors/employees';
+import { updateZzzIndicator } from './actors/zzz';
+import type { Materials } from './core/materials';
+import { updateProgressBar } from './core/progress';
 import type {
   createCoop,
   createKitchen,
   createQueueStand,
   createWorker,
   TrashBin,
-} from './buildings';
-import { syncWorkerFigure } from './buildings';
+} from './models/buildings';
+import { syncWorkerFigure } from './models/buildings';
 import {
   type BakeryView,
   type CornfieldView,
@@ -26,27 +37,16 @@ import {
   syncCornfield,
   syncDairy,
   syncSilo,
-} from './buildings-farm';
-import {
-  type ChickenWanderState,
-  createChickenWander,
-  stepChickenWander,
-} from './chicken-wander';
-import { COOP_CHICKEN_Y, COOP_YARD_ROAM } from './coop-model';
-import { type CustomerPool, syncCustomers } from './customers';
-import { type DataCenterView, syncDataCenter } from './datacenter';
-import { type EggFlights, pendingEggs } from './egg-flights';
-import { updateEggStack } from './egg-stack';
-import { type EmployeeViews, syncEmployees } from './employees';
-import { type ExplosionPool, syncExplosions } from './explosions';
-import { type LampsView, syncLamps } from './lamps';
-import type { Materials } from './materials';
-import { updateProgressBar } from './progress';
-import type { StationLabel } from './station-label';
-import { type StationViews, syncStations } from './stations';
-import { syncTruck, type TruckView } from './truck';
-import { syncWeasels, type WeaselPool } from './weasels';
-import { updateZzzIndicator } from './zzz';
+} from './models/buildings-farm';
+import { COOP_CHICKEN_Y, COOP_YARD_ROAM } from './models/coop-model';
+import { type DataCenterView, syncDataCenter } from './models/datacenter';
+import { updateEggStack } from './models/egg-stack';
+import { type ExplosionPool, syncExplosions } from './models/explosions';
+import { type LampsView, syncLamps } from './models/lamps';
+import type { StationLabel } from './models/station-label';
+import { type StationViews, syncStations } from './models/stations';
+import { syncTruck, type TruckView } from './models/truck';
+import { syncWeasels, type WeaselPool } from './models/weasels';
 
 type CoopView = ReturnType<typeof createCoop>;
 type KitchenView = ReturnType<typeof createKitchen>;

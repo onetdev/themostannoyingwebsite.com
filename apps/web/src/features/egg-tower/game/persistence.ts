@@ -29,7 +29,7 @@ import {
 } from './config';
 import { roundCurrency } from './economy';
 import { INITIAL_RNG_SEED } from './rng';
-import { createInitialState } from './simulation';
+import { createInitialState } from './sim/simulation';
 import type {
   AccountingState,
   AutomationState,
