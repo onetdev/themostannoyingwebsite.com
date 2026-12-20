@@ -282,13 +282,17 @@ function visitKitchen(
   }
 }
 
-function updateCarryRot(state: GameState, dt: number): void {
+function updateCarryRot(
+  state: GameState,
+  dt: number,
+  rotMultiplier: number,
+): void {
   const worker = state.worker;
   const result = stepRot(
     worker.carriedRaw + worker.carriedCooked,
     worker.carriedRotten,
     worker.carriedRotTimer,
-    dt,
+    dt * rotMultiplier,
   );
   if (result.rotted <= 0) {
     worker.carriedRotTimer = result.timer;
@@ -306,9 +310,19 @@ function updateCarryRot(state: GameState, dt: number): void {
   state.stats.eggsRotten += result.rotted;
 }
 
-function updateCoopRot(state: GameState, coop: CoopState, dt: number): void {
+function updateCoopRot(
+  state: GameState,
+  coop: CoopState,
+  dt: number,
+  rotMultiplier: number,
+): void {
   const capacity = getCoopEggCapacity(coop.storageLevel);
-  const result = stepRot(coop.eggs, coop.rotten, coop.rotTimer, dt);
+  const result = stepRot(
+    coop.eggs,
+    coop.rotten,
+    coop.rotTimer,
+    dt * rotMultiplier,
+  );
   coop.eggs = result.fresh;
   coop.rotten = result.rotten;
   coop.rotTimer = result.timer;
@@ -318,8 +332,13 @@ function updateCoopRot(state: GameState, coop: CoopState, dt: number): void {
   }
 }
 
-function updateStockRot(state: GameState, dt: number): void {
+function updateStockRot(
+  state: GameState,
+  dt: number,
+  rotMultiplier: number,
+): void {
   const derived = getDerivedStats(state.upgrades);
+  const scaledDt = dt * rotMultiplier;
   const kitchen = stepStockPairRot(
     {
       raw: state.kitchen.raw,
@@ -329,7 +348,7 @@ function updateStockRot(state: GameState, dt: number): void {
       rawRotTimer: state.kitchen.rawRotTimer,
       cookedRotTimer: state.kitchen.cookedRotTimer,
     },
-    dt,
+    scaledDt,
   );
   state.kitchen.raw = kitchen.raw;
   state.kitchen.cooked = kitchen.cooked;
@@ -367,7 +386,7 @@ function updateStockRot(state: GameState, dt: number): void {
       rawRotTimer: state.market.stand.rawRotTimer,
       cookedRotTimer: state.market.stand.cookedRotTimer,
     },
-    dt,
+    scaledDt,
   );
   state.market.stand.raw = stand.raw;
   state.market.stand.cooked = stand.cooked;
@@ -397,7 +416,7 @@ function updateStockRot(state: GameState, dt: number): void {
       state.kitchen[freshKey],
       state.kitchen[rottenKey],
       state.kitchen[timerKey],
-      dt,
+      scaledDt,
     );
     state.kitchen[freshKey] = result.fresh;
     state.kitchen[rottenKey] = result.rotten;
@@ -419,7 +438,7 @@ function updateStockRot(state: GameState, dt: number): void {
       state.market.stand[freshKey],
       state.market.stand[rottenKey],
       state.market.stand[timerKey],
-      dt,
+      scaledDt,
     );
     state.market.stand[freshKey] = result.fresh;
     state.market.stand[rottenKey] = result.rotted;
@@ -432,14 +451,15 @@ function updateStockRot(state: GameState, dt: number): void {
 }
 
 function updateRottenEggs(state: GameState, dt: number): void {
+  const derived = getDerivedStats(state.upgrades);
   for (const coop of state.coops) {
     if (!coop.unlocked) {
       continue;
     }
-    updateCoopRot(state, coop, dt);
+    updateCoopRot(state, coop, dt, derived.rotMultiplier);
   }
-  updateStockRot(state, dt);
-  updateCarryRot(state, dt);
+  updateStockRot(state, dt, derived.rotMultiplier);
+  updateCarryRot(state, dt, derived.rotMultiplier);
 }
 
 interface RottableStock {
@@ -613,6 +633,7 @@ function visitTrashBin(state: GameState, events: SimulationEvent[]): boolean {
 
 function updateWorkerInteractions(
   state: GameState,
+  dt: number,
   events: SimulationEvent[],
 ): {
   nearKitchen: boolean;
@@ -631,7 +652,7 @@ function updateWorkerInteractions(
     events,
   );
 
-  cutCornAtWorker(state, events);
+  cutCornAtWorker(state, events, dt);
   depositCornAtSilo(state, events);
   collectMilkAtDairy(state, events);
   depositMilkAtBarn(state, events);
@@ -740,10 +761,20 @@ function kitchenRecipeRuns(
         kitchen.cornbread + kitchen.cornbreadRotten < CORNBREAD_CAPACITY
       ) {
         kitchen.bakeTimer -= derived.bakeDuration;
-        kitchen.cornmeal -= 1;
-        kitchen.raw -= 1;
-        kitchen.cornbread += 1;
-        state.stats.cornbreadBaked += 1;
+        const breadCount = 1 + derived.bakeryBatch;
+        const breadMake = Math.min(
+          breadCount,
+          kitchen.cornmeal,
+          kitchen.raw,
+          CORNBREAD_CAPACITY - (kitchen.cornbread + kitchen.cornbreadRotten),
+        );
+        if (breadMake <= 0) {
+          break;
+        }
+        kitchen.cornmeal -= breadMake;
+        kitchen.raw -= breadMake;
+        kitchen.cornbread += breadMake;
+        state.stats.cornbreadBaked += breadMake;
       }
     } else if (kitchen.cornmeal < 1 || kitchen.raw < 1) {
       kitchen.bakeTimer = Math.max(0, kitchen.bakeTimer - dt * 0);
@@ -771,24 +802,29 @@ function kitchenRecipeRuns(
       kitchen.churnTimer += dt;
       let runs = 0;
       while (kitchen.churnTimer >= derived.churnDuration && runs < 8) {
-        if (
-          kitchen.milk >= 2 &&
-          kitchen.cheese + kitchen.cheeseRotten < DAIRY_PRODUCT_CAPACITY
-        ) {
+        const cheeseMake = Math.min(
+          1 + derived.dairyBatch,
+          Math.floor(kitchen.milk / 2),
+          DAIRY_PRODUCT_CAPACITY - (kitchen.cheese + kitchen.cheeseRotten),
+        );
+        if (cheeseMake > 0) {
           kitchen.churnTimer -= derived.churnDuration;
-          kitchen.milk -= 2;
-          kitchen.cheese += 1;
-          state.stats.cheeseMade += 1;
-        } else if (
-          kitchen.milk >= 1 &&
-          kitchen.butter + kitchen.butterRotten < DAIRY_PRODUCT_CAPACITY
-        ) {
-          kitchen.churnTimer -= derived.churnDuration;
-          kitchen.milk -= 1;
-          kitchen.butter += 1;
-          state.stats.butterMade += 1;
+          kitchen.milk -= cheeseMake * 2;
+          kitchen.cheese += cheeseMake;
+          state.stats.cheeseMade += cheeseMake;
         } else {
-          break;
+          const butterMake = Math.min(
+            1 + derived.dairyBatch,
+            kitchen.milk,
+            DAIRY_PRODUCT_CAPACITY - (kitchen.butter + kitchen.butterRotten),
+          );
+          if (butterMake <= 0) {
+            break;
+          }
+          kitchen.churnTimer -= derived.churnDuration;
+          kitchen.milk -= butterMake;
+          kitchen.butter += butterMake;
+          state.stats.butterMade += butterMake;
         }
         runs += 1;
       }
@@ -863,6 +899,7 @@ function employeesForState(
     marketRunner: clone(employees.marketRunner),
     autoTrash: clone(employees.autoTrash),
     farmhand: clone(employees.farmhand),
+    harvester: clone(employees.harvester),
   };
 }
 
@@ -923,7 +960,7 @@ export function advanceSimulation(
   updateTruck(next, dt, events);
   updateRottenEggs(next, dt);
   updateEmployees(next, dt, events);
-  const { nearKitchen } = updateWorkerInteractions(next, events);
+  const { nearKitchen } = updateWorkerInteractions(next, dt, events);
   updatePurchaseBanks(next, dt, events);
   updateKitchen(next, dt, nearKitchen);
   applyOperatingCosts(next, dt);

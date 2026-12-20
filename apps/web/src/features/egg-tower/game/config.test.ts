@@ -37,12 +37,24 @@ describe('egg tower config', () => {
       market: 1,
       kitchen: 1,
       queue: 1,
+      coldCellar: 1,
+      irrigation: 1,
+      guardDog: 1,
+      marketing: 1,
+      bakery: 1,
+      dairy: 1,
     });
     const upgraded = getDerivedStats({
       worker: 3,
       market: 3,
       kitchen: 3,
       queue: 3,
+      coldCellar: 3,
+      irrigation: 3,
+      guardDog: 3,
+      marketing: 3,
+      bakery: 3,
+      dairy: 3,
     });
 
     expect(upgraded.capacity).toBeGreaterThan(base.capacity);
@@ -106,8 +118,8 @@ describe('egg tower config', () => {
 
   it('clamps points to the farm bounds', () => {
     expect(clampToFarmBounds({ x: 100, z: -100 })).toEqual({
-      x: 16,
-      z: -16,
+      x: 14,
+      z: -10,
     });
     expect(clampToFarmBounds({ x: 0, z: 0 })).toEqual({ x: 0, z: 0 });
   });

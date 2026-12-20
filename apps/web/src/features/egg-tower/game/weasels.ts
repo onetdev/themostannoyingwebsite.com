@@ -4,6 +4,7 @@ import {
   distanceBetween,
   FARM_LAYOUT,
   getCoopFrontPoint,
+  getDerivedStats,
   WEASEL_DIG_SECONDS,
   WEASEL_FLEE_SPEED,
   WEASEL_GRAB_SECONDS,
@@ -32,10 +33,11 @@ function randomBetween(state: GameState, min: number, max: number): number {
 }
 
 function scheduleNextWeasel(state: GameState): void {
+  const multiplier = getDerivedStats(state.upgrades).weaselIntervalMultiplier;
   state.nextWeaselTimer = randomBetween(
     state,
-    WEASEL_MIN_INTERVAL,
-    WEASEL_MAX_INTERVAL,
+    WEASEL_MIN_INTERVAL * multiplier,
+    WEASEL_MAX_INTERVAL * multiplier,
   );
 }
 
@@ -139,7 +141,8 @@ function eatHen(
     return;
   }
   const coop = state.coops[weasel.targetCoop];
-  if (coop?.unlocked && coop.hens > 2) {
+  const protectedHens = getDerivedStats(state.upgrades).weaselProtectedHens;
+  if (coop?.unlocked && coop.hens > protectedHens) {
     coop.hens -= 1;
     state.stats.chickensLost += 1;
     weasel.ate = true;

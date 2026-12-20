@@ -34,7 +34,8 @@ export type ShowcaseRowId =
   | 'employee'
   | 'customer'
   | 'weasel'
-  | 'corn';
+  | 'corn'
+  | 'harvester';
 
 export interface ShowcaseRow {
   id: ShowcaseRowId;
@@ -60,6 +61,7 @@ export const SHOWCASE_ROWS: readonly ShowcaseRow[] = [
   { id: 'customer', levels: 4 },
   { id: 'weasel', levels: 1 },
   { id: 'corn', levels: 1 },
+  { id: 'harvester', levels: 1 },
 ];
 
 export const SHOWCASE_MAX_LEVELS = Math.max(
@@ -166,6 +168,14 @@ function buildEmployeeCells(world: FarmWorld): ShowcaseRawCell[] {
   });
 }
 
+function buildHarvesterCell(world: FarmWorld): ShowcaseRawCell[] {
+  const views = createEmployeeViews(world);
+  const view = views.views.harvester;
+  view.group.position.set(0, 0, 0);
+  view.group.visible = true;
+  return [{ model: view.group, level: 1 }];
+}
+
 function buildCustomerCells(world: FarmWorld): ShowcaseRawCell[] {
   const { materials } = world;
   const shirts = [
@@ -257,6 +267,8 @@ export function buildShowcaseRawCells(
       return buildWeaselCell(world);
     case 'corn':
       return buildCornCell(world);
+    case 'harvester':
+      return buildHarvesterCell(world);
     default:
       return [{ model: new THREE.Group(), level: 1 }];
   }

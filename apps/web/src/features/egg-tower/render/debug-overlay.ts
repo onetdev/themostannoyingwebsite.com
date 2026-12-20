@@ -33,10 +33,10 @@ interface ObstacleHatch {
   texture: THREE.CanvasTexture;
 }
 
-const MAX_OBSTACLE_BOXES = 12;
+const MAX_OBSTACLE_BOXES = 16;
 const MAX_PATH_SEGMENTS = 32;
 const MAX_PATH_MARKERS = 20;
-const MAX_PAD_BOXES = 16;
+const MAX_PAD_BOXES = 48;
 const LINE_Y = 0.08;
 const LINE_HEIGHT = 0.025;
 const LINE_THICKNESS = 0.08;

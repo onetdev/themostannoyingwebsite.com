@@ -47,6 +47,7 @@ import { createStationViews, type StationLabel } from './stations';
 import { createSceneRuntime, syncSceneViews } from './sync';
 import { createTraffic, updateTraffic } from './traffic';
 import { createTruckView, getGateOpenAmount } from './truck';
+import { createUpgradeProps, syncUpgradeProps } from './upgrade-props';
 import { createWeaselPool, syncWeasels } from './weasels';
 import { createFarmWorld } from './world';
 
@@ -73,6 +74,12 @@ const UPGRADE_TITLES: Record<string, string> = {
   'upgrade-market': 'Market',
   'upgrade-kitchen': 'Kitchen',
   'upgrade-queue': 'Queue',
+  'upgrade-coldCellar': 'Cold cellar',
+  'upgrade-irrigation': 'Irrigation',
+  'upgrade-guardDog': 'Guard dog',
+  'upgrade-marketing': 'Marketing',
+  'upgrade-bakery': 'Bakery oven',
+  'upgrade-dairy': 'Dairy churn',
 };
 
 const AUTOMATION_TITLES: Record<string, string> = {
@@ -81,6 +88,7 @@ const AUTOMATION_TITLES: Record<string, string> = {
   'automation-marketRunner': 'Carrier',
   'automation-autoTrash': 'Trash',
   'automation-farmhand': 'Farmhand',
+  'automation-harvester': 'Harvester',
 };
 
 export type StationTitleResolver = (station: PurchaseStation) => {
@@ -161,14 +169,14 @@ function createLighting(scene: THREE.Scene): SharedLighting {
   directional.castShadow = true;
   directional.shadow.mapSize.set(2048, 2048);
   directional.shadow.camera.near = 1;
-  directional.shadow.camera.far = 80;
-  directional.shadow.camera.left = -22;
-  directional.shadow.camera.right = 22;
-  directional.shadow.camera.top = 22;
-  directional.shadow.camera.bottom = -22;
+  directional.shadow.camera.far = 70;
+  directional.shadow.camera.left = -18;
+  directional.shadow.camera.right = 18;
+  directional.shadow.camera.top = 18;
+  directional.shadow.camera.bottom = -18;
   directional.shadow.bias = -0.0008;
   directional.shadow.normalBias = 0.02;
-  directional.target.position.set(0, 0, -3);
+  directional.target.position.set(0, 0, -2);
   scene.add(directional);
   scene.add(directional.target);
 
@@ -234,6 +242,7 @@ export function createFarmScene(
   const dairy = createDairy(world);
   const bakery = createBakery(world);
   const cornfield = createCornfield(world);
+  const upgradeProps = createUpgradeProps(world);
   const truck = createTruckView(world);
   const lamps = createLamps(world);
   const debugOverlay = createDebugOverlay(world);
@@ -272,6 +281,7 @@ export function createFarmScene(
     truck,
     lamps,
     debugOverlay,
+    upgradeProps,
     materials: world.materials,
   };
   const glbBindings = createRuntimeGlbBindings({
@@ -375,6 +385,7 @@ export function createFarmScene(
       syncWeasels(weasels, next);
       syncExplosions(explosions, next);
       syncDebugOverlay(debugOverlay, next);
+      syncUpgradeProps(upgradeProps, next.upgrades);
       followCamera.follow({ x: next.worker.x, z: next.worker.z }, deltaSeconds);
       renderer.render(world.scene, camera);
       return next;

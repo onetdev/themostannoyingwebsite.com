@@ -60,6 +60,12 @@ const UPGRADE_ICONS: Record<UpgradeId, IconAliaseKey> = {
   market: 'store',
   kitchen: 'kitchen',
   queue: 'peopleLine',
+  coldCellar: 'warehouse',
+  irrigation: 'flask',
+  guardDog: 'heart',
+  marketing: 'tags',
+  bakery: 'fire',
+  dairy: 'mugHot',
 };
 
 const AUTOMATION_ICONS: Record<AutomationId, IconAliaseKey> = {
@@ -68,6 +74,7 @@ const AUTOMATION_ICONS: Record<AutomationId, IconAliaseKey> = {
   marketRunner: 'truck',
   autoTrash: 'trash',
   farmhand: 'basket',
+  harvester: 'truck',
 };
 
 function SectionCard({

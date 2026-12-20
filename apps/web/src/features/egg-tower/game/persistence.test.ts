@@ -20,7 +20,7 @@ describe('egg tower persistence', () => {
       coins: 42.5,
       elapsed: 12.5,
       worker: { ...base.worker, x: 1.5, z: -2.5, facing: 0.4 },
-      upgrades: { worker: 3, market: 1, kitchen: 3, queue: 2 },
+      upgrades: { ...base.upgrades, worker: 3, kitchen: 3, queue: 2 },
       loans: [
         {
           id: 'medium' as const,
@@ -123,7 +123,7 @@ describe('egg tower persistence', () => {
     ).toBeLessThanOrEqual(6);
     expect(parsed.employees.autoCollector).toMatchObject({
       x: 4.5,
-      z: -5.5,
+      z: -0.5,
       goal: 'idle',
       targetCoop: 0,
       carriedRaw: 2,
@@ -145,10 +145,8 @@ describe('egg tower persistence', () => {
 
     expect(parsed.coins).toBe(-50);
     expect(parsed.upgrades).toEqual({
-      worker: 1,
-      market: 1,
+      ...initial.upgrades,
       kitchen: 3,
-      queue: 1,
     });
     expect(parsed.coops).toHaveLength(initial.coops.length);
   });

@@ -17,7 +17,18 @@ const STARTING_HENS = 2;
 const STARTING_COINS = STARTER_CASH;
 
 export function createInitialState(): GameState {
-  const upgrades = { worker: 1, market: 1, kitchen: 1, queue: 1 };
+  const upgrades = {
+    worker: 1,
+    market: 1,
+    kitchen: 1,
+    queue: 1,
+    coldCellar: 1,
+    irrigation: 1,
+    guardDog: 1,
+    marketing: 1,
+    bakery: 1,
+    dairy: 1,
+  };
   const derived = getDerivedStats(upgrades);
 
   return {
@@ -35,6 +46,7 @@ export function createInitialState(): GameState {
       marketRunner: false,
       autoTrash: false,
       farmhand: false,
+      harvester: false,
     },
     employees: createEmployees(),
     purchaseBanks: {},
@@ -158,6 +170,8 @@ export function createInitialState(): GameState {
       target: null,
       path: [],
       isMoving: false,
+      handPickTimer: 0,
+      handPickTarget: -1,
     },
     truck: {
       phase: 'away',

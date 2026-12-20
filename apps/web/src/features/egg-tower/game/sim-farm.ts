@@ -1,6 +1,6 @@
 import {
-  CORN_CLUMP_REGROW_SECONDS,
   CORN_FEED_PER_HEN_PER_SECOND,
+  CORN_HAND_PICK_YIELD,
   CORN_PER_CUT,
   DAIRY_FILL_INTERVAL,
   DAIRY_PRODUCT_CAPACITY,
@@ -79,9 +79,6 @@ export function updateCoops(state: GameState, dt: number): void {
 
 /** Advances clump regrowth timers for the northern cornfield. */
 export function updateCornfield(state: GameState, dt: number): void {
-  if (!state.buildings.scythe) {
-    // Without a scythe, the field still regrows but cannot be cut.
-  }
   for (const clump of state.buildings.cornfield) {
     if (clump.regrowTimer > 0) {
       clump.regrowTimer = Math.max(0, clump.regrowTimer - dt);
@@ -89,28 +86,49 @@ export function updateCornfield(state: GameState, dt: number): void {
   }
 }
 
-/** Cuts any mature corn clumps the worker walks into when holding a scythe. */
-export function cutCornAtWorker(
+function workerCornSpace(state: GameState): number {
+  const derived = getDerivedStats(state.upgrades);
+  const worker = state.worker;
+  return (
+    derived.capacity -
+    worker.carriedRaw -
+    worker.carriedCooked -
+    worker.carriedRotten -
+    worker.carriedCorn -
+    worker.carriedMilk
+  );
+}
+
+function emitCornHarvest(
   state: GameState,
+  clump: { x: number; z: number },
+  take: number,
+  events: SimulationEvent[],
+): void {
+  events.push({
+    type: 'egg-transfer',
+    from: { x: clump.x, z: clump.z },
+    to: { x: state.worker.x, z: state.worker.z },
+    toTarget: 'worker',
+    count: take,
+    cooked: false,
+    product: 'corn',
+  });
+}
+
+/** Scythe harvest: instant cut of every mature clump in reach. */
+function cutCornWithScythe(
+  state: GameState,
+  derived: ReturnType<typeof getDerivedStats>,
   events: SimulationEvent[],
 ): number {
-  if (!state.buildings.scythe) {
-    return 0;
-  }
-  const derived = getDerivedStats(state.upgrades);
   let harvested = 0;
   const worker = state.worker;
   for (const clump of state.buildings.cornfield) {
     if (clump.regrowTimer > 0) {
       continue;
     }
-    const space =
-      derived.capacity -
-      worker.carriedRaw -
-      worker.carriedCooked -
-      worker.carriedRotten -
-      worker.carriedCorn -
-      worker.carriedMilk;
+    const space = workerCornSpace(state);
     if (space <= 0) {
       break;
     }
@@ -122,21 +140,88 @@ export function cutCornAtWorker(
     if (take <= 0) {
       continue;
     }
-    clump.regrowTimer = CORN_CLUMP_REGROW_SECONDS;
+    clump.regrowTimer = derived.cornRegrowSeconds;
     worker.carriedCorn += take;
     state.stats.cornHarvested += take;
     harvested += take;
-    events.push({
-      type: 'egg-transfer',
-      from: { x: clump.x, z: clump.z },
-      to: { x: worker.x, z: worker.z },
-      toTarget: 'worker',
-      count: take,
-      cooked: false,
-      product: 'corn',
-    });
+    emitCornHarvest(state, clump, take, events);
   }
   return harvested;
+}
+
+/**
+ * Hand pick: without a scythe the worker must hold near one mature clump for
+ * `handPickSeconds` and gets a single corn cob before the clump regrows.
+ * The timer resets as soon as the worker walks away.
+ */
+function handPickCornAtWorker(
+  state: GameState,
+  derived: ReturnType<typeof getDerivedStats>,
+  dt: number,
+  events: SimulationEvent[],
+): number {
+  const worker = state.worker;
+  if (!worker || state.buildings.cornfield.length === 0) {
+    return 0;
+  }
+  let nearest = -1;
+  let nearestDistance = Infinity;
+  state.buildings.cornfield.forEach((clump, index) => {
+    if (clump.regrowTimer > 0) {
+      return;
+    }
+    const distance = Math.hypot(clump.x - worker.x, clump.z - worker.z);
+    if (distance <= CORN_CUT_RADIUS && distance < nearestDistance) {
+      nearest = index;
+      nearestDistance = distance;
+    }
+  });
+  if (nearest < 0 || workerCornSpace(state) <= 0) {
+    worker.handPickTimer = 0;
+    worker.handPickTarget = -1;
+    return 0;
+  }
+  if (worker.handPickTarget !== nearest) {
+    worker.handPickTarget = nearest;
+    worker.handPickTimer = 0;
+  }
+  worker.handPickTimer += dt;
+  if (worker.handPickTimer < derived.handPickSeconds) {
+    return 0;
+  }
+  const clump = state.buildings.cornfield[nearest];
+  worker.handPickTimer = 0;
+  worker.handPickTarget = -1;
+  if (!clump) {
+    return 0;
+  }
+  const take = Math.min(
+    CORN_HAND_PICK_YIELD,
+    Math.ceil(workerCornSpace(state)),
+  );
+  if (take <= 0) {
+    return 0;
+  }
+  clump.regrowTimer = derived.cornRegrowSeconds;
+  worker.carriedCorn += take;
+  state.stats.cornHarvested += take;
+  emitCornHarvest(state, clump, take, events);
+  return take;
+}
+
+/** Cuts corn with the scythe or slowly hand-picks it without one. */
+export function cutCornAtWorker(
+  state: GameState,
+  events: SimulationEvent[],
+  dt: number,
+): number {
+  const derived = getDerivedStats(state.upgrades);
+  if (state.buildings.scythe) {
+    state.worker.handPickTimer = 0;
+    state.worker.handPickTarget = -1;
+    return cutCornWithScythe(state, derived, events);
+  }
+  return handPickCornAtWorker(state, derived, dt, events);
 }
 
 /** Deposits carried corn into the silo when the worker stands near it. */

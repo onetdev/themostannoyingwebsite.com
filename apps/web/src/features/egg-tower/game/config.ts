@@ -20,6 +20,7 @@ import {
   DAIRY_GATE_TILE,
   FARM_TILE_BOUNDS,
   GATE_GAP_TILES,
+  HARVESTER_HOME_TILE,
   KITCHEN_POINT_TILE,
   LAMP_TILE_POSTS,
   PAD_TILES,
@@ -55,9 +56,28 @@ export const DAIRY_BASE_CAPACITY = 8;
 export const DAIRY_CAPACITY_PER_LEVEL = 4;
 export const DAIRY_MAX_LEVEL = 3;
 export const DAIRY_FILL_INTERVAL = 4;
+export const NEW_UPGRADE_MAX_LEVEL = 3;
+export const COLD_CELLAR_ROT_REDUCTION_PER_LEVEL = 0.15;
+export const GUARD_DOG_INTERVAL_MULTIPLIER_PER_LEVEL = 1.25;
+export const GUARD_DOG_PROTECTED_HENS_PER_LEVEL = 1;
+export const MARKETING_STAR_CHANCE_PER_LEVEL = 0.04;
+export const MARKETING_ORDER_BONUS_PER_LEVEL = 1;
+export const BAKERY_SPEED_PER_LEVEL = 0.3;
+export const BAKERY_BATCH_PER_LEVEL = 1;
+export const DAIRY_SPEED_PER_LEVEL = 0.3;
+export const DAIRY_BATCH_PER_LEVEL = 1;
 // Corn loop tuning.
 export const CORN_CLUMP_REGROW_SECONDS = 35;
 export const CORN_PER_CUT = 2;
+/** Seconds of standing near a mature clump to hand-pick one cob without a scythe. */
+export const CORN_HAND_PICK_SECONDS = 2.5;
+export const CORN_HAND_PICK_YIELD = 1;
+/** Extra corn yielded per Irrigation level beyond the first. */
+export const CORN_YIELD_PER_IRRIGATION_LEVEL = 1;
+/** Fraction of regrow time shaved off per Irrigation level beyond the first. */
+export const CORN_REGROW_PER_IRRIGATION_LEVEL = 0.15;
+/** Fraction of the hand-pick hold time shaved off per Irrigation level. */
+export const HAND_PICK_SPEED_PER_IRRIGATION_LEVEL = 0.2;
 export const CORN_FEED_PER_HEN_PER_SECOND = 1 / 30;
 export const CORNBREAD_PRICE = 9;
 export const CHEESE_PRICE = 11;
@@ -399,12 +419,29 @@ export function getBarnPoint(): Vec2 {
   return pointAtTile(BARN_POINT_TILE);
 }
 
-export const UPGRADE_ORDER = ['worker', 'market', 'kitchen', 'queue'] as const;
+export const UPGRADE_ORDER = [
+  'worker',
+  'market',
+  'kitchen',
+  'queue',
+  'coldCellar',
+  'irrigation',
+  'guardDog',
+  'marketing',
+  'bakery',
+  'dairy',
+] as const;
 export type UpgradeId = (typeof UPGRADE_ORDER)[number];
 
 export const UPGRADE_DEFINITIONS: Record<
   UpgradeId,
-  { baseCost: number; costGrowth: number; maxLevel: number }
+  {
+    baseCost: number;
+    costGrowth: number;
+    maxLevel: number;
+    requiresBarn?: boolean;
+    requiresBuilding?: 'bakery' | 'dairy';
+  }
 > = {
   worker: {
     baseCost: 30,
@@ -421,6 +458,41 @@ export const UPGRADE_DEFINITIONS: Record<
     baseCost: 40,
     costGrowth: 1.5,
     maxLevel: EGG_TOWER_MAX_UPGRADE_LEVEL,
+  },
+  coldCellar: {
+    baseCost: 70,
+    costGrowth: 1.65,
+    maxLevel: NEW_UPGRADE_MAX_LEVEL,
+  },
+  irrigation: {
+    baseCost: 60,
+    costGrowth: 1.6,
+    maxLevel: NEW_UPGRADE_MAX_LEVEL,
+  },
+  guardDog: {
+    baseCost: 80,
+    costGrowth: 1.6,
+    maxLevel: NEW_UPGRADE_MAX_LEVEL,
+  },
+  marketing: {
+    baseCost: 90,
+    costGrowth: 1.65,
+    maxLevel: NEW_UPGRADE_MAX_LEVEL,
+    requiresBarn: true,
+  },
+  bakery: {
+    baseCost: 110,
+    costGrowth: 1.7,
+    maxLevel: NEW_UPGRADE_MAX_LEVEL,
+    requiresBarn: true,
+    requiresBuilding: 'bakery',
+  },
+  dairy: {
+    baseCost: 120,
+    costGrowth: 1.7,
+    maxLevel: NEW_UPGRADE_MAX_LEVEL,
+    requiresBarn: true,
+    requiresBuilding: 'dairy',
   },
 };
 
@@ -452,6 +524,8 @@ export const WEASEL_FIRST_INTERVAL = 30;
 export const WEASEL_MIN_INTERVAL = 25;
 export const WEASEL_MAX_INTERVAL = 50;
 export const WEASEL_MAX_ACTIVE = 2;
+/** Hens a coop keeps safe from weasels at baseline (weasels never eat the last two). */
+export const WEASEL_BASE_PROTECTED_HENS = 2;
 /** Legacy overground chase speed kept for old saves that still walk. */
 export const WEASEL_SPEED = 4.2;
 export const WEASEL_FLEE_SPEED = 5.4;
@@ -507,10 +581,12 @@ export const AUTOMATION_ORDER = [
   'marketRunner',
   'autoTrash',
   'farmhand',
+  'harvester',
 ] as const;
 export type AutomationId = (typeof AUTOMATION_ORDER)[number];
 
-type RequirementStat = 'eggsCollected' | 'eggsCooked' | 'eggsSold' | 'eggsLaid';
+type RequirementStat =
+  'eggsCollected' | 'eggsCooked' | 'eggsSold' | 'eggsLaid' | 'cornHarvested';
 
 export const AUTOMATION_DEFINITIONS: Record<
   AutomationId,
@@ -551,7 +627,26 @@ export const AUTOMATION_DEFINITIONS: Record<
     home: { x: getCornFieldActionPoint().x, z: getCornFieldActionPoint().z },
     requirement: { stat: 'eggsCollected', target: 6 },
   },
+  harvester: {
+    cost: 320,
+    wagePerMinute: 4,
+    home: pointAtTile(HARVESTER_HOME_TILE),
+    requirement: { stat: 'cornHarvested', target: 12 },
+  },
 };
+
+/** Extra carrying capacity a harvester gets on top of the shared crew size. */
+export const HARVESTER_BONUS_CAPACITY = 8;
+/** Extra movement speed multiplier for the harvester. */
+export const HARVESTER_SPEED_MULTIPLIER = 1.15;
+/** Order the staff drawer, progress stats and achievements list helpers in. */
+export const FULL_CREW_ORDER = [
+  'autoCollector',
+  'autoCook',
+  'marketRunner',
+  'autoTrash',
+  'farmhand',
+] as const;
 
 export interface DerivedStats {
   capacity: number;
@@ -580,6 +675,15 @@ export interface DerivedStats {
   cornbreadPrice: number;
   cheesePrice: number;
   butterPrice: number;
+  rotMultiplier: number;
+  cornRegrowSeconds: number;
+  cornYield: number;
+  handPickSeconds: number;
+  weaselIntervalMultiplier: number;
+  weaselProtectedHens: number;
+  marketingOrderBonus: number;
+  bakeryBatch: number;
+  dairyBatch: number;
 }
 
 function roundPrice(value: number): number {
@@ -691,7 +795,24 @@ export function getUpgradeCost(id: UpgradeId, currentLevel: number): number {
 }
 
 export function getDerivedStats(upgrades: UpgradeLevels): DerivedStats {
-  const { worker, market, kitchen, queue } = upgrades;
+  const {
+    worker,
+    market,
+    kitchen,
+    queue,
+    coldCellar,
+    irrigation,
+    guardDog,
+    marketing,
+    bakery,
+    dairy,
+  } = upgrades;
+  const coldCellarLevel = Math.max(0, coldCellar - 1);
+  const irrigationLevel = Math.max(0, irrigation - 1);
+  const guardDogLevel = Math.max(0, guardDog - 1);
+  const marketingLevel = Math.max(0, marketing - 1);
+  const bakeryLevel = Math.max(0, bakery - 1);
+  const dairyLevel = Math.max(0, dairy - 1);
 
   return {
     capacity: 8 + 4 * (worker - 1),
@@ -715,7 +836,10 @@ export function getDerivedStats(upgrades: UpgradeLevels): DerivedStats {
     customerSpawnMax: Math.max(0.5, 3.6 - 0.6 * (queue - 1)),
     queueCapacity: 2 + queue,
     queueStandCapacity: 6 + 3 * (queue - 1),
-    starChance: 0.18 + 0.02 * (queue - 1),
+    starChance:
+      0.18 +
+      0.02 * (queue - 1) +
+      MARKETING_STAR_CHANCE_PER_LEVEL * marketingLevel,
     kitchenRawCapacity:
       KITCHEN_BASE_RAW_CAPACITY + KITCHEN_CAPACITY_PER_LEVEL * (kitchen - 1),
     kitchenCookedCapacity:
@@ -732,16 +856,52 @@ export function getDerivedStats(upgrades: UpgradeLevels): DerivedStats {
       (1 + KITCHEN_COOK_DURATION_PER_LEVEL * (kitchen - 1)),
     bakeDuration:
       KITCHEN_BASE_BAKE_DURATION /
-      (1 + KITCHEN_COOK_DURATION_PER_LEVEL * (kitchen - 1)),
+      (1 +
+        KITCHEN_COOK_DURATION_PER_LEVEL * (kitchen - 1) +
+        BAKERY_SPEED_PER_LEVEL * bakeryLevel),
     churnDuration:
       KITCHEN_BASE_CHURN_DURATION /
-      (1 + KITCHEN_COOK_DURATION_PER_LEVEL * (kitchen - 1)),
+      (1 +
+        KITCHEN_COOK_DURATION_PER_LEVEL * (kitchen - 1) +
+        DAIRY_SPEED_PER_LEVEL * dairyLevel),
     siloCapacity: getSiloCapacity(1),
     dairyCapacity: getDairyCapacity(1),
     cornbreadPrice: roundPrice(CORNBREAD_PRICE + 2 * (market - 1)),
     cheesePrice: roundPrice(CHEESE_PRICE + 2.5 * (market - 1)),
     butterPrice: roundPrice(BUTTER_PRICE + 2 * (market - 1)),
+    rotMultiplier: Math.max(
+      0.4,
+      1 - COLD_CELLAR_ROT_REDUCTION_PER_LEVEL * coldCellarLevel,
+    ),
+    cornRegrowSeconds: Math.max(
+      8,
+      CORN_CLUMP_REGROW_SECONDS *
+        (1 - CORN_REGROW_PER_IRRIGATION_LEVEL * irrigationLevel),
+    ),
+    cornYield: 1 + CORN_YIELD_PER_IRRIGATION_LEVEL * irrigationLevel,
+    handPickSeconds: Math.max(
+      0.5,
+      CORN_HAND_PICK_SECONDS *
+        (1 - HAND_PICK_SPEED_PER_IRRIGATION_LEVEL * irrigationLevel),
+    ),
+    weaselIntervalMultiplier:
+      1 + GUARD_DOG_INTERVAL_MULTIPLIER_PER_LEVEL * guardDogLevel,
+    weaselProtectedHens:
+      WEASEL_BASE_PROTECTED_HENS +
+      GUARD_DOG_PROTECTED_HENS_PER_LEVEL * guardDogLevel,
+    marketingOrderBonus: MARKETING_ORDER_BONUS_PER_LEVEL * marketingLevel,
+    bakeryBatch: BAKERY_BATCH_PER_LEVEL * bakeryLevel,
+    dairyBatch: DAIRY_BATCH_PER_LEVEL * dairyLevel,
   };
+}
+
+/** Crew carrying capacity for a role; harvesters get a larger bin. */
+export function getEmployeeCarryCapacity(
+  upgrades: UpgradeLevels,
+  id: AutomationId,
+): number {
+  const base = getDerivedStats(upgrades).employeeCapacity;
+  return id === 'harvester' ? base + HARVESTER_BONUS_CAPACITY : base;
 }
 
 export function hasBarn(state: Pick<GameState, 'buildings'>): boolean {

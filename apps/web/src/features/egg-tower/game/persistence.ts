@@ -8,16 +8,15 @@ import {
   CUSTOMER_COLOR_COUNT,
   DAIRY_MAX_LEVEL,
   DAIRY_PRODUCT_CAPACITY,
-  EGG_TOWER_MAX_UPGRADE_LEVEL,
   FARM_LAYOUT,
   getCoopEggCapacity,
   getCornClumpPositions,
   getDairyCapacity,
   getDerivedStats,
+  getEmployeeCarryCapacity,
   getHenCapacity,
   getQueueSlot,
   getSiloCapacity,
-  KITCHEN_MAX_LEVEL,
   LOAN_OFFER_ORDER,
   LOAN_OFFERS,
   PICKUP_TRUCK_ARRIVAL_INTERVAL_MAX,
@@ -25,6 +24,8 @@ import {
   PICKUP_TRUCK_OFFSCREEN,
   SILO_MAX_LEVEL,
   SKYSCRAPER_MAX_LEVEL,
+  UPGRADE_DEFINITIONS,
+  type UpgradeId,
 } from './config';
 import { roundCurrency } from './economy';
 import { INITIAL_RNG_SEED } from './rng';
@@ -85,15 +86,25 @@ function readFinite(value: unknown): number {
 }
 
 function readUpgrades(raw: unknown): UpgradeLevels {
-  if (!isRecord(raw)) {
-    return { worker: 1, market: 1, kitchen: 1, queue: 1 };
-  }
-  return {
-    worker: clampInt(raw.worker, 1, EGG_TOWER_MAX_UPGRADE_LEVEL),
-    market: clampInt(raw.market, 1, EGG_TOWER_MAX_UPGRADE_LEVEL),
-    kitchen: clampInt(raw.kitchen, 1, KITCHEN_MAX_LEVEL),
-    queue: clampInt(raw.queue, 1, EGG_TOWER_MAX_UPGRADE_LEVEL),
+  const upgrades: UpgradeLevels = {
+    worker: 1,
+    market: 1,
+    kitchen: 1,
+    queue: 1,
+    coldCellar: 1,
+    irrigation: 1,
+    guardDog: 1,
+    marketing: 1,
+    bakery: 1,
+    dairy: 1,
   };
+  if (!isRecord(raw)) {
+    return upgrades;
+  }
+  for (const id of Object.keys(upgrades) as UpgradeId[]) {
+    upgrades[id] = clampInt(raw[id], 1, UPGRADE_DEFINITIONS[id].maxLevel);
+  }
+  return upgrades;
 }
 
 function readAutomation(raw: unknown): AutomationState {
@@ -104,6 +115,7 @@ function readAutomation(raw: unknown): AutomationState {
       marketRunner: false,
       autoTrash: false,
       farmhand: false,
+      harvester: false,
     };
   }
   return {
@@ -112,6 +124,7 @@ function readAutomation(raw: unknown): AutomationState {
     marketRunner: raw.marketRunner === true,
     autoTrash: raw.autoTrash === true,
     farmhand: raw.farmhand === true,
+    harvester: raw.harvester === true,
   };
 }
 
@@ -591,7 +604,7 @@ function clampEmployeeCarry(
 function readEmployees(
   raw: unknown,
   fallback: Record<AutomationId, EmployeeState>,
-  capacity: number,
+  upgrades: UpgradeLevels,
 ): Record<AutomationId, EmployeeState> {
   if (!isRecord(raw)) {
     return fallback;
@@ -600,7 +613,7 @@ function readEmployees(
   for (const id of AUTOMATION_ORDER) {
     employees[id] = clampEmployeeCarry(
       readEmployee(raw[id], fallback[id]),
-      capacity,
+      getEmployeeCarryCapacity(upgrades, id),
     );
   }
   return employees;
@@ -944,7 +957,7 @@ export function parseSavedState(raw: unknown): GameState {
     upgrades,
     automation: readAutomation(raw.automation),
     employees: seedEmployeesForGrid(
-      readEmployees(raw.employees, initial.employees, derived.employeeCapacity),
+      readEmployees(raw.employees, initial.employees, upgrades),
       initial.employees,
     ),
     purchaseBanks: readPurchaseBanks(raw.purchaseBanks),
@@ -1005,6 +1018,8 @@ export function parseSavedState(raw: unknown): GameState {
           x: FARM_LAYOUT.workerStart.x,
           z: FARM_LAYOUT.workerStart.z,
           facing: readCoordinate(raw.worker.facing),
+          handPickTimer: 0,
+          handPickTarget: -1,
           carriedRaw: readNonNegative(raw.worker.carriedRaw),
           carriedCooked: readNonNegative(raw.worker.carriedCooked),
           carriedRotten: readNonNegative(raw.worker.carriedRotten),

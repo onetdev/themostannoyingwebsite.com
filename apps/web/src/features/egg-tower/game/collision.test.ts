@@ -38,7 +38,7 @@ describe('egg tower collision', () => {
     // Other obstacles (the barn) may still be closer, so only assert that the
     // coop's own footprint is not penetrated at the nearest reachable point.
     expect(resolved).not.toEqual({ x: 2.6, z: -3.45 });
-    expect(Math.hypot(resolved.x - 2.6, resolved.z + 3.45)).toBeGreaterThan(1);
+    expect(isInsideObstacle(resolved, coop)).toBe(false);
   });
 
   it('allows standing just outside the worker-clearance edge of a coop', () => {

@@ -16,11 +16,11 @@ import {
   useEggTowerVolumeStore,
 } from '../audio';
 import {
-  AUTOMATION_ORDER,
   type AutomationId,
   areAllLoansPaidOff,
   type CheatCode,
   createInitialState,
+  FULL_CREW_ORDER,
   fireEmployee,
   type GameInput,
   type GameState,
@@ -68,7 +68,7 @@ function getAchievementBaseline(state: GameState): AchievementBaseline {
     customersServed: state.stats.customersServed,
     loanPaid: areAllLoansPaidOff(state),
     towerTopped: state.skyscraperLevel >= SKYSCRAPER_MAX_LEVEL,
-    fullCrew: AUTOMATION_ORDER.every((id) => state.automation[id]),
+    fullCrew: FULL_CREW_ORDER.every((id) => state.automation[id]),
   };
 }
 

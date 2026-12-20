@@ -2,6 +2,8 @@ import { FARM_LAYOUT } from './config';
 import {
   BAKERY_COST,
   BARN_PLOT_COST,
+  fireEmployee,
+  getDerivedStats,
   getPurchaseStations,
   getSiloCapacity,
   LOAN_OFFERS,
@@ -146,7 +148,10 @@ describe('egg tower one-at-a-time queue + orders', () => {
   it('builds orders from unlocked products and shows them on customers', () => {
     const withSpecialty: GameState = {
       ...withBarn(createInitialState()),
-      upgrades: { worker: 1, market: 2, kitchen: 1, queue: 1 },
+      upgrades: {
+        ...createInitialState().upgrades,
+        market: 2,
+      },
       buildings: {
         ...withBarn(createInitialState()).buildings,
         bakery: true,
@@ -198,7 +203,10 @@ describe('egg tower buildings, corn and feeding', () => {
     expect(stations).toContain('barn-plot');
     expect(stations).toContain('tool-scythe');
     expect(stations).toContain('silo');
-    expect(stations).not.toContain('upgrade-kitchen');
+    expect(stations).toContain('upgrade-kitchen');
+    expect(stations).not.toContain('upgrade-marketing');
+    expect(stations).not.toContain('upgrade-bakery');
+    expect(stations).not.toContain('upgrade-dairy');
     expect(stations).not.toContain('bakery');
     const bought = buyStation(state, 'barn-plot');
     expect(bought.buildings.barnBuilt).toBe(true);
@@ -306,5 +314,223 @@ describe('egg tower bakery and dairy', () => {
       withMilk.stats.cheeseMade + withMilk.stats.butterMade,
     ).toBeGreaterThan(0);
     expect(BAKERY_COST).toBeGreaterThan(0);
+  });
+});
+
+describe('egg tower hand-picking, harvester and new upgrades', () => {
+  it('hand-picks one corn per hold without a scythe while the scythe stays instant', () => {
+    const state = createInitialState();
+    const clump = state.buildings.cornfield[0];
+    if (!clump) throw new Error('expected a corn clump');
+    const atClump = place(state, { x: clump.x, z: clump.z });
+    const early = stepMany(atClump, 1.5);
+    expect(early.worker.carriedCorn).toBe(0);
+    const picked = stepMany(atClump, 3);
+    expect(picked.worker.carriedCorn).toBe(1);
+    expect(picked.buildings.cornfield[0]?.regrowTimer).toBeGreaterThan(0);
+    // Walking away resets the hold timer before a cob is picked.
+    const movedAway = stepMany(atClump, 1);
+    expect(movedAway.worker.carriedCorn).toBe(0);
+    const reset = place(movedAway, {
+      x: clump.x,
+      z: clump.z + 5,
+    });
+    const returned = stepMany(reset, 0.5);
+    expect(returned.worker.handPickTimer).toBeLessThan(1);
+    const scythe: GameState = {
+      ...atClump,
+      buildings: { ...atClump.buildings, scythe: true },
+    };
+    expect(
+      stepSimulation(scythe, IDLE, MAX_STEP_SECONDS).worker.carriedCorn,
+    ).toBe(2);
+  });
+
+  it('hires the harvester from its pad and harvests every ripe clump into the silo', () => {
+    const base = createInitialState();
+    const rich: GameState = {
+      ...base,
+      coins: 500,
+      stats: { ...base.stats, cornHarvested: 12 },
+      buildings: {
+        ...base.buildings,
+        scythe: true,
+        silo: { ...base.buildings.silo, built: true, corn: 0 },
+        cornfield: base.buildings.cornfield.map((entry) => ({
+          ...entry,
+          regrowTimer: 0,
+        })),
+      },
+    };
+    const pad = getPurchaseStations(rich).find(
+      (station) => station.id === 'automation-harvester',
+    );
+    if (!pad) throw new Error('expected harvester pad');
+    expect(pad.locked).toBe(false);
+    const hired = stepMany(
+      place(rich, { x: pad.x, z: pad.z }),
+      PURCHASE_DWELL_SECONDS + 6,
+    );
+    expect(hired.automation.harvester).toBe(true);
+    const working: GameState = {
+      ...hired,
+      worker: { ...hired.worker, x: 0.5, z: 8.5 },
+    };
+    const after = stepMany(working, 20);
+    expect(after.stats.cornHarvested).toBeGreaterThan(12);
+    expect(after.buildings.silo.corn).toBeGreaterThan(0);
+    // Once the field is clear the harvester idles instead of walking forever.
+    const cleared: GameState = {
+      ...after,
+      buildings: {
+        ...after.buildings,
+        cornfield: after.buildings.cornfield.map((entry) => ({
+          ...entry,
+          regrowTimer: 999,
+        })),
+      },
+      employees: {
+        ...after.employees,
+        harvester: {
+          ...after.employees.harvester,
+          goal: 'idle',
+          path: [],
+          carriedCorn: 0,
+        },
+      },
+    };
+    const idle = stepMany(cleared, 2);
+    expect(idle.employees.harvester.path).toEqual([]);
+  });
+
+  it('returns carried corn to the silo when the harvester is fired', () => {
+    const state = createInitialState();
+    const loaded: GameState = {
+      ...state,
+      automation: { ...state.automation, harvester: true },
+      employees: {
+        ...state.employees,
+        harvester: { ...state.employees.harvester, carriedCorn: 5 },
+      },
+    };
+    const fired = fireEmployee(loaded, 'harvester');
+    expect(fired.automation.harvester).toBe(false);
+    expect(fired.employees.harvester.carriedCorn).toBe(0);
+    expect(fired.buildings.silo.corn).toBe(5);
+  });
+
+  it('unlocks new upgrade pads only when their building exists', () => {
+    const state = createInitialState();
+    const ids = getPurchaseStations(state).map((station) => station.id);
+    expect(ids).toContain('upgrade-coldCellar');
+    expect(ids).toContain('upgrade-irrigation');
+    expect(ids).toContain('upgrade-guardDog');
+    expect(ids).not.toContain('upgrade-marketing');
+    expect(ids).not.toContain('upgrade-bakery');
+    expect(ids).not.toContain('upgrade-dairy');
+    const built: GameState = {
+      ...state,
+      buildings: {
+        ...state.buildings,
+        barnBuilt: true,
+        bakery: true,
+        dairy: { ...state.buildings.dairy, built: true },
+      },
+    };
+    const builtIds = getPurchaseStations(built).map((station) => station.id);
+    expect(builtIds).toContain('upgrade-marketing');
+    expect(builtIds).toContain('upgrade-bakery');
+    expect(builtIds).toContain('upgrade-dairy');
+  });
+
+  it('scales rot, corn, weasels, marketing and specialty batches from the new upgrades', () => {
+    const base = getDerivedStats(createInitialState().upgrades);
+    const upgraded = getDerivedStats({
+      ...createInitialState().upgrades,
+      coldCellar: 3,
+      irrigation: 3,
+      guardDog: 3,
+      marketing: 3,
+      bakery: 3,
+      dairy: 3,
+    });
+    expect(upgraded.rotMultiplier).toBeLessThan(base.rotMultiplier);
+    expect(upgraded.cornRegrowSeconds).toBeLessThan(base.cornRegrowSeconds);
+    expect(upgraded.cornYield).toBeGreaterThan(base.cornYield);
+    expect(upgraded.handPickSeconds).toBeLessThan(base.handPickSeconds);
+    expect(upgraded.weaselIntervalMultiplier).toBeGreaterThan(
+      base.weaselIntervalMultiplier,
+    );
+    expect(upgraded.weaselProtectedHens).toBeGreaterThan(
+      base.weaselProtectedHens,
+    );
+    expect(upgraded.starChance).toBeGreaterThan(base.starChance);
+    expect(upgraded.marketingOrderBonus).toBeGreaterThan(
+      base.marketingOrderBonus,
+    );
+    expect(upgraded.bakeDuration).toBeLessThan(base.bakeDuration);
+    expect(upgraded.churnDuration).toBeLessThan(base.churnDuration);
+    expect(upgraded.bakeryBatch).toBeGreaterThan(0);
+    expect(upgraded.dairyBatch).toBeGreaterThan(0);
+  });
+
+  it('slows coop rot with the cold cellar upgrade', () => {
+    const state = createInitialState();
+    const withEgg: GameState = {
+      ...state,
+      nextWeaselTimer: 9999,
+      coops: state.coops.map((coop, index) =>
+        index === 0
+          ? { ...coop, hens: 0, eggs: 2, rotten: 0, rotTimer: 0 }
+          : coop,
+      ),
+    };
+    const plain = stepMany(withEgg, 130);
+    const cellar = stepMany(
+      {
+        ...withEgg,
+        upgrades: { ...withEgg.upgrades, coldCellar: 3 },
+      },
+      130,
+    );
+    expect(cellar.coops[0]?.rotten).toBeLessThan(plain.coops[0]?.rotten ?? 0);
+  });
+
+  it('bakes cornbread in bigger batches with the bakery upgrade', () => {
+    const state = createInitialState();
+    const base: GameState = {
+      ...state,
+      nextWeaselTimer: 9999,
+      worker: {
+        ...state.worker,
+        x: FARM_LAYOUT.kitchen.x + 1.2,
+        z: FARM_LAYOUT.kitchen.z,
+      },
+      coops: state.coops.map((coop, index) =>
+        index === 0 ? { ...coop, hens: 0 } : coop,
+      ),
+      buildings: {
+        ...state.buildings,
+        barnBuilt: true,
+        bakery: true,
+        silo: { ...state.buildings.silo, built: true, corn: 50 },
+      },
+      kitchen: {
+        ...state.kitchen,
+        raw: 6,
+        cornmeal: 6,
+        cornbread: 0,
+      },
+    };
+    const plain = stepMany(base, 10);
+    const upgraded = stepMany(
+      {
+        ...base,
+        upgrades: { ...base.upgrades, bakery: 3 },
+      },
+      10,
+    );
+    expect(upgraded.kitchen.cornbread).toBeGreaterThan(0);
+    expect(upgraded.kitchen.cornbread).toBeGreaterThan(plain.kitchen.cornbread);
   });
 });

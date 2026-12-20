@@ -88,7 +88,8 @@ export function createQueueCustomer({
 }: CreateCustomerOptions): CustomerState {
   const slot = getQueueSlot(slotIndex);
   const waiting = phase === 'waiting';
-  const order = buildCustomerOrder(derived.customerDemand, unlockedProducts);
+  const demand = derived.customerDemand + derived.marketingOrderBonus;
+  const order = buildCustomerOrder(demand, unlockedProducts);
   return {
     id,
     colorIndex,
@@ -96,7 +97,7 @@ export function createQueueCustomer({
     x: waiting ? slot.x : CUSTOMER_SPAWN.x,
     z: waiting ? slot.z : CUSTOMER_SPAWN.z,
     facing: waiting ? QUEUE_FRONT_FACING : Math.PI,
-    demand: derived.customerDemand,
+    demand,
     remaining: getOrderRemaining(order),
     order,
     anger: 0,

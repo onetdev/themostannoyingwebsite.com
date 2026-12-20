@@ -213,12 +213,15 @@ export function createSilo(world: FarmWorld): SiloView {
     position: [0, 2.65, 0],
     scale: [1.38, 0.95, 1.38],
   });
+  // Ladder sits flush against the silo wall (cylinder radius 0.65 at the
+  // inner body scale, so rails hug x ≈ -0.68 with just a sliver of clearance).
+  const ladderX = -0.7;
   for (const side of [-1, 1]) {
     addMesh(gl, {
       parent: body,
       geometry: geometries.box,
       program: materials.barnRoofDark,
-      position: [-1.32, 1.32, side * 0.14],
+      position: [ladderX, 1.32, side * 0.14],
       scale: [0.06, 2.55, 0.06],
     });
   }
@@ -227,7 +230,7 @@ export function createSilo(world: FarmWorld): SiloView {
       parent: body,
       geometry: geometries.box,
       program: materials.barnRoofDark,
-      position: [-1.32, 0.3 + index * 0.42, 0],
+      position: [ladderX, 0.3 + index * 0.42, 0],
       scale: [0.05, 0.05, 0.34],
     });
   }

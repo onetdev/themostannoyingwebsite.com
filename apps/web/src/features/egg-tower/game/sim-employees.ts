@@ -3,7 +3,6 @@ import {
   AUTOMATION_DEFINITIONS,
   AUTOMATION_ORDER,
   type AutomationId,
-  CORN_CLUMP_REGROW_SECONDS,
   CORN_PER_CUT,
   DAIRY_PRODUCT_CAPACITY,
   distanceBetween,
@@ -15,8 +14,10 @@ import {
   getDairyCapacity,
   getDairyGatePoint,
   getDerivedStats,
+  getEmployeeCarryCapacity,
   getSiloCapacity,
   getTrashPoint,
+  HARVESTER_SPEED_MULTIPLIER,
   STATION_POINTS,
 } from './config';
 import { addStandProduct, getKitchenProduct, getStandTotal } from './goods';
@@ -68,6 +69,7 @@ export function createEmployees(): Record<AutomationId, EmployeeState> {
     marketRunner: create('marketRunner'),
     autoTrash: create('autoTrash'),
     farmhand: create('farmhand'),
+    harvester: create('harvester'),
   };
 }
 
@@ -151,7 +153,7 @@ export function fireEmployee(state: GameState, id: AutomationId): GameState {
       } else {
         trashed += Math.floor(employee.carriedRaw + employee.carriedCooked);
       }
-    } else if (id === 'farmhand') {
+    } else if (id === 'farmhand' || id === 'harvester') {
       // Corn/milk go back to their source buildings, eggs to the barn.
       const returnCorn = Math.floor(employee.carriedCorn);
       const siloRoom = Math.max(
@@ -237,12 +239,13 @@ export function fireEmployee(state: GameState, id: AutomationId): GameState {
 export function updateEmployeeCarryRot(
   employee: EmployeeState,
   dt: number,
+  rotMultiplier = 1,
 ): number {
   const result = stepRot(
     employee.carriedRaw + employee.carriedCooked,
     employee.carriedRotten,
     employee.carriedRotTimer,
-    dt,
+    dt * rotMultiplier,
   );
   if (result.rotted <= 0) {
     employee.carriedRotTimer = result.timer;
@@ -260,8 +263,9 @@ export function updateEmployeeCarryRot(
   return result.rotted;
 }
 
-function employeeSpeed(state: GameState): number {
-  return getDerivedStats(state.upgrades).employeeSpeed;
+function employeeSpeed(state: GameState, id?: AutomationId): number {
+  const base = getDerivedStats(state.upgrades).employeeSpeed;
+  return id === 'harvester' ? base * HARVESTER_SPEED_MULTIPLIER : base;
 }
 
 function kitchenPoint(): Vec2 {
@@ -367,7 +371,7 @@ function waitForPause(employee: EmployeeState, dt: number): boolean {
 }
 
 function employeeSpace(state: GameState, employee: EmployeeState): number {
-  const capacity = getDerivedStats(state.upgrades).employeeCapacity;
+  const capacity = getEmployeeCarryCapacity(state.upgrades, employee.id);
   return Math.max(0, capacity - employeeCarriedTotal(employee));
 }
 
@@ -561,7 +565,7 @@ function startCollectorGoal(
 
 const stepCollectorAtCoop: EmployeeStep = (state, employee, dt, events) => {
   if (!hasArrived(employee)) {
-    moveAlongPath(employee, employeeSpeed(state), dt);
+    moveAlongPath(employee, employeeSpeed(state, employee.id), dt);
     return;
   }
   if (!waitForPause(employee, dt)) {
@@ -573,7 +577,7 @@ const stepCollectorAtCoop: EmployeeStep = (state, employee, dt, events) => {
 
 const stepCollectorDelivering: EmployeeStep = (state, employee, dt, events) => {
   if (!hasArrived(employee)) {
-    moveAlongPath(employee, employeeSpeed(state), dt);
+    moveAlongPath(employee, employeeSpeed(state, employee.id), dt);
     return;
   }
   if (!waitForPause(employee, dt)) {
@@ -622,7 +626,7 @@ function cookAtWindow(
     if (!isHeadingTo(employee, kitchen)) {
       setDestination(employee, kitchen, state);
     }
-    moveAlongPath(employee, employeeSpeed(state), dt);
+    moveAlongPath(employee, employeeSpeed(state, employee.id), dt);
     return;
   }
   const derived = getDerivedStats(state.upgrades);
@@ -670,7 +674,7 @@ function runnerHasSource(state: GameState): boolean {
 }
 
 function takeFromSource(state: GameState, employee: EmployeeState): number {
-  const capacity = getDerivedStats(state.upgrades).employeeCapacity;
+  const capacity = getEmployeeCarryCapacity(state.upgrades, employee.id);
   const specialtyCarried = employee.carriedSpecialty.reduce(
     (total, item) => total + item.count,
     0,
@@ -720,7 +724,7 @@ function moveRunnerToSource(
   if (!isHeadingTo(employee, sourcePoint)) {
     setDestination(employee, sourcePoint, state);
   }
-  moveAlongPath(employee, employeeSpeed(state), dt);
+  moveAlongPath(employee, employeeSpeed(state, employee.id), dt);
 }
 
 function pickUpRunnerLoad(
@@ -751,7 +755,7 @@ function runnerDeliverAtStand(
   events: SimulationEvent[],
 ): void {
   if (!hasArrived(employee)) {
-    moveAlongPath(employee, employeeSpeed(state), dt);
+    moveAlongPath(employee, employeeSpeed(state, employee.id), dt);
     return;
   }
   if (!waitForPause(employee, dt)) {
@@ -792,7 +796,7 @@ function stepRunner(
     employee.goal = 'deliver-stand';
     employee.timer = 0;
     setDestination(employee, standPoint(), state);
-    moveAlongPath(employee, employeeSpeed(state), dt);
+    moveAlongPath(employee, employeeSpeed(state, employee.id), dt);
     return;
   }
   const sourcePoint = runnerHasSource(state) ? kitchenPoint() : null;
@@ -900,7 +904,7 @@ function pickUpRottenEggs(
   employee: EmployeeState,
   events: SimulationEvent[],
 ): void {
-  const capacity = getDerivedStats(state.upgrades).employeeCapacity;
+  const capacity = getEmployeeCarryCapacity(state.upgrades, employee.id);
   const space = Math.max(0, capacity - employeeCarriedTotal(employee));
   if (space <= 0) {
     return;
@@ -986,7 +990,7 @@ function stepTrashCollecting(
     if (!isHeadingTo(employee, sourcePoint)) {
       setDestination(employee, sourcePoint, state);
     }
-    moveAlongPath(employee, employeeSpeed(state), dt);
+    moveAlongPath(employee, employeeSpeed(state, employee.id), dt);
     return;
   }
   if (!waitForPause(employee, dt)) {
@@ -1010,7 +1014,7 @@ function stepTrashDelivering(
     if (!isHeadingTo(employee, trash)) {
       setDestination(employee, trash, state);
     }
-    moveAlongPath(employee, employeeSpeed(state), dt);
+    moveAlongPath(employee, employeeSpeed(state, employee.id), dt);
     return;
   }
   if (!waitForPause(employee, dt)) {
@@ -1139,7 +1143,7 @@ function farmhandMoveStep(
   dt: number,
 ): boolean {
   if (!hasArrived(employee)) {
-    moveAlongPath(employee, employeeSpeed(state), dt);
+    moveAlongPath(employee, employeeSpeed(state, employee.id), dt);
     return true;
   }
   return false;
@@ -1172,7 +1176,7 @@ function farmhandDepositCorn(
   }
 }
 
-function farmhandCutCorn(
+function employeeCutCorn(
   state: GameState,
   employee: EmployeeState,
   events: SimulationEvent[],
@@ -1183,10 +1187,11 @@ function farmhandCutCorn(
     idle(employee);
     return;
   }
+  const derived = getDerivedStats(state.upgrades);
   const space = employeeSpace(state, employee);
-  const take = Math.min(CORN_PER_CUT, space);
+  const take = Math.min(CORN_PER_CUT * derived.cornYield, space);
   if (take > 0) {
-    clump.regrowTimer = CORN_CLUMP_REGROW_SECONDS;
+    clump.regrowTimer = derived.cornRegrowSeconds;
     employee.carriedCorn += take;
     state.stats.cornHarvested += take;
     events.push({
@@ -1275,7 +1280,7 @@ function stepFarmhand(
   }
   switch (employee.goal) {
     case 'cut-corn':
-      farmhandCutCorn(state, employee, events);
+      employeeCutCorn(state, employee, events);
       return;
     case 'deliver-silo':
       farmhandDepositCorn(state, employee, events);
@@ -1295,12 +1300,152 @@ function stepFarmhand(
   }
 }
 
+/* ----------------------------- Harvester ----------------------------- */
+
+function harvesterFindMatureCorn(
+  state: GameState,
+  employee: EmployeeState,
+): number {
+  let best = -1;
+  let bestDist = Infinity;
+  state.buildings.cornfield.forEach((clump, index) => {
+    if (clump.regrowTimer > 0) {
+      return;
+    }
+    const dist = distanceBetween(employee, clump);
+    if (dist < bestDist) {
+      best = index;
+      bestDist = dist;
+    }
+  });
+  return best;
+}
+
+function harvesterAssignGoal(state: GameState, employee: EmployeeState): void {
+  if (employee.carriedCorn > 0) {
+    employee.goal = 'deliver-silo';
+    employee.timer = 0;
+    setDestination(employee, siloPoint(), state);
+    return;
+  }
+  const clumpIndex = harvesterFindMatureCorn(state, employee);
+  if (clumpIndex >= 0 && employeeSpace(state, employee) > 0) {
+    const clump = state.buildings.cornfield[clumpIndex];
+    if (clump) {
+      employee.goal = 'cut-corn';
+      employee.cornTarget = clumpIndex;
+      employee.timer = 0;
+      setDestination(employee, clump, state);
+      return;
+    }
+  }
+  idle(employee);
+}
+
+function harvesterCutCorn(
+  state: GameState,
+  employee: EmployeeState,
+  events: SimulationEvent[],
+): void {
+  const clumpIndex = employee.cornTarget;
+  const clump = state.buildings.cornfield[clumpIndex];
+  if (!clump || clump.regrowTimer > 0) {
+    idle(employee);
+    return;
+  }
+  const derived = getDerivedStats(state.upgrades);
+  const space = employeeSpace(state, employee);
+  const take = Math.min(CORN_PER_CUT * derived.cornYield, space);
+  if (take > 0) {
+    clump.regrowTimer = derived.cornRegrowSeconds;
+    employee.carriedCorn += take;
+    state.stats.cornHarvested += take;
+    events.push({
+      type: 'egg-transfer',
+      from: { x: clump.x, z: clump.z },
+      to: { x: employee.x, z: employee.z },
+      toTarget: 'employee',
+      count: take,
+      cooked: false,
+      product: 'corn',
+    });
+  }
+  employee.goal = 'deliver-silo';
+  employee.timer = 0;
+  setDestination(employee, siloPoint(), state);
+}
+
+function harvesterDepositCorn(
+  state: GameState,
+  employee: EmployeeState,
+  events: SimulationEvent[],
+): void {
+  const silo = siloPoint();
+  const room = Math.max(
+    0,
+    getSiloCapacity(state.buildings.silo.level) - state.buildings.silo.corn,
+  );
+  const deposit = Math.min(Math.floor(employee.carriedCorn), room);
+  if (deposit > 0) {
+    employee.carriedCorn -= deposit;
+    state.buildings.silo.corn += deposit;
+    state.stats.cornHarvested += deposit;
+    events.push({
+      type: 'egg-transfer',
+      from: { x: employee.x, z: employee.z },
+      to: silo,
+      toTarget: 'silo',
+      count: deposit,
+      cooked: false,
+      product: 'corn',
+    });
+  }
+}
+
+function stepHarvester(
+  state: GameState,
+  employee: EmployeeState,
+  dt: number,
+  events: SimulationEvent[],
+): void {
+  if (!state.buildings.silo.built) {
+    idle(employee);
+    return;
+  }
+  if (employee.goal === 'idle') {
+    harvesterAssignGoal(state, employee);
+  }
+  if (employee.goal === 'idle') {
+    return;
+  }
+  if (!hasArrived(employee)) {
+    moveAlongPath(employee, employeeSpeed(state, employee.id), dt);
+    return;
+  }
+  if (!waitForPause(employee, dt)) {
+    return;
+  }
+  switch (employee.goal) {
+    case 'cut-corn':
+      harvesterCutCorn(state, employee, events);
+      return;
+    case 'deliver-silo':
+      harvesterDepositCorn(state, employee, events);
+      employee.goal = 'idle';
+      employee.timer = ACTION_PAUSE;
+      return;
+    default:
+      employee.goal = 'idle';
+  }
+}
+
 const EMPLOYEE_STEPS: Record<AutomationId, EmployeeStep> = {
   autoCollector: stepCollector,
   autoCook: stepCook,
   marketRunner: stepRunner,
   autoTrash: stepTrashCollector,
   farmhand: stepFarmhand,
+  harvester: stepHarvester,
 };
 
 export function updateEmployees(
@@ -1319,7 +1464,11 @@ export function updateEmployees(
     if (!employee) {
       continue;
     }
-    const rotted = updateEmployeeCarryRot(employee, dt);
+    const rotted = updateEmployeeCarryRot(
+      employee,
+      dt,
+      getDerivedStats(state.upgrades).rotMultiplier,
+    );
     if (rotted > 0) {
       state.stats.eggsRotten += rotted;
     }

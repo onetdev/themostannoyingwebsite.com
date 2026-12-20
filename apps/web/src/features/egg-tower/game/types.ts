@@ -234,6 +234,10 @@ export interface WorkerState {
   /** Click-to-move waypoints from pathfinding; the last one is `target`. */
   path: Vec2[];
   isMoving: boolean;
+  /** Seconds held near a mature corn clump while hand-picking. */
+  handPickTimer: number;
+  /** Clump index currently being hand-picked, or -1. */
+  handPickTarget: number;
 }
 
 export interface AutomationState {
@@ -242,10 +246,16 @@ export interface AutomationState {
   marketRunner: boolean;
   autoTrash: boolean;
   farmhand: boolean;
+  harvester: boolean;
 }
 
 export type EmployeeId =
-  'autoCollector' | 'autoCook' | 'marketRunner' | 'autoTrash' | 'farmhand';
+  | 'autoCollector'
+  | 'autoCook'
+  | 'marketRunner'
+  | 'autoTrash'
+  | 'farmhand'
+  | 'harvester';
 export type EmployeeGoal =
   | 'idle'
   | 'collect'
@@ -285,6 +295,12 @@ export interface UpgradeLevels {
   market: number;
   kitchen: number;
   queue: number;
+  coldCellar: number;
+  irrigation: number;
+  guardDog: number;
+  marketing: number;
+  bakery: number;
+  dairy: number;
 }
 
 export interface LoanState {

@@ -28,7 +28,7 @@ export const CUSTOMER_ROAD = {
   depth: ROAD_ROWS,
   laneOffset: ROAD_ROWS / 4,
   clearance: 1.35,
-  carSpawnX: 22.5,
+  carSpawnX: 18.5,
 } as const;
 
 /** True when a tree at this z would stand on or overhang the paved area. */
@@ -40,8 +40,8 @@ export function isOnCustomerRoadCorridor(z: number): boolean {
 }
 
 export const QUEUE_TILE_XS: readonly number[] = Array.from(
-  { length: 30 },
-  (_, index) => index - 15,
+  { length: 28 },
+  (_, index) => index - 14,
 ).map((tx) => tx + 0.5);
 
 export { CUSTOMER_EXIT, CUSTOMER_SPAWN, getQueueSlot, QUEUE_SLOTS };

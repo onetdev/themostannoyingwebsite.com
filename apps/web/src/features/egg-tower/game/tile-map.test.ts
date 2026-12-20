@@ -14,6 +14,8 @@ import { createInitialState } from './simulation';
 import {
   COOP_TILE_RECTS,
   FARM_TILE_BOUNDS,
+  PAD_TILES,
+  SKYSCRAPER_NEXT_PAD_TILE,
   TILE_PATH_RECTS,
   TILE_PLACEMENTS,
 } from './tile-map';
@@ -121,6 +123,25 @@ describe('tile map layout', () => {
       id: 'truck',
       ...TRUCK_PARKED_WORLD_BOUNDS,
     });
+  });
+
+  it('is a 28×20 farm and puts the scythe pad beside the silo upgrade pad', () => {
+    expect(FARM_TILE_BOUNDS.maxTX - FARM_TILE_BOUNDS.minTX).toBe(28);
+    expect(FARM_TILE_BOUNDS.maxTZ - FARM_TILE_BOUNDS.minTZ).toBe(20);
+    const scythe = PAD_TILES['tool-scythe'];
+    const silo = PAD_TILES.silo;
+    if (!scythe || !silo) throw new Error('expected scythe and silo pads');
+    const distance =
+      Math.abs(scythe.tx - silo.tx) + Math.abs(scythe.tz - silo.tz);
+    expect(distance).toBe(1);
+  });
+
+  it('places the next data-center pad east of the lot', () => {
+    const first = TILE_PLACEMENTS.datacenter;
+    const next = SKYSCRAPER_NEXT_PAD_TILE;
+    expect(next.tx).toBeGreaterThanOrEqual(first.tx + first.tw);
+    expect(next.tx).toBeLessThan(first.tx + first.tw + 2);
+    expect(next.tz).toBeLessThan(first.tz + first.td);
   });
 
   it('keeps farmhand homes, the trash bin and pads on tile centers', () => {

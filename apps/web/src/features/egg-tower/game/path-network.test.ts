@@ -129,6 +129,7 @@ describe('farm dirt path network', () => {
         marketRunner: true,
         autoTrash: true,
         farmhand: true,
+        harvester: true,
       },
       coops: fresh.coops.map((coop) =>
         coop.unlocked ? { ...coop, eggs: 2, rotten: 1 } : { ...coop },

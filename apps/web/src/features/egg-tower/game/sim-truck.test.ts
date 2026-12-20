@@ -70,10 +70,9 @@ describe('pickup truck', () => {
     expect(prices.raw).toBeGreaterThan(0);
     expect(prices.cooked).toBeGreaterThan(prices.raw);
     const upgraded = getPickupTruckPrices({
-      worker: 1,
+      ...state.upgrades,
       market: 5,
       kitchen: 3,
-      queue: 1,
     });
     expect(upgraded.raw).toBeGreaterThan(prices.raw);
     expect(upgraded.cooked).toBeGreaterThan(prices.cooked);

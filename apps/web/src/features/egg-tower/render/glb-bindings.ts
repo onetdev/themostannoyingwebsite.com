@@ -180,6 +180,13 @@ export function createRuntimeGlbBindings(
     employeeMounts.set(view, mount);
   }
 
+  // Harvester machine: a single authored GLB replaces the procedural body.
+  const harvesterMount = track(
+    createGlbMount({
+      root: targets.employees.views.harvester.group,
+    }),
+  );
+
   // Customers: GLB variant follows `colorIndex`, rig rebinds for walking.
   const customerMounts = new Map<CustomerView, GlbMount>();
   for (const view of targets.customers.views) {
@@ -266,6 +273,7 @@ export function createRuntimeGlbBindings(
         const index = EMPLOYEE_MODEL_ORDER.indexOf(id) + 1;
         employeeMounts.get(view)?.setModel(`employee-l${index}.glb`);
       }
+      harvesterMount.setModel('harvester.glb');
 
       targets.customers.views.forEach((view, index) => {
         const customer = state.market.customers[index];

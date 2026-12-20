@@ -66,7 +66,7 @@ function addCustomerRoad(world: FarmWorld) {
   });
   pavement.rotation.x = -Math.PI / 2;
   // Pavement joints sit on the 1×1 tile edges.
-  for (let x = -16; x <= 16; x += TILE_SIZE) {
+  for (let x = -14; x <= 14; x += TILE_SIZE) {
     addMesh(gl, {
       parent: scene,
       geometry: geometries.box,
@@ -101,7 +101,7 @@ function addCustomerRoad(world: FarmWorld) {
     scale: [GROUND_WIDTH, 0.1, 0.12],
   });
   // Dashed centre line dividing the two traffic directions.
-  for (let x = -16; x <= 16.5; x += 2) {
+  for (let x = -14; x <= 14.5; x += 2) {
     addMesh(gl, {
       parent: scene,
       geometry: geometries.box,
@@ -145,8 +145,8 @@ function addDirtPaths(world: FarmWorld, context: EnvironmentContext) {
 function addCornfield(world: FarmWorld) {
   const { gl, scene, geometries, materials } = world;
   const { cornfield } = FARM_LAYOUT;
-  const minX = -27;
-  const maxX = 27;
+  const minX = -24;
+  const maxX = 24;
   const centerZ = (cornfield.minZ + cornfield.maxZ) / 2;
   const depth = cornfield.maxZ - cornfield.minZ;
 
@@ -198,12 +198,10 @@ function addForestBoundary(world: FarmWorld, side: 'east' | 'west') {
   const { gl, scene, geometries, materials } = world;
   // Multi-row forest belts sit well outside the fence and extend past the
   // viewport, so the screen stays filled when the worker stands at an edge.
-  const baseX = side === 'west' ? -17.6 : 17.6;
+  const baseX = side === 'west' ? -16.4 : 16.4;
   const direction = side === 'west' ? -1 : 1;
   const rows = 4;
-  const zPositions = [
-    -16.4, -13.8, -11.2, -8.6, -6.0, -3.4, -0.8, 1.8, 4.4, 7.0, 9.6, 12.2, 14.8,
-  ];
+  const zPositions = [-11.6, -9.0, -6.4, -3.8, -1.2, 1.4, 4.0, 6.6, 9.2, 11.8];
   for (let row = 0; row < rows; row += 1) {
     const x = baseX + direction * row * 2.1;
     zPositions.forEach((z, index) => {

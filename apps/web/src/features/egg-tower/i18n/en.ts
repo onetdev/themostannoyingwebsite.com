@@ -12,9 +12,9 @@ export default {
     cheatsHelp:
       'Cheats: motherload, hesoyam, toobigtofail, iddqd, redpill, kaboomerang, youspinmeround. Gameplay cheats disqualify achievements.',
     controls:
-      'Move with WASD or arrow keys, or tap the ground to walk there. Press F to toggle fullscreen. Walk close to stations to act. Stop on a purchase pad or coop plot for 666 ms to fund its remaining amount; the longer you stay, the faster it fills. The farm is laid out on a 1×1 tile grid. The silo starts built at level 1 and the scythe pad is available right away: buy the scythe, cut corn in the field and deposit it in the pre-built silo so hens keep laying; buy the barn plot to cook and sell more goods. Open the loan drawer to borrow up to three stacked loans; a fully repaid loan unlocks the data center. A pickup truck periodically backs in through the gate, faces the road while parked, and blocks movement while it is on the farm: carry eggs to it to load a bulk haul for a lower per-egg price, and it drives out once full.',
+      'Move with WASD or arrow keys, or tap the ground to walk there. Press F to toggle fullscreen. Walk close to stations to act. Stop on a purchase pad or coop plot for 666 ms to fund its remaining amount; the longer you stay, the faster it fills. The farm is laid out on a 1×1 tile grid. The silo starts built at level 1 and the scythe pad sits right beside the silo upgrade pad: buy the scythe, cut corn in the field and deposit it in the pre-built silo so hens keep laying — or hand-pick corn slowly without one, one cob every couple of seconds; buy the barn plot to cook and sell more goods. Hire the harvester to bring in every ripe clump automatically. Open the loan drawer to borrow up to three stacked loans; a fully repaid loan unlocks the data center, whose later blocks are built from the pad on its east side. A pickup truck periodically backs in through the gate, faces the road while parked, and blocks movement while it is on the farm: carry eggs to it to load a bulk haul for a lower per-egg price, and it drives out once full.',
     mapHint:
-      'Upgrades, new coops, per-coop hens and speed, hired help and the post-loan data center are bought on the tile-grid farm map: stop on a 1×1 pad for 666 ms and your cash fills its remaining balance automatically, speeding up the longer you stand there. Eggs go rotten over time: step near the 1×1 trash bin to toss carried or nearby rotten eggs, or hire the trash collector. Cornmeal, cornbread, milk, cheese and butter also spoil over time.',
+      'Upgrades, new coops, per-coop hens and speed, hired help and the post-loan data center are bought on the tile-grid farm map: stop on a 1×1 pad for 666 ms and your cash fills its remaining balance automatically, speeding up the longer you stand there. New upgrade tracks add small physical props once bought: a cold cellar slows rot, irrigation speeds corn regrowth and hand-picking, a guard dog keeps more hens safe from weasels, marketing brings more star customers and bigger orders, and bakery and dairy upgrades speed up and batch their goods. Eggs go rotten over time: step near the 1×1 trash bin to toss carried or nearby rotten eggs, or hire the trash collector. Cornmeal, cornbread, milk, cheese and butter also spoil over time.',
     soundTitle: 'Sound',
     soundHelp:
       'Adjust the background music and sound effects levels independently. The mute button turns all game audio off without changing these levels.',
@@ -58,6 +58,7 @@ export default {
       customer: 'Customers',
       weasel: 'Weasel',
       corn: 'Corn',
+      harvester: 'Harvester',
     },
     level: 'Lv {level}',
   },
@@ -155,6 +156,7 @@ export default {
     eggsCollected: 'Collected',
     eggsCooked: 'Cooked',
     eggsSold: 'Sold',
+    cornHarvested: 'Corn harvested',
     eggsShipped: 'Truck haul',
     truckTrips: 'Truck trips',
     customersServed: 'Customers served',
@@ -201,6 +203,31 @@ export default {
       description:
         'Longer line, more patience, faster arrivals and a bigger stand.',
     },
+    coldCellar: {
+      label: 'Cold cellar',
+      description: 'Slows rot for eggs, carry and specialty goods.',
+    },
+    irrigation: {
+      label: 'Irrigation',
+      description:
+        'Faster corn regrowth, extra yield and quicker hand-picking.',
+    },
+    guardDog: {
+      label: 'Guard dog',
+      description: 'Fewer weasel raids and more hens kept safe.',
+    },
+    marketing: {
+      label: 'Marketing',
+      description: 'More star customers and bigger orders.',
+    },
+    bakery: {
+      label: 'Bakery oven',
+      description: 'Faster cornbread baking in bigger batches.',
+    },
+    dairy: {
+      label: 'Dairy churn',
+      description: 'Faster cheese and butter churning in bigger batches.',
+    },
   },
   plots: {
     title: 'Coop plots',
@@ -245,6 +272,11 @@ export default {
       description:
         'Cuts mature corn into the silo and carries milk cans to the barn.',
     },
+    harvester: {
+      label: 'Harvester',
+      description:
+        'Drives out to reap every ripe corn clump and hauls it back into the silo.',
+    },
   },
   station: {
     locked: 'Locked',
@@ -253,6 +285,12 @@ export default {
       market: 'Market',
       kitchen: 'Kitchen',
       queue: 'Queue',
+      coldCellar: 'Cold cellar',
+      irrigation: 'Irrigation',
+      guardDog: 'Guard dog',
+      marketing: 'Marketing',
+      bakery: 'Bakery oven',
+      dairy: 'Dairy churn',
     },
     coop: 'Coop {number}',
     hen: 'Hen',
@@ -270,6 +308,7 @@ export default {
       marketRunner: 'Carrier',
       autoTrash: 'Trash',
       farmhand: 'Farmhand',
+      harvester: 'Harvester',
     },
   },
   skyscraper: {

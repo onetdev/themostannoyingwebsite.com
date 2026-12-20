@@ -32,11 +32,13 @@ import {
   SCYTHE_COST,
   SILO_MAX_LEVEL,
   SKYSCRAPER_MAX_LEVEL,
+  UPGRADE_DEFINITIONS,
   UPGRADE_ORDER,
   type UpgradeId,
 } from './config';
 import { hasActiveLoan, roundCurrency } from './economy';
 import { tileRectCenter } from './grid';
+import { SKYSCRAPER_NEXT_PAD_TILE } from './tile-map';
 import type { GameState, SimulationEvent, Vec2 } from './types';
 
 export type PurchaseStationKind =
@@ -80,11 +82,18 @@ export const PURCHASE_PAD_POSITIONS: Record<string, Vec2> = {
   'upgrade-market': padPosition('upgrade-market'),
   'upgrade-kitchen': padPosition('upgrade-kitchen'),
   'upgrade-queue': padPosition('upgrade-queue'),
+  'upgrade-coldCellar': padPosition('upgrade-coldCellar'),
+  'upgrade-irrigation': padPosition('upgrade-irrigation'),
+  'upgrade-guardDog': padPosition('upgrade-guardDog'),
+  'upgrade-marketing': padPosition('upgrade-marketing'),
+  'upgrade-bakery': padPosition('upgrade-bakery'),
+  'upgrade-dairy': padPosition('upgrade-dairy'),
   'automation-autoCollector': padPosition('automation-autoCollector'),
   'automation-autoCook': padPosition('automation-autoCook'),
   'automation-marketRunner': padPosition('automation-marketRunner'),
   'automation-autoTrash': padPosition('automation-autoTrash'),
   'automation-farmhand': padPosition('automation-farmhand'),
+  'automation-harvester': padPosition('automation-harvester'),
   'tool-scythe': padPosition('tool-scythe'),
   'barn-plot': { x: FARM_LAYOUT.kitchen.x, z: FARM_LAYOUT.kitchen.z },
   bakery: padPosition('bakery'),
@@ -102,8 +111,13 @@ export const COOP_PAD_OFFSETS_X: Record<CoopPadKind, number> = {
   storage: COOP_PAD_OFFSET_X,
 };
 export const SKYSCRAPER_PAD_RADIUS = 0.5;
-export const SKYSCRAPER_NEXT_PAD_OFFSET_X = 0;
-export const SKYSCRAPER_NEXT_PAD_OFFSET_Z = 3;
+/** Next data-center pad sits one tile east of the lot (not below it). */
+export const SKYSCRAPER_NEXT_PAD_OFFSET_X = 3;
+export const SKYSCRAPER_NEXT_PAD_OFFSET_Z = 0;
+
+function skyscraperPadTile(level: number): ReturnType<typeof getPadTile> {
+  return level > 0 ? SKYSCRAPER_NEXT_PAD_TILE : null;
+}
 
 export function upgradeStationId(id: UpgradeId): string {
   return `upgrade-${id}`;
@@ -161,8 +175,18 @@ function getUpgradeStations(state: GameState): PurchaseStation[] {
     if (!position || level >= getUpgradeMaxLevel(id)) {
       continue;
     }
-    // Barn-dependent upgrades stay hidden until the barn is built.
-    if (id === 'kitchen' && !state.buildings.barnBuilt) {
+    // Building-dependent upgrades stay hidden until their prerequisite exists.
+    const requirement = UPGRADE_DEFINITIONS[id];
+    if (requirement.requiresBarn && !state.buildings.barnBuilt) {
+      continue;
+    }
+    if (requirement.requiresBuilding === 'bakery' && !state.buildings.bakery) {
+      continue;
+    }
+    if (
+      requirement.requiresBuilding === 'dairy' &&
+      !state.buildings.dairy.built
+    ) {
       continue;
     }
     stations.push({
@@ -254,12 +278,20 @@ function getCoopStations(state: GameState): PurchaseStation[] {
 
 export function getSkyscraperPadPosition(level: number): Vec2 {
   const base = FARM_LAYOUT.skyscraper;
-  return level > 0
-    ? {
-        x: base.x + SKYSCRAPER_NEXT_PAD_OFFSET_X,
-        z: base.z + SKYSCRAPER_NEXT_PAD_OFFSET_Z,
-      }
-    : { x: base.x, z: base.z };
+  if (level <= 0) {
+    return { x: base.x, z: base.z };
+  }
+  const nextTile = skyscraperPadTile(level);
+  if (nextTile) {
+    return {
+      x: nextTile.tx + 0.5,
+      z: nextTile.tz + 0.5,
+    };
+  }
+  return {
+    x: base.x + SKYSCRAPER_NEXT_PAD_OFFSET_X,
+    z: base.z + SKYSCRAPER_NEXT_PAD_OFFSET_Z,
+  };
 }
 
 /** True until at least one loan was taken, fully repaid, and none is active. */

@@ -972,8 +972,9 @@ describe('egg tower simulation', () => {
     expect(first).toBeDefined();
     expect(next).toBeDefined();
     if (!first || !next) return;
-    // The next pad moves one tile row south so the growing lot stays clear.
-    expect(next.z - first.z).toBe(3);
+    // The next pad moves east of the lot so the growing lot stays clear.
+    expect(next.x - first.x).toBeGreaterThan(2);
+    expect(next.z - first.z).toBe(0);
     expect(Math.hypot(next.x - first.x, next.z - first.z)).toBeGreaterThan(1);
   });
 

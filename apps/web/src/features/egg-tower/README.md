@@ -35,15 +35,16 @@ pad, path strip and prop footprint is a whole-tile rectangle authored in
 `TILE_PLACEMENTS` / `PAD_TILES` / `TILE_PATH_RECTS`; world-space layout,
 collision, pathfinding and rendering all derive from that single table.
 
-Tile map schematic (north at the top, `+X` east, `+Z` south; the enlarged
-farm tiles are `x ∈ [-16, 16)`, `z ∈ [-16, 10)` — 32×26 tiles):
+Tile map schematic (north at the top, `+X` east, `+Z` south; the farm tiles
+are `x ∈ [-14, 14)`, `z ∈ [-10, 10)` — 28×20 tiles):
 
 - **North / cornfield**: harvestable clumps (17 columns × 2 tile rows) sit on
   two tile rows north of a full-width dirt track under the field edge. The
   field itself is a large natural boundary extending past the fence
   (`FARM_LAYOUT.cornfield`).
 - **North-west**: the **data center** occupies a 5×5 tile lot; one 5×5 block is
-  built per level on the same lot (the next pad moves one tile row south).
+  built per level on the same lot, and after the first block the next pad moves
+  to the east/right of the lot.
 - **North-east**: **Coop 1** (4×4) and **Coop 2** (4×4) spaced apart with wide
   grass and dirt corridors; their Hen / Quota / Storage pads sit on the 1×3
   tile row directly south of each yard.
@@ -58,9 +59,8 @@ farm tiles are `x ∈ [-16, 16)`, `z ∈ [-16, 10)` — 32×26 tiles):
   north of the gate, its nose at the fence line, **facing the road** (+Z) so
   it backs in and drives out forward. South of the fence are a 2-tile paved
   customer pavement and a 2-tile two-lane road, both built from whole tiles.
-- **Spacing**: the 32×26 expansion leaves generous grass margins between the
-  yards, paths and crop rows so the farm reads less crowded at the follow
-  camera zoom.
+- **Spacing**: the compact 28×20 layout keeps the yards, paths and crop rows
+  close enough to read at the follow camera zoom without wasted margins.
 - **Purchase pads**: every upgrade, automation, tool and building pad is a 1×1
   tile squircle with radius 0.5, labeled on the floor. The **scythe** and
   **silo upgrade** pads are available from the start; the **silo** is pre-built
@@ -84,13 +84,16 @@ farm tiles are `x ∈ [-16, 16)`, `z ∈ [-16, 10)` — 32×26 tiles):
   the south-west frontage; both are optional buildings unlocked through their
   own pads.
 - **Cornfield**: the northern cornfield is made of harvestable clumps on two
-  tile rows (`z` tiles -15 and -14, x tiles -8..8, one clump per tile center)
-  on a dirt track along its front. The player must buy a **scythe** before
-  cutting (available from the start); walking into mature
-  corn cuts the clump to stubble, yields corn cobs that stack on the worker's
-  head, and the clump regrows over time. The cornfield renders as an
-  `InstancedMesh` so cutting/regrowing is cheap. The farmhand cuts corn into
-  the silo too once a scythe and silo exist.
+  tile rows (`z` tiles -10 and -9, x tiles -8..8, one clump per tile center)
+  on a dirt track along its front. Without a scythe the worker can still
+  **hand-pick** a mature clump by standing beside it for
+  `CORN_HAND_PICK_SECONDS = 2.5` s, yielding one cob before it regrows. Buying
+  the **scythe** (available from the start, next to the silo upgrade pad)
+  keeps the instant cut: walking through mature corn yields two cobs per clump.
+  Cobs stack on the worker's head and the clump regrows over time. The
+  cornfield renders as an `InstancedMesh` so cutting/regrowing is cheap. The
+  farmhand and the buyable **harvester** deliver corn into the silo too once a
+  scythe and silo exist.
 - **East**: three coop plots (back-left, back-right, front-left), plus an
   enlarged pond (`FARM_LAYOUT.pond = 5 × 3` tiles) with reeds, lily pads and a
   duck swimming in circles. Each unlocked coop keeps the compact raised plank
@@ -113,13 +116,18 @@ farm tiles are `x ∈ [-16, 16)`, `z ∈ [-16, 10)` — 32×26 tiles):
   cream-and-tan striped awning, stacked egg crates, bowls and chalkboard price
   sign sits behind the queue and serves customers from its own stock. Random
   cars drive both ways along the road.
-- **Purchase pads**: compact floor pads for the 4 global upgrades (worker,
-  market, kitchen, queue), 4 automation hires (+ optional **farmhand**), the
-  **barn plot**, **silo plot** (beside the spine), **scythe** tool, **bakery**
-  (beside the barn), **dairy pasture** (south-west frontage),
+- **Purchase pads**: compact floor pads for the 4 base global upgrades
+  (worker, market, kitchen, queue), 6 new upgrade tracks (cold cellar,
+  irrigation, guard dog, marketing, bakery oven, dairy churn), the automation
+  hires (including **farmhand** and **harvester**), the **barn plot**, **silo
+  plot** (beside the spine), **scythe** tool (directly next to the silo upgrade
+  pad), **bakery** (beside the barn), **dairy pasture** (south-west frontage),
   three pads in front of every unlocked coop (Hen, Quota and Storage), and a
   post-loan data-center pad; locked plots (coops, barn, silo, bakery, dairy)
   are flat ground outlines instead of 3D buildings so nothing blocks the view.
+  Buying a new upgrade track adds a small physical prop at its tile (cold
+  cellar hatch, irrigation pump/trough, doghouse + dog, billboard, bakery oven,
+  dairy churn); the props are render-only.
   The cook hire pad sits beside the kitchen upgrade near the barn and the trash
   collector pad sits on the central walkway near the trash bin
   (`FARM_LAYOUT.trash = (-5.0, -0.9)`), a metal bin with a tilted lid and ribs
@@ -132,8 +140,8 @@ farm tiles are `x ∈ [-16, 16)`, `z ∈ [-16, 10)` — 32×26 tiles):
   5×5 server block per level (5 levels), stacked vertically. The shell is
   matte near-black with a darker glass band, rows of blinking rack LEDs and
   roof trim; a roof, antenna and blinking red beacon finish the 5th block.
-  After the first block the next pad moves beside the building so it stays
-  reachable. Once one block exists the data center emits a global, level-scaled
+  After the first block the next pad moves to the east (right) side of the
+  lot so it stays reachable. Once one block exists the data center emits a global, level-scaled
   server hum + fan-noise bed (`audio/engine.ts` `syncDataCenterHum`): silent at
   level 0, then louder and slightly higher-pitched at each level up to 5.
 - **Pickup truck**: an off-schedule bulk buyer. Every 55–80 s (first visit
@@ -326,9 +334,15 @@ The viewer-only showcase command is exempt.
    back under while the hole closes (`WEASEL_RETREAT_SECONDS = 0.8`). The hen
    is removed at the end of the grab (`chickensLost += 1`, must be rebought for
    `$15`). Hens keep laying on their normal timers until taken.
-7. **Upgrades**: worker, market and queue have 5 levels; the barn kitchen has
-   3 levels. They improve capacity, speed, prices, customer
+7. **Upgrades**: worker, market and queue have 5 levels; kitchen and the six
+   later tracks have 3 levels. They improve capacity, speed, prices, customer
    demand/patience/spawn rates, queue size, stand capacity and cook speed.
+   **Cold cellar** slows rot everywhere by 15% per level (down to 40% of the
+   base rate), **irrigation** shortens corn regrowth and hand-pick hold time
+   while adding +1 corn yield per level, **guard dog** lengthens weasel raid
+   intervals and protects one extra hen per level, **marketing** raises star
+   customer chance and order size, and **bakery/dairy** upgrades bake/churn
+   faster and in larger batches.
 8. **Automation employees**: see below.
 
 ## Customer queue
@@ -433,10 +447,11 @@ zero, the unpaid flag clears and staff resumes.
   pad only upgrades the pre-built silo to levels 2–3. The bakery and dairy
   remain optional later purchases on their pads. Existing saves whose silo was
   unbuilt normalize to a built level-1 silo on load.
-- **Scythe**: purchasable one-time tool pad. Without it the worker cannot cut
-  corn. With it the worker carries a scythe and walking through mature corn
-  cuts the clump down; each cut yields corn cobs (`corn`) that stack on the
-  worker's head and count toward carry capacity.
+- **Scythe**: purchasable one-time tool pad next to the silo upgrade pad.
+  Without it the worker can hand-pick one cob per
+  `CORN_HAND_PICK_SECONDS = 2.5` s hold. With it the worker carries a scythe
+  and walking through mature corn instantly cuts the clump for two cobs that
+  stack on the worker's head and count toward carry capacity.
 - **Silo**: pre-built at level 1 on a fresh farm (2×2 tiles) with capacity
   tiers 2–3 bought from its 1×1 pad. Walking near it deposits carried corn
   cobs; clumps regrow over time.
@@ -462,7 +477,7 @@ Buying automation hires a physical employee who walks around the farm with eggs
 instead of teleporting stock. Each employee is persisted with position, route,
 carried stock and current intent. Hired employees freeze when wages are unpaid.
 
-The hired help is split into five dedicated roles, one per route:
+The hired help is split into six dedicated roles, one per route:
 
 - **Egg picker** (`autoCollector`, `$80`, `$3/day`, capacity `4+2×(worker−1)`):
   walks to an unlocked coop with eggs, picks up raw eggs, and carries them to
@@ -483,6 +498,10 @@ The hired help is split into five dedicated roles, one per route:
   `deliver-barn`, or `cut-corn` → `deliver-silo`) on dirt paths. It cuts mature
   corn into the silo when a scythe and silo exist, collects milk cans to the
   barn when dairy is built and milk is waiting, and otherwise idles in place.
+- **Harvester** (`harvester`, `$320`, `$4/day`, requirement `cornHarvested >=
+  12`, capacity `base + 8`, 15% faster): a tracked machine that drives out to
+  every ripe corn clump, reaps it, carries the load to the silo and repeats
+  until no mature clumps remain, then idles. It does not collect milk.
 
 Employees **only walk on dirt paths** (A* over the shared path grid restricted
 to dirt patches and clear of active building footprints; line-of-sight
@@ -544,7 +563,8 @@ global event bus (`egg-tower:achievement`):
 - `egg-tower-loan-paid` — repay every taken loan (at least one loan must have
   been taken).
 - `egg-tower-tower-topped` — build all 5 data-center blocks.
-- `egg-tower-full-crew` — hire all five farm helpers.
+- `egg-tower-full-crew` — hire all five classic farm helpers (the harvester is
+  an optional extra machine).
 - `egg-tower-egg-magnate` — sell 500 eggs (progressive).
 - `egg-tower-people-pleaser` — serve 100 customers (progressive).
 
@@ -576,7 +596,7 @@ kept.
   gate-open sync), `ground-textures` (procedural grass/dirt canvases),
   `coop-model` (3 coop tiers), `day-night`, `debug-overlay`, `path-layout`,
   `chicken-wander`, `egg-crate`,
-  `employees`, `stations` (ground pads), `customers` (with order bubbles),
+  `employees`, `upgrade-props` (unlockable upgrade props), `stations` (ground pads), `customers` (with order bubbles),
   `environment` (instanced corn boundary), `glb-mount` + `glb-bindings`
   (runtime GLB swapping), `fence`,
   `camera`, `egg-flights`, `egg-stack`, `egg-stack-layout`, `figures`,
@@ -651,7 +671,7 @@ music tracks in parallel).
 ### Model showcase (`YOUSPINMEROUND`)
 
 Typing `youspinmeround` opens `ModelShowcase` (`render/showcase.ts`). It builds
-one row per model family (`SHOWCASE_ROWS`, 13 rows) from the existing
+one row per model family (`SHOWCASE_ROWS`, 14 rows) from the existing
 builders, normalizes each variant into its cell, draws fixed `Object`/`Lv 1..5`
 headers and per-row pills, and shows exactly three rows at a time. Pure grid and
 scroll math live in `render/showcase-layout.ts`. `W`/`S`, wheel and touch wheel
@@ -672,20 +692,20 @@ egg stacks, progress bars, the worker's scythe/corn and the weasel burrow), and
 `render/glb-bindings.ts` drives the variant choice from game state: tiered
 coops (`coop-l1..l3`), barn (`barn-l1..l3`), tower (`tower-l1..l5`), silo
 (`silo-l1..l3`), dairy (`dairy-l1..l3`), single `bakery`/`stand`/`trash`/
-`weasel`/`worker`, `employee-l1..l5` per role and `customer-l1..l4` by
-`colorIndex`. Failed loads silently keep the procedural fallback, and the
+`weasel`/`worker`, `employee-l1..l5` per role, `harvester` and
+`customer-l1..l4` by `colorIndex`. Failed loads silently keep the procedural fallback, and the
 cornfield/silo/carried corn stays instanced procedural geometry.
 
 **Exporting every procedural model:** the showcase models double as the source
 of truth for editable assets. `scripts/egg-tower-model-export/` builds each
 showcase row/variant headlessly (canvas sprites and UI helpers stripped,
 materials converted to glTF-friendly `MeshStandardMaterial`, meshes named after
-their palette material) and writes 32 standalone GLBs at native game scale
+their palette material) and writes 33 standalone GLBs at native game scale
 centered on their base:
 
 - `coop-l1..l3`, `barn-l1..l3`, `tower-l1..l5`, `silo-l1..l3`, `dairy-l1..l3`
 - `bakery`, `stand`, `trash`, `weasel`, `corn`, `worker`
-- `employee-l1..l5`, `customer-l1..l4`
+- `employee-l1..l5`, `harvester`, `customer-l1..l4`
 
 Run `pnpm --filter @maw/web run build:egg-tower-models` to regenerate them and
 `pnpm --filter @maw/web run verify:egg-tower-models` to check every file parses
