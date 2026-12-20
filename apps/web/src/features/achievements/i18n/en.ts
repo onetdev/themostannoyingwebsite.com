@@ -104,7 +104,7 @@ export default {
     },
     eggTowerLoanPaid: {
       name: 'Debt-Free Farmer',
-      description: 'Pay off the barn loan in Egg Tower.',
+      description: 'Pay off a taken loan in Egg Tower.',
     },
     eggTowerTowerTopped: {
       name: 'Skyline Mogul',
@@ -112,7 +112,7 @@ export default {
     },
     eggTowerFullCrew: {
       name: 'Full Crew',
-      description: 'Hire all three farm helpers in Egg Tower.',
+      description: 'Hire every farm helper in Egg Tower.',
     },
     eggTowerEggMagnate: {
       name: 'Egg Magnate',

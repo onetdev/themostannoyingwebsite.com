@@ -31,14 +31,6 @@ export function getTotalHens(state: Pick<GameState, 'coops'>): number {
   );
 }
 
-/**
- * Daily feed is no longer charged in cash: hens eat corn from the silo.
- * Kept as a zero-value helper for compatibility with older callers.
- */
-export function getFeedCostPerMinute(_state: Pick<GameState, 'coops'>): number {
-  return 0;
-}
-
 export function getPayrollPerMinute(
   state: Pick<GameState, 'automation'>,
 ): number {
@@ -170,7 +162,6 @@ export function applySaleProceeds(
   state.stats.coinsEarned += wallet;
   if (state.coins >= 0) {
     state.accounting.negativeStreak = 0;
-    state.accounting.feedUnpaid = false;
     state.accounting.payrollUnpaid = false;
   }
 
@@ -232,7 +223,6 @@ export function repayLoan(
           ? {
               ...state.accounting,
               negativeStreak: 0,
-              feedUnpaid: false,
               payrollUnpaid: false,
             }
           : state.accounting,

@@ -110,6 +110,7 @@ export const COLORS = {
   weaselPaw: '#5d3d26',
   crate: '#b07a42',
   crateDark: '#8a5a2b',
+  bakeryWall: '#c9b79c',
   coopPlank: '#c9a26b',
   coopPlankDark: '#8f6a3f',
   coopRoofWood: '#7d5a3b',

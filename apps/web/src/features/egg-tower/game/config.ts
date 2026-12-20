@@ -8,16 +8,17 @@ import type {
 } from './types';
 
 export const EGG_TOWER_SAVE_VERSION = 2 as const;
-// Starting wallet: enough to buy the scythe and begin farm upgrades.
+// Starting wallet: exactly enough for the barn plot, scythe and silo so a
+// debt-free farm can start the corn -> feed -> egg loop without a loan.
 export const STARTER_CASH = 50;
 // Barn plot + optional buildings (prices set the early-to-mid game curve).
-export const BARN_PLOT_COST = 120;
-export const SILO_BASE_COST = 100;
+export const BARN_PLOT_COST = 25;
+export const SILO_BASE_COST = 15;
 export const SILO_COST_GROWTH = 1.8;
 export const SILO_BASE_CAPACITY = 12;
 export const SILO_CAPACITY_PER_LEVEL = 12;
 export const SILO_MAX_LEVEL = 3;
-export const SCYTHE_COST = 40;
+export const SCYTHE_COST = 10;
 export const BAKERY_COST = 220;
 export const DAIRY_COST = 260;
 export const DAIRY_BASE_CAPACITY = 8;
@@ -35,6 +36,8 @@ export const KITCHEN_BASE_MILL_DURATION = 2.2;
 export const KITCHEN_BASE_BAKE_DURATION = 3.2;
 export const KITCHEN_BASE_CHURN_DURATION = 2.8;
 export const DAIRY_PRODUCT_CAPACITY = 10;
+export const CORNMEAL_CAPACITY = 8;
+export const CORNBREAD_CAPACITY = 8;
 export const BARN_FEED_RADIUS = 2.1;
 export const EGG_TOWER_SAVE_KEY = 'egg-tower-save-v2';
 export const EGG_TOWER_MAX_UPGRADE_LEVEL = 5;
@@ -103,11 +106,6 @@ export const LOAN_OFFER_ORDER: readonly LoanOfferId[] = [
 ];
 
 export const MAX_LOANS = LOAN_OFFER_ORDER.length;
-
-// Kept for code paths that still reference the classic barn loan terms.
-export const LOAN_PRINCIPAL = LOAN_OFFERS.medium.principal;
-export const LOAN_GARNISH_RATE = LOAN_OFFERS.medium.garnishRate;
-export const LOAN_MILESTONES = LOAN_OFFERS.medium.milestones;
 
 // Eggs spoil after this many seconds on a coop, kitchen, stand or in a carry
 // (one game day is 60 seconds, so eggs rot after roughly two days).
@@ -188,7 +186,7 @@ export const SPINE_X = 0.6;
 export const FARM_BOUNDS = {
   minX: -11.0,
   maxX: 11.0,
-  minZ: -10.4,
+  minZ: -11.4,
   maxZ: 5.4,
 } as const;
 
@@ -204,8 +202,9 @@ export const FARM_LAYOUT = {
   pond: { x: 8.2, z: 1.5, width: 4.4, depth: 2.2 },
   gate: { x: 3.6, z: 6.0, width: 2 },
   cornfield: { minZ: -28.0, maxZ: -11.2 },
-  silo: { x: -8.0, z: -6.6 },
-  dairy: { x: -10.2, z: -2.6 },
+  silo: { x: -2.0, z: -5.6 },
+  dairy: { x: -7.4, z: 2.6 },
+  bakery: { x: 10.2, z: -3.4 },
   skyscraper: { x: -6.2, z: -7.7 },
   trash: { x: -5.0, z: -0.9 },
 } as const;
@@ -261,7 +260,7 @@ export function getDairyGatePoint(): Vec2 {
 }
 
 export function getCornFieldActionPoint(): Vec2 {
-  return { x: 0.6, z: -11.6 };
+  return { x: 0.6, z: -10.85 };
 }
 
 export function getBarnPoint(): Vec2 {
@@ -454,7 +453,7 @@ export function getDairyCapacity(level: number): number {
 }
 
 export function getDairyPadPosition(): Vec2 {
-  return { x: FARM_LAYOUT.dairy.x + 2.8, z: FARM_LAYOUT.dairy.z + 1.5 };
+  return { x: FARM_LAYOUT.dairy.x + 1.0, z: FARM_LAYOUT.dairy.z + 2.0 };
 }
 
 export function getSiloPadPosition(): Vec2 {
@@ -465,7 +464,7 @@ export function getSiloPadPosition(): Vec2 {
 export function getCornClumpPositions(): Vec2[] {
   const positions: Vec2[] = [];
   const cols = 13;
-  const rows = [-10.9, -10.45];
+  const rows = [-11.1, -10.65];
   const minX = -9.6;
   const maxX = 9.6;
   rows.forEach((z, row) => {

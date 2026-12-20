@@ -19,6 +19,7 @@ import {
   type GameState,
   LOAN_OFFERS,
   type LoanOfferId,
+  type ProductId,
   PURCHASE_DWELL_SECONDS,
   repayLoan,
   type SimulationEvent,
@@ -129,6 +130,7 @@ export function EggTowerGame() {
     sfxDirectorRef.current = new SfxDirector();
   }
   const simulationStateRef = useRef<GameState | null>(null);
+  const tickStateRef = useRef<GameState | null>(null);
   const padModeRef = useRef<'none' | 'dwell' | 'bank'>('none');
   const achievementBaselineRef = useRef<AchievementBaseline>(
     getAchievementBaseline(storeGame),
@@ -161,8 +163,8 @@ export function EggTowerGame() {
 
   const handleSimulationEvents = useCallback(
     (events: readonly SimulationEvent[], next: GameState) => {
-      const previous = simulationStateRef.current;
-      simulationStateRef.current = next;
+      const previous = tickStateRef.current;
+      tickStateRef.current = next;
       if (previous) {
         sfxDirectorRef.current?.process(previous, next, events);
       }
@@ -195,6 +197,11 @@ export function EggTowerGame() {
   useEffect(() => {
     stateRef.current = storeGame;
     simulationStateRef.current = storeGame;
+    // Only resynchronise the per-tick SFX baseline when the store snapshot is
+    // a different object than the last simulated frame (hydration/reset).
+    if (tickStateRef.current !== storeGame) {
+      tickStateRef.current = storeGame;
+    }
     setHudState(storeGame);
     achievementBaselineRef.current = getAchievementBaseline(storeGame);
   }, [storeGame]);
@@ -253,6 +260,7 @@ export function EggTowerGame() {
         return;
       }
       stateRef.current = next;
+      tickStateRef.current = next;
       setHudState(next);
       setGame(next);
       sfx.play('purchase-complete');
@@ -273,6 +281,7 @@ export function EggTowerGame() {
         return;
       }
       stateRef.current = next;
+      tickStateRef.current = next;
       setHudState(next);
       setGame(next);
       sfx.play('purchase-complete');
@@ -293,6 +302,7 @@ export function EggTowerGame() {
       }
       const next = fireEmployee(current, id);
       stateRef.current = next;
+      tickStateRef.current = next;
       setHudState(next);
       setGame(next);
       sfx.play('employee-fired');
@@ -309,6 +319,7 @@ export function EggTowerGame() {
     (code: CheatCode) => {
       // useCheatCode already applied the code to the transient state ref.
       const next = stateRef.current;
+      tickStateRef.current = next;
       setHudState(next);
       setGame(next);
       switch (code) {
@@ -354,6 +365,7 @@ export function EggTowerGame() {
     const fresh = createInitialState();
     stateRef.current = fresh;
     simulationStateRef.current = fresh;
+    tickStateRef.current = fresh;
     achievementBaselineRef.current = getAchievementBaseline(fresh);
     movementRef.current = { move: { x: 0, z: 0 } } as GameInput;
     setHudState(fresh);
@@ -365,6 +377,11 @@ export function EggTowerGame() {
   const isSceneReady = hasHydrated && !isWebglFallback;
   // Keeps a stable resolver so the scene only rebuilds labels when the
   // translator changes, and station labels stay localized.
+  const resolveProductLabel = useCallback(
+    (product: ProductId) => t(`hud.product.${product}` as const),
+    [t],
+  );
+
   const resolveStationTitle = useCallback<StationTitleResolver>(
     (station) => {
       const upgradeId = station.id.replace('upgrade-', '');
@@ -449,6 +466,7 @@ export function EggTowerGame() {
                   onPick={handlePick}
                   onFallback={handleFallback}
                   resolveStationTitle={resolveStationTitle}
+                  resolveProductLabel={resolveProductLabel}
                   onSimulationEvents={handleSimulationEvents}
                 />
               ) : null}

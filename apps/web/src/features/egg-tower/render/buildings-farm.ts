@@ -21,6 +21,12 @@ export interface DairyView {
   milkCans: THREE.Group[];
 }
 
+export interface BakeryView {
+  root: THREE.Group;
+  chimney: THREE.Mesh[];
+  ovenGlow: THREE.Mesh;
+}
+
 const dummy = new THREE.Object3D();
 
 interface InstanceSpec {
@@ -315,5 +321,106 @@ export function syncDairy(
   });
   view.cows.forEach((cow, index) => {
     cow.rotation.y = Math.sin(elapsed * 0.7 + index * 2.1) * 0.12;
+  });
+}
+
+export function createBakery(world: FarmWorld): BakeryView {
+  const { gl, geometries, materials } = world;
+  const root = new THREE.Group();
+  root.position.set(FARM_LAYOUT.bakery.x, 0, FARM_LAYOUT.bakery.z);
+  world.scene.add(root);
+  root.visible = false;
+
+  // Small stone bakery annex with a slab roof, sign board and a brick oven.
+  addMesh(gl, {
+    parent: root,
+    geometry: geometries.box,
+    program: materials.bakeryWall,
+    position: [0, 0.7, 0],
+    scale: [1.6, 1.4, 1.3],
+  });
+  addMesh(gl, {
+    parent: root,
+    geometry: geometries.gable,
+    program: materials.barnRoof,
+    position: [0, 1.62, 0],
+    scale: [1.72, 0.62, 1.42],
+  });
+  // Door and loaf sign facing the path (south).
+  addMesh(gl, {
+    parent: root,
+    geometry: geometries.box,
+    program: materials.barnDark,
+    position: [-0.32, 0.55, 0.66],
+    scale: [0.5, 1.05, 0.06],
+  });
+  addMesh(gl, {
+    parent: root,
+    geometry: geometries.box,
+    program: materials.awningCream,
+    position: [0.35, 1.0, 0.67],
+    scale: [0.72, 0.34, 0.05],
+  });
+  addMesh(gl, {
+    parent: root,
+    geometry: geometries.box,
+    program: materials.corn,
+    position: [0.35, 1.0, 0.71],
+    scale: [0.42, 0.16, 0.05],
+  });
+  // Brick oven and chimney at the back.
+  const ovenGlow = addMesh(gl, {
+    parent: root,
+    geometry: geometries.box,
+    program: materials.kitchenFire,
+    position: [0.52, 0.5, -0.68],
+    scale: [0.46, 0.42, 0.14],
+  });
+  addMesh(gl, {
+    parent: root,
+    geometry: geometries.box,
+    program: materials.barnTrim,
+    position: [0.52, 0.86, -0.68],
+    scale: [0.62, 0.3, 0.26],
+  });
+  const chimney: THREE.Mesh[] = [];
+  for (let index = 0; index < 4; index += 1) {
+    const puff = addMesh(gl, {
+      parent: root,
+      geometry: geometries.sphere,
+      program: materials.smoke,
+      position: [0.52, 1.55, -0.68],
+      scale: [0.16, 0.16, 0.16],
+    });
+    puff.visible = false;
+    chimney.push(puff);
+  }
+  return { root, chimney, ovenGlow };
+}
+
+export function syncBakery(
+  view: BakeryView,
+  built: boolean,
+  active: boolean,
+  elapsed: number,
+): void {
+  view.root.visible = built;
+  if (!built) {
+    return;
+  }
+  view.ovenGlow.visible = active;
+  view.chimney.forEach((puff, index) => {
+    puff.visible = active;
+    if (!active) {
+      return;
+    }
+    const phase = (((elapsed * 0.4 + index / view.chimney.length) % 1) + 1) % 1;
+    puff.position.set(
+      0.52 + Math.sin(phase * Math.PI * 2) * 0.12,
+      1.55 + phase * 1.0,
+      -0.68 + Math.cos(phase * Math.PI * 2) * 0.08,
+    );
+    const scale = 0.14 + phase * 0.34;
+    puff.scale.set(scale, scale, scale);
   });
 }

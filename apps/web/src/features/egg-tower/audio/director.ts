@@ -168,9 +168,6 @@ export class SfxDirector {
       if (next.accounting.payrollUnpaid && !prev.accounting.payrollUnpaid) {
         this.sink('payroll-unpaid');
       }
-      if (next.accounting.feedUnpaid && !prev.accounting.feedUnpaid) {
-        this.sink('feed-unpaid');
-      }
       this.sink('day-charge');
     }
     this.playTransitionDeltas(prev, next);
@@ -189,11 +186,24 @@ export class SfxDirector {
     ) {
       this.sink('customer-angry');
     }
+    const isServedLeaving = (
+      customer: GameState['market']['customers'][number],
+    ) => customer.phase === 'leaving' && customer.leaveReason === 'served';
+    if (
+      next.market.customers.some(isServedLeaving) &&
+      !prev.market.customers.some(isServedLeaving)
+    ) {
+      this.sink('customer-leaves');
+    }
+    const hasLayingHens = next.coops.some(
+      (coop) => coop.unlocked && coop.hens > 0,
+    );
     const noCornNow =
       next.buildings.silo.built &&
       next.buildings.silo.corn <= 0.01 &&
-      next.coops.some((coop) => coop.unlocked && coop.hens > 0);
+      hasLayingHens;
     if (noCornNow && !this.state.noCornActive) {
+      // First transition into an empty silo alerts once per episode.
       this.sink('no-corn-alert');
     }
     this.state.noCornActive = noCornNow;

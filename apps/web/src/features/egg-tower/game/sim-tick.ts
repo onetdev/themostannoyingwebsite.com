@@ -2,6 +2,8 @@ import { resolveWorkerPositionForState } from './collision';
 import {
   COOP_PLOT_HALF_DEPTH,
   COOP_PLOT_HALF_WIDTH,
+  CORNBREAD_CAPACITY,
+  CORNMEAL_CAPACITY,
   DAIRY_PRODUCT_CAPACITY,
   DAY_SECONDS,
   distanceBetween,
@@ -13,7 +15,7 @@ import {
   TRASH_INTERACTION_RADIUS,
 } from './config';
 import { getPayrollPerMinute, roundCurrency } from './economy';
-import { getKitchenProduct, getKitchenRotten } from './goods';
+import { getKitchenRotten } from './goods';
 import { stepRot, stepStockPairRot } from './rot';
 import { updateCustomers } from './sim-customers';
 import { updateEmployees } from './sim-employees';
@@ -309,6 +311,7 @@ function updateStockRot(state: GameState, dt: number): void {
   const rotKitchenProduct = (
     freshKey: 'cornmeal' | 'cornbread' | 'milk' | 'cheese' | 'butter',
     rottenKey:
+      | 'cornmealRotten'
       | 'cornbreadRotten'
       | 'milkRotten'
       | 'cheeseRotten'
@@ -331,6 +334,7 @@ function updateStockRot(state: GameState, dt: number): void {
     state.kitchen[timerKey] = result.timer;
     state.stats.eggsRotten += result.rotted;
   };
+  rotKitchenProduct('cornmeal', 'cornmealRotten', 'cornmealRotTimer');
   rotKitchenProduct('cornbread', 'cornbreadRotten', 'cornbreadRotTimer');
   rotKitchenProduct('milk', 'milkRotten', 'milkRotTimer');
   rotKitchenProduct('cheese', 'cheeseRotten', 'cheeseRotTimer');
@@ -368,29 +372,55 @@ function updateRottenEggs(state: GameState, dt: number): void {
   updateCarryRot(state, dt);
 }
 
-function discardStockRotten(
-  state: GameState,
-  stock: {
-    rawRotten: number;
-    cookedRotten: number;
-    rawRotTimer: number;
-    cookedRotTimer: number;
-  } & Partial<{
-    cornbreadRotten: number;
-    cheeseRotten: number;
-    butterRotten: number;
-    milkRotten: number;
-    cornbreadRotTimer: number;
-    cheeseRotTimer: number;
-    butterRotTimer: number;
-    milkRotTimer: number;
-  }>,
-): number {
-  const extra =
-    Math.floor(stock.cornbreadRotten ?? 0) +
-    Math.floor(stock.cheeseRotten ?? 0) +
-    Math.floor(stock.butterRotten ?? 0) +
-    Math.floor(stock.milkRotten ?? 0);
+interface RottableStock {
+  rawRotten: number;
+  cookedRotten: number;
+  rawRotTimer: number;
+  cookedRotTimer: number;
+  cornmealRotten?: number;
+  cornbreadRotten?: number;
+  cheeseRotten?: number;
+  butterRotten?: number;
+  milkRotten?: number;
+  cornmealRotTimer?: number;
+  cornbreadRotTimer?: number;
+  cheeseRotTimer?: number;
+  butterRotTimer?: number;
+  milkRotTimer?: number;
+}
+
+const ROTTEN_PRODUCT_KEYS = [
+  'cornmealRotten',
+  'cornbreadRotten',
+  'cheeseRotten',
+  'butterRotten',
+  'milkRotten',
+] as const;
+
+const ROT_TIMER_PRODUCT_KEYS = [
+  'cornmealRotTimer',
+  'cornbreadRotTimer',
+  'cheeseRotTimer',
+  'butterRotTimer',
+  'milkRotTimer',
+] as const;
+
+function clearOptionalStockKeys(
+  stock: RottableStock,
+  keys: readonly (keyof RottableStock)[],
+): void {
+  for (const key of keys) {
+    if (stock[key] !== undefined) {
+      stock[key] = 0;
+    }
+  }
+}
+
+function discardStockRotten(state: GameState, stock: RottableStock): number {
+  const extra = ROTTEN_PRODUCT_KEYS.reduce(
+    (total, key) => total + Math.floor(stock[key] ?? 0),
+    0,
+  );
   const trashed = Math.floor(stock.rawRotten + stock.cookedRotten) + extra;
   if (trashed <= 0) {
     return 0;
@@ -399,14 +429,8 @@ function discardStockRotten(
   stock.cookedRotten = 0;
   stock.rawRotTimer = 0;
   stock.cookedRotTimer = 0;
-  if (stock.cornbreadRotten !== undefined) stock.cornbreadRotten = 0;
-  if (stock.cheeseRotten !== undefined) stock.cheeseRotten = 0;
-  if (stock.butterRotten !== undefined) stock.butterRotten = 0;
-  if (stock.milkRotten !== undefined) stock.milkRotten = 0;
-  if (stock.cornbreadRotTimer !== undefined) stock.cornbreadRotTimer = 0;
-  if (stock.cheeseRotTimer !== undefined) stock.cheeseRotTimer = 0;
-  if (stock.butterRotTimer !== undefined) stock.butterRotTimer = 0;
-  if (stock.milkRotTimer !== undefined) stock.milkRotTimer = 0;
+  clearOptionalStockKeys(stock, ROTTEN_PRODUCT_KEYS);
+  clearOptionalStockKeys(stock, ROT_TIMER_PRODUCT_KEYS);
   state.stats.eggsTrashed += trashed;
   return trashed;
 }
@@ -619,21 +643,23 @@ function kitchenRecipeRuns(
   // Bakery: mill corn into cornmeal, bake cornmeal + rawEgg into cornbread.
   if (state.buildings.bakery) {
     const cornmealRoom =
-      8 - (kitchen.cornmeal + getKitchenRotten(kitchen, 'cornmeal'));
-    if (kitchen.cornmeal < 8 && state.buildings.silo.corn >= 1) {
+      CORNMEAL_CAPACITY -
+      (kitchen.cornmeal + getKitchenRotten(kitchen, 'cornmeal'));
+    if (cornmealRoom > 0 && state.buildings.silo.corn >= 1) {
       anyCooking = true;
       kitchen.millTimer += dt;
       while (
         kitchen.millTimer >= derived.millDuration &&
         state.buildings.silo.corn >= 1 &&
-        getKitchenProduct(kitchen, 'cornmeal') < 8
+        kitchen.cornmeal + kitchen.cornmealRotten < CORNMEAL_CAPACITY
       ) {
         kitchen.millTimer -= derived.millDuration;
         state.buildings.silo.corn -= 1;
         kitchen.cornmeal += 1;
       }
     }
-    const breadRoom = 8 - (kitchen.cornbread + kitchen.cornbreadRotten);
+    const breadRoom =
+      CORNBREAD_CAPACITY - (kitchen.cornbread + kitchen.cornbreadRotten);
     if (kitchen.cornmeal >= 1 && kitchen.raw >= 1 && breadRoom > 0) {
       anyCooking = true;
       kitchen.bakeTimer += dt;
@@ -641,7 +667,7 @@ function kitchenRecipeRuns(
         kitchen.bakeTimer >= derived.bakeDuration &&
         kitchen.cornmeal >= 1 &&
         kitchen.raw >= 1 &&
-        kitchen.cornbread + kitchen.cornbreadRotten < 8
+        kitchen.cornbread + kitchen.cornbreadRotten < CORNBREAD_CAPACITY
       ) {
         kitchen.bakeTimer -= derived.bakeDuration;
         kitchen.cornmeal -= 1;
@@ -652,10 +678,11 @@ function kitchenRecipeRuns(
     } else if (kitchen.cornmeal < 1 || kitchen.raw < 1) {
       kitchen.bakeTimer = Math.max(0, kitchen.bakeTimer - dt * 0);
     }
-    void cornmealRoom;
   } else {
     kitchen.cornmeal = 0;
+    kitchen.cornmealRotten = 0;
     kitchen.cornbread = 0;
+    kitchen.cornbreadRotten = 0;
   }
 
   // Dairy: churn milk into cheese and butter.
@@ -730,13 +757,11 @@ function applyOperatingCosts(state: GameState, dt: number): void {
   }
   state.accounting.timer -= DAY_SECONDS;
 
-  // Corn feed replaces the old daily cash feed fee; only wages are charged.
+  // Wages are the only daily cash cost; hens eat corn from the silo instead.
   const payroll = roundCurrency(getPayrollPerMinute(state));
-  const totalDue = payroll;
   const payrollUnpaid = state.coins < payroll;
-  state.coins = roundCurrency(state.coins - totalDue);
+  state.coins = roundCurrency(state.coins - payroll);
   if (state.coins < 0) {
-    state.accounting.feedUnpaid = false;
     state.accounting.payrollUnpaid = payrollUnpaid;
     state.accounting.negativeStreak = Math.min(
       3,
@@ -747,7 +772,6 @@ function applyOperatingCosts(state: GameState, dt: number): void {
     }
   } else {
     state.accounting.negativeStreak = 0;
-    state.accounting.feedUnpaid = false;
     state.accounting.payrollUnpaid = false;
   }
 }

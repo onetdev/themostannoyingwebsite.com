@@ -51,7 +51,6 @@ export type SfxEvent =
   | 'achievement-unlock'
   // Economy, day cycle & game state
   | 'payroll-unpaid'
-  | 'feed-unpaid'
   | 'day-charge'
   | 'game-over'
   | 'farm-reset'
@@ -445,12 +444,6 @@ const SOUNDS: Record<SfxEvent, SoundBuilder> = {
     tones(voice, [
       ['triangle', 220, 210, 0.18, 0.22],
       ['triangle', 174.61, 165, 0.22, 0.22, 0.18],
-    ]);
-  },
-  'feed-unpaid': (voice) => {
-    tones(voice, [
-      ['triangle', 180, 90, 0.08, 0.3],
-      ['sine', 146.83, 130, 0.28, 0.2, 0.1],
     ]);
   },
   'day-charge': (voice) => {

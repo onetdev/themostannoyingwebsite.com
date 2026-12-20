@@ -3,13 +3,16 @@ import {
   AUTOMATION_DEFINITIONS,
   AUTOMATION_ORDER,
   type AutomationId,
+  CORN_CLUMP_REGROW_SECONDS,
+  CORN_PER_CUT,
+  DAIRY_PRODUCT_CAPACITY,
   distanceBetween,
   FARM_LAYOUT,
   getBarnPoint,
   getBarnSiloPoint,
   getCoopEggCapacity,
   getCoopFrontPoint,
-  getCornFieldActionPoint,
+  getDairyCapacity,
   getDairyGatePoint,
   getDerivedStats,
   getSiloCapacity,
@@ -91,13 +94,21 @@ function resetEmployee(employee: EmployeeState): EmployeeState {
   };
 }
 
+function specialtyCarriedTotal(employee: EmployeeState): number {
+  return employee.carriedSpecialty.reduce(
+    (total, item) => total + item.count,
+    0,
+  );
+}
+
 function employeeCarriedTotal(employee: EmployeeState): number {
   return (
     employee.carriedRaw +
     employee.carriedCooked +
     employee.carriedRotten +
     employee.carriedCorn +
-    employee.carriedMilk
+    employee.carriedMilk +
+    specialtyCarriedTotal(employee)
   );
 }
 
@@ -150,7 +161,11 @@ export function fireEmployee(state: GameState, id: AutomationId): GameState {
       const cornReturned = Math.min(siloRoom, returnCorn);
       trashed += returnCorn - cornReturned;
       const returnMilk = Math.floor(employee.carriedMilk);
-      const dairyRoom = Math.max(0, 8 - state.buildings.dairy.milk);
+      const dairyRoom = Math.max(
+        0,
+        getDairyCapacity(state.buildings.dairy.level) -
+          state.buildings.dairy.milk,
+      );
       const milkReturned = Math.min(dairyRoom, returnMilk);
       trashed += returnMilk - milkReturned;
       nextBuildings = {
@@ -187,6 +202,20 @@ export function fireEmployee(state: GameState, id: AutomationId): GameState {
         raw: state.kitchen.raw + returnedRaw,
         cooked: state.kitchen.cooked + returnedCooked,
       };
+      for (const item of employee.carriedSpecialty) {
+        const count = Math.floor(item.count);
+        if (count <= 0) continue;
+        if (item.product === 'cornbread') {
+          nextKitchen = {
+            ...nextKitchen,
+            cornbread: nextKitchen.cornbread + count,
+          };
+        } else if (item.product === 'cheese') {
+          nextKitchen = { ...nextKitchen, cheese: nextKitchen.cheese + count };
+        } else if (item.product === 'butter') {
+          nextKitchen = { ...nextKitchen, butter: nextKitchen.butter + count };
+        }
+      }
     }
   }
   return {
@@ -249,10 +278,6 @@ function standPoint(): Vec2 {
 
 function siloPoint(): Vec2 {
   return getBarnSiloPoint();
-}
-
-function _cornFieldPoint(): Vec2 {
-  return getCornFieldActionPoint();
 }
 
 function dairyPoint(): Vec2 {
@@ -390,8 +415,9 @@ function depositEggsAtStand(
   employee.carriedSpecialty = employee.carriedSpecialty.filter(
     (item) => item.count > 0,
   );
-  const raw = Math.min(employee.carriedRaw, space);
+  const raw = Math.min(employee.carriedRaw, remainingSpace);
   if (raw > 0) {
+    remainingSpace -= raw;
     employee.carriedRaw -= raw;
     addStandProduct(stand, 'rawEgg', raw);
     events.push({
@@ -404,7 +430,7 @@ function depositEggsAtStand(
       product: 'rawEgg',
     });
   }
-  const cooked = Math.min(employee.carriedCooked, space - raw);
+  const cooked = Math.min(employee.carriedCooked, remainingSpace);
   if (cooked > 0) {
     employee.carriedCooked -= cooked;
     addStandProduct(stand, 'cookedEgg', cooked);
@@ -599,11 +625,17 @@ function cookAtWindow(
     return;
   }
   const derived = getDerivedStats(state.upgrades);
-  const hasWork =
+  const hasCookWork =
     state.kitchen.raw > 0 &&
     state.kitchen.cooked + state.kitchen.cookedRotten <
       derived.kitchenCookedCapacity;
-  if (!hasWork) {
+  const hasBakeryWork =
+    state.buildings.bakery &&
+    (state.kitchen.cornmeal >= 1
+      ? state.kitchen.raw >= 1
+      : state.buildings.silo.corn >= 1);
+  const hasDairyWork = state.buildings.dairy.built && state.kitchen.milk >= 1;
+  if (!hasCookWork && !hasBakeryWork && !hasDairyWork) {
     idle(employee);
   }
 }
@@ -868,15 +900,7 @@ function pickUpRottenEggs(
   events: SimulationEvent[],
 ): void {
   const capacity = getDerivedStats(state.upgrades).employeeCapacity;
-  const space = Math.max(
-    0,
-    capacity -
-      employee.carriedRaw -
-      employee.carriedCooked -
-      employee.carriedCorn -
-      employee.carriedMilk -
-      employee.carriedRotten,
-  );
+  const space = Math.max(0, capacity - employeeCarriedTotal(employee));
   if (space <= 0) {
     return;
   }
@@ -1060,144 +1084,110 @@ function farmhandFindMatureCorn(
   return best;
 }
 
-function stepFarmhand(
-  state: GameState,
-  employee: EmployeeState,
-  dt: number,
-  events: SimulationEvent[],
-): void {
-  if (!state.buildings.scythe || !state.buildings.silo.built) {
-    return;
-  }
-  const hasWork =
-    farmhandFindMatureCorn(state, employee) >= 0 || state.buildings.dairy.built;
-  if (!hasWork) {
-    idle(employee);
-    return;
-  }
-  // Corn cutting path: walk to a mature clump, cut it, carry cobs to silo.
+function farmhandCanCut(state: GameState): boolean {
+  return state.buildings.scythe && state.buildings.silo.built;
+}
+
+function farmhandCanMilk(state: GameState): boolean {
+  return (
+    state.buildings.dairy.built &&
+    state.buildings.barnBuilt &&
+    state.buildings.dairy.milk >= 1
+  );
+}
+
+/** Picks the next farmhand job and sets its destination when a job starts. */
+function farmhandAssignGoal(state: GameState, employee: EmployeeState): void {
   if (employee.carriedCorn > 0) {
-    const silo = siloPoint();
-    if (!hasArrived(employee)) {
-      moveAlongPath(employee, employeeSpeed(state), dt);
-      return;
-    }
-    if (!waitForPause(employee, dt)) {
-      return;
-    }
-    const room = Math.max(
-      0,
-      getSiloCapacity(state.buildings.silo.level) - state.buildings.silo.corn,
-    );
-    const deposit = Math.min(Math.floor(employee.carriedCorn), room);
-    if (deposit > 0) {
-      employee.carriedCorn -= deposit;
-      state.buildings.silo.corn += deposit;
-      state.stats.cornHarvested += deposit;
-      events.push({
-        type: 'egg-transfer',
-        from: { x: employee.x, z: employee.z },
-        to: silo,
-        toTarget: 'silo',
-        count: deposit,
-        cooked: false,
-        product: 'corn',
-      });
-    }
-    idle(employee);
+    employee.goal = 'deliver-silo';
+    employee.timer = 0;
+    setDestination(employee, siloPoint(), state);
     return;
   }
-  // Deliver carried milk to the barn.
   if (employee.carriedMilk > 0) {
-    const barn = kitchenPoint();
-    if (!hasArrived(employee)) {
-      moveAlongPath(employee, employeeSpeed(state), dt);
-      return;
-    }
-    if (!waitForPause(employee, dt)) {
-      return;
-    }
-    if (state.buildings.barnBuilt) {
-      const room = Math.max(
-        0,
-        10 - state.kitchen.milk - state.kitchen.milkRotten,
-      );
-      const deposit = Math.min(Math.floor(employee.carriedMilk), room);
-      if (deposit > 0) {
-        employee.carriedMilk -= deposit;
-        state.kitchen.milk += deposit;
-        events.push({
-          type: 'egg-transfer',
-          from: { x: employee.x, z: employee.z },
-          to: barn,
-          toTarget: 'kitchen',
-          count: deposit,
-          cooked: true,
-          product: 'milk',
-        });
-      }
-    }
-    idle(employee);
-    return;
-  }
-  // Milk collection if dairy built.
-  if (state.buildings.dairy.built && state.buildings.dairy.milk >= 1) {
-    const dairy = dairyPoint();
-    if (!isHeadingTo(employee, dairy) && employee.path.length === 0) {
-      setDestination(employee, dairy, state);
-    }
-    if (!hasArrived(employee)) {
-      moveAlongPath(employee, employeeSpeed(state), dt);
-      return;
-    }
-    if (!waitForPause(employee, dt)) {
-      return;
-    }
-    const space = employeeSpace(state, employee);
-    const take = Math.floor(Math.min(space, state.buildings.dairy.milk));
-    if (take > 0) {
-      state.buildings.dairy.milk -= take;
-      employee.carriedMilk += take;
-      state.stats.milkCollected += take;
-      events.push({
-        type: 'egg-transfer',
-        from: { x: FARM_LAYOUT.dairy.x, z: FARM_LAYOUT.dairy.z },
-        to: { x: employee.x, z: employee.z },
-        toTarget: 'employee',
-        count: take,
-        cooked: false,
-        product: 'milk',
-      });
-    }
+    employee.goal = 'deliver-barn';
+    employee.timer = 0;
     setDestination(employee, kitchenPoint(), state);
     return;
   }
-  // Go cut a mature clump.
-  const clumpIndex = farmhandFindMatureCorn(state, employee);
-  if (clumpIndex < 0) {
+  if (farmhandCanMilk(state) && employeeSpace(state, employee) > 0) {
+    employee.goal = 'collect-milk';
+    employee.timer = 0;
+    setDestination(employee, dairyPoint(), state);
+    return;
+  }
+  const clumpIndex = farmhandCanCut(state)
+    ? farmhandFindMatureCorn(state, employee)
+    : -1;
+  if (clumpIndex >= 0 && employeeSpace(state, employee) > 0) {
+    const clump = state.buildings.cornfield[clumpIndex];
+    if (clump) {
+      employee.goal = 'cut-corn';
+      employee.cornTarget = clumpIndex;
+      employee.timer = 0;
+      setDestination(employee, clump, state);
+      return;
+    }
+  }
+  idle(employee);
+}
+
+function farmhandMoveStep(
+  state: GameState,
+  employee: EmployeeState,
+  dt: number,
+): boolean {
+  if (!hasArrived(employee)) {
+    moveAlongPath(employee, employeeSpeed(state), dt);
+    return true;
+  }
+  return false;
+}
+
+function farmhandDepositCorn(
+  state: GameState,
+  employee: EmployeeState,
+  events: SimulationEvent[],
+): void {
+  const silo = siloPoint();
+  const room = Math.max(
+    0,
+    getSiloCapacity(state.buildings.silo.level) - state.buildings.silo.corn,
+  );
+  const deposit = Math.min(Math.floor(employee.carriedCorn), room);
+  if (deposit > 0) {
+    employee.carriedCorn -= deposit;
+    state.buildings.silo.corn += deposit;
+    state.stats.cornHarvested += deposit;
+    events.push({
+      type: 'egg-transfer',
+      from: { x: employee.x, z: employee.z },
+      to: silo,
+      toTarget: 'silo',
+      count: deposit,
+      cooked: false,
+      product: 'corn',
+    });
+  }
+}
+
+function farmhandCutCorn(
+  state: GameState,
+  employee: EmployeeState,
+  events: SimulationEvent[],
+): void {
+  const clumpIndex = employee.cornTarget;
+  const clump = state.buildings.cornfield[clumpIndex];
+  if (!clump || clump.regrowTimer > 0) {
     idle(employee);
     return;
   }
-  const clump = state.buildings.cornfield[clumpIndex];
-  if (!clump) {
-    return;
-  }
-  employee.cornTarget = clumpIndex;
-  if (!isHeadingTo(employee, clump)) {
-    setDestination(employee, clump, state);
-  }
-  if (!hasArrived(employee)) {
-    moveAlongPath(employee, employeeSpeed(state), dt);
-    return;
-  }
-  if (!waitForPause(employee, dt)) {
-    return;
-  }
   const space = employeeSpace(state, employee);
-  const take = Math.min(2, space);
+  const take = Math.min(CORN_PER_CUT, space);
   if (take > 0) {
-    clump.regrowTimer = 35;
+    clump.regrowTimer = CORN_CLUMP_REGROW_SECONDS;
     employee.carriedCorn += take;
+    state.stats.cornHarvested += take;
     events.push({
       type: 'egg-transfer',
       from: { x: clump.x, z: clump.z },
@@ -1208,8 +1198,100 @@ function stepFarmhand(
       product: 'corn',
     });
   }
-  // Head for silo.
+  employee.goal = 'deliver-silo';
+  employee.timer = 0;
   setDestination(employee, siloPoint(), state);
+}
+
+function farmhandCollectMilk(
+  state: GameState,
+  employee: EmployeeState,
+  events: SimulationEvent[],
+): void {
+  const space = employeeSpace(state, employee);
+  const take = Math.floor(Math.min(space, state.buildings.dairy.milk));
+  if (take > 0) {
+    state.buildings.dairy.milk -= take;
+    employee.carriedMilk += take;
+    state.stats.milkCollected += take;
+    events.push({
+      type: 'egg-transfer',
+      from: { x: FARM_LAYOUT.dairy.x, z: FARM_LAYOUT.dairy.z },
+      to: { x: employee.x, z: employee.z },
+      toTarget: 'employee',
+      count: take,
+      cooked: false,
+      product: 'milk',
+    });
+  }
+  employee.goal = 'deliver-barn';
+  employee.timer = 0;
+  setDestination(employee, kitchenPoint(), state);
+}
+
+function farmhandDepositMilk(
+  state: GameState,
+  employee: EmployeeState,
+  events: SimulationEvent[],
+): void {
+  const room = Math.max(
+    0,
+    DAIRY_PRODUCT_CAPACITY - state.kitchen.milk - state.kitchen.milkRotten,
+  );
+  const deposit = Math.min(Math.floor(employee.carriedMilk), room);
+  if (deposit > 0) {
+    employee.carriedMilk -= deposit;
+    state.kitchen.milk += deposit;
+    events.push({
+      type: 'egg-transfer',
+      from: { x: employee.x, z: employee.z },
+      to: kitchenPoint(),
+      toTarget: 'kitchen',
+      count: deposit,
+      cooked: true,
+      product: 'milk',
+    });
+  }
+}
+
+function stepFarmhand(
+  state: GameState,
+  employee: EmployeeState,
+  dt: number,
+  events: SimulationEvent[],
+): void {
+  if (employee.goal === 'idle') {
+    farmhandAssignGoal(state, employee);
+  }
+  if (employee.goal === 'idle') {
+    return;
+  }
+  if (farmhandMoveStep(state, employee, dt)) {
+    return;
+  }
+  if (!waitForPause(employee, dt)) {
+    return;
+  }
+  switch (employee.goal) {
+    case 'cut-corn':
+      farmhandCutCorn(state, employee, events);
+      return;
+    case 'deliver-silo':
+      farmhandDepositCorn(state, employee, events);
+      employee.goal = 'idle';
+      employee.timer = ACTION_PAUSE;
+      return;
+    case 'collect-milk':
+      farmhandCollectMilk(state, employee, events);
+      return;
+    case 'deliver-barn':
+      farmhandDepositMilk(state, employee, events);
+      employee.goal = 'idle';
+      employee.timer = ACTION_PAUSE;
+      return;
+    default:
+      employee.goal = 'idle';
+  }
 }
 
 const EMPLOYEE_STEPS: Record<AutomationId, EmployeeStep> = {

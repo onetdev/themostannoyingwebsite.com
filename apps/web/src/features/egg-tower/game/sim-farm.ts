@@ -1,5 +1,4 @@
 import {
-  BARN_FEED_RADIUS,
   CORN_CLUMP_REGROW_SECONDS,
   CORN_FEED_PER_HEN_PER_SECOND,
   CORN_PER_CUT,
@@ -9,16 +8,14 @@ import {
   FARM_LAYOUT,
   getCoopEggCapacity,
   getCoopLayInterval,
-  getCornFieldActionPoint,
   getDairyCapacity,
-  getDairyGatePoint,
   getDerivedStats,
   getSiloCapacity,
   hasBarn,
   STARTER_CASH,
 } from './config';
 import { addStandProduct, getStandRottenTotal, getStandTotal } from './goods';
-import type { GameState, ProductId, SimulationEvent, Vec2 } from './types';
+import type { GameState, SimulationEvent, Vec2 } from './types';
 
 export { STARTER_CASH };
 
@@ -51,7 +48,7 @@ export function updateCoops(state: GameState, dt: number): void {
     );
     silo.corn = Math.max(0, silo.corn - consumed);
   }
-  const feedStopped = state.accounting.feedUnpaid || !cornAvailable;
+  const feedStopped = !cornAvailable;
   for (const coop of state.coops) {
     if (!coop.unlocked || coop.hens <= 0) {
       continue;
@@ -299,148 +296,4 @@ export function workerNearBarn(state: GameState): boolean {
   );
 }
 
-export function workerNearSilo(state: GameState): boolean {
-  return (
-    distanceBetween(
-      { x: FARM_LAYOUT.silo.x, z: FARM_LAYOUT.silo.z },
-      { x: state.worker.x, z: state.worker.z },
-    ) <= BARN_FEED_RADIUS
-  );
-}
-
-export function workerNearDairy(state: GameState): boolean {
-  return (
-    distanceBetween(
-      { x: FARM_LAYOUT.dairy.x, z: FARM_LAYOUT.dairy.z },
-      { x: state.worker.x, z: state.worker.z },
-    ) <= BARN_FEED_RADIUS
-  );
-}
-
-export function workerNearCornfield(state: GameState): boolean {
-  return (
-    distanceBetween(getCornFieldActionPoint(), {
-      x: state.worker.x,
-      z: state.worker.z,
-    }) <= 4.5
-  );
-}
-
-export interface RecipeStock {
-  product: ProductId;
-  label: string;
-  input: ProductId;
-  inputCount: number;
-  output: ProductId;
-  outputCount: number;
-  timerField: 'cookTimer' | 'bakeTimer' | 'churnTimer';
-  duration: number;
-  capacity: number;
-  requiresBakery?: boolean;
-  requiresDairy?: boolean;
-}
-
-/** Recipes the barn can run once its add-ons are built. */
-export function getKitchenRecipes(state: GameState): RecipeStock[] {
-  const derived = getDerivedStats(state.upgrades);
-  const recipes: RecipeStock[] = [
-    {
-      product: 'cookedEgg',
-      label: 'cook',
-      input: 'rawEgg',
-      inputCount: 1,
-      output: 'cookedEgg',
-      outputCount: 1,
-      timerField: 'cookTimer',
-      duration: derived.cookDuration,
-      capacity: derived.kitchenCookedCapacity,
-    },
-  ];
-  if (state.buildings.bakery && state.buildings.barnBuilt) {
-    recipes.push({
-      product: 'cornmeal',
-      label: 'mill',
-      input: 'corn',
-      inputCount: 1,
-      output: 'cornmeal',
-      outputCount: 1,
-      timerField: 'bakeTimer',
-      duration: derived.millDuration,
-      capacity: 8,
-      requiresBakery: true,
-    });
-    recipes.push({
-      product: 'cornbread',
-      label: 'bake',
-      input: 'cornmeal',
-      inputCount: 1,
-      output: 'cornbread',
-      outputCount: 1,
-      timerField: 'bakeTimer',
-      duration: derived.bakeDuration,
-      capacity: 8,
-      requiresBakery: true,
-    });
-  }
-  if (state.buildings.dairy.built && state.buildings.barnBuilt) {
-    recipes.push({
-      product: 'cheese',
-      label: 'churn',
-      input: 'milk',
-      inputCount: 2,
-      output: 'cheese',
-      outputCount: 1,
-      timerField: 'churnTimer',
-      duration: derived.churnDuration,
-      capacity: DAIRY_PRODUCT_CAPACITY,
-      requiresDairy: true,
-    });
-    recipes.push({
-      product: 'butter',
-      label: 'churn',
-      input: 'milk',
-      inputCount: 1,
-      output: 'butter',
-      outputCount: 1,
-      timerField: 'churnTimer',
-      duration: derived.churnDuration,
-      capacity: DAIRY_PRODUCT_CAPACITY,
-      requiresDairy: true,
-    });
-  }
-  return recipes;
-}
-
-export function getBarnDeliveryPoint(): Vec2 {
-  return { x: FARM_LAYOUT.kitchen.x + 2.15, z: FARM_LAYOUT.kitchen.z + 0.25 };
-}
-
-export function getSiloInteractionPoint(): Vec2 {
-  return { x: FARM_LAYOUT.silo.x + 0.1, z: FARM_LAYOUT.silo.z + 1.45 };
-}
-
-export function getDairyInteractionPoint(): Vec2 {
-  return { x: FARM_LAYOUT.dairy.x + 0.2, z: FARM_LAYOUT.dairy.z + 1.9 };
-}
-
-export function getSiloDisplayPoint(): Vec2 {
-  return { x: FARM_LAYOUT.silo.x, z: FARM_LAYOUT.silo.z };
-}
-
-export function getStandOrdersFor(state: GameState): ProductId[] {
-  const products: ProductId[] = ['rawEgg', 'cookedEgg'];
-  if (state.buildings.bakery && state.buildings.barnBuilt) {
-    products.push('cornbread');
-  }
-  if (state.buildings.dairy.built && state.buildings.barnBuilt) {
-    products.push('cheese', 'butter');
-  }
-  return products;
-}
-
-export {
-  addStandProduct,
-  getDairyGatePoint,
-  getStandRottenTotal,
-  getStandTotal,
-};
+export { addStandProduct, getStandRottenTotal, getStandTotal };

@@ -33,11 +33,17 @@ export interface CreateCustomerOptions {
   unlockedProducts?: readonly ProductId[];
 }
 
-/** Builds the order lines a customer wants from what the farm produces. */
+/**
+ * Builds the order lines a customer wants from what the farm produces.
+ * Egg demand is the primary line; unlocked specialty goods take one line each
+ * as long as at least one egg stays in the order, so the total always equals
+ * `demand`.
+ */
 export function buildCustomerOrder(
   demand: number,
   unlockedProducts: readonly ProductId[] = ['rawEgg', 'cookedEgg'],
 ): OrderLine[] {
+  const safeDemand = Math.max(1, Math.floor(demand));
   const products = unlockedProducts.filter(
     (product) =>
       product === 'rawEgg' ||
@@ -47,27 +53,26 @@ export function buildCustomerOrder(
       product === 'butter',
   );
   if (products.length === 0) {
-    return [createOrderLine('rawEgg', demand)];
+    return [createOrderLine('rawEgg', safeDemand)];
   }
-  // Keep egg orders as the primary demand and give specialty goods one line
-  // each so orders stay readable in the bubble.
-  const eggs = products.filter(
-    (product) => product === 'rawEgg' || product === 'cookedEgg',
-  );
+  const hasCooked = products.includes('cookedEgg');
+  const hasRaw = products.includes('rawEgg');
+  const mainEgg: ProductId = hasCooked
+    ? 'cookedEgg'
+    : hasRaw
+      ? 'rawEgg'
+      : 'rawEgg';
   const specialties = products.filter(
     (product) => product !== 'rawEgg' && product !== 'cookedEgg',
   );
-  const lines: OrderLine[] = [];
-  const mainEgg = eggs[0] ?? 'rawEgg';
-  const specialtyCount = specialties.length;
-  const eggCount = Math.max(1, demand - specialtyCount);
-  lines.push(createOrderLine(mainEgg, eggCount));
-  for (const product of specialties) {
+  // Reserve at least one egg for the primary line, then fill specialty lines
+  // up to the demand budget (the remainder becomes the egg count).
+  const maxSpecialties = Math.max(0, safeDemand - 1);
+  const chosen = specialties.slice(0, maxSpecialties);
+  const eggCount = Math.max(1, safeDemand - chosen.length);
+  const lines: OrderLine[] = [createOrderLine(mainEgg, eggCount)];
+  for (const product of chosen) {
     lines.push(createOrderLine(product, 1));
-  }
-  const total = getOrderRemaining(lines);
-  if (total < demand) {
-    lines[0] = createOrderLine(mainEgg, eggCount + (demand - total));
   }
   return lines;
 }
@@ -103,11 +108,15 @@ export function createQueueCustomer({
 }
 
 function orderProductsForState(state: GameState): ProductId[] {
-  const products: ProductId[] = ['rawEgg', 'cookedEgg'];
+  // Without the barn only raw eggs exist; once it is built cooked eggs are
+  // the preferred egg line. Keep raw eggs as a fallback for stocked sales.
+  const products: ProductId[] = state.buildings.barnBuilt
+    ? ['cookedEgg', 'rawEgg']
+    : ['rawEgg'];
   if (state.buildings.bakery && state.buildings.barnBuilt) {
     products.push('cornbread');
   }
-  if (state.buildings.dairy.built) {
+  if (state.buildings.dairy.built && state.buildings.barnBuilt) {
     products.push('cheese', 'butter');
   }
   return products;

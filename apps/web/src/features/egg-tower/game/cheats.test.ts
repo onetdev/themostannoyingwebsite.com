@@ -29,7 +29,6 @@ describe('egg tower cheats', () => {
       coins: -120,
       accounting: {
         timer: 0,
-        feedUnpaid: true,
         payrollUnpaid: true,
         negativeStreak: 2,
       },
@@ -38,7 +37,6 @@ describe('egg tower cheats', () => {
 
     expect(next.coins).toBe(rough.coins + MOTHERLOAD_CHEAT_AMOUNT);
     expect(next.accounting.negativeStreak).toBe(0);
-    expect(next.accounting.feedUnpaid).toBe(false);
     expect(next.accounting.payrollUnpaid).toBe(false);
   });
 

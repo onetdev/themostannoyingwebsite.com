@@ -41,7 +41,6 @@ export function createInitialState(): GameState {
     explosions: [],
     accounting: {
       timer: 0,
-      feedUnpaid: false,
       payrollUnpaid: false,
       negativeStreak: 0,
     },
@@ -69,6 +68,7 @@ export function createInitialState(): GameState {
       cooked: 0,
       rawRotten: 0,
       cookedRotten: 0,
+      cornmealRotten: 0,
       cookTimer: 0,
       rawRotTimer: 0,
       cookedRotTimer: 0,
@@ -96,7 +96,7 @@ export function createInitialState(): GameState {
       scythe: false,
       bakery: false,
       bakeryBank: 0,
-      silo: { built: false, corn: 0, level: 1, bank: 0, feedTimer: 0 },
+      silo: { built: false, corn: 0, level: 1, bank: 0 },
       dairy: { built: false, milk: 0, level: 1, bank: 0, fillTimer: 0 },
       cornfield: getCornClumpPositions().map((point, index) => ({
         id: index,
@@ -119,6 +119,8 @@ export function createInitialState(): GameState {
           derived,
           phase: 'waiting',
           slotIndex: 0,
+          // A fresh farm has no barn yet, so the first order is eggs-only.
+          unlockedProducts: ['rawEgg'],
         }),
       ],
       stand: {

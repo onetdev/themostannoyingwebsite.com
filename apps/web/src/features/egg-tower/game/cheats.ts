@@ -39,7 +39,6 @@ function addCash(state: GameState, amount: number): GameState {
       ? {
           ...state.accounting,
           negativeStreak: 0,
-          feedUnpaid: false,
           payrollUnpaid: false,
         }
       : state.accounting,

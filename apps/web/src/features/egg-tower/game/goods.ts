@@ -16,36 +16,6 @@ export const PRODUCT_IDS: readonly ProductId[] = [
   'butter',
 ];
 
-/** Perishable goods that spoil and can rot in stock. */
-export const ROTTABLE_PRODUCTS: readonly ProductId[] = [
-  'rawEgg',
-  'cookedEgg',
-  'cornmeal',
-  'cornbread',
-  'milk',
-  'cheese',
-  'butter',
-];
-
-export const PRODUCT_LABELS: Record<ProductId, string> = {
-  rawEgg: 'Raw egg',
-  cookedEgg: 'Cooked egg',
-  corn: 'Corn',
-  cornmeal: 'Cornmeal',
-  cornbread: 'Cornbread',
-  milk: 'Milk',
-  cheese: 'Cheese',
-  butter: 'Butter',
-};
-
-export const SELLABLE_PRODUCTS: readonly ProductId[] = [
-  'rawEgg',
-  'cookedEgg',
-  'cornbread',
-  'cheese',
-  'butter',
-];
-
 export interface StandStock {
   raw: number;
   cooked: number;
@@ -201,11 +171,6 @@ export function createOrderLine(product: ProductId, count: number): OrderLine {
   return { product, count, remaining: count };
 }
 
-/** Builds the shop/kitchen helper: product availability for orders. */
-export function isSellableProduct(product: ProductId): boolean {
-  return SELLABLE_PRODUCTS.includes(product);
-}
-
 /** Generic kitchen product stock helpers (cornmeal/milk are ingredients). */
 export function getKitchenProduct(
   kitchen: KitchenState,
@@ -240,6 +205,8 @@ export function getKitchenRotten(
       return kitchen.rawRotten;
     case 'cookedEgg':
       return kitchen.cookedRotten;
+    case 'cornmeal':
+      return kitchen.cornmealRotten;
     case 'cornbread':
       return kitchen.cornbreadRotten;
     case 'milk':

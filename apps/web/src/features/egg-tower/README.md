@@ -24,8 +24,9 @@ The farm follows the blueprint and is deliberately **sparse**:
 
 - **North**: a large cornfield (natural boundary, no fence) that extends past
   the fence so it fills the screen when the worker stands at the top edge. The
-  farm was extended north (`FARM_BOUNDS.minZ = -10.4`) so the four coops sit
-  further back with room for their larger yards.
+  farm was extended north (`FARM_BOUNDS.minZ = -11.4`) so the three coops sit
+  further back with room for their larger yards and the cornfront track stays
+  walkable.
 - **East / West**: multi-row forest belts well outside the fence so the screen
   stays covered when the worker stands at either edge.
 - **West**: the classic red barn is a **purchasable plot** at the start of the
@@ -33,16 +34,19 @@ The farm follows the blueprint and is deliberately **sparse**:
   builds the barn with its grey gable roof, white X-braced double doors, loft
   door, cupola and weathervane, hay bales, barrel, chimney with animated smoke
   and a striped kitchen window awning. The **silo** is a separate optional
-  building on its own plot (banded cylinder with ladder) and stores harvested
-  corn cobs. A **bakery** add-on and a **dairy pasture** (fenced grass, cows
-  and milk cans) are further optional buildings unlocked through their own
-  pads.
-- **Cornfield**: the northern cornfield is made of harvestable clumps. The
-  player must buy a **scythe** before cutting; walking into mature corn cuts
-  the clump to stubble, yields corn cobs that stack on the worker's head, and
-  the clump regrows over time. The cornfield renders as an `InstancedMesh` so
-  cutting/regrowing is cheap. The farmhands can cut corn too once a scythe and
-  silo exist.
+  building on its own plot next to the main spine (banded cylinder with ladder)
+  and stores harvested corn cobs. A **bakery** annex (`FARM_LAYOUT.bakery`,
+  stone walls, oven and smoking chimney) sits on the east link of the dirt
+  network, and a **dairy pasture** (fenced grass, cows and milk cans) stands on
+  the south-west frontage; both are optional buildings unlocked through their
+  own pads.
+- **Cornfield**: the northern cornfield is made of harvestable clumps (two
+  rows at `z = -11.1` and `-10.65`, x `-9.6..9.6`) on a dirt track along its
+  front. The player must buy a **scythe** before cutting; walking into mature
+  corn cuts the clump to stubble, yields corn cobs that stack on the worker's
+  head, and the clump regrows over time. The cornfield renders as an
+  `InstancedMesh` so cutting/regrowing is cheap. The farmhand cuts corn into
+  the silo too once a scythe and silo exist.
 - **East**: three coop plots (back-left, back-right, front-left), plus an
   enlarged pond (`FARM_LAYOUT.pond = 4.4 × 2.2`) with reeds, lily pads and a
   duck swimming in circles. Each unlocked coop keeps the compact raised plank
@@ -67,7 +71,8 @@ The farm follows the blueprint and is deliberately **sparse**:
   cars drive both ways along the road.
 - **Purchase pads**: compact floor pads for the 4 global upgrades (worker,
   market, kitchen, queue), 4 automation hires (+ optional **farmhand**), the
-  **barn plot**, **silo plot**, **scythe** tool, **bakery**, **dairy pasture**,
+  **barn plot**, **silo plot** (beside the spine), **scythe** tool, **bakery**
+  (beside the barn), **dairy pasture** (south-west frontage),
   three pads in front of every unlocked coop (Hen, Quota and Storage), and a
   post-loan skyscraper pad; locked plots (coops, barn, silo, bakery, dairy)
   are flat ground outlines instead of 3D buildings so nothing blocks the view.
@@ -85,11 +90,13 @@ The farm follows the blueprint and is deliberately **sparse**:
   the building so it stays reachable.
 - **Paths**: dirt walkways (`game/path-network.ts`, rendered by
   `render/path-layout.ts`) form one connected loop linking the stand, gate,
-  barn window, every coop front/pads, pond, skyscraper lot, silo, dairy,
-  cornfield entrance, trash point and every employee home. Employees **only
+  barn window, every coop front/pads, pond, skyscraper lot + next-story pad,
+  silo and its pad, dairy and its pad, a cornfield-front track under every
+  clump, trash point and every employee home. Employees **only
   walk on dirt**: routes are planned with A* over a dirt-only grid that avoids
-  active building footprints, simplified with line-of-sight checks that stay on
-  dirt. Idle employees stay where they are (no walking home). The `redpill`
+  active building footprints, simplified with line-of-sight checks that keep
+  each segment inside a single dirt patch (never cutting across grass between
+  adjacent patches). Idle employees stay where they are (no walking home). The `redpill`
   overlay draws employee paths with joined corner segments; a unit test checks
   patch connectivity and dirt-only routes.
 
@@ -249,7 +256,6 @@ One real-world minute is compressed into one in-game day (`DAY_SECONDS = 60`).
 | Raw egg                  | `$3.00` + `$1.50` per market level                                     |
 | Cooked egg               | `$7.00` + `$2.00` per market level + `$2.00` per kitchen level         |
 | Hen                      | `$15.00` (per-coop Hen pad, up to that coop's capacity)                |
-| Feed                     | `$0.15` per hen per day                                                |
 | Egg picker               | `$80` hire + `$3.00`/day wage                                          |
 | Cook                     | `$150` hire + `$4.00`/day wage                                         |
 | Stand carrier            | `$250` hire + `$3.00`/day wage                                         |
@@ -268,22 +274,21 @@ One real-world minute is compressed into one in-game day (`DAY_SECONDS = 60`).
 
 At the end of every in-game day (60 seconds) the game charges:
 
-- **Feed**: `$0.15 × total housed hens`.
 - **Wages**: sum of wage rates for all hired automation employees.
 
-These charges are **unconditional**: the wallet may go negative to cover them
+This charge is **unconditional**: the wallet may go negative to cover it
 (`coins` is not clamped at 0). A daily charge that leaves the wallet negative
 (`coins < 0`) counts as a **negative day** and increments the consecutive
-negative streak. The shortfall is the overdue amount (`-coins`). While feed is
-unpaid hens stop laying; while payroll is unpaid all hired employees stop
-working. As soon as a sale brings the wallet back to zero or positive, the
-overdue amount is settled instantly, the streak resets to zero, the unpaid flags
-clear and hens/employees resume.
+negative streak. The shortfall is the overdue amount (`-coins`). While payroll
+is unpaid all hired employees stop working; hens keep eating corn from the silo
+(or pause when it is empty). As soon as a sale brings the wallet back to zero
+or positive, the overdue amount is settled instantly, the streak resets to
+zero, the unpaid flag clears and staff resumes.
 
 ### Loans, repayment, negative cash & game over
 
-- The farm starts **debt-free** with `$0` cash; there is no forced starting
-  loan. The **Loan** drawer offers three one-time loans that can be taken in
+- The farm starts **debt-free** with `$50` cash; there is no forced starting
+  loan and the starter barn/scythe/silo loop is affordable without one. The **Loan** drawer offers three one-time loans that can be taken in
   any order and **stacked** (up to 3 per run): Small (`$1,000`, 15% garnish),
   Medium (`$3,000`, 25%) and Large (`$7,000`, 30%). Taking one adds its
   principal to the wallet immediately. `loans` in state is an array of
@@ -301,14 +306,14 @@ clear and hens/employees resume.
   loan. Pay **any amount up to the wallet cash and the remaining balance**
   immediately (`repayLoan`), or use the full payoff shortcut when affordable;
   partial payments still garnish future sales until the loan reaches `$0`.
-- The skyscraper pad stays locked while any taken loan has a remaining balance
-  and unlocks once at least one taken loan is fully repaid. If no loan was ever
+- The skyscraper pad stays locked until at least one taken loan is fully
+  repaid and no other taken loan still has a balance. If no loan was ever
   taken, sales still pay `100%` into the wallet, but the tower needs a repaid
   loan to unlock.
 - Legacy saves containing the old single `loan` object are migrated into a
   taken Medium loan; the current save format still uses version 2 under
   `egg-tower-save-v2`.
-- **Negative-day rule**: the daily feed + wages charge can push the wallet
+- **Negative-day rule**: the daily wages charge can push the wallet
   negative. The HUD shows **three dots under the cash badge**: they start white
   and turn red one by one as the consecutive negative streak reaches 1, 2 and 3.
   Any sale that brings the wallet back to zero or positive immediately settles
@@ -322,9 +327,10 @@ clear and hens/employees resume.
 ## Corn, silo, feeding & new products
 
 - **Starter farm**: a new farm starts with **$50** cash, the first coop
-  unlocked (2 hens), and **no barn** — only the barn is an initial purchasable
-  plot; the silo, scythe, bakery and dairy are optional purchases on their
-  pads.
+  unlocked (2 hens), and **no barn** — only the barn plot (`$25`) is an initial
+  purchase; once the barn exists the scythe (`$10`) and silo (`$15`) pads
+  appear, so the whole starter corn→silo→feed loop is affordable debt-free.
+  The bakery and dairy remain optional later purchases on their pads.
 - **Scythe**: purchasable one-time tool pad. Without it the worker cannot cut
   corn. With it the worker carries a scythe and walking through mature corn
   cuts the clump down; each cut yields corn cobs (`corn`) that stack on the
@@ -333,9 +339,9 @@ clear and hens/employees resume.
   deposits carried corn cobs; clumps regrow over time.
 - **Feeding coops**: hens only lay while fed corn from the silo. Laying
   consumes corn per hen over time; with no silo or an empty silo, laying pauses
-  and the HUD warns `No corn — hens are not laying`. The old per-day cash feed
-  fee is replaced by this corn feed loop (wages and the three-day negative
-  balance rule remain).
+  and the HUD warns `No corn — hens are not laying`. There is no cash feed
+  cost: wages are the only daily charge (the three-day negative balance rule
+  remains).
 - **Goods**: `rawEgg`, `cookedEgg`, `corn`, `cornmeal`, `cornbread`, `milk`,
   `cheese` and `butter` share a generic stock model across barn, silo, stand,
   worker and employee carry.
@@ -353,7 +359,7 @@ Buying automation hires a physical employee who walks around the farm with eggs
 instead of teleporting stock. Each employee is persisted with position, route,
 carried stock and current intent. Hired employees freeze when wages are unpaid.
 
-The hired help is split into four dedicated roles, one per route:
+The hired help is split into five dedicated roles, one per route:
 
 - **Egg picker** (`autoCollector`, `$80`, `$3/day`, capacity `4+2×(worker−1)`):
   walks to an unlocked coop with eggs, picks up raw eggs, and carries them to
@@ -369,9 +375,11 @@ The hired help is split into four dedicated roles, one per route:
   20`, capacity as other pickers): roams to coops, kitchen or stand with rotten
   goods, picks up the rotten ones (`collect-rotten`) and dumps them at the
   trash bin (`deliver-trash`), then idles beside the bin.
-- **Farmhand** (`farmhand`, optional hire, requirement `eggsCollected >= 6`):
-  when a scythe and silo exist, cuts mature corn and carries cobs to the silo;
-  when dairy exists, collects milk cans to the barn. Otherwise idles.
+- **Farmhand** (`farmhand`, `$200`, `$3/day`, requirement
+  `eggsCollected >= 6`): walks a small goal loop (`collect-milk` →
+  `deliver-barn`, or `cut-corn` → `deliver-silo`) on dirt paths. It cuts mature
+  corn into the silo when a scythe and silo exist, collects milk cans to the
+  barn when dairy is built and milk is waiting, and otherwise idles in place.
 
 Employees **only walk on dirt paths** (A* over the shared path grid restricted
 to dirt patches and clear of active building footprints; line-of-sight
@@ -430,7 +438,7 @@ global event bus (`egg-tower:achievement`):
 - `egg-tower-loan-paid` — repay every taken loan (at least one loan must have
   been taken).
 - `egg-tower-tower-topped` — build all 5 skyscraper stories.
-- `egg-tower-full-crew` — hire all four farm helpers.
+- `egg-tower-full-crew` — hire all five farm helpers.
 - `egg-tower-egg-magnate` — sell 500 eggs (progressive).
 - `egg-tower-people-pleaser` — serve 100 customers (progressive).
 
@@ -443,22 +451,23 @@ kept.
 - `store.ts` — local Zustand store + `persist` middleware (the only writer).
 - `game/` — pure simulation with no React/WebGL imports: `config`, `economy`,
   `create-state`, `sim-tick`, `sim-customers`, `sim-sales`, `sim-employees`,
-  `stations`, `targeting`, `cheats`, `collision`, `weasels`,
-  `rot`, `rng`, `persistence` (parser only), `path-network` (shared dirt path
-  data + routing grid), `goods` (product ids/stock helpers), `pacing.test`
-  (15-minute economy proof).
+  `sim-farm` (corn, silo, dairy and coop tick helpers), `stations`, `targeting`,
+  `cheats`, `collision`, `weasels`, `rot`, `rng`, `persistence` (parser only),
+  `path-network` (shared dirt path data + routing grid), `goods` (product
+  ids/stock helpers), `pacing.test` (15-minute economy proof),
+  `map-layout.test` (station reachability, obstacle overlap, dirt routing).
 - `render/` — three.js renderer (`scene`, `world`, `materials` with toon
   banded shading, shadows, fog and ACES tone mapping; `gltf` GLB loader),
-  `buildings` (3 barn tiers + trash bin), `explosions`
-  (kaboomerang bursts), `skyscraper` (5 stories),
+  `buildings` (3 barn tiers + trash bin), `buildings-farm` (cornfield, silo,
+  dairy, bakery), `explosions` (kaboomerang bursts), `skyscraper` (5 stories),
   `coop-model` (3 coop tiers), `day-night`, `debug-overlay`, `path-layout`,
   `chicken-wander`, `egg-crate`,
   `employees`, `stations` (ground pads), `customers` (with order bubbles),
   `environment` (instanced cornfield, cut clumps), `fence`,
-  `camera`, `egg-flights`, `egg-stack`, `egg-stack-layout`, `goods-stack`,
-  `bakery`, `dairy`, `silo`, `scythe`, `figures`,
+  `camera`, `egg-flights`, `egg-stack`, `egg-stack-layout`, `figures`,
   `floating-coins`, `geometry`, `road-layout`, `traffic`, `traffic-layout`,
   `weasels`, `progress`, `zzz`, materials/world helpers.
+- `audio/` — procedural Web Audio SFX engine and simulation-event director.
 - `components/` — `EggTowerPage`, `EggTowerGame`, `GameHud`, `GameSidePanel`
   (in-frame overlay rail/drawers), `GameInfoOverlays`, `DebugFps`,
   `ResetFarmDialog`, keyboard movement and cheat-code hooks.

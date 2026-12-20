@@ -108,6 +108,7 @@ export interface KitchenState {
   cooked: number;
   rawRotten: number;
   cookedRotten: number;
+  cornmealRotten: number;
   cookTimer: number;
   rawRotTimer: number;
   cookedRotTimer: number;
@@ -258,7 +259,6 @@ export interface LoanState {
 
 export interface AccountingState {
   timer: number;
-  feedUnpaid: boolean;
   payrollUnpaid: boolean;
   /** Consecutive days ending with a negative wallet (3 ends the run). */
   negativeStreak: number;
@@ -279,7 +279,6 @@ export interface SiloState {
   corn: number;
   level: number;
   bank: number;
-  feedTimer: number;
 }
 
 export interface DairyState {

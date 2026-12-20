@@ -12,9 +12,9 @@ export default {
     cheatsHelp:
       'Cheats: motherload, hesoyam, toobigtofail, iddqd, redpill, kaboomerang. Any cheat disqualifies achievements.',
     controls:
-      'Move with WASD or arrow keys, or tap the ground to walk there. Walk close to stations to act. Stop on a purchase pad or coop plot for 666 ms to fund its remaining amount; the longer you stay, the faster it fills. Open the loan drawer to borrow up to three stacked loans, and pay them all off to unlock the skyscraper.',
+      'Move with WASD or arrow keys, or tap the ground to walk there. Walk close to stations to act. Stop on a purchase pad or coop plot for 666 ms to fund its remaining amount; the longer you stay, the faster it fills. Hens only lay while the silo has corn: buy the barn, scythe and silo, cut corn in the field and deposit it in the silo. Open the loan drawer to borrow up to three stacked loans; a fully repaid loan unlocks the skyscraper.',
     mapHint:
-      'Upgrades, new coops, per-coop hens and speed, hired help and the post-loan skyscraper are bought on the farm map: stop on a pad for 666 ms and your cash fills its remaining balance automatically, speeding up the longer you stand there. Eggs go rotten over time: step near the trash bin to toss carried or nearby rotten eggs, or hire the trash collector.',
+      'Upgrades, new coops, per-coop hens and speed, hired help and the post-loan skyscraper are bought on the farm map: stop on a pad for 666 ms and your cash fills its remaining balance automatically, speeding up the longer you stand there. Eggs go rotten over time: step near the trash bin to toss carried or nearby rotten eggs, or hire the trash collector. Cornmeal, cornbread, milk, cheese and butter also spoil over time.',
     restart: 'Start over',
     muteSound: 'Mute sound',
     unmuteSound: 'Unmute sound',
@@ -30,7 +30,6 @@ export default {
     debt: 'Loan {remaining}',
     noDebt: 'No loan — borrow in the loan drawer',
     paid: 'Paid {paid} of {principal}',
-    feed: 'Feed {cost}/day',
     payroll: 'Wages {cost}/day',
     unpaidFeed: 'No corn — hens are not laying',
     noCorn: 'No corn — hens are not laying',
@@ -64,8 +63,8 @@ export default {
     dayCycleTooltip: 'Day {day} — next cycle in {seconds}s',
     queueTooltip: '{count} of {capacity} queue slots in use',
     carryingTooltip:
-      '{raw} raw, {cooked} cooked and {rotten} rotten eggs (capacity {capacity})',
-    statsTooltip: 'Feed {feed}/day · Wages {payroll}/day · Debt {remaining}',
+      '{raw} raw, {cooked} cooked, {rotten} rotten eggs, {corn} corn and {milk} milk (capacity {capacity})',
+    statsTooltip: 'Wages {payroll}/day · Debt {remaining}',
     customerTooltip: 'The front customer is waiting for {remaining} more eggs',
     dayNumber: 'Day {day}',
     dayPhase: {

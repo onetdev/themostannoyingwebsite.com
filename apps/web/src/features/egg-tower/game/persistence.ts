@@ -3,6 +3,8 @@ import {
   type AutomationId,
   COOP_PLOT_COSTS,
   COOP_UPGRADE_MAX_LEVEL,
+  CORNBREAD_CAPACITY,
+  CORNMEAL_CAPACITY,
   CUSTOMER_COLOR_COUNT,
   DAIRY_MAX_LEVEL,
   DAIRY_PRODUCT_CAPACITY,
@@ -202,14 +204,12 @@ function readAccounting(raw: unknown): AccountingState {
   if (!isRecord(raw)) {
     return {
       timer: 0,
-      feedUnpaid: false,
       payrollUnpaid: false,
       negativeStreak: 0,
     };
   }
   return {
     timer: readNonNegative(raw.timer),
-    feedUnpaid: raw.feedUnpaid === true,
     payrollUnpaid: raw.payrollUnpaid === true,
     negativeStreak: clampInt(raw.negativeStreak, 0, 3),
   };
@@ -673,8 +673,18 @@ function readKitchen(
     cookTimer: readNonNegative(raw.cookTimer),
     rawRotTimer: Math.min(readNonNegative(raw.rawRotTimer), 120),
     cookedRotTimer: Math.min(readNonNegative(raw.cookedRotTimer), 120),
-    cornmeal: Math.min(Math.floor(readNonNegative(raw.cornmeal)), 8),
-    cornbread: Math.min(Math.floor(readNonNegative(raw.cornbread)), 8),
+    cornmeal: Math.min(
+      Math.floor(readNonNegative(raw.cornmeal)),
+      CORNMEAL_CAPACITY,
+    ),
+    cornmealRotten: Math.min(
+      Math.floor(readNonNegative(raw.cornmealRotten)),
+      CORNMEAL_CAPACITY,
+    ),
+    cornbread: Math.min(
+      Math.floor(readNonNegative(raw.cornbread)),
+      CORNBREAD_CAPACITY,
+    ),
     milk: Math.min(
       Math.floor(readNonNegative(raw.milk)),
       DAIRY_PRODUCT_CAPACITY,
@@ -693,7 +703,7 @@ function readKitchen(
     ),
     cornbreadRotten: Math.min(
       Math.floor(readNonNegative(raw.cornbreadRotten)),
-      8,
+      CORNBREAD_CAPACITY,
     ),
     cheeseRotten: Math.min(
       Math.floor(readNonNegative(raw.cheeseRotten)),
@@ -745,34 +755,41 @@ function readBuildings(
   initial: GameState,
   hadLegacyKitchen: boolean,
 ): BuildingsState {
-  if (!isRecord(raw)) {
-    // Old saves existed before the barn plot: keep their kitchen built so
-    // existing farms do not regress into an unbuilt barn.
+  // Saves from before the barn plot have either no `buildings` object or one
+  // without the barn flags while still carrying a `kitchen` object. Treat
+  // that as a built barn/scythe/silo so existing farms do not regress.
+  const rawIsRecord = isRecord(raw);
+  const rawHasBarnFlag =
+    rawIsRecord &&
+    ('barnBuilt' in raw || 'scythe' in raw || 'bakery' in raw || 'silo' in raw);
+  const legacyKitchen = hadLegacyKitchen && !rawHasBarnFlag;
+  if (!rawIsRecord) {
     return {
       ...initial.buildings,
-      barnBuilt: hadLegacyKitchen,
-      scythe: hadLegacyKitchen,
-      silo: { ...initial.buildings.silo, built: hadLegacyKitchen },
+      barnBuilt: legacyKitchen,
+      scythe: legacyKitchen,
+      silo: { ...initial.buildings.silo, built: legacyKitchen },
     };
   }
   const siloRaw = isRecord(raw.silo) ? raw.silo : {};
   const dairyRaw = isRecord(raw.dairy) ? raw.dairy : {};
   const siloBuilt = siloRaw.built === true;
-  const siloLevel = clampInt(siloRaw.level, 1, SILO_MAX_LEVEL);
+  const siloLevel = siloBuilt ? clampInt(siloRaw.level, 1, SILO_MAX_LEVEL) : 1;
   const dairyBuilt = dairyRaw.built === true;
-  const dairyLevel = clampInt(dairyRaw.level, 1, DAIRY_MAX_LEVEL);
+  const dairyLevel = dairyBuilt
+    ? clampInt(dairyRaw.level, 1, DAIRY_MAX_LEVEL)
+    : 1;
   return {
-    barnBuilt: raw.barnBuilt === true,
+    barnBuilt: raw.barnBuilt === true || legacyKitchen,
     barnBank: roundCurrency(readNonNegative(raw.barnBank)),
-    scythe: raw.scythe === true,
+    scythe: raw.scythe === true || legacyKitchen,
     bakery: raw.bakery === true,
     bakeryBank: roundCurrency(readNonNegative(raw.bakeryBank)),
     silo: {
-      built: siloBuilt,
+      built: siloBuilt || legacyKitchen,
       corn: Math.min(readNonNegative(siloRaw.corn), getSiloCapacity(siloLevel)),
       level: siloLevel,
       bank: roundCurrency(readNonNegative(siloRaw.bank)),
-      feedTimer: readNonNegative(siloRaw.feedTimer),
     },
     dairy: {
       built: dairyBuilt,

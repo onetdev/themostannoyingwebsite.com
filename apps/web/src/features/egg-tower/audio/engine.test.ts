@@ -119,7 +119,6 @@ const ALL_EVENTS: SfxEvent[] = [
   'tower-topped',
   'achievement-unlock',
   'payroll-unpaid',
-  'feed-unpaid',
   'day-charge',
   'game-over',
   'farm-reset',

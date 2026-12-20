@@ -16,9 +16,11 @@ import type {
 } from './buildings';
 import { syncWorkerFigure } from './buildings';
 import {
+  type BakeryView,
   type CornfieldView,
   type DairyView,
   type SiloView,
+  syncBakery,
   syncCornfield,
   syncDairy,
   syncSilo,
@@ -29,7 +31,11 @@ import {
   stepChickenWander,
 } from './chicken-wander';
 import { COOP_CHICKEN_Y, COOP_YARD_ROAM } from './coop-model';
-import { type CustomerPool, syncCustomers } from './customers';
+import {
+  type CustomerPool,
+  type OrderProductLabel,
+  syncCustomers,
+} from './customers';
 import { type EggFlights, pendingEggs } from './egg-flights';
 import { updateEggStack } from './egg-stack';
 import { type EmployeeViews, syncEmployees } from './employees';
@@ -62,6 +68,7 @@ export interface SceneViews {
   skyscraper: SkyscraperView;
   silo: SiloView;
   dairy: DairyView;
+  bakery: BakeryView;
   cornfield: CornfieldView;
   materials: Materials;
 }
@@ -153,10 +160,7 @@ function syncCoops(
     const layInterval = getCoopLayInterval();
 
     const isFull = data.eggs + data.rotten >= eggCapacity;
-    const fed =
-      state.buildings.silo.built &&
-      state.buildings.silo.corn > 0 &&
-      !state.accounting.feedUnpaid;
+    const fed = state.buildings.silo.built && state.buildings.silo.corn > 0;
     const isLaying = !isFull && data.hens > 0 && fed;
     const progress = isFull
       ? 1
@@ -227,6 +231,7 @@ function syncMarker(marker: THREE.Mesh, target: Vec2 | null) {
 
 export interface SyncOptions {
   formatStation: (station: PurchaseStation) => StationLabel;
+  productLabel?: OrderProductLabel;
   runtime?: SceneRuntime;
   deltaSeconds?: number;
 }
@@ -253,6 +258,7 @@ export function syncSceneViews(
     skyscraper,
     silo,
     dairy,
+    bakery,
     cornfield,
     materials,
     trashBin,
@@ -279,6 +285,10 @@ export function syncSceneViews(
     state.buildings.dairy.milk,
     state.elapsed,
   );
+  const isBakeryActive =
+    state.buildings.bakery &&
+    (state.kitchen.millTimer > 0 || state.kitchen.bakeTimer > 0);
+  syncBakery(bakery, state.buildings.bakery, isBakeryActive, state.elapsed);
   syncCornfield(
     cornfield,
     state.buildings.cornfield.map((clump) => clump.regrowTimer),
@@ -287,7 +297,7 @@ export function syncSceneViews(
   syncWorkerScytheAndCorn(worker, state);
   syncStand(stand, state);
   syncTrashBin(trashBin, state);
-  syncCustomers(customers, state, materials);
+  syncCustomers(customers, state, materials, options.productLabel);
   syncEmployees(employees, state);
   syncStations(stations, state, options.formatStation);
   syncWeasels(weasels, state);

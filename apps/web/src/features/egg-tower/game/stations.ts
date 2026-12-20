@@ -72,11 +72,15 @@ export const PURCHASE_PAD_POSITIONS: Record<string, Vec2> = {
   'automation-autoCook': { x: -4.0, z: -4.9 },
   'automation-marketRunner': { x: -2.0, z: 1.8 },
   'automation-autoTrash': { x: 0.6, z: -8.8 },
-  'automation-farmhand': { x: 0.6, z: -11.55 },
+  'automation-farmhand': { x: 0.6, z: -10.0 },
   'tool-scythe': { x: -2.0, z: 3.4 },
   'barn-plot': {
     x: FARM_LAYOUT.kitchen.x + 2.3,
     z: FARM_LAYOUT.kitchen.z + 0.25,
+  },
+  bakery: {
+    x: -4.4,
+    z: -2.2,
   },
 };
 
@@ -91,7 +95,8 @@ export const COOP_PAD_OFFSETS_X: Record<CoopPadKind, number> = {
   storage: COOP_PAD_OFFSET_X,
 };
 export const SKYSCRAPER_PAD_RADIUS = 1.1;
-export const SKYSCRAPER_NEXT_PAD_OFFSET_X = 3.4;
+export const SKYSCRAPER_NEXT_PAD_OFFSET_X = 4.2;
+export const SKYSCRAPER_NEXT_PAD_OFFSET_Z = 3.0;
 
 export function upgradeStationId(id: UpgradeId): string {
   return `upgrade-${id}`;
@@ -103,29 +108,6 @@ export function plotStationId(coopIndex: number): string {
 
 export function automationStationId(id: AutomationId): string {
   return `automation-${id}`;
-}
-
-export function getStationBank(
-  state: GameState,
-  station: PurchaseStation,
-): number {
-  if (station.kind === 'plot') {
-    const index = Number(station.id.replace('plot-', ''));
-    return state.coops[index]?.bank ?? 0;
-  }
-  if (station.kind === 'barn-plot') {
-    return state.buildings.barnBank;
-  }
-  if (station.kind === 'silo') {
-    return state.buildings.silo.bank;
-  }
-  if (station.kind === 'bakery') {
-    return state.buildings.bakeryBank;
-  }
-  if (station.kind === 'dairy') {
-    return state.buildings.dairy.bank;
-  }
-  return state.purchaseBanks[station.id] ?? 0;
 }
 
 export function coopStationId(coopIndex: number, kind: CoopPadKind): string {
@@ -250,8 +232,17 @@ function getCoopStations(state: GameState): PurchaseStation[] {
 export function getSkyscraperPadPosition(level: number): Vec2 {
   const base = FARM_LAYOUT.skyscraper;
   return level > 0
-    ? { x: base.x + SKYSCRAPER_NEXT_PAD_OFFSET_X, z: base.z }
+    ? {
+        x: base.x + SKYSCRAPER_NEXT_PAD_OFFSET_X,
+        z: base.z + SKYSCRAPER_NEXT_PAD_OFFSET_Z,
+      }
     : { x: base.x, z: base.z };
+}
+
+/** True until at least one loan was taken, fully repaid, and none is active. */
+export function isSkyscraperLocked(state: Pick<GameState, 'loans'>): boolean {
+  const hasRepaidLoan = state.loans.some((loan) => loan.remaining <= 0.005);
+  return hasActiveLoan(state) || !hasRepaidLoan;
 }
 
 function getSkyscraperStation(state: GameState): PurchaseStation[] {
@@ -268,9 +259,7 @@ function getSkyscraperStation(state: GameState): PurchaseStation[] {
       radius: SKYSCRAPER_PAD_RADIUS,
       cost: getSkyscraperCost(state.skyscraperLevel + 1),
       bank: state.purchaseBanks.skyscraper ?? 0,
-      locked:
-        hasActiveLoan(state) ||
-        !state.loans.some((loan) => loan.remaining <= 0.005),
+      locked: isSkyscraperLocked(state),
     },
   ];
 }
@@ -353,7 +342,7 @@ function getBuildingStations(state: GameState): PurchaseStation[] {
         kind: 'silo',
         position: getSiloPadPosition(),
         radius: PURCHASE_PAD_RADIUS,
-        cost: getSiloCost(buildings.silo.level),
+        cost: getSiloCost(buildings.silo.level + 1),
         bank: buildings.silo.bank,
       }),
     );
@@ -363,10 +352,7 @@ function getBuildingStations(state: GameState): PurchaseStation[] {
       buildingStation({
         id: 'bakery',
         kind: 'bakery',
-        position: {
-          x: FARM_LAYOUT.kitchen.x + 2.3,
-          z: FARM_LAYOUT.kitchen.z + 1.9,
-        },
+        position: PURCHASE_PAD_POSITIONS.bakery ?? { x: -4.4, z: -2.2 },
         radius: PURCHASE_PAD_RADIUS,
         cost: BAKERY_COST,
         bank: buildings.bakeryBank,
@@ -575,16 +561,12 @@ function resetStationBank(state: GameState, station: PurchaseStation): void {
   delete state.purchaseBanks[station.id];
 }
 
-function parseCoopIndex(stationId: string): number {
-  return parseCoopStationIndex(stationId);
-}
-
 function bumpCoopLevel(
   state: GameState,
   station: PurchaseStation,
   field: 'quotaLevel' | 'storageLevel',
 ): void {
-  const coop = state.coops[parseCoopIndex(station.id)];
+  const coop = state.coops[parseCoopStationIndex(station.id)];
   if (!coop) {
     return;
   }
@@ -597,7 +579,7 @@ function completeCoopStation(
   station: PurchaseStation,
 ): boolean {
   if (station.kind === 'coop-hen') {
-    const coop = state.coops[parseCoopIndex(station.id)];
+    const coop = state.coops[parseCoopStationIndex(station.id)];
     if (coop?.unlocked && coop.hens < getHenCapacity(coop.quotaLevel)) {
       coop.hens += 1;
     }

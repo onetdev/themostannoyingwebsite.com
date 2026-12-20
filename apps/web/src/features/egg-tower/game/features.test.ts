@@ -143,6 +143,7 @@ describe('egg tower one-at-a-time queue + orders', () => {
   it('builds orders from unlocked products and shows them on customers', () => {
     const withSpecialty: GameState = {
       ...withBarn(createInitialState()),
+      upgrades: { worker: 1, market: 2, kitchen: 1, queue: 1 },
       buildings: {
         ...withBarn(createInitialState()).buildings,
         bakery: true,
@@ -153,7 +154,7 @@ describe('egg tower one-at-a-time queue + orders', () => {
       (c) => c.id > 1,
     );
     expect(customer?.order.map((line) => line.product)).toEqual(
-      expect.arrayContaining(['cornbread', 'cheese', 'butter', 'rawEgg']),
+      expect.arrayContaining(['cookedEgg', 'cornbread', 'cheese', 'butter']),
     );
   });
 
@@ -228,7 +229,7 @@ describe('egg tower buildings, corn and feeding', () => {
       worker: { ...base.worker, carriedCorn: 3 },
       buildings: {
         ...base.buildings,
-        silo: { built: true, corn: 0, level: 1, bank: 0, feedTimer: 0 },
+        silo: { built: true, corn: 0, level: 1, bank: 0 },
       },
     };
     const deposited = stepSimulation(

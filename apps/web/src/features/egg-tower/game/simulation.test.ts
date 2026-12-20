@@ -12,7 +12,7 @@ import {
   getHenCapacity,
   getUpgradeCost,
   HEN_COST,
-  LOAN_PRINCIPAL,
+  LOAN_OFFERS,
   MAX_STEP_SECONDS,
   PURCHASE_DWELL_SECONDS,
   RAW_EGG_PRICE,
@@ -21,7 +21,6 @@ import {
   WEASEL_FIRST_INTERVAL,
 } from './config';
 import {
-  getFeedCostPerMinute,
   getPayrollPerMinute,
   getTotalLoanRemaining,
   roundCurrency,
@@ -100,7 +99,7 @@ function withLoanPaidFully(state: GameState): GameState {
       {
         id: 'medium',
         remaining: 0,
-        paid: LOAN_PRINCIPAL,
+        paid: LOAN_OFFERS.medium.principal,
         milestonesReached: 4,
       },
     ],
@@ -193,11 +192,11 @@ describe('egg tower simulation', () => {
     const target = setWorkerTarget(state, { x: 500, z: -500 });
 
     expect(target.worker.target?.x).toBeLessThanOrEqual(11);
-    expect(target.worker.target?.z).toBeGreaterThanOrEqual(-10.4);
+    expect(target.worker.target?.z).toBeGreaterThanOrEqual(-11.4);
 
     const moved = stepMany(target, 30);
     expect(moved.worker.x).toBeLessThanOrEqual(11);
-    expect(moved.worker.z).toBeGreaterThanOrEqual(-10.4);
+    expect(moved.worker.z).toBeGreaterThanOrEqual(-11.4);
   });
 
   it('cannot walk through a coop building with keyboard movement', () => {
@@ -931,17 +930,16 @@ describe('egg tower simulation', () => {
     expect(resumed.stats.eggsLaid).toBeGreaterThan(0);
   });
 
-  it('pauses hen laying while feed is marked unpaid', () => {
-    const state = withBarn(createInitialState());
-    const unpaid: GameState = {
+  it('pauses hen laying when no silo is built at all', () => {
+    const state = createInitialState();
+    const noSilo: GameState = {
       ...state,
-      accounting: {
-        ...state.accounting,
-        feedUnpaid: true,
-        negativeStreak: 1,
+      buildings: {
+        ...state.buildings,
+        silo: { ...state.buildings.silo, built: false, corn: 0 },
       },
     };
-    expect(stepMany(unpaid, 10).stats.eggsLaid).toBe(0);
+    expect(stepMany(noSilo, 10).stats.eggsLaid).toBe(0);
   });
 
   it('buys hens only up to each coop hen capacity', () => {
@@ -1063,7 +1061,7 @@ describe('egg tower simulation', () => {
       MAX_STEP_SECONDS,
     );
     const gross = derived.customerDemand * RAW_EGG_PRICE;
-    expect(sold.loans[0]?.paid).toBe(LOAN_PRINCIPAL);
+    expect(sold.loans[0]?.paid).toBe(LOAN_OFFERS.medium.principal);
     expect(sold.loans[0]?.remaining).toBe(0);
     expect(sold.coins).toBeCloseTo(paidOff.coins + gross, 1);
   });
@@ -1103,19 +1101,15 @@ describe('egg tower simulation', () => {
       nextWeaselTimer: 9999,
       automation: { ...state.automation, autoCook: true, marketRunner: true },
     };
-    expect(getFeedCostPerMinute(poor)).toBe(0);
     expect(getPayrollPerMinute(poor)).toBeGreaterThan(0);
 
-    // Wallet covers feed ($0.30) but not payroll ($7): only payroll is flagged.
+    // Wallet cannot cover payroll ($7): payroll is flagged and wages are unpaid.
     const partial = stepMany({ ...poor, coins: 1 }, DAY_SECONDS + 0.2);
-    expect(partial.accounting.feedUnpaid).toBe(false);
     expect(partial.accounting.payrollUnpaid).toBe(true);
     expect(partial.accounting.negativeStreak).toBe(1);
     expect(partial.gameOver).toBe(false);
 
-    // Wallet covers neither: only payroll is flagged since feed is corn now.
     const next = stepMany({ ...poor, coins: 0.1 }, DAY_SECONDS + 0.2);
-    expect(next.accounting.feedUnpaid).toBe(false);
     expect(next.accounting.payrollUnpaid).toBe(true);
 
     const funded = {
@@ -1124,7 +1118,7 @@ describe('egg tower simulation', () => {
       kitchen: { ...state.kitchen, raw: 3, cooked: 0, cookTimer: 0 },
     };
     const charged = stepMany(funded, DAY_SECONDS);
-    expect(charged.accounting.feedUnpaid).toBe(false);
+    expect(charged.accounting.payrollUnpaid).toBe(false);
     expect(charged.accounting.negativeStreak).toBe(0);
     expect(charged.coins).toBeLessThan(10);
   });
@@ -1162,7 +1156,6 @@ describe('egg tower simulation', () => {
       coins: -1,
       accounting: {
         ...state.accounting,
-        feedUnpaid: true,
         payrollUnpaid: true,
         negativeStreak: 2,
         timer: 0,
@@ -1178,7 +1171,6 @@ describe('egg tower simulation', () => {
 
     expect(next.coins).toBeGreaterThanOrEqual(0);
     expect(next.accounting.negativeStreak).toBe(0);
-    expect(next.accounting.feedUnpaid).toBe(false);
     expect(next.accounting.payrollUnpaid).toBe(false);
     expect(next.gameOver).toBe(false);
   });

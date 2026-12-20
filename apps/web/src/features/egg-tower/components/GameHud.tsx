@@ -10,7 +10,6 @@ import {
   getDayNumber,
   getDayPhase,
   getDerivedStats,
-  getFeedCostPerMinute,
   getFrontCustomer,
   getPayrollPerMinute,
   getQueueCustomers,
@@ -91,7 +90,9 @@ export function GameHud({ state }: { state: GameState }) {
   const carried =
     state.worker.carriedRaw +
     state.worker.carriedCooked +
-    state.worker.carriedRotten;
+    state.worker.carriedRotten +
+    state.worker.carriedCorn +
+    state.worker.carriedMilk;
   const front = getFrontCustomer(state.market);
   const frontOrder = front
     ? front.order
@@ -113,15 +114,20 @@ export function GameHud({ state }: { state: GameState }) {
     standStock.cookedRotten +
     standStock.cornbread +
     standStock.cheese +
-    standStock.butter;
+    standStock.butter +
+    standStock.cornbreadRotten +
+    standStock.cheeseRotten +
+    standStock.butterRotten;
   const silo = state.buildings.silo;
   const siloCapacity = getSiloCapacity(silo.level);
-  const noCorn = silo.built && silo.corn <= 0.01;
+  const hasLayingHens = state.coops.some(
+    (coop) => coop.unlocked && coop.hens > 0,
+  );
+  const noCorn = hasLayingHens && (!silo.built || silo.corn <= 0.01);
   const totalLoanRemaining = getTotalLoanRemaining(state);
   const hasLoans = hasActiveLoan(state);
-  const feedCost = getFeedCostPerMinute(state);
   const payroll = getPayrollPerMinute(state);
-  const showFeedWarning = state.accounting.feedUnpaid || noCorn;
+  const showFeedWarning = noCorn;
   const showPayrollWarning = state.accounting.payrollUnpaid && payroll > 0;
 
   const isNegative = state.coins < 0;
@@ -200,6 +206,8 @@ export function GameHud({ state }: { state: GameState }) {
               raw: state.worker.carriedRaw,
               cooked: state.worker.carriedCooked,
               rotten: state.worker.carriedRotten,
+              corn: state.worker.carriedCorn,
+              milk: state.worker.carriedMilk,
               capacity: derived.capacity,
             })}
           >
@@ -233,7 +241,6 @@ export function GameHud({ state }: { state: GameState }) {
         <div
           className="bg-background/80 flex flex-wrap items-center gap-2 rounded-lg px-3 py-1.5 text-xs shadow-sm backdrop-blur-sm"
           title={t('hud.statsTooltip', {
-            feed: formatCurrency(feedCost),
             payroll: formatCurrency(payroll),
             remaining: formatCurrency(totalLoanRemaining),
           })}
@@ -274,7 +281,6 @@ export function GameHud({ state }: { state: GameState }) {
               capacity: derived.queueStandCapacity,
             })}
           </span>
-          <span>{t('hud.feed', { cost: formatCurrency(feedCost) })}</span>
           {payroll > 0 ? (
             <span>{t('hud.payroll', { cost: formatCurrency(payroll) })}</span>
           ) : null}

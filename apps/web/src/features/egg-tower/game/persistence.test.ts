@@ -31,7 +31,6 @@ describe('egg tower persistence', () => {
       ],
       accounting: {
         timer: 7,
-        feedUnpaid: false,
         payrollUnpaid: true,
         negativeStreak: 1,
       },

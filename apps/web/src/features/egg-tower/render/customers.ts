@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { GameState } from '../game';
+import type { GameState, ProductId } from '../game';
 import { BILLBOARD_PITCH } from './camera';
 import { createLabelCanvas, createSpriteMesh, drawPill } from './draw-sprite';
 import { animateFigure, createFigure, type FigureRig } from './figures';
@@ -155,10 +155,13 @@ function animateWalk(view: CustomerView, elapsed: number, isMoving: boolean) {
   animateFigure(view.rig, elapsed * 9, isMoving, 0.48);
 }
 
+export type OrderProductLabel = (product: ProductId) => string;
+
 export function syncCustomers(
   pool: CustomerPool,
   state: GameState,
   materials: Materials,
+  productLabel: OrderProductLabel = (product) => product,
 ) {
   const { views } = pool;
   views.forEach((view, index) => {
@@ -176,18 +179,11 @@ export function syncCustomers(
         SHIRT_KEYS[customer.colorIndex % SHIRT_KEYS.length] ?? 'customerShirt0'
       ];
     const isLeaving = customer.phase === 'leaving';
-    const pendingOrder = customer.order
-      .filter((line) => line.remaining > 0)
-      .map((line) => `${line.product}:${line.remaining}`)
-      .join(',');
-    view.orderBubble.visible = !isLeaving && pendingOrder.length > 0;
+    const pendingLines = customer.order.filter((line) => line.remaining > 0);
+    view.orderBubble.visible = !isLeaving && pendingLines.length > 0;
     if (view.orderBubble.visible) {
-      const label = pendingOrder
-        .split(',')
-        .map((entry) => {
-          const [product, count] = entry.split(':');
-          return `${count}× ${product}`;
-        })
+      const label = pendingLines
+        .map((line) => `${line.remaining}× ${productLabel(line.product)}`)
         .join(' · ');
       refreshCanvasSprite(
         view.orderSprite,
