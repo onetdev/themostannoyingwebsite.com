@@ -303,13 +303,21 @@ export function getCoopPlotCost(index: number): number | null {
   return COOP_PLOT_COSTS[index] ?? null;
 }
 
-// Weasels occasionally leave the cornfield, eat a hen and flee back north.
+// Weasels occasionally burrow up under a hen at night, drag it underground and
+// slip back into their hole.
 export const WEASEL_FIRST_INTERVAL = 30;
 export const WEASEL_MIN_INTERVAL = 25;
 export const WEASEL_MAX_INTERVAL = 50;
 export const WEASEL_MAX_ACTIVE = 2;
+/** Legacy overground chase speed kept for old saves that still walk. */
 export const WEASEL_SPEED = 4.2;
 export const WEASEL_FLEE_SPEED = 5.4;
+/** Seconds the hole opens and the weasel climbs out. */
+export const WEASEL_DIG_SECONDS = 1.1;
+/** Seconds the weasel grabs the hen and pulls it down into the hole. */
+export const WEASEL_GRAB_SECONDS = 0.9;
+/** Seconds the weasel ducks back down and the hole closes. */
+export const WEASEL_RETREAT_SECONDS = 0.8;
 
 export const AUTOMATION_ORDER = [
   'autoCollector',

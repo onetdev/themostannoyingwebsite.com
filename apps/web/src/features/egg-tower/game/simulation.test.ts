@@ -18,7 +18,10 @@ import {
   RAW_EGG_PRICE,
   SKYSCRAPER_MAX_LEVEL,
   STATION_POINTS,
+  WEASEL_DIG_SECONDS,
   WEASEL_FIRST_INTERVAL,
+  WEASEL_GRAB_SECONDS,
+  WEASEL_RETREAT_SECONDS,
 } from './config';
 import {
   getPayrollPerMinute,
@@ -668,6 +671,53 @@ describe('egg tower simulation', () => {
     expect(raided.coops[0]?.hens).toBeGreaterThanOrEqual(2);
   });
 
+  it('burrows up under a hen, grabs it and pulls it down', () => {
+    const state = createInitialState();
+    const stocked: GameState = {
+      ...state,
+      elapsed: 78,
+      nextWeaselTimer: 0.05,
+      coops: state.coops.map((coop, index) =>
+        index === 0 ? { ...coop, hens: 4 } : coop,
+      ),
+    };
+    const spawned = stepMany(stocked, 0.1);
+    expect(spawned.weasels).toHaveLength(1);
+    const weasel = spawned.weasels[0];
+    expect(weasel).toBeDefined();
+    if (!weasel) return;
+    expect(weasel.phase).toBe('digging');
+    expect(weasel.targetCoop).toBe(0);
+    expect(weasel.targetHen).toBeGreaterThanOrEqual(0);
+    expect(weasel.targetHen).toBeLessThan(4);
+    // The burrow sits inside the coop's yard roam rectangle.
+    const coop = state.coops[0];
+    expect(weasel.x - (coop?.x ?? 0)).toBeGreaterThanOrEqual(-1.5);
+    expect(weasel.x - (coop?.x ?? 0)).toBeLessThanOrEqual(1.5);
+    expect(weasel.z - (coop?.z ?? 0)).toBeGreaterThanOrEqual(0.3);
+    expect(weasel.z - (coop?.z ?? 0)).toBeLessThanOrEqual(1.35);
+
+    // Still digging before WEASEL_DIG_SECONDS, hen untouched.
+    const digging = stepMany(spawned, WEASEL_DIG_SECONDS - 0.15);
+    expect(digging.weasels[0]?.phase).toBe('digging');
+    expect(digging.coops[0]?.hens).toBe(4);
+    expect(digging.stats.chickensLost).toBe(0);
+
+    // Grab starts; hen is pulled down and eaten at the end of the grab.
+    const grabbing = stepMany(digging, 0.2);
+    expect(grabbing.weasels[0]?.phase).toBe('grabbing');
+    expect(grabbing.coops[0]?.hens).toBe(4);
+    const afterGrab = stepMany(grabbing, WEASEL_GRAB_SECONDS);
+    expect(afterGrab.coops[0]?.hens).toBe(3);
+    expect(afterGrab.stats.chickensLost).toBe(1);
+    expect(afterGrab.weasels[0]?.phase).toBe('retreating');
+    expect(afterGrab.weasels[0]?.ate).toBe(true);
+
+    // After the retreat finishes the weasel is gone.
+    const gone = stepMany(afterGrab, WEASEL_RETREAT_SECONDS + 0.1);
+    expect(gone.weasels).toHaveLength(0);
+  });
+
   it('does not spawn weasels during the day', () => {
     const state = createInitialState();
     const daytime: GameState = {
@@ -690,6 +740,9 @@ describe('egg tower simulation', () => {
       facing: 0,
       phase: 'approaching' as const,
       targetCoop: 0,
+      phaseTimer: 0,
+      targetHen: 0,
+      ate: false,
     };
     const dawn: GameState = {
       ...state,

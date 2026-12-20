@@ -1,21 +1,24 @@
 import {
   COOP_PLOT_HALF_WIDTH,
+  COOP_YARD_ROAM,
   distanceBetween,
   FARM_LAYOUT,
   getCoopFrontPoint,
+  WEASEL_DIG_SECONDS,
   WEASEL_FLEE_SPEED,
+  WEASEL_GRAB_SECONDS,
   WEASEL_MAX_ACTIVE,
   WEASEL_MAX_INTERVAL,
   WEASEL_MIN_INTERVAL,
+  WEASEL_RETREAT_SECONDS,
   WEASEL_SPEED,
 } from './config';
 import { isNight } from './day-cycle';
 import { nextRandom } from './rng';
-import type { GameState, SimulationEvent, WeaselState } from './types';
+import type { GameState, SimulationEvent, Vec2, WeaselState } from './types';
 
 const REACH_COOP_DISTANCE = 0.3;
 const EXIT_Z = FARM_LAYOUT.cornfield.maxZ - 0.5;
-const SPAWN_Z = FARM_LAYOUT.cornfield.maxZ + 0.4;
 
 function randomValue(state: GameState): number {
   const result = nextRandom(state.rngState);
@@ -52,19 +55,45 @@ function pickTargetCoop(state: GameState): number {
   return candidates[pick] ?? -1;
 }
 
+/**
+ * Picks the yard spot where the weasel breaks through the turf: somewhere a
+ * hen actually walks (`COOP_YARD_ROAM`, local to the coop) so it surfaces
+ * right under the flock.
+ */
+function pickBurrowPoint(
+  state: GameState,
+  coop: { x: number; z: number },
+): Vec2 {
+  const jitterX = randomBetween(
+    state,
+    COOP_YARD_ROAM.minX + 0.25,
+    COOP_YARD_ROAM.maxX - 0.25,
+  );
+  const jitterZ = randomBetween(
+    state,
+    COOP_YARD_ROAM.minZ + 0.15,
+    COOP_YARD_ROAM.maxZ - 0.15,
+  );
+  return { x: coop.x + jitterX, z: coop.z + jitterZ };
+}
+
 function spawnWeasel(state: GameState, coopIndex: number): void {
   const coop = state.coops[coopIndex];
   if (!coop) {
     return;
   }
-  const offset = randomBetween(state, -2.2, 2.2);
+  const burrow = pickBurrowPoint(state, coop);
   const weasel: WeaselState = {
     id: state.nextWeaselId,
-    x: Math.min(Math.max(coop.x + offset, -10), 10),
-    z: SPAWN_Z,
-    facing: 0,
-    phase: 'approaching',
+    x: burrow.x,
+    z: burrow.z,
+    // Face the coop house (up-yard) while climbing out.
+    facing: Math.atan2(coop.x - burrow.x, coop.z - burrow.z),
+    phase: 'digging',
     targetCoop: coopIndex,
+    phaseTimer: 0,
+    targetHen: Math.floor(randomValue(state) * Math.max(1, coop.hens)),
+    ate: false,
   };
   state.nextWeaselId += 1;
   state.weasels.push(weasel);
@@ -91,6 +120,66 @@ function updateSpawns(state: GameState, dt: number): void {
   }
 }
 
+function finishRaid(weasel: WeaselState): void {
+  weasel.phase = 'retreating';
+  weasel.phaseTimer = 0;
+}
+
+function eatHen(
+  state: GameState,
+  weasel: WeaselState,
+  events: SimulationEvent[],
+): void {
+  if (weasel.ate) {
+    return;
+  }
+  if (state.cheats.godMode) {
+    return;
+  }
+  const coop = state.coops[weasel.targetCoop];
+  if (coop?.unlocked && coop.hens > 2) {
+    coop.hens -= 1;
+    state.stats.chickensLost += 1;
+    weasel.ate = true;
+    events.push({
+      type: 'weasel-ate',
+      coopIndex: weasel.targetCoop,
+      x: weasel.x,
+      z: weasel.z,
+      hensLeft: coop.hens,
+    });
+  }
+}
+
+function stepBurrowRaid(
+  state: GameState,
+  weasel: WeaselState,
+  dt: number,
+  events: SimulationEvent[],
+): void {
+  weasel.phaseTimer += dt;
+  if (weasel.phase === 'digging') {
+    // Abort if the coop was emptied or lost its hens while the hole opens.
+    const coop = state.coops[weasel.targetCoop];
+    if (!coop?.unlocked || coop.hens <= 0) {
+      finishRaid(weasel);
+      return;
+    }
+    if (weasel.phaseTimer >= WEASEL_DIG_SECONDS) {
+      weasel.phase = 'grabbing';
+      weasel.phaseTimer = 0;
+    }
+    return;
+  }
+  if (weasel.phase === 'grabbing') {
+    if (weasel.phaseTimer >= WEASEL_GRAB_SECONDS) {
+      // The hen vanishes into the hole once the pull-down finishes.
+      eatHen(state, weasel, events);
+      finishRaid(weasel);
+    }
+  }
+}
+
 function moveWeaselToward(
   weasel: WeaselState,
   target: { x: number; z: number },
@@ -114,31 +203,7 @@ function moveWeaselToward(
   return false;
 }
 
-function eatHen(
-  state: GameState,
-  weasel: WeaselState,
-  events: SimulationEvent[],
-): void {
-  if (state.cheats.godMode) {
-    weasel.phase = 'fleeing';
-    return;
-  }
-  const coop = state.coops[weasel.targetCoop];
-  if (coop?.unlocked && coop.hens > 2) {
-    coop.hens -= 1;
-    state.stats.chickensLost += 1;
-    events.push({
-      type: 'weasel-ate',
-      coopIndex: weasel.targetCoop,
-      x: coop.x,
-      z: coop.z,
-      hensLeft: coop.hens,
-    });
-  }
-  weasel.phase = 'fleeing';
-}
-
-interface ApproachContext {
+interface LegacyContext {
   state: GameState;
   weasel: WeaselState;
   coop: { x: number; z: number };
@@ -146,13 +211,17 @@ interface ApproachContext {
   events: SimulationEvent[];
 }
 
-function stepApproach({
+/**
+ * Pre-burrow saves may contain weasels that were already above ground. Finish
+ * their raid exactly like before so loading a save mid-raid stays consistent.
+ */
+function stepLegacyApproach({
   state,
   weasel,
   coop,
   dt,
   events,
-}: ApproachContext): void {
+}: LegacyContext): void {
   const front = getCoopFrontPoint(coop);
   const side = coop.x > 6 ? -1 : 1;
   const sideWaypoint = {
@@ -166,6 +235,7 @@ function stepApproach({
     (arrived || distanceBetween(weasel, front) <= REACH_COOP_DISTANCE)
   ) {
     eatHen(state, weasel, events);
+    weasel.phase = 'fleeing';
   }
 }
 
@@ -176,11 +246,23 @@ function updateWeasel(
   events: SimulationEvent[],
 ): boolean {
   const coop = state.coops[weasel.targetCoop];
+  if (weasel.phase === 'digging' || weasel.phase === 'grabbing') {
+    if (!coop?.unlocked || coop.hens <= 0) {
+      finishRaid(weasel);
+    } else {
+      stepBurrowRaid(state, weasel, dt, events);
+      return true;
+    }
+  }
+  if (weasel.phase === 'retreating') {
+    stepBurrowRaid(state, weasel, dt, events);
+    return weasel.phaseTimer < WEASEL_RETREAT_SECONDS;
+  }
   if (weasel.phase === 'approaching') {
     if (!coop?.unlocked || coop.hens <= 0) {
       weasel.phase = 'fleeing';
     } else {
-      stepApproach({ state, weasel, coop, dt, events });
+      stepLegacyApproach({ state, weasel, coop, dt, events });
       return true;
     }
   }
@@ -190,8 +272,8 @@ function updateWeasel(
 }
 
 /**
- * Advances weasel raids: occasionally one sneaks out of the cornfield, eats a
- * hen in a random occupied coop and runs back north.
+ * Advances weasel raids: at night a weasel digs a hole under a random occupied
+ * coop, surfaces, grabs a hen and drags it underground before retreating.
  */
 export function updateWeasels(
   state: GameState,
@@ -201,10 +283,10 @@ export function updateWeasels(
   updateSpawns(state, dt);
   const night = isNight(state.elapsed);
   if (!night) {
-    // Dawn sends any raiding weasel running back to the cornfield.
+    // Dawn aborts any burrow raid before it can grab a hen.
     for (const weasel of state.weasels) {
-      if (weasel.phase === 'approaching') {
-        weasel.phase = 'fleeing';
+      if (weasel.phase === 'digging' || weasel.phase === 'approaching') {
+        finishRaid(weasel);
       }
     }
   }

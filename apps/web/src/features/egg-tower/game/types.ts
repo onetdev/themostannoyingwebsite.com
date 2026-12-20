@@ -320,7 +320,15 @@ export interface GameStats {
   butterMade: number;
 }
 
-export type WeaselPhase = 'approaching' | 'fleeing';
+/**
+ * Weasel raid lifecycle:
+ * - `digging`: a dirt hole opens under a hen; the weasel surfaces from below.
+ * - `grabbing`: the weasel clamps onto the hen and drags it down into the hole.
+ * - `retreating`: the weasel ducks back underground and the hole closes.
+ * Old saves may still carry the pre-burrow `approaching`/`fleeing` phases.
+ */
+export type WeaselPhase =
+  'digging' | 'grabbing' | 'retreating' | 'approaching' | 'fleeing';
 
 export interface WeaselState {
   id: number;
@@ -329,6 +337,12 @@ export interface WeaselState {
   facing: number;
   phase: WeaselPhase;
   targetCoop: number;
+  /** Seconds spent in the current burrow phase. */
+  phaseTimer: number;
+  /** Hen index inside the coop's yard that this weasel targets. */
+  targetHen: number;
+  /** Whether this raid already ate a hen (so it cannot eat twice). */
+  ate: boolean;
 }
 
 export interface PurchaseDwellState {

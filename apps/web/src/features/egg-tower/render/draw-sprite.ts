@@ -18,15 +18,27 @@ export interface LabelCanvas {
   ctx: CanvasRenderingContext2D;
 }
 
-export function createLabelCanvas(width: number, height: number): LabelCanvas {
+export interface LabelCanvasOptions {
+  /** Optional skips label drawing when rendering models outside the DOM. */
+  requireContext?: boolean;
+}
+
+export function createLabelCanvas(
+  width: number,
+  height: number,
+  options: LabelCanvasOptions = {},
+): LabelCanvas {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext('2d');
-  if (!ctx) {
+  if (!ctx && options.requireContext !== false) {
     throw new Error('2D canvas is unavailable');
   }
-  return { canvas, ctx };
+  return {
+    canvas,
+    ctx: ctx as CanvasRenderingContext2D,
+  };
 }
 
 export function clearLabelCanvas(label: LabelCanvas): void {

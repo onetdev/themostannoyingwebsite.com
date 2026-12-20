@@ -167,17 +167,18 @@ export function createToonGradientMap(): THREE.DataTexture {
 
 const gradientMap = createToonGradientMap();
 
-function createToonMaterial(color: string): ToonMaterial {
+function createToonMaterial(color: string, name?: string): ToonMaterial {
   return new THREE.MeshToonMaterial({
     color,
     gradientMap,
+    name,
   });
 }
 
 export function createMaterials(): Materials {
   const materials = {} as Record<ColorKey, ToonMaterial>;
   for (const key of Object.keys(COLORS) as ColorKey[]) {
-    materials[key] = createToonMaterial(COLORS[key]);
+    materials[key] = createToonMaterial(COLORS[key], key);
   }
   return {
     ...materials,

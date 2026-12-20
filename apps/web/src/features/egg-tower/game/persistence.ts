@@ -608,7 +608,16 @@ function readWeasels(raw: unknown): WeaselState[] {
     if (!isRecord(entry)) {
       return;
     }
-    const phase = entry.phase === 'fleeing' ? 'fleeing' : 'approaching';
+    const phases = [
+      'digging',
+      'grabbing',
+      'retreating',
+      'approaching',
+      'fleeing',
+    ] as const;
+    const phase =
+      phases.find((candidate) => candidate === entry.phase) ??
+      (entry.phase === 'fleeing' ? 'fleeing' : 'approaching');
     weasels.push({
       id: clampInt(entry.id, 1, 999999) || index + 1,
       x: readCoordinate(entry.x),
@@ -616,6 +625,9 @@ function readWeasels(raw: unknown): WeaselState[] {
       facing: readCoordinate(entry.facing),
       phase,
       targetCoop: clampInt(entry.targetCoop, 0, FARM_LAYOUT.coops.length - 1),
+      phaseTimer: Math.min(Math.max(readNonNegative(entry.phaseTimer), 0), 10),
+      targetHen: clampInt(entry.targetHen, 0, 32),
+      ate: entry.ate === true,
     });
   });
   return weasels.slice(0, 4);

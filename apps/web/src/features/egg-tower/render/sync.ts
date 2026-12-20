@@ -6,6 +6,8 @@ import {
   getDerivedStats,
   type PurchaseStation,
   type Vec2,
+  WEASEL_GRAB_SECONDS,
+  type WeaselState,
 } from '../game';
 import type {
   createCoop,
@@ -94,6 +96,81 @@ function getChickenStates(
   return next;
 }
 
+interface ChickenSyncContext {
+  coopIndex: number;
+  elapsed: number;
+  visibleChickens: number;
+  raid: { weasel: WeaselState; henIndex: number } | null;
+}
+
+function syncChicken(
+  bird: THREE.Group,
+  chicken: ChickenWanderState | undefined,
+  birdIndex: number,
+  { coopIndex, elapsed, visibleChickens, raid }: ChickenSyncContext,
+): void {
+  const isGrabbed = raid?.henIndex === birdIndex;
+  const visible =
+    birdIndex < visibleChickens &&
+    !(isGrabbed && raid?.weasel.phase === 'retreating');
+  bird.visible = visible;
+  if (!visible || !chicken) {
+    return;
+  }
+  // Chickens only walk forward; facing always matches their heading.
+  bird.position.x = chicken.x;
+  bird.position.z = chicken.z;
+  bird.position.y =
+    COOP_CHICKEN_Y +
+    Math.abs(Math.sin(elapsed * 6 + coopIndex + birdIndex)) * 0.025;
+  bird.rotation.y = chicken.heading;
+  bird.scale.setScalar(1);
+  if (isGrabbed && raid) {
+    applyChickenRaid(bird, chicken, raid.weasel);
+  }
+}
+
+function applyChickenRaid(
+  bird: THREE.Group,
+  chicken: ChickenWanderState,
+  raid: WeaselState,
+): void {
+  const facing = Math.atan2(raid.x - chicken.x, raid.z - chicken.z);
+  if (raid.phase === 'digging') {
+    // Startled little hop in place while the ground rumbles under it.
+    bird.position.y += Math.abs(Math.sin(raid.phaseTimer * 18)) * 0.06;
+    bird.rotation.y = facing;
+    return;
+  }
+  if (raid.phase !== 'grabbing') {
+    return;
+  }
+  const pull = Math.min(1, Math.max(0, raid.phaseTimer / WEASEL_GRAB_SECONDS));
+  const ease = pull * pull * (3 - 2 * pull);
+  bird.position.x = chicken.x + (raid.x - chicken.x) * ease;
+  bird.position.z = chicken.z + (raid.z - chicken.z) * ease;
+  bird.position.y = COOP_CHICKEN_Y + (-0.35 - COOP_CHICKEN_Y) * ease;
+  bird.rotation.y = facing;
+  bird.scale.setScalar(1 - 0.4 * ease);
+}
+
+function findCoopRaid(
+  weasels: readonly WeaselState[],
+  coopIndex: number,
+): { weasel: WeaselState; henIndex: number } | null {
+  for (const weasel of weasels) {
+    if (
+      weasel.targetCoop === coopIndex &&
+      (weasel.phase === 'digging' ||
+        weasel.phase === 'grabbing' ||
+        weasel.phase === 'retreating')
+    ) {
+      return { weasel, henIndex: weasel.targetHen };
+    }
+  }
+  return null;
+}
+
 function syncCoops(
   coops: CoopView[],
   state: GameState,
@@ -115,58 +192,77 @@ function syncCoops(
       });
       return;
     }
-    // Coop models are cumulative: base tier plus higher-tier additions.
-    coop.modelTiers.forEach((tier, index) => {
-      tier.visible = index === 0 || data.quotaLevel > index;
-    });
-    const visibleChickens = Math.max(
-      0,
-      Math.min(coop.chickens.length, data.hens),
-    );
-    const states = getChickenStates(runtime, data.id, coop.chickens.length);
-    states.forEach((chicken, birdIndex) => {
-      const next = stepChickenWander(
-        chicken,
-        deltaSeconds,
-        COOP_YARD_ROAM,
-        state.elapsed + index * 1.3 + birdIndex * 0.7,
-      );
-      states[birdIndex] = next;
-    });
-    coop.chickens.forEach((bird, birdIndex) => {
-      const visible = birdIndex < visibleChickens;
-      bird.visible = visible;
-      if (!visible) {
-        return;
-      }
-      const chicken = states[birdIndex];
-      if (!chicken) {
-        return;
-      }
-      // Chickens only walk forward; facing always matches their heading.
-      bird.position.x = chicken.x;
-      bird.position.z = chicken.z;
-      bird.position.y =
-        COOP_CHICKEN_Y +
-        Math.abs(Math.sin(state.elapsed * 6 + index + birdIndex)) * 0.025;
-      bird.rotation.y = chicken.heading;
-    });
-    updateEggStack(coop.eggStack, data.eggs, false, data.rotten);
-    const eggCapacity = getCoopEggCapacity(data.storageLevel);
-    const layInterval = getCoopLayInterval();
+    syncCoopBody({ coop, data, index, state, runtime, deltaSeconds });
+    syncCoopProgress(coop, data, state);
+  });
+}
 
-    const isFull = data.eggs + data.rotten >= eggCapacity;
-    const fed = state.buildings.silo.built && state.buildings.silo.corn > 0;
-    const isLaying = !isFull && data.hens > 0 && fed;
-    const progress = isFull
-      ? 1
-      : isLaying
-        ? data.layTimer / (layInterval / data.hens)
-        : 0;
-    updateProgressBar(coop.progress, progress, {
-      elapsed: state.elapsed,
-      state: isFull ? 'full' : isLaying ? 'progress' : 'idle',
-    });
+interface CoopBodyContext {
+  coop: CoopView;
+  data: GameState['coops'][number];
+  index: number;
+  state: GameState;
+  runtime: SceneRuntime;
+  deltaSeconds: number;
+}
+
+function syncCoopBody({
+  coop,
+  data,
+  index,
+  state,
+  runtime,
+  deltaSeconds,
+}: CoopBodyContext): void {
+  // Coop models are cumulative: base tier plus higher-tier additions.
+  coop.modelTiers.forEach((tier, tierIndex) => {
+    tier.visible = tierIndex === 0 || data.quotaLevel > tierIndex;
+  });
+  const visibleChickens = Math.max(
+    0,
+    Math.min(coop.chickens.length, data.hens),
+  );
+  const states = getChickenStates(runtime, data.id, coop.chickens.length);
+  states.forEach((chicken, birdIndex) => {
+    states[birdIndex] = stepChickenWander(
+      chicken,
+      deltaSeconds,
+      COOP_YARD_ROAM,
+      state.elapsed + index * 1.3 + birdIndex * 0.7,
+    );
+  });
+  // If a weasel is raiding this coop, the targeted hen is snatched at the
+  // burrow: it freezes while the weasel surfaces and is dragged underground.
+  const chickenContext: ChickenSyncContext = {
+    coopIndex: index,
+    elapsed: state.elapsed,
+    visibleChickens,
+    raid: findCoopRaid(state.weasels, index),
+  };
+  coop.chickens.forEach((bird, birdIndex) => {
+    syncChicken(bird, states[birdIndex], birdIndex, chickenContext);
+  });
+  updateEggStack(coop.eggStack, data.eggs, false, data.rotten);
+}
+
+function syncCoopProgress(
+  coop: CoopView,
+  data: GameState['coops'][number],
+  state: GameState,
+): void {
+  const eggCapacity = getCoopEggCapacity(data.storageLevel);
+  const layInterval = getCoopLayInterval();
+  const isFull = data.eggs + data.rotten >= eggCapacity;
+  const fed = state.buildings.silo.built && state.buildings.silo.corn > 0;
+  const isLaying = !isFull && data.hens > 0 && fed;
+  const progress = isFull
+    ? 1
+    : isLaying
+      ? data.layTimer / (layInterval / data.hens)
+      : 0;
+  updateProgressBar(coop.progress, progress, {
+    elapsed: state.elapsed,
+    state: isFull ? 'full' : isLaying ? 'progress' : 'idle',
   });
 }
 

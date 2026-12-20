@@ -56,10 +56,17 @@ function createGroundGeometry(): THREE.BufferGeometry {
   return new THREE.PlaneGeometry(GROUND_WIDTH, GROUND_DEPTH);
 }
 
-export function createFarmWorld(renderer: THREE.WebGLRenderer): FarmWorld {
+/**
+ * Builds the shared render world. Pass `null` in headless contexts (the GLB
+ * export script) where no WebGL renderer exists; builders never touch `gl`
+ * except to pass it through.
+ */
+export function createFarmWorld(
+  renderer: THREE.WebGLRenderer | null,
+): FarmWorld {
   const scene = new THREE.Scene();
   return {
-    gl: renderer,
+    gl: renderer as THREE.WebGLRenderer,
     scene,
     geometries: {
       box: createBoxGeometry(),

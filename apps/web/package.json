@@ -8,6 +8,8 @@
     "build": "pnpm run clean:devtools-workspace && pnpm run build:metadata && next build",
     "build:metadata": "pnpm run build:deployment-meta && pnpm run build:web-manifest && pnpm run build:locales",
     "build:deployment-meta": "tsx ./scripts/build-deployment-meta.ts",
+    "build:egg-tower-models": "tsx ./scripts/egg-tower-model-export/export-models.ts",
+    "verify:egg-tower-models": "tsx ./scripts/egg-tower-model-export/verify-models.ts",
     "build:devtools-workspace": "tsx ./scripts/build-devtools-workspace.ts",
     "build:locales": "tsx ./scripts/build-locales.ts",
     "build:web-manifest": "tsx ./scripts/build-web-manifest.ts",
