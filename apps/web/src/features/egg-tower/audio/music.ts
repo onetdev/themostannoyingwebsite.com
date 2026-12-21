@@ -564,7 +564,7 @@ export async function renderMusicBuffers(
   onProgress?: (progress: MusicRenderProgress) => void,
 ): Promise<MusicBuffers> {
   const Tone = await import('tone');
-  const tracks: MusicTrack[] = ['morning', 'bustle', 'night'];
+  const tracks = MUSIC_PLAYLIST;
   const result = {} as MusicBuffers;
 
   const renderOne = async (track: MusicTrack) => {

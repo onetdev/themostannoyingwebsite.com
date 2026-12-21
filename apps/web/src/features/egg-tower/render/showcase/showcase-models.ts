@@ -3,6 +3,7 @@ import {
   COOP_UPGRADE_MAX_LEVEL,
   DAIRY_MAX_LEVEL,
   DATA_CENTER_MAX_LEVEL,
+  FULL_CREW_ORDER,
   KITCHEN_MAX_LEVEL,
   SILO_MAX_LEVEL,
 } from '../../game';
@@ -164,14 +165,7 @@ function buildWorkerCell(world: FarmWorld): ShowcaseRawCell[] {
 
 function buildEmployeeCells(world: FarmWorld): ShowcaseRawCell[] {
   const views = createEmployeeViews(world);
-  const order = [
-    'autoCollector',
-    'autoCook',
-    'marketRunner',
-    'autoTrash',
-    'farmhand',
-  ] as const;
-  return order.map((id, index) => {
+  return FULL_CREW_ORDER.map((id, index) => {
     const view = views.views[id];
     view.group.position.set(0, 0, 0);
     view.group.visible = true;
@@ -286,9 +280,9 @@ export function buildShowcaseRawCells(
 }
 
 /** Showcase slot radius used to normalize oversized variants. */
-export const SHOWCASE_CELL_RADIUS = 1.22;
+const SHOWCASE_CELL_RADIUS = 1.22;
 /** Maximum rendered model height inside a row slot. */
-export const SHOWCASE_MAX_HEIGHT = 2.6;
+const SHOWCASE_MAX_HEIGHT = 2.6;
 
 /**
  * Centers a model on its slot origin (bottom center) and shrinks oversized

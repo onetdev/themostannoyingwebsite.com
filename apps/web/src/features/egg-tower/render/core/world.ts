@@ -35,8 +35,7 @@ export type Geometry =
   | FarmWorld['geometries']['gable']
   | FarmWorld['geometries']['ground'];
 
-// Geometry dimensions mirror the old ogl unit helpers so every existing
-// builder keeps the same position/scale numbers.
+// Unit geometries keep every builder's position/scale numbers consistent.
 function createBoxGeometry(): THREE.BufferGeometry {
   return new THREE.BoxGeometry(1, 1, 1);
 }

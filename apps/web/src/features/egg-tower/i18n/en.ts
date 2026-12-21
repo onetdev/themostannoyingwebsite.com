@@ -20,6 +20,7 @@ export default {
       'Adjust the background music and sound effects levels independently. The mute button turns all game audio off without changing these levels.',
     musicVolume: 'Music volume',
     sfxVolume: 'SFX volume',
+    resetSound: 'Reset sound levels',
     restart: 'Start over',
     muteSound: 'Mute sound',
     unmuteSound: 'Unmute sound',

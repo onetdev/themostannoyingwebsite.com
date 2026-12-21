@@ -10,7 +10,7 @@ import {
   QUEUE_FRONT_FACING,
 } from '../config';
 import { createOrderLine, getOrderRemaining } from '../economy/goods';
-import { nextRandom } from '../rng';
+import { nextRandomBetween, nextRandomValue } from '../rng';
 import type {
   CustomerPhase,
   CustomerState,
@@ -154,18 +154,8 @@ export function getFrontCustomer(
   return front;
 }
 
-function randomValue(state: GameState): number {
-  const result = nextRandom(state.rngState);
-  state.rngState = result.seed;
-  return result.value;
-}
-
-function randomBetween(state: GameState, min: number, max: number): number {
-  return min + (max - min) * randomValue(state);
-}
-
 function scheduleNextCustomer(state: GameState, derived: DerivedStats): void {
-  state.market.nextCustomerTimer = randomBetween(
+  state.market.nextCustomerTimer = nextRandomBetween(
     state,
     derived.customerSpawnMin,
     derived.customerSpawnMax,
@@ -174,9 +164,9 @@ function scheduleNextCustomer(state: GameState, derived: DerivedStats): void {
 
 function spawnCustomer(state: GameState, derived: DerivedStats): void {
   const market = state.market;
-  const isStar = randomValue(state) < derived.starChance;
+  const isStar = nextRandomValue(state) < derived.starChance;
   const colorIndex =
-    Math.floor(randomValue(state) * CUSTOMER_COLOR_COUNT) %
+    Math.floor(nextRandomValue(state) * CUSTOMER_COLOR_COUNT) %
     CUSTOMER_COLOR_COUNT;
   market.customers.push(
     createQueueCustomer({

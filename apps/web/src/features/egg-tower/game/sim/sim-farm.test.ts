@@ -1,4 +1,11 @@
-import { FARM_LAYOUT, getDerivedStats, WEASEL_FIRST_INTERVAL } from '../config';
+import {
+  CORN_HAND_PICK_YIELD,
+  CORN_PER_CUT,
+  FARM_LAYOUT,
+  getCoopEggCapacity,
+  getDerivedStats,
+  WEASEL_FIRST_INTERVAL,
+} from '../config';
 import type { GameState } from '../types';
 import { createInitialState } from './create-state';
 import {
@@ -37,6 +44,21 @@ describe('updateCoops', () => {
     expect(state.stats.eggsLaid).toBe(0);
     expect(state.coops[0]?.eggs).toBe(eggsBefore);
   });
+
+  it('does not feed hens whose coop is already full', () => {
+    const state = withFeed(createInitialState(), 50);
+    const coop = state.coops[0];
+    if (!coop) {
+      throw new Error('missing coop');
+    }
+    state.coops[0] = {
+      ...coop,
+      eggs: getCoopEggCapacity(coop.storageLevel),
+    };
+    updateCoops(state, 10);
+    expect(state.buildings.silo.corn).toBe(50);
+    expect(state.coops[0]?.eggs).toBe(getCoopEggCapacity(coop.storageLevel));
+  });
 });
 
 describe('corn and silo interactions', () => {
@@ -67,6 +89,35 @@ describe('corn and silo interactions', () => {
     };
     cutCornAtWorker(cutter, events, 0.1);
     expect(cutter.worker.carriedCorn).toBeGreaterThan(1);
+  });
+
+  it('applies the irrigation corn yield bonus to scythe and hand-pick harvests', () => {
+    const state = createInitialState();
+    const clump = state.buildings.cornfield[0];
+    if (!clump) {
+      throw new Error('missing corn clump');
+    }
+    const irrigated: GameState = {
+      ...state,
+      upgrades: { ...state.upgrades, irrigation: 2 },
+      worker: { ...state.worker, x: clump.x, z: clump.z },
+    };
+    const derived = getDerivedStats(irrigated.upgrades);
+    const events: never[] = [];
+    cutCornAtWorker(irrigated, events, derived.handPickSeconds + 0.1);
+    expect(irrigated.worker.carriedCorn).toBe(
+      CORN_HAND_PICK_YIELD * derived.cornYield,
+    );
+
+    const fresh = createInitialState();
+    const cutter: GameState = {
+      ...fresh,
+      upgrades: { ...fresh.upgrades, irrigation: 2 },
+      buildings: { ...fresh.buildings, scythe: true },
+      worker: { ...fresh.worker, x: clump.x, z: clump.z },
+    };
+    cutCornAtWorker(cutter, events, 0.1);
+    expect(cutter.worker.carriedCorn).toBe(CORN_PER_CUT * derived.cornYield);
   });
 
   it('deposits carried corn into the silo within reach', () => {

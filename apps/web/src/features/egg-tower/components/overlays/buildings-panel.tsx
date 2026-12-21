@@ -3,16 +3,18 @@
 import { Badge, Progress } from '@maw/ui-lib';
 import { formatCurrency } from '@maw/utils/formatter';
 import { useTranslations } from 'next-intl';
-import { DATA_CENTER_MAX_LEVEL, getDataCenterCost } from '../../game';
+import {
+  areAllLoansPaidOff,
+  DATA_CENTER_MAX_LEVEL,
+  getDataCenterCost,
+} from '../../game';
 import type { PanelProps } from './shared';
 import { PlotList, UpgradeList } from './upgrade-list';
 
 export function TowerPanel({ state }: PanelProps) {
   const t = useTranslations('eggTower');
   const isMaxed = state.dataCenterLevel >= DATA_CENTER_MAX_LEVEL;
-  const isLocked =
-    state.loans.some((loan) => loan.remaining > 0.005) ||
-    state.loans.length === 0;
+  const isLocked = !areAllLoansPaidOff(state);
   const nextCost = getDataCenterCost(state.dataCenterLevel + 1);
   const bank = state.purchaseBanks['data-center'] ?? 0;
 

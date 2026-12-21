@@ -176,11 +176,12 @@ function findCoopRaid(
         weasel.phase === 'grabbing' ||
         weasel.phase === 'retreating')
     ) {
-      // Mirror `eatHen`: god mode and the last-two-hens rule keep the targeted
+      // Mirror `eatHen`: god mode and the protected-hens rule keep the targeted
       // hen safe, so the visual only drags the hen when the sim will eat it.
+      const protectedHens = getDerivedStats(state.upgrades).weaselProtectedHens;
       const willEat =
         !state.cheats.godMode &&
-        (weasel.phase === 'grabbing' ? coop.hens > 2 : weasel.ate);
+        (weasel.phase === 'grabbing' ? coop.hens > protectedHens : weasel.ate);
       return { weasel, henIndex: weasel.targetHen, dragging: willEat };
     }
   }

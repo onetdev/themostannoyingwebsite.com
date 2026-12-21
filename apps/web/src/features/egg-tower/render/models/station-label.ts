@@ -1,3 +1,4 @@
+import { formatCurrency } from '@maw/utils/formatter';
 import type { PurchaseStation } from '../../game';
 
 export interface StationLabel {
@@ -12,7 +13,9 @@ export type StationTitleResolver = (station: PurchaseStation) => {
 };
 
 function formatCost(cost: number): string {
-  return `$${Math.ceil(cost).toLocaleString('en-US')}`;
+  // Pad labels always show a whole-dollar amount; round up so a partially
+  // funded pad never from below.
+  return formatCurrency(Math.ceil(cost), 'USD', 'en-US').replace(/\.00$/, '');
 }
 
 export function makeStationFormatter(

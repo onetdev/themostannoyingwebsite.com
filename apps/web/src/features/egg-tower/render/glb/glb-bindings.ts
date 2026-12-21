@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {
   COOP_UPGRADE_MAX_LEVEL,
   DAIRY_MAX_LEVEL,
+  FULL_CREW_ORDER,
   type GameState,
   KITCHEN_MAX_LEVEL,
   SILO_MAX_LEVEL,
@@ -43,13 +44,6 @@ export interface RuntimeGlbBindings {
 }
 
 const CUSTOMER_VARIANTS = 4;
-const EMPLOYEE_MODEL_ORDER = [
-  'autoCollector',
-  'autoCook',
-  'marketRunner',
-  'autoTrash',
-  'farmhand',
-] as const;
 
 function clampLevel(level: number, max: number): number {
   return Math.max(1, Math.min(max, Math.floor(level || 1)));
@@ -169,7 +163,7 @@ export function createRuntimeGlbBindings(
 
   // Employees: one authored variant per role, carried stack stays live.
   const employeeMounts = new Map<EmployeeView, GlbMount>();
-  for (const id of EMPLOYEE_MODEL_ORDER) {
+  for (const id of FULL_CREW_ORDER) {
     const view = targets.employees.views[id];
     const fallback = view.rig;
     const mount = track(
@@ -274,9 +268,9 @@ export function createRuntimeGlbBindings(
       trashMount.setModel('trash.glb');
       workerMount.setModel('worker.glb');
 
-      for (const id of EMPLOYEE_MODEL_ORDER) {
+      for (const id of FULL_CREW_ORDER) {
         const view = targets.employees.views[id];
-        const index = EMPLOYEE_MODEL_ORDER.indexOf(id) + 1;
+        const index = FULL_CREW_ORDER.indexOf(id) + 1;
         employeeMounts.get(view)?.setModel(`employee-l${index}.glb`);
       }
       harvesterMount.setModel('harvester.glb');

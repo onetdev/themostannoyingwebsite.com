@@ -141,7 +141,9 @@ function updateStockRot(
     state.kitchen[freshKey] = result.fresh;
     state.kitchen[rottenKey] = result.rotten;
     state.kitchen[timerKey] = result.timer;
-    state.stats.eggsRotten += result.rotted;
+    if (result.rotted > 0) {
+      state.stats.goodsRotten += result.rotted;
+    }
   };
   rotKitchenProduct('cornmeal', 'cornmealRotten', 'cornmealRotTimer');
   rotKitchenProduct('cornbread', 'cornbreadRotten', 'cornbreadRotTimer');
@@ -163,7 +165,9 @@ function updateStockRot(
     state.market.stand[freshKey] = result.fresh;
     state.market.stand[rottenKey] = result.rotted;
     state.market.stand[timerKey] = result.timer;
-    state.stats.eggsRotten += result.rotted;
+    if (result.rotted > 0) {
+      state.stats.goodsRotten += result.rotted;
+    }
   };
   rotStandProduct('cornbread', 'cornbreadRotten', 'cornbreadRotTimer');
   rotStandProduct('cheese', 'cheeseRotten', 'cheeseRotTimer');
@@ -222,7 +226,8 @@ export function discardStockRotten(
     (total, key) => total + Math.floor(stock[key] ?? 0),
     0,
   );
-  const trashed = Math.floor(stock.rawRotten + stock.cookedRotten) + extra;
+  const trashedEggs = Math.floor(stock.rawRotten + stock.cookedRotten);
+  const trashed = trashedEggs + extra;
   if (trashed <= 0) {
     return 0;
   }
@@ -232,7 +237,8 @@ export function discardStockRotten(
   stock.cookedRotTimer = 0;
   clearOptionalStockKeys(stock, ROTTEN_PRODUCT_KEYS);
   clearOptionalStockKeys(stock, ROT_TIMER_PRODUCT_KEYS);
-  state.stats.eggsTrashed += trashed;
+  state.stats.eggsTrashed += trashedEggs;
+  state.stats.goodsTrashed += extra;
   return trashed;
 }
 export function updateRottenEggs(state: GameState, dt: number): void {

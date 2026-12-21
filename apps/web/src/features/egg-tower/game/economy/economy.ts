@@ -44,10 +44,6 @@ export function hasActiveLoan(state: Pick<GameState, 'loans'>): boolean {
   return state.loans.some((loan) => loan.remaining > 0.005);
 }
 
-export function hasTakenLoan(state: Pick<GameState, 'loans'>): boolean {
-  return state.loans.length > 0;
-}
-
 export function areAllLoansPaidOff(state: Pick<GameState, 'loans'>): boolean {
   return state.loans.length > 0 && !hasActiveLoan(state);
 }

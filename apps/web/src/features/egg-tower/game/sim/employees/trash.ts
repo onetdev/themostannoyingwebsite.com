@@ -52,29 +52,19 @@ function nearestRottenSource(
     }
   }
   if (state.buildings.barnBuilt) {
+    // The trash collector only hauls rotten eggs; spoiled specialty goods are
+    // cleared on foot at the bin. Otherwise the goods vanish without their
+    // matching goodsTrashed accounting.
     consider(
       'kitchen',
       kitchenPoint(),
-      Math.floor(
-        state.kitchen.rawRotten +
-          state.kitchen.cookedRotten +
-          state.kitchen.cornbreadRotten +
-          state.kitchen.cheeseRotten +
-          state.kitchen.butterRotten +
-          state.kitchen.milkRotten,
-      ),
+      Math.floor(state.kitchen.rawRotten + state.kitchen.cookedRotten),
     );
   }
   consider(
     'stand',
     standPoint(),
-    Math.floor(
-      state.market.stand.rawRotten +
-        state.market.stand.cookedRotten +
-        state.market.stand.cornbreadRotten +
-        state.market.stand.cheeseRotten +
-        state.market.stand.butterRotten,
-    ),
+    Math.floor(state.market.stand.rawRotten + state.market.stand.cookedRotten),
   );
   return best;
 }

@@ -32,9 +32,9 @@ import {
   UPGRADE_ORDER,
   type UpgradeId,
 } from './config';
-import { hasActiveLoan } from './economy';
-import { tileRectCenter } from './layout/grid';
-import { DATA_CENTER_NEXT_PAD_TILE } from './layout/tile-map';
+import { areAllLoansPaidOff } from './economy';
+import { tileCenter, tileRectCenter } from './layout/grid';
+import { DATA_CENTER_NEXT_PAD_TILE, PAD_TILES } from './layout/tile-map';
 import type { GameState, Vec2 } from './types';
 
 export type PurchaseStationKind =
@@ -74,25 +74,13 @@ function padPosition(stationId: string): Vec2 {
 }
 
 export const PURCHASE_PAD_POSITIONS: Record<string, Vec2> = {
-  'upgrade-worker': padPosition('upgrade-worker'),
-  'upgrade-market': padPosition('upgrade-market'),
-  'upgrade-kitchen': padPosition('upgrade-kitchen'),
-  'upgrade-queue': padPosition('upgrade-queue'),
-  'upgrade-coldCellar': padPosition('upgrade-coldCellar'),
-  'upgrade-irrigation': padPosition('upgrade-irrigation'),
-  'upgrade-guardDog': padPosition('upgrade-guardDog'),
-  'upgrade-marketing': padPosition('upgrade-marketing'),
-  'upgrade-bakery': padPosition('upgrade-bakery'),
-  'upgrade-dairy': padPosition('upgrade-dairy'),
-  'automation-autoCollector': padPosition('automation-autoCollector'),
-  'automation-autoCook': padPosition('automation-autoCook'),
-  'automation-marketRunner': padPosition('automation-marketRunner'),
-  'automation-autoTrash': padPosition('automation-autoTrash'),
-  'automation-farmhand': padPosition('automation-farmhand'),
-  'automation-harvester': padPosition('automation-harvester'),
-  'tool-scythe': padPosition('tool-scythe'),
+  ...Object.fromEntries(
+    Object.keys(PAD_TILES).map((stationId) => [
+      stationId,
+      padPosition(stationId),
+    ]),
+  ),
   'barn-plot': { x: FARM_LAYOUT.kitchen.x, z: FARM_LAYOUT.kitchen.z },
-  bakery: padPosition('bakery'),
 };
 
 /** Every purchase pad occupies one 1×1 tile, so its interaction radius is 0.5. */
@@ -107,13 +95,6 @@ export const COOP_PAD_OFFSETS_X: Record<CoopPadKind, number> = {
   storage: COOP_PAD_OFFSET_X,
 };
 export const DATA_CENTER_PAD_RADIUS = 0.5;
-/** Next data-center pad sits one tile east of the lot (not below it). */
-export const DATA_CENTER_NEXT_PAD_OFFSET_X = 3;
-export const DATA_CENTER_NEXT_PAD_OFFSET_Z = 0;
-
-function dataCenterPadTile(level: number): ReturnType<typeof getPadTile> {
-  return level > 0 ? DATA_CENTER_NEXT_PAD_TILE : null;
-}
 
 export function upgradeStationId(id: UpgradeId): string {
   return `upgrade-${id}`;
@@ -273,27 +254,11 @@ function getCoopStations(state: GameState): PurchaseStation[] {
 }
 
 export function getDataCenterPadPosition(level: number): Vec2 {
-  const base = FARM_LAYOUT.dataCenter;
   if (level <= 0) {
+    const base = FARM_LAYOUT.dataCenter;
     return { x: base.x, z: base.z };
   }
-  const nextTile = dataCenterPadTile(level);
-  if (nextTile) {
-    return {
-      x: nextTile.tx + 0.5,
-      z: nextTile.tz + 0.5,
-    };
-  }
-  return {
-    x: base.x + DATA_CENTER_NEXT_PAD_OFFSET_X,
-    z: base.z + DATA_CENTER_NEXT_PAD_OFFSET_Z,
-  };
-}
-
-/** True until at least one loan was taken, fully repaid, and none is active. */
-export function isDataCenterLocked(state: Pick<GameState, 'loans'>): boolean {
-  const hasRepaidLoan = state.loans.some((loan) => loan.remaining <= 0.005);
-  return hasActiveLoan(state) || !hasRepaidLoan;
+  return tileCenter(DATA_CENTER_NEXT_PAD_TILE.tx, DATA_CENTER_NEXT_PAD_TILE.tz);
 }
 
 function getDataCenterStation(state: GameState): PurchaseStation[] {
@@ -310,7 +275,8 @@ function getDataCenterStation(state: GameState): PurchaseStation[] {
       radius: DATA_CENTER_PAD_RADIUS,
       cost: getDataCenterCost(state.dataCenterLevel + 1),
       bank: state.purchaseBanks['data-center'] ?? 0,
-      locked: isDataCenterLocked(state),
+      // Unlocks once at least one taken loan is fully repaid and none is active.
+      locked: !areAllLoansPaidOff(state),
     },
   ];
 }

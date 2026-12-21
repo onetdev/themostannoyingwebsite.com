@@ -1,3 +1,4 @@
+import { formatCurrency } from '@maw/utils/formatter';
 import * as THREE from 'three';
 import type { SaleEvent, TruckSoldEvent } from '../../game';
 import { BILLBOARD_PITCH } from '../core/camera';
@@ -43,7 +44,7 @@ const POPUP_OFFSET_X = 0.55;
 
 function formatDollar(value: number): string {
   const rounded = Math.abs(value) < 0.005 ? 0 : value;
-  return `$${rounded.toFixed(2)}`;
+  return formatCurrency(rounded, 'USD', 'en-US');
 }
 
 function createWalletPopup(world: FarmWorld): WalletPopup {

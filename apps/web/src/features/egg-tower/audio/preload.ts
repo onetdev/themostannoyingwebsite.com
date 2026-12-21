@@ -81,9 +81,8 @@ async function runPreload(
         }),
     );
     sfx.setPreloaded(bank, loops);
-    // `renderSfxBank` reports its own total (without the two pad loops already
-    // added by `SFX_PRELOAD_STEPS`); emit the exact step so the percentage does
-    // not sit slightly below the final SFX count before music starts.
+    // Ensure the SFX stage reaches its final count before music begins even
+    // when the renderer does not emit its last progress tick.
     onProgress({
       stage: 'sfx',
       done: SFX_PRELOAD_STEPS,

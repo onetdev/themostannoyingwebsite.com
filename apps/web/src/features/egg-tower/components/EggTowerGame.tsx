@@ -14,6 +14,7 @@ import {
   fireEmployee,
   type GameInput,
   type GameState,
+  isViewerCommand,
   LOAN_OFFERS,
   type LoanOfferId,
   PURCHASE_DWELL_SECONDS,
@@ -86,11 +87,11 @@ export function EggTowerGame() {
     (state) => state.setMusicVolume,
   );
   const setSfxVolume = useEggTowerVolumeStore((state) => state.setSfxVolume);
+  const resetVolumes = useEggTowerVolumeStore((state) => state.resetVolumes);
   const sfxDirectorRef = useRef<SfxDirector | null>(null);
   if (!sfxDirectorRef.current) {
     sfxDirectorRef.current = new SfxDirector();
   }
-  const simulationStateRef = useRef<GameState | null>(null);
   const tickStateRef = useRef<GameState | null>(null);
   const padModeRef = useRef<'none' | 'dwell' | 'bank'>('none');
   const achievements = useAchievementTracker(storeGame);
@@ -222,7 +223,6 @@ export function EggTowerGame() {
   // (hydration, reset, or another tab updating the persisted state).
   useEffect(() => {
     stateRef.current = storeGame;
-    simulationStateRef.current = storeGame;
     // Only resynchronise the per-tick SFX baseline when the store snapshot is
     // a different object than the last simulated frame (hydration/reset).
     if (tickStateRef.current !== storeGame) {
@@ -342,7 +342,7 @@ export function EggTowerGame() {
 
   const handleCheat = useCallback(
     (code: CheatCode) => {
-      if (code === 'youspinmeround') {
+      if (isViewerCommand(code)) {
         // Viewer-only command: toggles the showcase without touching the save.
         setIsShowcaseOpen((open) => !open);
         sfx.play('cheat-redpill', 1);
@@ -402,7 +402,6 @@ export function EggTowerGame() {
     sfxDirectorRef.current?.reset();
     const fresh = createInitialState();
     stateRef.current = fresh;
-    simulationStateRef.current = fresh;
     tickStateRef.current = fresh;
     achievements.reset(fresh);
     movementRef.current = { move: { x: 0, z: 0 } } as GameInput;
@@ -474,6 +473,7 @@ export function EggTowerGame() {
               sfxVolume={sfxVolume}
               onMusicVolumeChange={setMusicVolume}
               onSfxVolumeChange={setSfxVolume}
+              onResetVolumes={resetVolumes}
             />
             {hudState.cheats.debugPaths ? <DebugFps /> : null}
             {!isAudioPreloaded ? (

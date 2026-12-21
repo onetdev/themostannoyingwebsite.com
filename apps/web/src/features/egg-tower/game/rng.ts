@@ -1,3 +1,6 @@
+import { mulberry32Step } from '@maw/utils/random';
+import type { GameState } from './types';
+
 export interface RandomResult {
   seed: number;
   value: number;
@@ -6,13 +9,25 @@ export interface RandomResult {
 export const INITIAL_RNG_SEED = 0x1a2b3c4d;
 
 /**
- * Small deterministic PRNG (mulberry32-style mixing) so customer flow stays
- * reproducible for tests while still feeling random in play.
+ * Deterministic PRNG step backed by the shared `mulberry32Step` mixing so the
+ * save can persist the seed explicitly and tests stay reproducible.
  */
 export function nextRandom(seed: number): RandomResult {
-  let t = (seed + 0x6d2b79f5) | 0;
-  t = Math.imul(t ^ (t >>> 15), t | 1);
-  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-  const value = ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  return { seed: t >>> 0, value };
+  return mulberry32Step(seed);
+}
+
+/** Draws a uniform value in [0, 1) and advances `state.rngState`. */
+export function nextRandomValue(state: Pick<GameState, 'rngState'>): number {
+  const result = nextRandom(state.rngState);
+  state.rngState = result.seed;
+  return result.value;
+}
+
+/** Draws a uniform value in [min, max) and advances `state.rngState`. */
+export function nextRandomBetween(
+  state: Pick<GameState, 'rngState'>,
+  min: number,
+  max: number,
+): number {
+  return min + (max - min) * nextRandomValue(state);
 }

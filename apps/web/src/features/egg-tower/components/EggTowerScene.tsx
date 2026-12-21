@@ -2,7 +2,13 @@
 
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef } from 'react';
-import type { GameInput, GameState, SimulationEvent, Vec2 } from '../game';
+import {
+  type GameInput,
+  type GameState,
+  MAX_STEP_SECONDS,
+  type SimulationEvent,
+  type Vec2,
+} from '../game';
 import {
   createFarmScene,
   type SceneHandle,
@@ -21,8 +27,6 @@ export interface EggTowerSceneProps {
     next: GameState,
   ) => void;
 }
-
-const MAX_FRAME_TIME = 0.1;
 
 /**
  * Owns the WebGL canvas and the game clock. The simulation lives in the game
@@ -83,8 +87,8 @@ export function EggTowerScene({
     };
     document.addEventListener('visibilitychange', handleVisibility);
 
-    // OGL writes inline pixel sizes onto the canvas, so measure the wrapper
-    // instead of the canvas itself to avoid locking the canvas to 1x1.
+    // Measure the wrapper instead of the canvas itself so the canvas is not
+    // locked to its initial 1x1 layout size.
     const resize = () => {
       const rect = container.getBoundingClientRect();
       if (rect.width > 0 && rect.height > 0) {
@@ -106,7 +110,7 @@ export function EggTowerScene({
 
       const deltaSeconds = Math.min(
         Math.max((now - lastTime) / 1000, 0),
-        MAX_FRAME_TIME,
+        MAX_STEP_SECONDS,
       );
       lastTime = now;
 

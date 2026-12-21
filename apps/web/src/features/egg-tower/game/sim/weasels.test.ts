@@ -29,11 +29,24 @@ describe('updateWeasels', () => {
 
   it('spawns a burrowing weasel at night when the timer elapses', () => {
     const state = nightState();
+    const coop = state.coops[0];
+    if (!coop) {
+      throw new Error('missing coop');
+    }
+    state.coops[0] = { ...coop, hens: 3 };
     const before = state.nextWeaselId;
     updateWeasels(state, 0.1, []);
     expect(state.weasels).toHaveLength(1);
     expect(state.weasels[0]?.phase).toBe('digging');
     expect(state.nextWeaselId).toBe(before + 1);
+  });
+
+  it('does not target a coop where the protected hens cannot be eaten', () => {
+    const state = nightState();
+    const before = state.nextWeaselId;
+    updateWeasels(state, 0.1, []);
+    expect(state.weasels).toHaveLength(0);
+    expect(state.nextWeaselId).toBe(before);
   });
 
   it('respects the active weasel cap', () => {

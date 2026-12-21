@@ -99,13 +99,10 @@ export function createInitialState(): GameState {
       dairy: { built: false, milk: 0, level: 1, bank: 0, fillTimer: 0 },
       cornfield: getCornClumpPositions().map((point, index) => ({
         id: index,
-        row: Math.floor(index / 10),
-        index: index % 10,
         x: point.x,
         z: point.z,
         regrowTimer: 0,
       })),
-      cornfieldSeed: 1,
     },
     market: {
       x: FARM_LAYOUT.market.x,
@@ -182,6 +179,8 @@ export function createInitialState(): GameState {
       chickensLost: 0,
       eggsRotten: 0,
       eggsTrashed: 0,
+      goodsRotten: 0,
+      goodsTrashed: 0,
       customersExploded: 0,
       cornHarvested: 0,
       cornbreadBaked: 0,

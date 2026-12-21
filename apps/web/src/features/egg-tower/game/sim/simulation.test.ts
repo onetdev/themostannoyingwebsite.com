@@ -637,7 +637,7 @@ describe('egg tower simulation', () => {
     expect(moved.coins).toBe(100);
   });
 
-  it('sends a weasel out of the cornfield at night to eat a hen and flee', () => {
+  it('raids a coop with more than the protected hens at night and retreats', () => {
     const state = createInitialState();
     const stocked: GameState = {
       ...state,
@@ -714,14 +714,14 @@ describe('egg tower simulation', () => {
     expect(next.stats.chickensLost).toBe(0);
   });
 
-  it('sends approaching weasels fleeing when dawn arrives', () => {
+  it('aborts digging weasels when dawn arrives', () => {
     const state = createInitialState();
     const weasel = {
       id: 1,
       x: 4,
       z: -11,
       facing: 0,
-      phase: 'approaching' as const,
+      phase: 'digging' as const,
       targetCoop: 0,
       phaseTimer: 0,
       targetHen: 0,
@@ -1410,6 +1410,60 @@ describe('egg tower rotten eggs and trash', () => {
     expect(trashed.coops[0]?.eggs).toBe(2);
     // Basket capacity is unchanged for fresh eggs.
     expect(trashed.worker.carriedRaw).toBeLessThanOrEqual(derived.capacity);
+  });
+
+  it('routes spoiled specialty goods to goods stats instead of egg stats', () => {
+    const state = withBarn(createInitialState());
+    const loaded: GameState = {
+      ...state,
+      nextWeaselTimer: 9999,
+      coops: state.coops.map((coop) => ({ ...coop, eggs: 0, rotten: 0 })),
+      kitchen: { ...state.kitchen, raw: 0, cooked: 0 },
+      worker: { ...state.worker, carriedRaw: 0, carriedCooked: 0 },
+      market: {
+        ...state.market,
+        nextCustomerTimer: 9999,
+        customers: [],
+        stand: {
+          ...state.market.stand,
+          raw: 0,
+          cooked: 0,
+          cornbread: 1,
+          cheese: 1,
+          rawRotten: 0,
+          cookedRotten: 0,
+          cornbreadRotten: 0,
+          cheeseRotten: 0,
+          cornbreadRotTimer: 0,
+          cheeseRotTimer: 0,
+        },
+      },
+    };
+    const settled = stepMany(loaded, EGG_ROT_SECONDS + 0.3);
+    expect(settled.stats.eggsRotten).toBe(0);
+    expect(settled.stats.goodsRotten).toBeGreaterThanOrEqual(2);
+  });
+
+  it('clears specialty goods when the worker trashes spoiled stock', () => {
+    const state = withBarn(createInitialState());
+    const loaded: GameState = {
+      ...state,
+      nextWeaselTimer: 9999,
+      kitchen: {
+        ...state.kitchen,
+        rawRotten: 1,
+        cornbreadRotten: 2,
+      },
+    };
+    const besideTrash = place(loaded, {
+      x: FARM_LAYOUT.trash.x,
+      z: FARM_LAYOUT.trash.z,
+    });
+    const trashed = stepMany(besideTrash, MAX_STEP_SECONDS);
+    expect(trashed.kitchen.rawRotten).toBe(0);
+    expect(trashed.kitchen.cornbreadRotten).toBe(0);
+    expect(trashed.stats.eggsTrashed).toBeGreaterThanOrEqual(1);
+    expect(trashed.stats.goodsTrashed).toBeGreaterThanOrEqual(2);
   });
 
   it('lets the trash collector employee dump rotten eggs into the bin', () => {

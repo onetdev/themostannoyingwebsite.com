@@ -13,7 +13,7 @@ import {
   getSiloCapacity,
   hasBarn,
 } from '../config';
-import type { GameState, SimulationEvent, Vec2 } from '../types';
+import type { CoopState, GameState, SimulationEvent, Vec2 } from '../types';
 
 const CORN_CUT_RADIUS = 0.75;
 const SILO_DEPOSIT_RADIUS = 1.8;
@@ -21,28 +21,38 @@ const DAIRY_COLLECT_RADIUS = 1.9;
 const BARN_DELIVERY_RADIUS = 2.4;
 const BARN_INTERACTION_RADIUS = 2.8;
 
-/** Total fresh eggs laid across all unlocked coops. */
-function totalHenCount(state: GameState): number {
+function coopHasEggRoom(coop: CoopState): boolean {
+  return coop.eggs + coop.rotten < getCoopEggCapacity(coop.storageLevel);
+}
+
+/** Hens that can lay right now (unlocked coop with egg storage room). */
+function layingHenCount(state: GameState): number {
   return state.coops.reduce(
-    (total, coop) => total + (coop.unlocked ? coop.hens : 0),
+    (total, coop) =>
+      coop.unlocked && coop.hens > 0 && coopHasEggRoom(coop)
+        ? total + coop.hens
+        : total,
     0,
   );
 }
 
 /**
  * Coops only lay while the silo has corn. Each laying hen consumes corn over
- * time from the silo stock; without a silo or corn, laying pauses.
+ * time from the silo stock; without a silo or corn, laying pauses. Hens in a
+ * full coop do not eat.
  */
 export function updateCoops(state: GameState, dt: number): void {
   const silo = state.buildings.silo;
   const cornAvailable = silo.built && silo.corn > 0;
-  const hens = totalHenCount(state);
-  if (cornAvailable && hens > 0) {
-    const consumed = Math.min(
-      silo.corn,
-      hens * CORN_FEED_PER_HEN_PER_SECOND * dt,
-    );
-    silo.corn = Math.max(0, silo.corn - consumed);
+  if (cornAvailable) {
+    const hens = layingHenCount(state);
+    if (hens > 0) {
+      const consumed = Math.min(
+        silo.corn,
+        hens * CORN_FEED_PER_HEN_PER_SECOND * dt,
+      );
+      silo.corn = Math.max(0, silo.corn - consumed);
+    }
   }
   const feedStopped = !cornAvailable;
   for (const coop of state.coops) {
@@ -132,7 +142,7 @@ function cutCornWithScythe(
     if (distance > CORN_CUT_RADIUS) {
       continue;
     }
-    const take = Math.min(CORN_PER_CUT, space);
+    const take = Math.min(CORN_PER_CUT * derived.cornYield, space);
     if (take <= 0) {
       continue;
     }
@@ -192,7 +202,7 @@ function handPickCornAtWorker(
     return 0;
   }
   const take = Math.min(
-    CORN_HAND_PICK_YIELD,
+    CORN_HAND_PICK_YIELD * derived.cornYield,
     Math.ceil(workerCornSpace(state)),
   );
   if (take <= 0) {

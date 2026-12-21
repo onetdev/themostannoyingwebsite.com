@@ -1,13 +1,25 @@
 'use client';
 
 import {
+  BANK_PITCHES,
+  BANK_TICK_COUNT,
+  BANK_TICK_INTERVAL,
   buildVoice,
+  DWELL_BUFFER_SECONDS,
+  HUM_BASE_HZ,
+  HUM_BUFFER_SECONDS,
   NOISE_SECONDS,
+  SFX_EVENTS,
+  type SfxBank,
   type SfxContext,
   type SfxEvent,
+  type SfxLoopBuffers,
   SOUNDS,
   type Voice,
 } from './sfx-definitions';
+
+/** Number of loops rendered after the event variants (dwell, bank, hum). */
+export const SFX_LOOP_COUNT = 3;
 
 function buildNoiseBuffer(
   ctx: SfxContext,
@@ -92,7 +104,7 @@ export async function renderSfxBank(
   }
   const ctx = new OfflineCtx(1, 1, sampleRate);
   const bank: SfxBank = {};
-  const total = SFX_EVENTS.length * variants + 2;
+  const total = SFX_EVENTS.length * variants + SFX_LOOP_COUNT;
   let done = 0;
   const tick = () => {
     done += 1;

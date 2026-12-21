@@ -180,23 +180,11 @@ function getSurfacingProgress(weasel: WeaselState): number {
   if (weasel.phase === 'grabbing') {
     return 1;
   }
-  if (weasel.phase === 'retreating') {
-    return 1 - THREE.MathUtils.clamp(weasel.phaseTimer / timing.retreat, 0, 1);
-  }
-  // Legacy above-ground phases stay fully surfaced.
-  return 1;
+  return 1 - THREE.MathUtils.clamp(weasel.phaseTimer / timing.retreat, 0, 1);
 }
 
 function animateBurrow(view: WeaselView, weasel: WeaselState): void {
   const timing = WEASEL_TIMING;
-  const isBurrowed =
-    weasel.phase === 'digging' ||
-    weasel.phase === 'grabbing' ||
-    weasel.phase === 'retreating';
-  if (!isBurrowed) {
-    view.burrow.visible = false;
-    return;
-  }
   view.burrow.visible = true;
   const elapsed = weasel.phaseTimer;
   // The hole punches open in the first third of the dig, stays open through

@@ -5,7 +5,6 @@ import {
   PICKUP_TRUCK_ARRIVAL_INTERVAL_MIN,
   PICKUP_TRUCK_ARRIVAL_POINT,
   PICKUP_TRUCK_CAPACITY,
-  PICKUP_TRUCK_DEPARTURE_POINT,
   PICKUP_TRUCK_DRIVE_SPEED,
   PICKUP_TRUCK_LOAD_PER_SECOND,
   PICKUP_TRUCK_LOAD_RADIUS,
@@ -15,17 +14,11 @@ import {
   PICKUP_TRUCK_PARKED_FACING,
 } from '../config';
 import { applySaleProceeds, roundCurrency } from '../economy';
-import { nextRandom } from '../rng';
+import { nextRandomBetween } from '../rng';
 import type { GameState, SimulationEvent, Vec2 } from '../types';
 
-function randomBetween(state: GameState, min: number, max: number): number {
-  const result = nextRandom(state.rngState);
-  state.rngState = result.seed;
-  return min + (max - min) * result.value;
-}
-
 function scheduleNextArrival(state: GameState): void {
-  state.truck.nextArrivalTimer = randomBetween(
+  state.truck.nextArrivalTimer = nextRandomBetween(
     state,
     PICKUP_TRUCK_ARRIVAL_INTERVAL_MIN,
     PICKUP_TRUCK_ARRIVAL_INTERVAL_MAX,
@@ -225,7 +218,7 @@ export function updateTruck(
       if (
         moveToward(
           truck,
-          PICKUP_TRUCK_DEPARTURE_POINT,
+          PICKUP_TRUCK_OFFSCREEN,
           dt,
           PICKUP_TRUCK_PARKED_FACING,
         )

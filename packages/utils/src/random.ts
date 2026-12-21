@@ -14,17 +14,30 @@ export function stringToSeed(str: string): number {
 }
 
 /**
+ * One deterministic mulberry32 step: advances the 32-bit seed and returns the
+ * next value in [0, 1). Callers that persist the seed (e.g. a saved game)
+ * can keep the state explicit instead of holding a generator closure.
+ */
+export function mulberry32Step(seed: number): { seed: number; value: number } {
+  let t = (seed + 0x6d2b79f5) | 0;
+  const nextSeed = t | 0;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  const value = ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  return { seed: nextSeed >>> 0, value };
+}
+
+/**
  * Deterministic PRNG
  * This generator will spit out the same number sequence on each new run for
  * the same seed.
  */
 export function mulberry32(seed: number) {
+  let state = seed >>> 0;
   return () => {
-    // biome-ignore lint: Biome might say confusing but it is an INTENTIONAL logic of the algo.
-    let t = (seed += 0x6d2b79f5);
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    const next = mulberry32Step(state);
+    state = next.seed;
+    return next.value;
   };
 }
 

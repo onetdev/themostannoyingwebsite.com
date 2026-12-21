@@ -319,8 +319,6 @@ export interface AccountingState {
 
 export interface CornClumpState {
   id: number;
-  row: number;
-  index: number;
   x: number;
   z: number;
   /** Seconds until the clump regrows; 0 means mature/cuttable. */
@@ -351,7 +349,6 @@ export interface BuildingsState {
   silo: SiloState;
   dairy: DairyState;
   cornfield: CornClumpState[];
-  cornfieldSeed: number;
 }
 
 export interface GameStats {
@@ -367,6 +364,10 @@ export interface GameStats {
   chickensLost: number;
   eggsRotten: number;
   eggsTrashed: number;
+  /** Specialty goods (cornmeal, cornbread, milk, cheese, butter) spoiled. */
+  goodsRotten: number;
+  /** Specialty goods discarded for being spoiled. */
+  goodsTrashed: number;
   customersExploded: number;
   cornHarvested: number;
   cornbreadBaked: number;
@@ -380,10 +381,8 @@ export interface GameStats {
  * - `digging`: a dirt hole opens under a hen; the weasel surfaces from below.
  * - `grabbing`: the weasel clamps onto the hen and drags it down into the hole.
  * - `retreating`: the weasel ducks back underground and the hole closes.
- * Old saves may still carry the pre-burrow `approaching`/`fleeing` phases.
  */
-export type WeaselPhase =
-  'digging' | 'grabbing' | 'retreating' | 'approaching' | 'fleeing';
+export type WeaselPhase = 'digging' | 'grabbing' | 'retreating';
 
 export interface WeaselState {
   id: number;

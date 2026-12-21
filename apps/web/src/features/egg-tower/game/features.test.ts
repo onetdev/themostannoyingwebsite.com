@@ -2,6 +2,7 @@ import {
   BAKERY_COST,
   BARN_PLOT_COST,
   fireEmployee,
+  type GameState,
   getDerivedStats,
   getPurchaseStations,
   getSiloCapacity,

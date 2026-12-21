@@ -3,7 +3,6 @@ import {
   getPickupTruckPrices,
   PICKUP_TRUCK_ARRIVAL_POINT,
   PICKUP_TRUCK_CAPACITY,
-  PICKUP_TRUCK_DEPARTURE_POINT,
   PICKUP_TRUCK_DRIVE_SPEED,
   PICKUP_TRUCK_MAX_WAIT_SECONDS,
   PICKUP_TRUCK_OFFSCREEN,
@@ -166,9 +165,9 @@ describe('pickup truck', () => {
     expect(events.some((event) => event.type === 'truck-departed')).toBe(true);
     expect(leavingZ).toBeGreaterThanOrEqual(PICKUP_TRUCK_ARRIVAL_POINT.z);
     expect(away.truck.nextArrivalTimer).toBeGreaterThan(0);
-    expect(
-      Math.abs(away.truck.z - PICKUP_TRUCK_DEPARTURE_POINT.z),
-    ).toBeLessThan(PICKUP_TRUCK_DRIVE_SPEED);
+    expect(Math.abs(away.truck.z - PICKUP_TRUCK_OFFSCREEN.z)).toBeLessThan(
+      PICKUP_TRUCK_DRIVE_SPEED,
+    );
   });
 
   it('leaves with a partial load after the patience window', () => {

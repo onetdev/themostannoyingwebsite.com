@@ -25,6 +25,7 @@ interface GameOverlaysProps {
   sfxVolume?: number;
   onMusicVolumeChange?: (volume: number) => void;
   onSfxVolumeChange?: (volume: number) => void;
+  onResetVolumes?: () => void;
 }
 
 /**
@@ -45,6 +46,7 @@ export function GameSidePanel({
   sfxVolume = 0.7,
   onMusicVolumeChange,
   onSfxVolumeChange,
+  onResetVolumes,
 }: GameOverlaysProps) {
   const t = useTranslations('eggTower');
   const [activePanel, setActivePanel] = useState<OverlayPanelId | null>(null);
@@ -178,6 +180,7 @@ export function GameSidePanel({
               sfxVolume={sfxVolume}
               onMusicVolumeChange={onMusicVolumeChange}
               onSfxVolumeChange={onSfxVolumeChange}
+              onResetVolumes={onResetVolumes}
             />
           </div>
         </div>

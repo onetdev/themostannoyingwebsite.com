@@ -98,8 +98,6 @@ function kitchenRecipeRuns(
         kitchen.cornbread += breadMake;
         state.stats.cornbreadBaked += breadMake;
       }
-    } else if (kitchen.cornmeal < 1 || kitchen.raw < 1) {
-      kitchen.bakeTimer = Math.max(0, kitchen.bakeTimer - dt * 0);
     }
   } else {
     kitchen.cornmeal = 0;
@@ -110,8 +108,6 @@ function kitchenRecipeRuns(
 
   // Dairy: churn milk into cheese and butter.
   if (state.buildings.dairy.built) {
-    const hasMilkRoom =
-      kitchen.milk + kitchen.milkRotten < DAIRY_PRODUCT_CAPACITY;
     const cheeseRoom =
       kitchen.cheese + kitchen.cheeseRotten < DAIRY_PRODUCT_CAPACITY;
     const butterRoom =
@@ -153,7 +149,6 @@ function kitchenRecipeRuns(
     } else {
       kitchen.churnTimer = 0;
     }
-    void hasMilkRoom;
   }
 
   return { cooking: anyCooking };

@@ -102,8 +102,6 @@ export interface DerivedStats {
   millDuration: number;
   bakeDuration: number;
   churnDuration: number;
-  siloCapacity: number;
-  dairyCapacity: number;
   cornbreadPrice: number;
   cheesePrice: number;
   butterPrice: number;
@@ -296,8 +294,6 @@ export function getDerivedStats(upgrades: UpgradeLevels): DerivedStats {
       (1 +
         KITCHEN_COOK_DURATION_PER_LEVEL * (kitchen - 1) +
         DAIRY_SPEED_PER_LEVEL * dairyLevel),
-    siloCapacity: getSiloCapacity(1),
-    dairyCapacity: getDairyCapacity(1),
     cornbreadPrice: roundPrice(CORNBREAD_PRICE + 2 * (market - 1)),
     cheesePrice: roundPrice(CHEESE_PRICE + 2.5 * (market - 1)),
     butterPrice: roundPrice(BUTTER_PRICE + 2 * (market - 1)),

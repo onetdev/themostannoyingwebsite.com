@@ -37,6 +37,7 @@ export function useAudioPreload(): AudioPreloadState {
         setProgress(nextProgress);
       }
     }).then((result) => {
+      window.clearTimeout(timeout);
       if (cancelled) {
         return;
       }

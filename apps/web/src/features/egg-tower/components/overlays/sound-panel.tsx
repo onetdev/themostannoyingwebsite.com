@@ -1,6 +1,6 @@
 'use client';
 
-import { Slider } from '@maw/ui-lib';
+import { Button, Slider } from '@maw/ui-lib';
 import { useTranslations } from 'next-intl';
 import type { SoundPanelProps } from './shared';
 
@@ -44,6 +44,7 @@ export function SoundPanel({
   sfxVolume,
   onMusicVolumeChange,
   onSfxVolumeChange,
+  onResetVolumes,
 }: SoundPanelProps) {
   const t = useTranslations('eggTower');
   return (
@@ -64,6 +65,18 @@ export function SoundPanel({
         onChange={onSfxVolumeChange}
         testId="egg-tower-sfx-volume"
       />
+      {onResetVolumes ? (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="w-fit"
+          onClick={onResetVolumes}
+          data-testid="egg-tower-reset-volumes"
+        >
+          {t('game.resetSound')}
+        </Button>
+      ) : null}
     </div>
   );
 }

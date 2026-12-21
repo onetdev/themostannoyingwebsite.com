@@ -18,7 +18,7 @@ const { convertToStandardMaterials, nameMeshesByMaterial, stripHelperObjects } =
  * `<row>[-l<level>].glb`, e.g. `coop-l1.glb`..`coop-l3.glb`, `worker.glb`,
  * `employee-l1.glb`..`employee-l5.glb`.
  *
- * Files follow the pipeline convention in `render/gltf.ts`: 1 unit = 1 world
+ * Files follow the pipeline convention in `render/glb/gltf.ts`: 1 unit = 1 world
  * unit at the game's native scale, +Z forward, origin at the feet/base with
  * the model's X/Z footprint centered on the origin. Runtime-only helpers
  * (labels, progress bars, smoke puffs, carried goods, the worker's scythe and

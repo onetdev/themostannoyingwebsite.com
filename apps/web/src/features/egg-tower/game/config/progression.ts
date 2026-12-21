@@ -140,9 +140,6 @@ export const WEASEL_MAX_INTERVAL = 50;
 export const WEASEL_MAX_ACTIVE = 2;
 /** Hens a coop keeps safe from weasels at baseline (weasels never eat the last two). */
 export const WEASEL_BASE_PROTECTED_HENS = 2;
-/** Legacy overground chase speed kept for old saves that still walk. */
-export const WEASEL_SPEED = 4.2;
-export const WEASEL_FLEE_SPEED = 5.4;
 /** Seconds the hole opens and the weasel climbs out. */
 export const WEASEL_DIG_SECONDS = 1.1;
 /** Seconds the weasel grabs the hen and pulls it down into the hole. */
@@ -180,8 +177,6 @@ export const PICKUP_TRUCK_OFFSCREEN: Vec2 = {
   x: PICKUP_TRUCK_ARRIVAL_POINT.x,
   z: PICKUP_TRUCK_GATE_Z + 14,
 };
-export const PICKUP_TRUCK_DEPARTURE_POINT: Vec2 = { ...PICKUP_TRUCK_OFFSCREEN };
-
 export const AUTOMATION_ORDER = [
   'autoCollector',
   'autoCook',
@@ -246,7 +241,7 @@ export const AUTOMATION_DEFINITIONS: Record<
 export const HARVESTER_BONUS_CAPACITY = 8;
 /** Extra movement speed multiplier for the harvester. */
 export const HARVESTER_SPEED_MULTIPLIER = 1.15;
-/** Order the staff drawer, progress stats and achievements list helpers in. */
+/** Order the classic helpers appear in staff UI, showcase/GLB variants and achievements. */
 export const FULL_CREW_ORDER = [
   'autoCollector',
   'autoCook',
