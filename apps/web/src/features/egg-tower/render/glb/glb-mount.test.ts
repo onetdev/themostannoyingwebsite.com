@@ -8,16 +8,15 @@ jest.mock('./gltf', () => ({
 
 import { createGlbMount } from './glb-mount';
 
-/** Mirrors the exporter layout: scene -> row root -> recentered model root. */
+/** Mirrors the authored GLB layout: a single named root with model children. */
 function exportedModel(): {
   scene: THREE.Group;
   modelRoot: THREE.Group;
   release: jest.Mock;
 } {
   const scene = new THREE.Group();
-  const rowRoot = new THREE.Group();
   const modelRoot = new THREE.Group();
-  modelRoot.position.set(1.5, 0.2, -0.5);
+  modelRoot.name = 'barn';
   const body = new THREE.Mesh(
     new THREE.BoxGeometry(1, 1, 1),
     new THREE.MeshToonMaterial({ name: 'barn' }),
@@ -26,8 +25,7 @@ function exportedModel(): {
   const lid = new THREE.Group();
   lid.name = 'lid';
   modelRoot.add(body, lid);
-  rowRoot.add(modelRoot);
-  scene.add(rowRoot);
+  scene.add(modelRoot);
   return { scene, modelRoot, release: jest.fn() };
 }
 
@@ -56,8 +54,8 @@ describe('createGlbMount', () => {
     acquireGltfModel.mockReset();
   });
 
-  it('replaces procedural visuals with a recentered GLB and keeps runtime parts', async () => {
-    const { scene, modelRoot, release } = exportedModel();
+  it('replaces procedural visuals with the loaded GLB and keeps runtime parts', async () => {
+    const { scene, release } = exportedModel();
     acquireGltfModel.mockResolvedValue({ scene, release });
     const { root, procedural } = proceduralRoot();
     const kept = root.children[1] as THREE.Mesh;
@@ -74,8 +72,6 @@ describe('createGlbMount', () => {
     expect(procedural.visible).toBe(false);
     expect(kept.visible).toBe(true);
     expect(root.children).toContain(scene);
-    // Export recentering is undone so local coordinates line up.
-    expect(modelRoot.position.toArray()).toEqual([0, 0, 0]);
     expect(scene.getObjectByName('lid')?.visible).toBe(false);
     mount.dispose();
   });

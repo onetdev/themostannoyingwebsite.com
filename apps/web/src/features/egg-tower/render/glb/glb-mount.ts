@@ -7,9 +7,8 @@ import { acquireGltfModel, type GltfInstance } from './gltf';
  * The procedural builder stays in place as the immediate/fallback visual.
  * Runtime-only children (chickens, smoke, progress bars, egg stacks, carried
  * goods) opt out of the swap with `userData.eggTowerKeep = true`; everything
- * else is hidden while a GLB is mounted. Export recenters the model root on
- * its base, so the mount resets that one offset node to reuse the original
- * local coordinates inside the runtime root.
+ * else is hidden while a GLB is mounted. GLBs are authored at game scale with
+ * their base on the origin, so the mounted root lines up with the runtime root.
  */
 
 export interface GlbMountOptions {
@@ -97,18 +96,6 @@ function hideGlbParts(
   });
 }
 
-/**
- * The exporter writes `scene -> row root -> recentered model root`. Resetting
- * the recentered root restores the original local coordinates of every child.
- */
-function resetExportOffset(model: THREE.Group): void {
-  const rowRoot = model.children[0];
-  const modelRoot = rowRoot?.children[0];
-  if (modelRoot) {
-    modelRoot.position.set(0, 0, 0);
-  }
-}
-
 export function createGlbMount({
   root,
   hideNodeNames = [],
@@ -164,7 +151,6 @@ export function createGlbMount({
             return;
           }
           const model = instance.scene;
-          resetExportOffset(model);
           hideGlbParts(model, hiddenNodes, hideNodePrefixes, hiddenMaterials);
           detachCurrent();
           applyProceduralVisibility('hide');

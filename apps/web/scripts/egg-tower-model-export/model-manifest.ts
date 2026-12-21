@@ -1,0 +1,109 @@
+/**
+ * Manifest for the Egg Tower model pipeline.
+ *
+ * - `modelsDir`: runtime GLBs served by the app.
+ * - `blenderFile`: master Blender project (one scene per model, named after
+ *   the output GLB file without extension).
+ *
+ * The scripts in this folder drive Blender from Node; the Python that runs
+ * inside Blender lives in `blender/*.py` and receives its job as JSON in the
+ * `EGG_TOWER_JOB` environment variable.
+ */
+import { resolve } from 'node:path';
+
+/** Directory (relative to `apps/web`) that holds the exported GLBs. */
+export const MODELS_RELATIVE_DIR = 'public/assets/egg-tower/models';
+
+/** Master Blender project, relative to `apps/web`. */
+export const BLENDER_PROJECT_RELATIVE_PATH =
+  'assets-src/egg-tower/models.blend';
+
+/** Every model file the game expects, without the `.glb` extension. */
+export const MODEL_NAMES = [
+  'coop-l1',
+  'coop-l2',
+  'coop-l3',
+  'barn-l1',
+  'barn-l2',
+  'barn-l3',
+  'tower-l1',
+  'tower-l2',
+  'tower-l3',
+  'tower-l4',
+  'tower-l5',
+  'silo-l1',
+  'silo-l2',
+  'silo-l3',
+  'dairy-l1',
+  'dairy-l2',
+  'dairy-l3',
+  'bakery',
+  'stand',
+  'trash',
+  'worker',
+  'employee-l1',
+  'employee-l2',
+  'employee-l3',
+  'employee-l4',
+  'employee-l5',
+  'customer-l1',
+  'customer-l2',
+  'customer-l3',
+  'customer-l4',
+  'weasel',
+  'corn',
+  'harvester',
+] as const;
+
+/** Root object name each model file carries in the GLB/scene. */
+const MODEL_ROOTS: Readonly<Record<string, string>> = {
+  'coop-l1': 'coop',
+  'coop-l2': 'coop',
+  'coop-l3': 'coop',
+  'barn-l1': 'barn',
+  'barn-l2': 'barn',
+  'barn-l3': 'barn',
+  'tower-l1': 'tower',
+  'tower-l2': 'tower',
+  'tower-l3': 'tower',
+  'tower-l4': 'tower',
+  'tower-l5': 'tower',
+  'silo-l1': 'silo',
+  'silo-l2': 'silo',
+  'silo-l3': 'silo',
+  'dairy-l1': 'dairy',
+  'dairy-l2': 'dairy',
+  'dairy-l3': 'dairy',
+  bakery: 'bakery',
+  stand: 'stand',
+  trash: 'trash',
+  worker: 'worker',
+  'employee-l1': 'employee',
+  'employee-l2': 'employee',
+  'employee-l3': 'employee',
+  'employee-l4': 'employee',
+  'employee-l5': 'employee',
+  'customer-l1': 'customer',
+  'customer-l2': 'customer',
+  'customer-l3': 'customer',
+  'customer-l4': 'customer',
+  weasel: 'weasel',
+  corn: 'corn',
+  harvester: 'harvester',
+};
+
+export function getModelRootName(modelName: string): string {
+  const root = MODEL_ROOTS[modelName];
+  if (!root) {
+    throw new Error(`Unknown Egg Tower model: ${modelName}`);
+  }
+  return root;
+}
+
+export function getModelsDir(): string {
+  return resolve(process.cwd(), MODELS_RELATIVE_DIR);
+}
+
+export function getBlenderProjectPath(): string {
+  return resolve(process.cwd(), BLENDER_PROJECT_RELATIVE_PATH);
+}

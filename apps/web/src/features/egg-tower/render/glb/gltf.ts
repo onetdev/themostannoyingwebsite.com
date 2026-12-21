@@ -18,9 +18,9 @@ export const GLB_MODEL_BASE_PATH = '/assets/egg-tower/models';
  * Cache-busting revision appended to every GLB URL. `/assets/*` is served with
  * a one-year immutable cache, so re-exported models at the same path would be
  * hidden behind already-cached responses. Bump this whenever models are
- * re-exported with `build:egg-tower-models`.
+ * re-exported from `assets-src/egg-tower/models.blend` with `models:export`.
  */
-export const GLB_MODEL_VERSION = '7';
+export const GLB_MODEL_VERSION = '8';
 
 export interface LoadedGltfModel {
   scene: THREE.Group;

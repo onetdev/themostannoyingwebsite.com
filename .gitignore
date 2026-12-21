@@ -46,3 +46,6 @@ yarn-error.log*
 # Lefthook local overrides
 lefthook-local.yml
 .lefthook-local.yml
+
+# Blender backup files
+*.blend1

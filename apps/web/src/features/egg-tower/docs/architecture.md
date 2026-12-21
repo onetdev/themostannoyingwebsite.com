@@ -52,7 +52,6 @@ egg-tower/
     scene.ts               scene composition and tick entry
     sync.ts                syncs scene views from simulation state
     debug-overlay.ts       redpill overlay
-    export-entry.ts        stable entry for the headless GLB export script
     core/                  world, materials, geometry, textures, camera, layouts, sprites
     glb/                   GLB loader, mount swapping, state-driven bindings
     models/                procedural building/prop/figure model builders
@@ -110,14 +109,19 @@ egg-tower/
   game state. Failed loads silently keep the procedural fallback.
 - Cache busting: `GLB_MODEL_VERSION` in `render/glb/gltf.ts` is appended to
   every GLB URL; bump it whenever models are re-exported.
-- Exporting: `apps/web/scripts/egg-tower-model-export/` builds every showcase
-  row/variant headlessly through `render/export-entry.ts` and writes 33 GLBs
+- Source of truth: `apps/web/assets-src/egg-tower/models.blend` holds one
+  Blender scene per GLB (`coop-l1`, `worker`, ...). Objects are stored as
+  `<scene>__<node name>` with an `egg_tower_node` property; the export script
+  restores the node names, gives the glTF scene a `<name>-scene` label (so
+  three's `GLTFLoader` does not rename the root) and writes the 33 GLBs
   (`coop-l1..l3`, `barn-l1..l3`, `tower-l1..l5`, `silo-l1..l3`,
   `dairy-l1..l3`, `bakery`, `stand`, `trash`, `weasel`, `corn`, `worker`,
   `employee-l1..l5`, `harvester`, `customer-l1..l4`).
-- Commands: `pnpm --filter @maw/web run build:egg-tower-models` regenerates
-  them; `pnpm --filter @maw/web run verify:egg-tower-models` parses every file
-  and checks non-empty bounds.
+- Commands (from `apps/web`): `pnpm run models:seed` bootstraps `models.blend`
+  from the GLBs on disk; `pnpm run models:export` exports every scene;
+  `pnpm run verify:egg-tower-models` checks bounds, base/centering, root node,
+  runtime node names and material names. The scripts embed their Blender
+  Python scripts under `scripts/egg-tower-model-export/blender/`.
 
 ## Audio
 
@@ -183,5 +187,6 @@ the pure 3-row grid/scroll math.
    `sim-employees.ts`.
 5. Extend `render/actors/employees.ts` (or the GLB binding in
    `render/glb/glb-bindings.ts`) so the role is rendered.
-6. Add or update GLBs if the role has an authored model, bump
-   `GLB_MODEL_VERSION`, and regenerate with `build:egg-tower-models`.
+6. Add or update the scene in `assets-src/egg-tower/models.blend` if the role
+   has an authored model, run `pnpm run models:export`, bump
+   `GLB_MODEL_VERSION`, and add any required nodes to the verifier contracts.

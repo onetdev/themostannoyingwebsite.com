@@ -576,8 +576,7 @@ flow and rendering/audio/GLB pipeline.
   (buildings, corn, datacenter, lamps, truck, ground textures, coop tiers,
   upgrade props, stations, figures, fence, environment, showcase pieces);
   `actors/` (customers, employees, chickens, egg flights, floating coins,
-  order bubbles, zzz); `showcase/` (model showcase grid); `debug-overlay.ts`
-  and `export-entry.ts`.
+  order bubbles, zzz); `showcase/` (model showcase grid); `debug-overlay.ts`.
 - `audio/` — `sfx-definitions.ts` (event union + recipes), `sfx-render.ts`
   (offline bank renderer), `sfx-runtime.ts` (`EggTowerSfx` player + `sfx`
   singleton), `engine.ts` (barrel), `music.ts` (Tone.js offline loops),
@@ -659,9 +658,9 @@ unit`, `+Z` forward, origin at the feet/base). `render/glb/gltf.ts` wraps
 `GLTFLoader` with a cache that converts glTF `MeshStandardMaterial`s to the
 farm's banded `MeshToonMaterial` on load and hands out cloned instances
 (`acquireGltfModel`) with reference-counted disposal. `render/glb/glb-mount.ts`
-swaps each procedural model subtree for its GLB when ready (recentring the
-exported base offset and keeping runtime-only children such as chickens, smoke,
-egg stacks, progress bars, the worker's scythe/corn and the weasel burrow), and
+swaps each procedural model subtree for its GLB when ready (keeping
+runtime-only children such as chickens, smoke, egg stacks, progress bars, the
+worker's scythe/corn and the weasel burrow), and
 `render/glb/glb-bindings.ts` drives the variant choice from game state: tiered
 coops (`coop-l1..l3`), barn (`barn-l1..l3`), silo (`silo-l1..l3`), dairy
 (`dairy-l1..l3`), single `bakery`/`stand`/`trash`/`weasel`/`worker`,
@@ -672,20 +671,24 @@ center (`tower-l1..l5`) is exported for editing and the showcase only; runtime
 keeps its procedural blocks so rack LEDs and the roof beacon can animate. Bump
 `GLB_MODEL_VERSION` in `render/glb/gltf.ts` whenever models are re-exported.
 
-**Exporting every procedural model:** the showcase models double as the source
-of truth for editable assets. `apps/web/scripts/egg-tower-model-export/` builds
-each showcase row/variant headlessly through `render/export-entry.ts` (canvas
-sprites and UI helpers stripped, materials converted to glTF-friendly
-`MeshStandardMaterial`, meshes named after their palette material) and writes
-33 standalone GLBs at native game scale centered on their base:
+**Authoring the GLBs (Blender is the source of truth):** the editable master
+project lives at `apps/web/assets-src/egg-tower/models.blend` — one Blender
+scene per GLB, named after the output file (`coop-l1`, `worker`, ...), with
+objects stored as `<scene>__<node name>` plus an `egg_tower_node` custom
+property holding the real node name. Edit the scene in Blender and export all
+33 GLBs with `pnpm --filter @maw/web run models:export`, then bump
+`GLB_MODEL_VERSION` and run `pnpm --filter @maw/web run verify:egg-tower-models`.
+The scripts drive Blender from Node (`scripts/egg-tower-model-export/`); the
+Blender-side Python lives in `scripts/egg-tower-model-export/blender/`.
 
 - `coop-l1..l3`, `barn-l1..l3`, `tower-l1..l5`, `silo-l1..l3`, `dairy-l1..l3`
 - `bakery`, `stand`, `trash`, `weasel`, `corn`, `worker`
 - `employee-l1..l5`, `harvester`, `customer-l1..l4`
 
-Run `pnpm --filter @maw/web run build:egg-tower-models` to regenerate them and
-`pnpm --filter @maw/web run verify:egg-tower-models` to check every file parses
-with non-empty bounds. The showcase itself keeps building procedurally from the
-same `render/showcase/showcase-models.ts` builders so the GLBs can be edited
-externally (including with agentic CAD tools such as Sculta) and re-imported
-later.
+`pnpm --filter @maw/web run models:seed` rebuilds `models.blend` from the GLBs
+currently on disk (one-time bootstrap / recovery when the `.blend` is lost).
+The verifier checks bounds, ground/base centering, root node, runtime node
+names (`figure`, `leftArm`, `lid`, `body`, `tail`, `milkCan`, `cow`, ...) and
+materials (`kitchenFire`, `cornModel`). The showcase still builds procedurally
+from `render/showcase/showcase-models.ts`, and the procedural builders remain
+the fallback while each family migrates to GLB-first.
