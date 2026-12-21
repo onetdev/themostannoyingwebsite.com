@@ -92,6 +92,12 @@ function getGlbVariantName(row: ShowcaseRow, level: number): string | null {
       return 'weasel.glb';
     case 'harvester':
       return 'harvester.glb';
+    case 'silo':
+      return `silo-l${level}.glb`;
+    case 'dairy':
+      return `dairy-l${level}.glb`;
+    case 'bakery':
+      return 'bakery.glb';
     default:
       return null;
   }

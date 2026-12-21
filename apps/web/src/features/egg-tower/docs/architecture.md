@@ -110,13 +110,13 @@ egg-tower/
   runtime children onto named GLB anchor nodes (`coopSign`, `eggStack`,
   `coopProgress`, `rawEggStack`, `cookedEggStack`, `chimneySmoke`,
   `kitchenFire`, `kitchenProgress`, `kitchenZzz`, `standProgress`, `lid`,
-  `carry`) and rebinds figure rigs (`figure`/`head`/`leftArm`/`rightArm`/
-  `leftLeg`/`rightLeg`) so walking animations swing the authored limbs.
-  Coops, barn, stand, trash, worker, employees, harvester, customers and the
-  weasel are GLB-first (the TS side only builds runtime scaffolding: chickens,
-  egg stacks, progress bars, smoke, zzz, the sign sprite, customer marks and
-  the weasel burrow); the silo, dairy and bakery still keep procedural visuals
-  as fallback. Failed loads keep the fallback where it exists.
+  `carry`, `ovenGlow`) and rebinds figure rigs (`figure`/`head`/`leftArm`/
+  `rightArm`/`leftLeg`/`rightLeg`) so walking animations swing the authored
+  limbs. Coops, barn, stand, trash, silo, dairy, bakery, worker, employees,
+  harvester, customers and the weasel are GLB-first (the TS side only builds
+  runtime scaffolding: chickens, egg stacks, progress bars, smoke puffs, zzz,
+  the sign sprite, customer marks, the weasel burrow and placeholder slots for
+  authored nodes). Failed loads leave the slot empty.
 - Cache busting: `GLB_MODEL_VERSION` in `render/glb/gltf.ts` is appended to
   every GLB URL; bump it whenever models are re-exported.
 - Source of truth: `apps/web/assets-src/egg-tower/models.blend` holds one

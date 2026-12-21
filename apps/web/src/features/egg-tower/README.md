@@ -645,10 +645,10 @@ Typing `youspinmeround` opens `ModelShowcase`
 (`render/showcase/showcase.ts`). It builds one row per model family
 (`SHOWCASE_ROWS`, 14 rows), normalizes each variant into its cell, draws fixed
 `Object`/`Lv 1..5` headers and per-row pills, and shows exactly three rows at
-a time. Rows for families that are already GLB-first (`coop`, `barn`, `stand`,
-`trash`) load their GLB variants directly; the remaining rows still build from
-the procedural builders in `render/showcase/showcase-models.ts` until they
-migrate. Pure grid and scroll math live in
+a time. Rows for GLB-first families (`coop`, `barn`, `silo`, `dairy`, `bakery`,
+`stand`, `trash`, `worker`, `employee`, `customer`, `weasel`, `harvester`)
+load their GLB variants directly; `tower` and `corn` still build from
+`render/showcase/showcase-models.ts` until they migrate. Pure grid and scroll math live in
 `render/showcase/showcase-layout.ts`. `W`/`S`, wheel and touch wheel scroll
 rows with eased slide-in/out animation while every visible model rotates
 individually. The command is a viewer helper (`isViewerCommand`) and does not
@@ -669,15 +669,13 @@ egg stacks, progress bars, smoke, zzz, lid). `GLB-first` families mount their
 GLB directly and keep only runtime scaffolding in TS:
 
 - **GLB-first:** coops (`coop-l1..l3`), barn (`barn-l1..l3`), `stand`, `trash`,
-  `worker`, `employee-l1..l5` per role, `harvester`, `customer-l1..l4` by
-  `colorIndex`, `weasel`.
-- **Still procedural with GLB swap:** silo (`silo-l1..l3`), dairy
-  (`dairy-l1..l3`), `bakery`.
+  silo (`silo-l1..l3`), dairy (`dairy-l1..l3`), `bakery`, `worker`,
+  `employee-l1..l5` per role, `harvester`, `customer-l1..l4` by `colorIndex`,
+  `weasel`.
 - **Procedural runtime only:** the data center (`tower-l1..l5` is exported for
   editing/showcase; runtime keeps procedural blocks so rack LEDs and the roof
   beacon animate), the cornfield, and carried corn.
-- Failed loads keep the procedural fallback where one still exists; a GLB-first
-  slot stays empty instead of drawing a duplicate model. Bump
+- Failed loads leave the slot empty instead of drawing a duplicate model. Bump
   `GLB_MODEL_VERSION` in `render/glb/gltf.ts` whenever models are re-exported.
 
 **Authoring the GLBs (Blender is the source of truth):** the editable master
@@ -698,11 +696,12 @@ Blender-side Python lives in `scripts/egg-tower-model-export/blender/`.
 currently on disk (one-time bootstrap / recovery when the `.blend` is lost).
 The verifier checks bounds, ground/base centering, root node, runtime node
 names (`figure`, `leftArm`, `lid`, `body`, `tail`, `carry`, `milkCan`, `cow`,
-anchor nodes such as `eggStack`/`coopSign`/`coopProgress` and
+`ovenGlow`, anchor nodes such as `eggStack`/`coopSign`/`coopProgress`,
 `rawEggStack`/`cookedEggStack`/`chimneySmoke`/`kitchenFire`/`kitchenProgress`/
-`kitchenZzz`/`standProgress`) and materials (`kitchenFire`, `cornModel`).
+`kitchenZzz`/`standProgress` and the silo `cornModel-*` cobs) and materials
+(`kitchenFire`, `cornModel`).
 Anchor nodes are empty objects the runtime re-parents its dynamic children
 onto; placing them in the GLB keeps those children aligned across variants
 whose recentered offsets differ. The showcase loads GLBs directly for
-GLB-first rows and still builds the remaining rows procedurally from
-`render/showcase/showcase-models.ts` while the rest of the families migrate.
+GLB-first rows; `tower` and `corn` still build procedurally from
+`render/showcase/showcase-models.ts`.

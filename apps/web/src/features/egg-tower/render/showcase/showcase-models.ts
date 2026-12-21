@@ -7,11 +7,6 @@ import {
   SILO_MAX_LEVEL,
 } from '../../game';
 import type { FarmWorld } from '../core/world';
-import {
-  createBakery,
-  createDairy,
-  createSilo,
-} from '../models/buildings-farm';
 import { createCornPlantMesh } from '../models/corn-model';
 import { createDataCenter, syncDataCenter } from '../models/datacenter';
 
@@ -77,43 +72,6 @@ function buildTowerCells(world: FarmWorld): ShowcaseRawCell[] {
   });
 }
 
-function cloneAcrossLevels(
-  source: THREE.Group,
-  levels: number,
-): ShowcaseRawCell[] {
-  source.position.set(0, 0, 0);
-  source.visible = true;
-  return Array.from({ length: levels }, (_, index) => ({
-    model: index === 0 ? source : source.clone(true),
-    level: index + 1,
-  }));
-}
-
-function buildSiloCells(world: FarmWorld): ShowcaseRawCell[] {
-  return Array.from({ length: SILO_MAX_LEVEL }, (_, index) => {
-    const level = index + 1;
-    const view = createSilo(world);
-    view.root.position.set(0, 0, 0);
-    view.root.visible = true;
-    view.tiers.forEach((tier, tierIndex) => {
-      tier.visible = tierIndex < level;
-    });
-    view.cornStack.forEach((cob, cobIndex) => {
-      cob.visible = cobIndex < 4;
-    });
-    return { model: view.root, level };
-  });
-}
-
-function buildDairyCells(world: FarmWorld): ShowcaseRawCell[] {
-  const view = createDairy(world);
-  view.root.visible = true;
-  view.milkCans.forEach((can, index) => {
-    can.visible = index < 2;
-  });
-  return cloneAcrossLevels(view.root, DAIRY_MAX_LEVEL);
-}
-
 function buildCornCell(world: FarmWorld): ShowcaseRawCell[] {
   const group = new THREE.Group();
   for (let index = 0; index < 3; index += 1) {
@@ -134,17 +92,6 @@ export function buildShowcaseRawCells(
   switch (row.id) {
     case 'tower':
       return buildTowerCells(world);
-    case 'silo':
-      return buildSiloCells(world);
-    case 'dairy':
-      return buildDairyCells(world);
-    case 'bakery': {
-      const view = createBakery(world);
-      view.root.position.set(0, 0, 0);
-      view.root.visible = true;
-      view.ovenGlow.visible = true;
-      return [{ model: view.root, level: 1 }];
-    }
     case 'corn':
       return buildCornCell(world);
     default:

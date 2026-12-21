@@ -30,6 +30,15 @@ const FIGURE_NODES = [
 
 const EMPLOYEE_NODES = [...FIGURE_NODES, 'carry'] as const;
 
+// Runtime reveals cobs by corn stock (`cornStack.length` = 10) and milk cans
+// by milk stock (3 cans), so the authored counts are part of the contract.
+const SILO_NODES = Array.from(
+  { length: 10 },
+  (_, index) => `cornModel-${index}`,
+);
+// GLTFLoader sanitizes the Blender `.001`/`.002` suffixes to plain digits.
+const DAIRY_NODES = ['cow', 'cow001', 'milkCan', 'milkCan001', 'milkCan002'];
+
 const MODEL_CONTRACTS: Readonly<Record<string, ModelContract>> = {
   'coop-l1': {
     nodes: ['eggStack', 'coopSign', 'coopProgress'],
@@ -76,13 +85,16 @@ const MODEL_CONTRACTS: Readonly<Record<string, ModelContract>> = {
     ],
     materials: ['kitchenFire'],
   },
-  'silo-l1': { materials: ['cornModel'] },
-  'silo-l2': { materials: ['cornModel'] },
-  'silo-l3': { materials: ['cornModel'] },
-  'dairy-l1': { nodes: ['milkCan', 'cow'], nodePrefixes: ['milkCan', 'cow'] },
-  'dairy-l2': { nodes: ['milkCan', 'cow'], nodePrefixes: ['milkCan', 'cow'] },
-  'dairy-l3': { nodes: ['milkCan', 'cow'], nodePrefixes: ['milkCan', 'cow'] },
-  bakery: { materials: ['kitchenFire'] },
+  'silo-l1': { nodes: SILO_NODES, materials: ['cornModel'] },
+  'silo-l2': { nodes: SILO_NODES, materials: ['cornModel'] },
+  'silo-l3': { nodes: SILO_NODES, materials: ['cornModel'] },
+  'dairy-l1': { nodes: DAIRY_NODES },
+  'dairy-l2': { nodes: DAIRY_NODES },
+  'dairy-l3': { nodes: DAIRY_NODES },
+  bakery: {
+    nodes: ['ovenGlow', 'chimneySmoke'],
+    materials: ['kitchenFire'],
+  },
   stand: { nodes: ['rawEggStack', 'cookedEggStack', 'standProgress'] },
   trash: { nodes: ['lid'] },
   weasel: { nodes: ['body', 'tail'] },

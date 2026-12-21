@@ -169,59 +169,49 @@ function makeTargets() {
       views: employeeViews as RuntimeGlbTargets['employees']['views'],
     },
     weasels: { views: [weasel] },
-    silo: { root: new THREE.Group() } as RuntimeGlbTargets['silo'],
-    dairy: { root: new THREE.Group() } as RuntimeGlbTargets['dairy'],
-    bakery: { root: new THREE.Group() } as RuntimeGlbTargets['bakery'],
+    silo: {
+      root: new THREE.Group(),
+      cornStack: Array.from({ length: 10 }, (_, index) => {
+        const cob = new THREE.Object3D();
+        cob.name = `cornModel-${index}`;
+        return cob;
+      }),
+    } as RuntimeGlbTargets['silo'],
+    dairy: {
+      root: new THREE.Group(),
+      cows: [new THREE.Object3D(), new THREE.Object3D()],
+      milkCans: [
+        new THREE.Object3D(),
+        new THREE.Object3D(),
+        new THREE.Object3D(),
+      ],
+    } as RuntimeGlbTargets['dairy'],
+    bakery: {
+      root: new THREE.Group(),
+      ovenGlow: new THREE.Group(),
+      smoke: { anchor: new THREE.Group(), puffs: [] },
+    } as RuntimeGlbTargets['bakery'],
   };
   return { targets, coop, kitchen, stand, trashBin, worker, weasel, customer };
 }
 
-function makeScene(modelName: string): THREE.Group {
-  const scene = new THREE.Group();
-  const root = new THREE.Group();
-  root.name = modelName.split('-')[0]?.replace('.glb', '') ?? modelName;
-  scene.add(root);
-  const addNode = (
-    name: string,
-    offset: [number, number, number],
-    parent: THREE.Object3D = root,
-  ) => {
-    const node = new THREE.Group();
-    node.name = name;
-    node.position.set(...offset);
-    parent.add(node);
-    return node;
-  };
+type AddNode = (
+  name: string,
+  offset?: [number, number, number],
+  parent?: THREE.Object3D,
+) => THREE.Group;
 
-  if (modelName.startsWith('coop-l')) {
-    const chicken = new THREE.Group();
-    chicken.name = 'chicken';
-    root.add(chicken);
-    addNode('coopSign', [-1.12, 0.817, 2.005]);
-    addNode('eggStack', [0.98, 0.077, 1.425]);
-    addNode('coopProgress', [0, 2.287, -0.035]);
-  } else if (modelName.startsWith('barn-l')) {
-    addNode('kitchenFire', [1.335, 1.31, 0.211]);
-    addNode('chimneySmoke', [0.675, 3.53, -1.189]);
-    addNode('rawEggStack', [1.515, 1.04, 0.201]);
-    addNode('cookedEggStack', [1.515, 1.04, -0.679]);
-    addNode('kitchenProgress', [1.355, 3.76, -0.139]);
-    addNode('kitchenZzz', [1.605, 2.61, 0.511]);
-  } else if (modelName === 'stand.glb') {
-    addNode('rawEggStack', [-0.363, 0.789, -0.31]);
-    addNode('cookedEggStack', [0.177, 0.789, 0.25]);
-    addNode('standProgress', [0.057, 2.259, -0.03]);
-  } else if (modelName === 'trash.glb') {
-    addNode('lid', [0.18, 1.08, 0]);
-  } else if (modelName === 'weasel.glb') {
-    const offset = addNode('Node_1', [0, 0, 0]);
-    const body = addNode('body', [0, 0, 0], offset);
-    addNode('tail', [0, 0.17, -0.2], body);
-  } else if (
-    modelName === 'worker.glb' ||
-    modelName.startsWith('employee-l') ||
-    modelName.startsWith('customer-l')
-  ) {
+interface SceneSpec {
+  match: (modelName: string) => boolean;
+  build: (root: THREE.Group, addNode: AddNode, modelName: string) => void;
+}
+
+const FIGURE_SCENE: SceneSpec = {
+  match: (name) =>
+    name === 'worker.glb' ||
+    name.startsWith('employee-l') ||
+    name.startsWith('customer-l'),
+  build: (_root, addNode) => {
     const figure = addNode('figure', [0, -0.06, 0]);
     addNode('carry', [0, 1.96, 0], figure);
     addNode('leftArm', [-0.28, 1.14, 0], figure);
@@ -229,9 +219,110 @@ function makeScene(modelName: string): THREE.Group {
     addNode('leftLeg', [-0.13, 0.62, 0], figure);
     addNode('rightLeg', [0.13, 0.62, 0], figure);
     addNode('head', [0, 1.52, 0], figure);
-  } else if (modelName === 'harvester.glb') {
-    addNode('carry', [0, 1.16, 0]);
-  }
+  },
+};
+
+const SCENE_SPECS: readonly SceneSpec[] = [
+  {
+    match: (name) => name.startsWith('coop-l'),
+    build: (root, addNode) => {
+      const chicken = new THREE.Group();
+      chicken.name = 'chicken';
+      root.add(chicken);
+      addNode('coopSign', [-1.12, 0.817, 2.005]);
+      addNode('eggStack', [0.98, 0.077, 1.425]);
+      addNode('coopProgress', [0, 2.287, -0.035]);
+    },
+  },
+  {
+    match: (name) => name.startsWith('barn-l'),
+    build: (_root, addNode) => {
+      addNode('kitchenFire', [1.335, 1.31, 0.211]);
+      addNode('chimneySmoke', [0.675, 3.53, -1.189]);
+      addNode('rawEggStack', [1.515, 1.04, 0.201]);
+      addNode('cookedEggStack', [1.515, 1.04, -0.679]);
+      addNode('kitchenProgress', [1.355, 3.76, -0.139]);
+      addNode('kitchenZzz', [1.605, 2.61, 0.511]);
+    },
+  },
+  {
+    match: (name) => name === 'stand.glb',
+    build: (_root, addNode) => {
+      addNode('rawEggStack', [-0.363, 0.789, -0.31]);
+      addNode('cookedEggStack', [0.177, 0.789, 0.25]);
+      addNode('standProgress', [0.057, 2.259, -0.03]);
+    },
+  },
+  {
+    match: (name) => name === 'trash.glb',
+    build: (_root, addNode) => {
+      addNode('lid', [0.18, 1.08, 0]);
+    },
+  },
+  {
+    match: (name) => name === 'weasel.glb',
+    build: (_root, addNode) => {
+      const offset = addNode('Node_1');
+      const body = addNode('body', [0, 0, 0], offset);
+      addNode('tail', [0, 0.17, -0.2], body);
+    },
+  },
+  FIGURE_SCENE,
+  {
+    match: (name) => name === 'harvester.glb',
+    build: (_root, addNode) => {
+      addNode('carry', [0, 1.16, 0]);
+    },
+  },
+  {
+    match: (name) => name.startsWith('silo-l'),
+    build: (_root, addNode, modelName) => {
+      const tiers = ['siloTierBase'];
+      if (!modelName.includes('silo-l1')) tiers.push('siloTierMid');
+      if (modelName.includes('silo-l3')) tiers.push('siloTierTop');
+      for (const tier of tiers) addNode(tier);
+      for (let index = 0; index < 10; index += 1) {
+        addNode(`cornModel-${index}`);
+      }
+    },
+  },
+  {
+    match: (name) => name.startsWith('dairy-l'),
+    build: (_root, addNode) => {
+      for (const name of [
+        'cow',
+        'cow.001',
+        'milkCan',
+        'milkCan.001',
+        'milkCan.002',
+      ]) {
+        addNode(name);
+      }
+    },
+  },
+  {
+    match: (name) => name === 'bakery.glb',
+    build: (_root, addNode) => {
+      addNode('ovenGlow');
+      addNode('chimneySmoke');
+    },
+  },
+];
+
+function makeScene(modelName: string): THREE.Group {
+  const scene = new THREE.Group();
+  const root = new THREE.Group();
+  root.name = modelName.split('-')[0]?.replace('.glb', '') ?? modelName;
+  scene.add(root);
+  const addNode: AddNode = (name, offset = [0, 0, 0], parent = root) => {
+    const node = new THREE.Group();
+    node.name = name;
+    node.position.set(...offset);
+    parent.add(node);
+    return node;
+  };
+  const spec = SCENE_SPECS.find((entry) => entry.match(modelName));
+  spec?.build(root, addNode, modelName);
   return scene;
 }
 
@@ -367,5 +458,36 @@ describe('runtime GLB bindings', () => {
 
     bindings.dispose();
     expect(weasel.body.parent).toBe(weasel.group);
+  });
+
+  it('binds silo cobs, dairy cows/cans and bakery oven/smoke to authored nodes', async () => {
+    const { targets } = makeTargets();
+    const bindings = createRuntimeGlbBindings(targets);
+    const fallbackCobs = targets.silo.cornStack;
+    const fallbackCans = targets.dairy.milkCans;
+    const fallbackOven = targets.bakery.ovenGlow;
+
+    bindings.sync(state as GameState);
+    await flush();
+
+    expect(acquireGltfModel).toHaveBeenCalledWith('silo-l1.glb');
+    expect(targets.silo.cornStack).not.toBe(fallbackCobs);
+    expect(targets.silo.cornStack).toHaveLength(10);
+    expect(targets.silo.cornStack[0]?.name).toBe('cornModel-0');
+    expect(targets.silo.cornStack[0]?.parent?.name).toBe('silo');
+
+    expect(acquireGltfModel).toHaveBeenCalledWith('dairy-l2.glb');
+    expect(targets.dairy.cows).toHaveLength(2);
+    expect(targets.dairy.milkCans).toHaveLength(3);
+    expect(targets.dairy.milkCans).not.toBe(fallbackCans);
+
+    expect(acquireGltfModel).toHaveBeenCalledWith('bakery.glb');
+    expect(targets.bakery.ovenGlow).not.toBe(fallbackOven);
+    expect(targets.bakery.smoke.anchor.parent?.name).toBe('chimneySmoke');
+
+    bindings.dispose();
+    expect(targets.silo.cornStack).toBe(fallbackCobs);
+    expect(targets.dairy.milkCans).toBe(fallbackCans);
+    expect(targets.bakery.ovenGlow).toBe(fallbackOven);
   });
 });

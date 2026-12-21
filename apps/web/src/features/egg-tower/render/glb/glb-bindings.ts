@@ -329,23 +329,83 @@ export function createRuntimeGlbBindings(
     weaselMounts.set(view, mount);
   }
 
-  // Buildings; the data center stays procedural so its rack LEDs animate.
+  // Silo: tiered GLBs; bind the authored corn pile so `syncSilo` reveals cobs
+  // by stock level instead of hiding the baked material.
+  const fallbackSiloCobs = targets.silo.cornStack;
   const siloMount = track(
     createGlbMount({
       root: targets.silo.root,
-      hideMaterialNames: ['cornModel'],
+      onMount: (model) => {
+        const cobs: THREE.Object3D[] = [];
+        for (let index = 0; index < fallbackSiloCobs.length; index += 1) {
+          const cob = model.getObjectByName(`cornModel-${index}`);
+          if (cob) {
+            cobs.push(cob);
+          }
+        }
+        if (cobs.length > 0) {
+          targets.silo.cornStack = cobs;
+        }
+      },
+      onUnmount: () => {
+        targets.silo.cornStack = fallbackSiloCobs;
+      },
     }),
   );
+
+  // Dairy: tiered GLBs; bind the authored cow and milk-can nodes to the
+  // runtime visibility/rotation slots.
+  const fallbackDairyCows = targets.dairy.cows;
+  const fallbackDairyCans = targets.dairy.milkCans;
   const dairyMount = track(
     createGlbMount({
       root: targets.dairy.root,
-      hideNodePrefixes: ['milkCan', 'cow'],
+      onMount: (model) => {
+        const cows: THREE.Object3D[] = [];
+        const cans: THREE.Object3D[] = [];
+        model.traverse((object) => {
+          if (object.name.startsWith('cow')) {
+            cows.push(object);
+          } else if (object.name.startsWith('milkCan')) {
+            cans.push(object);
+          }
+        });
+        if (cows.length > 0) {
+          targets.dairy.cows = cows;
+        }
+        if (cans.length > 0) {
+          targets.dairy.milkCans = cans;
+        }
+      },
+      onUnmount: () => {
+        targets.dairy.cows = fallbackDairyCows;
+        targets.dairy.milkCans = fallbackDairyCans;
+      },
     }),
+  );
+
+  // Bakery: authored oven mesh drives the active glow; smoke puffs ride the
+  // `chimneySmoke` anchor.
+  const fallbackOven = targets.bakery.ovenGlow;
+  const bakerySmoke = createAnchorAttachment(
+    targets.bakery.smoke.anchor,
+    'chimneySmoke',
   );
   const bakeryMount = track(
     createGlbMount({
       root: targets.bakery.root,
-      hideMaterialNames: ['kitchenFire'],
+      onMount: (model) => {
+        attachAnchors([bakerySmoke], model);
+        const oven = model.getObjectByName('ovenGlow');
+        if (oven) {
+          fallbackOven.visible = false;
+          targets.bakery.ovenGlow = oven;
+        }
+      },
+      onUnmount: () => {
+        restoreAnchors([bakerySmoke]);
+        targets.bakery.ovenGlow = fallbackOven;
+      },
     }),
   );
 

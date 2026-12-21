@@ -386,12 +386,7 @@ export function syncSceneViews(
   // Barn exists only once its plot is purchased; its tier is picked by the
   // GLB binding from `upgrades.kitchen`.
   kitchen.group.visible = state.buildings.barnBuilt;
-  syncSilo(
-    silo,
-    state.buildings.silo.built,
-    state.buildings.silo.corn,
-    state.buildings.silo.level,
-  );
+  syncSilo(silo, state.buildings.silo.built, state.buildings.silo.corn);
   syncDairy(
     dairy,
     state.buildings.dairy.built,
