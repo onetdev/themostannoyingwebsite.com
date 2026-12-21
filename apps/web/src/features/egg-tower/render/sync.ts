@@ -18,7 +18,6 @@ import { type CustomerPool, syncCustomers } from './actors/customers';
 import { type EggFlights, pendingEggs } from './actors/egg-flights';
 import { type EmployeeViews, syncEmployees } from './actors/employees';
 import { updateZzzIndicator } from './actors/zzz';
-import type { Materials } from './core/materials';
 import { updateProgressBar } from './core/progress';
 import type {
   createCoop,
@@ -73,7 +72,6 @@ export interface SceneViews {
   cornfield: CornfieldView;
   truck: TruckView;
   lamps: LampsView;
-  materials: Materials;
 }
 
 export interface SceneRuntime {
@@ -231,10 +229,8 @@ function syncCoopBody({
   runtime,
   deltaSeconds,
 }: CoopBodyContext): void {
-  // Coop models are cumulative: base tier plus higher-tier additions.
-  coop.modelTiers.forEach((tier, tierIndex) => {
-    tier.visible = tierIndex === 0 || data.quotaLevel > tierIndex;
-  });
+  // Coop tiers are authored GLB variants selected by `quotaLevel`; the coop
+  // root itself only toggles visibility when the plot is unlocked.
   const visibleChickens = Math.max(
     0,
     Math.min(coop.chickens.length, data.hens),
@@ -302,10 +298,12 @@ function syncStand(stand: QueueStandView, state: GameState) {
 }
 
 function updateBarnSmoke(
-  puffs: KitchenView['smoke'],
+  smoke: KitchenView['smoke'],
   elapsed: number,
   active: boolean,
 ): void {
+  // Puffs are positioned relative to the GLB `chimneySmoke` anchor.
+  const puffs = smoke.puffs;
   puffs.forEach((puff, index) => {
     if (!active) {
       puff.visible = false;
@@ -314,9 +312,9 @@ function updateBarnSmoke(
     const phase = (((elapsed * 0.35 + index / puffs.length) % 1) + 1) % 1;
     puff.visible = true;
     puff.position.set(
-      0.92 + Math.sin(phase * Math.PI * 2) * 0.12,
-      3.45 + phase * 0.95,
-      -0.95 + Math.cos(phase * Math.PI * 2) * 0.08,
+      Math.sin(phase * Math.PI * 2) * 0.12,
+      phase * 0.95,
+      Math.cos(phase * Math.PI * 2) * 0.08,
     );
     const scale = 0.18 + phase * 0.42;
     puff.scale.set(scale, scale, scale);
@@ -325,8 +323,11 @@ function updateBarnSmoke(
 
 function syncTrashBin(bin: TrashBin, state: GameState): void {
   // The lid jiggles whenever the bin is being used (worker or trash helper).
+  // The authored GLB lid carries its own resting tilt, captured at bind time.
   const wobble = Math.sin(state.elapsed * 9) * 0.04;
-  bin.lid.rotation.z = 0.28 + wobble;
+  const baseTilt =
+    (bin.lid.userData.eggTowerBaseTilt as number | undefined) ?? 0.28;
+  bin.lid.rotation.z = baseTilt + wobble;
 }
 
 function syncMarker(marker: THREE.Mesh, target: Vec2 | null) {
@@ -372,7 +373,6 @@ export function syncSceneViews(
     cornfield,
     truck,
     lamps,
-    materials,
     trashBin,
   } = views;
   const derived = getDerivedStats(state.upgrades);
@@ -383,13 +383,9 @@ export function syncSceneViews(
   syncWorkerFigure(worker, state.elapsed, state.worker.isMoving);
 
   syncCoops(coops, state, runtime, deltaSeconds);
-  // Barn exists only once its plot is purchased.
+  // Barn exists only once its plot is purchased; its tier is picked by the
+  // GLB binding from `upgrades.kitchen`.
   kitchen.group.visible = state.buildings.barnBuilt;
-  kitchen.modelTiers.forEach((tier, index) => {
-    tier.visible =
-      state.buildings.barnBuilt &&
-      (index === 0 || state.upgrades.kitchen > index);
-  });
   syncSilo(
     silo,
     state.buildings.silo.built,
@@ -414,7 +410,7 @@ export function syncSceneViews(
   syncWorkerScytheAndCorn(worker, state);
   syncStand(stand, state);
   syncTrashBin(trashBin, state);
-  syncCustomers(customers, state, materials);
+  syncCustomers(customers, state);
   syncEmployees(employees, state);
   syncStations(stations, state, options.formatStation);
   syncWeasels(weasels, state);
@@ -446,10 +442,18 @@ export function syncSceneViews(
   );
   const isBarnCooking = state.buildings.barnBuilt && state.kitchen.raw > 0;
   kitchen.fire.visible = isBarnCooking;
-  kitchen.fire.scale.set(
-    0.18 + Math.abs(Math.sin(state.elapsed * 5)) * 0.04,
-    0.26 + Math.abs(Math.sin(state.elapsed * 5)) * 0.08,
-    0.24,
+  // The authored fire mesh is sized from the GLB; its pulse scales the
+  // authored base size rather than overwriting it.
+  const fireScale = kitchen.fire.scale;
+  const base =
+    (kitchen.fire.userData.eggTowerBaseScale as THREE.Vector3 | undefined) ??
+    fireScale.clone();
+  kitchen.fire.userData.eggTowerBaseScale = base;
+  const firePulse = Math.abs(Math.sin(state.elapsed * 5));
+  fireScale.set(
+    base.x * (1 + firePulse * 0.22),
+    base.y * (1 + firePulse * 0.3),
+    base.z,
   );
   updateBarnSmoke(kitchen.smoke, state.elapsed, isBarnCooking);
 

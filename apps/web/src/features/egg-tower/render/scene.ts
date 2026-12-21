@@ -193,7 +193,6 @@ export function createFarmScene(
     lamps,
     debugOverlay,
     upgradeProps,
-    materials: world.materials,
   };
   const glbBindings = createRuntimeGlbBindings({
     coops,
@@ -217,8 +216,9 @@ export function createFarmScene(
 
   followCamera.snapTo(FARM_LAYOUT.workerStart);
 
-  // Runtime GLB models are requested during the first sync; the procedural
-  // builders stay live until each authored model finishes loading.
+  // Runtime GLB models are requested during the first sync. GLB-first
+  // families appear once their model loads; the others keep their procedural
+  // builder live in the meantime.
 
   function resize(nextWidth: number, nextHeight: number) {
     width = Math.max(1, Math.round(nextWidth));

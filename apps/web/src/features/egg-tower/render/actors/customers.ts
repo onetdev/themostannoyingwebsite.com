@@ -2,11 +2,14 @@ import * as THREE from 'three';
 import type { GameState } from '../../game';
 import { BILLBOARD_PITCH } from '../core/camera';
 import { createLabelCanvas, createSpriteMesh } from '../core/draw-sprite';
-import type { ColorKey, Materials } from '../core/materials';
 import { addMesh } from '../core/mesh';
 import { createCanvasSprite, refreshCanvasSprite } from '../core/textures';
 import type { FarmWorld } from '../core/world';
-import { animateFigure, createFigure, type FigureRig } from '../models/figures';
+import {
+  animateFigure,
+  createFigureRig,
+  type FigureRig,
+} from '../models/figures';
 import {
   drawOrderBubble,
   getOrderBubbleItems,
@@ -19,7 +22,6 @@ import {
 export interface CustomerView {
   group: THREE.Group;
   rig: FigureRig;
-  body: THREE.Mesh;
   star: THREE.Group;
   servedMark: THREE.Group;
   angryMark: THREE.Group;
@@ -34,21 +36,6 @@ export interface CustomerPool {
 
 export const MAX_RENDERED_CUSTOMERS = 16;
 
-const SHIRT_KEYS: readonly ColorKey[] = [
-  'customerShirt0',
-  'customerShirt1',
-  'customerShirt2',
-  'customerShirt3',
-];
-
-const HAT_STYLES = ['none', 'straw', 'cap', 'bandana'] as const;
-const PANTS_KEYS: readonly ColorKey[] = [
-  'customerHair',
-  'workerOveralls',
-  'workerShoe',
-  'treeTrunk',
-];
-
 export function createCustomerPool(world: FarmWorld): CustomerPool {
   const { gl, scene, geometries, materials } = world;
   const views: CustomerView[] = [];
@@ -58,25 +45,9 @@ export function createCustomerPool(world: FarmWorld): CustomerPool {
     scene.add(group);
     group.visible = false;
 
-    const rig = createFigure(world, {
-      shirt: materials.customerShirt0,
-      pants: materials[PANTS_KEYS[index % PANTS_KEYS.length] ?? 'customerHair'],
-      skin: materials.customerSkin,
-      hair: materials.customerHair,
-      hat:
-        HAT_STYLES[index % HAT_STYLES.length] === 'none'
-          ? null
-          : (HAT_STYLES[index % HAT_STYLES.length] as
-              | 'straw'
-              | 'cap'
-              | 'bandana'),
-      hatColor: materials.customerHair,
-    });
-    rig.root.parent?.remove(rig.root);
-    group.add(rig.root);
-    rig.root.position.set(0, 0, 0);
-    const body = rig.torso;
-
+    // Customers are authored GLB variants (`customer-l1..l4`); the runtime
+    // root holds a placeholder rig until the matching color variant mounts.
+    const rig = createFigureRig(group);
     const star = new THREE.Group();
     star.position.set(0, 2.05, 0);
     star.userData.eggTowerKeep = true;
@@ -155,7 +126,6 @@ export function createCustomerPool(world: FarmWorld): CustomerPool {
     views.push({
       group,
       rig,
-      body,
       star,
       servedMark,
       angryMark,
@@ -172,11 +142,7 @@ function animateWalk(view: CustomerView, elapsed: number, isMoving: boolean) {
   animateFigure(view.rig, elapsed * 9, isMoving, 0.48);
 }
 
-export function syncCustomers(
-  pool: CustomerPool,
-  state: GameState,
-  materials: Materials,
-) {
+export function syncCustomers(pool: CustomerPool, state: GameState) {
   const { views } = pool;
   views.forEach((view, index) => {
     const customer = state.market.customers[index];
@@ -188,10 +154,6 @@ export function syncCustomers(
     view.group.visible = true;
     view.group.position.set(customer.x, 0, customer.z);
     view.group.rotation.y = customer.facing;
-    view.body.material =
-      materials[
-        SHIRT_KEYS[customer.colorIndex % SHIRT_KEYS.length] ?? 'customerShirt0'
-      ];
     const isLeaving = customer.phase === 'leaving';
     const items = getOrderBubbleItems(customer.order);
     view.orderBubble.visible = !isLeaving && items.length > 0;

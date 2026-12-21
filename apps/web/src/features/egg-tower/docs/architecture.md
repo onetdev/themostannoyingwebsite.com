@@ -90,7 +90,8 @@ egg-tower/
   (`ssr: false`); `render/scene.ts` builds the renderer, lights, fog, camera and
   world, and exposes the tick loop.
 - `render/sync.ts` maps simulation state to scene views each frame (models,
-  actors, progress bars, labels). Models are procedural builders under
+  actors, progress bars, labels). GLB-first families mount authored GLBs under
+  `public/assets/egg-tower/models/`; remaining procedural builders live under
   `render/models/` and `render/actors/`.
 - Fullscreen layout: the farm uses `MeshToonMaterial` banded shading, sun
   shadows (`PCFSoftShadowMap`), fog and `ACESFilmicToneMapping`; `day-night.ts`
@@ -103,10 +104,19 @@ egg-tower/
 - `render/glb/gltf.ts` wraps `GLTFLoader`: caches prototypes, converts glTF
   `MeshStandardMaterial` to banded `MeshToonMaterial`, and hands out cloned
   instances with reference-counted disposal.
-- `render/glb/glb-mount.ts` swaps a procedural subtree for a GLB when ready
-  (keeping runtime-only children such as chickens, smoke, egg stacks, smoke,
-  scythe/corn and burrow); `render/glb/glb-bindings.ts` picks variants from
-  game state. Failed loads silently keep the procedural fallback.
+- `render/glb/glb-mount.ts` replaces a subtree's procedural visuals with its
+  GLB when ready (keeping runtime-only children flagged in `userData`);
+  `render/glb/glb-bindings.ts` picks variants from game state and re-parents
+  runtime children onto named GLB anchor nodes (`coopSign`, `eggStack`,
+  `coopProgress`, `rawEggStack`, `cookedEggStack`, `chimneySmoke`,
+  `kitchenFire`, `kitchenProgress`, `kitchenZzz`, `standProgress`, `lid`,
+  `carry`) and rebinds figure rigs (`figure`/`head`/`leftArm`/`rightArm`/
+  `leftLeg`/`rightLeg`) so walking animations swing the authored limbs.
+  Coops, barn, stand, trash, worker, employees, harvester, customers and the
+  weasel are GLB-first (the TS side only builds runtime scaffolding: chickens,
+  egg stacks, progress bars, smoke, zzz, the sign sprite, customer marks and
+  the weasel burrow); the silo, dairy and bakery still keep procedural visuals
+  as fallback. Failed loads keep the fallback where it exists.
 - Cache busting: `GLB_MODEL_VERSION` in `render/glb/gltf.ts` is appended to
   every GLB URL; bump it whenever models are re-exported.
 - Source of truth: `apps/web/assets-src/egg-tower/models.blend` holds one

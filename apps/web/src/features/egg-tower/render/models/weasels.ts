@@ -20,10 +20,10 @@ export interface WeaselView {
   /** Root at the burrow, facing the coop. */
   group: THREE.Group;
   /** Animated parts ride this group so the hole stays put. */
-  body: THREE.Group;
+  body: THREE.Object3D;
   /** The dirt hole and mound in the grass. */
   burrow: THREE.Group;
-  tail: THREE.Group;
+  tail: THREE.Object3D;
 }
 
 export interface WeaselPool {
@@ -33,7 +33,6 @@ export interface WeaselPool {
 const MAX_WEASELS = 4;
 const HOLE_RADIUS = 0.24;
 const MOUND_HEIGHT = 0.1;
-const _OPENER_RADIUS = 0.11;
 
 function buildBurrow(world: FarmWorld): {
   burrow: THREE.Group;
@@ -94,7 +93,6 @@ function buildBurrow(world: FarmWorld): {
 }
 
 function buildWeasel(world: FarmWorld): WeaselView {
-  const { gl, geometries, materials } = world;
   const group = new THREE.Group();
   group.visible = false;
   world.scene.add(group);
@@ -104,64 +102,18 @@ function buildWeasel(world: FarmWorld): WeaselView {
   // The burrow keeps its own reference for animation; stash the opener on it.
   burrow.userData.opener = opener;
 
+  // Empty placeholders until `weasel.glb` mounts and the GLB binding rebinds
+  // the authored `body`/`tail` nodes into these slots.
   const body = new THREE.Group();
   body.name = 'body';
   body.position.y = 0;
   group.add(body);
 
-  addMesh(gl, {
-    parent: body,
-    geometry: geometries.sphere,
-    program: materials.weasel,
-    position: [0, 0.16, 0],
-    scale: [0.2, 0.18, 0.42],
-  });
-  addMesh(gl, {
-    parent: body,
-    geometry: geometries.sphere,
-    program: materials.weasel,
-    position: [0, 0.22, 0.26],
-    scale: [0.18, 0.17, 0.2],
-  });
-  for (const side of [-1, 1]) {
-    addMesh(gl, {
-      parent: body,
-      geometry: geometries.sphere,
-      program: materials.weasel,
-      position: [side * 0.08, 0.34, 0.24],
-      scale: [0.07, 0.09, 0.05],
-    });
-    addMesh(gl, {
-      parent: body,
-      geometry: geometries.sphere,
-      program: materials.barnWindow,
-      position: [side * 0.06, 0.25, 0.35],
-      scale: [0.035, 0.035, 0.035],
-    });
-  }
   const tail = new THREE.Group();
   tail.name = 'tail';
   tail.position.set(0, 0.17, -0.2);
   body.add(tail);
-  addMesh(gl, {
-    parent: tail,
-    geometry: geometries.sphere,
-    program: materials.weaselTail,
-    position: [0, 0, -0.34],
-    scale: [0.14, 0.13, 0.72],
-  });
 
-  for (const x of [-0.1, 0.1]) {
-    for (const z of [-0.12, 0.12]) {
-      addMesh(gl, {
-        parent: body,
-        geometry: geometries.box,
-        program: materials.weaselPaw,
-        position: [x, 0.04, z],
-        scale: [0.06, 0.08, 0.12],
-      });
-    }
-  }
   return { group, body, burrow, tail };
 }
 

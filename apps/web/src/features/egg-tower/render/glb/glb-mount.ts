@@ -2,13 +2,15 @@ import * as THREE from 'three';
 import { acquireGltfModel, type GltfInstance } from './gltf';
 
 /**
- * Runtime swap between a procedural model subtree and its exported GLB.
+ * Runtime mount that swaps a model subtree's procedural visuals for its
+ * exported GLB.
  *
- * The procedural builder stays in place as the immediate/fallback visual.
- * Runtime-only children (chickens, smoke, progress bars, egg stacks, carried
- * goods) opt out of the swap with `userData.eggTowerKeep = true`; everything
- * else is hidden while a GLB is mounted. GLBs are authored at game scale with
- * their base on the origin, so the mounted root lines up with the runtime root.
+ * Families with a procedural fallback keep that builder in place as the
+ * immediate visual; GLB-first roots only hold runtime scaffolding. Runtime-only
+ * children (chickens, smoke, progress bars, egg stacks, carried goods) opt out
+ * of the swap with `userData.eggTowerKeep = true`; everything else is hidden
+ * while a GLB is mounted. GLBs are authored at game scale with their base on
+ * the origin, so the mounted root lines up with the runtime root.
  */
 
 export interface GlbMountOptions {

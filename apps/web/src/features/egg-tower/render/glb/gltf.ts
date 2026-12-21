@@ -9,8 +9,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
  *   feet/base of the object.
  * - Files live beside the route's other public assets so they only fetch when
  *   the lazy EggTowerScene mounts and asks for them.
- * - Models are optional: callers keep their procedural builder as the
- *   immediate/fallback representation and swap in the loaded scene when ready.
+ * - Migrated families mount their GLB directly; families not yet migrated
+ *   keep a procedural builder as the immediate/fallback representation.
  */
 export const GLB_MODEL_BASE_PATH = '/assets/egg-tower/models';
 
@@ -20,7 +20,7 @@ export const GLB_MODEL_BASE_PATH = '/assets/egg-tower/models';
  * hidden behind already-cached responses. Bump this whenever models are
  * re-exported from `assets-src/egg-tower/models.blend` with `models:export`.
  */
-export const GLB_MODEL_VERSION = '8';
+export const GLB_MODEL_VERSION = '10';
 
 export interface LoadedGltfModel {
   scene: THREE.Group;

@@ -15,6 +15,7 @@ import {
   fitModelInSlot,
   SHOWCASE_MAX_LEVELS,
   SHOWCASE_ROWS,
+  type ShowcaseRow,
   type ShowcaseRowId,
 } from './showcase-models';
 
@@ -56,29 +57,118 @@ export interface ShowcaseCell {
   /** Slot group positioned at the cell center; rotates in place. */
   root: THREE.Group;
   level: number;
+  /** Releases any GLB instance acquired for this cell. */
+  release: () => void;
 }
 
 export interface ShowcaseRowView {
   id: ShowcaseRowId;
   group: THREE.Group;
   cells: ShowcaseCell[];
+  /** Releases every GLB instance owned by this row's cells. */
+  dispose: () => void;
   /** Easing target for the row group's Y position. */
   targetY: number;
+}
+
+/** Model families that are already GLB-only; the rest still build in code. */
+function getGlbVariantName(row: ShowcaseRow, level: number): string | null {
+  switch (row.id) {
+    case 'coop':
+      return `coop-l${level}.glb`;
+    case 'barn':
+      return `barn-l${level}.glb`;
+    case 'stand':
+      return 'stand.glb';
+    case 'trash':
+      return 'trash.glb';
+    case 'worker':
+      return 'worker.glb';
+    case 'employee':
+      return `employee-l${level}.glb`;
+    case 'customer':
+      return `customer-l${level}.glb`;
+    case 'weasel':
+      return 'weasel.glb';
+    case 'harvester':
+      return 'harvester.glb';
+    default:
+      return null;
+  }
+}
+
+function createGlbShowcaseCell(
+  row: ShowcaseRow,
+  level: number,
+  group: THREE.Group,
+  isDisposed: () => boolean,
+): ShowcaseCell {
+  const root = new THREE.Group();
+  root.position.set(getShowcaseLevelX(level), 0, 0);
+  group.add(root);
+  const model = new THREE.Group();
+  root.add(model);
+  const release = { current: () => {} };
+  const name = getGlbVariantName(row, level);
+  if (name) {
+    // Load lazily: the loader pulls an ESM-only three addon that unit tests
+    // importing this module (without WebGL) must not evaluate.
+    void import('../glb/gltf')
+      .then(({ acquireGltfModel }) => {
+        if (isDisposed()) {
+          return null;
+        }
+        return acquireGltfModel(name);
+      })
+      .then((instance) => {
+        if (!instance) {
+          return;
+        }
+        if (isDisposed()) {
+          instance.release();
+          return;
+        }
+        model.add(instance.scene);
+        fitModelInSlot(model);
+        release.current = () => instance.release();
+      })
+      .catch(() => {
+        // Leave the slot empty; the rest of the showcase still renders.
+      });
+  }
+  return { root, level, release: () => release.current() };
 }
 
 export function buildShowcaseRows(world: FarmWorld): ShowcaseRowView[] {
   return SHOWCASE_ROWS.map((row) => {
     const group = new THREE.Group();
     world.scene.add(group);
-    const cells = buildShowcaseRawCells(world, row).map(({ model, level }) => {
-      const root = new THREE.Group();
-      root.position.set(getShowcaseLevelX(level), 0, 0);
-      fitModelInSlot(model);
-      root.add(model);
-      group.add(root);
-      return { root, level };
-    });
-    return { id: row.id, group, cells, targetY: 0 };
+    const usesGlb = getGlbVariantName(row, 1) !== null;
+    let disposed = false;
+    const cells = usesGlb
+      ? Array.from({ length: row.levels }, (_, index) =>
+          createGlbShowcaseCell(row, index + 1, group, () => disposed),
+        )
+      : buildShowcaseRawCells(world, row).map(({ model, level }) => {
+          const root = new THREE.Group();
+          root.position.set(getShowcaseLevelX(level), 0, 0);
+          fitModelInSlot(model);
+          root.add(model);
+          group.add(root);
+          return { root, level, release: () => {} };
+        });
+    return {
+      id: row.id,
+      group,
+      cells,
+      dispose() {
+        disposed = true;
+        for (const cell of cells) {
+          cell.release();
+        }
+      },
+      targetY: 0,
+    };
   });
 }
 
@@ -403,6 +493,7 @@ export function createShowcaseScene(
     destroy() {
       window.cancelAnimationFrame(rafId);
       for (const row of rows) {
+        row.dispose();
         row.group.removeFromParent();
       }
       disposeObject(world.scene);

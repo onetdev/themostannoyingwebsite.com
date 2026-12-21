@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import type * as THREE from 'three';
 import {
   COOP_UPGRADE_MAX_LEVEL,
   DAIRY_MAX_LEVEL,
@@ -53,9 +53,57 @@ function modelName(prefix: string, level: number, max: number): string {
   return `${prefix}-l${clampLevel(level, max)}.glb`;
 }
 
-function findGroup(model: THREE.Object3D, name: string): THREE.Group | null {
-  const found = model.getObjectByName(name);
-  return found instanceof THREE.Group ? found : null;
+function findNode(model: THREE.Object3D, name: string): THREE.Object3D | null {
+  return model.getObjectByName(name) ?? null;
+}
+
+interface AnchorAttachment {
+  target: THREE.Object3D;
+  anchorName: string;
+  fallbackParent: THREE.Object3D;
+  fallbackPosition: THREE.Vector3;
+}
+
+/**
+ * Runtime-only children (egg stacks, progress bars, signs, smoke, zzz) are
+ * authored as named anchor nodes in the GLB. Re-parenting them onto the
+ * mounted node keeps them aligned across variants whose recentered offsets
+ * differ (for example a tiered barn or coop).
+ */
+function createAnchorAttachment(
+  target: THREE.Object3D,
+  anchorName: string,
+): AnchorAttachment {
+  const fallbackParent = target.parent ?? target;
+  return {
+    target,
+    anchorName,
+    fallbackParent,
+    fallbackPosition: target.position.clone(),
+  };
+}
+
+function attachAnchors(
+  attachments: readonly AnchorAttachment[],
+  model: THREE.Object3D,
+): void {
+  for (const attachment of attachments) {
+    const anchor = model.getObjectByName(attachment.anchorName);
+    if (!anchor) {
+      continue;
+    }
+    attachment.target.removeFromParent();
+    attachment.target.position.set(0, 0, 0);
+    anchor.add(attachment.target);
+  }
+}
+
+function restoreAnchors(attachments: readonly AnchorAttachment[]): void {
+  for (const attachment of attachments) {
+    attachment.target.removeFromParent();
+    attachment.target.position.copy(attachment.fallbackPosition);
+    attachment.fallbackParent.add(attachment.target);
+  }
 }
 
 /**
@@ -68,29 +116,17 @@ export function bindFigureRig(
   model: THREE.Object3D,
   fallback: FigureRig,
 ): FigureRig {
-  const figure = findGroup(model, 'figure');
-  const leftArm = findGroup(model, 'leftArm');
-  const rightArm = findGroup(model, 'rightArm');
-  const leftLeg = findGroup(model, 'leftLeg');
-  const rightLeg = findGroup(model, 'rightLeg');
-  const head = findGroup(model, 'head');
-  const torso = figure?.children.find(
-    (child): child is THREE.Mesh => child instanceof THREE.Mesh,
-  );
-  if (
-    !figure ||
-    !torso ||
-    !leftArm ||
-    !rightArm ||
-    !leftLeg ||
-    !rightLeg ||
-    !head
-  ) {
+  const figure = findNode(model, 'figure');
+  const leftArm = findNode(model, 'leftArm');
+  const rightArm = findNode(model, 'rightArm');
+  const leftLeg = findNode(model, 'leftLeg');
+  const rightLeg = findNode(model, 'rightLeg');
+  const head = findNode(model, 'head');
+  if (!figure || !leftArm || !rightArm || !leftLeg || !rightLeg || !head) {
     return fallback;
   }
   return {
     root: fallback.root,
-    torso,
     leftArm,
     rightArm,
     leftLeg,
@@ -108,54 +144,106 @@ export function createRuntimeGlbBindings(
     return mount;
   };
 
-  // Coops: tiered GLBs, procedural chickens/sign/egg stack stay live.
-  const coopMounts = targets.coops.map((coop) =>
-    track(
+  // Coops: tiered GLBs carry the whole static yard; runtime chickens wander
+  // over the yard while the sign, egg stack and progress bar ride GLB anchors.
+  const coopMounts = targets.coops.map((coop) => {
+    const attachments = [
+      createAnchorAttachment(coop.sign, 'coopSign'),
+      createAnchorAttachment(coop.eggStack.parent, 'eggStack'),
+      createAnchorAttachment(coop.progress.group, 'coopProgress'),
+    ];
+    return track(
       createGlbMount({
         root: coop.body,
         hideNodePrefixes: ['chicken'],
+        onMount: (model) => attachAnchors(attachments, model),
+        onUnmount: () => restoreAnchors(attachments),
       }),
-    ),
-  );
+    );
+  });
 
-  // Barn: tiered GLBs; procedural fire, smoke, crates and egg stacks remain.
+  // Barn: tiered GLBs; the fire mesh is authored in the GLB and driven by
+  // sync, while smoke/egg stacks/progress/zzz ride the variant's anchors.
+  const fallbackFire = targets.kitchen.fire;
+  const kitchenAttachments = [
+    createAnchorAttachment(targets.kitchen.smoke.anchor, 'chimneySmoke'),
+    createAnchorAttachment(targets.kitchen.rawStack.parent, 'rawEggStack'),
+    createAnchorAttachment(
+      targets.kitchen.cookedStack.parent,
+      'cookedEggStack',
+    ),
+    createAnchorAttachment(targets.kitchen.progress.group, 'kitchenProgress'),
+    createAnchorAttachment(targets.kitchen.zzz.group, 'kitchenZzz'),
+  ];
   const kitchenMount = track(
     createGlbMount({
       root: targets.kitchen.group,
-      hideMaterialNames: ['kitchenFire'],
+      onMount: (model) => {
+        attachAnchors(kitchenAttachments, model);
+        const fire = model.getObjectByName('kitchenFire');
+        if (fire) {
+          fallbackFire.visible = false;
+          targets.kitchen.fire = fire;
+        }
+      },
+      onUnmount: () => {
+        restoreAnchors(kitchenAttachments);
+        targets.kitchen.fire = fallbackFire;
+      },
     }),
   );
 
-  const standMount = track(createGlbMount({ root: targets.stand.group }));
+  const standAttachments = [
+    createAnchorAttachment(targets.stand.rawStack.parent, 'rawEggStack'),
+    createAnchorAttachment(targets.stand.cookedStack.parent, 'cookedEggStack'),
+    createAnchorAttachment(targets.stand.progress.group, 'standProgress'),
+  ];
+  const standMount = track(
+    createGlbMount({
+      root: targets.stand.group,
+      onMount: (model) => attachAnchors(standAttachments, model),
+      onUnmount: () => restoreAnchors(standAttachments),
+    }),
+  );
 
-  // Trash bin: rebuild the bin from the GLB and drive its authored lid.
+  // Trash bin: the GLB carries the whole bin; drive its authored lid node.
+  // Keeps the authored rest tilt so syncTrashBin() can jiggle around it.
   const fallbackLid = targets.trashBin.lid;
+  const fallbackLidTilt = fallbackLid.rotation.z;
   const trashMount = track(
     createGlbMount({
       root: targets.trashBin.group,
       onMount: (model) => {
-        const lid = findGroup(model, 'lid');
+        const lid = model.getObjectByName('lid');
         if (lid) {
           fallbackLid.visible = false;
+          lid.userData.eggTowerBaseTilt = lid.rotation.z;
           targets.trashBin.lid = lid;
         }
       },
       onUnmount: () => {
-        fallbackLid.visible = true;
         targets.trashBin.lid = fallbackLid;
+        fallbackLid.rotation.z = fallbackLidTilt;
+        fallbackLid.visible = true;
       },
     }),
   );
 
   // Worker: GLB figure, procedural carried eggs / scythe / corn stay live.
   const fallbackWorkerRig = targets.worker.rig;
+  const workerCarry = createAnchorAttachment(
+    targets.worker.carried.parent,
+    'carry',
+  );
   const workerMount = track(
     createGlbMount({
       root: targets.worker.group,
       onMount: (model) => {
+        attachAnchors([workerCarry], model);
         targets.worker.rig = bindFigureRig(model, fallbackWorkerRig);
       },
       onUnmount: () => {
+        restoreAnchors([workerCarry]);
         targets.worker.rig = fallbackWorkerRig;
       },
     }),
@@ -166,13 +254,16 @@ export function createRuntimeGlbBindings(
   for (const id of FULL_CREW_ORDER) {
     const view = targets.employees.views[id];
     const fallback = view.rig;
+    const carried = createAnchorAttachment(view.carried.parent, 'carry');
     const mount = track(
       createGlbMount({
         root: view.group,
         onMount: (model) => {
+          attachAnchors([carried], model);
           view.rig = bindFigureRig(model, fallback);
         },
         onUnmount: () => {
+          restoreAnchors([carried]);
           view.rig = fallback;
         },
       }),
@@ -180,10 +271,17 @@ export function createRuntimeGlbBindings(
     employeeMounts.set(view, mount);
   }
 
-  // Harvester machine: a single authored GLB replaces the procedural body.
+  // Harvester machine: a single authored GLB with its carry anchor.
+  const harvesterView = targets.employees.views.harvester;
+  const harvesterCarried = createAnchorAttachment(
+    harvesterView.carried.parent,
+    'carry',
+  );
   const harvesterMount = track(
     createGlbMount({
-      root: targets.employees.views.harvester.group,
+      root: harvesterView.group,
+      onMount: (model) => attachAnchors([harvesterCarried], model),
+      onUnmount: () => restoreAnchors([harvesterCarried]),
     }),
   );
 
@@ -205,7 +303,7 @@ export function createRuntimeGlbBindings(
     customerMounts.set(view, mount);
   }
 
-  // Weasels: GLB body/tail, procedural burrow stays live.
+  // Weasels: authored `weasel.glb` body and tail drive the burrow animation.
   const weaselMounts = new Map<WeaselView, GlbMount>();
   for (const view of targets.weasels.views) {
     const fallback = { body: view.body, tail: view.tail };
@@ -213,8 +311,8 @@ export function createRuntimeGlbBindings(
       createGlbMount({
         root: view.group,
         onMount: (model) => {
-          const body = findGroup(model, 'body');
-          const tail = findGroup(model, 'tail');
+          const body = findNode(model, 'body');
+          const tail = findNode(model, 'tail');
           if (body) {
             view.body = body;
           }

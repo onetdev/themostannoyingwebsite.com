@@ -3,19 +3,10 @@ import {
   COOP_UPGRADE_MAX_LEVEL,
   DAIRY_MAX_LEVEL,
   DATA_CENTER_MAX_LEVEL,
-  FULL_CREW_ORDER,
   KITCHEN_MAX_LEVEL,
   SILO_MAX_LEVEL,
 } from '../../game';
-import { createEmployeeViews } from '../actors/employees';
 import type { FarmWorld } from '../core/world';
-import {
-  createCoop,
-  createKitchen,
-  createQueueStand,
-  createTrashBin,
-  createWorker,
-} from '../models/buildings';
 import {
   createBakery,
   createDairy,
@@ -23,8 +14,6 @@ import {
 } from '../models/buildings-farm';
 import { createCornPlantMesh } from '../models/corn-model';
 import { createDataCenter, syncDataCenter } from '../models/datacenter';
-import { createFigure } from '../models/figures';
-import { createWeaselPool } from '../models/weasels';
 
 export type ShowcaseRowId =
   | 'coop'
@@ -78,33 +67,6 @@ export interface ShowcaseRawCell {
   level: number;
 }
 
-function buildCoopCells(world: FarmWorld): ShowcaseRawCell[] {
-  return Array.from({ length: COOP_UPGRADE_MAX_LEVEL }, (_, index) => {
-    const level = index + 1;
-    const view = createCoop(world, { x: 0, z: 0, index });
-    view.group.position.set(0, 0, 0);
-    view.modelTiers.forEach((tier, tierIndex) => {
-      tier.visible = tierIndex === 0 || level > tierIndex;
-    });
-    view.chickens.forEach((chicken, chickenIndex) => {
-      chicken.visible = chickenIndex < Math.min(4, level + 1);
-    });
-    return { model: view.group, level };
-  });
-}
-
-function buildBarnCells(world: FarmWorld): ShowcaseRawCell[] {
-  return Array.from({ length: KITCHEN_MAX_LEVEL }, (_, index) => {
-    const level = index + 1;
-    const view = createKitchen(world);
-    view.group.position.set(0, 0, 0);
-    view.modelTiers.forEach((tier, tierIndex) => {
-      tier.visible = tierIndex === 0 || level > tierIndex;
-    });
-    return { model: view.group, level };
-  });
-}
-
 function buildTowerCells(world: FarmWorld): ShowcaseRawCell[] {
   return Array.from({ length: DATA_CENTER_MAX_LEVEL }, (_, index) => {
     const level = index + 1;
@@ -152,71 +114,6 @@ function buildDairyCells(world: FarmWorld): ShowcaseRawCell[] {
   return cloneAcrossLevels(view.root, DAIRY_MAX_LEVEL);
 }
 
-function buildWorkerCell(world: FarmWorld): ShowcaseRawCell[] {
-  const view = createWorker(world);
-  view.group.position.set(0, 0, 0);
-  view.group.visible = true;
-  view.scythe.visible = true;
-  view.cornStack.forEach((cob, index) => {
-    cob.visible = index < 2;
-  });
-  return [{ model: view.group, level: 1 }];
-}
-
-function buildEmployeeCells(world: FarmWorld): ShowcaseRawCell[] {
-  const views = createEmployeeViews(world);
-  return FULL_CREW_ORDER.map((id, index) => {
-    const view = views.views[id];
-    view.group.position.set(0, 0, 0);
-    view.group.visible = true;
-    return { model: view.group, level: index + 1 };
-  });
-}
-
-function buildHarvesterCell(world: FarmWorld): ShowcaseRawCell[] {
-  const views = createEmployeeViews(world);
-  const view = views.views.harvester;
-  view.group.position.set(0, 0, 0);
-  view.group.visible = true;
-  return [{ model: view.group, level: 1 }];
-}
-
-function buildCustomerCells(world: FarmWorld): ShowcaseRawCell[] {
-  const { materials } = world;
-  const shirts = [
-    materials.customerShirt0,
-    materials.customerShirt1,
-    materials.customerShirt2,
-    materials.customerShirt3,
-  ];
-  return shirts.map((shirt, index) => {
-    const rig = createFigure(world, {
-      shirt,
-      pants: materials.customerHair,
-      skin: materials.customerSkin,
-      hair: materials.customerHair,
-      hat: null,
-    });
-    rig.root.position.set(0, 0, 0);
-    rig.root.visible = true;
-    return { model: rig.root, level: index + 1 };
-  });
-}
-
-function buildWeaselCell(world: FarmWorld): ShowcaseRawCell[] {
-  const pool = createWeaselPool(world);
-  const view = pool.views[0];
-  if (!view) {
-    throw new Error('expected a weasel view');
-  }
-  view.group.position.set(0, 0, 0);
-  view.group.visible = true;
-  for (const extra of pool.views.slice(1)) {
-    extra.group.removeFromParent();
-  }
-  return [{ model: view.group, level: 1 }];
-}
-
 function buildCornCell(world: FarmWorld): ShowcaseRawCell[] {
   const group = new THREE.Group();
   for (let index = 0; index < 3; index += 1) {
@@ -235,10 +132,6 @@ export function buildShowcaseRawCells(
   row: ShowcaseRow,
 ): ShowcaseRawCell[] {
   switch (row.id) {
-    case 'coop':
-      return buildCoopCells(world);
-    case 'barn':
-      return buildBarnCells(world);
     case 'tower':
       return buildTowerCells(world);
     case 'silo':
@@ -252,28 +145,8 @@ export function buildShowcaseRawCells(
       view.ovenGlow.visible = true;
       return [{ model: view.root, level: 1 }];
     }
-    case 'stand': {
-      const view = createQueueStand(world);
-      view.group.position.set(0, 0, 0);
-      return [{ model: view.group, level: 1 }];
-    }
-    case 'trash': {
-      const view = createTrashBin(world);
-      view.group.position.set(0, 0, 0);
-      return [{ model: view.group, level: 1 }];
-    }
-    case 'worker':
-      return buildWorkerCell(world);
-    case 'employee':
-      return buildEmployeeCells(world);
-    case 'customer':
-      return buildCustomerCells(world);
-    case 'weasel':
-      return buildWeaselCell(world);
     case 'corn':
       return buildCornCell(world);
-    case 'harvester':
-      return buildHarvesterCell(world);
     default:
       return [{ model: new THREE.Group(), level: 1 }];
   }

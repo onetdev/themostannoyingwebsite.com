@@ -28,13 +28,54 @@ const FIGURE_NODES = [
   'rightLeg',
 ] as const;
 
+const EMPLOYEE_NODES = [...FIGURE_NODES, 'carry'] as const;
+
 const MODEL_CONTRACTS: Readonly<Record<string, ModelContract>> = {
-  'coop-l1': { nodePrefixes: ['chicken'] },
-  'coop-l2': { nodePrefixes: ['chicken'] },
-  'coop-l3': { nodePrefixes: ['chicken'] },
-  'barn-l1': { materials: ['kitchenFire'] },
-  'barn-l2': { materials: ['kitchenFire'] },
-  'barn-l3': { materials: ['kitchenFire'] },
+  'coop-l1': {
+    nodes: ['eggStack', 'coopSign', 'coopProgress'],
+    nodePrefixes: ['chicken'],
+  },
+  'coop-l2': {
+    nodes: ['eggStack', 'coopSign', 'coopProgress'],
+    nodePrefixes: ['chicken'],
+  },
+  'coop-l3': {
+    nodes: ['eggStack', 'coopSign', 'coopProgress'],
+    nodePrefixes: ['chicken'],
+  },
+  'barn-l1': {
+    nodes: [
+      'kitchenFire',
+      'rawEggStack',
+      'cookedEggStack',
+      'chimneySmoke',
+      'kitchenProgress',
+      'kitchenZzz',
+    ],
+    materials: ['kitchenFire'],
+  },
+  'barn-l2': {
+    nodes: [
+      'kitchenFire',
+      'rawEggStack',
+      'cookedEggStack',
+      'chimneySmoke',
+      'kitchenProgress',
+      'kitchenZzz',
+    ],
+    materials: ['kitchenFire'],
+  },
+  'barn-l3': {
+    nodes: [
+      'kitchenFire',
+      'rawEggStack',
+      'cookedEggStack',
+      'chimneySmoke',
+      'kitchenProgress',
+      'kitchenZzz',
+    ],
+    materials: ['kitchenFire'],
+  },
   'silo-l1': { materials: ['cornModel'] },
   'silo-l2': { materials: ['cornModel'] },
   'silo-l3': { materials: ['cornModel'] },
@@ -42,19 +83,21 @@ const MODEL_CONTRACTS: Readonly<Record<string, ModelContract>> = {
   'dairy-l2': { nodes: ['milkCan', 'cow'], nodePrefixes: ['milkCan', 'cow'] },
   'dairy-l3': { nodes: ['milkCan', 'cow'], nodePrefixes: ['milkCan', 'cow'] },
   bakery: { materials: ['kitchenFire'] },
+  stand: { nodes: ['rawEggStack', 'cookedEggStack', 'standProgress'] },
   trash: { nodes: ['lid'] },
   weasel: { nodes: ['body', 'tail'] },
-  worker: { nodes: FIGURE_NODES },
-  'employee-l1': { nodes: FIGURE_NODES },
-  'employee-l2': { nodes: FIGURE_NODES },
-  'employee-l3': { nodes: FIGURE_NODES },
-  'employee-l4': { nodes: FIGURE_NODES },
-  'employee-l5': { nodes: FIGURE_NODES },
+  worker: { nodes: EMPLOYEE_NODES },
+  'employee-l1': { nodes: EMPLOYEE_NODES },
+  'employee-l2': { nodes: EMPLOYEE_NODES },
+  'employee-l3': { nodes: EMPLOYEE_NODES },
+  'employee-l4': { nodes: EMPLOYEE_NODES },
+  'employee-l5': { nodes: EMPLOYEE_NODES },
   'customer-l1': { nodes: FIGURE_NODES },
   'customer-l2': { nodes: FIGURE_NODES },
   'customer-l3': { nodes: FIGURE_NODES },
   'customer-l4': { nodes: FIGURE_NODES },
   corn: { materials: ['cornModel'] },
+  harvester: { nodes: ['carry'] },
 };
 
 function collectNodeNames(root: THREE.Object3D): string[] {

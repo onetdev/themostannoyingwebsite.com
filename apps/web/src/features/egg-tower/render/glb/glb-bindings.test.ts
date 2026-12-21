@@ -1,0 +1,371 @@
+import * as THREE from 'three';
+import type { GameState } from '../../game';
+import { FULL_CREW_ORDER } from '../../game';
+import type {
+  Coop,
+  Kitchen,
+  QueueStand,
+  TrashBin,
+  Worker,
+} from '../models/buildings';
+import type { FigureRig } from '../models/figures';
+
+const acquireGltfModel = jest.fn();
+
+jest.mock('./gltf', () => ({
+  acquireGltfModel: (...args: unknown[]) => acquireGltfModel(...args),
+}));
+
+import {
+  createRuntimeGlbBindings,
+  type RuntimeGlbTargets,
+} from './glb-bindings';
+
+function flush(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+function fakeRig(root: THREE.Group): FigureRig {
+  return {
+    root,
+    leftArm: new THREE.Group(),
+    rightArm: new THREE.Group(),
+    leftLeg: new THREE.Group(),
+    rightLeg: new THREE.Group(),
+    head: new THREE.Group(),
+  };
+}
+
+function makeStack(offset: [number, number, number]) {
+  const parent = new THREE.Group();
+  parent.position.set(...offset);
+  return { parent } as unknown as Coop['eggStack'];
+}
+
+function makeProgress(offset: [number, number, number]) {
+  const group = new THREE.Group();
+  group.position.set(...offset);
+  return { group } as unknown as Coop['progress'];
+}
+
+function makeTargets() {
+  const coopGroup = new THREE.Group();
+  const coopBody = new THREE.Group();
+  coopGroup.add(coopBody);
+  const coopSign = new THREE.Mesh();
+  coopSign.position.set(-1.12, 0.817, 2.005);
+  coopBody.add(coopSign);
+  const coopStack = makeStack([0.98, 0.077, 1.425]);
+  coopBody.add(coopStack.parent);
+  const coopProgress = makeProgress([0, 2.287, -0.035]);
+  coopBody.add(coopProgress.group);
+  const coop = {
+    group: coopGroup,
+    body: coopBody,
+    chickens: [],
+    eggStack: coopStack,
+    progress: coopProgress,
+    sign: coopSign,
+  } as unknown as Coop;
+
+  const kitchenGroup = new THREE.Group();
+  const fire = new THREE.Group();
+  fire.scale.set(0.18, 0.26, 0.24);
+  kitchenGroup.add(fire);
+  const smokeAnchor = new THREE.Group();
+  smokeAnchor.position.set(0.92, 3.45, -0.95);
+  kitchenGroup.add(smokeAnchor);
+  const rawStack = makeStack([1.515, 1.04, 0.201]);
+  kitchenGroup.add(rawStack.parent);
+  const cookedStack = makeStack([1.515, 1.04, -0.679]);
+  kitchenGroup.add(cookedStack.parent);
+  const kitchenProgress = makeProgress([1.355, 3.76, -0.139]);
+  kitchenGroup.add(kitchenProgress.group);
+  const zzzGroup = new THREE.Group();
+  zzzGroup.position.set(1.605, 2.61, 0.511);
+  kitchenGroup.add(zzzGroup);
+  const kitchen = {
+    group: kitchenGroup,
+    fire,
+    smoke: { anchor: smokeAnchor, puffs: [] },
+    rawStack,
+    cookedStack,
+    progress: kitchenProgress,
+    zzz: { group: zzzGroup, zees: [] },
+  } as unknown as Kitchen;
+
+  const standGroup = new THREE.Group();
+  const standRaw = makeStack([-0.363, 0.789, -0.31]);
+  const standCooked = makeStack([0.177, 0.789, 0.25]);
+  const standProgress = makeProgress([0.057, 2.259, -0.03]);
+  standGroup.add(standRaw.parent, standCooked.parent, standProgress.group);
+  const stand = {
+    group: standGroup,
+    rawStack: standRaw,
+    cookedStack: standCooked,
+    progress: standProgress,
+  } as unknown as QueueStand;
+
+  const trashGroup = new THREE.Group();
+  const lid = new THREE.Group();
+  lid.position.set(0.18, 1.08, 0);
+  trashGroup.add(lid);
+  const trashBin = { group: trashGroup, lid } as unknown as TrashBin;
+
+  const workerGroup = new THREE.Group();
+  const workerCarried = makeStack([0, 1.96, 0]);
+  workerGroup.add(workerCarried.parent);
+  const worker = {
+    group: workerGroup,
+    rig: fakeRig(workerGroup),
+    carried: workerCarried,
+  } as unknown as Worker;
+
+  const employeeViews = Object.fromEntries(
+    [...FULL_CREW_ORDER, 'harvester'].map((id) => {
+      const group = new THREE.Group();
+      const carried = makeStack([0, 1.96, 0]);
+      group.add(carried.parent);
+      return [id, { id, group, rig: fakeRig(group), carried }];
+    }),
+  );
+  const weaselGroup = new THREE.Group();
+  const weaselBody = new THREE.Group();
+  weaselBody.name = 'body';
+  weaselBody.position.y = 0;
+  weaselGroup.add(weaselBody);
+  const weaselTail = new THREE.Group();
+  weaselTail.name = 'tail';
+  weaselBody.add(weaselTail);
+  const weasel = {
+    group: weaselGroup,
+    body: weaselBody,
+    burrow: new THREE.Group(),
+    tail: weaselTail,
+  };
+
+  const customerGroup = new THREE.Group();
+  const customer = {
+    group: customerGroup,
+    rig: fakeRig(customerGroup),
+    star: new THREE.Group(),
+    servedMark: new THREE.Group(),
+    angryMark: new THREE.Group(),
+    orderBubble: new THREE.Mesh(),
+    orderSprite: {},
+    orderLabel: {},
+  };
+
+  const targets: RuntimeGlbTargets = {
+    coops: [coop],
+    kitchen,
+    stand,
+    trashBin,
+    worker,
+    customers: {
+      views: [customer] as unknown as RuntimeGlbTargets['customers']['views'],
+    },
+    employees: {
+      views: employeeViews as RuntimeGlbTargets['employees']['views'],
+    },
+    weasels: { views: [weasel] },
+    silo: { root: new THREE.Group() } as RuntimeGlbTargets['silo'],
+    dairy: { root: new THREE.Group() } as RuntimeGlbTargets['dairy'],
+    bakery: { root: new THREE.Group() } as RuntimeGlbTargets['bakery'],
+  };
+  return { targets, coop, kitchen, stand, trashBin, worker, weasel, customer };
+}
+
+function makeScene(modelName: string): THREE.Group {
+  const scene = new THREE.Group();
+  const root = new THREE.Group();
+  root.name = modelName.split('-')[0]?.replace('.glb', '') ?? modelName;
+  scene.add(root);
+  const addNode = (
+    name: string,
+    offset: [number, number, number],
+    parent: THREE.Object3D = root,
+  ) => {
+    const node = new THREE.Group();
+    node.name = name;
+    node.position.set(...offset);
+    parent.add(node);
+    return node;
+  };
+
+  if (modelName.startsWith('coop-l')) {
+    const chicken = new THREE.Group();
+    chicken.name = 'chicken';
+    root.add(chicken);
+    addNode('coopSign', [-1.12, 0.817, 2.005]);
+    addNode('eggStack', [0.98, 0.077, 1.425]);
+    addNode('coopProgress', [0, 2.287, -0.035]);
+  } else if (modelName.startsWith('barn-l')) {
+    addNode('kitchenFire', [1.335, 1.31, 0.211]);
+    addNode('chimneySmoke', [0.675, 3.53, -1.189]);
+    addNode('rawEggStack', [1.515, 1.04, 0.201]);
+    addNode('cookedEggStack', [1.515, 1.04, -0.679]);
+    addNode('kitchenProgress', [1.355, 3.76, -0.139]);
+    addNode('kitchenZzz', [1.605, 2.61, 0.511]);
+  } else if (modelName === 'stand.glb') {
+    addNode('rawEggStack', [-0.363, 0.789, -0.31]);
+    addNode('cookedEggStack', [0.177, 0.789, 0.25]);
+    addNode('standProgress', [0.057, 2.259, -0.03]);
+  } else if (modelName === 'trash.glb') {
+    addNode('lid', [0.18, 1.08, 0]);
+  } else if (modelName === 'weasel.glb') {
+    const offset = addNode('Node_1', [0, 0, 0]);
+    const body = addNode('body', [0, 0, 0], offset);
+    addNode('tail', [0, 0.17, -0.2], body);
+  } else if (
+    modelName === 'worker.glb' ||
+    modelName.startsWith('employee-l') ||
+    modelName.startsWith('customer-l')
+  ) {
+    const figure = addNode('figure', [0, -0.06, 0]);
+    addNode('carry', [0, 1.96, 0], figure);
+    addNode('leftArm', [-0.28, 1.14, 0], figure);
+    addNode('rightArm', [0.28, 1.14, 0], figure);
+    addNode('leftLeg', [-0.13, 0.62, 0], figure);
+    addNode('rightLeg', [0.13, 0.62, 0], figure);
+    addNode('head', [0, 1.52, 0], figure);
+  } else if (modelName === 'harvester.glb') {
+    addNode('carry', [0, 1.16, 0]);
+  }
+  return scene;
+}
+
+const state = {
+  coops: [{ quotaLevel: 2 }],
+  upgrades: { kitchen: 3 },
+  market: { customers: [{ colorIndex: 1 }] },
+  automation: Object.fromEntries(
+    [...FULL_CREW_ORDER, 'harvester'].map((id) => [id, true]),
+  ),
+  buildings: {
+    silo: { level: 1 },
+    dairy: { level: 2 },
+  },
+} as unknown as GameState;
+
+function rootName(scene: THREE.Object3D): string {
+  return scene.children[0]?.name ?? '';
+}
+
+describe('runtime GLB bindings', () => {
+  beforeEach(() => {
+    acquireGltfModel.mockReset();
+    acquireGltfModel.mockImplementation(async (name: string) => ({
+      scene: makeScene(name),
+      release: jest.fn(),
+    }));
+  });
+
+  it('mounts authored buildings and attaches runtime anchors to them', async () => {
+    const { targets, coop, kitchen, stand, trashBin } = makeTargets();
+    const bindings = createRuntimeGlbBindings(targets);
+
+    bindings.sync(state);
+    await flush();
+
+    const coopScene = coop.body.children.find(
+      (child) => rootName(child) === 'coop',
+    );
+    expect(coopScene).toBeDefined();
+    expect(acquireGltfModel).toHaveBeenCalledWith('coop-l2.glb');
+    expect(coopScene?.getObjectByName('chicken')?.visible).toBe(false);
+    expect(coop.sign.parent?.name).toBe('coopSign');
+    expect(coop.eggStack.parent?.parent?.name).toBe('eggStack');
+    expect(coop.progress.group.parent?.name).toBe('coopProgress');
+    expect(coop.progress.group.position.toArray()).toEqual([0, 0, 0]);
+
+    expect(kitchen.fire.name).toBe('kitchenFire');
+    expect(kitchen.fire.parent?.name).toBe('barn');
+    expect(kitchen.smoke.anchor.parent?.name).toBe('chimneySmoke');
+    expect(kitchen.rawStack.parent?.parent?.name).toBe('rawEggStack');
+    expect(kitchen.cookedStack.parent?.parent?.name).toBe('cookedEggStack');
+    expect(kitchen.progress.group.parent?.name).toBe('kitchenProgress');
+    expect(kitchen.zzz.group.parent?.name).toBe('kitchenZzz');
+
+    expect(stand.rawStack.parent?.parent?.name).toBe('rawEggStack');
+    expect(stand.cookedStack.parent?.parent?.name).toBe('cookedEggStack');
+    expect(stand.progress.group.parent?.name).toBe('standProgress');
+
+    expect(trashBin.lid.name).toBe('lid');
+    expect(trashBin.lid.parent?.name).toBe('trash');
+    bindings.dispose();
+
+    expect(coop.sign.parent).toBe(coop.body);
+    expect(coop.progress.group.position.toArray()).toEqual([0, 2.287, -0.035]);
+    expect(kitchen.fire.parent).toBe(kitchen.group);
+    expect(trashBin.lid.parent).toBe(trashBin.group);
+  });
+
+  it('reseats anchors when a building switches variant', async () => {
+    const { targets, coop } = makeTargets();
+    const bindings = createRuntimeGlbBindings(targets);
+
+    bindings.sync(state);
+    await flush();
+    expect(acquireGltfModel).toHaveBeenCalledWith('coop-l2.glb');
+
+    bindings.sync({
+      ...state,
+      coops: [{ quotaLevel: 1 }],
+    } as GameState);
+    await flush();
+
+    expect(acquireGltfModel).toHaveBeenCalledWith('coop-l1.glb');
+    expect(coop.sign.parent?.name).toBe('coopSign');
+    expect(coop.sign.parent?.parent?.name).toBe('coop');
+    expect(coop.sign.parent?.parent?.getObjectByName('coopSign')).toBe(
+      coop.sign.parent,
+    );
+    bindings.dispose();
+  });
+
+  it('binds figure rigs and carry anchors for worker, employees and customers', async () => {
+    const { targets, worker } = makeTargets();
+    const bindings = createRuntimeGlbBindings(targets);
+
+    bindings.sync(state as GameState);
+    await flush();
+
+    expect(acquireGltfModel).toHaveBeenCalledWith('worker.glb');
+    expect(worker.rig.leftArm.name).toBe('leftArm');
+    expect(worker.rig.head.name).toBe('head');
+    expect(worker.rig.root).toBe(worker.group);
+    expect(worker.carried.parent.parent?.name).toBe('carry');
+    expect(worker.carried.parent.parent?.parent?.name).toBe('figure');
+
+    const collector = targets.employees.views.autoCollector;
+    expect(collector.rig.leftArm.name).toBe('leftArm');
+    expect(collector.carried.parent.parent?.name).toBe('carry');
+    const harvester = targets.employees.views.harvester;
+    expect(harvester.carried.parent.parent?.name).toBe('carry');
+
+    expect(acquireGltfModel).toHaveBeenCalledWith('customer-l2.glb');
+    const customer = targets.customers.views[0];
+    expect(customer?.rig.leftArm.name).toBe('leftArm');
+
+    bindings.dispose();
+    expect(worker.rig.root).toBe(worker.group);
+    expect(worker.carried.parent.parent).toBe(worker.group);
+  });
+
+  it('binds the authored weasel body and tail', async () => {
+    const { targets, weasel } = makeTargets();
+    const bindings = createRuntimeGlbBindings(targets);
+
+    bindings.sync(state as GameState);
+    await flush();
+
+    expect(acquireGltfModel).toHaveBeenCalledWith('weasel.glb');
+    expect(weasel.body.name).toBe('body');
+    expect(weasel.tail.name).toBe('tail');
+    expect(weasel.tail.parent).toBe(weasel.body);
+
+    bindings.dispose();
+    expect(weasel.body.parent).toBe(weasel.group);
+  });
+});
