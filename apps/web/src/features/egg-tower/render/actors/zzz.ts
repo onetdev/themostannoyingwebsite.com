@@ -48,8 +48,6 @@ export function createZzzIndicator(
   const group = new THREE.Group();
   group.position.set(...position);
   group.rotation.x = ZEE_TILT;
-  group.userData.eggTowerKeep = true;
-  group.userData.eggTowerGlbExclude = true;
   parent.add(group);
   group.visible = false;
 

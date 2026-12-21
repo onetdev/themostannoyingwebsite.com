@@ -11,8 +11,8 @@ import {
   scrollWindowBy,
 } from './showcase-layout';
 import {
-  buildShowcaseRawCells,
   fitModelInSlot,
+  getShowcaseVariantName,
   SHOWCASE_MAX_LEVELS,
   SHOWCASE_ROWS,
   type ShowcaseRow,
@@ -20,6 +20,7 @@ import {
 } from './showcase-models';
 
 export {
+  getShowcaseVariantName,
   SHOWCASE_MAX_LEVELS,
   SHOWCASE_ROWS,
   type ShowcaseRow,
@@ -71,38 +72,6 @@ export interface ShowcaseRowView {
   targetY: number;
 }
 
-/** Model families that are already GLB-only; the rest still build in code. */
-function getGlbVariantName(row: ShowcaseRow, level: number): string | null {
-  switch (row.id) {
-    case 'coop':
-      return `coop-l${level}.glb`;
-    case 'barn':
-      return `barn-l${level}.glb`;
-    case 'stand':
-      return 'stand.glb';
-    case 'trash':
-      return 'trash.glb';
-    case 'worker':
-      return 'worker.glb';
-    case 'employee':
-      return `employee-l${level}.glb`;
-    case 'customer':
-      return `customer-l${level}.glb`;
-    case 'weasel':
-      return 'weasel.glb';
-    case 'harvester':
-      return 'harvester.glb';
-    case 'silo':
-      return `silo-l${level}.glb`;
-    case 'dairy':
-      return `dairy-l${level}.glb`;
-    case 'bakery':
-      return 'bakery.glb';
-    default:
-      return null;
-  }
-}
-
 function createGlbShowcaseCell(
   row: ShowcaseRow,
   level: number,
@@ -115,33 +84,31 @@ function createGlbShowcaseCell(
   const model = new THREE.Group();
   root.add(model);
   const release = { current: () => {} };
-  const name = getGlbVariantName(row, level);
-  if (name) {
-    // Load lazily: the loader pulls an ESM-only three addon that unit tests
-    // importing this module (without WebGL) must not evaluate.
-    void import('../glb/gltf')
-      .then(({ acquireGltfModel }) => {
-        if (isDisposed()) {
-          return null;
-        }
-        return acquireGltfModel(name);
-      })
-      .then((instance) => {
-        if (!instance) {
-          return;
-        }
-        if (isDisposed()) {
-          instance.release();
-          return;
-        }
-        model.add(instance.scene);
-        fitModelInSlot(model);
-        release.current = () => instance.release();
-      })
-      .catch(() => {
-        // Leave the slot empty; the rest of the showcase still renders.
-      });
-  }
+  const name = getShowcaseVariantName(row, level);
+  // Load lazily: the loader pulls an ESM-only three addon that unit tests
+  // importing this module (without WebGL) must not evaluate.
+  void import('../glb/gltf')
+    .then(({ acquireGltfModel }) => {
+      if (isDisposed()) {
+        return null;
+      }
+      return acquireGltfModel(name);
+    })
+    .then((instance) => {
+      if (!instance) {
+        return;
+      }
+      if (isDisposed()) {
+        instance.release();
+        return;
+      }
+      model.add(instance.scene);
+      fitModelInSlot(model);
+      release.current = () => instance.release();
+    })
+    .catch(() => {
+      // Leave the slot empty; the rest of the showcase still renders.
+    });
   return { root, level, release: () => release.current() };
 }
 
@@ -149,20 +116,10 @@ export function buildShowcaseRows(world: FarmWorld): ShowcaseRowView[] {
   return SHOWCASE_ROWS.map((row) => {
     const group = new THREE.Group();
     world.scene.add(group);
-    const usesGlb = getGlbVariantName(row, 1) !== null;
     let disposed = false;
-    const cells = usesGlb
-      ? Array.from({ length: row.levels }, (_, index) =>
-          createGlbShowcaseCell(row, index + 1, group, () => disposed),
-        )
-      : buildShowcaseRawCells(world, row).map(({ model, level }) => {
-          const root = new THREE.Group();
-          root.position.set(getShowcaseLevelX(level), 0, 0);
-          fitModelInSlot(model);
-          root.add(model);
-          group.add(root);
-          return { root, level, release: () => {} };
-        });
+    const cells = Array.from({ length: row.levels }, (_, index) =>
+      createGlbShowcaseCell(row, index + 1, group, () => disposed),
+    );
     return {
       id: row.id,
       group,

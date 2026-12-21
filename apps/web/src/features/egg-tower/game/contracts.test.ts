@@ -1,7 +1,10 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import en from '../i18n/en';
-import { SHOWCASE_ROWS } from '../render/showcase/showcase-models';
+import {
+  getShowcaseVariantName,
+  SHOWCASE_ROWS,
+} from '../render/showcase/showcase-models';
 import { AUTOMATION_ORDER, FARM_LAYOUT, UPGRADE_ORDER } from './config';
 import { PAD_TILES } from './layout/tile-map';
 import { createInitialState } from './sim/create-state';
@@ -91,14 +94,8 @@ describe('egg-tower content contracts', () => {
     const modelsDir = join(process.cwd(), 'public/assets/egg-tower/models');
     const missing: string[] = [];
     for (const row of SHOWCASE_ROWS) {
-      const variants =
-        row.levels > 1
-          ? Array.from(
-              { length: row.levels },
-              (_, index) => `${row.id}-l${index + 1}.glb`,
-            )
-          : [`${row.id}.glb`];
-      for (const file of variants) {
+      for (let level = 1; level <= row.levels; level += 1) {
+        const file = getShowcaseVariantName(row, level);
         if (!existsSync(join(modelsDir, file))) {
           missing.push(file);
         }

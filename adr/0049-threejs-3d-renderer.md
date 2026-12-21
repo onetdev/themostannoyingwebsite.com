@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted.
+Accepted (amended by [ADR 50](0050-glb-first-model-pipeline.md)).
 
 ## Context
 

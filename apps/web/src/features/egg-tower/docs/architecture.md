@@ -53,10 +53,10 @@ egg-tower/
     sync.ts                syncs scene views from simulation state
     debug-overlay.ts       redpill overlay
     core/                  world, materials, geometry, textures, camera, layouts, sprites
-    glb/                   GLB loader, mount swapping, state-driven bindings
-    models/                procedural building/prop/figure model builders
+    glb/                   GLB loader, direct mount, state-driven bindings
+    models/                runtime scaffolding and procedural prop builders
     actors/                animated actors (customers, employees, chickens, flights, coins, bubbles)
-    showcase/              model showcase grid (layout, models, scene)
+    showcase/              model showcase grid (layout, rows/fit, scene)
   audio/                   pre-rendered Web Audio SFX and Tone.js music
     sfx-definitions.ts     SFX event ids, constants, recipes, types
     sfx-render.ts          OfflineAudioContext bank renderer
@@ -90,9 +90,10 @@ egg-tower/
   (`ssr: false`); `render/scene.ts` builds the renderer, lights, fog, camera and
   world, and exposes the tick loop.
 - `render/sync.ts` maps simulation state to scene views each frame (models,
-  actors, progress bars, labels). GLB-first families mount authored GLBs under
-  `public/assets/egg-tower/models/`; remaining procedural builders live under
-  `render/models/` and `render/actors/`.
+  actors, progress bars, labels). Model families other than the runtime data
+  center mount authored GLBs under `public/assets/egg-tower/models/`; TS only
+  supplies runtime scaffolding (actors, egg stacks, progress bars, smoke,
+  sprites, cornfield) and placeholder slots for authored nodes.
 - Fullscreen layout: the farm uses `MeshToonMaterial` banded shading, sun
   shadows (`PCFSoftShadowMap`), fog and `ACESFilmicToneMapping`; `day-night.ts`
   drives sky, sun and ambient colors from `elapsed` with no saved state.
@@ -104,19 +105,20 @@ egg-tower/
 - `render/glb/gltf.ts` wraps `GLTFLoader`: caches prototypes, converts glTF
   `MeshStandardMaterial` to banded `MeshToonMaterial`, and hands out cloned
   instances with reference-counted disposal.
-- `render/glb/glb-mount.ts` replaces a subtree's procedural visuals with its
-  GLB when ready (keeping runtime-only children flagged in `userData`);
-  `render/glb/glb-bindings.ts` picks variants from game state and re-parents
-  runtime children onto named GLB anchor nodes (`coopSign`, `eggStack`,
-  `coopProgress`, `rawEggStack`, `cookedEggStack`, `chimneySmoke`,
+- `render/glb/glb-mount.ts` mounts a GLB directly under its runtime root and
+  detaches it on variant changes/dispose; there is no procedural swap or
+  fallback. `render/glb/glb-bindings.ts` picks variants from game state and
+  re-parents runtime children onto named GLB anchor nodes (`coopSign`,
+  `eggStack`, `coopProgress`, `rawEggStack`, `cookedEggStack`, `chimneySmoke`,
   `kitchenFire`, `kitchenProgress`, `kitchenZzz`, `standProgress`, `lid`,
   `carry`, `ovenGlow`) and rebinds figure rigs (`figure`/`head`/`leftArm`/
   `rightArm`/`leftLeg`/`rightLeg`) so walking animations swing the authored
-  limbs. Coops, barn, stand, trash, silo, dairy, bakery, worker, employees,
-  harvester, customers and the weasel are GLB-first (the TS side only builds
-  runtime scaffolding: chickens, egg stacks, progress bars, smoke puffs, zzz,
-  the sign sprite, customer marks, the weasel burrow and placeholder slots for
-  authored nodes). Failed loads leave the slot empty.
+  limbs. The TS side only builds runtime scaffolding (chickens, egg stacks,
+  progress bars, smoke puffs, zzz, the sign sprite, customer marks, the weasel
+  burrow, the cornfield, data-center blocks/LEDs/beacon) and placeholder slots
+  for authored nodes. A failed load leaves the slot empty. The runtime data
+  center stays procedural so its LEDs and beacon animate; `tower-l1..l5` is
+  exported for editing/showcase.
 - Cache busting: `GLB_MODEL_VERSION` in `render/glb/gltf.ts` is appended to
   every GLB URL; bump it whenever models are re-exported.
 - Source of truth: `apps/web/assets-src/egg-tower/models.blend` holds one
@@ -154,9 +156,10 @@ egg-tower/
 ## Model showcase
 
 `ModelShowcase.tsx` (`YOUSPINMEROUND`) mounts `render/showcase/showcase.ts`.
-`showcase-models.ts` lists the 14 model families (`SHOWCASE_ROWS`) and builds
-one variant per level from the existing builders; `showcase-layout.ts` holds
-the pure 3-row grid/scroll math.
+`showcase-models.ts` lists the 14 model families (`SHOWCASE_ROWS`) and holds
+`fitModelInSlot`; every cell loads its GLB variant directly via
+`getShowcaseVariantName`. `showcase-layout.ts` holds the pure 3-row
+grid/scroll math.
 
 ## Testing
 

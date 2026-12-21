@@ -50,8 +50,6 @@ export function createCustomerPool(world: FarmWorld): CustomerPool {
     const rig = createFigureRig(group);
     const star = new THREE.Group();
     star.position.set(0, 2.05, 0);
-    star.userData.eggTowerKeep = true;
-    star.userData.eggTowerGlbExclude = true;
     group.add(star);
     for (const angle of [0, Math.PI / 4]) {
       addMesh(gl, {
@@ -76,8 +74,6 @@ export function createCustomerPool(world: FarmWorld): CustomerPool {
     // Served customers leave with a gold coin above their head.
     const servedMark = new THREE.Group();
     servedMark.position.set(0, 2.15, 0);
-    servedMark.userData.eggTowerKeep = true;
-    servedMark.userData.eggTowerGlbExclude = true;
     group.add(servedMark);
     const coin = addMesh(gl, {
       parent: servedMark,
@@ -92,8 +88,6 @@ export function createCustomerPool(world: FarmWorld): CustomerPool {
     // Angry customers leave with a red exclamation mark above their head.
     const angryMark = new THREE.Group();
     angryMark.position.set(0, 2.05, 0);
-    angryMark.userData.eggTowerKeep = true;
-    angryMark.userData.eggTowerGlbExclude = true;
     group.add(angryMark);
     addMesh(gl, {
       parent: angryMark,

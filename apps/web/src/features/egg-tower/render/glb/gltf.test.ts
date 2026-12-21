@@ -62,7 +62,7 @@ describe('egg tower GLB model loader', () => {
     expect(mesh.receiveShadow).toBe(true);
   });
 
-  it('rejects so callers can keep their procedural fallback', async () => {
+  it('rejects when a model is missing so callers can leave the slot empty', async () => {
     mockLoad.mockRejectedValue(new Error('missing'));
     await expect(loadGltfModel('missing.glb')).rejects.toThrow('missing');
   });

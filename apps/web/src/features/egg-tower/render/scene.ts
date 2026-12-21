@@ -216,9 +216,8 @@ export function createFarmScene(
 
   followCamera.snapTo(FARM_LAYOUT.workerStart);
 
-  // Runtime GLB models are requested during the first sync. GLB-first
-  // families appear once their model loads; the others keep their procedural
-  // builder live in the meantime.
+  // Runtime GLB models are requested during the first sync. Every family
+  // appears once its model loads; runtime scaffolding stays live regardless.
 
   function resize(nextWidth: number, nextHeight: number) {
     width = Math.max(1, Math.round(nextWidth));

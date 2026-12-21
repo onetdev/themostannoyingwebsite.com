@@ -9,8 +9,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
  *   feet/base of the object.
  * - Files live beside the route's other public assets so they only fetch when
  *   the lazy EggTowerScene mounts and asks for them.
- * - Migrated families mount their GLB directly; families not yet migrated
- *   keep a procedural builder as the immediate/fallback representation.
+ * - Every model family mounts its GLB directly; a failed load leaves the slot
+ *   empty instead of drawing a duplicate procedural model.
  */
 export const GLB_MODEL_BASE_PATH = '/assets/egg-tower/models';
 
@@ -167,8 +167,7 @@ function loadEntry(url: string): CacheEntry {
 
 /**
  * Loads a GLB from the route's public asset folder. Results are cached per
- * path for the lifetime of the page; a failed load rejects so callers can
- * keep their procedural fallback.
+ * path for the lifetime of the page; a failed load rejects and is not cached.
  */
 export function loadGltfModel(name: string): Promise<LoadedGltfModel> {
   return loadEntry(modelUrl(name)).promise;

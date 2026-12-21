@@ -43,8 +43,6 @@ function buildBurrow(world: FarmWorld): {
   const { gl, geometries, materials } = world;
   const burrow = new THREE.Group();
   burrow.visible = false;
-  burrow.userData.eggTowerDynamic = true;
-  burrow.userData.eggTowerKeep = true;
 
   // Dark opening flush with the grass; scaled open during the dig phase.
   const holeMesh = addMesh(gl, {

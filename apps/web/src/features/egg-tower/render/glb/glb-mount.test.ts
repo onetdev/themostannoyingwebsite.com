@@ -16,15 +16,15 @@ function exportedModel(): {
 } {
   const scene = new THREE.Group();
   const modelRoot = new THREE.Group();
-  modelRoot.name = 'barn';
+  modelRoot.name = 'coop';
   const body = new THREE.Mesh(
     new THREE.BoxGeometry(1, 1, 1),
-    new THREE.MeshToonMaterial({ name: 'barn' }),
+    new THREE.MeshToonMaterial({ name: 'coopPlank' }),
   );
-  body.name = 'barn-0';
-  const lid = new THREE.Group();
-  lid.name = 'lid';
-  modelRoot.add(body, lid);
+  body.name = 'coopPlank-0';
+  const chicken = new THREE.Group();
+  chicken.name = 'chicken';
+  modelRoot.add(body, chicken);
   scene.add(modelRoot);
   return { scene, modelRoot, release: jest.fn() };
 }
@@ -34,19 +34,15 @@ async function flush() {
   await Promise.resolve();
 }
 
-function proceduralRoot(): { root: THREE.Group; procedural: THREE.Mesh } {
+function runtimeRoot(): { root: THREE.Group; scaffolding: THREE.Mesh } {
   const root = new THREE.Group();
-  const procedural = new THREE.Mesh(
+  const scaffolding = new THREE.Mesh(
     new THREE.BoxGeometry(1, 1, 1),
     new THREE.MeshToonMaterial(),
   );
-  const kept = new THREE.Mesh(
-    new THREE.BoxGeometry(1, 1, 1),
-    new THREE.MeshToonMaterial(),
-  );
-  kept.userData.eggTowerKeep = true;
-  root.add(procedural, kept);
-  return { root, procedural };
+  scaffolding.name = 'progress';
+  root.add(scaffolding);
+  return { root, scaffolding };
 }
 
 describe('createGlbMount', () => {
@@ -54,25 +50,25 @@ describe('createGlbMount', () => {
     acquireGltfModel.mockReset();
   });
 
-  it('replaces procedural visuals with the loaded GLB and keeps runtime parts', async () => {
+  it('mounts the loaded GLB under the root and hides authored stand-ins', async () => {
     const { scene, release } = exportedModel();
     acquireGltfModel.mockResolvedValue({ scene, release });
-    const { root, procedural } = proceduralRoot();
-    const kept = root.children[1] as THREE.Mesh;
+    const { root, scaffolding } = runtimeRoot();
+    const onMount = jest.fn();
     const mount = createGlbMount({
       root,
-      hideNodeNames: ['lid'],
-      hideMaterialNames: ['kitchenFire'],
+      hideNodePrefixes: ['chicken'],
+      onMount,
     });
 
-    mount.setModel('barn-l1.glb');
+    mount.setModel('coop-l1.glb');
     await flush();
 
-    expect(acquireGltfModel).toHaveBeenCalledWith('barn-l1.glb');
-    expect(procedural.visible).toBe(false);
-    expect(kept.visible).toBe(true);
+    expect(acquireGltfModel).toHaveBeenCalledWith('coop-l1.glb');
     expect(root.children).toContain(scene);
-    expect(scene.getObjectByName('lid')?.visible).toBe(false);
+    expect(scaffolding.visible).toBe(true);
+    expect(scene.getObjectByName('chicken')?.visible).toBe(false);
+    expect(onMount).toHaveBeenCalledWith(scene);
     mount.dispose();
   });
 
@@ -82,34 +78,48 @@ describe('createGlbMount', () => {
     acquireGltfModel
       .mockResolvedValueOnce({ scene: first.scene, release: first.release })
       .mockResolvedValueOnce({ scene: second.scene, release: second.release });
-    const { root, procedural } = proceduralRoot();
-    const mount = createGlbMount({ root });
+    const { root } = runtimeRoot();
+    const onUnmount = jest.fn();
+    const mount = createGlbMount({ root, onUnmount });
 
     mount.setModel('coop-l1.glb');
     mount.setModel('coop-l1.glb');
     await flush();
     expect(acquireGltfModel).toHaveBeenCalledTimes(1);
-    expect(procedural.visible).toBe(false);
 
     mount.setModel('coop-l2.glb');
     await flush();
     expect(acquireGltfModel).toHaveBeenCalledTimes(2);
     expect(first.release).toHaveBeenCalledTimes(1);
+    expect(onUnmount).toHaveBeenCalledTimes(1);
     expect(second.scene.parent).toBe(root);
 
-    mount.dispose();
+    mount.setModel(null);
+    expect(second.scene.parent).toBeNull();
     expect(second.release).toHaveBeenCalledTimes(1);
-    expect(procedural.visible).toBe(true);
+
+    mount.dispose();
+    expect(onUnmount).toHaveBeenCalledTimes(2);
   });
 
-  it('restores the procedural fallback when a model fails to load', async () => {
+  it('leaves the slot empty when a model fails to load', async () => {
     acquireGltfModel.mockRejectedValue(new Error('404'));
-    const { root, procedural } = proceduralRoot();
-    const mount = createGlbMount({ root });
+    const { root, scaffolding } = runtimeRoot();
+    const onMount = jest.fn();
+    const mount = createGlbMount({ root, onMount });
 
     mount.setModel('missing.glb');
     await flush();
-    expect(procedural.visible).toBe(true);
+    expect(root.children).toEqual([scaffolding]);
+    expect(scaffolding.visible).toBe(true);
+    expect(onMount).not.toHaveBeenCalled();
+
+    // A different variant request tries again instead of reusing the failure.
+    const { scene, release } = exportedModel();
+    acquireGltfModel.mockResolvedValueOnce({ scene, release });
+    mount.setModel('coop-l2.glb');
+    await flush();
+    expect(root.children).toContain(scene);
     mount.dispose();
   });
 
@@ -121,9 +131,9 @@ describe('createGlbMount', () => {
         resolve = res;
       }),
     );
-    const { root } = proceduralRoot();
+    const { root } = runtimeRoot();
     const mount = createGlbMount({ root });
-    mount.setModel('barn-l1.glb');
+    mount.setModel('coop-l1.glb');
     mount.dispose();
     resolve({ scene, release });
     await flush();

@@ -39,7 +39,7 @@ export interface RuntimeGlbTargets {
 export interface RuntimeGlbBindings {
   /** Updates mounted model variants from the latest simulation snapshot. */
   sync(state: GameState): void;
-  /** Releases every mounted GLB instance and restores procedural visuals. */
+  /** Releases every mounted GLB instance and restores runtime placeholders. */
   dispose(): void;
 }
 
@@ -109,7 +109,7 @@ function restoreAnchors(attachments: readonly AnchorAttachment[]): void {
 /**
  * Rebinds a GLB figure's cloned nodes into the shared figure rig so the
  * existing walk animations still swing the authored model's limbs. Keeps the
- * outer fallback root so root-level sway (worker lean) still moves attached
+ * placeholder root so root-level sway (worker lean) still moves attached
  * runtime children such as the carried egg stack.
  */
 export function bindFigureRig(

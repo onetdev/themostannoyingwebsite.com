@@ -79,8 +79,6 @@ export function createLamps(world: FarmWorld): LampsView {
     });
     head.castShadow = false;
     head.receiveShadow = false;
-    head.userData.eggTowerDynamic = true;
-    head.userData.eggTowerKeep = true;
     head.visible = false;
 
     const haloMaterial = new THREE.MeshBasicMaterial({
@@ -96,8 +94,6 @@ export function createLamps(world: FarmWorld): LampsView {
     halo.position.set(0, POST_HEIGHT - 0.16, 0.32);
     halo.scale.setScalar(HALO_SIZE);
     halo.visible = false;
-    halo.userData.eggTowerDynamic = true;
-    halo.userData.eggTowerKeep = true;
     halo.renderOrder = 2;
     root.add(halo);
 

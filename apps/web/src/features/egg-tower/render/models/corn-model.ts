@@ -3,10 +3,11 @@ import { createToonGradientMap } from '../core/materials';
 import type { FarmWorld } from '../core/world';
 
 /**
- * Low-poly corn plant and corn cob builders shared by the harvestable
- * cornfield, the surrounding background field, the worker's carried stack,
- * the silo stack and the model showcase. Everything is merged into a couple
- * of vertex-colored toon geometries so a field of stalks stays cheap to render.
+ * Low-poly corn plant and corn cob geometry shared by the harvestable
+ * cornfield, the surrounding background field and the worker's carried cobs.
+ * Everything is merged into a couple of vertex-colored toon geometries so a
+ * field of stalks stays cheap to render. Authored corn (silo pile, showcase)
+ * comes from the exported GLBs instead.
  */
 
 const STALK_COLOR = '#7f9b3f';
@@ -519,16 +520,7 @@ export function getCornModelAssets(world: FarmWorld): CornModelAssets {
   return store[CORN_ASSETS_KEY] as CornModelAssets;
 }
 
-/** A single standing plant mesh (used in the showcase). */
-export function createCornPlantMesh(world: FarmWorld): THREE.Mesh {
-  const assets = getCornModelAssets(world);
-  const mesh = new THREE.Mesh(assets.plantGeometry, assets.plantMaterial);
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  return mesh;
-}
-
-/** A single carried/silo cob mesh. */
+/** A single carried corn cob mesh for the worker's stack. */
 export function createCornCobMesh(world: FarmWorld): THREE.Mesh {
   const assets = getCornModelAssets(world);
   const mesh = new THREE.Mesh(assets.cobGeometry, assets.cobMaterial);

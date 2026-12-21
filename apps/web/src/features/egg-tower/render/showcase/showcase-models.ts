@@ -6,9 +6,6 @@ import {
   KITCHEN_MAX_LEVEL,
   SILO_MAX_LEVEL,
 } from '../../game';
-import type { FarmWorld } from '../core/world';
-import { createCornPlantMesh } from '../models/corn-model';
-import { createDataCenter, syncDataCenter } from '../models/datacenter';
 
 export type ShowcaseRowId =
   | 'coop'
@@ -57,46 +54,12 @@ export const SHOWCASE_MAX_LEVELS = Math.max(
   ...SHOWCASE_ROWS.map((row) => row.levels),
 );
 
-export interface ShowcaseRawCell {
-  model: THREE.Group;
-  level: number;
-}
-
-function buildTowerCells(world: FarmWorld): ShowcaseRawCell[] {
-  return Array.from({ length: DATA_CENTER_MAX_LEVEL }, (_, index) => {
-    const level = index + 1;
-    const view = createDataCenter(world);
-    view.root.position.set(0, 0, 0);
-    syncDataCenter(view, level, 0, 0);
-    return { model: view.root, level };
-  });
-}
-
-function buildCornCell(world: FarmWorld): ShowcaseRawCell[] {
-  const group = new THREE.Group();
-  for (let index = 0; index < 3; index += 1) {
-    const plant = createCornPlantMesh(world);
-    plant.position.set((index - 1) * 0.5, 0, (index % 2) * 0.12 - 0.06);
-    plant.rotation.y = index * 1.1 + 0.4;
-    plant.scale.setScalar(index === 1 ? 1.05 : 0.9);
-    group.add(plant);
-  }
-  return [{ model: group, level: 1 }];
-}
-
-/** Builds the model variants for one showcase row. */
-export function buildShowcaseRawCells(
-  world: FarmWorld,
+/** Every showcase row loads its authored GLB variant directly. */
+export function getShowcaseVariantName(
   row: ShowcaseRow,
-): ShowcaseRawCell[] {
-  switch (row.id) {
-    case 'tower':
-      return buildTowerCells(world);
-    case 'corn':
-      return buildCornCell(world);
-    default:
-      return [{ model: new THREE.Group(), level: 1 }];
-  }
+  level: number,
+): string {
+  return row.levels > 1 ? `${row.id}-l${level}.glb` : `${row.id}.glb`;
 }
 
 /** Showcase slot radius used to normalize oversized variants. */

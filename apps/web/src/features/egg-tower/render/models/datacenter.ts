@@ -73,8 +73,6 @@ function addLedStrip({
         position,
         scale,
       });
-      led.userData.eggTowerDynamic = true;
-      led.userData.eggTowerKeep = true;
       leds.push(led);
       ledPhases.push(
         column * 0.7 +
@@ -90,15 +88,13 @@ function createBlock(world: FarmWorld, level: number): DataBlock {
   const { gl, geometries, materials } = world;
   const root = new THREE.Group();
   root.position.set(0, level * BLOCK_HEIGHT, 0);
-  const body = addMesh(gl, {
+  addMesh(gl, {
     parent: root,
     geometry: geometries.box,
     program: materials.dataCenterConcrete,
     position: [0, BLOCK_HEIGHT / 2, 0],
     scale: [BLOCK_SIZE, BLOCK_HEIGHT - 0.06, BLOCK_SIZE],
   });
-  body.userData.eggTowerDynamic = true;
-  body.userData.eggTowerKeep = true;
   // Dark server glass band around the block behind the LED rows.
   for (const side of [-1, 1] as const) {
     addMesh(gl, {
@@ -214,8 +210,6 @@ export function createDataCenter(world: FarmWorld): DataCenterView {
     position: [0, 3.5, 0],
     scale: [0.16, 0.16, 0.16],
   });
-  beacon.userData.eggTowerDynamic = true;
-  beacon.userData.eggTowerKeep = true;
 
   const progress = createProgressBar(world, {
     parent: root,

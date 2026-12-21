@@ -260,14 +260,10 @@ const BAKERY_SMOKE_OFFSET: [number, number, number] = [0.52, 1.55, -0.68];
 function createBakerySmoke(world: FarmWorld, parent: THREE.Group): BakerySmoke {
   const anchor = new THREE.Group();
   anchor.position.set(...BAKERY_SMOKE_OFFSET);
-  anchor.userData.eggTowerKeep = true;
   parent.add(anchor);
   const puffs: THREE.Group[] = [];
   for (let index = 0; index < 4; index += 1) {
     const puff = new THREE.Group();
-    puff.userData.eggTowerDynamic = true;
-    puff.userData.eggTowerKeep = true;
-    puff.userData.eggTowerGlbExclude = true;
     anchor.add(puff);
     addMesh(world.gl, {
       parent: puff,
@@ -290,7 +286,6 @@ export function createBakery(world: FarmWorld): BakeryView {
   // Empty placeholder until `bakery.glb` mounts with its authored oven mesh.
   const ovenGlow = new THREE.Group();
   ovenGlow.name = 'ovenGlow';
-  ovenGlow.userData.eggTowerDynamic = true;
   ovenGlow.position.set(0.52, 0.5, -0.68);
   ovenGlow.visible = false;
   root.add(ovenGlow);

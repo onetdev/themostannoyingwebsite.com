@@ -117,14 +117,10 @@ const BARN_ZZZ_OFFSET: [number, number, number] = [1.605, 2.61, 0.511];
 function createBarnSmoke(world: FarmWorld, parent: THREE.Group): BarnSmoke {
   const anchor = new THREE.Group();
   anchor.position.set(...BARN_SMOKE_OFFSET);
-  anchor.userData.eggTowerKeep = true;
   parent.add(anchor);
   const puffs: THREE.Group[] = [];
   for (let index = 0; index < 4; index += 1) {
     const puff = new THREE.Group();
-    puff.userData.eggTowerDynamic = true;
-    puff.userData.eggTowerKeep = true;
-    puff.userData.eggTowerGlbExclude = true;
     anchor.add(puff);
     addMesh(world.gl, {
       parent: puff,
@@ -147,7 +143,6 @@ export function createKitchen(world: FarmWorld): Kitchen {
   // Empty placeholder until the barn GLB mounts with its authored fire mesh.
   const fire = new THREE.Group();
   fire.name = 'kitchenFire';
-  fire.userData.eggTowerDynamic = true;
   fire.position.set(1.58, 1.2, 0.45);
   fire.scale.set(0.18, 0.26, 0.24);
   fire.visible = false;
@@ -308,8 +303,6 @@ export function createTrashBin(world: FarmWorld): TrashBin {
   lid.name = 'lid';
   lid.position.set(...TRASH_LID_OFFSET);
   lid.rotation.z = TRASH_LID_TILT;
-  lid.userData.eggTowerDynamic = true;
-  lid.userData.eggTowerKeep = true;
   group.add(lid);
   return { group, lid };
 }

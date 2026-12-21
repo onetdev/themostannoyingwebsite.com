@@ -1,98 +1,50 @@
-import * as THREE from 'three';
+import type * as THREE from 'three';
 import { acquireGltfModel, type GltfInstance } from './gltf';
 
 /**
- * Runtime mount that swaps a model subtree's procedural visuals for its
- * exported GLB.
+ * Mounts an authored GLB under a runtime root.
  *
- * Families with a procedural fallback keep that builder in place as the
- * immediate visual; GLB-first roots only hold runtime scaffolding. Runtime-only
- * children (chickens, smoke, progress bars, egg stacks, carried goods) opt out
- * of the swap with `userData.eggTowerKeep = true`; everything else is hidden
- * while a GLB is mounted. GLBs are authored at game scale with their base on
- * the origin, so the mounted root lines up with the runtime root.
+ * Every model family is GLB-first: the runtime root only holds state-driven
+ * scaffolding (chickens, smoke, progress bars, egg stacks, carried goods) and
+ * empty placeholder slots that the bindings swap for authored nodes. The GLB
+ * is attached when its load resolves; a failed load leaves the slot empty
+ * instead of drawing a duplicate procedural model, and the scaffolding keeps
+ * working. GLBs are authored at game scale with their base on the origin, so
+ * the mounted model lines up with the runtime root.
  */
 
 export interface GlbMountOptions {
-  /** Root whose procedural visuals are replaced by the GLB. */
+  /** Root the authored GLB model is mounted under. */
   root: THREE.Object3D;
-  /** Exact GLB node names to keep hidden (procedural counterparts stay live). */
-  hideNodeNames?: readonly string[];
-  /** GLB node name prefixes to keep hidden (handles glTF `_1` suffixes). */
+  /**
+   * GLB node name prefixes to keep hidden (handles glTF `_1` suffixes), for
+   * authored nodes whose animated runtime counterpart replaces them.
+   */
   hideNodePrefixes?: readonly string[];
-  /** Material names in the GLB to keep hidden. */
-  hideMaterialNames?: readonly string[];
-  /** Called after a GLB instance is attached (bind rig nodes here). */
+  /** Called after a GLB instance is attached (bind runtime nodes here). */
   onMount?: (model: THREE.Group) => void;
   /** Called when the mounted GLB is detached or replaced. */
   onUnmount?: () => void;
 }
 
 export interface GlbMount {
-  /** Requests a model (or `null` to restore the procedural visual). */
+  /** Requests a model variant (or `null` to detach the current one). */
   setModel(name: string | null): void;
   dispose(): void;
 }
 
-interface ProceduralMesh {
-  mesh: THREE.Mesh;
-  visible: boolean;
-}
-
-function isKept(object: THREE.Object3D): boolean {
-  return (
-    object.userData.eggTowerKeep === true ||
-    object.userData.eggTowerGlbExclude === true
-  );
-}
-
-function collectProceduralMeshes(root: THREE.Object3D): ProceduralMesh[] {
-  const collected: ProceduralMesh[] = [];
-  const walk = (object: THREE.Object3D) => {
-    if (isKept(object)) {
-      return;
-    }
-    if (object instanceof THREE.Mesh) {
-      collected.push({ mesh: object, visible: object.visible });
-    }
-    for (const child of object.children) {
-      walk(child);
-    }
-  };
-  walk(root);
-  return collected;
-}
-
 function hideGlbParts(
   model: THREE.Object3D,
-  hideNodeNames: ReadonlySet<string>,
   hideNodePrefixes: readonly string[],
-  hideMaterialNames: ReadonlySet<string>,
 ): void {
-  if (
-    hideNodeNames.size === 0 &&
-    hideNodePrefixes.length === 0 &&
-    hideMaterialNames.size === 0
-  ) {
+  if (hideNodePrefixes.length === 0) {
     return;
   }
   model.traverse((object) => {
-    if (object === model) {
+    if (object === model || object.name === '') {
       return;
     }
-    if (
-      hideNodeNames.has(object.name) ||
-      (object.name !== '' &&
-        hideNodePrefixes.some((prefix) => object.name.startsWith(prefix)))
-    ) {
-      object.visible = false;
-    }
-    if (!(object instanceof THREE.Mesh)) {
-      return;
-    }
-    const material = object.material;
-    const list = Array.isArray(material) ? material : [material];
-    if (list.some((entry) => hideMaterialNames.has(entry.name))) {
+    if (hideNodePrefixes.some((prefix) => object.name.startsWith(prefix))) {
       object.visible = false;
     }
   });
@@ -100,25 +52,14 @@ function hideGlbParts(
 
 export function createGlbMount({
   root,
-  hideNodeNames = [],
   hideNodePrefixes = [],
-  hideMaterialNames = [],
   onMount,
   onUnmount,
 }: GlbMountOptions): GlbMount {
-  const procedural = collectProceduralMeshes(root);
-  const hiddenNodes = new Set(hideNodeNames);
-  const hiddenMaterials = new Set(hideMaterialNames);
   let requested: string | null = null;
   let token = 0;
   let mounted: { instance: GltfInstance; model: THREE.Group } | null = null;
   let disposed = false;
-
-  const applyProceduralVisibility = (visibleMode: 'hide' | 'restore') => {
-    for (const entry of procedural) {
-      entry.mesh.visible = visibleMode === 'hide' ? false : entry.visible;
-    }
-  };
 
   const detachCurrent = () => {
     if (!mounted) {
@@ -130,11 +71,6 @@ export function createGlbMount({
     onUnmount?.();
   };
 
-  const restoreProcedural = () => {
-    detachCurrent();
-    applyProceduralVisibility('restore');
-  };
-
   return {
     setModel(name: string | null) {
       if (disposed || name === requested) {
@@ -143,7 +79,7 @@ export function createGlbMount({
       requested = name;
       const requestToken = ++token;
       if (name === null) {
-        restoreProcedural();
+        detachCurrent();
         return;
       }
       void acquireGltfModel(name)
@@ -153,15 +89,15 @@ export function createGlbMount({
             return;
           }
           const model = instance.scene;
-          hideGlbParts(model, hiddenNodes, hideNodePrefixes, hiddenMaterials);
+          hideGlbParts(model, hideNodePrefixes);
           detachCurrent();
-          applyProceduralVisibility('hide');
           root.add(model);
           mounted = { instance, model };
           onMount?.(model);
         })
         .catch(() => {
-          // Keep the procedural fallback when a model fails to load.
+          // Leave the slot empty; runtime scaffolding still renders and a
+          // different variant request will try again.
         });
     },
     dispose() {
@@ -170,7 +106,7 @@ export function createGlbMount({
       }
       disposed = true;
       token += 1;
-      restoreProcedural();
+      detachCurrent();
     },
   };
 }
