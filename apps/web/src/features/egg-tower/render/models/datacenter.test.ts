@@ -7,74 +7,53 @@ function makeView() {
   return { world, view: createDataCenter(world) };
 }
 
-describe('data center block model', () => {
-  it('shows one 5x5 block per purchased level, stacked in a column', () => {
-    const { world, view } = makeView();
-    expect(view.blocks).toHaveLength(5);
-    syncDataCenter(view, 3, 0, 0);
-    expect(view.blocks.map((block) => block.root.visible)).toEqual([
-      true,
-      true,
-      true,
-      false,
-      false,
-    ]);
-    // Each installed block has a 5x5 footprint and sits above the previous.
-    const first = new THREE.Box3().setFromObject(view.blocks[0].root);
-    const second = new THREE.Box3().setFromObject(view.blocks[1].root);
-    const sizeX = first.max.x - first.min.x;
-    const sizeZ = first.max.z - first.min.z;
-    expect(sizeX).toBeGreaterThanOrEqual(5);
-    expect(sizeZ).toBeGreaterThanOrEqual(5);
-    expect(second.min.y).toBeGreaterThan(first.min.y);
-    world.dispose();
-  });
+function addWindow(parent: THREE.Object3D): THREE.Mesh {
+  const window = new THREE.Mesh(
+    new THREE.BoxGeometry(0.1, 0.1, 0.1),
+    new THREE.MeshToonMaterial({ name: 'skyscraperGlassLit' }),
+  );
+  parent.add(window);
+  return window;
+}
 
-  it('blinks server rack LEDs and only shows the roof when fully built', () => {
+describe('data center view', () => {
+  it('hides the lot until a level is built and is empty scaffolding', () => {
     const { world, view } = makeView();
-    const block = view.blocks[0];
-    if (!block) throw new Error('expected a block');
-    const phases = new Set(block.ledPhases);
-    expect(phases.size).toBeGreaterThan(1);
-    expect(block.leds.length).toBeGreaterThan(8);
+    expect(view.root.children).toHaveLength(0);
+    expect(view.windows).toEqual([]);
+    expect(view.beacon).toBeNull();
+    syncDataCenter(view, 0, 0, 0);
+    expect(view.root.visible).toBe(false);
     syncDataCenter(view, 1, 0, 0);
-    const atZero = block.leds.map((led) => led.visible);
-    syncDataCenter(view, 1, 0.37, 0);
-    const later = block.leds.map((led) => led.visible);
-    expect(later).not.toEqual(atZero);
-    expect(view.roof.visible).toBe(false);
-    syncDataCenter(view, 5, 0, 1);
-    expect(view.roof.visible).toBe(true);
+    expect(view.root.visible).toBe(true);
     world.dispose();
   });
 
-  it('renders the data-center shell dark charcoal with contrast against the LEDs', () => {
+  it('blinks bound lit windows with independent phases', () => {
     const { world, view } = makeView();
-    const block = view.blocks[0];
-    if (!block) throw new Error('expected a block');
-    const bodyMaterial = (block.root.children[0] as THREE.Mesh)
-      .material as THREE.MeshToonMaterial;
-    const hsl = { h: 0, s: 0, l: 0 };
-    bodyMaterial.color.getHSL(hsl);
-    // Charcoal shell (linear lightness ~0.035) instead of the old near-black.
-    expect(hsl.l).toBeGreaterThan(0.02);
-    expect(hsl.l).toBeLessThan(0.12);
-    // Dark glass and lighter frame keep the facade readable instead of flat black.
-    let frameColor: THREE.Color | null = null;
-    block.root.traverse((child) => {
-      if (
-        child instanceof THREE.Mesh &&
-        (child.material as THREE.MeshToonMaterial).name === 'dataCenterFrame'
-      ) {
-        frameColor = (child.material as THREE.MeshToonMaterial).color;
-      }
-    });
-    expect(frameColor).not.toBeNull();
-    const frameHsl = { h: 0, s: 0, l: 0 };
-    (frameColor as unknown as THREE.Color).getHSL(frameHsl);
-    expect(frameHsl.l).toBeGreaterThan(hsl.l);
-    // Rack LEDs stay emissive-looking against the black shell.
-    expect(block.leds.length).toBeGreaterThan(8);
+    const first = addWindow(view.root);
+    const second = addWindow(view.root);
+    view.windows = [first, second];
+    syncDataCenter(view, 1, 0, 0);
+    const atZero = view.windows.map((window) => window.visible);
+    syncDataCenter(view, 1, 0.37, 0);
+    const later = view.windows.map((window) => window.visible);
+    expect(later).not.toEqual(atZero);
+    syncDataCenter(view, 0, 0.37, 0);
+    expect(view.root.visible).toBe(false);
+    world.dispose();
+  });
+
+  it('blinks the beacon only when the tower is fully built', () => {
+    const { world, view } = makeView();
+    const beacon = addWindow(view.root);
+    view.beacon = beacon;
+    syncDataCenter(view, 4, 0, 1);
+    expect(beacon.visible).toBe(false);
+    syncDataCenter(view, 5, 0, 1);
+    const shown = beacon.visible;
+    syncDataCenter(view, 5, 1.25, 1);
+    expect(beacon.visible).not.toBe(shown);
     world.dispose();
   });
 });

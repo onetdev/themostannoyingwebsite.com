@@ -1,7 +1,8 @@
-import type * as THREE from 'three';
+import * as THREE from 'three';
 import {
   COOP_UPGRADE_MAX_LEVEL,
   DAIRY_MAX_LEVEL,
+  DATA_CENTER_MAX_LEVEL,
   FULL_CREW_ORDER,
   type GameState,
   KITCHEN_MAX_LEVEL,
@@ -17,6 +18,7 @@ import type {
   Worker,
 } from '../models/buildings';
 import type { BakeryView, DairyView, SiloView } from '../models/buildings-farm';
+import type { DataCenterView } from '../models/datacenter';
 import type { FigureRig } from '../models/figures';
 import type { WeaselPool, WeaselView } from '../models/weasels';
 import type { GlbMount } from './glb-mount';
@@ -34,6 +36,7 @@ export interface RuntimeGlbTargets {
   silo: SiloView;
   dairy: DairyView;
   bakery: BakeryView;
+  dataCenter: DataCenterView;
 }
 
 export interface RuntimeGlbBindings {
@@ -409,6 +412,35 @@ export function createRuntimeGlbBindings(
     }),
   );
 
+  // Data center: tiered GLBs; bind the authored lit windows and top beacon so
+  // syncDataCenter() blinks them without a procedural tower.
+  const dataCenterMount = track(
+    createGlbMount({
+      root: targets.dataCenter.root,
+      onMount: (model) => {
+        const windows: THREE.Mesh[] = [];
+        let beacon: THREE.Object3D | null = null;
+        model.traverse((object) => {
+          if (
+            object instanceof THREE.Mesh &&
+            object.material instanceof THREE.Material &&
+            object.material.name === 'skyscraperGlassLit'
+          ) {
+            windows.push(object);
+          } else if (object.name === 'skyscraperAntenna-1') {
+            beacon = object;
+          }
+        });
+        targets.dataCenter.windows = windows;
+        targets.dataCenter.beacon = beacon;
+      },
+      onUnmount: () => {
+        targets.dataCenter.windows = [];
+        targets.dataCenter.beacon = null;
+      },
+    }),
+  );
+
   return {
     sync(state: GameState) {
       targets.coops.forEach((_coop, index) => {
@@ -455,6 +487,11 @@ export function createRuntimeGlbBindings(
         modelName('dairy', state.buildings.dairy.level, DAIRY_MAX_LEVEL),
       );
       bakeryMount.setModel('bakery.glb');
+      dataCenterMount.setModel(
+        state.dataCenterLevel > 0
+          ? modelName('tower', state.dataCenterLevel, DATA_CENTER_MAX_LEVEL)
+          : null,
+      );
     },
     dispose() {
       for (const mount of mounts) {

@@ -34,9 +34,11 @@ showcase keep a separate procedural path for families still migrating.
    root still shows its scaffolding and the next variant request retries; no
    procedural duplicate is drawn. The showcase loads every row's GLB variant
    directly through `getShowcaseVariantName`.
-4. **The runtime data center stays procedural.** `tower-l1..l5` are exported
-   for editing and the showcase, but the live data center keeps procedural
-   blocks so rack LEDs and the roof beacon can animate every frame.
+4. **Animated authored nodes are bound, not rebuilt.** Runtime animations bind
+   the authored nodes they drive: the tower's lit window meshes
+   (`skyscraperGlassLit`) blink and the `tower-l5` beacon toggles through the
+   data-center binding, figure rigs rebind to authored limbs, and silo/dairy/
+   bakery bind their authored cobs, cows, milk cans and oven.
 5. **Blender is the source of truth.** Shapes, anchors and runtime-bound node
    names are edited in `models.blend`, re-exported via `models:export`, checked
    by `verify:egg-tower-models`, and the GLB cache version in `gltf.ts` is
@@ -54,5 +56,6 @@ showcase keep a separate procedural path for families still migrating.
   model; the loading screen and asset caching must keep models available.
 - **Cons**: the first frame shows scaffolding only until the GLB resolves, and
   contributors need Blender for model changes.
-- **Cons**: the data center remains a documented procedural exception until its
-  LEDs/beacon are bound to authored nodes.
+- **Cons**: runtime animations depend on verifier-enforced material/node names
+  (`skyscraperGlassLit`, `skyscraperAntenna-1`, `cornModel-*`, ...); changing
+  them in Blender requires updating the contracts.

@@ -191,6 +191,11 @@ function makeTargets() {
       ovenGlow: new THREE.Group(),
       smoke: { anchor: new THREE.Group(), puffs: [] },
     } as RuntimeGlbTargets['bakery'],
+    dataCenter: {
+      root: new THREE.Group(),
+      windows: [],
+      beacon: null,
+    } as RuntimeGlbTargets['dataCenter'],
   };
   return { targets, coop, kitchen, stand, trashBin, worker, weasel, customer };
 }
@@ -307,6 +312,20 @@ const SCENE_SPECS: readonly SceneSpec[] = [
       addNode('chimneySmoke');
     },
   },
+  {
+    match: (name) => name.startsWith('tower-l'),
+    build: (_root, addNode, modelName) => {
+      const windows = addNode('skyscraperGlassLit-0');
+      const windowMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.1, 0.1, 0.1),
+        new THREE.MeshToonMaterial({ name: 'skyscraperGlassLit' }),
+      );
+      windows.add(windowMesh);
+      if (modelName === 'tower-l5.glb') {
+        addNode('skyscraperAntenna-1');
+      }
+    },
+  },
 ];
 
 function makeScene(modelName: string): THREE.Group {
@@ -337,6 +356,7 @@ const state = {
     silo: { level: 1 },
     dairy: { level: 2 },
   },
+  dataCenterLevel: 3,
 } as unknown as GameState;
 
 function rootName(scene: THREE.Object3D): string {
@@ -458,6 +478,44 @@ describe('runtime GLB bindings', () => {
 
     bindings.dispose();
     expect(weasel.body.parent).toBe(weasel.group);
+  });
+
+  it('binds the data-center tower windows and beacon from the mounted tower GLB', async () => {
+    const { targets } = makeTargets();
+    const bindings = createRuntimeGlbBindings(targets);
+
+    bindings.sync(state as GameState);
+    await flush();
+
+    expect(acquireGltfModel).toHaveBeenCalledWith('tower-l3.glb');
+    expect(targets.dataCenter.windows).toHaveLength(1);
+    const window = targets.dataCenter.windows[0];
+    if (!window) {
+      throw new Error('expected a bound lit window');
+    }
+    expect(window.material).toBeInstanceOf(THREE.Material);
+    expect((window.material as THREE.Material).name).toBe('skyscraperGlassLit');
+    expect(targets.dataCenter.beacon).toBeNull();
+    expect(targets.dataCenter.root.children).toHaveLength(1);
+
+    bindings.sync({
+      ...state,
+      dataCenterLevel: 5,
+    } as GameState);
+    await flush();
+    expect(acquireGltfModel).toHaveBeenCalledWith('tower-l5.glb');
+    expect(targets.dataCenter.beacon?.name).toBe('skyscraperAntenna-1');
+
+    bindings.sync({
+      ...state,
+      dataCenterLevel: 0,
+    } as GameState);
+    expect(targets.dataCenter.root.children).toHaveLength(0);
+
+    bindings.dispose();
+    expect(targets.dataCenter.windows).toEqual([]);
+    expect(targets.dataCenter.beacon).toBeNull();
+    expect(targets.dataCenter.root.children).toHaveLength(0);
   });
 
   it('binds silo cobs, dairy cows/cans and bakery oven/smoke to authored nodes', async () => {

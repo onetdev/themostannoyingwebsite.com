@@ -206,6 +206,7 @@ export function createFarmScene(
     silo,
     dairy,
     bakery,
+    dataCenter,
   });
 
   const raycaster = new THREE.Raycaster();

@@ -659,23 +659,19 @@ unit`, `+Z` forward, origin at the feet/base). `render/glb/gltf.ts` wraps
 farm's banded `MeshToonMaterial` on load and hands out cloned instances
 (`acquireGltfModel`) with reference-counted disposal. `render/glb/glb-mount.ts`
 mounts an authored GLB directly under its runtime root, and
-`render/glb/glb-bindings.ts` drives the variant choice from game state and
+`render/glb/glb-bindings.ts` drives the variant choice from game state,
 attaches runtime children to named anchors inside each GLB (chickens, sign,
-egg stacks, progress bars, smoke, zzz, lid). Every family except the runtime
-data center mounts authored GLBs directly, and TS keeps only runtime
-scaffolding:
+egg stacks, progress bars, smoke, zzz, lid) and binds animated authored nodes
+(lit tower windows, the tower beacon, cows, milk cans, silo cobs, oven glow).
+Every model family is GLB-backed, and TS keeps only runtime scaffolding:
 
 - **GLB-backed:** coops (`coop-l1..l3`), barn (`barn-l1..l3`),
-  silo (`silo-l1..l3`), dairy (`dairy-l1..l3`), `bakery`, `stand`, `trash`,
-  `worker`, `employee-l1..l5` per role, `harvester`, `customer-l1..l4` by
-  `colorIndex`, `weasel`, `corn`.
+  `tower-l1..l5`, silo (`silo-l1..l3`), dairy (`dairy-l1..l3`), `bakery`,
+  `stand`, `trash`, `worker`, `employee-l1..l5` per role, `harvester`,
+  `customer-l1..l4` by `colorIndex`, `weasel`, `corn`.
 - **Runtime scaffolding in TS:** chickens, egg stacks, progress bars, smoke
   puffs, zzz, the coop sign sprite, customer marks, the weasel burrow, the
-  worker's carried corn/scythe, the cornfield, and the data-center blocks/LEDs
-  and roof beacon.
-- **Runtime-procedural exception:** the data center keeps procedural blocks at
-  runtime so rack LEDs and the roof beacon can animate (`tower-l1..l5` is
-  exported for editing and the showcase).
+  worker's carried corn/scythe, and the cornfield.
 - A failed GLB load leaves the slot empty (runtime scaffolding still renders)
   instead of drawing a duplicate procedural model. Bump `GLB_MODEL_VERSION` in
   `render/glb/gltf.ts` whenever models are re-exported.
@@ -698,10 +694,11 @@ Blender-side Python lives in `scripts/egg-tower-model-export/blender/`.
 currently on disk (one-time bootstrap / recovery when the `.blend` is lost).
 The verifier checks bounds, ground/base centering, root node, runtime node
 names (`figure`, `leftArm`, `lid`, `body`, `tail`, `carry`, `milkCan`, `cow`,
-`ovenGlow`, anchor nodes such as `eggStack`/`coopSign`/`coopProgress`,
-`rawEggStack`/`cookedEggStack`/`chimneySmoke`/`kitchenFire`/`kitchenProgress`/
-`kitchenZzz`/`standProgress` and the silo `cornModel-*` cobs) and materials
-(`kitchenFire`, `cornModel`).
+`ovenGlow`, `skyscraperAntenna-1`, anchor nodes such as
+`eggStack`/`coopSign`/`coopProgress`, `rawEggStack`/`cookedEggStack`/
+`chimneySmoke`/`kitchenFire`/`kitchenProgress`/`kitchenZzz`/`standProgress`
+and the silo `cornModel-*` cobs) and materials (`kitchenFire`, `cornModel`,
+`skyscraperGlassLit`).
 Anchor nodes are empty objects the runtime re-parents its dynamic children
 onto; placing them in the GLB keeps those children aligned across variants
 whose recentered offsets differ. The showcase loads every row's GLB variant

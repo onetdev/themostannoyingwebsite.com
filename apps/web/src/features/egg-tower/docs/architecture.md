@@ -90,10 +90,10 @@ egg-tower/
   (`ssr: false`); `render/scene.ts` builds the renderer, lights, fog, camera and
   world, and exposes the tick loop.
 - `render/sync.ts` maps simulation state to scene views each frame (models,
-  actors, progress bars, labels). Model families other than the runtime data
-  center mount authored GLBs under `public/assets/egg-tower/models/`; TS only
-  supplies runtime scaffolding (actors, egg stacks, progress bars, smoke,
-  sprites, cornfield) and placeholder slots for authored nodes.
+  actors, progress bars, labels). Every model family mounts authored GLBs under
+  `public/assets/egg-tower/models/`; TS only supplies runtime scaffolding
+  (actors, egg stacks, progress bars, smoke, sprites, cornfield) and
+  placeholder slots for authored nodes.
 - Fullscreen layout: the farm uses `MeshToonMaterial` banded shading, sun
   shadows (`PCFSoftShadowMap`), fog and `ACESFilmicToneMapping`; `day-night.ts`
   drives sky, sun and ambient colors from `elapsed` with no saved state.
@@ -111,14 +111,14 @@ egg-tower/
   re-parents runtime children onto named GLB anchor nodes (`coopSign`,
   `eggStack`, `coopProgress`, `rawEggStack`, `cookedEggStack`, `chimneySmoke`,
   `kitchenFire`, `kitchenProgress`, `kitchenZzz`, `standProgress`, `lid`,
-  `carry`, `ovenGlow`) and rebinds figure rigs (`figure`/`head`/`leftArm`/
-  `rightArm`/`leftLeg`/`rightLeg`) so walking animations swing the authored
-  limbs. The TS side only builds runtime scaffolding (chickens, egg stacks,
-  progress bars, smoke puffs, zzz, the sign sprite, customer marks, the weasel
-  burrow, the cornfield, data-center blocks/LEDs/beacon) and placeholder slots
-  for authored nodes. A failed load leaves the slot empty. The runtime data
-  center stays procedural so its LEDs and beacon animate; `tower-l1..l5` is
-  exported for editing/showcase.
+  `carry`, `ovenGlow`) and rebinds authored animated nodes (figure rigs
+  `figure`/`head`/`leftArm`/`rightArm`/`leftLeg`/`rightLeg`, the lit tower
+  windows and `skyscraperAntenna-1` beacon, cows, milk cans, silo cobs, oven
+  glow) so the runtime animations drive the authored geometry. The TS side
+  only builds runtime scaffolding (chickens, egg stacks, progress bars, smoke
+  puffs, zzz, the sign sprite, customer marks, the weasel burrow, the
+  cornfield) and placeholder slots for authored nodes. A failed load leaves
+  the slot empty.
 - Cache busting: `GLB_MODEL_VERSION` in `render/glb/gltf.ts` is appended to
   every GLB URL; bump it whenever models are re-exported.
 - Source of truth: `apps/web/assets-src/egg-tower/models.blend` holds one

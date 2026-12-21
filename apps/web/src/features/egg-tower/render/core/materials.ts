@@ -71,15 +71,10 @@ export const COLORS = {
   sidewalkJoint: '#b9b2a2',
   roadLine: '#f1e4b5',
   curb: '#cfc8ba',
-  // Data-center shell is dark charcoal (not pitch black) so the glowing rack
-  // LEDs and red beacon pop with contrast day and night.
-  dataCenterConcrete: '#2b323d',
+  // Debug-overlay accents (the tower shell itself is authored in the GLBs).
   dataCenterGlass: '#1f6f8c',
   dataCenterGlassLit: '#f4b84a',
   dataCenterDark: '#11151c',
-  dataCenterRoof: '#232a33',
-  dataCenterAntenna: '#d64545',
-  dataCenterFrame: '#3a4452',
   workerHair: '#5a3d28',
   workerShirt: '#4f86d6',
   workerOveralls: '#2f5f9e',
