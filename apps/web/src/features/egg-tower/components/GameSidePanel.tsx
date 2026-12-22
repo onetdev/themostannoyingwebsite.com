@@ -140,7 +140,10 @@ export function GameSidePanel({
           type="button"
           aria-label={t('game.restart')}
           title={t('game.restart')}
-          onClick={onReset}
+          onClick={() => {
+            setActivePanel(null);
+            onReset();
+          }}
           data-testid="egg-tower-reset"
           className="bg-background/85 hover:bg-background text-destructive flex size-8 items-center justify-center rounded-lg border shadow-sm backdrop-blur-sm sm:size-9"
         >

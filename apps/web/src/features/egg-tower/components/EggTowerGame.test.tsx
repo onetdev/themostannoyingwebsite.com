@@ -431,6 +431,22 @@ describe('EggTowerGame', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('closes an active side panel when opening the reset dialog', () => {
+    render(<EggTowerGame />);
+
+    fireEvent.click(screen.getByTestId('egg-tower-overlay-farm'));
+    expect(screen.getByTestId('egg-tower-overlay-panel')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('egg-tower-reset'));
+    expect(screen.getByTestId('egg-tower-reset-dialog')).toBeInTheDocument();
+    expect(screen.queryByTestId('egg-tower-overlay-panel')).toBeNull();
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(
+      screen.queryByTestId('egg-tower-reset-dialog'),
+    ).not.toBeInTheDocument();
+  });
+
   it('ignores keyboard movement when typing in a form field', async () => {
     render(<EggTowerGame />);
     await waitFor(() => expect(latestStateRef).not.toBeNull());

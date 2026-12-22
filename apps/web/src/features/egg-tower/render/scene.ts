@@ -41,7 +41,7 @@ import {
   createStaticEnvironment,
   updateStaticEnvironment,
 } from './models/environment';
-import { createExplosionPool, syncExplosions } from './models/explosions';
+import { createExplosionPool } from './models/explosions';
 import { createLamps } from './models/lamps';
 import {
   makeStationFormatter,
@@ -52,7 +52,7 @@ import { createStationViews } from './models/stations';
 import { createTraffic, updateTraffic } from './models/traffic';
 import { createTruckView, getGateOpenAmount } from './models/truck';
 import { createUpgradeProps, syncUpgradeProps } from './models/upgrade-props';
-import { createWeaselPool, syncWeasels } from './models/weasels';
+import { createWeaselPool } from './models/weasels';
 import { createSceneRuntime, syncSceneViews } from './sync';
 import { createWorkerOutline } from './worker-outline';
 
@@ -299,8 +299,6 @@ export function createFarmScene(
         getGateOpenAmount(next),
       );
       applySceneLighting(world.scene, lighting, currentLighting);
-      syncWeasels(weasels, next);
-      syncExplosions(explosions, next);
       syncDebugOverlay(debugOverlay, next);
       syncUpgradeProps(upgradeProps, next.upgrades);
       followCamera.follow({ x: next.worker.x, z: next.worker.z }, deltaSeconds);

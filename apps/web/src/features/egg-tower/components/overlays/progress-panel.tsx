@@ -92,6 +92,7 @@ export function FateBar({ state }: PanelProps) {
     0,
     100 - soldPercent - cookedPercent - spoiledPercent,
   );
+  const freshCount = Math.round((freshPercent / 100) * state.stats.eggsLaid);
   const segments = [
     { key: 'sold', tone: 'bg-success', value: soldPercent },
     { key: 'cooked', tone: 'bg-tertiary', value: cookedPercent },
@@ -128,6 +129,7 @@ export function FateBar({ state }: PanelProps) {
             value: state.stats.eggsRotten + state.stats.eggsTrashed,
           })}
         </span>
+        <span>{t('progress.fateFresh', { value: freshCount })}</span>
       </div>
     </div>
   );
