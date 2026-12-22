@@ -36,4 +36,14 @@ describe('day-night lighting', () => {
     const b = getDayNightLighting(10 + DAY_NIGHT_CYCLE_SECONDS);
     expect(a).toEqual(b);
   });
+
+  it('locks lighting to midnight or noon when a time override is given', () => {
+    const midnight = getDayNightLighting(0, 'midnight');
+    const noon = getDayNightLighting(0, 'noon');
+    expect(midnight.ambient).toBeLessThan(noon.ambient);
+    expect(getNightness(midnight)).toBeCloseTo(1, 1);
+    expect(getNightness(noon)).toBeCloseTo(0, 1);
+    expect(getDayNightLighting(30, 'midnight')).toEqual(midnight);
+    expect(getDayNightLighting(90, 'noon')).toEqual(noon);
+  });
 });

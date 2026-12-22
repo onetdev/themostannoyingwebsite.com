@@ -379,6 +379,22 @@ export function EggTowerGame() {
           sfx.play('cheat-kaboomerang');
           setAnnouncement(t('announcements.cheatKaboomerang'));
           break;
+        case 'whatwedointheshadows':
+          sfx.play('cheat-midnight', next.cheats.timeOverride ? 1 : 0);
+          setAnnouncement(
+            next.cheats.timeOverride === 'midnight'
+              ? t('announcements.cheatMidnightOn')
+              : t('announcements.cheatMidnightOff'),
+          );
+          break;
+        case 'itshighnoon':
+          sfx.play('cheat-noon', next.cheats.timeOverride ? 1 : 0);
+          setAnnouncement(
+            next.cheats.timeOverride === 'noon'
+              ? t('announcements.cheatNoonOn')
+              : t('announcements.cheatNoonOff'),
+          );
+          break;
         default:
           sfx.play('cheat-cash');
           setAnnouncement(t('announcements.cheatMotherload'));

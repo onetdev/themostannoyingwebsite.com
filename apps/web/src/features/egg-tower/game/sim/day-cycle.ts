@@ -1,3 +1,5 @@
+import type { TimeOverride } from '../types';
+
 /**
  * Shared day/night clock used by rendering, the HUD and simulation rules.
  * One full cycle lasts 120 seconds (two in-game days). The night window is the
@@ -6,10 +8,32 @@
 export const DAY_NIGHT_CYCLE_SECONDS = 120;
 export const NIGHT_START_PHASE = 0.6;
 export const NIGHT_END_PHASE = 0.95;
+export const MIDNIGHT_PHASE = 0.75;
+export const NOON_PHASE = 0.25;
 
 export type DayPhase = 'morning' | 'noon' | 'dusk' | 'night';
 
-export function getCyclePhase(elapsed: number): number {
+/** Frozen phase for a cheat-locked clock, or `null` when the clock runs free. */
+export function getOverridePhase(
+  override: TimeOverride | undefined,
+): number | null {
+  if (override === 'midnight') {
+    return MIDNIGHT_PHASE;
+  }
+  if (override === 'noon') {
+    return NOON_PHASE;
+  }
+  return null;
+}
+
+export function getCyclePhase(
+  elapsed: number,
+  override?: TimeOverride,
+): number {
+  const locked = getOverridePhase(override);
+  if (locked !== null) {
+    return locked;
+  }
   const cycle = DAY_NIGHT_CYCLE_SECONDS;
   return (((elapsed % cycle) + cycle) % cycle) / cycle;
 }
@@ -18,13 +42,16 @@ export function getDayNumber(elapsed: number): number {
   return Math.floor(Math.max(0, elapsed) / DAY_NIGHT_CYCLE_SECONDS) + 1;
 }
 
-export function isNight(elapsed: number): boolean {
-  const phase = getCyclePhase(elapsed);
+export function isNight(elapsed: number, override?: TimeOverride): boolean {
+  const phase = getCyclePhase(elapsed, override);
   return phase >= NIGHT_START_PHASE && phase < NIGHT_END_PHASE;
 }
 
-export function getDayPhase(elapsed: number): DayPhase {
-  const phase = getCyclePhase(elapsed);
+export function getDayPhase(
+  elapsed: number,
+  override?: TimeOverride,
+): DayPhase {
+  const phase = getCyclePhase(elapsed, override);
   if (phase >= NIGHT_START_PHASE && phase < NIGHT_END_PHASE) {
     return 'night';
   }
@@ -38,8 +65,11 @@ export function getDayPhase(elapsed: number): DayPhase {
 }
 
 /** Seconds until the next night window begins (0 while night). */
-export function secondsUntilNight(elapsed: number): number {
-  const phase = getCyclePhase(elapsed);
+export function secondsUntilNight(
+  elapsed: number,
+  override?: TimeOverride,
+): number {
+  const phase = getCyclePhase(elapsed, override);
   if (phase >= NIGHT_START_PHASE && phase < NIGHT_END_PHASE) {
     return 0;
   }
@@ -51,8 +81,11 @@ export function secondsUntilNight(elapsed: number): number {
 }
 
 /** Seconds remaining in the current night window (0 outside night). */
-export function secondsUntilDawn(elapsed: number): number {
-  const phase = getCyclePhase(elapsed);
+export function secondsUntilDawn(
+  elapsed: number,
+  override?: TimeOverride,
+): number {
+  const phase = getCyclePhase(elapsed, override);
   if (!(phase >= NIGHT_START_PHASE && phase < NIGHT_END_PHASE)) {
     return 0;
   }

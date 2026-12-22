@@ -190,7 +190,7 @@ function updateCustomerSpawns(
 ): void {
   const market = state.market;
   // No new customers head out at night; anyone already queued stays put.
-  if (isNight(state.elapsed)) {
+  if (isNight(state.elapsed, state.cheats.timeOverride)) {
     market.nextCustomerTimer = Math.min(market.nextCustomerTimer, 0.5);
     return;
   }

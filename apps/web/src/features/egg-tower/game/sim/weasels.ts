@@ -85,7 +85,7 @@ function spawnWeasel(state: GameState, coopIndex: number): void {
 }
 
 function updateSpawns(state: GameState, dt: number): void {
-  if (!isNight(state.elapsed)) {
+  if (!isNight(state.elapsed, state.cheats.timeOverride)) {
     // Weasels are nocturnal: no new raids during the day. Only a fresh save
     // (no raid spawned yet) keeps the first night's raid soon after dark;
     // afterwards the scheduled timer survives the day untouched so the
@@ -201,7 +201,7 @@ export function updateWeasels(
   events: SimulationEvent[],
 ): void {
   updateSpawns(state, dt);
-  const night = isNight(state.elapsed);
+  const night = isNight(state.elapsed, state.cheats.timeOverride);
   if (!night) {
     // Dawn aborts any burrow raid before it can grab a hen.
     for (const weasel of state.weasels) {

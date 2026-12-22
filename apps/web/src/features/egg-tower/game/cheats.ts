@@ -10,6 +10,8 @@ export const IDDQD_CHEAT_CODE = 'iddqd';
 export const TOOBIGTOFAIL_CHEAT_CODE = 'toobigtofail';
 export const REDPILL_CHEAT_CODE = 'redpill';
 export const KABOOMERANG_CHEAT_CODE = 'kaboomerang';
+export const WHATWEDOINTHESHADOWS_CHEAT_CODE = 'whatwedointheshadows';
+export const ITSHIGHNOON_CHEAT_CODE = 'itshighnoon';
 /** Viewer-only command: opens the model showcase, never touches the save. */
 export const YOUSPINMEROUND_CHEAT_CODE = 'youspinmeround';
 
@@ -20,6 +22,8 @@ export type CheatCode =
   | typeof TOOBIGTOFAIL_CHEAT_CODE
   | typeof REDPILL_CHEAT_CODE
   | typeof KABOOMERANG_CHEAT_CODE
+  | typeof WHATWEDOINTHESHADOWS_CHEAT_CODE
+  | typeof ITSHIGHNOON_CHEAT_CODE
   | typeof YOUSPINMEROUND_CHEAT_CODE;
 
 export const CHEAT_CODES: readonly CheatCode[] = [
@@ -29,6 +33,8 @@ export const CHEAT_CODES: readonly CheatCode[] = [
   TOOBIGTOFAIL_CHEAT_CODE,
   REDPILL_CHEAT_CODE,
   KABOOMERANG_CHEAT_CODE,
+  WHATWEDOINTHESHADOWS_CHEAT_CODE,
+  ITSHIGHNOON_CHEAT_CODE,
   YOUSPINMEROUND_CHEAT_CODE,
 ];
 
@@ -151,6 +157,25 @@ export function applyKaboomerangCheat(state: GameState): GameState {
   };
 }
 
+/** `WHATWEDOINTHESHADOWS` toggles a locked-at-midnight clock. */
+export function applyMidnightCheat(state: GameState): GameState {
+  const timeOverride =
+    state.cheats.timeOverride === 'midnight' ? null : 'midnight';
+  return {
+    ...state,
+    cheats: { ...state.cheats, timeOverride, cheated: true },
+  };
+}
+
+/** `ITSHIGHNOON` toggles a locked-at-noon clock. */
+export function applyNoonCheat(state: GameState): GameState {
+  const timeOverride = state.cheats.timeOverride === 'noon' ? null : 'noon';
+  return {
+    ...state,
+    cheats: { ...state.cheats, timeOverride, cheated: true },
+  };
+}
+
 export function applyCheatCode(state: GameState, code: CheatCode): GameState {
   switch (code) {
     case MOTHERLOAD_CHEAT_CODE:
@@ -165,6 +190,10 @@ export function applyCheatCode(state: GameState, code: CheatCode): GameState {
       return applyRedpillCheat(state);
     case KABOOMERANG_CHEAT_CODE:
       return applyKaboomerangCheat(state);
+    case WHATWEDOINTHESHADOWS_CHEAT_CODE:
+      return applyMidnightCheat(state);
+    case ITSHIGHNOON_CHEAT_CODE:
+      return applyNoonCheat(state);
     case YOUSPINMEROUND_CHEAT_CODE:
       // Viewer command: the shell toggles the showcase; state is untouched.
       return state;

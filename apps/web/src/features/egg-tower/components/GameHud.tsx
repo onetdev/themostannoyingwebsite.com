@@ -23,21 +23,29 @@ import {
 
 function DayCycleBadge({ state }: { state: GameState }) {
   const t = useTranslations('eggTower');
-  const dayPhase = getDayPhase(state.elapsed);
-  const nightNow = isNight(state.elapsed);
-  const cycleProgress = Math.round(getCyclePhase(state.elapsed) * 100);
+  const override = state.cheats.timeOverride;
+  const dayPhase = getDayPhase(state.elapsed, override);
+  const nightNow = isNight(state.elapsed, override);
+  const cycleProgress = Math.round(
+    getCyclePhase(state.elapsed, override) * 100,
+  );
   const dayNumber = getDayNumber(state.elapsed);
   const cycleSecondsLeft = Math.ceil(
-    DAY_NIGHT_CYCLE_SECONDS * (1 - getCyclePhase(state.elapsed)),
+    DAY_NIGHT_CYCLE_SECONDS * (1 - getCyclePhase(state.elapsed, override)),
   );
+  const cycleTooltip = override
+    ? t('hud.dayCycleLocked', {
+        phase: t(`hud.dayPhase.${dayPhase}` as const),
+      })
+    : t('hud.dayCycleTooltip', {
+        day: dayNumber,
+        seconds: cycleSecondsLeft,
+      });
 
   return (
     <div
       className="bg-background/80 flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm shadow-sm backdrop-blur-sm"
-      title={t('hud.dayCycleTooltip', {
-        day: dayNumber,
-        seconds: cycleSecondsLeft,
-      })}
+      title={cycleTooltip}
       data-testid="egg-tower-day-cycle"
     >
       <Icon icon={nightNow ? 'moon' : 'sun'} aria-hidden />

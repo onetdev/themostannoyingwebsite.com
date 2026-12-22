@@ -135,6 +135,19 @@ describe('egg tower persistence', () => {
     });
   });
 
+  it('restores a valid cheat time override and drops invalid ones', () => {
+    const base = createInitialState();
+    const raw = JSON.parse(JSON.stringify(base));
+    raw.cheats.timeOverride = 'midnight';
+    expect(parseSavedState(raw).cheats.timeOverride).toBe('midnight');
+    raw.cheats.timeOverride = 'noon';
+    expect(parseSavedState(raw).cheats.timeOverride).toBe('noon');
+    raw.cheats.timeOverride = 'mars';
+    expect(parseSavedState(raw).cheats.timeOverride).toBeNull();
+    delete raw.cheats.timeOverride;
+    expect(parseSavedState(raw).cheats.timeOverride).toBeNull();
+  });
+
   it('sanitizes malformed numbers and upgrade levels', () => {
     const initial = createInitialState();
     const parsed = parseSavedState({

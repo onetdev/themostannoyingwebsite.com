@@ -1,4 +1,8 @@
-import { DAY_NIGHT_CYCLE_SECONDS, getCyclePhase } from '../../game';
+import {
+  DAY_NIGHT_CYCLE_SECONDS,
+  getCyclePhase,
+  type TimeOverride,
+} from '../../game';
 
 export interface DayNightLighting {
   /** Sky / clear color in normalised RGB. */
@@ -57,8 +61,11 @@ export function getNightness(
  * Pure visual day/night curve derived from elapsed time. 60s of each 120s
  * cycle is daylight; the half-way point is sunset and 90s is midnight.
  */
-export function getDayNightLighting(elapsed: number): DayNightLighting {
-  const phase = getCyclePhase(elapsed);
+export function getDayNightLighting(
+  elapsed: number,
+  override?: TimeOverride,
+): DayNightLighting {
+  const phase = getCyclePhase(elapsed, override);
   // Daylight centred at phase 0.25, night centred at 0.75.
   const dayAmount = Math.cos(phase * Math.PI * 2 - Math.PI * 0.5) * 0.5 + 0.5;
   const daylight = smoothstep(0.18, 0.62, dayAmount);

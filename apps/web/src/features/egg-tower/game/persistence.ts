@@ -980,6 +980,12 @@ export function parseSavedState(raw: unknown): GameState {
     cheats: {
       godMode: isRecord(raw.cheats) && raw.cheats.godMode === true,
       debugPaths: isRecord(raw.cheats) && raw.cheats.debugPaths === true,
+      timeOverride:
+        isRecord(raw.cheats) &&
+        (raw.cheats.timeOverride === 'midnight' ||
+          raw.cheats.timeOverride === 'noon')
+          ? raw.cheats.timeOverride
+          : null,
       cheated: isRecord(raw.cheats) && raw.cheats.cheated === true,
     },
     elapsed,

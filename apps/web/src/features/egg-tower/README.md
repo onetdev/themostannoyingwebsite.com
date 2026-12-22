@@ -165,8 +165,9 @@ A **day-night cycle** runs every 120 seconds (`DAY_NIGHT_CYCLE_SECONDS`):
 sky color, sun direction, ambient light and a warm dusk tint shift from daytime
 through sunset to night and back, derived from `elapsed` with no saved state.
 The night window is the **midnight core**, phase `0.6–0.95`
-(`NIGHT_START_PHASE`/`NIGHT_END_PHASE` in `game/sim/day-cycle.ts`). The HUD shows a
-day/night widget (sun/moon icon, phase label, day number and cycle progress).
+(`NIGHT_START_PHASE`/`NIGHT_END_PHASE` in `game/sim/day-cycle.ts`), though the
+clock can be pinned to midnight or noon with the `whatwedointheshadows` /
+`itshighnoon` cheats. The HUD shows a day/night widget (sun/moon icon, phase label, day number and cycle progress).
 Gameplay rules tied to the cycle:
 
 - **Weasels only raid at night**: no new weasels spawn during the day, and any
@@ -229,6 +230,13 @@ case-insensitively:
   before the next tick). Waiting and happily served customers are untouched; no
   reward and no penalty. Each explosion spawns a short orange burst in the
   scene and increments `stats.customersExploded`.
+- `whatwedointheshadows` — toggles a clock lock at midnight (phase `0.75`):
+  lighting, HUD phase, weasel raids and the night customer pause behave as
+  night regardless of `elapsed`, while day numbers and timers keep advancing.
+  Typing it again releases the lock; typing `itshighnoon` switches the lock.
+- `itshighnoon` — toggles a clock lock at noon (phase `0.25`): daylight
+  lighting and normal daytime spawning apply regardless of `elapsed`. The lock
+  persists in `cheats.timeOverride`.
 - `youspinmeround` — viewer-only command that opens the **Model showcase**
   dialog: every building, level variant, worker, helper, customer, weasel and
   corn model spinning in place on a grid (`Object | Lv 1..5`). Only three rows

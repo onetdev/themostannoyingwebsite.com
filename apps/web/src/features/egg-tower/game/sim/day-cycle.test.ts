@@ -1,5 +1,6 @@
 import {
   DAY_NIGHT_CYCLE_SECONDS,
+  getCyclePhase,
   getDayPhase,
   isNight,
   NIGHT_END_PHASE,
@@ -26,6 +27,31 @@ describe('egg tower day cycle', () => {
     expect(
       isNight(DAY_NIGHT_CYCLE_SECONDS * 0.75 + DAY_NIGHT_CYCLE_SECONDS * 4),
     ).toBe(true);
+  });
+
+  it('pins the cycle phase to midnight or noon when a time override is given', () => {
+    const cycle = DAY_NIGHT_CYCLE_SECONDS;
+    expect(getCyclePhase(0, 'midnight')).toBe(0.75);
+    expect(getCyclePhase(0, 'noon')).toBe(0.25);
+    expect(getCyclePhase(cycle * 0.5, 'midnight')).toBe(0.75);
+    expect(getCyclePhase(cycle * 0.5, 'noon')).toBe(0.25);
+    expect(getCyclePhase(0, null)).toBe(0);
+  });
+
+  it('reports night at midnight and noon during a time override', () => {
+    expect(isNight(0, 'midnight')).toBe(true);
+    expect(getDayPhase(0, 'midnight')).toBe('night');
+    expect(isNight(0, 'noon')).toBe(false);
+    expect(getDayPhase(0, 'noon')).toBe('noon');
+    expect(secondsUntilNight(0, 'midnight')).toBe(0);
+    expect(secondsUntilDawn(0, 'midnight')).toBeCloseTo(
+      (NIGHT_END_PHASE - 0.75) * DAY_NIGHT_CYCLE_SECONDS,
+      2,
+    );
+    expect(secondsUntilNight(0, 'noon')).toBeCloseTo(
+      (NIGHT_START_PHASE - 0.25) * DAY_NIGHT_CYCLE_SECONDS,
+      2,
+    );
   });
 
   it('counts down to night and dawn correctly', () => {

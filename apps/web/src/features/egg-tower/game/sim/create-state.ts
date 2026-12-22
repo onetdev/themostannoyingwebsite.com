@@ -29,7 +29,12 @@ export function createInitialState(): GameState {
     coins: STARTING_COINS,
     gameOver: false,
     dataCenterLevel: 0,
-    cheats: { godMode: false, debugPaths: false, cheated: false },
+    cheats: {
+      godMode: false,
+      debugPaths: false,
+      timeOverride: null,
+      cheated: false,
+    },
     rngState: INITIAL_RNG_SEED,
     upgrades,
     automation: createDefaultAutomation(),

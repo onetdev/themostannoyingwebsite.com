@@ -297,6 +297,42 @@ describe('EggTowerGame', () => {
     expect(useEggTowerStore.getState().game.cheats.cheated).toBe(true);
   });
 
+  it('toggles the midnight and noon clock locks from the keyboard', async () => {
+    render(<EggTowerGame />);
+    await waitFor(() => expect(latestStateRef).not.toBeNull());
+
+    for (const key of 'WHATWEDOINTHESHADOWS') {
+      fireEvent.keyDown(window, { key: key.toLowerCase() });
+    }
+    await waitFor(() =>
+      expect(latestStateRef?.current.cheats.timeOverride).toBe('midnight'),
+    );
+    expect(latestStateRef?.current.cheats.cheated).toBe(true);
+    expect(screen.getByTestId('egg-tower-announcement')).toHaveTextContent(
+      'announcements.cheatMidnightOn',
+    );
+
+    for (const key of 'ITSHIGHNOON') {
+      fireEvent.keyDown(window, { key: key.toLowerCase() });
+    }
+    await waitFor(() =>
+      expect(latestStateRef?.current.cheats.timeOverride).toBe('noon'),
+    );
+    expect(screen.getByTestId('egg-tower-announcement')).toHaveTextContent(
+      'announcements.cheatNoonOn',
+    );
+
+    for (const key of 'ITSHIGHNOON') {
+      fireEvent.keyDown(window, { key: key.toLowerCase() });
+    }
+    await waitFor(() =>
+      expect(latestStateRef?.current.cheats.timeOverride).toBeNull(),
+    );
+    expect(screen.getByTestId('egg-tower-announcement')).toHaveTextContent(
+      'announcements.cheatNoonOff',
+    );
+  });
+
   it('opens and closes the model showcase with YOUSPINMEROUND without cheating', async () => {
     render(<EggTowerGame />);
     await waitFor(() => expect(latestStateRef).not.toBeNull());

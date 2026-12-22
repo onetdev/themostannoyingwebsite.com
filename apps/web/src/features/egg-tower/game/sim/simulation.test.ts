@@ -744,7 +744,7 @@ describe('egg tower simulation', () => {
     expect(gone.weasels).toHaveLength(0);
   });
 
-  it('does not spawn weasels during the day', () => {
+  it('does not spawn weasels during the day unless midnight is locked in', () => {
     const state = createInitialState();
     const daytime: GameState = {
       ...state,
@@ -753,6 +753,27 @@ describe('egg tower simulation', () => {
       coops: state.coops.map((coop) => ({ ...coop, hens: 5 })),
     };
     const next = stepMany(daytime, 40);
+    expect(next.weasels).toHaveLength(0);
+    expect(next.stats.chickensLost).toBe(0);
+
+    const locked: GameState = {
+      ...daytime,
+      cheats: { ...daytime.cheats, timeOverride: 'midnight' },
+    };
+    const raided = stepMany(locked, 0.2);
+    expect(raided.weasels.length).toBeGreaterThan(0);
+  });
+
+  it('does not spawn weasels at night when noon is locked in', () => {
+    const state = createInitialState();
+    const locked: GameState = {
+      ...state,
+      elapsed: 78,
+      nextWeaselTimer: 0.1,
+      cheats: { ...state.cheats, timeOverride: 'noon' },
+      coops: state.coops.map((coop) => ({ ...coop, hens: 5 })),
+    };
+    const next = stepMany(locked, 40);
     expect(next.weasels).toHaveLength(0);
     expect(next.stats.chickensLost).toBe(0);
   });
@@ -819,6 +840,15 @@ describe('egg tower simulation', () => {
     expect(
       queued[0]?.phase === 'waiting' || queued[0]?.phase === 'leaving',
     ).toBe(true);
+
+    const lockedDay: GameState = {
+      ...night,
+      cheats: { ...night.cheats, timeOverride: 'noon' },
+    };
+    const spawned = stepMany(lockedDay, 20);
+    expect(getQueueCustomers(spawned.market.customers).length).toBeGreaterThan(
+      queued.length,
+    );
   });
 
   it('prices upgrades by level', () => {

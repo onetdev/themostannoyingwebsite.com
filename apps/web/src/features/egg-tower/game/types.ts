@@ -3,6 +3,9 @@ export interface Vec2 {
   z: number;
 }
 
+/** A locked clock phase set by the `WHATWEDOINTHESHADOWS` / `ITSHIGHNOON` cheats. */
+export type TimeOverride = 'midnight' | 'noon' | null;
+
 export interface GameInput {
   move: Vec2;
 }
@@ -439,6 +442,8 @@ export interface GameState {
   cheats: {
     godMode: boolean;
     debugPaths: boolean;
+    /** Locked clock phase from `WHATWEDOINTHESHADOWS` / `ITSHIGHNOON`, if any. */
+    timeOverride: TimeOverride;
     /** Set by any cheat; disqualifies the save from achievement progress. */
     cheated: boolean;
   };

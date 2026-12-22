@@ -55,7 +55,9 @@ export type SfxEvent =
   | 'cheat-god'
   | 'cheat-toobigtofail'
   | 'cheat-redpill'
-  | 'cheat-kaboomerang';
+  | 'cheat-kaboomerang'
+  | 'cheat-midnight'
+  | 'cheat-noon';
 
 export const MASTER_GAIN = 0.7;
 export const NOISE_SECONDS = 2;
@@ -553,6 +555,38 @@ export const SOUNDS: Record<SfxEvent, SoundBuilder> = {
       ['triangle', 520, 140, 0.12, 0.16, 0.04],
     ]);
     noises(voice, [[0.24, 'lowpass', 1800, 260, 1.2, 0.28, 0.02]]);
+  },
+  'cheat-midnight': (voice, variant) => {
+    const notes =
+      variant !== 0
+        ? [329.63, 261.63, 196, 130.81]
+        : [130.81, 196, 261.63, 329.63];
+    tones(
+      voice,
+      notes.map((frequency, index) => [
+        'sine',
+        frequency,
+        null,
+        0.42,
+        0.16,
+        index * 0.09,
+      ]),
+    );
+  },
+  'cheat-noon': (voice, variant) => {
+    const notes =
+      variant !== 0 ? [523.25, 659.25, 783.99] : [783.99, 659.25, 523.25];
+    tones(
+      voice,
+      notes.map((frequency, index) => [
+        'triangle',
+        frequency,
+        null,
+        0.3,
+        0.15,
+        index * 0.08,
+      ]),
+    );
   },
 };
 

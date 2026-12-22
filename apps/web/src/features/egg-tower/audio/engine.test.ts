@@ -134,6 +134,8 @@ const ALL_EVENTS: SfxEvent[] = [
   'cheat-toobigtofail',
   'cheat-redpill',
   'cheat-kaboomerang',
+  'cheat-midnight',
+  'cheat-noon',
 ];
 
 describe('EggTowerSfx', () => {

@@ -279,7 +279,10 @@ export function createFarmScene(
       }
       onSimulationEvents?.(events, next);
       processEggTransfers(flights, events, next.elapsed);
-      const currentLighting = getDayNightLighting(next.elapsed);
+      const currentLighting = getDayNightLighting(
+        next.elapsed,
+        next.cheats.timeOverride,
+      );
       syncSceneViews(views, next, {
         formatStation,
         runtime,

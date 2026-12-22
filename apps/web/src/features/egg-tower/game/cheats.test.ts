@@ -111,6 +111,7 @@ describe('egg tower cheats', () => {
     expect(state.cheats).toEqual({
       godMode: false,
       debugPaths: false,
+      timeOverride: null,
       cheated: false,
     });
     const on = applyRedpillCheat(state);
@@ -177,6 +178,26 @@ describe('egg tower cheats', () => {
     expect(next.coins).toBe(state.coins);
   });
 
+  it('whatwedointheshadows toggles a midnight clock lock and marks the save cheated', () => {
+    const state = createInitialState();
+    const on = applyCheatCode(state, 'whatwedointheshadows');
+    expect(on.cheats.timeOverride).toBe('midnight');
+    expect(on.cheats.cheated).toBe(true);
+    const off = applyCheatCode(on, 'whatwedointheshadows');
+    expect(off.cheats.timeOverride).toBeNull();
+    expect(off.cheats.cheated).toBe(true);
+  });
+
+  it('itshighnoon toggles a noon clock lock and switches away from midnight', () => {
+    const state = createInitialState();
+    const midnight = applyCheatCode(state, 'whatwedointheshadows');
+    const noon = applyCheatCode(midnight, 'itshighnoon');
+    expect(noon.cheats.timeOverride).toBe('noon');
+    expect(noon.cheats.cheated).toBe(true);
+    const switched = applyCheatCode(noon, 'whatwedointheshadows');
+    expect(switched.cheats.timeOverride).toBe('midnight');
+  });
+
   it('leaves the save untouched for the viewer-only showcase command', () => {
     const state = createInitialState();
     const next = applyCheatCode(state, 'youspinmeround');
@@ -202,5 +223,11 @@ describe('egg tower cheats', () => {
     ).toBe(false);
     expect(applyCheatCode(state, 'redpill').cheats.debugPaths).toBe(true);
     expect(applyCheatCode(state, 'kaboomerang').cheats.cheated).toBe(true);
+    expect(
+      applyCheatCode(state, 'whatwedointheshadows').cheats.timeOverride,
+    ).toBe('midnight');
+    expect(applyCheatCode(state, 'itshighnoon').cheats.timeOverride).toBe(
+      'noon',
+    );
   });
 });

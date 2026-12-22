@@ -10,7 +10,7 @@ export default {
     dayNightHelp:
       'Day and night cycle every 120 seconds. Customers stop arriving at night while the queue stays open; weasels only raid after dark.',
     cheatsHelp:
-      'Cheats: motherload, hesoyam, toobigtofail, iddqd, redpill, kaboomerang, youspinmeround. Gameplay cheats disqualify achievements.',
+      'Cheats: motherload, hesoyam, toobigtofail, iddqd, redpill, kaboomerang, whatwedointheshadows, itshighnoon, youspinmeround. Gameplay cheats disqualify achievements.',
     controls:
       'Move with WASD or arrow keys, or tap the ground to walk there. Press F to toggle fullscreen. Walk close to stations to act. Stop on a purchase pad or coop plot for 666 ms to fund its remaining amount; the longer you stay, the faster it fills. The farm is laid out on a 1×1 tile grid. The silo starts built at level 1 and the scythe pad sits right beside the silo upgrade pad: buy the scythe, cut corn in the field and deposit it in the pre-built silo so hens keep laying — or hand-pick corn slowly without one, one cob every couple of seconds; buy the barn plot to cook and sell more goods. Hire the harvester to bring in every ripe clump automatically. Open the loan drawer to borrow up to three stacked loans; a fully repaid loan unlocks the data center, whose later blocks are built from the pad on its east side. A pickup truck periodically backs in through the gate, faces the road while parked, and blocks movement while it is on the farm: carry eggs to it to load a bulk haul for a lower per-egg price, and it drives out once full.',
     mapHint:
@@ -100,6 +100,7 @@ export default {
     truck: 'Truck {count} / {capacity}',
     debtTooltip: '{count} active loan(s), {remaining} left to repay',
     dayCycleTooltip: 'Day {day} — next cycle in {seconds}s',
+    dayCycleLocked: 'Time locked — {phase}',
     queueTooltip: '{count} of {capacity} queue slots in use',
     carryingTooltip:
       '{raw} raw, {cooked} cooked, {rotten} rotten eggs, {corn} corn and {milk} milk (capacity {capacity})',
@@ -339,6 +340,10 @@ export default {
     cheatRedpillOn: 'Red pill taken: debug overlay shown.',
     cheatRedpillOff: 'Back to the matrix: debug overlay hidden.',
     cheatKaboomerang: 'Kaboomerang! Mad customers exploded.',
+    cheatMidnightOn: 'What we do in the shadows: the night is locked in.',
+    cheatMidnightOff: 'The night is over — time runs free again.',
+    cheatNoonOn: 'High noon! The sun stands still.',
+    cheatNoonOff: 'High noon is over — time runs free again.',
     cheatShowcase: 'You spin me round — model showcase opened.',
     loanTaken: 'Loan taken: {amount} added to your wallet.',
     loanRepaid: 'Loan payment: {amount} paid.',
