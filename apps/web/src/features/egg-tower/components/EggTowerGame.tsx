@@ -18,6 +18,7 @@ import {
   LOAN_OFFERS,
   type LoanOfferId,
   PURCHASE_DWELL_SECONDS,
+  refundPurchasePad,
   repayLoan,
   type SimulationEvent,
   setWorkerTarget,
@@ -351,6 +352,27 @@ export function EggTowerGame() {
     [setGame, t],
   );
 
+  const handleRefundPad = useCallback(
+    (stationId: string) => {
+      const current = stateRef.current;
+      const { state: next, refunded } = refundPurchasePad(current, stationId);
+      if (refunded <= 0) {
+        return;
+      }
+      stateRef.current = next;
+      tickStateRef.current = next;
+      setHudState(next);
+      setGame(next);
+      sfx.play('purchase-complete');
+      setAnnouncement(
+        t('announcements.padRefunded', {
+          amount: formatCurrency(refunded),
+        }),
+      );
+    },
+    [setGame, t],
+  );
+
   const handleCheat = useCallback(
     (code: CheatCode) => {
       if (isViewerCommand(code)) {
@@ -499,6 +521,7 @@ export function EggTowerGame() {
               onTakeLoan={handleTakeLoan}
               onRepayLoan={handleRepayLoan}
               onFireEmployee={handleFireEmployee}
+              onRefundPad={handleRefundPad}
               musicVolume={musicVolume}
               sfxVolume={sfxVolume}
               onMusicVolumeChange={setMusicVolume}

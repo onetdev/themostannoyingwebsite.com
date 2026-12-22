@@ -4,10 +4,11 @@ A low-poly 3D egg collector tycoon mounted at `/games/egg-tower`. This README is
 the single source of truth for the game's rules, economy, map, state and
 automation logic.
 
-> **Implementation status:** this document describes the target **v3 → v4**
-> design. The codebase is still mid-migration from the earlier v2 shape
-> (coop plots 2–3, corn→cornmeal→cornbread, `queue` upgrade, non-purchasable
-> lamps, v2 save key) and will be caught up by the migration work.
+> **Implementation status:** the v3 → v4 migration described here is complete:
+> single coop, wheat/flour/bread, cows/milk tracking, exact `ColliderBox`
+> collision, individually purchasable lamps with darker nights, 1-day marketing
+> campaign, queue upgrade removed, purchase-pad refunds, flexible orders and
+> the v4 save schema (`egg-tower-save-v4`) are implemented and covered by tests.
 
 ## Changelog (v3 → v4)
 

@@ -383,5 +383,6 @@ export default {
     milestone: 'Loan milestone reached: {name}.',
     storyBuilt: 'Data center block {level} built.',
     truckSold: 'Truck hauled {count} eggs for {amount}.',
+    padRefunded: 'Pad refunded: {amount} returned to your wallet.',
   },
 };

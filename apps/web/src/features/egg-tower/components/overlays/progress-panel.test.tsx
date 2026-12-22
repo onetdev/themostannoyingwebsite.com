@@ -46,6 +46,10 @@ describe('Egg Tower progress panel history', () => {
           eggsCollected: 0,
           eggsCooked: 0,
           eggsSold: 0,
+          milkProduced: 0,
+          milkCollected: 0,
+          milkChurned: 0,
+          milkSold: 0,
         },
         {
           at: 60,
@@ -53,6 +57,10 @@ describe('Egg Tower progress panel history', () => {
           eggsCollected: 10,
           eggsCooked: 6,
           eggsSold: 4,
+          milkProduced: 2,
+          milkCollected: 2,
+          milkChurned: 1,
+          milkSold: 1,
         },
         {
           at: 120,
@@ -60,6 +68,10 @@ describe('Egg Tower progress panel history', () => {
           eggsCollected: 25,
           eggsCooked: 18,
           eggsSold: 12,
+          milkProduced: 6,
+          milkCollected: 5,
+          milkChurned: 3,
+          milkSold: 2,
         },
       ],
     };
@@ -87,13 +99,27 @@ describe('Egg Tower progress panel history', () => {
     const state = {
       ...initialProgress,
       statsHistory: [
-        { at: 0, eggsLaid: 0, eggsCollected: 0, eggsCooked: 0, eggsSold: 0 },
+        {
+          at: 0,
+          eggsLaid: 0,
+          eggsCollected: 0,
+          eggsCooked: 0,
+          eggsSold: 0,
+          milkProduced: 0,
+          milkCollected: 0,
+          milkChurned: 0,
+          milkSold: 0,
+        },
         {
           at: 60,
           eggsLaid: 5,
           eggsCollected: 4,
           eggsCooked: 2,
           eggsSold: 1,
+          milkProduced: 0,
+          milkCollected: 0,
+          milkChurned: 0,
+          milkSold: 0,
         },
       ],
     };
