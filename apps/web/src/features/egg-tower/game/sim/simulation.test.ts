@@ -1656,7 +1656,34 @@ describe('egg tower rotten eggs and trash', () => {
       kitchen: {
         ...state.kitchen,
         rawRotten: 1,
+        cookedRotten: 1,
+        flourRotten: 1,
         breadRotten: 2,
+        milkRotten: 1,
+        cheeseRotten: 1,
+        butterRotten: 1,
+        rawRotTimer: 12,
+        cookedRotTimer: 13,
+        flourRotTimer: 14,
+        breadRotTimer: 15,
+        milkRotTimer: 16,
+        cheeseRotTimer: 17,
+        butterRotTimer: 18,
+      },
+      market: {
+        ...state.market,
+        stand: {
+          ...state.market.stand,
+          bread: 2,
+          breadRotten: 1,
+          breadRotTimer: 19,
+          milkRotten: 1,
+          milkRotTimer: 20,
+          cheeseRotten: 1,
+          cheeseRotTimer: 21,
+          butterRotten: 1,
+          butterRotTimer: 22,
+        },
       },
     };
     const besideTrash = place(loaded, {
@@ -1665,9 +1692,31 @@ describe('egg tower rotten eggs and trash', () => {
     });
     const trashed = stepMany(besideTrash, MAX_STEP_SECONDS);
     expect(trashed.kitchen.rawRotten).toBe(0);
+    expect(trashed.kitchen.cookedRotten).toBe(0);
+    expect(trashed.kitchen.flourRotten).toBe(0);
     expect(trashed.kitchen.breadRotten).toBe(0);
-    expect(trashed.stats.eggsTrashed).toBeGreaterThanOrEqual(1);
-    expect(trashed.stats.goodsTrashed).toBeGreaterThanOrEqual(2);
+    expect(trashed.kitchen.milkRotten).toBe(0);
+    expect(trashed.kitchen.cheeseRotten).toBe(0);
+    expect(trashed.kitchen.butterRotten).toBe(0);
+    expect(trashed.kitchen.rawRotTimer).toBe(0);
+    expect(trashed.kitchen.cookedRotTimer).toBe(0);
+    expect(trashed.kitchen.flourRotTimer).toBe(0);
+    expect(trashed.kitchen.breadRotTimer).toBe(0);
+    expect(trashed.kitchen.milkRotTimer).toBe(0);
+    expect(trashed.kitchen.cheeseRotTimer).toBe(0);
+    expect(trashed.kitchen.butterRotTimer).toBe(0);
+    expect(trashed.market.stand.bread).toBe(2);
+    expect(trashed.market.stand.breadRotten).toBe(0);
+    expect(trashed.market.stand.milkRotten).toBe(0);
+    expect(trashed.market.stand.cheeseRotten).toBe(0);
+    expect(trashed.market.stand.butterRotten).toBe(0);
+    expect(trashed.market.stand.breadRotTimer).toBe(0);
+    expect(trashed.market.stand.milkRotTimer).toBe(0);
+    expect(trashed.market.stand.cheeseRotTimer).toBe(0);
+    expect(trashed.market.stand.butterRotTimer).toBe(0);
+    // Kitchen eggs (2) + stand eggs (0); kitchen goods (6) + stand goods (4).
+    expect(trashed.stats.eggsTrashed).toBe(2);
+    expect(trashed.stats.goodsTrashed).toBe(10);
   });
 
   it('lets the trash collector employee dump rotten eggs into the bin', () => {
