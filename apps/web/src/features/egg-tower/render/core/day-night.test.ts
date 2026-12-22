@@ -11,6 +11,11 @@ describe('day-night lighting', () => {
     expect(midnight.ambient).toBeLessThan(midday.ambient);
     expect(midnight.sky[0]).toBeLessThan(midday.sky[0]);
     expect(midnight.sky[1]).toBeLessThan(midday.sky[1]);
+    // Night is significantly darker than v2 so lit lamps matter.
+    expect(midnight.ambient).toBeLessThan(0.15);
+    expect(midday.ambient).toBeCloseTo(0.58, 2);
+    expect(midnight.sky[0]).toBeLessThan(0.05);
+    expect(midnight.sky[1]).toBeLessThan(0.06);
   });
 
   it('tints the night blue rather than plain grey', () => {
@@ -26,6 +31,14 @@ describe('day-night lighting', () => {
     );
     expect(getNightness(midnight)).toBeCloseTo(1, 1);
     expect(getNightness(midday)).toBeCloseTo(0, 1);
+  });
+
+  it('keeps getNightness clamped to 0..1', () => {
+    expect(getNightness({ ambient: 0 })).toBe(1);
+    expect(getNightness({ ambient: -1 })).toBe(1);
+    expect(getNightness({ ambient: 1 })).toBe(0);
+    expect(getNightness({ ambient: 0.33 })).toBeGreaterThan(0);
+    expect(getNightness({ ambient: 0.33 })).toBeLessThan(1);
   });
 
   it('warms the sky at dusk and repeats every cycle', () => {

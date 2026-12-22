@@ -413,7 +413,7 @@ export function syncSceneViews(
   const nightness = options.nightness ?? 0;
   syncDataCenter(dataCenter, state.dataCenterLevel, state.elapsed, nightness);
   syncTruck(truck, state);
-  syncLamps(lamps, nightness);
+  syncLamps(lamps, nightness, state.lamps);
 
   const kitchenRawVisible = Math.max(
     0,
