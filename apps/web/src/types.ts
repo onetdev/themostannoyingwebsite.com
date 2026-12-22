@@ -50,6 +50,8 @@ declare global {
     params: Promise<T & NextPageParams>;
   };
 
+  type RuntimeAllocationPriority = 'low' | 'high';
+
   interface AppEvents {
     'navigation:changed': {
       path: string;
@@ -62,6 +64,14 @@ declare global {
     'ui:modal:dismiss-signaled': never;
     'ui:newsletter-modal:show': never;
     'telemetry:event': InteractionEvent;
+    'runtime:resource-active': {
+      name: string;
+      allocationPriority: RuntimeAllocationPriority;
+    };
+    'runtime:resource-inactive': {
+      name: string;
+      allocationPriority: RuntimeAllocationPriority;
+    };
   }
 
   interface Window {

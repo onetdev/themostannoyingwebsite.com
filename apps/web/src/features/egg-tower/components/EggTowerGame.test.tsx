@@ -13,7 +13,7 @@ import { createInitialState, type GameState } from '../game';
 import { useEggTowerStore } from '../stores/egg-tower';
 import { EggTowerGame } from './EggTowerGame';
 
-let latestStateRef: React.MutableRefObject<GameState> | null = null;
+let latestStateRef: React.RefObject<GameState> | null = null;
 let latestOnPick: ((point: { x: number; z: number }) => void) | null = null;
 
 const mockEmit = jest.fn();
@@ -29,7 +29,7 @@ jest.mock('next-intl', () => ({
 jest.mock('next/dynamic', () => () => {
   const React = require('react');
   return function MockDynamic(props: {
-    stateRef: React.MutableRefObject<GameState>;
+    stateRef: React.RefObject<GameState>;
     onPick: (point: { x: number; z: number }) => void;
   }) {
     latestStateRef = props.stateRef;

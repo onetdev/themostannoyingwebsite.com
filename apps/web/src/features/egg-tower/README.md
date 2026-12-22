@@ -254,8 +254,15 @@ Gameplay rules tied to the cycle:
   (laid → collected → cooked → sold, scaled to eggs laid), an egg-fate stacked
   bar (sold / cooked / spoiled), **milk production stat tiles**, and stat tiles
   for customers served, rotten, trashed and exploded customers. There is no
-  external side panel. The frame is 4:3 on desktop and switches to a taller
-  aspect on small screens.
+  external side panel. The frame follows the window aspect ratio clamped
+  between 4:5 (portrait phones) and 16:9 (ultrawide), and is fitted to both the
+  content container width and the visible viewport height below the frame's
+  offset. Browser fullscreen fills the viewport (`h-dvh w-screen`). On this page
+  the public header scrolls with the page (not sticky), and while the WebGL
+  scene is mounted the decorative public backdrop and header scroll scrim fade
+  out and unmount (fading back in once the scene unmounts) via the runtime
+  resource contract (`runtime:resource-active` / `runtime:resource-inactive`
+  with `{ name: 'egg-tower', allocationPriority: 'high' }`).
 - **Collision & anti-noclip**: the worker collides with the sales stand, the
   5×3 pond, the trash bin, the pickup truck (whenever on the farm), and any
   building **once it actually exists** (the built barn, the coop house, the

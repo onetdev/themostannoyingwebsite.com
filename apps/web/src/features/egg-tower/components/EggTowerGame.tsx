@@ -29,6 +29,7 @@ import { useAchievementTracker } from '../hooks/useAchievementTracker';
 import { useAudioPreload } from '../hooks/useAudioPreload';
 import { useCheatCode } from '../hooks/useCheatCode';
 import { useFullscreen } from '../hooks/useFullscreen';
+import { useGameFrameSize } from '../hooks/useGameFrameSize';
 import { useKeyboardMovement } from '../hooks/useKeyboardMovement';
 import { useStationTitleResolver } from '../hooks/useStationTitleResolver';
 import { useEggTowerStore } from '../stores/egg-tower';
@@ -96,6 +97,9 @@ export function EggTowerGame() {
   const tickStateRef = useRef<GameState | null>(null);
   const padModeRef = useRef<'none' | 'dwell' | 'bank'>('none');
   const achievements = useAchievementTracker(storeGame);
+
+  const frameWrapperRef = useRef<HTMLDivElement>(null);
+  const frameSize = useGameFrameSize(frameWrapperRef);
 
   // Persist hydration is skipped at module load so server and first client
   // renders match; rehydrate after mount and let the store flag readiness.
@@ -465,72 +469,79 @@ export function EggTowerGame() {
       data-testid="egg-tower-game"
       data-track-section="games:egg-tower"
     >
-      <div
-        ref={frameRef}
-        data-testid="egg-tower-frame"
-        data-fullscreen={isFullscreen ? 'true' : undefined}
-        className={
-          isFullscreen
-            ? 'bg-card relative h-screen w-screen overflow-hidden rounded-none border-0 shadow-none'
-            : 'bg-card relative aspect-[4/5] w-full overflow-hidden rounded-xl border shadow-sm sm:aspect-[16/10] lg:aspect-[4/3]'
-        }
-      >
-        {isWebglFallback ? (
-          <div
-            className="flex size-full flex-col items-center justify-center gap-3 p-6 text-center"
-            role="alert"
-            data-testid="egg-tower-fallback"
-          >
-            <Icon icon="alertTriangle" className="size-8" />
-            <p className="text-muted-foreground max-w-sm text-sm">
-              {t('game.fallback')}
-            </p>
-          </div>
-        ) : (
-          <>
-            <div className="absolute inset-0">
-              {isSceneReady && isAudioPreloaded ? (
-                <EggTowerScene
-                  stateRef={stateRef}
-                  movementRef={movementRef}
-                  onPick={handlePick}
-                  onFallback={handleFallback}
-                  resolveStationTitle={resolveStationTitle}
-                  onSimulationEvents={handleSimulationEvents}
+      <div ref={frameWrapperRef} className="w-full">
+        <div
+          ref={frameRef}
+          data-testid="egg-tower-frame"
+          data-fullscreen={isFullscreen ? 'true' : undefined}
+          style={
+            !isFullscreen && frameSize
+              ? { width: frameSize.width, height: frameSize.height }
+              : undefined
+          }
+          className={
+            isFullscreen
+              ? 'bg-card relative h-dvh w-screen overflow-hidden rounded-none border-0 shadow-none'
+              : 'bg-card relative mx-auto aspect-[4/5] w-full overflow-hidden rounded-xl border shadow-sm sm:aspect-[16/10] lg:aspect-[4/3]'
+          }
+        >
+          {isWebglFallback ? (
+            <div
+              className="flex size-full flex-col items-center justify-center gap-3 p-6 text-center"
+              role="alert"
+              data-testid="egg-tower-fallback"
+            >
+              <Icon icon="alertTriangle" className="size-8" />
+              <p className="text-muted-foreground max-w-sm text-sm">
+                {t('game.fallback')}
+              </p>
+            </div>
+          ) : (
+            <>
+              <div className="absolute inset-0">
+                {isSceneReady && isAudioPreloaded ? (
+                  <EggTowerScene
+                    stateRef={stateRef}
+                    movementRef={movementRef}
+                    onPick={handlePick}
+                    onFallback={handleFallback}
+                    resolveStationTitle={resolveStationTitle}
+                    onSimulationEvents={handleSimulationEvents}
+                  />
+                ) : null}
+              </div>
+              <GameHud state={hudState} />
+              <GameSidePanel
+                state={hudState}
+                soundEnabled={enableSound}
+                isFullscreen={isFullscreen}
+                onToggleFullscreen={toggleFullscreen}
+                onToggleSound={() => {
+                  const nextEnableSound = !enableSound;
+                  setEnableSound(nextEnableSound);
+                  sfx.play('cheat-redpill', nextEnableSound ? 1 : 0);
+                }}
+                onReset={() => setIsResetDialogOpen(true)}
+                onTakeLoan={handleTakeLoan}
+                onRepayLoan={handleRepayLoan}
+                onFireEmployee={handleFireEmployee}
+                onRefundPad={handleRefundPad}
+                musicVolume={musicVolume}
+                sfxVolume={sfxVolume}
+                onMusicVolumeChange={setMusicVolume}
+                onSfxVolumeChange={setSfxVolume}
+                onResetVolumes={resetVolumes}
+              />
+              {hudState.cheats.debugPaths ? <DebugFps /> : null}
+              {!isAudioPreloaded ? (
+                <GameLoadingScreen
+                  progress={audioProgress}
+                  isFailed={isAudioPreloadFailed}
                 />
               ) : null}
-            </div>
-            <GameHud state={hudState} />
-            <GameSidePanel
-              state={hudState}
-              soundEnabled={enableSound}
-              isFullscreen={isFullscreen}
-              onToggleFullscreen={toggleFullscreen}
-              onToggleSound={() => {
-                const nextEnableSound = !enableSound;
-                setEnableSound(nextEnableSound);
-                sfx.play('cheat-redpill', nextEnableSound ? 1 : 0);
-              }}
-              onReset={() => setIsResetDialogOpen(true)}
-              onTakeLoan={handleTakeLoan}
-              onRepayLoan={handleRepayLoan}
-              onFireEmployee={handleFireEmployee}
-              onRefundPad={handleRefundPad}
-              musicVolume={musicVolume}
-              sfxVolume={sfxVolume}
-              onMusicVolumeChange={setMusicVolume}
-              onSfxVolumeChange={setSfxVolume}
-              onResetVolumes={resetVolumes}
-            />
-            {hudState.cheats.debugPaths ? <DebugFps /> : null}
-            {!isAudioPreloaded ? (
-              <GameLoadingScreen
-                progress={audioProgress}
-                isFailed={isAudioPreloadFailed}
-              />
-            ) : null}
-          </>
-        )}
+            </>
+          )}
+        </div>
       </div>
 
       <div

@@ -10,6 +10,11 @@ jest.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
 }));
 
+const mockEmit = jest.fn();
+jest.mock('@/platform/events/event-bus', () => ({
+  emit: (...args: unknown[]) => mockEmit(...args),
+}));
+
 const mockTick = jest.fn();
 const mockResize = jest.fn();
 const mockDestroy = jest.fn();
@@ -35,6 +40,7 @@ describe('EggTowerScene', () => {
 
   beforeEach(() => {
     shouldFail = false;
+    mockEmit.mockReset();
     mockTick.mockReset();
     mockResize.mockReset();
     mockDestroy.mockReset();
@@ -56,10 +62,10 @@ describe('EggTowerScene', () => {
     onPick?: jest.Mock;
     onFallback?: jest.Mock;
   }) {
-    const stateRef: React.MutableRefObject<GameState> = {
+    const stateRef: React.RefObject<GameState> = {
       current: createInitialState(),
     };
-    const movementRef: React.MutableRefObject<GameInput> = {
+    const movementRef: React.RefObject<GameInput> = {
       current: { move: { x: 0, z: 0 } },
     };
     render(
@@ -130,5 +136,29 @@ describe('EggTowerScene', () => {
 
     expect(mockDestroy).toHaveBeenCalledTimes(1);
     expect(window.cancelAnimationFrame).toHaveBeenCalled();
+  });
+
+  it('registers the scene as a high-priority runtime resource while mounted', () => {
+    const { unmount } = render(
+      <EggTowerScene
+        stateRef={{ current: createInitialState() }}
+        movementRef={{ current: { move: { x: 0, z: 0 } } }}
+        onPick={jest.fn()}
+        onFallback={jest.fn()}
+        resolveStationTitle={() => ({ title: 'x' })}
+      />,
+    );
+
+    expect(mockEmit).toHaveBeenCalledWith('runtime:resource-active', {
+      name: 'egg-tower',
+      allocationPriority: 'high',
+    });
+
+    unmount();
+
+    expect(mockEmit).toHaveBeenCalledWith('runtime:resource-inactive', {
+      name: 'egg-tower',
+      allocationPriority: 'high',
+    });
   });
 });

@@ -21,7 +21,12 @@ export async function generateMetadata({
 
 export default function Page() {
   return (
-    <PageLayout route="games.egg-tower" role="main" width="wide">
+    <PageLayout
+      route="games.egg-tower"
+      role="main"
+      width="wide"
+      stickyHeader={false}
+    >
       <EggTowerPage />
     </PageLayout>
   );

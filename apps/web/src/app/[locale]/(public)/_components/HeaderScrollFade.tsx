@@ -1,6 +1,7 @@
 'use client';
 
 import { clsx } from 'cn';
+import { useHighPriorityResourceFade } from '@/hooks/useHighPriorityResourceFade';
 import { useIsScrolled } from '@/hooks/useIsScrolled';
 
 export type HeaderScrollFadeProps = {
@@ -21,13 +22,18 @@ export type HeaderScrollFadeProps = {
  */
 export function HeaderScrollFade({ className }: HeaderScrollFadeProps) {
   const isScrolled = useIsScrolled();
+  const fade = useHighPriorityResourceFade({ durationMs: 500 });
+  if (!fade.isMounted) {
+    return null;
+  }
 
   return (
     <div
       aria-hidden="true"
+      onTransitionEnd={fade.onTransitionEnd}
       className={clsx(
         'pointer-events-none fixed inset-x-0 top-0 z-30 h-16 bg-linear-to-b from-background/60 to-transparent transition-opacity duration-500 motion-reduce:transition-none',
-        isScrolled ? 'opacity-100' : 'opacity-0',
+        isScrolled && fade.isVisible ? 'opacity-100' : 'opacity-0',
         className,
       )}
     />

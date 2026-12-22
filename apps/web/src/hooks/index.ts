@@ -3,6 +3,7 @@ export * from './useAudio';
 export * from './useCanHover';
 export * from './useDocumentVisibilityListener';
 export * from './useFaviconBadge';
+export * from './useHighPriorityResourceFade';
 export * from './useInteractOutside';
 export * from './useIntersectionObserver';
 export * from './useIsScrolled';

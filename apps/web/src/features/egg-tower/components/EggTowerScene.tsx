@@ -1,7 +1,9 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import type { RefObject } from 'react';
 import { useEffect, useRef } from 'react';
+import { useRuntimeResourceRegistration } from '@/platform/events/runtime-resources';
 import {
   type GameInput,
   type GameState,
@@ -16,8 +18,8 @@ import {
 } from '../render/scene';
 
 export interface EggTowerSceneProps {
-  stateRef: React.MutableRefObject<GameState>;
-  movementRef: React.MutableRefObject<GameInput>;
+  stateRef: RefObject<GameState>;
+  movementRef: RefObject<GameInput>;
   onPick: (point: Vec2) => void;
   onFallback: () => void;
   resolveStationTitle: StationTitleResolver;
@@ -41,6 +43,9 @@ export function EggTowerScene({
   resolveStationTitle,
   onSimulationEvents,
 }: EggTowerSceneProps) {
+  useRuntimeResourceRegistration('egg-tower', {
+    allocationPriority: 'high',
+  });
   const t = useTranslations('eggTower');
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
