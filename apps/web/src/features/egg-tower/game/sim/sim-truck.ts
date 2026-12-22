@@ -171,9 +171,9 @@ export function updateTruck(
       truck.x = PICKUP_TRUCK_OFFSCREEN.x;
       truck.z = PICKUP_TRUCK_OFFSCREEN.z;
       // The truck backs in through the gate so its cab faces the road south.
+      // Keep any preselected/restored bed load: a loaded truck only resets its
+      // bed after a completed departure (`leaving` -> `away`).
       truck.facing = PICKUP_TRUCK_PARKED_FACING;
-      truck.loadRaw = 0;
-      truck.loadCooked = 0;
       truck.loadTimer = 0;
       return;
     }

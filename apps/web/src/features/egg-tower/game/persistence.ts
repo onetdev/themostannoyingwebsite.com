@@ -24,6 +24,7 @@ import {
   getSiloCapacity,
   LOAN_OFFER_ORDER,
   LOAN_OFFERS,
+  PICKUP_TRUCK_CAPACITY,
   SILO_MAX_LEVEL,
   UPGRADE_DEFINITIONS,
   type UpgradeId,
@@ -402,21 +403,17 @@ function readCoordinate(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : 0;
 }
 
+// Only products customers can actually order; legacy saves that name other
+// goods fall back to rawEgg instead of producing an unservable line.
 const ORDER_PRODUCTS: readonly ProductId[] = [
   'rawEgg',
   'cookedEgg',
-  'cornmeal',
   'cornbread',
-  'milk',
   'cheese',
   'butter',
 ];
 
-function readOrder(
-  raw: unknown,
-  demand: number,
-  _isPending: boolean,
-): OrderLine[] {
+function readOrder(raw: unknown, demand: number): OrderLine[] {
   if (!Array.isArray(raw) || raw.length === 0) {
     return [{ product: 'rawEgg', count: demand, remaining: demand }];
   }
@@ -453,7 +450,7 @@ function readCustomer(
   const phase = readCustomerPhase(raw.phase);
   const served = raw.served === true;
   const isPending = phase === 'walking' || (phase === 'waiting' && !served);
-  const order = readOrder(raw.order, demand, isPending);
+  const order = readOrder(raw.order, demand);
   const remaining = order.reduce((total, line) => total + line.remaining, 0);
   return {
     id: Math.max(1, clampInt(raw.id, 1, 999999)),
@@ -560,6 +557,25 @@ function clampStand(stand: QueueStandState, capacity: number): QueueStandState {
     rottenRemaining -= clamped[key];
   }
   return clamped;
+}
+
+function readTruckLoad(raw: unknown): {
+  loadRaw: number;
+  loadCooked: number;
+} {
+  // A save taken during `leaving` already banked the sale in `departTruck`;
+  // restoring that bed load would pay the same eggs twice.
+  if (!isRecord(raw) || raw.phase === 'leaving') {
+    return { loadRaw: 0, loadCooked: 0 };
+  }
+  const loadRaw = readNonNegative(raw.loadRaw);
+  const loadCooked = readNonNegative(raw.loadCooked);
+  const cleanRaw = Math.floor(loadRaw);
+  const cleanCooked = Math.floor(loadCooked);
+  if (cleanRaw + cleanCooked > PICKUP_TRUCK_CAPACITY) {
+    return { loadRaw: 0, loadCooked: 0 };
+  }
+  return { loadRaw: cleanRaw, loadCooked: cleanCooked };
 }
 
 const EMPLOYEE_GOALS: readonly EmployeeGoal[] = [
@@ -1029,8 +1045,13 @@ export function parseSavedState(raw: unknown): GameState {
       : initial.market,
     // Transient world coordinates are re-seeded for the tile-grid map so a
     // legacy save can never place the worker, truck or customers inside new
-    // building footprints.
-    truck: initial.truck,
+    // building footprints. The truck's simulated load is not transient: workers
+    // already spent carrying capacity on it, so keep its raw/cooked split and
+    // let the next arrival pay it out.
+    truck: {
+      ...initial.truck,
+      ...readTruckLoad(raw.truck),
+    },
     worker: isRecord(raw.worker)
       ? {
           ...initial.worker,
