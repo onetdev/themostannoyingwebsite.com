@@ -6,14 +6,14 @@ import {
   BARN_PLOT_COST,
   BARN_WORLD_BOUNDS,
   COOP_PLOT_HALF_DEPTH,
-  COOP_PLOT_HALF_WIDTH,
   COOP_UPGRADE_MAX_LEVEL,
   COOP_WORLD_BOUNDS,
+  COW_PRICE,
   DAIRY_MAX_LEVEL,
+  DAIRY_WORLD_BOUNDS,
   DATA_CENTER_MAX_LEVEL,
   FARM_LAYOUT,
   getAutomationRequirementProgress,
-  getCoopPlotCost,
   getCoopQuotaCost,
   getCoopStorageCost,
   getDairyCost,
@@ -26,6 +26,10 @@ import {
   getUpgradeCost,
   getUpgradeMaxLevel,
   HEN_COST,
+  LAMP_POSTS,
+  LAMP_PRICE,
+  MARKETING_COST,
+  MAX_COWS,
   SCYTHE_COST,
   SILO_MAX_LEVEL,
   UPGRADE_DEFINITIONS,
@@ -49,7 +53,10 @@ export type PurchaseStationKind =
   | 'silo'
   | 'scythe'
   | 'bakery'
-  | 'dairy';
+  | 'dairy'
+  | 'marketing'
+  | 'lamp'
+  | 'cow';
 
 export interface PurchaseStation {
   id: string;
@@ -73,6 +80,49 @@ function padPosition(stationId: string): Vec2 {
   return tileRectCenter({ tx: tile.tx, tz: tile.tz, tw: 1, td: 1 });
 }
 
+/** Authored pad tile center, or null while the layout sheet has no tile yet. */
+function getPadPositionOrNull(stationId: string): Vec2 | null {
+  const tile = getPadTile(stationId);
+  return tile ? tileCenter(tile.tx, tile.tz) : null;
+}
+
+export const MARKETING_STATION_ID = 'marketing';
+export const DAIRY_COW_STATION_ID = 'dairy-cow';
+
+export function lampStationId(index: number): string {
+  return `lamp-${index}`;
+}
+
+/** Temporary marketing campaign pad (falls back to the old marketing tile). */
+export function getMarketingPadPosition(): Vec2 {
+  return getPadPositionOrNull(MARKETING_STATION_ID) ?? tileCenter(-5, 7);
+}
+
+/**
+ * Lamp pad sits beside its lamp post. Layout tiles are preferred once authored;
+ * until then the pad is offset just south of the post.
+ */
+export function getLampPadPosition(index: number): Vec2 {
+  const authored = getPadPositionOrNull(lampStationId(index));
+  if (authored) {
+    return authored;
+  }
+  const post = LAMP_POSTS[index];
+  return post ? { x: post.x, z: post.z + 0.5 } : { x: 0, z: 0 };
+}
+
+/** Cow purchase pad just outside the dairy pasture, or its authored tile. */
+export function getDairyCowPadPosition(): Vec2 {
+  const authored = getPadPositionOrNull(DAIRY_COW_STATION_ID);
+  if (authored) {
+    return authored;
+  }
+  return {
+    x: DAIRY_WORLD_BOUNDS.maxX + 0.5,
+    z: (DAIRY_WORLD_BOUNDS.minZ + DAIRY_WORLD_BOUNDS.maxZ) / 2,
+  };
+}
+
 export const PURCHASE_PAD_POSITIONS: Record<string, Vec2> = {
   ...Object.fromEntries(
     Object.keys(PAD_TILES).map((stationId) => [
@@ -81,6 +131,14 @@ export const PURCHASE_PAD_POSITIONS: Record<string, Vec2> = {
     ]),
   ),
   'barn-plot': { x: FARM_LAYOUT.kitchen.x, z: FARM_LAYOUT.kitchen.z },
+  [MARKETING_STATION_ID]: getMarketingPadPosition(),
+  ...Object.fromEntries(
+    LAMP_POSTS.map((_post, index) => [
+      lampStationId(index),
+      getLampPadPosition(index),
+    ]),
+  ),
+  [DAIRY_COW_STATION_ID]: getDairyCowPadPosition(),
 };
 
 /** Every purchase pad occupies one 1×1 tile, so its interaction radius is 0.5. */
@@ -143,6 +201,17 @@ function parseCoopStationIndex(stationId: string): number {
   return match ? Number(match[1]) : -1;
 }
 
+function parseLampStationIndex(stationId: string): number | null {
+  const match = /^lamp-(\d+)$/.exec(stationId);
+  if (!match) {
+    return null;
+  }
+  const index = Number(match[1]);
+  return Number.isInteger(index) && index >= 0 && index < LAMP_POSTS.length
+    ? index
+    : null;
+}
+
 function getUpgradeStations(state: GameState): PurchaseStation[] {
   const stations: PurchaseStation[] = [];
   for (const id of UPGRADE_ORDER) {
@@ -177,29 +246,6 @@ function getUpgradeStations(state: GameState): PurchaseStation[] {
       locked: false,
     });
   }
-  return stations;
-}
-
-function getPlotStations(state: GameState): PurchaseStation[] {
-  const stations: PurchaseStation[] = [];
-  state.coops.forEach((coop, index) => {
-    const cost = getCoopPlotCost(index);
-    if (coop.unlocked || cost === null) {
-      return;
-    }
-    stations.push({
-      id: plotStationId(index),
-      kind: 'plot',
-      x: coop.x,
-      z: coop.z,
-      radius: Math.min(COOP_PLOT_HALF_WIDTH, COOP_PLOT_HALF_DEPTH),
-      cost,
-      bank: coop.bank,
-      locked: false,
-      width: COOP_PLOT_HALF_WIDTH * 2,
-      depth: COOP_PLOT_HALF_DEPTH * 2,
-    });
-  });
   return stations;
 }
 
@@ -407,6 +453,67 @@ function getBuildingStations(state: GameState): PurchaseStation[] {
   return stations;
 }
 
+function getMarketingStation(state: GameState): PurchaseStation[] {
+  if (state.marketingRemaining > 0) {
+    return [];
+  }
+  const position = getMarketingPadPosition();
+  return [
+    {
+      id: MARKETING_STATION_ID,
+      kind: 'marketing',
+      x: position.x,
+      z: position.z,
+      radius: PURCHASE_PAD_RADIUS,
+      cost: MARKETING_COST,
+      bank: state.purchaseBanks[MARKETING_STATION_ID] ?? 0,
+      locked: false,
+    },
+  ];
+}
+
+function getLampStations(state: GameState): PurchaseStation[] {
+  const stations: PurchaseStation[] = [];
+  LAMP_POSTS.forEach((_post, index) => {
+    if (state.lamps[index]) {
+      return;
+    }
+    const id = lampStationId(index);
+    const position = getLampPadPosition(index);
+    stations.push({
+      id,
+      kind: 'lamp',
+      x: position.x,
+      z: position.z,
+      radius: PURCHASE_PAD_RADIUS,
+      cost: LAMP_PRICE,
+      bank: state.purchaseBanks[id] ?? 0,
+      locked: false,
+    });
+  });
+  return stations;
+}
+
+function getDairyCowStation(state: GameState): PurchaseStation[] {
+  const dairy = state.buildings.dairy;
+  if (!dairy.built || dairy.cows >= MAX_COWS) {
+    return [];
+  }
+  const position = getDairyCowPadPosition();
+  return [
+    {
+      id: DAIRY_COW_STATION_ID,
+      kind: 'cow',
+      x: position.x,
+      z: position.z,
+      radius: PURCHASE_PAD_RADIUS,
+      cost: COW_PRICE,
+      bank: state.purchaseBanks[DAIRY_COW_STATION_ID] ?? 0,
+      locked: false,
+    },
+  ];
+}
+
 function getAutomationStations(state: GameState): PurchaseStation[] {
   const stations: PurchaseStation[] = [];
   for (const id of AUTOMATION_ORDER) {
@@ -415,7 +522,7 @@ function getAutomationStations(state: GameState): PurchaseStation[] {
     }
     if (
       !state.buildings.barnBuilt &&
-      (id === 'autoCook' || id === 'marketRunner')
+      (id === 'autoCollector' || id === 'autoCook')
     ) {
       continue;
     }
@@ -442,8 +549,10 @@ function getAutomationStations(state: GameState): PurchaseStation[] {
 export function getPurchaseStations(state: GameState): PurchaseStation[] {
   return [
     ...getBuildingStations(state),
+    ...getMarketingStation(state),
+    ...getLampStations(state),
+    ...getDairyCowStation(state),
     ...getUpgradeStations(state),
-    ...getPlotStations(state),
     ...getCoopStations(state),
     ...getAutomationStations(state),
     ...getDataCenterStation(state),
@@ -482,4 +591,4 @@ export function getStationAt(
   }
   return closest;
 }
-export { parseCoopStationIndex };
+export { parseCoopStationIndex, parseLampStationIndex };
