@@ -51,7 +51,8 @@ export const MODEL_NAMES = [
   'customer-l3',
   'customer-l4',
   'weasel',
-  'corn',
+  'cow',
+  'wheat',
   'harvester',
 ] as const;
 
@@ -88,7 +89,8 @@ const MODEL_ROOTS: Readonly<Record<string, string>> = {
   'customer-l3': 'customer',
   'customer-l4': 'customer',
   weasel: 'weasel',
-  corn: 'corn',
+  cow: 'cow',
+  wheat: 'wheat',
   harvester: 'harvester',
 };
 

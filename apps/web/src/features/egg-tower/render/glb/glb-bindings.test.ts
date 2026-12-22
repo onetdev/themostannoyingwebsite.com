@@ -173,7 +173,7 @@ function makeTargets() {
       root: new THREE.Group(),
       cornStack: Array.from({ length: 10 }, (_, index) => {
         const cob = new THREE.Object3D();
-        cob.name = `cornModel-${index}`;
+        cob.name = `wheatModel-${index}`;
         return cob;
       }),
     } as RuntimeGlbTargets['silo'],
@@ -287,7 +287,7 @@ const SCENE_SPECS: readonly SceneSpec[] = [
       if (modelName.includes('silo-l3')) tiers.push('siloTierTop');
       for (const tier of tiers) addNode(tier);
       for (let index = 0; index < 10; index += 1) {
-        addNode(`cornModel-${index}`);
+        addNode(`wheatModel-${index}`);
       }
     },
   },
@@ -531,7 +531,7 @@ describe('runtime GLB bindings', () => {
     expect(acquireGltfModel).toHaveBeenCalledWith('silo-l1.glb');
     expect(targets.silo.cornStack).not.toBe(fallbackCobs);
     expect(targets.silo.cornStack).toHaveLength(10);
-    expect(targets.silo.cornStack[0]?.name).toBe('cornModel-0');
+    expect(targets.silo.cornStack[0]?.name).toBe('wheatModel-0');
     expect(targets.silo.cornStack[0]?.parent?.name).toBe('silo');
 
     expect(acquireGltfModel).toHaveBeenCalledWith('dairy-l2.glb');

@@ -30,11 +30,12 @@ const FIGURE_NODES = [
 
 const EMPLOYEE_NODES = [...FIGURE_NODES, 'carry'] as const;
 
-// Runtime reveals cobs by corn stock (`cornStack.length` = 10) and milk cans
-// by milk stock (3 cans), so the authored counts are part of the contract.
+// Runtime reveals sheaves by wheat stock (`cornStack.length` = 10) and milk
+// cans by milk stock (3 cans), so the authored counts are part of the
+// contract.
 const SILO_NODES = Array.from(
   { length: 10 },
-  (_, index) => `cornModel-${index}`,
+  (_, index) => `wheatModel-${index}`,
 );
 // Runtime pulses every lit window (`skyscraperGlassLit` material) and binds
 // the top antenna sphere as the fully-built beacon (tower-l5 only).
@@ -107,9 +108,9 @@ const MODEL_CONTRACTS: Readonly<Record<string, ModelContract>> = {
     nodes: ['skyscraperAntenna-1'],
     materials: TOWER_TOP_MATERIALS,
   },
-  'silo-l1': { nodes: SILO_NODES, materials: ['cornModel'] },
-  'silo-l2': { nodes: SILO_NODES, materials: ['cornModel'] },
-  'silo-l3': { nodes: SILO_NODES, materials: ['cornModel'] },
+  'silo-l1': { nodes: SILO_NODES, materials: ['wheatModel'] },
+  'silo-l2': { nodes: SILO_NODES, materials: ['wheatModel'] },
+  'silo-l3': { nodes: SILO_NODES, materials: ['wheatModel'] },
   'dairy-l1': { nodes: DAIRY_NODES },
   'dairy-l2': { nodes: DAIRY_NODES },
   'dairy-l3': { nodes: DAIRY_NODES },
@@ -130,7 +131,8 @@ const MODEL_CONTRACTS: Readonly<Record<string, ModelContract>> = {
   'customer-l2': { nodes: FIGURE_NODES },
   'customer-l3': { nodes: FIGURE_NODES },
   'customer-l4': { nodes: FIGURE_NODES },
-  corn: { materials: ['cornModel'] },
+  cow: { nodes: ['cow'], materials: ['barnDark', 'egg'] },
+  wheat: { materials: ['wheatModel'] },
   harvester: { nodes: ['carry'] },
 };
 

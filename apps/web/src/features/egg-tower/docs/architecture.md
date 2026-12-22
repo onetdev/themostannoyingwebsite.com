@@ -143,7 +143,7 @@ egg-tower/
   Blender scene per GLB (`coop-l1`, `worker`, ...). Objects are stored as
   `<scene>__<node name>` with an `egg_tower_node` property; the export script
   restores the node names, gives the glTF scene a `<name>-scene` label (so
-  three's `GLTFLoader` does not rename the root) and writes the 35 GLBs
+  three's `GLTFLoader` does not rename the root) and writes the 34 GLBs
   (`coop-l1..l3`, `barn-l1..l3`, `tower-l1..l5`, `silo-l1..l3`,
   `dairy-l1..l3`, `bakery`, `stand`, `trash`, `weasel`, `cow`, `wheat`,
   `worker`, `employee-l1..l5`, `harvester`, `customer-l1..l4`).

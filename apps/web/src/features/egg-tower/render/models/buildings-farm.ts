@@ -15,7 +15,7 @@ export interface CornfieldView {
 
 export interface SiloView {
   root: THREE.Group;
-  /** Corn stack cobs; bound to the GLB `cornModel-*` nodes once mounted. */
+  /** Wheat sheaf stack; bound to the GLB `wheatModel-*` nodes once mounted. */
   cornStack: THREE.Object3D[];
 }
 
@@ -192,13 +192,13 @@ export function createSilo(world: FarmWorld): SiloView {
   root.position.set(FARM_LAYOUT.silo.x, 0, FARM_LAYOUT.silo.z);
   world.scene.add(root);
   root.visible = false;
-  // The silo tank, ladder, tiers and corn pile are authored per level in
+  // The silo tank, ladder, tiers and wheat pile are authored per level in
   // `silo-l1..l3.glb`. These empty placeholders are replaced by the GLB
-  // `cornModel-*` nodes on mount so `syncSilo` can reveal cobs by stock.
+  // `wheatModel-*` nodes on mount so `syncSilo` can reveal sheaves by stock.
   const cornStack: THREE.Object3D[] = [];
   for (let index = 0; index < 10; index += 1) {
     const cob = new THREE.Object3D();
-    cob.name = `cornModel-${index}`;
+    cob.name = `wheatModel-${index}`;
     cob.visible = false;
     root.add(cob);
     cornStack.push(cob);

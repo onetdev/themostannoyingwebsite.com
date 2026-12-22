@@ -824,7 +824,7 @@ project lives at `apps/web/assets-src/egg-tower/models.blend` — one Blender
 scene per GLB, named after the output file (`coop-l1`, `worker`, ...), with
 objects stored as `<scene>__<node name>` plus an `egg_tower_node` custom
 property holding the real node name. Edit the scene in Blender and export all
-35 GLBs with `pnpm --filter @maw/web run models:export`, then bump
+34 GLBs with `pnpm --filter @maw/web run models:export`, then bump
 `GLB_MODEL_VERSION` and run `pnpm --filter @maw/web run verify:egg-tower-models`.
 The scripts drive Blender from Node (`scripts/egg-tower-model-export/`); the
 Blender-side Python lives in `scripts/egg-tower-model-export/blender/`.

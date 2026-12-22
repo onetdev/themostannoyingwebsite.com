@@ -20,7 +20,8 @@ export type ShowcaseRowId =
   | 'employee'
   | 'customer'
   | 'weasel'
-  | 'corn'
+  | 'cow'
+  | 'wheat'
   | 'harvester';
 
 export interface ShowcaseRow {
@@ -46,7 +47,8 @@ export const SHOWCASE_ROWS: readonly ShowcaseRow[] = [
   { id: 'employee', levels: 5 },
   { id: 'customer', levels: 4 },
   { id: 'weasel', levels: 1 },
-  { id: 'corn', levels: 1 },
+  { id: 'cow', levels: 1 },
+  { id: 'wheat', levels: 1 },
   { id: 'harvester', levels: 1 },
 ];
 
