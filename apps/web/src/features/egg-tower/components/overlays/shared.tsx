@@ -1,5 +1,8 @@
 'use client';
 
+import { Button } from '@maw/ui-lib';
+import { formatCurrency } from '@maw/utils/formatter';
+import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import type { AutomationId, GameState, LoanOfferId } from '../../game';
 
@@ -23,6 +26,7 @@ export interface GameInfoPanelProps extends PanelProps, SoundPanelProps {
   onTakeLoan?: (offerId: LoanOfferId) => void;
   onRepayLoan?: (offerId: LoanOfferId, amount?: number) => void;
   onFireEmployee?: (id: AutomationId) => void;
+  onRefundPad?: (stationId: string) => void;
 }
 
 export function SectionCard({
@@ -38,6 +42,44 @@ export function SectionCard({
       data-testid={testId}
     >
       {children}
+    </div>
+  );
+}
+
+export function BankedPadRefund({
+  stationId,
+  bank,
+  onRefundPad,
+}: {
+  stationId: string;
+  bank: number;
+  onRefundPad?: (stationId: string) => void;
+}) {
+  const t = useTranslations('eggTower');
+  if (bank <= 0) {
+    return null;
+  }
+  const formatted = formatCurrency(bank);
+  return (
+    <div
+      className="flex flex-wrap items-center justify-between gap-2"
+      data-testid={`egg-tower-banked-${stationId}`}
+    >
+      <span className="text-muted-foreground">
+        {t('buildings.banked', { amount: formatted })}
+      </span>
+      {onRefundPad ? (
+        <Button
+          type="button"
+          size="xs"
+          variant="outline"
+          aria-label={t('buildings.refundLabel', { amount: formatted })}
+          onClick={() => onRefundPad(stationId)}
+          data-testid={`egg-tower-refund-${stationId}`}
+        >
+          {t('buildings.refund')}
+        </Button>
+      ) : null}
     </div>
   );
 }

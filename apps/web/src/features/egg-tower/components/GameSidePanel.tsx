@@ -21,6 +21,7 @@ interface GameOverlaysProps {
   onTakeLoan: (offerId: LoanOfferId) => void;
   onRepayLoan: (offerId: LoanOfferId, amount?: number) => void;
   onFireEmployee: (id: AutomationId) => void;
+  onRefundPad?: (stationId: string) => void;
   musicVolume?: number;
   sfxVolume?: number;
   onMusicVolumeChange?: (volume: number) => void;
@@ -42,6 +43,7 @@ export function GameSidePanel({
   onTakeLoan,
   onRepayLoan,
   onFireEmployee,
+  onRefundPad,
   musicVolume = 0.5,
   sfxVolume = 0.7,
   onMusicVolumeChange,
@@ -179,6 +181,7 @@ export function GameSidePanel({
               onTakeLoan={onTakeLoan}
               onRepayLoan={onRepayLoan}
               onFireEmployee={onFireEmployee}
+              onRefundPad={onRefundPad}
               musicVolume={musicVolume}
               sfxVolume={sfxVolume}
               onMusicVolumeChange={onMusicVolumeChange}

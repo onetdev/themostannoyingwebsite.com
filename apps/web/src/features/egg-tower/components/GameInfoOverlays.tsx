@@ -42,6 +42,7 @@ export function GameInfoPanel({
   onTakeLoan,
   onRepayLoan,
   onFireEmployee,
+  onRefundPad,
   musicVolume,
   sfxVolume,
   onMusicVolumeChange,
@@ -58,9 +59,15 @@ export function GameInfoPanel({
         />
       );
     case 'farm':
-      return <BuildingsPanel state={state} />;
+      return <BuildingsPanel state={state} onRefundPad={onRefundPad} />;
     case 'staff':
-      return <AutomationList state={state} onFireEmployee={onFireEmployee} />;
+      return (
+        <AutomationList
+          state={state}
+          onFireEmployee={onFireEmployee}
+          onRefundPad={onRefundPad}
+        />
+      );
     case 'progress':
       return <ProgressPanel state={state} />;
     case 'sound':

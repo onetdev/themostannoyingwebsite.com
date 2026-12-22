@@ -10,7 +10,7 @@ import {
   type GameState,
   getAutomationRequirementProgress,
 } from '../../game';
-import { type PanelProps, SectionCard } from './shared';
+import { BankedPadRefund, type PanelProps, SectionCard } from './shared';
 
 const AUTOMATION_ICONS: Record<AutomationId, IconAliaseKey> = {
   autoCollector: 'egg',
@@ -20,28 +20,46 @@ const AUTOMATION_ICONS: Record<AutomationId, IconAliaseKey> = {
   harvester: 'truck',
 };
 
+const BARN_GATED_AUTOMATION: readonly AutomationId[] = [
+  'autoCollector',
+  'autoCook',
+];
+
 interface AutomationRowProps {
   state: GameState;
   id: AutomationId;
   onFireEmployee?: (id: AutomationId) => void;
+  onRefundPad?: (stationId: string) => void;
 }
 
 export function AutomationRow({
   state,
   id,
   onFireEmployee,
+  onRefundPad,
 }: AutomationRowProps) {
   const t = useTranslations('eggTower');
   const hired = state.automation[id];
   const definition = AUTOMATION_DEFINITIONS[id];
   const requirement = getAutomationRequirementProgress(state.stats, id);
-  const bank = state.purchaseBanks[`automation-${id}`] ?? 0;
+  const stationId = `automation-${id}`;
+  const bank = state.purchaseBanks[stationId] ?? 0;
   const label = t(`automation.${id}.label` as const);
   const requirementLabel = t('automation.requirement', {
     current: requirement.current,
     target: requirement.target,
     stat: t(`progress.${definition.requirement.stat}` as const),
   });
+  const needsBarn =
+    BARN_GATED_AUTOMATION.includes(id) && !state.buildings.barnBuilt;
+  const canHire = requirement.met && !needsBarn;
+  const statusLabel = hired
+    ? t('automation.active')
+    : canHire
+      ? t('automation.hireCost', {
+          cost: formatCurrency(definition.cost),
+        })
+      : t('automation.locked');
 
   return (
     <SectionCard testId={`egg-tower-automation-${id}`}>
@@ -54,15 +72,7 @@ export function AutomationRow({
           />
           <span className="truncate">{label}</span>
         </span>
-        <Badge variant={hired ? 'default' : 'outline'}>
-          {hired
-            ? t('automation.active')
-            : requirement.met
-              ? t('automation.hireCost', {
-                  cost: formatCurrency(definition.cost),
-                })
-              : t('automation.locked')}
-        </Badge>
+        <Badge variant={hired ? 'default' : 'outline'}>{statusLabel}</Badge>
       </div>
       <p className="text-muted-foreground text-xs">
         {t(`automation.${id}.description` as const)}
@@ -72,6 +82,14 @@ export function AutomationRow({
           wage: formatCurrency(definition.wagePerMinute),
         })}
       </p>
+      {needsBarn ? (
+        <p
+          className="text-muted-foreground text-xs"
+          data-testid={`egg-tower-automation-${id}-barn-lock`}
+        >
+          {t('automation.requiresBarn')}
+        </p>
+      ) : null}
       {hired ? (
         onFireEmployee ? (
           <Button
@@ -88,12 +106,19 @@ export function AutomationRow({
           </Button>
         ) : null
       ) : (
-        <AutomationRequirement
-          bank={bank}
-          cost={definition.cost}
-          requirement={requirement}
-          requirementLabel={requirementLabel}
-        />
+        <>
+          <AutomationRequirement
+            bank={bank}
+            cost={definition.cost}
+            requirement={requirement}
+            requirementLabel={requirementLabel}
+          />
+          <BankedPadRefund
+            stationId={stationId}
+            bank={bank}
+            onRefundPad={onRefundPad}
+          />
+        </>
       )}
     </SectionCard>
   );
@@ -135,7 +160,11 @@ export function AutomationRequirement({
 export function AutomationList({
   state,
   onFireEmployee,
-}: PanelProps & { onFireEmployee?: (id: AutomationId) => void }) {
+  onRefundPad,
+}: PanelProps & {
+  onFireEmployee?: (id: AutomationId) => void;
+  onRefundPad?: (stationId: string) => void;
+}) {
   return (
     <div className="flex flex-col gap-3">
       {AUTOMATION_ORDER.map((id) => (
@@ -144,6 +173,7 @@ export function AutomationList({
           state={state}
           id={id}
           onFireEmployee={onFireEmployee}
+          onRefundPad={onRefundPad}
         />
       ))}
     </div>

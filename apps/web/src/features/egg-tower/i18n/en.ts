@@ -70,11 +70,11 @@ export default {
     paid: 'Paid {paid} of {principal}',
     payroll: 'Wages {cost}/day',
     unpaidFeed: 'No wheat — hens are not laying',
-    noCorn: 'No wheat — hens are not laying',
-    corn: 'Wheat {count} / {capacity}',
     wheat: 'Wheat {count} / {capacity}',
     silo: 'Silo {count} / {capacity}',
     milk: 'Milk {count}',
+    marketing: 'Marketing {seconds}s',
+    marketingTooltip: 'Marketing campaign active — {seconds}s remaining',
     order: 'Front customer wants {order}',
     orderItem: '{count}× {product}',
     product: {
@@ -86,9 +86,6 @@ export default {
       milk: 'milk',
       cheese: 'cheese',
       butter: 'butter',
-      corn: 'corn',
-      cornmeal: 'cornmeal',
-      cornbread: 'cornbread',
     },
     noBarn: 'Buy the barn plot to cook and carry goods',
     unpaidPayroll: 'Wages unpaid — staff is idle',
@@ -107,9 +104,9 @@ export default {
     dayCycleLocked: 'Time locked — {phase}',
     queueTooltip: '{count} of {capacity} queue slots in use',
     carryingTooltip:
-      '{raw} raw, {cooked} cooked, {rotten} rotten eggs, {corn} corn and {milk} milk (capacity {capacity})',
+      '{raw} raw, {cooked} cooked, {rotten} rotten eggs, {wheat} wheat and {milk} milk (capacity {capacity})',
     statsTooltip: 'Wages {payroll}/day · Debt {remaining}',
-    customerTooltip: 'The front customer is waiting for {remaining} more eggs',
+    customerTooltip: 'The front customer is waiting for {remaining} more items',
     dayNumber: 'Day {day}',
     dayPhase: {
       morning: 'Morning',
@@ -198,9 +195,33 @@ export default {
   },
   buildings: {
     title: 'Farm buildings',
-    coops: 'Coop plots',
+    coops: 'Chicken coop',
     upgrades: 'Barn & farm upgrades',
+    marketing: 'Marketing campaign',
+    lamps: 'Lamp posts',
+    dairy: 'Dairy & cows',
     tower: 'Data center',
+    banked: '{amount} banked',
+    refund: 'Refund',
+    refundLabel: 'Refund {amount}',
+    marketingDescription:
+      'A 1-day campaign brings more star customers and bigger orders.',
+    marketingActive: 'Campaign active — {seconds}s left',
+    marketingIdle: 'No campaign active.',
+    marketingPad:
+      'Stand on the marketing pad to start a 1-day campaign for {cost}',
+    lampsCount: '{owned} / {total} lamps built',
+    lampNumber: 'Lamp {number}',
+    lampOwned: 'Owned',
+    lampPurchasable: 'Purchasable',
+    lampPad: 'Stand on a lamp pad to buy one for {cost}',
+    cows: '{count} / {max} cows',
+    dairyBuilt: 'Dairy level {level}',
+    dairyNotBuilt: 'Dairy not built',
+    cowsRequireDairy: 'Build the dairy pasture to buy cows.',
+    dairyPad: 'Stand on the dairy pad to build the pasture for {cost}',
+    cowsMaxed: 'Pasture full',
+    cowPad: 'Stand on the cow pad to buy a cow for {cost}',
   },
   upgrades: {
     title: 'Farm upgrades',
@@ -221,11 +242,6 @@ export default {
       label: 'Barn kitchen',
       description: 'Faster cooking and tastier cooked-egg prices.',
     },
-    queue: {
-      label: 'Queue',
-      description:
-        'Longer line, more patience, faster arrivals and a bigger stand.',
-    },
     coldCellar: {
       label: 'Cold cellar',
       description: 'Slows rot for eggs, carry and specialty goods.',
@@ -233,19 +249,15 @@ export default {
     irrigation: {
       label: 'Irrigation',
       description:
-        'Faster corn regrowth, extra yield and quicker hand-picking.',
+        'Faster wheat regrowth, extra yield and quicker hand-picking.',
     },
     guardDog: {
       label: 'Guard dog',
       description: 'Fewer weasel raids and more hens kept safe.',
     },
-    marketing: {
-      label: 'Marketing',
-      description: 'More star customers and bigger orders.',
-    },
     bakery: {
       label: 'Bakery oven',
-      description: 'Faster cornbread baking in bigger batches.',
+      description: 'Faster bread baking in bigger batches.',
     },
     dairy: {
       label: 'Dairy churn',
@@ -253,7 +265,7 @@ export default {
     },
   },
   plots: {
-    title: 'Coop plots',
+    title: 'Chicken coop',
     active: 'Coop {number}',
     locked: 'Locked plot {number}',
     hens: '{count} / {capacity} hens',
@@ -272,33 +284,30 @@ export default {
     fire: 'Fire',
     fireLabel: 'Fire {name}',
     fired: '{name} was fired.',
+    requiresBarn: 'Requires the barn first.',
     autoCollector: {
       label: 'Egg picker',
-      description: 'Gathers eggs from the coops and carries them to the barn.',
+      description: 'Gathers eggs from the coop and carries them to the barn.',
     },
     autoCook: {
       label: 'Cook',
-      description: 'Stays at the barn window and cooks raw eggs into meals.',
+      description:
+        'Stays at the barn window to cook eggs, mill flour, bake bread and churn milk.',
     },
     marketRunner: {
       label: 'Stand carrier',
       description:
-        'Hauls cooked and raw eggs from the barn to the sales stand.',
+        'Hauls every fresh sellable good from the barn to the sales stand.',
     },
     autoTrash: {
       label: 'Trash collector',
       description:
-        'Collects rotten eggs from coops, kitchen and stand and dumps them in the trash bin.',
-    },
-    farmhand: {
-      label: 'Farmhand',
-      description:
-        'Cuts mature corn into the silo and carries milk cans to the barn.',
+        'Collects rotten eggs and spoiled goods from the coop, kitchen and stand and dumps them in the trash bin.',
     },
     harvester: {
       label: 'Harvester',
       description:
-        'Drives out to reap every ripe corn clump and hauls it back into the silo.',
+        'Drives out to reap every ripe wheat clump and hauls it back into the silo.',
     },
   },
   station: {
@@ -307,11 +316,9 @@ export default {
       worker: 'Worker',
       market: 'Market',
       kitchen: 'Kitchen',
-      queue: 'Queue',
       coldCellar: 'Cold cellar',
       irrigation: 'Irrigation',
       guardDog: 'Guard dog',
-      marketing: 'Marketing',
       bakery: 'Bakery oven',
       dairy: 'Dairy churn',
     },
@@ -325,12 +332,14 @@ export default {
     scythe: 'Scythe',
     bakery: 'Bakery',
     dairy: 'Dairy',
+    marketing: 'Marketing',
+    lamp: 'Lamp',
+    cow: 'Cow',
     automation: {
       autoCollector: 'Picker',
       autoCook: 'Cook',
       marketRunner: 'Carrier',
       autoTrash: 'Trash',
-      farmhand: 'Farmhand',
       harvester: 'Harvester',
     },
   },
