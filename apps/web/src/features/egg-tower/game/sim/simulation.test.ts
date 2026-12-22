@@ -5,12 +5,14 @@ import {
   DAY_SECONDS,
   EGG_ROT_SECONDS,
   FARM_LAYOUT,
+  getBarnSiloPoint,
   getCoopEggCapacity,
   getCoopFrontPoint,
   getCoopLayInterval,
   getCoopPlotCost,
   getDerivedStats,
   getHenCapacity,
+  getSiloCapacity,
   getUpgradeCost,
   HEN_COST,
   LOAN_OFFERS,
@@ -1087,6 +1089,127 @@ describe('egg tower simulation', () => {
       next.market.stand.cooked +
       next.employees.autoCook.carriedCooked;
     expect(cookedTotal).toBeGreaterThanOrEqual(1);
+  });
+
+  it('keeps an idle stand carrier at the stand when its load has nowhere to go', () => {
+    const state = withBarn(createInitialState());
+    const stand = STATION_POINTS.stand;
+    const atStand = {
+      x: stand.x,
+      z: stand.z,
+      goal: 'deliver-stand' as const,
+      carriedRaw: 0,
+      carriedCooked: 4,
+      path: [],
+    };
+    const fullStand: GameState = {
+      ...state,
+      automation: { ...state.automation, marketRunner: true },
+      employees: {
+        ...state.employees,
+        marketRunner: { ...state.employees.marketRunner, ...atStand },
+      },
+      market: {
+        ...state.market,
+        customers: [],
+        stand: { ...state.market.stand, raw: 100, cooked: 100 },
+      },
+    };
+    let next = fullStand;
+    for (let second = 0; second < 4; second += 1) {
+      next = stepMany(next, 1);
+      expect(next.employees.marketRunner.x).toBe(stand.x);
+      expect(next.employees.marketRunner.z).toBe(stand.z);
+      expect(next.employees.marketRunner.path).toEqual([]);
+      expect(next.employees.marketRunner.carriedCooked).toBe(4);
+    }
+    // Room opens at the stand: the carrier deposits without moving.
+    next = stepMany(
+      {
+        ...next,
+        market: {
+          ...next.market,
+          stand: { ...next.market.stand, raw: 0, cooked: 0 },
+        },
+      },
+      1,
+    );
+    expect(next.employees.marketRunner.carriedCooked).toBe(0);
+    expect(next.employees.marketRunner.goal).toBe('idle');
+  });
+
+  it('keeps the harvester and farmhand still while the silo is full', () => {
+    const state = withBarn(createInitialState());
+    const siloPoint = getBarnSiloPoint();
+    const fullSilo: GameState = {
+      ...state,
+      automation: {
+        ...state.automation,
+        harvester: true,
+        farmhand: true,
+      },
+      // No hens draining the silo: it stays full at capacity.
+      coops: state.coops.map((coop) => ({ ...coop, hens: 0 })),
+      buildings: {
+        ...state.buildings,
+        scythe: true,
+        silo: {
+          ...state.buildings.silo,
+          built: true,
+          corn: getSiloCapacity(state.buildings.silo.level),
+        },
+      },
+      employees: {
+        ...state.employees,
+        harvester: {
+          ...state.employees.harvester,
+          x: siloPoint.x,
+          z: siloPoint.z,
+          goal: 'deliver-silo',
+          carriedCorn: 2,
+          path: [],
+        },
+        farmhand: {
+          ...state.employees.farmhand,
+          x: siloPoint.x,
+          z: siloPoint.z,
+          goal: 'deliver-silo',
+          carriedCorn: 2,
+          path: [],
+        },
+      },
+    };
+    let next = fullSilo;
+    for (let second = 0; second < 4; second += 1) {
+      next = stepMany(next, 1);
+      for (const id of ['harvester', 'farmhand'] as const) {
+        const employee = next.employees[id];
+        expect(employee.goal).toBe('idle');
+        expect(employee.path).toEqual([]);
+        expect(employee.carriedCorn).toBe(2);
+        expect(employee.x).toBe(siloPoint.x);
+        expect(employee.z).toBe(siloPoint.z);
+      }
+    }
+    // Corn is consumed from the silo: room opens and the waiting load is
+    // delivered at the silo without first walking off.
+    next = stepMany(
+      {
+        ...next,
+        buildings: {
+          ...next.buildings,
+          silo: { ...next.buildings.silo, corn: 8 },
+        },
+      },
+      0.3,
+    );
+    expect(next.employees.harvester.carriedCorn).toBe(0);
+    expect(next.employees.farmhand.carriedCorn).toBe(0);
+    expect(next.buildings.silo.corn).toBe(getSiloCapacity(1));
+    expect(next.employees.harvester.x).toBe(siloPoint.x);
+    expect(next.employees.harvester.z).toBe(siloPoint.z);
+    expect(next.employees.farmhand.x).toBe(siloPoint.x);
+    expect(next.employees.farmhand.z).toBe(siloPoint.z);
   });
 
   it('uses the market runner to sell stored eggs automatically', () => {

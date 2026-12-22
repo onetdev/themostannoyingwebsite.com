@@ -46,23 +46,44 @@ function farmhandCanCut(state: GameState): boolean {
   return state.buildings.scythe && state.buildings.silo.built;
 }
 
+function siloRoom(state: GameState): number {
+  return Math.max(
+    0,
+    getSiloCapacity(state.buildings.silo.level) - state.buildings.silo.corn,
+  );
+}
+
 function farmhandCanMilk(state: GameState): boolean {
   return (
     state.buildings.dairy.built &&
     state.buildings.barnBuilt &&
-    state.buildings.dairy.milk >= 1
+    state.buildings.dairy.milk >= 1 &&
+    DAIRY_PRODUCT_CAPACITY - state.kitchen.milk - state.kitchen.milkRotten > 0
   );
 }
 
 /** Picks the next farmhand job and sets its destination when a job starts. */
 function farmhandAssignGoal(state: GameState, employee: EmployeeState): void {
   if (employee.carriedCorn > 0) {
+    // Stand still while the silo is full; retry once it has room.
+    if (siloRoom(state) <= 0) {
+      idle(employee);
+      return;
+    }
     employee.goal = 'deliver-silo';
     employee.timer = 0;
     setDestination(employee, siloPoint(), state);
     return;
   }
   if (employee.carriedMilk > 0) {
+    // Stand still while the barn's milk store is full.
+    if (
+      DAIRY_PRODUCT_CAPACITY - state.kitchen.milk - state.kitchen.milkRotten <=
+      0
+    ) {
+      idle(employee);
+      return;
+    }
     employee.goal = 'deliver-barn';
     employee.timer = 0;
     setDestination(employee, kitchenPoint(), state);
@@ -74,9 +95,10 @@ function farmhandAssignGoal(state: GameState, employee: EmployeeState): void {
     setDestination(employee, dairyPoint(), state);
     return;
   }
-  const clumpIndex = farmhandCanCut(state)
-    ? farmhandFindMatureCorn(state, employee)
-    : -1;
+  const clumpIndex =
+    farmhandCanCut(state) && siloRoom(state) > 0
+      ? farmhandFindMatureCorn(state, employee)
+      : -1;
   if (clumpIndex >= 0 && employeeSpace(state, employee) > 0) {
     const clump = state.buildings.cornfield[clumpIndex];
     if (clump) {

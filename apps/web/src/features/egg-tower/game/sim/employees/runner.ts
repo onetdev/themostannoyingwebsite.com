@@ -16,6 +16,7 @@ import type {
   Vec2,
 } from '../../types';
 import {
+  ACTION_PAUSE,
   employeeSpeed,
   hasArrived,
   idle,
@@ -226,7 +227,21 @@ function runnerDeliverAtStand(
   if (front && getStandTotal(state.market.stand) > 0) {
     sellStandToCustomer(state, events);
   }
+  if (hasRunnerLoad(employee)) {
+    // Stand is full: wait in place and retry the deposit after a pause.
+    employee.timer = ACTION_PAUSE;
+    return;
+  }
   idle(employee);
+}
+
+function hasRunnerLoad(employee: EmployeeState): boolean {
+  return (
+    employee.carriedRaw +
+      employee.carriedCooked +
+      employee.carriedSpecialty.reduce((total, item) => total + item.count, 0) >
+    0
+  );
 }
 
 export function stepRunner(
@@ -238,11 +253,7 @@ export function stepRunner(
   if (!state.buildings.barnBuilt) {
     return;
   }
-  const hasLoad =
-    employee.carriedRaw +
-      employee.carriedCooked +
-      employee.carriedSpecialty.reduce((total, item) => total + item.count, 0) >
-    0;
+  const hasLoad = hasRunnerLoad(employee);
 
   if (employee.goal === 'deliver-stand') {
     runnerDeliverAtStand(state, employee, dt, events);

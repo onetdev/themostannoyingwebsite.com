@@ -471,7 +471,8 @@ The hired help is split into six dedicated roles, one per route:
   `4+2×(worker−1)`): takes cooked eggs first (and raw eggs if space remains)
   from the barn kitchen and carries them to the sales stand, then returns to
   the barn. The stand only sells when the worker is nearby or this paid
-  carrier is physically at the stand.
+  carrier is physically at the stand. If the stand is full, the carrier waits
+  there with an empty path and retries the deposit until space opens.
 - **Trash collector** (`autoTrash`, `$180`, `$3/day`, requirement `eggsLaid >=
   20`, capacity as other pickers): roams to coops, kitchen or stand with rotten
   eggs, picks up the rotten ones (`collect-rotten`) and dumps them at the
@@ -482,10 +483,14 @@ The hired help is split into six dedicated roles, one per route:
   `deliver-barn`, or `cut-corn` → `deliver-silo`) on dirt paths. It cuts mature
   corn into the silo when a scythe and silo exist, collects milk cans to the
   barn when dairy is built and milk is waiting, and otherwise idles in place.
+  When the silo or barn milk store is full it stands still with an empty path
+  until room opens, and does not start new harvesting/milking trips against
+  full storage.
 - **Harvester** (`harvester`, `$320`, `$4/day`, requirement `cornHarvested >=
   12`, capacity `base + 8`, 15% faster): a tracked machine that drives out to
   every ripe corn clump, reaps it, carries the load to the silo and repeats
-  until no mature clumps remain, then idles. It does not collect milk.
+  until no mature clumps remain, then idles. It does not collect milk. A full
+  silo keeps it standing still in place until room opens.
 
 Employees **only walk on dirt paths** (A* over the shared path grid restricted
 to dirt patches and clear of active building footprints; line-of-sight
@@ -515,6 +520,10 @@ requirement is still met.
   when angry.
 - Carried corn cobs (and milk cans) stack on the worker's head like eggs. The
   worker visibly holds a scythe once purchased.
+- When the follow camera loses sight of the player character behind a building
+  (barn, silo, coop, data center, truck, ...), a warm-white outline ring is
+  drawn around the hidden worker's silhouette (and carried stack); it
+  disappears as soon as the worker is visible. See `render/worker-outline.ts`.
 - Player, employees and customers are simple low-poly humanoids with distinct
   heads, hair/caps, torsos, swinging arms and legs, and shoes. The worker wears
   a wide-brim straw hat and blue overalls; employees each have a different

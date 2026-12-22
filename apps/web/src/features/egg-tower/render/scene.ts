@@ -54,6 +54,7 @@ import { createTruckView, getGateOpenAmount } from './models/truck';
 import { createUpgradeProps, syncUpgradeProps } from './models/upgrade-props';
 import { createWeaselPool, syncWeasels } from './models/weasels';
 import { createSceneRuntime, syncSceneViews } from './sync';
+import { createWorkerOutline } from './worker-outline';
 
 export type { StationLabel, StationTitleResolver };
 
@@ -115,6 +116,7 @@ export function createFarmScene(
     canvas,
     antialias: true,
     alpha: false,
+    stencil: true,
     powerPreference: 'high-performance',
   });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -157,6 +159,7 @@ export function createFarmScene(
   const truck = createTruckView(world);
   const lamps = createLamps(world);
   const debugOverlay = createDebugOverlay(world);
+  const workerOutline = createWorkerOutline(worker.group);
   const runtime = createSceneRuntime();
   const marker = addMesh(renderer, {
     parent: world.scene,
@@ -299,12 +302,14 @@ export function createFarmScene(
       syncUpgradeProps(upgradeProps, next.upgrades);
       followCamera.follow({ x: next.worker.x, z: next.worker.z }, deltaSeconds);
       renderer.render(world.scene, camera);
+      workerOutline.render(renderer, world.scene, camera);
       return next;
     },
     resize,
     destroy() {
       canvas.removeEventListener('pointerup', handlePointerUp);
       glbBindings.dispose();
+      workerOutline.dispose();
       disposeObject(world.scene);
       world.dispose();
       renderer.dispose();

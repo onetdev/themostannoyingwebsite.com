@@ -303,6 +303,15 @@ export function setDestination(
   target: Vec2,
   state: GameState,
 ): void {
+  // Already at the destination: no detour. The dirt grid snaps to cell
+  // centers, so planning from a point onto itself can yield a tiny loop that
+  // makes an idle employee step away and back every frame.
+  if (
+    Math.hypot(employee.x - target.x, employee.z - target.z) <= ARRIVE_DISTANCE
+  ) {
+    employee.path = [];
+    return;
+  }
   employee.path = planPath({ x: employee.x, z: employee.z }, target, state);
 }
 

@@ -99,6 +99,13 @@ egg-tower/
 - Fullscreen layout: the farm uses `MeshToonMaterial` banded shading, sun
   shadows (`PCFSoftShadowMap`), fog and `ACESFilmicToneMapping`; `day-night.ts`
   drives sky, sun and ambient colors from `elapsed` with no saved state.
+- Worker occlusion outline (`render/worker-outline.ts`): after the main scene
+  render, two depth/stencil passes mark the worker's footprint in the stencil
+  buffer and draw inflated back faces with a `GreaterDepth` test where the
+  stencil is still 0. That paints a thin warm ring only where a building
+  occludes the worker, with no post-processing chain. The renderer is created
+  with `stencil: true`; the passes disable shadow updates and buffer clears,
+  isolate the worker subtree, and restore all scene state afterwards.
 
 ## GLB model pipeline
 

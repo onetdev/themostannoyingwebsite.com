@@ -38,14 +38,29 @@ function harvesterFindMatureCorn(
   return best;
 }
 
+function harvesterSiloRoom(state: GameState): number {
+  return Math.max(
+    0,
+    getSiloCapacity(state.buildings.silo.level) - state.buildings.silo.corn,
+  );
+}
+
 function harvesterAssignGoal(state: GameState, employee: EmployeeState): void {
   if (employee.carriedCorn > 0) {
+    // Stand still while the silo is full; retry once it has room.
+    if (harvesterSiloRoom(state) <= 0) {
+      idle(employee);
+      return;
+    }
     employee.goal = 'deliver-silo';
     employee.timer = 0;
     setDestination(employee, siloPoint(), state);
     return;
   }
-  const clumpIndex = harvesterFindMatureCorn(state, employee);
+  const clumpIndex =
+    harvesterSiloRoom(state) > 0
+      ? harvesterFindMatureCorn(state, employee)
+      : -1;
   if (clumpIndex >= 0 && employeeSpace(state, employee) > 0) {
     const clump = state.buildings.cornfield[clumpIndex];
     if (clump) {
