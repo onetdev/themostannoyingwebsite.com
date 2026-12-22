@@ -19,4 +19,17 @@ describe('upgrade props', () => {
     expect(view.props.guardDog.visible).toBe(false);
     world.dispose();
   });
+
+  it('keeps the five upgrade props without the retired marketing billboard', () => {
+    const world = createFarmWorld(null);
+    const view = createUpgradeProps(world);
+    expect(Object.keys(view.props).sort()).toEqual([
+      'bakery',
+      'coldCellar',
+      'dairy',
+      'guardDog',
+      'irrigation',
+    ]);
+    world.dispose();
+  });
 });

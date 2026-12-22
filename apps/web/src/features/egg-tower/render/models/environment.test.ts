@@ -27,8 +27,8 @@ describe('static environment ground', () => {
     // Node has no 2D canvas, so the baked material falls back to flat grass.
     expect(groundMaterial.map).toBeNull();
 
-    // Ground, pavement, road and corn soil are the only flat meshes at ground
-    // level; the old per-patch dirt strips no longer exist.
+    // Ground, pavement, road and wheat-field soil are the only flat meshes at
+    // ground level; the old per-patch dirt strips no longer exist.
     const flats = flatGroundMeshes(world.scene);
     expect(flats).toHaveLength(4);
     expect(

@@ -7,7 +7,7 @@ import {
   isOnCustomerRoadCorridor,
 } from '../core/road-layout';
 import { type FarmWorld, GROUND_DEPTH, GROUND_WIDTH } from '../core/world';
-import { getCornModelAssets } from './corn-model';
+import { getWheatModelAssets } from './corn-model';
 import { createPerimeterFence } from './fence';
 import { createGroundMaterial } from './ground-textures';
 
@@ -100,13 +100,13 @@ function addCustomerRoad(world: FarmWorld) {
   }
 }
 
-function addCornfield(world: FarmWorld) {
+function addWheatField(world: FarmWorld) {
   const { gl, scene, geometries, materials } = world;
-  const { wheatField: cornfield } = FARM_LAYOUT;
+  const { wheatField } = FARM_LAYOUT;
   const minX = -24;
   const maxX = 24;
-  const centerZ = (cornfield.minZ + cornfield.maxZ) / 2;
-  const depth = cornfield.maxZ - cornfield.minZ;
+  const centerZ = (wheatField.minZ + wheatField.maxZ) / 2;
+  const depth = wheatField.maxZ - wheatField.minZ;
 
   addMesh(gl, {
     parent: scene,
@@ -117,10 +117,10 @@ function addCornfield(world: FarmWorld) {
     rotationY: 0,
   }).rotation.x = -Math.PI / 2;
 
-  // Rows of low-poly corn plants at the northern natural boundary, drawn as
-  // one InstancedMesh of the shared merged corn-plant geometry so the field is
-  // cheap to render.
-  const assets = getCornModelAssets(world);
+  // Rows of low-poly wheat plants at the northern natural boundary, drawn as
+  // one InstancedMesh of the shared merged wheat-plant geometry so the field
+  // is cheap to render.
+  const assets = getWheatModelAssets(world);
   const rowCount = 10;
   const stalkCount = 44;
   const total = rowCount * stalkCount;
@@ -130,13 +130,13 @@ function addCornfield(world: FarmWorld) {
     total,
   );
   // The background field is hundreds of instances; keep it out of the shadow
-  // pass (the player-facing cornfield still casts shadows).
+  // pass (the player-facing wheat field still casts shadows).
   plantMesh.castShadow = false;
   plantMesh.receiveShadow = true;
   const dummy = new THREE.Object3D();
   let index = 0;
   for (let row = 0; row < rowCount; row += 1) {
-    const z = cornfield.minZ + 0.6 + (row * (depth - 1.2)) / (rowCount - 1);
+    const z = wheatField.minZ + 0.6 + (row * (depth - 1.2)) / (rowCount - 1);
     for (let col = 0; col < stalkCount; col += 1) {
       const x = minX + 0.3 + (col * (maxX - minX - 0.6)) / (stalkCount - 1);
       const scale = 0.95 + ((row + col) % 3) * 0.12;
@@ -484,7 +484,7 @@ export function createStaticEnvironment(world: FarmWorld): StaticEnvironment {
   groundMesh.rotation.x = -Math.PI / 2;
 
   addCustomerRoad(world);
-  addCornfield(world);
+  addWheatField(world);
   addPond(world);
   const gate = addGate(world);
 
