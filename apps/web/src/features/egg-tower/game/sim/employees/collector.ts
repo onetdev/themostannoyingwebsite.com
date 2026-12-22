@@ -1,4 +1,8 @@
-import { getCoopFrontPoint, getDerivedStats } from '../../config';
+import {
+  getCoopFrontPoint,
+  getDerivedStats,
+  getEmployeeCarryCapacity,
+} from '../../config';
 import type { EmployeeState, GameState, SimulationEvent } from '../../types';
 import type { EmployeeStep } from '../sim-employees';
 import {
@@ -100,8 +104,8 @@ function startCollectorGoal(
   if (!state.buildings.barnBuilt) {
     return;
   }
-  const derived = getDerivedStats(state.upgrades);
-  if (employee.carriedRaw >= derived.employeeCapacity) {
+  const capacity = getEmployeeCarryCapacity(state.upgrades, employee.id);
+  if (employee.carriedRaw >= capacity) {
     nextCollectorGoal(state, employee);
     return;
   }

@@ -1,4 +1,6 @@
+import type { AutomationId } from '../../config';
 import {
+  clampToFarmBounds,
   distanceBetween,
   getDerivedStats,
   getSiloCapacity,
@@ -18,6 +20,45 @@ import {
 } from '../sim-employees';
 
 /* ----------------------------- Harvester ----------------------------- */
+
+const SOFT_SEPARATION_RADIUS = 0.55;
+const SOFT_SEPARATION_PUSH = 0.25;
+
+/**
+ * The harvester is a tracked machine that is deliberately not a hard collision
+ * obstacle (paths and the worker never route around it). It only nudges itself
+ * apart from nearby actors so bodies do not stack indefinitely.
+ */
+function softSeparation(state: GameState, employee: EmployeeState): void {
+  const others: { id?: AutomationId; x: number; z: number }[] = [state.worker];
+  for (const other of Object.values(state.employees)) {
+    if (other.id !== employee.id && state.automation[other.id]) {
+      others.push(other);
+    }
+  }
+  let x = employee.x;
+  let z = employee.z;
+  for (const other of others) {
+    const dx = x - other.x;
+    const dz = z - other.z;
+    const distance = Math.hypot(dx, dz);
+    if (distance >= SOFT_SEPARATION_RADIUS) {
+      continue;
+    }
+    const nx = distance > 1e-4 ? dx / distance : 1;
+    const nz = distance > 1e-4 ? dz / distance : 0;
+    const push =
+      ((SOFT_SEPARATION_RADIUS - distance) / SOFT_SEPARATION_RADIUS) *
+      SOFT_SEPARATION_PUSH;
+    x += nx * push;
+    z += nz * push;
+  }
+  if (x !== employee.x || z !== employee.z) {
+    const clamped = clampToFarmBounds({ x, z });
+    employee.x = clamped.x;
+    employee.z = clamped.z;
+  }
+}
 
 function harvesterFindMatureWheat(
   state: GameState,
@@ -133,7 +174,7 @@ function harvesterDepositWheat(
   }
 }
 
-export function stepHarvester(
+function stepHarvesterCore(
   state: GameState,
   employee: EmployeeState,
   dt: number,
@@ -168,4 +209,14 @@ export function stepHarvester(
     default:
       employee.goal = 'idle';
   }
+}
+
+export function stepHarvester(
+  state: GameState,
+  employee: EmployeeState,
+  dt: number,
+  events: SimulationEvent[],
+): void {
+  stepHarvesterCore(state, employee, dt, events);
+  softSeparation(state, employee);
 }
