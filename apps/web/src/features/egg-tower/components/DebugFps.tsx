@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 
 const SAMPLE_INTERVAL_MS = 500;
@@ -16,6 +17,7 @@ function measureFps(frames: number, elapsedMs: number): number {
  * overlay is active. Samples once every half second so the number is stable.
  */
 export function DebugFps() {
+  const t = useTranslations('eggTower');
   const [fps, setFps] = useState(0);
 
   useEffect(() => {
@@ -43,7 +45,7 @@ export function DebugFps() {
       className="pointer-events-none absolute bottom-2 left-2 rounded bg-black/70 px-1.5 py-0.5 font-mono text-[10px] text-lime-300"
       data-testid="egg-tower-debug-fps"
     >
-      {fps} FPS
+      {t('debug.fps', { fps })}
     </div>
   );
 }

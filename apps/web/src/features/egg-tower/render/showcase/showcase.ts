@@ -144,6 +144,9 @@ interface ShowcasePill {
 const PILL_FONT_SIZE = 42;
 const PILL_HEIGHT = 96;
 const PILL_INSET = 44;
+// Pills are sized by mesh.scale, so every pill can share one unit plane
+// instead of allocating (and leaking) a fresh geometry per label.
+const PILL_GEOMETRY = new THREE.PlaneGeometry(1, 1);
 
 function measurePillText(text: string): number {
   const scratch = document.createElement('canvas').getContext('2d');
@@ -187,7 +190,10 @@ function createPill(
   ctx.fillText(text, pillWidth / 2, PILL_HEIGHT / 2 + 2);
 
   const sprite = createCanvasSprite(world.gl, canvas);
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), sprite.material);
+  // The material and its canvas texture are per-pill; let disposeObject
+  // release them when the showcase tears down.
+  sprite.material.userData.eggTowerOwned = true;
+  const mesh = new THREE.Mesh(PILL_GEOMETRY, sprite.material);
   const width = worldHeight * (pillWidth / PILL_HEIGHT);
   mesh.scale.set(width, worldHeight, 1);
   mesh.renderOrder = 10;
@@ -457,8 +463,9 @@ export function createShowcaseScene(
       window.cancelAnimationFrame(rafId);
       for (const row of rows) {
         row.dispose();
-        row.group.removeFromParent();
       }
+      // Traverse before detaching anything so row label materials and textures
+      // (attached to row groups) are released too.
       disposeObject(world.scene);
       world.dispose();
       renderer.dispose();

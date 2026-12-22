@@ -152,6 +152,9 @@ export default {
     none: 'No loans taken yet. The data center unlocks once every taken loan is repaid.',
     total: 'Total debt {remaining}',
   },
+  debug: {
+    fps: '{fps} FPS',
+  },
   progress: {
     title: 'Farm progress',
     eggsLaid: 'Eggs laid',
@@ -173,6 +176,7 @@ export default {
     fateSold: 'Sold {value}',
     fateCooked: 'Cooked {value}',
     fateSpoiled: 'Spoiled {value}',
+    fateFresh: 'Fresh {value}',
     moreStats: 'More stats',
     historyTitle: 'Egg production',
     chartLabel:

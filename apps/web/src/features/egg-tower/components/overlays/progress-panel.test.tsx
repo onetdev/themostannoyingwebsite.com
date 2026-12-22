@@ -4,7 +4,7 @@
 import '@testing-library/jest-dom';
 import { render, screen } from '@testing-library/react';
 import { createInitialState } from '../../game';
-import { formatElapsed, ProgressPanel } from './progress-panel';
+import { FateBar, formatElapsed, ProgressPanel } from './progress-panel';
 
 jest.mock('next-intl', () => ({
   useTranslations: () => (key: string, values?: Record<string, unknown>) =>
@@ -68,5 +68,27 @@ describe('Egg Tower progress panel history', () => {
     );
     expect(screen.getAllByText('progress.eggsLaid').length).toBeGreaterThan(0);
     expect(screen.getAllByText('progress.eggsSold').length).toBeGreaterThan(0);
+  });
+
+  it('lists fresh eggs in the fate legend alongside sold, cooked and spoiled', () => {
+    const state = {
+      ...initialProgress,
+      stats: {
+        ...initialProgress.stats,
+        eggsLaid: 100,
+        eggsCooked: 60,
+        eggsSold: 80,
+        eggsRotten: 5,
+        eggsTrashed: 3,
+      },
+    };
+    render(<FateBar state={state} />);
+
+    const fate = screen.getByTestId('egg-tower-progress-fate');
+    expect(fate).toHaveTextContent('progress.fateSold:{"value":80}');
+    expect(fate).toHaveTextContent('progress.fateCooked:{"value":60}');
+    expect(fate).toHaveTextContent('progress.fateSpoiled:{"value":8}');
+    // sold=80, cookedUnsold=0, spoiled=8 -> fresh=12% of 100 laid = 12 fresh.
+    expect(fate).toHaveTextContent('progress.fateFresh:{"value":12}');
   });
 });

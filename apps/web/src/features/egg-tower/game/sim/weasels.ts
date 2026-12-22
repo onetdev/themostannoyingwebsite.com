@@ -203,7 +203,8 @@ export function updateWeasels(
   updateSpawns(state, dt);
   const night = isNight(state.elapsed, state.cheats.timeOverride);
   if (!night) {
-    // Dawn aborts any burrow raid before it can grab a hen.
+    // Dawn aborts burrow raids still in the digging phase; weasels already
+    // grabbing a hen finish the pull and retreat on their own.
     for (const weasel of state.weasels) {
       if (weasel.phase === 'digging') {
         finishRaid(weasel);
