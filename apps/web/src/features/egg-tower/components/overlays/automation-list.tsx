@@ -17,7 +17,6 @@ const AUTOMATION_ICONS: Record<AutomationId, IconAliaseKey> = {
   autoCook: 'kitchen',
   marketRunner: 'truck',
   autoTrash: 'trash',
-  farmhand: 'basket',
   harvester: 'truck',
 };
 

@@ -74,7 +74,7 @@ function transferSfx(
   if (event.toTarget === 'truck') {
     return 'truck-load';
   }
-  if (event.product === 'corn') {
+  if (event.product === 'wheat') {
     return 'corn-cut';
   }
   if (event.product === 'milk') {
@@ -96,7 +96,7 @@ function transferSfx(
 const STAT_SFX: ReadonlyArray<readonly [keyof GameState['stats'], SfxEvent]> = [
   ['eggsLaid', 'egg-lay'],
   ['eggsCooked', 'kitchen-cook'],
-  ['cornbreadBaked', 'bakery-bake'],
+  ['breadBaked', 'bakery-bake'],
   ['cheeseMade', 'dairy-churn'],
   ['butterMade', 'dairy-churn'],
   ['eggsRotten', 'egg-rot'],
@@ -217,7 +217,7 @@ export class SfxDirector {
     );
     const noCornNow =
       next.buildings.silo.built &&
-      next.buildings.silo.corn <= 0.01 &&
+      next.buildings.silo.wheat <= 0.01 &&
       hasLayingHens;
     if (noCornNow && !this.state.noCornActive) {
       // First transition into an empty silo alerts once per episode.

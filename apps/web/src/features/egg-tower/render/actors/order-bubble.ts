@@ -2,7 +2,7 @@ import type { OrderLine, ProductId } from '../../game';
 import { clearLabelCanvas, type LabelCanvas } from '../core/draw-sprite';
 
 export type OrderIconKind =
-  'rawEgg' | 'cookedEgg' | 'cornbread' | 'cheese' | 'butter';
+  'rawEgg' | 'cookedEgg' | 'bread' | 'milk' | 'cheese' | 'butter';
 
 export const ORDER_BUBBLE_WIDTH = 512;
 export const ORDER_BUBBLE_HEIGHT = 96;
@@ -27,7 +27,8 @@ export interface OrderBubbleItem {
 const ORDER_ICON_BY_PRODUCT: Partial<Record<ProductId, OrderIconKind>> = {
   rawEgg: 'rawEgg',
   cookedEgg: 'cookedEgg',
-  cornbread: 'cornbread',
+  bread: 'bread',
+  milk: 'milk',
   cheese: 'cheese',
   butter: 'butter',
 };
@@ -147,7 +148,7 @@ function drawCookedEgg(
   );
 }
 
-function drawCornbread(
+function drawBread(
   ctx: CanvasRenderingContext2D,
   cx: number,
   cy: number,
@@ -190,6 +191,37 @@ function drawCornbread(
       '#b9772e',
     );
   }
+}
+
+function drawMilk(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  size: number,
+): void {
+  const width = size * 0.42;
+  const height = size * 0.62;
+  fillRounded(
+    ctx,
+    {
+      x: cx - width / 2,
+      y: cy - height / 2,
+      width,
+      height,
+      radius: size * 0.08,
+    },
+    '#f4f6f8',
+    '#9aa7b2',
+  );
+  ctx.fillStyle = '#58a7c8';
+  ctx.fillRect(
+    cx - width * 0.3,
+    cy - height * 0.12,
+    width * 0.6,
+    height * 0.18,
+  );
+  ctx.fillStyle = '#c9d4db';
+  ctx.fillRect(cx - width * 0.35, cy - height / 2, width * 0.7, size * 0.08);
 }
 
 function drawCheese(
@@ -257,8 +289,11 @@ export function drawOrderIcon(
     case 'cookedEgg':
       drawCookedEgg(ctx, cx, cy, size);
       break;
-    case 'cornbread':
-      drawCornbread(ctx, cx, cy, size);
+    case 'bread':
+      drawBread(ctx, cx, cy, size);
+      break;
+    case 'milk':
+      drawMilk(ctx, cx, cy, size);
       break;
     case 'cheese':
       drawCheese(ctx, cx, cy, size);

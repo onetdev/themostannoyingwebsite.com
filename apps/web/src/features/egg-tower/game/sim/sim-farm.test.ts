@@ -1,40 +1,40 @@
 import {
-  CORN_HAND_PICK_YIELD,
-  CORN_PER_CUT,
   FARM_LAYOUT,
   getCoopEggCapacity,
   getDerivedStats,
   WEASEL_FIRST_INTERVAL,
+  WHEAT_HAND_PICK_YIELD,
+  WHEAT_PER_CUT,
 } from '../config';
 import type { GameState } from '../types';
 import { createInitialState } from './create-state';
 import {
   collectMilkAtDairy,
-  cutCornAtWorker,
-  depositCornAtSilo,
+  cutWheatAtWorker,
   depositMilkAtBarn,
+  depositWheatAtSilo,
   updateCoops,
   updateDairy,
   workerNearBarn,
 } from './sim-farm';
 
-function withFeed(state: GameState, corn: number): GameState {
+function withFeed(state: GameState, wheat: number): GameState {
   return {
     ...state,
     buildings: {
       ...state.buildings,
-      silo: { ...state.buildings.silo, built: true, corn },
+      silo: { ...state.buildings.silo, built: true, wheat },
     },
   };
 }
 
 describe('updateCoops', () => {
-  it('lays eggs and consumes corn while the silo is fed', () => {
+  it('lays eggs and consumes wheat while the silo is fed', () => {
     const state = withFeed(createInitialState(), 50);
-    updateCoops(state, 10);
+    updateCoops(state, 46);
     expect(state.stats.eggsLaid).toBeGreaterThan(0);
     expect(state.coops[0]?.eggs).toBeGreaterThan(0);
-    expect(state.buildings.silo.corn).toBeLessThan(50);
+    expect(state.buildings.silo.wheat).toBeLessThan(50);
   });
 
   it('pauses laying when the silo is empty', () => {
@@ -56,17 +56,17 @@ describe('updateCoops', () => {
       eggs: getCoopEggCapacity(coop.storageLevel),
     };
     updateCoops(state, 10);
-    expect(state.buildings.silo.corn).toBe(50);
+    expect(state.buildings.silo.wheat).toBe(50);
     expect(state.coops[0]?.eggs).toBe(getCoopEggCapacity(coop.storageLevel));
   });
 });
 
-describe('corn and silo interactions', () => {
-  it('hand-picks corn without a scythe and cuts instantly with one', () => {
+describe('wheat and silo interactions', () => {
+  it('hand-picks wheat without a scythe and cuts instantly with one', () => {
     const base = createInitialState();
-    const clump = base.buildings.cornfield[0];
+    const clump = base.buildings.wheatField[0];
     if (!clump) {
-      throw new Error('missing corn clump');
+      throw new Error('missing wheat clump');
     }
     const picker: GameState = {
       ...base,
@@ -74,8 +74,8 @@ describe('corn and silo interactions', () => {
     };
     const derived = getDerivedStats(picker.upgrades);
     const events: never[] = [];
-    cutCornAtWorker(picker, events, derived.handPickSeconds + 0.1);
-    expect(picker.worker.carriedCorn).toBe(1);
+    cutWheatAtWorker(picker, events, derived.handPickSeconds + 0.1);
+    expect(picker.worker.carriedWheat).toBe(1);
 
     const fresh = createInitialState();
     const cutter: GameState = {
@@ -83,19 +83,19 @@ describe('corn and silo interactions', () => {
       buildings: {
         ...fresh.buildings,
         scythe: true,
-        silo: { ...fresh.buildings.silo, built: true, corn: 0 },
+        silo: { ...fresh.buildings.silo, built: true, wheat: 0 },
       },
       worker: { ...fresh.worker, x: clump.x, z: clump.z },
     };
-    cutCornAtWorker(cutter, events, 0.1);
-    expect(cutter.worker.carriedCorn).toBeGreaterThan(1);
+    cutWheatAtWorker(cutter, events, 0.1);
+    expect(cutter.worker.carriedWheat).toBeGreaterThan(1);
   });
 
-  it('applies the irrigation corn yield bonus to scythe and hand-pick harvests', () => {
+  it('applies the irrigation wheat yield bonus to scythe and hand-pick harvests', () => {
     const state = createInitialState();
-    const clump = state.buildings.cornfield[0];
+    const clump = state.buildings.wheatField[0];
     if (!clump) {
-      throw new Error('missing corn clump');
+      throw new Error('missing wheat clump');
     }
     const irrigated: GameState = {
       ...state,
@@ -104,9 +104,9 @@ describe('corn and silo interactions', () => {
     };
     const derived = getDerivedStats(irrigated.upgrades);
     const events: never[] = [];
-    cutCornAtWorker(irrigated, events, derived.handPickSeconds + 0.1);
-    expect(irrigated.worker.carriedCorn).toBe(
-      CORN_HAND_PICK_YIELD * derived.cornYield,
+    cutWheatAtWorker(irrigated, events, derived.handPickSeconds + 0.1);
+    expect(irrigated.worker.carriedWheat).toBe(
+      WHEAT_HAND_PICK_YIELD * derived.wheatYield,
     );
 
     const fresh = createInitialState();
@@ -116,22 +116,22 @@ describe('corn and silo interactions', () => {
       buildings: { ...fresh.buildings, scythe: true },
       worker: { ...fresh.worker, x: clump.x, z: clump.z },
     };
-    cutCornAtWorker(cutter, events, 0.1);
-    expect(cutter.worker.carriedCorn).toBe(CORN_PER_CUT * derived.cornYield);
+    cutWheatAtWorker(cutter, events, 0.1);
+    expect(cutter.worker.carriedWheat).toBe(WHEAT_PER_CUT * derived.wheatYield);
   });
 
-  it('deposits carried corn into the silo within reach', () => {
+  it('deposits carried wheat into the silo within reach', () => {
     const state = createInitialState();
-    state.buildings.silo = { ...state.buildings.silo, built: true, corn: 0 };
+    state.buildings.silo = { ...state.buildings.silo, built: true, wheat: 0 };
     state.worker = {
       ...state.worker,
       x: FARM_LAYOUT.silo.x,
       z: FARM_LAYOUT.silo.z,
-      carriedCorn: 4,
+      carriedWheat: 4,
     };
-    depositCornAtSilo(state, []);
-    expect(state.worker.carriedCorn).toBe(0);
-    expect(state.buildings.silo.corn).toBeGreaterThan(0);
+    depositWheatAtSilo(state, []);
+    expect(state.worker.carriedWheat).toBe(0);
+    expect(state.buildings.silo.wheat).toBeGreaterThan(0);
   });
 });
 

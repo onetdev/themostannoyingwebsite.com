@@ -91,7 +91,6 @@ export function createEmployeeViews(world: FarmWorld): EmployeeViews {
       autoCook: createEmployeeView(world, 'autoCook'),
       marketRunner: createEmployeeView(world, 'marketRunner'),
       autoTrash: createEmployeeView(world, 'autoTrash'),
-      farmhand: createEmployeeView(world, 'farmhand'),
       harvester: createHarvesterView(world),
     },
   };
@@ -120,7 +119,7 @@ export function syncEmployees(views: EmployeeViews, state: GameState): void {
       employee.carriedRaw +
       employee.carriedCooked +
       employee.carriedRotten +
-      employee.carriedCorn +
+      employee.carriedWheat +
       employee.carriedMilk;
     view.carried.items.forEach((item, index) => {
       item.visible = index < carriedCount;
@@ -132,7 +131,7 @@ export function syncEmployees(views: EmployeeViews, state: GameState): void {
           item.material =
             index < employee.carriedCooked
               ? view.carried.cookedProgram
-              : employee.carriedCorn > 0 && index >= employee.carriedCooked
+              : employee.carriedWheat > 0 && index >= employee.carriedCooked
                 ? view.carried.cookedProgram
                 : view.carried.rawProgram;
         }

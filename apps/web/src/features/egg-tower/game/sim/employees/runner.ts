@@ -43,7 +43,8 @@ function depositEggsAtStand(
       getStandTotal(stand) -
       stand.rawRotten -
       stand.cookedRotten -
-      stand.cornbreadRotten -
+      stand.breadRotten -
+      stand.milkRotten -
       stand.cheeseRotten -
       stand.butterRotten,
   );
@@ -55,8 +56,10 @@ function depositEggsAtStand(
     }
     item.count -= take;
     remainingSpace -= take;
-    if (item.product === 'cornbread') {
-      stand.cornbread += take;
+    if (item.product === 'bread') {
+      stand.bread += take;
+    } else if (item.product === 'milk') {
+      stand.milk += take;
     } else if (item.product === 'cheese') {
       stand.cheese += take;
     } else if (item.product === 'butter') {
@@ -116,7 +119,13 @@ function runnerSourceItems(state: GameState): RunnerItem[] {
     return [];
   }
   const items: RunnerItem[] = [];
-  const products: ProductId[] = ['cookedEgg', 'cornbread', 'cheese', 'butter'];
+  const products: ProductId[] = [
+    'cookedEgg',
+    'bread',
+    'milk',
+    'cheese',
+    'butter',
+  ];
   for (const product of products) {
     const count = Math.floor(getKitchenProduct(state.kitchen, product));
     if (count > 0) {
@@ -140,7 +149,7 @@ function takeFromSource(state: GameState, employee: EmployeeState): number {
     capacity -
     (employee.carriedRaw + employee.carriedCooked + specialtyCarried);
   let picked = 0;
-  const order: ProductId[] = ['cookedEgg', 'cornbread', 'cheese', 'butter'];
+  const order: ProductId[] = ['cookedEgg', 'bread', 'milk', 'cheese', 'butter'];
   for (const product of order) {
     if (space <= 0) {
       break;
@@ -153,8 +162,11 @@ function takeFromSource(state: GameState, employee: EmployeeState): number {
     if (product === 'cookedEgg') {
       state.kitchen.cooked -= take;
       employee.carriedCooked += take;
-    } else if (product === 'cornbread') {
-      state.kitchen.cornbread -= take;
+    } else if (product === 'bread') {
+      state.kitchen.bread -= take;
+      employee.carriedSpecialty.push({ product, count: take });
+    } else if (product === 'milk') {
+      state.kitchen.milk -= take;
       employee.carriedSpecialty.push({ product, count: take });
     } else if (product === 'cheese') {
       state.kitchen.cheese -= take;

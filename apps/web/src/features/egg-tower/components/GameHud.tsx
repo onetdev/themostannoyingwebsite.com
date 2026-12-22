@@ -101,7 +101,7 @@ export function GameHud({ state }: { state: GameState }) {
     state.worker.carriedRaw +
     state.worker.carriedCooked +
     state.worker.carriedRotten +
-    state.worker.carriedCorn +
+    state.worker.carriedWheat +
     state.worker.carriedMilk;
   const front = getFrontCustomer(state.market);
   const frontOrder = front
@@ -122,10 +122,12 @@ export function GameHud({ state }: { state: GameState }) {
     standStock.cooked +
     standStock.rawRotten +
     standStock.cookedRotten +
-    standStock.cornbread +
+    standStock.bread +
+    standStock.milk +
     standStock.cheese +
     standStock.butter +
-    standStock.cornbreadRotten +
+    standStock.breadRotten +
+    standStock.milkRotten +
     standStock.cheeseRotten +
     standStock.butterRotten;
   const silo = state.buildings.silo;
@@ -133,7 +135,7 @@ export function GameHud({ state }: { state: GameState }) {
   const hasLayingHens = state.coops.some(
     (coop) => coop.unlocked && coop.hens > 0,
   );
-  const noCorn = hasLayingHens && (!silo.built || silo.corn <= 0.01);
+  const noCorn = hasLayingHens && (!silo.built || silo.wheat <= 0.01);
   const totalLoanRemaining = getTotalLoanRemaining(state);
   const hasLoans = hasActiveLoan(state);
   const payroll = getPayrollPerMinute(state);
@@ -218,7 +220,7 @@ export function GameHud({ state }: { state: GameState }) {
               raw: state.worker.carriedRaw,
               cooked: state.worker.carriedCooked,
               rotten: state.worker.carriedRotten,
-              corn: state.worker.carriedCorn,
+              corn: state.worker.carriedWheat,
               milk: state.worker.carriedMilk,
               capacity: derived.capacity,
             })}
@@ -268,10 +270,10 @@ export function GameHud({ state }: { state: GameState }) {
               {t('hud.rottenEggs', { count: state.worker.carriedRotten })}
             </span>
           ) : null}
-          {state.worker.carriedCorn > 0 ? (
+          {state.worker.carriedWheat > 0 ? (
             <span>
               {t('hud.corn', {
-                count: state.worker.carriedCorn,
+                count: state.worker.carriedWheat,
                 capacity: derived.capacity,
               })}
             </span>
@@ -282,7 +284,7 @@ export function GameHud({ state }: { state: GameState }) {
           {state.buildings.silo.built ? (
             <span data-testid="egg-tower-silo-count">
               {t('hud.silo', {
-                count: Math.floor(silo.corn),
+                count: Math.floor(silo.wheat),
                 capacity: siloCapacity,
               })}
             </span>

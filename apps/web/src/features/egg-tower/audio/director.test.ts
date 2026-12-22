@@ -13,9 +13,9 @@ function collect() {
     (event) => played.push(event),
     () => now,
   );
-  // Start from a farm with corn so the pre-built silo is not empty.
+  // Start from a farm with wheat so the pre-built silo is not empty.
   const base = createInitialState();
-  base.buildings.silo.corn = 10;
+  base.buildings.silo.wheat = 10;
   return {
     director,
     played,
@@ -58,8 +58,8 @@ describe('SfxDirector', () => {
       ...patch,
     });
     director.process(state, state, [
-      transfer({ toTarget: 'silo', product: 'corn' }),
-      transfer({ product: 'corn' }),
+      transfer({ toTarget: 'silo', product: 'wheat' }),
+      transfer({ product: 'wheat' }),
       transfer({ product: 'milk', toTarget: 'kitchen' }),
       transfer({ product: 'milk' }),
       transfer({ toTarget: 'trash' }),
@@ -139,11 +139,14 @@ describe('SfxDirector', () => {
     ]);
   });
 
-  it('alerts once when laying hens run out of corn', () => {
+  it('alerts once when laying hens run out of wheat', () => {
     const { director, played, base: fed } = collect();
     const empty: GameState = {
       ...fed,
-      buildings: { ...fed.buildings, silo: { ...fed.buildings.silo, corn: 0 } },
+      buildings: {
+        ...fed.buildings,
+        silo: { ...fed.buildings.silo, wheat: 0 },
+      },
     };
     director.process(fed, fed);
     director.process(fed, empty);

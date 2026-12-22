@@ -10,7 +10,7 @@ import type {
 } from '../types';
 import { updateCustomers } from './sim-customers';
 import { updateEmployees } from './sim-employees';
-import { updateCoops, updateCornfield, updateDairy } from './sim-farm';
+import { updateCoops, updateDairy, updateWheatField } from './sim-farm';
 import { applyOperatingCosts, updateKitchen } from './sim-kitchen';
 import { updateRottenEggs } from './sim-rot';
 import { updateTruck } from './sim-truck';
@@ -33,7 +33,6 @@ function employeesForState(
     autoCook: clone(employees.autoCook),
     marketRunner: clone(employees.marketRunner),
     autoTrash: clone(employees.autoTrash),
-    farmhand: clone(employees.farmhand),
     harvester: clone(employees.harvester),
   };
 }
@@ -55,6 +54,7 @@ export function advanceSimulation(
     explosions: state.explosions.map((explosion) => ({ ...explosion })),
     accounting: { ...state.accounting },
     coops: coopsForState(state.coops),
+    lamps: [...state.lamps],
     weasels: state.weasels.map((weasel) => ({ ...weasel })),
     kitchen: {
       ...state.kitchen,
@@ -63,7 +63,7 @@ export function advanceSimulation(
       ...state.buildings,
       silo: { ...state.buildings.silo },
       dairy: { ...state.buildings.dairy },
-      cornfield: state.buildings.cornfield.map((clump) => ({ ...clump })),
+      wheatField: state.buildings.wheatField.map((clump) => ({ ...clump })),
     },
     market: {
       ...state.market,
@@ -91,7 +91,7 @@ export function advanceSimulation(
   moveWorker(next, input, dt, derived.moveSpeed);
   updateCustomers(next, dt, derived);
   updateCoops(next, dt);
-  updateCornfield(next, dt);
+  updateWheatField(next, dt);
   updateDairy(next, dt);
   updateWeasels(next, dt, events);
   updateTruck(next, dt, events);

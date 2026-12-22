@@ -5,9 +5,9 @@ import {
   getBarnPoint,
   getBarnSiloPoint,
   getCoopFrontPoint,
-  getCornFieldActionPoint,
   getDairyGatePoint,
   getTrashPoint,
+  getWheatFieldActionPoint,
   STATION_POINTS,
   WEASEL_FIRST_INTERVAL,
 } from '..';
@@ -44,11 +44,9 @@ describe('farm dirt path network', () => {
       STATION_POINTS.stand,
       getTrashPoint(),
       getCoopFrontPoint(FARM_LAYOUT.coops[0] as Vec2),
-      getCoopFrontPoint(FARM_LAYOUT.coops[1] as Vec2),
-      getCoopFrontPoint(FARM_LAYOUT.coops[2] as Vec2),
       getBarnSiloPoint(),
       getDairyGatePoint(),
-      getCornFieldActionPoint(),
+      getWheatFieldActionPoint(),
       getBarnPoint(),
     ];
     for (const id of AUTOMATION_ORDER) {
@@ -70,7 +68,7 @@ describe('farm dirt path network', () => {
       [getTrashPoint(), STATION_POINTS.kitchen],
       [getCoopFrontPoint(FARM_LAYOUT.coops[0] as Vec2), getBarnPoint()],
       [getBarnSiloPoint(), getDairyGatePoint()],
-      [getCornFieldActionPoint(), STATION_POINTS.stand],
+      [getWheatFieldActionPoint(), STATION_POINTS.stand],
     ];
     for (const [from, to] of routes) {
       const path = planDirtPath(from, to, obstacles);
@@ -114,7 +112,6 @@ describe('farm dirt path network', () => {
         autoCook: true,
         marketRunner: true,
         autoTrash: true,
-        farmhand: true,
         harvester: true,
       },
       coops: fresh.coops.map((coop) =>
@@ -138,13 +135,13 @@ describe('farm dirt path network', () => {
     const fresh = withBarnBuilt(createInitialState());
     const state: GameState = {
       ...fresh,
-      automation: { ...fresh.automation, autoCollector: true, farmhand: true },
+      automation: { ...fresh.automation, autoCollector: true },
       nextWeaselTimer: WEASEL_FIRST_INTERVAL,
       coops: fresh.coops.map((coop) => ({ ...coop, eggs: 0 })),
       buildings: {
         ...fresh.buildings,
         scythe: false,
-        silo: { ...fresh.buildings.silo, corn: 0 },
+        silo: { ...fresh.buildings.silo, wheat: 0 },
       },
     };
     const start = place(state, { x: 0.6, z: 0 });
@@ -156,6 +153,5 @@ describe('farm dirt path network', () => {
       state.employees.autoCollector.z,
     );
     expect(after.employees.autoCollector.path).toEqual([]);
-    expect(after.employees.farmhand.path).toEqual([]);
   });
 });

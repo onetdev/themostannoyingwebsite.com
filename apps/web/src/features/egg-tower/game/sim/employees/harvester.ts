@@ -1,8 +1,8 @@
 import {
-  CORN_PER_CUT,
   distanceBetween,
   getDerivedStats,
   getSiloCapacity,
+  WHEAT_PER_CUT,
 } from '../../config';
 import type { EmployeeState, GameState, SimulationEvent } from '../../types';
 import {
@@ -19,13 +19,13 @@ import {
 
 /* ----------------------------- Harvester ----------------------------- */
 
-function harvesterFindMatureCorn(
+function harvesterFindMatureWheat(
   state: GameState,
   employee: EmployeeState,
 ): number {
   let best = -1;
   let bestDist = Infinity;
-  state.buildings.cornfield.forEach((clump, index) => {
+  state.buildings.wheatField.forEach((clump, index) => {
     if (clump.regrowTimer > 0) {
       return;
     }
@@ -41,12 +41,12 @@ function harvesterFindMatureCorn(
 function harvesterSiloRoom(state: GameState): number {
   return Math.max(
     0,
-    getSiloCapacity(state.buildings.silo.level) - state.buildings.silo.corn,
+    getSiloCapacity(state.buildings.silo.level) - state.buildings.silo.wheat,
   );
 }
 
 function harvesterAssignGoal(state: GameState, employee: EmployeeState): void {
-  if (employee.carriedCorn > 0) {
+  if (employee.carriedWheat > 0) {
     // Stand still while the silo is full; retry once it has room.
     if (harvesterSiloRoom(state) <= 0) {
       idle(employee);
@@ -59,13 +59,13 @@ function harvesterAssignGoal(state: GameState, employee: EmployeeState): void {
   }
   const clumpIndex =
     harvesterSiloRoom(state) > 0
-      ? harvesterFindMatureCorn(state, employee)
+      ? harvesterFindMatureWheat(state, employee)
       : -1;
   if (clumpIndex >= 0 && employeeSpace(state, employee) > 0) {
-    const clump = state.buildings.cornfield[clumpIndex];
+    const clump = state.buildings.wheatField[clumpIndex];
     if (clump) {
-      employee.goal = 'cut-corn';
-      employee.cornTarget = clumpIndex;
+      employee.goal = 'cut-wheat';
+      employee.wheatTarget = clumpIndex;
       employee.timer = 0;
       setDestination(employee, clump, state);
       return;
@@ -74,24 +74,24 @@ function harvesterAssignGoal(state: GameState, employee: EmployeeState): void {
   idle(employee);
 }
 
-function harvesterCutCorn(
+function harvesterCutWheat(
   state: GameState,
   employee: EmployeeState,
   events: SimulationEvent[],
 ): void {
-  const clumpIndex = employee.cornTarget;
-  const clump = state.buildings.cornfield[clumpIndex];
+  const clumpIndex = employee.wheatTarget;
+  const clump = state.buildings.wheatField[clumpIndex];
   if (!clump || clump.regrowTimer > 0) {
     idle(employee);
     return;
   }
   const derived = getDerivedStats(state.upgrades);
   const space = employeeSpace(state, employee);
-  const take = Math.min(CORN_PER_CUT * derived.cornYield, space);
+  const take = Math.min(WHEAT_PER_CUT * derived.wheatYield, space);
   if (take > 0) {
-    clump.regrowTimer = derived.cornRegrowSeconds;
-    employee.carriedCorn += take;
-    state.stats.cornHarvested += take;
+    clump.regrowTimer = derived.wheatRegrowSeconds;
+    employee.carriedWheat += take;
+    state.stats.wheatHarvested += take;
     events.push({
       type: 'egg-transfer',
       from: { x: clump.x, z: clump.z },
@@ -99,7 +99,7 @@ function harvesterCutCorn(
       toTarget: 'employee',
       count: take,
       cooked: false,
-      product: 'corn',
+      product: 'wheat',
     });
   }
   employee.goal = 'deliver-silo';
@@ -107,7 +107,7 @@ function harvesterCutCorn(
   setDestination(employee, siloPoint(), state);
 }
 
-function harvesterDepositCorn(
+function harvesterDepositWheat(
   state: GameState,
   employee: EmployeeState,
   events: SimulationEvent[],
@@ -115,12 +115,12 @@ function harvesterDepositCorn(
   const silo = siloPoint();
   const room = Math.max(
     0,
-    getSiloCapacity(state.buildings.silo.level) - state.buildings.silo.corn,
+    getSiloCapacity(state.buildings.silo.level) - state.buildings.silo.wheat,
   );
-  const deposit = Math.min(Math.floor(employee.carriedCorn), room);
+  const deposit = Math.min(Math.floor(employee.carriedWheat), room);
   if (deposit > 0) {
-    employee.carriedCorn -= deposit;
-    state.buildings.silo.corn += deposit;
+    employee.carriedWheat -= deposit;
+    state.buildings.silo.wheat += deposit;
     events.push({
       type: 'egg-transfer',
       from: { x: employee.x, z: employee.z },
@@ -128,7 +128,7 @@ function harvesterDepositCorn(
       toTarget: 'silo',
       count: deposit,
       cooked: false,
-      product: 'corn',
+      product: 'wheat',
     });
   }
 }
@@ -157,11 +157,11 @@ export function stepHarvester(
     return;
   }
   switch (employee.goal) {
-    case 'cut-corn':
-      harvesterCutCorn(state, employee, events);
+    case 'cut-wheat':
+      harvesterCutWheat(state, employee, events);
       return;
     case 'deliver-silo':
-      harvesterDepositCorn(state, employee, events);
+      harvesterDepositWheat(state, employee, events);
       employee.goal = 'idle';
       employee.timer = ACTION_PAUSE;
       return;

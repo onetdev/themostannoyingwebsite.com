@@ -20,10 +20,11 @@ describe('egg tower order bubble', () => {
   it('maps orderable products to dedicated icons and falls back to an egg', () => {
     expect(getOrderIconKind('rawEgg')).toBe('rawEgg');
     expect(getOrderIconKind('cookedEgg')).toBe('cookedEgg');
-    expect(getOrderIconKind('cornbread')).toBe('cornbread');
+    expect(getOrderIconKind('bread')).toBe('bread');
+    expect(getOrderIconKind('milk')).toBe('milk');
     expect(getOrderIconKind('cheese')).toBe('cheese');
     expect(getOrderIconKind('butter')).toBe('butter');
-    expect(getOrderIconKind('cornmeal')).toBe('rawEgg');
+    expect(getOrderIconKind('flour')).toBe('rawEgg');
   });
 
   it('keeps only pending order lines with their counts', () => {
@@ -43,11 +44,11 @@ describe('egg tower order bubble', () => {
     const same = getOrderBubbleItems([line('cookedEgg', 2, 2)]);
     const changed = getOrderBubbleItems([
       line('cookedEgg', 2, 1),
-      line('cornbread', 1, 1),
+      line('bread', 1, 1),
     ]);
     expect(getOrderBubbleKey(first)).toBe(getOrderBubbleKey(same));
     expect(getOrderBubbleKey(first)).not.toBe(getOrderBubbleKey(changed));
-    expect(getOrderBubbleKey(changed)).toBe('cookedEgg:1|cornbread:1');
+    expect(getOrderBubbleKey(changed)).toBe('cookedEgg:1|bread:1');
   });
 
   it('keeps the sprite aspect and world size compact enough for a queue', () => {

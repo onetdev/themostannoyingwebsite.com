@@ -46,12 +46,12 @@ describe('egg rot', () => {
 describe('updateRottenEggs stand specialty stock', () => {
   it('preserves existing rotten specialty stock across a tick with no new spoilage', () => {
     const state = createInitialState();
-    state.market.stand.cornbreadRotten = 3;
+    state.market.stand.breadRotten = 3;
     state.market.stand.cheeseRotten = 1;
 
     updateRottenEggs(state, EGG_ROT_SECONDS / 2);
 
-    expect(state.market.stand.cornbreadRotten).toBe(3);
+    expect(state.market.stand.breadRotten).toBe(3);
     expect(state.market.stand.cheeseRotten).toBe(1);
     expect(state.stats.goodsRotten).toBe(0);
   });
@@ -59,17 +59,17 @@ describe('updateRottenEggs stand specialty stock', () => {
   it('increments goodsRotten only for newly spoiled specialty stock', () => {
     const state = createInitialState();
     const rotMultiplier = getDerivedStats(state.upgrades).rotMultiplier;
-    state.market.stand.cornbread = 2;
-    state.market.stand.cornbreadRotten = 3;
-    state.kitchen.cornbread = 1;
-    state.kitchen.cornbreadRotten = 4;
+    state.market.stand.bread = 2;
+    state.market.stand.breadRotten = 3;
+    state.kitchen.bread = 1;
+    state.kitchen.breadRotten = 4;
 
     updateRottenEggs(state, EGG_ROT_SECONDS / rotMultiplier);
 
-    expect(state.market.stand.cornbread).toBe(1);
-    expect(state.market.stand.cornbreadRotten).toBe(4);
-    expect(state.kitchen.cornbread).toBe(0);
-    expect(state.kitchen.cornbreadRotten).toBe(5);
+    expect(state.market.stand.bread).toBe(1);
+    expect(state.market.stand.breadRotten).toBe(4);
+    expect(state.kitchen.bread).toBe(0);
+    expect(state.kitchen.breadRotten).toBe(5);
     expect(state.stats.goodsRotten).toBe(2);
   });
 });

@@ -48,8 +48,10 @@ function productPrice(state: GameState, product: ProductId): number {
       return derived.rawPrice;
     case 'cookedEgg':
       return derived.cookedPrice;
-    case 'cornbread':
-      return derived.cornbreadPrice;
+    case 'bread':
+      return derived.breadPrice;
+    case 'milk':
+      return derived.milkPrice;
     case 'cheese':
       return derived.cheesePrice;
     case 'butter':
@@ -244,7 +246,7 @@ function emitSaleEvents(context: SalePointContext): void {
       to: salePoint,
       toTarget: 'market',
       count: entry.count,
-      cooked: entry.product !== 'rawEgg' && entry.product !== 'corn',
+      cooked: entry.product !== 'rawEgg' && entry.product !== 'wheat',
       product: entry.product,
     });
   }

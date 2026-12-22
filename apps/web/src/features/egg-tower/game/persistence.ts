@@ -1,10 +1,9 @@
 import {
   AUTOMATION_ORDER,
   type AutomationId,
+  BREAD_CAPACITY,
   COOP_PLOT_COSTS,
   COOP_UPGRADE_MAX_LEVEL,
-  CORNBREAD_CAPACITY,
-  CORNMEAL_CAPACITY,
   CUSTOMER_COLOR_COUNT,
   createDefaultAutomation,
   createDefaultUpgrades,
@@ -14,16 +13,18 @@ import {
   EGG_ROT_SECONDS,
   EGG_TOWER_SAVE_VERSION,
   FARM_LAYOUT,
+  FLOUR_CAPACITY,
   getCoopEggCapacity,
-  getCornClumpPositions,
   getDairyCapacity,
   getDerivedStats,
   getEmployeeCarryCapacity,
   getHenCapacity,
   getQueueSlot,
   getSiloCapacity,
+  getWheatClumpPositions,
   LOAN_OFFER_ORDER,
   LOAN_OFFERS,
+  MAX_COWS,
   PICKUP_TRUCK_CAPACITY,
   SILO_MAX_LEVEL,
   UPGRADE_DEFINITIONS,
@@ -45,7 +46,6 @@ import type {
   AutomationState,
   BuildingsState,
   CoopState,
-  CornClumpState,
   CustomerPhase,
   CustomerState,
   EmployeeGoal,
@@ -59,6 +59,7 @@ import type {
   ProductId,
   QueueStandState,
   UpgradeLevels,
+  WheatClumpState,
 } from './types';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -240,9 +241,12 @@ function readStats(raw: unknown, fallback: GameState['stats']) {
     goodsRotten: readNonNegative(raw.goodsRotten),
     goodsTrashed: readNonNegative(raw.goodsTrashed),
     customersExploded: readNonNegative(raw.customersExploded),
-    cornHarvested: readNonNegative(raw.cornHarvested),
-    cornbreadBaked: readNonNegative(raw.cornbreadBaked),
+    wheatHarvested: readNonNegative(raw.wheatHarvested ?? raw.cornHarvested),
+    breadBaked: readNonNegative(raw.breadBaked ?? raw.cornbreadBaked),
+    milkProduced: readNonNegative(raw.milkProduced),
     milkCollected: readNonNegative(raw.milkCollected),
+    milkChurned: readNonNegative(raw.milkChurned),
+    milkSold: readNonNegative(raw.milkSold),
     cheeseMade: readNonNegative(raw.cheeseMade),
     butterMade: readNonNegative(raw.butterMade),
   };
@@ -408,7 +412,8 @@ function readCoordinate(value: unknown): number {
 const ORDER_PRODUCTS: readonly ProductId[] = [
   'rawEgg',
   'cookedEgg',
-  'cornbread',
+  'bread',
+  'milk',
   'cheese',
   'butter',
 ];
@@ -511,16 +516,19 @@ function readStand(raw: unknown, initial: GameState): QueueStandState {
       readNonNegative(raw.cookedRotTimer),
       EGG_ROT_SECONDS,
     ),
-    cornbread: readNonNegative(raw.cornbread),
+    bread: readNonNegative(raw.bread ?? raw.cornbread),
+    milk: readNonNegative(raw.milk),
     cheese: readNonNegative(raw.cheese),
     butter: readNonNegative(raw.butter),
-    cornbreadRotten: readNonNegative(raw.cornbreadRotten),
+    breadRotten: readNonNegative(raw.breadRotten ?? raw.cornbreadRotten),
+    milkRotten: readNonNegative(raw.milkRotten),
     cheeseRotten: readNonNegative(raw.cheeseRotten),
     butterRotten: readNonNegative(raw.butterRotten),
-    cornbreadRotTimer: Math.min(
-      readNonNegative(raw.cornbreadRotTimer),
+    breadRotTimer: Math.min(
+      readNonNegative(raw.breadRotTimer ?? raw.cornbreadRotTimer),
       EGG_ROT_SECONDS,
     ),
+    milkRotTimer: Math.min(readNonNegative(raw.milkRotTimer), EGG_ROT_SECONDS),
     cheeseRotTimer: Math.min(
       readNonNegative(raw.cheeseRotTimer),
       EGG_ROT_SECONDS,
@@ -538,7 +546,8 @@ function clampStand(stand: QueueStandState, capacity: number): QueueStandState {
   for (const key of [
     'raw',
     'cooked',
-    'cornbread',
+    'bread',
+    'milk',
     'cheese',
     'butter',
   ] as const) {
@@ -549,7 +558,8 @@ function clampStand(stand: QueueStandState, capacity: number): QueueStandState {
   for (const key of [
     'rawRotten',
     'cookedRotten',
-    'cornbreadRotten',
+    'breadRotten',
+    'milkRotten',
     'cheeseRotten',
     'butterRotten',
   ] as const) {
@@ -585,13 +595,16 @@ const EMPLOYEE_GOALS: readonly EmployeeGoal[] = [
   'deliver-stand',
   'collect-rotten',
   'deliver-trash',
-  'cut-corn',
+  'cut-wheat',
   'deliver-silo',
   'collect-milk',
   'deliver-barn',
 ];
 
 function readEmployeeGoal(value: unknown): EmployeeGoal {
+  if (value === 'cut-corn') {
+    return 'cut-wheat';
+  }
   return EMPLOYEE_GOALS.includes(value as EmployeeGoal)
     ? (value as EmployeeGoal)
     : 'idle';
@@ -633,10 +646,10 @@ function readEmployee(raw: unknown, fallback: EmployeeState): EmployeeState {
       readNonNegative(raw.carriedRotTimer),
       EGG_ROT_SECONDS,
     ),
-    carriedCorn: readNonNegative(raw.carriedCorn),
+    carriedWheat: readNonNegative(raw.carriedWheat ?? raw.carriedCorn),
     carriedMilk: readNonNegative(raw.carriedMilk),
     carriedSpecialty: readSpecialtyCarry(raw.carriedSpecialty),
-    cornTarget: clampInt(raw.cornTarget, -1, 999),
+    wheatTarget: clampInt(raw.wheatTarget ?? raw.cornTarget, -1, 999),
     timer: readNonNegative(raw.timer),
   };
 }
@@ -652,16 +665,18 @@ function readSpecialtyCarry(
     if (!isRecord(entry)) {
       continue;
     }
+    const product = entry.product === 'cornbread' ? 'bread' : entry.product;
     if (
-      entry.product !== 'cornbread' &&
-      entry.product !== 'cheese' &&
-      entry.product !== 'butter'
+      product !== 'bread' &&
+      product !== 'milk' &&
+      product !== 'cheese' &&
+      product !== 'butter'
     ) {
       continue;
     }
     const count = clampInt(entry.count, 0, 99);
     if (count > 0) {
-      result.push({ product: entry.product, count });
+      result.push({ product, count });
     }
   }
   return result;
@@ -756,17 +771,17 @@ function readKitchen(
       readNonNegative(raw.cookedRotTimer),
       EGG_ROT_SECONDS,
     ),
-    cornmeal: Math.min(
-      Math.floor(readNonNegative(raw.cornmeal)),
-      CORNMEAL_CAPACITY,
+    flour: Math.min(
+      Math.floor(readNonNegative(raw.flour ?? raw.cornmeal)),
+      FLOUR_CAPACITY,
     ),
-    cornmealRotten: Math.min(
-      Math.floor(readNonNegative(raw.cornmealRotten)),
-      CORNMEAL_CAPACITY,
+    flourRotten: Math.min(
+      Math.floor(readNonNegative(raw.flourRotten ?? raw.cornmealRotten)),
+      FLOUR_CAPACITY,
     ),
-    cornbread: Math.min(
-      Math.floor(readNonNegative(raw.cornbread)),
-      CORNBREAD_CAPACITY,
+    bread: Math.min(
+      Math.floor(readNonNegative(raw.bread ?? raw.cornbread)),
+      BREAD_CAPACITY,
     ),
     milk: Math.min(
       Math.floor(readNonNegative(raw.milk)),
@@ -784,9 +799,9 @@ function readKitchen(
       Math.floor(readNonNegative(raw.butter)),
       DAIRY_PRODUCT_CAPACITY,
     ),
-    cornbreadRotten: Math.min(
-      Math.floor(readNonNegative(raw.cornbreadRotten)),
-      CORNBREAD_CAPACITY,
+    breadRotten: Math.min(
+      Math.floor(readNonNegative(raw.breadRotten ?? raw.cornbreadRotten)),
+      BREAD_CAPACITY,
     ),
     cheeseRotten: Math.min(
       Math.floor(readNonNegative(raw.cheeseRotten)),
@@ -799,12 +814,12 @@ function readKitchen(
     bakeTimer: readNonNegative(raw.bakeTimer),
     churnTimer: readNonNegative(raw.churnTimer),
     millTimer: readNonNegative(raw.millTimer),
-    cornmealRotTimer: Math.min(
-      readNonNegative(raw.cornmealRotTimer),
+    flourRotTimer: Math.min(
+      readNonNegative(raw.flourRotTimer ?? raw.cornmealRotTimer),
       EGG_ROT_SECONDS,
     ),
-    cornbreadRotTimer: Math.min(
-      readNonNegative(raw.cornbreadRotTimer),
+    breadRotTimer: Math.min(
+      readNonNegative(raw.breadRotTimer ?? raw.cornbreadRotTimer),
       EGG_ROT_SECONDS,
     ),
     milkRotTimer: Math.min(readNonNegative(raw.milkRotTimer), EGG_ROT_SECONDS),
@@ -819,8 +834,8 @@ function readKitchen(
   };
 }
 
-function readCornfield(raw: unknown): CornClumpState[] {
-  const base = getCornClumpPositions().map((point, index) => ({
+function readWheatField(raw: unknown): WheatClumpState[] {
+  const base = getWheatClumpPositions().map((point, index) => ({
     id: index,
     x: point.x,
     z: point.z,
@@ -884,12 +899,16 @@ function readBuildings(
     bakeryBank: roundCurrency(readNonNegative(raw.bakeryBank)),
     silo: {
       built: siloBuilt,
-      corn: Math.min(readNonNegative(siloRaw.corn), getSiloCapacity(siloLevel)),
+      wheat: Math.min(
+        readNonNegative(siloRaw.wheat ?? siloRaw.corn),
+        getSiloCapacity(siloLevel),
+      ),
       level: siloLevel,
       bank: roundCurrency(readNonNegative(siloRaw.bank)),
     },
     dairy: {
       built: dairyBuilt,
+      cows: clampInt(dairyRaw.cows, 0, MAX_COWS),
       milk: Math.min(
         readNonNegative(dairyRaw.milk),
         getDairyCapacity(dairyLevel),
@@ -898,7 +917,7 @@ function readBuildings(
       bank: roundCurrency(readNonNegative(dairyRaw.bank)),
       fillTimer: readNonNegative(dairyRaw.fillTimer),
     },
-    cornfield: readCornfield(raw.cornfield),
+    wheatField: readWheatField(raw.wheatField ?? raw.cornfield),
   };
 }
 
@@ -942,11 +961,18 @@ function seedEmployeesForGrid(
       targetCoop: 0,
       rottenSource: null,
       path: [],
-      cornTarget: -1,
+      wheatTarget: -1,
       timer: 0,
     };
   }
   return seeded;
+}
+
+function readLamps(raw: unknown, fallback: boolean[]): boolean[] {
+  if (!Array.isArray(raw)) {
+    return fallback;
+  }
+  return fallback.map((_, index) => raw[index] === true);
 }
 
 /**
@@ -1012,6 +1038,8 @@ export function parseSavedState(raw: unknown): GameState {
     loans: readLoans(raw.loans, raw.loan),
     explosions: readExplosions(raw.explosions),
     accounting: readAccounting(raw.accounting),
+    lamps: readLamps(raw.lamps, initial.lamps),
+    marketingRemaining: readNonNegative(raw.marketingRemaining),
     stats,
     statsHistory: readStatsHistory(raw.statsHistory, stats, elapsed),
     coops: restoredCoops,
@@ -1067,7 +1095,9 @@ export function parseSavedState(raw: unknown): GameState {
             readNonNegative(raw.worker.carriedRotTimer),
             EGG_ROT_SECONDS,
           ),
-          carriedCorn: readNonNegative(raw.worker.carriedCorn),
+          carriedWheat: readNonNegative(
+            raw.worker.carriedWheat ?? raw.worker.carriedCorn,
+          ),
           carriedMilk: readNonNegative(raw.worker.carriedMilk),
         }
       : initial.worker,

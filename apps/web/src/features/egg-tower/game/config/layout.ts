@@ -12,7 +12,6 @@ import {
   BARN_SILO_POINT_TILE,
   COOP_TILE_RECTS,
   CORN_CLUMP_TILE_ROWS,
-  CORN_FIELD_ACTION_TILE,
   DAIRY_GATE_TILE,
   FARM_TILE_BOUNDS,
   GATE_GAP_TILES,
@@ -21,6 +20,7 @@ import {
   STAND_POINT_TILE,
   TILE_PLACEMENTS,
   TRASH_POINT_TILE,
+  WHEAT_FIELD_ACTION_TILE,
   WORKER_START_TILE,
 } from '../layout/tile-map';
 import type { Vec2 } from '../types';
@@ -139,7 +139,7 @@ export const FARM_LAYOUT = {
     z: FARM_TILE_BOUNDS.maxTZ * TILE_SIZE,
     width: GATE_GAP_TILES.halfWidth * 2,
   },
-  cornfield: {
+  wheatField: {
     minZ: tileCenterZ(CORN_CLUMP_TILE_ROWS[0] ?? -12) - TILE_SIZE * 16,
     maxZ:
       tileCenterZ(
@@ -236,8 +236,8 @@ export function getDairyGatePoint(): Vec2 {
   return pointAtTile(DAIRY_GATE_TILE);
 }
 
-export function getCornFieldActionPoint(): Vec2 {
-  return pointAtTile(CORN_FIELD_ACTION_TILE);
+export function getWheatFieldActionPoint(): Vec2 {
+  return pointAtTile(WHEAT_FIELD_ACTION_TILE);
 }
 
 export function getBarnPoint(): Vec2 {

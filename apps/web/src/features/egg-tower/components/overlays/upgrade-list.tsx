@@ -17,11 +17,9 @@ const UPGRADE_ICONS: Record<UpgradeId, IconAliaseKey> = {
   worker: 'basket',
   market: 'store',
   kitchen: 'kitchen',
-  queue: 'peopleLine',
   coldCellar: 'warehouse',
   irrigation: 'flask',
   guardDog: 'heart',
-  marketing: 'tags',
   bakery: 'fire',
   dairy: 'mugHot',
 };

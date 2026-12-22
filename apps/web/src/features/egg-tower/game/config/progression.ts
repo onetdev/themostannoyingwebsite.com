@@ -13,17 +13,15 @@ import {
   KITCHEN_MAX_LEVEL,
   NEW_UPGRADE_MAX_LEVEL,
 } from './balance';
-import { getCornFieldActionPoint, pointAtTile, STATION_POINTS } from './layout';
+import { pointAtTile, STATION_POINTS } from './layout';
 
 export const UPGRADE_ORDER = [
   'worker',
   'market',
   'kitchen',
-  'queue',
   'coldCellar',
   'irrigation',
   'guardDog',
-  'marketing',
   'bakery',
   'dairy',
 ] as const;
@@ -50,11 +48,6 @@ export const UPGRADE_DEFINITIONS: Record<
     maxLevel: EGG_TOWER_MAX_UPGRADE_LEVEL,
   },
   kitchen: { baseCost: 55, costGrowth: 1.9, maxLevel: KITCHEN_MAX_LEVEL },
-  queue: {
-    baseCost: 40,
-    costGrowth: 1.5,
-    maxLevel: EGG_TOWER_MAX_UPGRADE_LEVEL,
-  },
   coldCellar: {
     baseCost: 70,
     costGrowth: 1.65,
@@ -69,12 +62,6 @@ export const UPGRADE_DEFINITIONS: Record<
     baseCost: 80,
     costGrowth: 1.6,
     maxLevel: NEW_UPGRADE_MAX_LEVEL,
-  },
-  marketing: {
-    baseCost: 90,
-    costGrowth: 1.65,
-    maxLevel: NEW_UPGRADE_MAX_LEVEL,
-    requiresBarn: true,
   },
   bakery: {
     baseCost: 110,
@@ -125,8 +112,8 @@ export const LAMP_POSTS: readonly {
   rotationY: post.rotationY,
 }));
 
-// Plot 1 is the starting coop; plots 2-3 are bought one at a time.
-export const COOP_PLOT_COSTS: readonly number[] = [0, 200, 600];
+// Single chicken coop: only plot 1 exists and it is unlocked from the start.
+export const COOP_PLOT_COSTS: readonly number[] = [0];
 
 export function getCoopPlotCost(index: number): number | null {
   return COOP_PLOT_COSTS[index] ?? null;
@@ -182,13 +169,12 @@ export const AUTOMATION_ORDER = [
   'autoCook',
   'marketRunner',
   'autoTrash',
-  'farmhand',
   'harvester',
 ] as const;
 export type AutomationId = (typeof AUTOMATION_ORDER)[number];
 
 type RequirementStat =
-  'eggsCollected' | 'eggsCooked' | 'eggsSold' | 'eggsLaid' | 'cornHarvested';
+  'eggsCollected' | 'eggsCooked' | 'eggsSold' | 'eggsLaid' | 'wheatHarvested';
 
 export const AUTOMATION_DEFINITIONS: Record<
   AutomationId,
@@ -223,17 +209,11 @@ export const AUTOMATION_DEFINITIONS: Record<
     home: pointAtTile(AUTO_TRASH_HOME_TILE),
     requirement: { stat: 'eggsLaid', target: 20 },
   },
-  farmhand: {
-    cost: 200,
-    wagePerMinute: 3,
-    home: { x: getCornFieldActionPoint().x, z: getCornFieldActionPoint().z },
-    requirement: { stat: 'eggsCollected', target: 6 },
-  },
   harvester: {
     cost: 320,
     wagePerMinute: 4,
     home: pointAtTile(HARVESTER_HOME_TILE),
-    requirement: { stat: 'cornHarvested', target: 12 },
+    requirement: { stat: 'wheatHarvested', target: 12 },
   },
 };
 
@@ -247,5 +227,4 @@ export const FULL_CREW_ORDER = [
   'autoCook',
   'marketRunner',
   'autoTrash',
-  'farmhand',
 ] as const;

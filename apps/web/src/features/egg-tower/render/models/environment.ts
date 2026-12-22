@@ -102,7 +102,7 @@ function addCustomerRoad(world: FarmWorld) {
 
 function addCornfield(world: FarmWorld) {
   const { gl, scene, geometries, materials } = world;
-  const { cornfield } = FARM_LAYOUT;
+  const { wheatField: cornfield } = FARM_LAYOUT;
   const minX = -24;
   const maxX = 24;
   const centerZ = (cornfield.minZ + cornfield.maxZ) / 2;

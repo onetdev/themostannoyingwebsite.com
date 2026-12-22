@@ -8,24 +8,25 @@ import type { GameState, GameStats, UpgradeLevels, Vec2 } from '../types';
 import {
   BAKERY_BATCH_PER_LEVEL,
   BAKERY_SPEED_PER_LEVEL,
+  BREAD_BAKE_SECONDS,
+  BREAD_PRICE,
+  BREAD_PRICE_PER_MARKET,
+  BUTTER_CHURN_SECONDS,
   BUTTER_PRICE,
+  BUTTER_PRICE_PER_MARKET,
+  CHEESE_CHURN_SECONDS,
   CHEESE_PRICE,
+  CHEESE_PRICE_PER_MARKET,
   COLD_CELLAR_ROT_REDUCTION_PER_LEVEL,
   COOKED_EGG_PRICE,
   COOKED_EGG_PRICE_PER_KITCHEN,
   COOKED_EGG_PRICE_PER_MARKET,
   COOP_BASE_CAPACITY,
   COOP_CAPACITY_PER_LEVEL,
-  COOP_LAY_BASE_INTERVAL,
   COOP_QUOTA_BASE_COST,
   COOP_QUOTA_COST_GROWTH,
   COOP_STORAGE_BASE_COST,
   COOP_STORAGE_COST_GROWTH,
-  CORN_CLUMP_REGROW_SECONDS,
-  CORN_HAND_PICK_SECONDS,
-  CORN_REGROW_PER_IRRIGATION_LEVEL,
-  CORN_YIELD_PER_IRRIGATION_LEVEL,
-  CORNBREAD_PRICE,
   DAIRY_BASE_CAPACITY,
   DAIRY_BATCH_PER_LEVEL,
   DAIRY_CAPACITY_PER_LEVEL,
@@ -37,28 +38,33 @@ import {
   EMPLOYEE_BASE_SPEED,
   EMPLOYEE_CAPACITY_PER_WORKER_LEVEL,
   EMPLOYEE_SPEED_PER_WORKER_LEVEL,
+  FLOUR_MILL_SECONDS,
   GUARD_DOG_INTERVAL_MULTIPLIER_PER_LEVEL,
   GUARD_DOG_PROTECTED_HENS_PER_LEVEL,
   HAND_PICK_SPEED_PER_IRRIGATION_LEVEL,
   HEN_BASE_CAPACITY,
   HEN_CAPACITY_PER_LEVEL,
-  KITCHEN_BASE_BAKE_DURATION,
   KITCHEN_BASE_BATCH,
-  KITCHEN_BASE_CHURN_DURATION,
   KITCHEN_BASE_COOK_DURATION,
-  KITCHEN_BASE_MILL_DURATION,
   KITCHEN_BASE_RAW_CAPACITY,
   KITCHEN_BATCH_PER_LEVEL,
   KITCHEN_CAPACITY_PER_LEVEL,
   KITCHEN_COOK_DURATION_PER_LEVEL,
-  MARKETING_ORDER_BONUS_PER_LEVEL,
-  MARKETING_STAR_CHANCE_PER_LEVEL,
+  LAY_INTERVAL_SECONDS,
+  MARKETING_ORDER_BONUS,
+  MARKETING_STAR_CHANCE_BONUS,
+  MILK_PRICE,
+  MILK_PRICE_PER_MARKET,
   RAW_EGG_PRICE,
   RAW_EGG_PRICE_PER_MARKET,
   SILO_BASE_CAPACITY,
   SILO_BASE_COST,
   SILO_CAPACITY_PER_LEVEL,
-  SILO_COST_GROWTH,
+  SILO_UPGRADE_COSTS,
+  WHEAT_CLUMP_REGROW_SECONDS,
+  WHEAT_HAND_PICK_SECONDS,
+  WHEAT_REGROW_PER_IRRIGATION_LEVEL,
+  WHEAT_YIELD_PER_IRRIGATION_LEVEL,
 } from './balance';
 import {
   FARM_BOUNDS,
@@ -101,16 +107,19 @@ export interface DerivedStats {
   purchaseBankRate: number;
   millDuration: number;
   bakeDuration: number;
-  churnDuration: number;
-  cornbreadPrice: number;
+  cheeseChurnDuration: number;
+  butterChurnDuration: number;
+  breadPrice: number;
+  milkPrice: number;
   cheesePrice: number;
   butterPrice: number;
   rotMultiplier: number;
-  cornRegrowSeconds: number;
-  cornYield: number;
+  wheatRegrowSeconds: number;
+  wheatYield: number;
   handPickSeconds: number;
   weaselIntervalMultiplier: number;
   weaselProtectedHens: number;
+  marketingStarChanceBonus: number;
   marketingOrderBonus: number;
   bakeryBatch: number;
   dairyBatch: number;
@@ -121,7 +130,7 @@ function roundPrice(value: number): number {
 }
 
 export function getCoopLayInterval(): number {
-  return COOP_LAY_BASE_INTERVAL;
+  return LAY_INTERVAL_SECONDS;
 }
 
 export function getCoopEggCapacity(storageLevel: number): number {
@@ -157,8 +166,14 @@ export function getDataCenterCost(level: number): number {
 }
 
 export function getSiloCost(currentLevel: number): number {
-  return Math.round(
-    SILO_BASE_COST * SILO_COST_GROWTH ** Math.max(0, currentLevel - 1),
+  if (currentLevel <= 1) {
+    return SILO_BASE_COST;
+  }
+  const index = currentLevel - 2;
+  return (
+    SILO_UPGRADE_COSTS[index] ??
+    SILO_UPGRADE_COSTS[SILO_UPGRADE_COSTS.length - 1] ??
+    SILO_BASE_COST
   );
 }
 
@@ -204,10 +219,10 @@ export function getPickupTruckPrices(upgrades: UpgradeLevels): {
 }
 
 /**
- * Corn clumps sit on the two tile rows inside the field; x values are jittered
+ * Wheat clumps sit on the two tile rows inside the field; x values are jittered
  * per row so rows are offset by a quarter tile like Minecraft crop rows.
  */
-export function getCornClumpPositions(): Vec2[] {
+export function getWheatClumpPositions(): Vec2[] {
   const positions: Vec2[] = [];
   CORN_CLUMP_TILE_ROWS.forEach((tz) => {
     CORN_CLUMP_TILE_COLS.forEach((tx) => {
@@ -229,20 +244,18 @@ export function getDerivedStats(upgrades: UpgradeLevels): DerivedStats {
     worker,
     market,
     kitchen,
-    queue,
     coldCellar,
     irrigation,
     guardDog,
-    marketing,
     bakery,
     dairy,
   } = upgrades;
   const coldCellarLevel = Math.max(0, coldCellar - 1);
   const irrigationLevel = Math.max(0, irrigation - 1);
   const guardDogLevel = Math.max(0, guardDog - 1);
-  const marketingLevel = Math.max(0, marketing - 1);
   const bakeryLevel = Math.max(0, bakery - 1);
   const dairyLevel = Math.max(0, dairy - 1);
+  const kitchenSpeed = 1 + KITCHEN_COOK_DURATION_PER_LEVEL * (kitchen - 1);
 
   return {
     capacity: 8 + 4 * (worker - 1),
@@ -261,55 +274,52 @@ export function getDerivedStats(upgrades: UpgradeLevels): DerivedStats {
         COOKED_EGG_PRICE_PER_KITCHEN * (kitchen - 1),
     ),
     customerDemand: 2 + 2 * (market - 1),
-    customerPatience: 24 + 4 * (queue - 1),
-    customerSpawnMin: Math.max(0.25, 2 - 0.35 * (queue - 1)),
-    customerSpawnMax: Math.max(0.5, 3.6 - 0.6 * (queue - 1)),
-    queueCapacity: 2 + queue,
-    queueStandCapacity: 6 + 3 * (queue - 1),
-    starChance:
-      0.18 +
-      0.02 * (queue - 1) +
-      MARKETING_STAR_CHANCE_PER_LEVEL * marketingLevel,
+    customerPatience: 24,
+    customerSpawnMin: 2,
+    customerSpawnMax: 3.6,
+    queueCapacity: 3,
+    queueStandCapacity: 6,
+    starChance: 0.18,
     kitchenRawCapacity:
       KITCHEN_BASE_RAW_CAPACITY + KITCHEN_CAPACITY_PER_LEVEL * (kitchen - 1),
     kitchenCookedCapacity:
       KITCHEN_BASE_RAW_CAPACITY + KITCHEN_CAPACITY_PER_LEVEL * (kitchen - 1),
     cookBatch: KITCHEN_BASE_BATCH + KITCHEN_BATCH_PER_LEVEL * (kitchen - 1),
-    cookDuration:
-      KITCHEN_BASE_COOK_DURATION /
-      (1 + KITCHEN_COOK_DURATION_PER_LEVEL * (kitchen - 1)),
+    cookDuration: KITCHEN_BASE_COOK_DURATION / kitchenSpeed,
     purchaseBankRate:
       PURCHASE_BANK_BASE_RATE +
       PURCHASE_BANK_RATE_PER_WORKER_LEVEL * (worker - 1),
-    millDuration:
-      KITCHEN_BASE_MILL_DURATION /
-      (1 + KITCHEN_COOK_DURATION_PER_LEVEL * (kitchen - 1)),
+    millDuration: FLOUR_MILL_SECONDS / kitchenSpeed,
     bakeDuration:
-      KITCHEN_BASE_BAKE_DURATION /
-      (1 +
-        KITCHEN_COOK_DURATION_PER_LEVEL * (kitchen - 1) +
-        BAKERY_SPEED_PER_LEVEL * bakeryLevel),
-    churnDuration:
-      KITCHEN_BASE_CHURN_DURATION /
-      (1 +
-        KITCHEN_COOK_DURATION_PER_LEVEL * (kitchen - 1) +
-        DAIRY_SPEED_PER_LEVEL * dairyLevel),
-    cornbreadPrice: roundPrice(CORNBREAD_PRICE + 2 * (market - 1)),
-    cheesePrice: roundPrice(CHEESE_PRICE + 2.5 * (market - 1)),
-    butterPrice: roundPrice(BUTTER_PRICE + 2 * (market - 1)),
+      BREAD_BAKE_SECONDS /
+      (kitchenSpeed + BAKERY_SPEED_PER_LEVEL * bakeryLevel),
+    cheeseChurnDuration:
+      CHEESE_CHURN_SECONDS /
+      (kitchenSpeed + DAIRY_SPEED_PER_LEVEL * dairyLevel),
+    butterChurnDuration:
+      BUTTER_CHURN_SECONDS /
+      (kitchenSpeed + DAIRY_SPEED_PER_LEVEL * dairyLevel),
+    breadPrice: roundPrice(BREAD_PRICE + BREAD_PRICE_PER_MARKET * (market - 1)),
+    milkPrice: roundPrice(MILK_PRICE + MILK_PRICE_PER_MARKET * (market - 1)),
+    cheesePrice: roundPrice(
+      CHEESE_PRICE + CHEESE_PRICE_PER_MARKET * (market - 1),
+    ),
+    butterPrice: roundPrice(
+      BUTTER_PRICE + BUTTER_PRICE_PER_MARKET * (market - 1),
+    ),
     rotMultiplier: Math.max(
       0.4,
       1 - COLD_CELLAR_ROT_REDUCTION_PER_LEVEL * coldCellarLevel,
     ),
-    cornRegrowSeconds: Math.max(
+    wheatRegrowSeconds: Math.max(
       8,
-      CORN_CLUMP_REGROW_SECONDS *
-        (1 - CORN_REGROW_PER_IRRIGATION_LEVEL * irrigationLevel),
+      WHEAT_CLUMP_REGROW_SECONDS *
+        (1 - WHEAT_REGROW_PER_IRRIGATION_LEVEL * irrigationLevel),
     ),
-    cornYield: 1 + CORN_YIELD_PER_IRRIGATION_LEVEL * irrigationLevel,
+    wheatYield: 1 + WHEAT_YIELD_PER_IRRIGATION_LEVEL * irrigationLevel,
     handPickSeconds: Math.max(
       0.5,
-      CORN_HAND_PICK_SECONDS *
+      WHEAT_HAND_PICK_SECONDS *
         (1 - HAND_PICK_SPEED_PER_IRRIGATION_LEVEL * irrigationLevel),
     ),
     weaselIntervalMultiplier:
@@ -317,7 +327,8 @@ export function getDerivedStats(upgrades: UpgradeLevels): DerivedStats {
     weaselProtectedHens:
       WEASEL_BASE_PROTECTED_HENS +
       GUARD_DOG_PROTECTED_HENS_PER_LEVEL * guardDogLevel,
-    marketingOrderBonus: MARKETING_ORDER_BONUS_PER_LEVEL * marketingLevel,
+    marketingStarChanceBonus: MARKETING_STAR_CHANCE_BONUS,
+    marketingOrderBonus: MARKETING_ORDER_BONUS,
     bakeryBatch: BAKERY_BATCH_PER_LEVEL * bakeryLevel,
     dairyBatch: DAIRY_BATCH_PER_LEVEL * dairyLevel,
   };

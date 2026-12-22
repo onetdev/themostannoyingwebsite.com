@@ -13,9 +13,9 @@ export interface GameInput {
 export type ProductId =
   | 'rawEgg'
   | 'cookedEgg'
-  | 'corn'
-  | 'cornmeal'
-  | 'cornbread'
+  | 'wheat'
+  | 'flour'
+  | 'bread'
   | 'milk'
   | 'cheese'
   | 'butter';
@@ -146,25 +146,25 @@ export interface KitchenState {
   cooked: number;
   rawRotten: number;
   cookedRotten: number;
-  cornmealRotten: number;
+  flourRotten: number;
   cookTimer: number;
   rawRotTimer: number;
   cookedRotTimer: number;
   // Bakery & dairy stocks and timers (defaults keep old saves valid).
-  cornmeal: number;
-  cornbread: number;
+  flour: number;
+  bread: number;
   milk: number;
   milkRotten: number;
   cheese: number;
   butter: number;
-  cornbreadRotten: number;
+  breadRotten: number;
   cheeseRotten: number;
   butterRotten: number;
   bakeTimer: number;
   churnTimer: number;
   millTimer: number;
-  cornmealRotTimer: number;
-  cornbreadRotTimer: number;
+  flourRotTimer: number;
+  breadRotTimer: number;
   milkRotTimer: number;
   cheeseRotTimer: number;
   butterRotTimer: number;
@@ -203,13 +203,16 @@ export interface QueueStandState {
   cookedRotten: number;
   rawRotTimer: number;
   cookedRotTimer: number;
-  cornbread: number;
+  bread: number;
+  milk: number;
   cheese: number;
   butter: number;
-  cornbreadRotten: number;
+  breadRotten: number;
+  milkRotten: number;
   cheeseRotten: number;
   butterRotten: number;
-  cornbreadRotTimer: number;
+  breadRotTimer: number;
+  milkRotTimer: number;
   cheeseRotTimer: number;
   butterRotTimer: number;
 }
@@ -231,13 +234,13 @@ export interface WorkerState {
   carriedCooked: number;
   carriedRotten: number;
   carriedRotTimer: number;
-  carriedCorn: number;
+  carriedWheat: number;
   carriedMilk: number;
   target: Vec2 | null;
   /** Click-to-move waypoints from pathfinding; the last one is `target`. */
   path: Vec2[];
   isMoving: boolean;
-  /** Seconds held near a mature corn clump while hand-picking. */
+  /** Seconds held near a mature wheat clump while hand-picking. */
   handPickTimer: number;
   /** Clump index currently being hand-picked, or -1. */
   handPickTarget: number;
@@ -248,17 +251,11 @@ export interface AutomationState {
   autoCook: boolean;
   marketRunner: boolean;
   autoTrash: boolean;
-  farmhand: boolean;
   harvester: boolean;
 }
 
 export type EmployeeId =
-  | 'autoCollector'
-  | 'autoCook'
-  | 'marketRunner'
-  | 'autoTrash'
-  | 'farmhand'
-  | 'harvester';
+  'autoCollector' | 'autoCook' | 'marketRunner' | 'autoTrash' | 'harvester';
 export type EmployeeGoal =
   | 'idle'
   | 'collect'
@@ -266,7 +263,7 @@ export type EmployeeGoal =
   | 'deliver-stand'
   | 'collect-rotten'
   | 'deliver-trash'
-  | 'cut-corn'
+  | 'cut-wheat'
   | 'deliver-silo'
   | 'collect-milk'
   | 'deliver-barn';
@@ -286,10 +283,10 @@ export interface EmployeeState {
   carriedCooked: number;
   carriedRotten: number;
   carriedRotTimer: number;
-  carriedCorn: number;
+  carriedWheat: number;
   carriedMilk: number;
   carriedSpecialty: { product: ProductId; count: number }[];
-  cornTarget: number;
+  wheatTarget: number;
   timer: number;
 }
 
@@ -297,11 +294,9 @@ export interface UpgradeLevels {
   worker: number;
   market: number;
   kitchen: number;
-  queue: number;
   coldCellar: number;
   irrigation: number;
   guardDog: number;
-  marketing: number;
   bakery: number;
   dairy: number;
 }
@@ -320,7 +315,7 @@ export interface AccountingState {
   negativeStreak: number;
 }
 
-export interface CornClumpState {
+export interface WheatClumpState {
   id: number;
   x: number;
   z: number;
@@ -330,13 +325,14 @@ export interface CornClumpState {
 
 export interface SiloState {
   built: boolean;
-  corn: number;
+  wheat: number;
   level: number;
   bank: number;
 }
 
 export interface DairyState {
   built: boolean;
+  cows: number;
   milk: number;
   level: number;
   bank: number;
@@ -351,7 +347,7 @@ export interface BuildingsState {
   bakeryBank: number;
   silo: SiloState;
   dairy: DairyState;
-  cornfield: CornClumpState[];
+  wheatField: WheatClumpState[];
 }
 
 export interface GameStats {
@@ -367,14 +363,17 @@ export interface GameStats {
   chickensLost: number;
   eggsRotten: number;
   eggsTrashed: number;
-  /** Specialty goods (cornmeal, cornbread, milk, cheese, butter) spoiled. */
+  /** Specialty goods (flour, bread, milk, cheese, butter) spoiled. */
   goodsRotten: number;
   /** Specialty goods discarded for being spoiled. */
   goodsTrashed: number;
   customersExploded: number;
-  cornHarvested: number;
-  cornbreadBaked: number;
+  wheatHarvested: number;
+  breadBaked: number;
+  milkProduced: number;
   milkCollected: number;
+  milkChurned: number;
+  milkSold: number;
   cheeseMade: number;
   butterMade: number;
 }
@@ -433,7 +432,7 @@ export interface PickupTruckState {
 import type { StatSnapshot } from './stats-history';
 
 export interface GameState {
-  version: 2;
+  version: 4;
   elapsed: number;
   coins: number;
   gameOver: boolean;
@@ -457,6 +456,10 @@ export interface GameState {
   explosions: ExplosionState[];
   accounting: AccountingState;
   coops: CoopState[];
+  /** Purchased state of each street lamp post (all start unbuilt). */
+  lamps: boolean[];
+  /** Seconds remaining on the active 1-day marketing campaign (0 = inactive). */
+  marketingRemaining: number;
   weasels: WeaselState[];
   nextWeaselTimer: number;
   nextWeaselId: number;

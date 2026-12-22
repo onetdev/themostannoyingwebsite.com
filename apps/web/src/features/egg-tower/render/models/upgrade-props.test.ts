@@ -12,10 +12,10 @@ describe('upgrade props', () => {
     syncUpgradeProps(view, {
       ...state.upgrades,
       coldCellar: 2,
-      marketing: 3,
+      bakery: 2,
     });
     expect(view.props.coldCellar.visible).toBe(true);
-    expect(view.props.marketing.visible).toBe(true);
+    expect(view.props.bakery.visible).toBe(true);
     expect(view.props.guardDog.visible).toBe(false);
     world.dispose();
   });

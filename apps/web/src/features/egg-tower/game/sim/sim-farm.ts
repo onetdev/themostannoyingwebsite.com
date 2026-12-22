@@ -1,7 +1,4 @@
 import {
-  CORN_FEED_PER_HEN_PER_SECOND,
-  CORN_HAND_PICK_YIELD,
-  CORN_PER_CUT,
   DAIRY_FILL_INTERVAL,
   DAIRY_PRODUCT_CAPACITY,
   distanceBetween,
@@ -12,10 +9,13 @@ import {
   getDerivedStats,
   getSiloCapacity,
   hasBarn,
+  WHEAT_FEED_PER_HEN_PER_SECOND,
+  WHEAT_HAND_PICK_YIELD,
+  WHEAT_PER_CUT,
 } from '../config';
 import type { CoopState, GameState, SimulationEvent, Vec2 } from '../types';
 
-const CORN_CUT_RADIUS = 0.75;
+const WHEAT_CUT_RADIUS = 0.75;
 const SILO_DEPOSIT_RADIUS = 1.8;
 const DAIRY_COLLECT_RADIUS = 1.9;
 const BARN_DELIVERY_RADIUS = 2.4;
@@ -37,24 +37,24 @@ function layingHenCount(state: GameState): number {
 }
 
 /**
- * Coops only lay while the silo has corn. Each laying hen consumes corn over
- * time from the silo stock; without a silo or corn, laying pauses. Hens in a
+ * Coops only lay while the silo has wheat. Each laying hen consumes wheat over
+ * time from the silo stock; without a silo or wheat, laying pauses. Hens in a
  * full coop do not eat.
  */
 export function updateCoops(state: GameState, dt: number): void {
   const silo = state.buildings.silo;
-  const cornAvailable = silo.built && silo.corn > 0;
-  if (cornAvailable) {
+  const wheatAvailable = silo.built && silo.wheat > 0;
+  if (wheatAvailable) {
     const hens = layingHenCount(state);
     if (hens > 0) {
       const consumed = Math.min(
-        silo.corn,
-        hens * CORN_FEED_PER_HEN_PER_SECOND * dt,
+        silo.wheat,
+        hens * WHEAT_FEED_PER_HEN_PER_SECOND * dt,
       );
-      silo.corn = Math.max(0, silo.corn - consumed);
+      silo.wheat = Math.max(0, silo.wheat - consumed);
     }
   }
-  const feedStopped = !cornAvailable;
+  const feedStopped = !wheatAvailable;
   for (const coop of state.coops) {
     if (!coop.unlocked || coop.hens <= 0) {
       continue;
@@ -83,16 +83,16 @@ export function updateCoops(state: GameState, dt: number): void {
   }
 }
 
-/** Advances clump regrowth timers for the northern cornfield. */
-export function updateCornfield(state: GameState, dt: number): void {
-  for (const clump of state.buildings.cornfield) {
+/** Advances clump regrowth timers for the northern wheat field. */
+export function updateWheatField(state: GameState, dt: number): void {
+  for (const clump of state.buildings.wheatField) {
     if (clump.regrowTimer > 0) {
       clump.regrowTimer = Math.max(0, clump.regrowTimer - dt);
     }
   }
 }
 
-function workerCornSpace(state: GameState): number {
+function workerWheatSpace(state: GameState): number {
   const derived = getDerivedStats(state.upgrades);
   const worker = state.worker;
   return (
@@ -100,12 +100,12 @@ function workerCornSpace(state: GameState): number {
     worker.carriedRaw -
     worker.carriedCooked -
     worker.carriedRotten -
-    worker.carriedCorn -
+    worker.carriedWheat -
     worker.carriedMilk
   );
 }
 
-function emitCornHarvest(
+function emitWheatHarvest(
   state: GameState,
   clump: { x: number; z: number },
   take: number,
@@ -118,71 +118,71 @@ function emitCornHarvest(
     toTarget: 'worker',
     count: take,
     cooked: false,
-    product: 'corn',
+    product: 'wheat',
   });
 }
 
 /** Scythe harvest: instant cut of every mature clump in reach. */
-function cutCornWithScythe(
+function cutWheatWithScythe(
   state: GameState,
   derived: ReturnType<typeof getDerivedStats>,
   events: SimulationEvent[],
 ): number {
   let harvested = 0;
   const worker = state.worker;
-  for (const clump of state.buildings.cornfield) {
+  for (const clump of state.buildings.wheatField) {
     if (clump.regrowTimer > 0) {
       continue;
     }
-    const space = workerCornSpace(state);
+    const space = workerWheatSpace(state);
     if (space <= 0) {
       break;
     }
     const distance = Math.hypot(clump.x - worker.x, clump.z - worker.z);
-    if (distance > CORN_CUT_RADIUS) {
+    if (distance > WHEAT_CUT_RADIUS) {
       continue;
     }
-    const take = Math.min(CORN_PER_CUT * derived.cornYield, space);
+    const take = Math.min(WHEAT_PER_CUT * derived.wheatYield, space);
     if (take <= 0) {
       continue;
     }
-    clump.regrowTimer = derived.cornRegrowSeconds;
-    worker.carriedCorn += take;
-    state.stats.cornHarvested += take;
+    clump.regrowTimer = derived.wheatRegrowSeconds;
+    worker.carriedWheat += take;
+    state.stats.wheatHarvested += take;
     harvested += take;
-    emitCornHarvest(state, clump, take, events);
+    emitWheatHarvest(state, clump, take, events);
   }
   return harvested;
 }
 
 /**
  * Hand pick: without a scythe the worker must hold near one mature clump for
- * `handPickSeconds` and gets a single corn cob before the clump regrows.
+ * `handPickSeconds` and gets a single wheat sheaf before the clump regrows.
  * The timer resets as soon as the worker walks away.
  */
-function handPickCornAtWorker(
+function handPickWheatAtWorker(
   state: GameState,
   derived: ReturnType<typeof getDerivedStats>,
   dt: number,
   events: SimulationEvent[],
 ): number {
   const worker = state.worker;
-  if (!worker || state.buildings.cornfield.length === 0) {
+  if (!worker || state.buildings.wheatField.length === 0) {
     return 0;
   }
   let nearest = -1;
   let nearestDistance = Infinity;
-  state.buildings.cornfield.forEach((clump, index) => {
+  state.buildings.wheatField.forEach((clump, index) => {
     if (clump.regrowTimer > 0) {
       return;
     }
     const distance = Math.hypot(clump.x - worker.x, clump.z - worker.z);
-    if (distance <= CORN_CUT_RADIUS && distance < nearestDistance) {
+    if (distance <= WHEAT_CUT_RADIUS && distance < nearestDistance) {
       nearest = index;
       nearestDistance = distance;
     }
   });
-  if (nearest < 0 || workerCornSpace(state) <= 0) {
+  if (nearest < 0 || workerWheatSpace(state) <= 0) {
     worker.handPickTimer = 0;
     worker.handPickTarget = -1;
     return 0;
@@ -195,28 +195,28 @@ function handPickCornAtWorker(
   if (worker.handPickTimer < derived.handPickSeconds) {
     return 0;
   }
-  const clump = state.buildings.cornfield[nearest];
+  const clump = state.buildings.wheatField[nearest];
   worker.handPickTimer = 0;
   worker.handPickTarget = -1;
   if (!clump) {
     return 0;
   }
   const take = Math.min(
-    CORN_HAND_PICK_YIELD * derived.cornYield,
-    Math.ceil(workerCornSpace(state)),
+    WHEAT_HAND_PICK_YIELD * derived.wheatYield,
+    Math.ceil(workerWheatSpace(state)),
   );
   if (take <= 0) {
     return 0;
   }
-  clump.regrowTimer = derived.cornRegrowSeconds;
-  worker.carriedCorn += take;
-  state.stats.cornHarvested += take;
-  emitCornHarvest(state, clump, take, events);
+  clump.regrowTimer = derived.wheatRegrowSeconds;
+  worker.carriedWheat += take;
+  state.stats.wheatHarvested += take;
+  emitWheatHarvest(state, clump, take, events);
   return take;
 }
 
-/** Cuts corn with the scythe or slowly hand-picks it without one. */
-export function cutCornAtWorker(
+/** Cuts wheat with the scythe or slowly hand-picks it without one. */
+export function cutWheatAtWorker(
   state: GameState,
   events: SimulationEvent[],
   dt: number,
@@ -225,19 +225,19 @@ export function cutCornAtWorker(
   if (state.buildings.scythe) {
     state.worker.handPickTimer = 0;
     state.worker.handPickTarget = -1;
-    return cutCornWithScythe(state, derived, events);
+    return cutWheatWithScythe(state, derived, events);
   }
-  return handPickCornAtWorker(state, derived, dt, events);
+  return handPickWheatAtWorker(state, derived, dt, events);
 }
 
-/** Deposits carried corn into the silo when the worker stands near it. */
-export function depositCornAtSilo(
+/** Deposits carried wheat into the silo when the worker stands near it. */
+export function depositWheatAtSilo(
   state: GameState,
   events: SimulationEvent[],
 ): void {
   const silo = state.buildings.silo;
   const worker = state.worker;
-  if (!silo.built || worker.carriedCorn <= 0) {
+  if (!silo.built || worker.carriedWheat <= 0) {
     return;
   }
   const point: Vec2 = {
@@ -250,13 +250,13 @@ export function depositCornAtSilo(
     return;
   }
   const capacity = getSiloCapacity(silo.level);
-  const room = Math.max(0, capacity - silo.corn);
-  const deposit = Math.min(worker.carriedCorn, room);
+  const room = Math.max(0, capacity - silo.wheat);
+  const deposit = Math.min(worker.carriedWheat, room);
   if (deposit <= 0) {
     return;
   }
-  worker.carriedCorn -= deposit;
-  silo.corn += deposit;
+  worker.carriedWheat -= deposit;
+  silo.wheat += deposit;
   events.push({
     type: 'egg-transfer',
     from: { x: worker.x, z: worker.z },
@@ -264,7 +264,7 @@ export function depositCornAtSilo(
     toTarget: 'silo',
     count: deposit,
     cooked: false,
-    product: 'corn',
+    product: 'wheat',
   });
 }
 
@@ -292,7 +292,7 @@ export function collectMilkAtDairy(
     worker.carriedRaw -
     worker.carriedCooked -
     worker.carriedRotten -
-    worker.carriedCorn -
+    worker.carriedWheat -
     worker.carriedMilk;
   const take = Math.floor(Math.min(space, dairy.milk));
   if (take <= 0) {

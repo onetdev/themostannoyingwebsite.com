@@ -1,8 +1,8 @@
 import {
   FARM_BOUNDS,
   FARM_LAYOUT,
-  getCornClumpPositions,
   getPurchaseStations,
+  getWheatClumpPositions,
   PICKUP_TRUCK_ARRIVAL_POINT,
   PICKUP_TRUCK_LANE_TILES,
   POND_WORLD_BOUNDS,
@@ -74,7 +74,7 @@ describe('tile map layout', () => {
     expect(POND_WORLD_BOUNDS.maxZ - POND_WORLD_BOUNDS.minZ).toBe(3);
     expect(FARM_LAYOUT.pond.width).toBe(5);
     expect(FARM_LAYOUT.pond.depth).toBe(3);
-    for (const position of getCornClumpPositions()) {
+    for (const position of getWheatClumpPositions()) {
       expect(Number.isInteger(position.x - 0.5)).toBe(true);
       expect(Number.isInteger(position.z - 0.5)).toBe(true);
     }
@@ -144,7 +144,7 @@ describe('tile map layout', () => {
     expect(next.tz).toBeLessThan(first.tz + first.td);
   });
 
-  it('keeps farmhand homes, the trash bin and pads on tile centers', () => {
+  it('keeps automation homes, the trash bin and pads on tile centers', () => {
     const state = createInitialState();
     for (const station of getPurchaseStations(state)) {
       if (station.kind === 'automation' || station.kind === 'silo') {
