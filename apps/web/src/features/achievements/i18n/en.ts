@@ -112,7 +112,8 @@ export default {
     },
     eggTowerFullCrew: {
       name: 'Full Crew',
-      description: 'Hire every farm helper in Egg Tower.',
+      description:
+        'Hire all four farm helpers in Egg Tower — egg picker, cook, stand carrier and trash collector. The harvester is optional.',
     },
     eggTowerEggMagnate: {
       name: 'Egg Magnate',
