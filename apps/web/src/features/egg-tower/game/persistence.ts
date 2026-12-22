@@ -36,6 +36,7 @@ import { createInitialState } from './sim/simulation';
 import {
   createStatHistory,
   decodeStatHistory,
+  normalizeStatHistoryTotals,
   STAT_HISTORY_MAX_STEPS,
   STAT_HISTORY_SAMPLE_SECONDS,
   type StatHistoryTotals,
@@ -221,7 +222,10 @@ function readAccounting(raw: unknown): AccountingState {
   };
 }
 
-function readStats(raw: unknown, fallback: GameState['stats']) {
+function readStats(
+  raw: unknown,
+  fallback: GameState['stats'],
+): GameState['stats'] {
   if (!isRecord(raw)) {
     return fallback;
   }
@@ -253,18 +257,10 @@ function readStats(raw: unknown, fallback: GameState['stats']) {
 }
 
 function readHistoryTotals(raw: unknown): StatHistoryTotals | null {
-  if (!Array.isArray(raw) || raw.length !== 4) {
+  if (!Array.isArray(raw)) {
     return null;
   }
-  const totals = raw.map((value) =>
-    typeof value === 'number' && Number.isFinite(value) && value >= 0
-      ? value
-      : Number.NaN,
-  );
-  if (totals.some(Number.isNaN)) {
-    return null;
-  }
-  return totals as StatHistoryTotals;
+  return normalizeStatHistoryTotals(raw);
 }
 
 /**
@@ -317,7 +313,11 @@ function readStatsHistory(
       sample.eggsLaid > stats.eggsLaid ||
       sample.eggsCollected > stats.eggsCollected ||
       sample.eggsCooked > stats.eggsCooked ||
-      sample.eggsSold > stats.eggsSold
+      sample.eggsSold > stats.eggsSold ||
+      sample.milkProduced > stats.milkProduced ||
+      sample.milkCollected > stats.milkCollected ||
+      sample.milkChurned > stats.milkChurned ||
+      sample.milkSold > stats.milkSold
     ) {
       return baseline();
     }
@@ -418,6 +418,24 @@ const ORDER_PRODUCTS: readonly ProductId[] = [
   'butter',
 ];
 
+// v2/v3 saves predate the wheat/flour/bread rename; map legacy product ids to
+// their v4 equivalents at the parse boundary.
+const LEGACY_PRODUCT_ALIASES: Record<string, ProductId> = {
+  corn: 'wheat',
+  cornmeal: 'flour',
+  cornbread: 'bread',
+};
+
+function readProductId(raw: unknown): ProductId | null {
+  if (typeof raw !== 'string') {
+    return null;
+  }
+  const aliased = LEGACY_PRODUCT_ALIASES[raw] ?? raw;
+  return ORDER_PRODUCTS.includes(aliased as ProductId)
+    ? (aliased as ProductId)
+    : null;
+}
+
 function readOrder(raw: unknown, demand: number): OrderLine[] {
   if (!Array.isArray(raw) || raw.length === 0) {
     return [{ product: 'rawEgg', count: demand, remaining: demand }];
@@ -427,9 +445,7 @@ function readOrder(raw: unknown, demand: number): OrderLine[] {
     if (!isRecord(entry)) {
       continue;
     }
-    const product = ORDER_PRODUCTS.includes(entry.product as ProductId)
-      ? (entry.product as ProductId)
-      : 'rawEgg';
+    const product = readProductId(entry.product) ?? 'rawEgg';
     const count = clampInt(entry.count, 1, 999);
     const remaining = clampInt(entry.remaining, 0, count);
     lines.push({ product, count, remaining });
@@ -876,17 +892,16 @@ function readBuildings(
       ...initial.buildings,
       barnBuilt: legacyKitchen,
       scythe: legacyKitchen,
-      silo: { ...initial.buildings.silo, built: legacyKitchen },
+      silo: { ...initial.buildings.silo, built: true },
     };
   }
   const siloRaw = isRecord(raw.silo) ? raw.silo : {};
   const dairyRaw = isRecord(raw.dairy) ? raw.dairy : {};
   // The silo is pre-built at level 1 on modern maps. Normalize legacy saves
   // whose silo was still unbuilt so existing farms are not blocked by the
-  // starter gating change.
+  // starter gating change; a saved level is kept when valid (at least 1).
   const siloBuilt = true;
-  const siloLevel =
-    siloRaw.built === true ? clampInt(siloRaw.level, 1, SILO_MAX_LEVEL) : 1;
+  const siloLevel = clampInt(siloRaw.level, 1, SILO_MAX_LEVEL);
   const dairyBuilt = dairyRaw.built === true;
   const dairyLevel = dairyBuilt
     ? clampInt(dairyRaw.level, 1, DAIRY_MAX_LEVEL)
@@ -975,6 +990,17 @@ function readLamps(raw: unknown, fallback: boolean[]): boolean[] {
   return fallback.map((_, index) => raw[index] === true);
 }
 
+// v2 and v3 used the older corn/queue/farmhand save shape; the parser
+// normalizes them to the current v4 state instead of discarding progression.
+const LEGACY_SAVE_VERSIONS: readonly number[] = [2, 3];
+
+function isSupportedSaveVersion(value: unknown): boolean {
+  return (
+    value === EGG_TOWER_SAVE_VERSION ||
+    LEGACY_SAVE_VERSIONS.includes(value as number)
+  );
+}
+
 /**
  * Loads and migrates a saved farm state. Any invalid or missing field falls
  * back to the fresh-state default so a stale or hand-edited save can never
@@ -982,7 +1008,7 @@ function readLamps(raw: unknown, fallback: boolean[]): boolean[] {
  */
 export function parseSavedState(raw: unknown): GameState {
   const initial = createInitialState();
-  if (!isRecord(raw) || raw.version !== EGG_TOWER_SAVE_VERSION) {
+  if (!isRecord(raw) || !isSupportedSaveVersion(raw.version)) {
     return initial;
   }
 

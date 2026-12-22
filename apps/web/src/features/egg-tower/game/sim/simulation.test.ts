@@ -113,6 +113,10 @@ describe('egg tower simulation', () => {
       eggsCollected: 0,
       eggsCooked: 0,
       eggsSold: 0,
+      milkProduced: 0,
+      milkCollected: 0,
+      milkChurned: 0,
+      milkSold: 0,
     });
     expect(history[1]).toEqual({
       at: 60,
@@ -120,8 +124,38 @@ describe('egg tower simulation', () => {
       eggsCollected: stepped.stats.eggsCollected,
       eggsCooked: stepped.stats.eggsCooked,
       eggsSold: stepped.stats.eggsSold,
+      milkProduced: stepped.stats.milkProduced,
+      milkCollected: stepped.stats.milkCollected,
+      milkChurned: stepped.stats.milkChurned,
+      milkSold: stepped.stats.milkSold,
     });
     expect(history[1]?.eggsLaid).toBeGreaterThan(0);
+  });
+
+  it('clones the v4 arrays and tracks so advancing never mutates the snapshot', () => {
+    const state = createInitialState();
+    const next = stepSimulation(state, IDLE_INPUT, MAX_STEP_SECONDS);
+    expect(next.lamps).toEqual(state.lamps);
+    expect(next.lamps).not.toBe(state.lamps);
+    expect(next.buildings).not.toBe(state.buildings);
+    expect(next.buildings.silo).not.toBe(state.buildings.silo);
+    expect(next.buildings.dairy).not.toBe(state.buildings.dairy);
+    expect(next.buildings.wheatField).not.toBe(state.buildings.wheatField);
+    expect(next.buildings.wheatField[0]).not.toBe(
+      state.buildings.wheatField[0],
+    );
+    expect(next.employees).not.toBe(state.employees);
+    expect(next.kitchen).not.toBe(state.kitchen);
+    expect(next.market.stand).not.toBe(state.market.stand);
+    expect(next.truck).not.toBe(state.truck);
+    expect(next.marketingRemaining).toBe(state.marketingRemaining);
+    expect(Object.keys(next.employees).sort()).toEqual([
+      'autoCollector',
+      'autoCook',
+      'autoTrash',
+      'harvester',
+      'marketRunner',
+    ]);
   });
 
   it('does not record a new sample between minute boundaries', () => {
