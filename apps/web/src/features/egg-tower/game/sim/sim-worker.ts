@@ -276,7 +276,6 @@ function distanceToRect(
 }
 
 const KITCHEN_FOOTPRINT = { halfWidth: 2, halfDepth: 1.5 };
-const STAND_FOOTPRINT = { halfWidth: 1.5, halfDepth: 1 };
 
 function visitTrashBin(state: GameState, events: SimulationEvent[]): boolean {
   const position: Vec2 = { x: state.worker.x, z: state.worker.z };
@@ -286,7 +285,7 @@ function visitTrashBin(state: GameState, events: SimulationEvent[]): boolean {
       ...FARM_LAYOUT.trash,
       halfWidth: 0.5,
       halfDepth: 0.5,
-    }) <= 1.25;
+    }) <= TRASH_INTERACTION_RADIUS;
   if (!nearTrash) {
     return false;
   }
@@ -345,23 +344,19 @@ function visitTrashBin(state: GameState, events: SimulationEvent[]): boolean {
       });
     }
   }
-  if (
-    distanceToRect(position, {
-      ...FARM_LAYOUT.market,
-      ...STAND_FOOTPRINT,
-    }) <= TRASH_INTERACTION_RADIUS
-  ) {
-    const trashed = discardStockRotten(state, state.market.stand);
-    if (trashed > 0) {
-      events.push({
-        type: 'egg-transfer',
-        from: FARM_LAYOUT.market,
-        to: FARM_LAYOUT.trash,
-        toTarget: 'trash',
-        count: trashed,
-        cooked: false,
-      });
-    }
+  // The bin also receives the stand's spoiled stock, which is too far away to
+  // fall inside the nearby interaction radius when the worker stands at the
+  // bin. Clearing it here keeps spoiled specialty goods from blocking sales.
+  const trashedStand = discardStockRotten(state, state.market.stand);
+  if (trashedStand > 0) {
+    events.push({
+      type: 'egg-transfer',
+      from: FARM_LAYOUT.market,
+      to: FARM_LAYOUT.trash,
+      toTarget: 'trash',
+      count: trashedStand,
+      cooked: false,
+    });
   }
   return true;
 }
