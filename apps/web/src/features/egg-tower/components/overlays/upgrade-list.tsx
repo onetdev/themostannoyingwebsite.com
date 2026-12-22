@@ -11,7 +11,7 @@ import {
   UPGRADE_ORDER,
   type UpgradeId,
 } from '../../game';
-import { type PanelProps, SectionCard } from './shared';
+import { BankedPadRefund, type PanelProps, SectionCard } from './shared';
 
 const UPGRADE_ICONS: Record<UpgradeId, IconAliaseKey> = {
   worker: 'basket',
@@ -24,7 +24,11 @@ const UPGRADE_ICONS: Record<UpgradeId, IconAliaseKey> = {
   dairy: 'mugHot',
 };
 
-export function UpgradeList({ state }: PanelProps) {
+export interface RefundablePanelProps extends PanelProps {
+  onRefundPad?: (stationId: string) => void;
+}
+
+export function UpgradeList({ state, onRefundPad }: RefundablePanelProps) {
   const t = useTranslations('eggTower');
 
   return (
@@ -34,7 +38,8 @@ export function UpgradeList({ state }: PanelProps) {
         const maxLevel = getUpgradeMaxLevel(id);
         const isMaxed = level >= maxLevel;
         const cost = getUpgradeCost(id, level);
-        const bank = state.purchaseBanks[`upgrade-${id}`] ?? 0;
+        const stationId = `upgrade-${id}`;
+        const bank = state.purchaseBanks[stationId] ?? 0;
 
         return (
           <SectionCard key={id} testId={`egg-tower-upgrade-${id}`}>
@@ -74,6 +79,11 @@ export function UpgradeList({ state }: PanelProps) {
                     cost: formatCurrency(cost),
                   })}
                 </span>
+                <BankedPadRefund
+                  stationId={stationId}
+                  bank={bank}
+                  onRefundPad={onRefundPad}
+                />
               </>
             )}
           </SectionCard>
@@ -83,63 +93,87 @@ export function UpgradeList({ state }: PanelProps) {
   );
 }
 
-export function PlotList({ state }: PanelProps) {
+export function PlotList({ state, onRefundPad }: RefundablePanelProps) {
   const t = useTranslations('eggTower');
+  const coop = state.coops[0];
+  if (!coop) {
+    return null;
+  }
+  const henBank = state.purchaseBanks['coop-0-hen'] ?? 0;
 
   return (
     <div className="flex flex-col gap-3">
-      {state.coops.map((coop, index) => (
-        <SectionCard key={coop.id} testId={`egg-tower-plot-${index}`}>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="flex items-center gap-2 text-sm font-medium">
-              <Icon
-                icon="warehouse"
-                aria-hidden
-                className="text-muted-foreground size-3.5 shrink-0"
-              />
-              {coop.unlocked
-                ? t('plots.active', { number: index + 1 })
-                : t('plots.locked', { number: index + 1 })}
-            </span>
-            <div className="flex flex-wrap items-center gap-1.5">
-              {coop.unlocked ? (
+      <SectionCard testId="egg-tower-plot-0">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="flex items-center gap-2 text-sm font-medium">
+            <Icon
+              icon="warehouse"
+              aria-hidden
+              className="text-muted-foreground size-3.5 shrink-0"
+            />
+            {coop.unlocked
+              ? t('plots.active', { number: 1 })
+              : t('plots.locked', { number: 1 })}
+          </span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {coop.unlocked ? (
+              <>
                 <Badge variant="outline">
                   {t('plots.quota', { level: coop.quotaLevel })}
                 </Badge>
-              ) : null}
-              {coop.unlocked ? (
                 <Badge variant="outline">
                   {t('plots.storage', { level: coop.storageLevel })}
                 </Badge>
-              ) : null}
-              {coop.unlocked ? null : (
-                <Badge variant="outline">{formatCurrency(coop.bank)}</Badge>
-              )}
-            </div>
+              </>
+            ) : (
+              <Badge variant="outline">{formatCurrency(coop.bank)}</Badge>
+            )}
           </div>
-          {coop.unlocked ? (
-            <div className="text-muted-foreground flex flex-wrap gap-x-3 gap-y-1 text-xs">
-              <span>
-                {t('plots.hens', {
-                  count: coop.hens,
-                  capacity: getHenCapacity(coop.quotaLevel),
-                })}
+        </div>
+        {coop.unlocked ? (
+          <div className="text-muted-foreground flex flex-wrap gap-x-3 gap-y-1 text-xs">
+            <span>
+              {t('plots.hens', {
+                count: coop.hens,
+                capacity: getHenCapacity(coop.quotaLevel),
+              })}
+            </span>
+            <span>
+              {t('plots.eggs', {
+                count: coop.eggs + coop.rotten,
+                capacity: getCoopEggCapacity(coop.storageLevel),
+              })}
+            </span>
+            {coop.rotten > 0 ? (
+              <span className="text-error">
+                {t('plots.rotten', { count: coop.rotten })}
               </span>
-              <span>
-                {t('plots.eggs', {
-                  count: coop.eggs + coop.rotten,
-                  capacity: getCoopEggCapacity(coop.storageLevel),
-                })}
-              </span>
-              {coop.rotten > 0 ? (
-                <span className="text-error">
-                  {t('plots.rotten', { count: coop.rotten })}
-                </span>
-              ) : null}
-            </div>
-          ) : null}
-        </SectionCard>
-      ))}
+            ) : null}
+          </div>
+        ) : null}
+        <BankedPadRefund
+          stationId="coop-0-hen"
+          bank={henBank}
+          onRefundPad={onRefundPad}
+        />
+        <BankedPadRefund
+          stationId="coop-0-quota"
+          bank={coop.quotaBank}
+          onRefundPad={onRefundPad}
+        />
+        <BankedPadRefund
+          stationId="coop-0-storage"
+          bank={coop.storageBank}
+          onRefundPad={onRefundPad}
+        />
+        {coop.unlocked ? null : (
+          <BankedPadRefund
+            stationId="plot-0"
+            bank={coop.bank}
+            onRefundPad={onRefundPad}
+          />
+        )}
+      </SectionCard>
     </div>
   );
 }

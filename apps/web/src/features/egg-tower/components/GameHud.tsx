@@ -94,6 +94,139 @@ function DebtBadge({ state }: { state: GameState }) {
   );
 }
 
+function formatFrontOrder(
+  state: GameState,
+  t: ReturnType<typeof useTranslations>,
+): string {
+  const front = getFrontCustomer(state.market);
+  if (!front) {
+    return '';
+  }
+  return front.order
+    .filter((line) => line.remaining > 0)
+    .map((line) =>
+      t('hud.orderItem', {
+        count: line.remaining,
+        product: t(`hud.product.${line.product}` as const),
+      }),
+    )
+    .join(', ');
+}
+
+function countStandStock(stand: GameState['market']['stand']): number {
+  return (
+    stand.raw +
+    stand.cooked +
+    stand.rawRotten +
+    stand.cookedRotten +
+    stand.bread +
+    stand.milk +
+    stand.cheese +
+    stand.butter +
+    stand.breadRotten +
+    stand.milkRotten +
+    stand.cheeseRotten +
+    stand.butterRotten
+  );
+}
+
+interface HudStatsBarProps {
+  state: GameState;
+  capacity: number;
+  standCount: number;
+  standCapacity: number;
+  siloCapacity: number;
+  payroll: number;
+  totalLoanRemaining: number;
+}
+
+function HudStatsBar({
+  state,
+  capacity,
+  standCount,
+  standCapacity,
+  siloCapacity,
+  payroll,
+  totalLoanRemaining,
+}: HudStatsBarProps) {
+  const t = useTranslations('eggTower');
+  const silo = state.buildings.silo;
+  const hasLoans = hasActiveLoan(state);
+
+  return (
+    <div
+      className="bg-background/80 flex flex-wrap items-center gap-2 rounded-lg px-3 py-1.5 text-xs shadow-sm backdrop-blur-sm"
+      title={t('hud.statsTooltip', {
+        payroll: formatCurrency(payroll),
+        remaining: formatCurrency(totalLoanRemaining),
+      })}
+    >
+      <span>
+        {t('hud.rawEggs')}: {state.worker.carriedRaw}
+      </span>
+      <span>
+        {t('hud.cookedEggs')}: {state.worker.carriedCooked}
+      </span>
+      {state.worker.carriedRotten > 0 ? (
+        <span className="text-error">
+          {t('hud.rottenEggs', { count: state.worker.carriedRotten })}
+        </span>
+      ) : null}
+      {state.worker.carriedWheat > 0 ? (
+        <span data-testid="egg-tower-carried-wheat">
+          {t('hud.wheat', {
+            count: state.worker.carriedWheat,
+            capacity,
+          })}
+        </span>
+      ) : null}
+      {state.worker.carriedMilk > 0 ? (
+        <span>{t('hud.milk', { count: state.worker.carriedMilk })}</span>
+      ) : null}
+      {silo.built ? (
+        <span data-testid="egg-tower-silo-count">
+          {t('hud.silo', {
+            count: Math.floor(silo.wheat),
+            capacity: siloCapacity,
+          })}
+        </span>
+      ) : null}
+      <span>
+        {t('hud.stand', {
+          count: standCount,
+          capacity: standCapacity,
+        })}
+      </span>
+      {payroll > 0 ? (
+        <span>{t('hud.payroll', { cost: formatCurrency(payroll) })}</span>
+      ) : null}
+      {hasLoans ? (
+        <span className="text-muted-foreground">
+          {t('loan.total', {
+            remaining: formatCurrency(totalLoanRemaining),
+          })}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+function MarketingBadge({ secondsRemaining }: { secondsRemaining: number }) {
+  const t = useTranslations('eggTower');
+  const seconds = Math.ceil(secondsRemaining);
+
+  return (
+    <Badge
+      variant="default"
+      className="text-xs"
+      title={t('hud.marketingTooltip', { seconds })}
+      data-testid="egg-tower-marketing"
+    >
+      {t('hud.marketing', { seconds })}
+    </Badge>
+  );
+}
+
 export function GameHud({ state }: { state: GameState }) {
   const t = useTranslations('eggTower');
   const derived = getDerivedStats(state.upgrades);
@@ -104,42 +237,19 @@ export function GameHud({ state }: { state: GameState }) {
     state.worker.carriedWheat +
     state.worker.carriedMilk;
   const front = getFrontCustomer(state.market);
-  const frontOrder = front
-    ? front.order
-        .filter((line) => line.remaining > 0)
-        .map((line) =>
-          t('hud.orderItem', {
-            count: line.remaining,
-            product: t(`hud.product.${line.product}` as const),
-          }),
-        )
-        .join(', ')
-    : '';
+  const frontOrder = formatFrontOrder(state, t);
   const queued = getQueueCustomers(state.market.customers).length;
-  const standStock = state.market.stand;
-  const standCount =
-    standStock.raw +
-    standStock.cooked +
-    standStock.rawRotten +
-    standStock.cookedRotten +
-    standStock.bread +
-    standStock.milk +
-    standStock.cheese +
-    standStock.butter +
-    standStock.breadRotten +
-    standStock.milkRotten +
-    standStock.cheeseRotten +
-    standStock.butterRotten;
+  const standCount = countStandStock(state.market.stand);
   const silo = state.buildings.silo;
   const siloCapacity = getSiloCapacity(silo.level);
   const hasLayingHens = state.coops.some(
     (coop) => coop.unlocked && coop.hens > 0,
   );
-  const noCorn = hasLayingHens && (!silo.built || silo.wheat <= 0.01);
+  const hasNoWheat = hasLayingHens && (!silo.built || silo.wheat <= 0.01);
   const totalLoanRemaining = getTotalLoanRemaining(state);
-  const hasLoans = hasActiveLoan(state);
   const payroll = getPayrollPerMinute(state);
-  const showFeedWarning = noCorn;
+  const showFeedWarning = hasNoWheat;
+  const showMarketing = state.marketingRemaining > 0;
   const showPayrollWarning = state.accounting.payrollUnpaid && payroll > 0;
   const showTruck = state.truck.phase !== 'away';
   const truckLoad = getPickupTruckLoad(state.truck);
@@ -197,6 +307,9 @@ export function GameHud({ state }: { state: GameState }) {
           </div>
           <DebtBadge state={state} />
           <DayCycleBadge state={state} />
+          {showMarketing ? (
+            <MarketingBadge secondsRemaining={state.marketingRemaining} />
+          ) : null}
         </div>
         <div className="flex flex-wrap gap-2">
           <div
@@ -220,7 +333,7 @@ export function GameHud({ state }: { state: GameState }) {
               raw: state.worker.carriedRaw,
               cooked: state.worker.carriedCooked,
               rotten: state.worker.carriedRotten,
-              corn: state.worker.carriedWheat,
+              wheat: state.worker.carriedWheat,
               milk: state.worker.carriedMilk,
               capacity: derived.capacity,
             })}
@@ -252,60 +365,15 @@ export function GameHud({ state }: { state: GameState }) {
       ) : null}
 
       <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-2 p-3">
-        <div
-          className="bg-background/80 flex flex-wrap items-center gap-2 rounded-lg px-3 py-1.5 text-xs shadow-sm backdrop-blur-sm"
-          title={t('hud.statsTooltip', {
-            payroll: formatCurrency(payroll),
-            remaining: formatCurrency(totalLoanRemaining),
-          })}
-        >
-          <span>
-            {t('hud.rawEggs')}: {state.worker.carriedRaw}
-          </span>
-          <span>
-            {t('hud.cookedEggs')}: {state.worker.carriedCooked}
-          </span>
-          {state.worker.carriedRotten > 0 ? (
-            <span className="text-error">
-              {t('hud.rottenEggs', { count: state.worker.carriedRotten })}
-            </span>
-          ) : null}
-          {state.worker.carriedWheat > 0 ? (
-            <span>
-              {t('hud.corn', {
-                count: state.worker.carriedWheat,
-                capacity: derived.capacity,
-              })}
-            </span>
-          ) : null}
-          {state.worker.carriedMilk > 0 ? (
-            <span>{t('hud.milk', { count: state.worker.carriedMilk })}</span>
-          ) : null}
-          {state.buildings.silo.built ? (
-            <span data-testid="egg-tower-silo-count">
-              {t('hud.silo', {
-                count: Math.floor(silo.wheat),
-                capacity: siloCapacity,
-              })}
-            </span>
-          ) : null}
-          <span>
-            {t('hud.stand', {
-              count: standCount,
-              capacity: derived.queueStandCapacity,
-            })}
-          </span>
-          {payroll > 0 ? (
-            <span>{t('hud.payroll', { cost: formatCurrency(payroll) })}</span>
-          ) : null}
-          {hasLoans ? (
-            <span className="text-muted-foreground">
-              {t('loan.total', {
-                remaining: formatCurrency(totalLoanRemaining),
-              })}
-            </span>
-          ) : null}
-        </div>
+        <HudStatsBar
+          state={state}
+          capacity={derived.capacity}
+          standCount={standCount}
+          standCapacity={derived.queueStandCapacity}
+          siloCapacity={siloCapacity}
+          payroll={payroll}
+          totalLoanRemaining={totalLoanRemaining}
+        />
         <div className="flex flex-wrap items-end gap-2">
           {showTruck ? (
             <Badge
