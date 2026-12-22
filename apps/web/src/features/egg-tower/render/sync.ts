@@ -33,8 +33,10 @@ import {
   type DairyView,
   type SiloView,
   syncBakery,
+  syncBakeryBars,
   syncCornfield,
   syncDairy,
+  syncDairyBars,
   syncSilo,
 } from './models/buildings-farm';
 import { COOP_CHICKEN_Y, COOP_YARD_ROAM } from './models/coop-model';
@@ -44,6 +46,11 @@ import { type ExplosionPool, syncExplosions } from './models/explosions';
 import { type LampsView, syncLamps } from './models/lamps';
 import type { StationLabel } from './models/station-label';
 import { type StationViews, syncStations } from './models/stations';
+import {
+  getDairyMilkingStatus,
+  getProcessingBarStatuses,
+  getWheatHandPickStatus,
+} from './models/status-bars';
 import { syncTruck, type TruckView } from './models/truck';
 import { syncWeasels, type WeaselPool } from './models/weasels';
 
@@ -393,14 +400,34 @@ export function syncSceneViews(
     state.buildings.dairy.milk,
     state.elapsed,
   );
+  const processingBars = getProcessingBarStatuses(state);
+  syncDairyBars(
+    dairy,
+    state.buildings.dairy.built,
+    {
+      milk: getDairyMilkingStatus(state),
+      churn: processingBars.churn,
+    },
+    state.elapsed,
+  );
   const isBakeryActive =
     state.buildings.bakery &&
     (state.kitchen.millTimer > 0 || state.kitchen.bakeTimer > 0);
   syncBakery(bakery, state.buildings.bakery, isBakeryActive, state.elapsed);
+  syncBakeryBars(
+    bakery,
+    state.buildings.bakery,
+    {
+      mill: processingBars.mill,
+      bake: processingBars.bake,
+    },
+    state.elapsed,
+  );
   syncCornfield(
     cornfield,
     state.buildings.wheatField.map((clump) => clump.regrowTimer),
     state.elapsed,
+    getWheatHandPickStatus(state),
   );
   syncWorkerScytheAndCorn(worker, state);
   syncStand(stand, state);

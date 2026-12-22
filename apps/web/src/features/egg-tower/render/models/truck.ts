@@ -4,13 +4,16 @@ import {
   getPickupTruckLoad,
   PICKUP_TRUCK_CAPACITY,
   PICKUP_TRUCK_GATE_Z,
+  PICKUP_TRUCK_MAX_WAIT_SECONDS,
   PICKUP_TRUCK_PARKED_FACING,
 } from '../../game';
 import { addMesh } from '../core/mesh';
 import {
   createProgressBar,
+  createWorldBar,
   type ProgressBar,
   updateProgressBar,
+  updateWorldBar,
 } from '../core/progress';
 import type { FarmWorld } from '../core/world';
 import { createEggStack, type EggStack } from './egg-stack';
@@ -33,6 +36,8 @@ export interface TruckView {
   loadStack: EggStack;
   body: THREE.Group;
   progress: ProgressBar;
+  /** Departure countdown bar stacked beneath the load bar. */
+  departure: ProgressBar;
   visible: boolean;
 }
 
@@ -175,7 +180,23 @@ export function createTruckView(world: FarmWorld): TruckView {
   });
   progress.group.rotation.x = 0.7;
 
-  return { root, wheels, loadStack, body, progress, visible: false };
+  const departure = createWorldBar(world, {
+    parent: root,
+    position: [0, 1.34, 0],
+    width: 1.05,
+    fillProgram: materials.star,
+  });
+  departure.group.rotation.x = 0.7;
+
+  return {
+    root,
+    wheels,
+    loadStack,
+    body,
+    progress,
+    departure,
+    visible: false,
+  };
 }
 
 function smoothstep(t: number): number {
@@ -217,17 +238,27 @@ export function syncTruck(view: TruckView, state: GameState): void {
   });
 
   // Loading progress bar appears while parked/loading; flashes full as the
-  // bed fills up before the truck drives off.
+  // bed fills up before the truck drives off. A departure countdown bar drains
+  // directly beneath it over PICKUP_TRUCK_MAX_WAIT_SECONDS, turning amber then
+  // red as the window closes.
   const loading = truck.phase === 'parked' || truck.phase === 'loading';
   if (!loading) {
     updateProgressBar(view.progress, 0, { state: 'idle' });
-  } else {
-    const isFull = loadRatio >= 0.999;
-    updateProgressBar(view.progress, loadRatio, {
-      elapsed: state.elapsed,
-      state: isFull ? 'full' : loadRatio > 0 ? 'progress' : 'idle',
-    });
+    updateWorldBar(view.departure, 0, 'drain', { state: 'idle' });
+    return;
   }
+  const isFull = loadRatio >= 0.999;
+  updateProgressBar(view.progress, loadRatio, {
+    elapsed: state.elapsed,
+    state: isFull ? 'full' : loadRatio > 0 ? 'progress' : 'idle',
+  });
+  const waited =
+    truck.phase === 'loading'
+      ? Math.max(0, truck.phaseTimer / PICKUP_TRUCK_MAX_WAIT_SECONDS)
+      : 0;
+  updateWorldBar(view.departure, waited, 'drain', {
+    elapsed: state.elapsed,
+  });
 }
 
 /** True while the gate should be open (truck arriving, parked or leaving). */

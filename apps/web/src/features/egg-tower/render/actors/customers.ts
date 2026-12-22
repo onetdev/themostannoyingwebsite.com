@@ -149,13 +149,17 @@ export function syncCustomers(pool: CustomerPool, state: GameState) {
     view.group.position.set(customer.x, 0, customer.z);
     view.group.rotation.y = customer.facing;
     const isLeaving = customer.phase === 'leaving';
+    const isWaiting = customer.phase === 'waiting';
+    const patienceRatio = isWaiting
+      ? Math.min(1, Math.max(0, 1 - customer.anger))
+      : 0;
     const items = getOrderBubbleItems(customer.order);
     view.orderBubble.visible = !isLeaving && items.length > 0;
     if (view.orderBubble.visible) {
       refreshCanvasSprite(
         view.orderSprite,
-        () => drawOrderBubble(view.orderLabel, items),
-        getOrderBubbleKey(items),
+        () => drawOrderBubble(view.orderLabel, items, patienceRatio),
+        getOrderBubbleKey(items, patienceRatio),
       );
       const scale = ORDER_BUBBLE_PIXEL_SCALE;
       view.orderBubble.scale.set(

@@ -185,11 +185,15 @@ function makeTargets() {
         new THREE.Object3D(),
         new THREE.Object3D(),
       ],
+      milkProgress: makeProgress([0, 2.5, 0]),
+      churnProgress: makeProgress([0, 2.28, 0]),
     } as RuntimeGlbTargets['dairy'],
     bakery: {
       root: new THREE.Group(),
       ovenGlow: new THREE.Group(),
       smoke: { anchor: new THREE.Group(), puffs: [] },
+      millProgress: makeProgress([0, 2.36, 0]),
+      bakeProgress: makeProgress([0, 2.6, 0]),
     } as RuntimeGlbTargets['bakery'],
     dataCenter: {
       root: new THREE.Group(),
