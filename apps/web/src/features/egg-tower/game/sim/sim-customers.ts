@@ -48,7 +48,8 @@ export function buildCustomerOrder(
     (product) =>
       product === 'rawEgg' ||
       product === 'cookedEgg' ||
-      product === 'cornbread' ||
+      product === 'bread' ||
+      product === 'milk' ||
       product === 'cheese' ||
       product === 'butter',
   );
@@ -88,7 +89,7 @@ export function createQueueCustomer({
 }: CreateCustomerOptions): CustomerState {
   const slot = getQueueSlot(slotIndex);
   const waiting = phase === 'waiting';
-  const demand = derived.customerDemand + derived.marketingOrderBonus;
+  const demand = derived.customerDemand;
   const order = buildCustomerOrder(demand, unlockedProducts);
   return {
     id,
@@ -115,10 +116,10 @@ function orderProductsForState(state: GameState): ProductId[] {
     ? ['cookedEgg', 'rawEgg']
     : ['rawEgg'];
   if (state.buildings.bakery && state.buildings.barnBuilt) {
-    products.push('cornbread');
+    products.push('bread');
   }
   if (state.buildings.dairy.built && state.buildings.barnBuilt) {
-    products.push('cheese', 'butter');
+    products.push('milk', 'cheese', 'butter');
   }
   return products;
 }

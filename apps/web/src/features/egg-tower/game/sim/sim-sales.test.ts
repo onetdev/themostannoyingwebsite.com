@@ -72,15 +72,15 @@ describe('sellToCustomer', () => {
       base,
       [
         { product: 'rawEgg', count: 1, remaining: 1 },
-        { product: 'cornbread', count: 1, remaining: 1 },
+        { product: 'bread', count: 1, remaining: 1 },
       ],
-      { raw: 4, cornbread: 1 },
+      { raw: 4, bread: 1 },
     );
     state.worker = { ...state.worker, carriedRaw: 1 };
     const sold = sellToCustomer({ state, user: 'worker', maxToSell: 2 });
     expect(sold).toBe(true);
     expect(state.worker.carriedRaw).toBe(0);
-    expect(state.market.stand.cornbread).toBe(0);
+    expect(state.market.stand.bread).toBe(0);
     expect(state.market.customers[0]?.served).toBe(true);
   });
 

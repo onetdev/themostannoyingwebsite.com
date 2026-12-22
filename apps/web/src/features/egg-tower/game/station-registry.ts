@@ -314,7 +314,7 @@ function getBuildingStations(state: GameState): PurchaseStation[] {
   const stations: PurchaseStation[] = [];
   const buildings = state.buildings;
   // Scythe and silo upgrades are offered from the very start: the silo is
-  // pre-built at level 1 and the scythe unlocks the corn loop immediately.
+  // pre-built at level 1 and the scythe unlocks the wheat loop immediately.
   if (!buildings.scythe) {
     stations.push(
       buildingStation({

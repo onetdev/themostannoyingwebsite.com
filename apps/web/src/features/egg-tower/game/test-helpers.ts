@@ -32,14 +32,14 @@ export function place(state: GameState, point: Vec2): GameState {
   };
 }
 
-/** Builds the barn and silo with a small corn reserve for tests that need them. */
-export function withBarn(state: GameState, corn = 20): GameState {
+/** Builds the barn and silo with a small wheat reserve for tests that need them. */
+export function withBarn(state: GameState, wheat = 20): GameState {
   return {
     ...state,
     buildings: {
       ...state.buildings,
       barnBuilt: true,
-      silo: { ...state.buildings.silo, built: true, corn },
+      silo: { ...state.buildings.silo, built: true, wheat },
     },
   };
 }

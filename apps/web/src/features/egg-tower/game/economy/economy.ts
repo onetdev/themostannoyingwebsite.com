@@ -11,6 +11,18 @@ import type {
   LoanState,
 } from '../types';
 
+/** Each built data-center block adds 10% to every sale, up to 1.5x at level 5. */
+export const DATA_CENTER_PRICE_MULTIPLIER_PER_LEVEL = 0.1;
+export const DATA_CENTER_MAX_MULTIPLIER_LEVEL = 5;
+
+export function getDataCenterPriceMultiplier(dataCenterLevel: number): number {
+  const clamped = Math.min(
+    Math.max(dataCenterLevel, 0),
+    DATA_CENTER_MAX_MULTIPLIER_LEVEL,
+  );
+  return 1 + DATA_CENTER_PRICE_MULTIPLIER_PER_LEVEL * clamped;
+}
+
 export interface SaleProceeds {
   gross: number;
   wallet: number;
@@ -114,10 +126,15 @@ function advanceLoanMilestones(
  * loans take their garnish in the order they were taken.
  */
 export function applySaleProceeds(
-  state: Pick<GameState, 'coins' | 'loans' | 'stats' | 'accounting'>,
+  state: Pick<
+    GameState,
+    'coins' | 'loans' | 'stats' | 'accounting' | 'dataCenterLevel'
+  >,
   gross: number,
 ): SaleProceeds {
-  const roundedGross = roundCurrency(gross);
+  const roundedGross = roundCurrency(
+    roundCurrency(gross) * getDataCenterPriceMultiplier(state.dataCenterLevel),
+  );
   let walletLeft = roundedGross;
   let totalGarnish = 0;
   const milestones: MilestoneHit[] = [];

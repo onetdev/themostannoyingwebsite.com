@@ -266,7 +266,7 @@ function syncCoopProgress(
   const eggCapacity = getCoopEggCapacity(data.storageLevel);
   const layInterval = getCoopLayInterval();
   const isFull = data.eggs + data.rotten >= eggCapacity;
-  const fed = state.buildings.silo.built && state.buildings.silo.corn > 0;
+  const fed = state.buildings.silo.built && state.buildings.silo.wheat > 0;
   const isLaying = !isFull && data.hens > 0 && fed;
   const progress = isFull
     ? 1
@@ -386,7 +386,7 @@ export function syncSceneViews(
   // Barn exists only once its plot is purchased; its tier is picked by the
   // GLB binding from `upgrades.kitchen`.
   kitchen.group.visible = state.buildings.barnBuilt;
-  syncSilo(silo, state.buildings.silo.built, state.buildings.silo.corn);
+  syncSilo(silo, state.buildings.silo.built, state.buildings.silo.wheat);
   syncDairy(
     dairy,
     state.buildings.dairy.built,
@@ -399,7 +399,7 @@ export function syncSceneViews(
   syncBakery(bakery, state.buildings.bakery, isBakeryActive, state.elapsed);
   syncCornfield(
     cornfield,
-    state.buildings.cornfield.map((clump) => clump.regrowTimer),
+    state.buildings.wheatField.map((clump) => clump.regrowTimer),
     state.elapsed,
   );
   syncWorkerScytheAndCorn(worker, state);
@@ -489,6 +489,6 @@ export function syncSceneViews(
 function syncWorkerScytheAndCorn(worker: WorkerView, state: GameState): void {
   worker.scythe.visible = state.buildings.scythe;
   worker.cornStack.forEach((cob, index) => {
-    cob.visible = index < Math.floor(state.worker.carriedCorn);
+    cob.visible = index < Math.floor(state.worker.carriedWheat);
   });
 }

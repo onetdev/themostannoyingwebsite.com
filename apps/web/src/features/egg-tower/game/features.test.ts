@@ -109,26 +109,39 @@ describe('egg tower one-at-a-time queue + orders', () => {
       ...withBarn(createInitialState()),
       upgrades: {
         ...createInitialState().upgrades,
-        market: 2,
+        market: 3,
       },
       buildings: {
         ...withBarn(createInitialState()).buildings,
         bakery: true,
-        dairy: { built: true, milk: 0, level: 1, bank: 0, fillTimer: 0 },
+        dairy: {
+          built: true,
+          cows: 0,
+          milk: 0,
+          level: 1,
+          bank: 0,
+          fillTimer: 0,
+        },
       },
     };
     const customer = stepMany(withSpecialty, 4).market.customers.find(
       (c) => c.id > 1,
     );
     expect(customer?.order.map((line) => line.product)).toEqual(
-      expect.arrayContaining(['cookedEgg', 'cornbread', 'cheese', 'butter']),
+      expect.arrayContaining([
+        'cookedEgg',
+        'bread',
+        'milk',
+        'cheese',
+        'butter',
+      ]),
     );
   });
 
   it('sells specialty products from the stand for a matching order', () => {
     const state = withBarn(createInitialState());
     const order = [
-      { product: 'cornbread' as const, count: 1, remaining: 1 },
+      { product: 'bread' as const, count: 1, remaining: 1 },
       { product: 'rawEgg' as const, count: 1, remaining: 1 },
     ];
     const setup: GameState = {
@@ -141,7 +154,7 @@ describe('egg tower one-at-a-time queue + orders', () => {
           order,
           remaining: 2,
         })),
-        stand: { ...state.market.stand, cornbread: 1 },
+        stand: { ...state.market.stand, bread: 1 },
       },
     };
     const next = stepSimulation(
@@ -150,7 +163,7 @@ describe('egg tower one-at-a-time queue + orders', () => {
       MAX_STEP_SECONDS,
     );
     expect(next.stats.customersServed).toBe(1);
-    expect(next.market.stand.cornbread).toBe(0);
+    expect(next.market.stand.bread).toBe(0);
   });
 });
 
@@ -163,7 +176,6 @@ describe('egg tower buildings, corn and feeding', () => {
     expect(stations).toContain('tool-scythe');
     expect(stations).toContain('silo');
     expect(stations).toContain('upgrade-kitchen');
-    expect(stations).not.toContain('upgrade-marketing');
     expect(stations).not.toContain('upgrade-bakery');
     expect(stations).not.toContain('upgrade-dairy');
     expect(stations).not.toContain('bakery');
@@ -177,31 +189,31 @@ describe('egg tower buildings, corn and feeding', () => {
 
   it('requires the scythe to cut corn and stacks cobs on the worker', () => {
     const state = withBarn(createInitialState());
-    const clump = state.buildings.cornfield[0];
+    const clump = state.buildings.wheatField[0];
     if (!clump) {
       throw new Error('expected a corn clump');
     }
     const atClump = place(state, { x: clump.x, z: clump.z });
     const withoutScythe = stepSimulation(atClump, IDLE, MAX_STEP_SECONDS);
-    expect(withoutScythe.worker.carriedCorn).toBe(0);
+    expect(withoutScythe.worker.carriedWheat).toBe(0);
 
     const withScythe: GameState = {
       ...atClump,
       buildings: { ...atClump.buildings, scythe: true },
     };
     const cut = stepSimulation(withScythe, IDLE, MAX_STEP_SECONDS);
-    expect(cut.worker.carriedCorn).toBeGreaterThan(0);
-    expect(cut.buildings.cornfield[0]?.regrowTimer).toBeGreaterThan(0);
+    expect(cut.worker.carriedWheat).toBeGreaterThan(0);
+    expect(cut.buildings.wheatField[0]?.regrowTimer).toBeGreaterThan(0);
   });
 
   it('deposits corn in the silo and consumes corn as coops lay', () => {
     const base = withBarn(createInitialState());
     const siloBuilt: GameState = {
       ...base,
-      worker: { ...base.worker, carriedCorn: 3 },
+      worker: { ...base.worker, carriedWheat: 3 },
       buildings: {
         ...base.buildings,
-        silo: { built: true, corn: 0, level: 1, bank: 0 },
+        silo: { built: true, wheat: 0, level: 1, bank: 0 },
       },
     };
     const deposited = stepSimulation(
@@ -209,10 +221,10 @@ describe('egg tower buildings, corn and feeding', () => {
       IDLE,
       MAX_STEP_SECONDS,
     );
-    expect(deposited.buildings.silo.corn).toBe(3);
-    expect(deposited.worker.carriedCorn).toBe(0);
-    const laid = stepMany(deposited, 8);
-    expect(laid.buildings.silo.corn).toBeLessThan(3);
+    expect(deposited.buildings.silo.wheat).toBe(3);
+    expect(deposited.worker.carriedWheat).toBe(0);
+    const laid = stepMany(deposited, 50);
+    expect(laid.buildings.silo.wheat).toBeLessThan(3);
     expect(laid.stats.eggsLaid).toBeGreaterThan(0);
   });
 
@@ -231,25 +243,25 @@ describe('egg tower buildings, corn and feeding', () => {
 });
 
 describe('egg tower bakery and dairy', () => {
-  it('bakes cornbread from cornmeal and raw eggs when the bakery exists', () => {
+  it('bakes bread from flour and raw eggs when the bakery exists', () => {
     const base = withBarn(createInitialState());
     const bakery: GameState = {
       ...base,
       buildings: {
         ...base.buildings,
         bakery: true,
-        silo: { ...base.buildings.silo, built: true, corn: 5 },
+        silo: { ...base.buildings.silo, built: true, wheat: 5 },
       },
-      kitchen: { ...base.kitchen, raw: 2, cornmeal: 2, cornbread: 0 },
+      kitchen: { ...base.kitchen, raw: 6, flour: 2, bread: 0 },
       worker: {
         ...base.worker,
         x: FARM_LAYOUT.kitchen.x + 2.3,
         z: FARM_LAYOUT.kitchen.z + 0.25,
       },
     };
-    const next = stepMany(bakery, 12);
-    expect(next.stats.cornbreadBaked).toBeGreaterThan(0);
-    expect(next.kitchen.cornbread).toBeGreaterThan(0);
+    const next = stepMany(bakery, 20);
+    expect(next.stats.breadBaked).toBeGreaterThan(0);
+    expect(next.kitchen.bread).toBeGreaterThan(0);
   });
 
   it('fills dairy milk and churns cheese and butter in the barn', () => {
@@ -258,7 +270,14 @@ describe('egg tower bakery and dairy', () => {
       ...base,
       buildings: {
         ...base.buildings,
-        dairy: { built: true, milk: 0, level: 1, bank: 0, fillTimer: 0 },
+        dairy: {
+          built: true,
+          cows: 0,
+          milk: 0,
+          level: 1,
+          bank: 0,
+          fillTimer: 0,
+        },
       },
       kitchen: { ...base.kitchen, milk: 4, raw: 0 },
       worker: {
@@ -279,17 +298,17 @@ describe('egg tower bakery and dairy', () => {
 describe('egg tower hand-picking, harvester and new upgrades', () => {
   it('hand-picks one corn per hold without a scythe while the scythe stays instant', () => {
     const state = createInitialState();
-    const clump = state.buildings.cornfield[0];
+    const clump = state.buildings.wheatField[0];
     if (!clump) throw new Error('expected a corn clump');
     const atClump = place(state, { x: clump.x, z: clump.z });
     const early = stepMany(atClump, 1.5);
-    expect(early.worker.carriedCorn).toBe(0);
+    expect(early.worker.carriedWheat).toBe(0);
     const picked = stepMany(atClump, 3);
-    expect(picked.worker.carriedCorn).toBe(1);
-    expect(picked.buildings.cornfield[0]?.regrowTimer).toBeGreaterThan(0);
+    expect(picked.worker.carriedWheat).toBe(1);
+    expect(picked.buildings.wheatField[0]?.regrowTimer).toBeGreaterThan(0);
     // Walking away resets the hold timer before a cob is picked.
     const movedAway = stepMany(atClump, 1);
-    expect(movedAway.worker.carriedCorn).toBe(0);
+    expect(movedAway.worker.carriedWheat).toBe(0);
     const reset = place(movedAway, {
       x: clump.x,
       z: clump.z + 5,
@@ -301,7 +320,7 @@ describe('egg tower hand-picking, harvester and new upgrades', () => {
       buildings: { ...atClump.buildings, scythe: true },
     };
     expect(
-      stepSimulation(scythe, IDLE, MAX_STEP_SECONDS).worker.carriedCorn,
+      stepSimulation(scythe, IDLE, MAX_STEP_SECONDS).worker.carriedWheat,
     ).toBe(2);
   });
 
@@ -310,12 +329,12 @@ describe('egg tower hand-picking, harvester and new upgrades', () => {
     const rich: GameState = {
       ...base,
       coins: 500,
-      stats: { ...base.stats, cornHarvested: 12 },
+      stats: { ...base.stats, wheatHarvested: 12 },
       buildings: {
         ...base.buildings,
         scythe: true,
-        silo: { ...base.buildings.silo, built: true, corn: 0 },
-        cornfield: base.buildings.cornfield.map((entry) => ({
+        silo: { ...base.buildings.silo, built: true, wheat: 0 },
+        wheatField: base.buildings.wheatField.map((entry) => ({
           ...entry,
           regrowTimer: 0,
         })),
@@ -336,14 +355,14 @@ describe('egg tower hand-picking, harvester and new upgrades', () => {
       worker: { ...hired.worker, x: 0.5, z: 8.5 },
     };
     const after = stepMany(working, 20);
-    expect(after.stats.cornHarvested).toBeGreaterThan(12);
-    expect(after.buildings.silo.corn).toBeGreaterThan(0);
+    expect(after.stats.wheatHarvested).toBeGreaterThan(12);
+    expect(after.buildings.silo.wheat).toBeGreaterThan(0);
     // Once the field is clear the harvester idles instead of walking forever.
     const cleared: GameState = {
       ...after,
       buildings: {
         ...after.buildings,
-        cornfield: after.buildings.cornfield.map((entry) => ({
+        wheatField: after.buildings.wheatField.map((entry) => ({
           ...entry,
           regrowTimer: 999,
         })),
@@ -354,7 +373,7 @@ describe('egg tower hand-picking, harvester and new upgrades', () => {
           ...after.employees.harvester,
           goal: 'idle',
           path: [],
-          carriedCorn: 0,
+          carriedWheat: 0,
         },
       },
     };
@@ -369,13 +388,13 @@ describe('egg tower hand-picking, harvester and new upgrades', () => {
       automation: { ...state.automation, harvester: true },
       employees: {
         ...state.employees,
-        harvester: { ...state.employees.harvester, carriedCorn: 5 },
+        harvester: { ...state.employees.harvester, carriedWheat: 5 },
       },
     };
     const fired = fireEmployee(loaded, 'harvester');
     expect(fired.automation.harvester).toBe(false);
-    expect(fired.employees.harvester.carriedCorn).toBe(0);
-    expect(fired.buildings.silo.corn).toBe(5);
+    expect(fired.employees.harvester.carriedWheat).toBe(0);
+    expect(fired.buildings.silo.wheat).toBe(5);
   });
 
   it('unlocks new upgrade pads only when their building exists', () => {
@@ -384,7 +403,6 @@ describe('egg tower hand-picking, harvester and new upgrades', () => {
     expect(ids).toContain('upgrade-coldCellar');
     expect(ids).toContain('upgrade-irrigation');
     expect(ids).toContain('upgrade-guardDog');
-    expect(ids).not.toContain('upgrade-marketing');
     expect(ids).not.toContain('upgrade-bakery');
     expect(ids).not.toContain('upgrade-dairy');
     const built: GameState = {
@@ -397,25 +415,23 @@ describe('egg tower hand-picking, harvester and new upgrades', () => {
       },
     };
     const builtIds = getPurchaseStations(built).map((station) => station.id);
-    expect(builtIds).toContain('upgrade-marketing');
     expect(builtIds).toContain('upgrade-bakery');
     expect(builtIds).toContain('upgrade-dairy');
   });
 
-  it('scales rot, corn, weasels, marketing and specialty batches from the new upgrades', () => {
+  it('scales rot, wheat, weasels and specialty batches from the new upgrades', () => {
     const base = getDerivedStats(createInitialState().upgrades);
     const upgraded = getDerivedStats({
       ...createInitialState().upgrades,
       coldCellar: 3,
       irrigation: 3,
       guardDog: 3,
-      marketing: 3,
       bakery: 3,
       dairy: 3,
     });
     expect(upgraded.rotMultiplier).toBeLessThan(base.rotMultiplier);
-    expect(upgraded.cornRegrowSeconds).toBeLessThan(base.cornRegrowSeconds);
-    expect(upgraded.cornYield).toBeGreaterThan(base.cornYield);
+    expect(upgraded.wheatRegrowSeconds).toBeLessThan(base.wheatRegrowSeconds);
+    expect(upgraded.wheatYield).toBeGreaterThan(base.wheatYield);
     expect(upgraded.handPickSeconds).toBeLessThan(base.handPickSeconds);
     expect(upgraded.weaselIntervalMultiplier).toBeGreaterThan(
       base.weaselIntervalMultiplier,
@@ -423,12 +439,13 @@ describe('egg tower hand-picking, harvester and new upgrades', () => {
     expect(upgraded.weaselProtectedHens).toBeGreaterThan(
       base.weaselProtectedHens,
     );
-    expect(upgraded.starChance).toBeGreaterThan(base.starChance);
-    expect(upgraded.marketingOrderBonus).toBeGreaterThan(
-      base.marketingOrderBonus,
+    expect(upgraded.starChance).toBe(base.starChance);
+    expect(upgraded.marketingStarChanceBonus).toBe(
+      base.marketingStarChanceBonus,
     );
+    expect(upgraded.marketingOrderBonus).toBe(base.marketingOrderBonus);
     expect(upgraded.bakeDuration).toBeLessThan(base.bakeDuration);
-    expect(upgraded.churnDuration).toBeLessThan(base.churnDuration);
+    expect(upgraded.cheeseChurnDuration).toBeLessThan(base.cheeseChurnDuration);
     expect(upgraded.bakeryBatch).toBeGreaterThan(0);
     expect(upgraded.dairyBatch).toBeGreaterThan(0);
   });
@@ -455,7 +472,7 @@ describe('egg tower hand-picking, harvester and new upgrades', () => {
     expect(cellar.coops[0]?.rotten).toBeLessThan(plain.coops[0]?.rotten ?? 0);
   });
 
-  it('bakes cornbread in bigger batches with the bakery upgrade', () => {
+  it('bakes bread in bigger batches with the bakery upgrade', () => {
     const state = createInitialState();
     const base: GameState = {
       ...state,
@@ -472,13 +489,13 @@ describe('egg tower hand-picking, harvester and new upgrades', () => {
         ...state.buildings,
         barnBuilt: true,
         bakery: true,
-        silo: { ...state.buildings.silo, built: true, corn: 50 },
+        silo: { ...state.buildings.silo, built: true, wheat: 50 },
       },
       kitchen: {
         ...state.kitchen,
         raw: 6,
-        cornmeal: 6,
-        cornbread: 0,
+        flour: 6,
+        bread: 0,
       },
     };
     const plain = stepMany(base, 10);
@@ -489,7 +506,7 @@ describe('egg tower hand-picking, harvester and new upgrades', () => {
       },
       10,
     );
-    expect(upgraded.kitchen.cornbread).toBeGreaterThan(0);
-    expect(upgraded.kitchen.cornbread).toBeGreaterThan(plain.kitchen.cornbread);
+    expect(upgraded.kitchen.bread).toBeGreaterThan(0);
+    expect(upgraded.kitchen.bread).toBeGreaterThan(plain.kitchen.bread);
   });
 });

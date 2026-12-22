@@ -12,9 +12,9 @@ import type { GameInput, GameState, SimulationEvent, Vec2 } from '../types';
 import { resolveWorkerPositionForState } from './collision';
 import {
   collectMilkAtDairy,
-  cutCornAtWorker,
-  depositCornAtSilo,
+  cutWheatAtWorker,
   depositMilkAtBarn,
+  depositWheatAtSilo,
   workerNearBarn,
 } from './sim-farm';
 import { discardStockRotten } from './sim-rot';
@@ -185,7 +185,7 @@ function collectFromNearbyCoops(
       worker.carriedRaw -
       worker.carriedCooked -
       worker.carriedRotten -
-      worker.carriedCorn -
+      worker.carriedWheat -
       worker.carriedMilk;
     if (space <= 0) {
       break;
@@ -387,8 +387,8 @@ function updateWorkerInteractions(
     events,
   );
 
-  cutCornAtWorker(state, events, dt);
-  depositCornAtSilo(state, events);
+  cutWheatAtWorker(state, events, dt);
+  depositWheatAtSilo(state, events);
   collectMilkAtDairy(state, events);
   depositMilkAtBarn(state, events);
 

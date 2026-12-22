@@ -19,7 +19,6 @@ import type { EmployeeState, GameState, SimulationEvent, Vec2 } from '../types';
 import { getActiveObstacles } from './collision';
 import { stepCollector } from './employees/collector';
 import { stepCook } from './employees/cook';
-import { stepFarmhand } from './employees/farmhand';
 import { stepHarvester } from './employees/harvester';
 import { stepRunner } from './employees/runner';
 import { stepTrashCollector } from './employees/trash';
@@ -47,10 +46,10 @@ export function createEmployees(): Record<AutomationId, EmployeeState> {
       carriedCooked: 0,
       carriedRotten: 0,
       carriedRotTimer: 0,
-      carriedCorn: 0,
+      carriedWheat: 0,
       carriedMilk: 0,
       carriedSpecialty: [],
-      cornTarget: -1,
+      wheatTarget: -1,
       timer: 0,
     };
   };
@@ -59,7 +58,6 @@ export function createEmployees(): Record<AutomationId, EmployeeState> {
     autoCook: create('autoCook'),
     marketRunner: create('marketRunner'),
     autoTrash: create('autoTrash'),
-    farmhand: create('farmhand'),
     harvester: create('harvester'),
   };
 }
@@ -79,10 +77,10 @@ function resetEmployee(employee: EmployeeState): EmployeeState {
     carriedCooked: 0,
     carriedRotten: 0,
     carriedRotTimer: 0,
-    carriedCorn: 0,
+    carriedWheat: 0,
     carriedMilk: 0,
     carriedSpecialty: [],
-    cornTarget: -1,
+    wheatTarget: -1,
     timer: 0,
   };
 }
@@ -99,7 +97,7 @@ export function employeeCarriedTotal(employee: EmployeeState): number {
     employee.carriedRaw +
     employee.carriedCooked +
     employee.carriedRotten +
-    employee.carriedCorn +
+    employee.carriedWheat +
     employee.carriedMilk +
     specialtyCarriedTotal(employee)
   );
@@ -107,7 +105,7 @@ export function employeeCarriedTotal(employee: EmployeeState): number {
 
 /**
  * Fires a hired employee with no refund. Carried fresh eggs are returned to
- * their nearest source stock (any overflow is discarded), carried corn/milk
+ * their nearest source stock (any overflow is discarded), carried wheat/milk
  * goes back to the silo/dairy, and carried rotten eggs go to the trash.
  */
 export function fireEmployee(state: GameState, id: AutomationId): GameState {
@@ -144,15 +142,16 @@ export function fireEmployee(state: GameState, id: AutomationId): GameState {
       } else {
         trashed += Math.floor(employee.carriedRaw + employee.carriedCooked);
       }
-    } else if (id === 'farmhand' || id === 'harvester') {
-      // Corn/milk go back to their source buildings, eggs to the barn.
-      const returnCorn = Math.floor(employee.carriedCorn);
+    } else if (id === 'harvester') {
+      // Wheat/milk go back to their source buildings, eggs to the barn.
+      const returnWheat = Math.floor(employee.carriedWheat);
       const siloRoom = Math.max(
         0,
-        getSiloCapacity(state.buildings.silo.level) - state.buildings.silo.corn,
+        getSiloCapacity(state.buildings.silo.level) -
+          state.buildings.silo.wheat,
       );
-      const cornReturned = Math.min(siloRoom, returnCorn);
-      trashed += returnCorn - cornReturned;
+      const wheatReturned = Math.min(siloRoom, returnWheat);
+      trashed += returnWheat - wheatReturned;
       const returnMilk = Math.floor(employee.carriedMilk);
       const dairyRoom = Math.max(
         0,
@@ -165,7 +164,7 @@ export function fireEmployee(state: GameState, id: AutomationId): GameState {
         ...state.buildings,
         silo: {
           ...state.buildings.silo,
-          corn: state.buildings.silo.corn + cornReturned,
+          wheat: state.buildings.silo.wheat + wheatReturned,
         },
         dairy: {
           ...state.buildings.dairy,
@@ -198,11 +197,13 @@ export function fireEmployee(state: GameState, id: AutomationId): GameState {
       for (const item of employee.carriedSpecialty) {
         const count = Math.floor(item.count);
         if (count <= 0) continue;
-        if (item.product === 'cornbread') {
+        if (item.product === 'bread') {
           nextKitchen = {
             ...nextKitchen,
-            cornbread: nextKitchen.cornbread + count,
+            bread: nextKitchen.bread + count,
           };
+        } else if (item.product === 'milk') {
+          nextKitchen = { ...nextKitchen, milk: nextKitchen.milk + count };
         } else if (item.product === 'cheese') {
           nextKitchen = { ...nextKitchen, cheese: nextKitchen.cheese + count };
         } else if (item.product === 'butter') {
@@ -394,7 +395,6 @@ const EMPLOYEE_STEPS: Record<AutomationId, EmployeeStep> = {
   autoCook: stepCook,
   marketRunner: stepRunner,
   autoTrash: stepTrashCollector,
-  farmhand: stepFarmhand,
   harvester: stepHarvester,
 };
 

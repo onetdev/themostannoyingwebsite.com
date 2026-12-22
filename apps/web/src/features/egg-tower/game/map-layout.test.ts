@@ -7,7 +7,6 @@ import {
   getDerivedStats,
   getSiloPadPosition,
   getTrashPoint,
-  MAX_STEP_SECONDS,
   PURCHASE_DWELL_SECONDS,
   STATION_POINTS,
 } from '.';
@@ -20,15 +19,13 @@ import {
   getActiveObstacles,
   resolveWorkerPositionForState,
 } from './sim/collision';
-import { createInitialState, stepSimulation } from './sim/simulation';
+import { createInitialState } from './sim/simulation';
 import {
   getPurchaseStations,
   isPointInStation,
   PURCHASE_PAD_POSITIONS,
 } from './stations';
 import type { GameState, Vec2 } from './types';
-
-const IDLE = { move: { x: 0, z: 0 } };
 
 function allBuiltState(dataCenterLevel = 0): GameState {
   const state = createInitialState();
@@ -40,8 +37,8 @@ function allBuiltState(dataCenterLevel = 0): GameState {
       barnBuilt: true,
       scythe: true,
       bakery: true,
-      silo: { ...state.buildings.silo, built: true, level: 2, corn: 20 },
-      dairy: { ...state.buildings.dairy, built: true, milk: 4 },
+      silo: { ...state.buildings.silo, built: true, level: 2, wheat: 20 },
+      dairy: { ...state.buildings.dairy, built: true, cows: 1, milk: 4 },
     },
   };
 }
@@ -153,10 +150,10 @@ describe('egg tower map layout', () => {
     }
   });
 
-  it('makes every corn clump reachable and cuttable by the worker', () => {
+  it('makes every wheat clump reachable and cuttable by the worker', () => {
     for (const level of [0, 1]) {
       const state = allBuiltState(level);
-      for (const clump of state.buildings.cornfield) {
+      for (const clump of state.buildings.wheatField) {
         expect({
           level,
           clump: clump.id,
@@ -183,7 +180,7 @@ describe('egg tower map layout', () => {
       getDairyGatePoint(),
       STATION_POINTS.stand,
       getTrashPoint(),
-      AUTOMATION_DEFINITIONS.farmhand.home,
+      AUTOMATION_DEFINITIONS.harvester.home,
     ];
     const isInsideSinglePatch = (from: Vec2, to: Vec2) => {
       const steps = Math.max(
@@ -231,66 +228,6 @@ describe('egg tower map layout', () => {
     }
   });
 
-  it('hires the farmhand from its pad and harvests corn into the silo', () => {
-    const base = allBuiltState(0);
-    const farmhandPad = PURCHASE_PAD_POSITIONS['automation-farmhand'];
-    if (!farmhandPad) throw new Error('expected a farmhand pad');
-    let state: GameState = {
-      ...base,
-      coins: 500,
-      stats: { ...base.stats, eggsCollected: 10 },
-      coops: base.coops.map((coop) =>
-        coop.unlocked ? { ...coop, eggs: 0 } : coop,
-      ),
-      kitchen: { ...base.kitchen, raw: 0, cooked: 0 },
-      buildings: {
-        ...base.buildings,
-        // Only the corn loop is exercised here; keep dairy empty so the
-        // farmhand does not pick milk first.
-        dairy: { ...base.buildings.dairy, built: true, milk: 0 },
-        silo: { ...base.buildings.silo, built: true, corn: 0 },
-        cornfield: base.buildings.cornfield.map((clump) => ({
-          ...clump,
-          regrowTimer: 0,
-        })),
-      },
-    };
-    // Make the starting position sit on the farmhand pad so the worker can buy it.
-    const padStation = getPurchaseStations(state).find(
-      (station) => station.id === 'automation-farmhand',
-    );
-    expect(padStation).toBeDefined();
-    expect(padStation?.locked).toBe(false);
-    state = {
-      ...state,
-      worker: {
-        ...state.worker,
-        x: farmhandPad.x,
-        z: farmhandPad.z,
-        isMoving: false,
-        target: null,
-      },
-    };
-    for (let tick = 0; tick < 80; tick += 1) {
-      state = stepSimulation(state, IDLE, MAX_STEP_SECONDS);
-    }
-    expect(state.automation.farmhand).toBe(true);
-    // Park the worker away from pads so only the farmhand's harvest loop runs.
-    const steps = Math.ceil(15 / MAX_STEP_SECONDS);
-    for (let tick = 0; tick < steps; tick += 1) {
-      state = stepSimulation(
-        {
-          ...state,
-          worker: { ...state.worker, x: 0.2, z: 0.6, target: null },
-        },
-        IDLE,
-        MAX_STEP_SECONDS,
-      );
-    }
-    expect(state.stats.cornHarvested).toBeGreaterThan(0);
-    expect(state.buildings.silo.corn).toBeGreaterThan(0);
-  });
-
   it('lets a debt-free player buy the barn, scythe and silo from starter cash', () => {
     const starter = createInitialState();
     expect(starter.coins).toBe(50);
@@ -307,6 +244,7 @@ describe('egg tower map layout', () => {
     const derived = getDerivedStats(starter.upgrades);
     expect(derived).toBeTruthy();
     expect(PURCHASE_DWELL_SECONDS).toBeLessThan(1);
-    expect(AUTOMATION_ORDER).toContain('farmhand');
+    expect(AUTOMATION_ORDER).not.toContain('farmhand');
+    expect(AUTOMATION_ORDER).toContain('harvester');
   });
 });

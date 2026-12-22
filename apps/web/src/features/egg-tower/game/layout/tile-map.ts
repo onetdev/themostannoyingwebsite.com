@@ -50,18 +50,15 @@ export const PAD_TILES: Record<string, TilePoint> = {
   'upgrade-worker': { tx: 1, tz: 2 },
   'upgrade-market': { tx: -1, tz: 4 },
   'upgrade-kitchen': { tx: -8, tz: 1 },
-  'upgrade-queue': { tx: -3, tz: 7 },
   'upgrade-coldCellar': { tx: -7, tz: 4 },
   'upgrade-irrigation': { tx: -4, tz: -7 },
   'upgrade-guardDog': { tx: 2, tz: -1 },
-  'upgrade-marketing': { tx: -5, tz: 7 },
   'upgrade-bakery': { tx: -1, tz: 2 },
   'upgrade-dairy': { tx: -11, tz: 3 },
   'automation-autoCollector': { tx: 4, tz: -1 },
   'automation-autoCook': { tx: -8, tz: 0 },
   'automation-marketRunner': { tx: 2, tz: 4 },
   'automation-autoTrash': { tx: -9, tz: 2 },
-  'automation-farmhand': { tx: -2, tz: -7 },
   'automation-harvester': { tx: -1, tz: -7 },
   'tool-scythe': { tx: -5, tz: 2 },
   silo: { tx: -6, tz: 2 },
@@ -118,7 +115,6 @@ export const UPGRADE_PROP_TILES = {
   coldCellar: { tx: -6, tz: 5 },
   irrigation: { tx: -4, tz: -6 },
   guardDog: { tx: 3, tz: -2 },
-  marketing: { tx: -5, tz: 8 },
   bakery: { tx: -3, tz: 0 },
   dairy: { tx: -11, tz: 7 },
 } as const satisfies Record<string, TilePoint>;
@@ -129,7 +125,7 @@ export const WORKER_START_TILE: TilePoint = { tx: 0, tz: 1 };
 export const HARVESTER_HOME_TILE: TilePoint = { tx: -1, tz: -7 };
 export const BARN_SILO_POINT_TILE: TilePoint = { tx: -6, tz: 2 };
 export const BARN_POINT_TILE: TilePoint = { tx: -9, tz: 1 };
-export const CORN_FIELD_ACTION_TILE: TilePoint = { tx: 0, tz: -7 };
+export const WHEAT_FIELD_ACTION_TILE: TilePoint = { tx: 0, tz: -7 };
 export const TRASH_POINT_TILE: TilePoint = { tx: -8, tz: 2 };
 export const DAIRY_GATE_TILE: TilePoint = { tx: -12, tz: 3 };
 export const STAND_POINT_TILE: TilePoint = { tx: 0, tz: 7 };

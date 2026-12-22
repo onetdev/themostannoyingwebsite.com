@@ -14,8 +14,10 @@ export function getStandProduct(
       return stand.raw;
     case 'cookedEgg':
       return stand.cooked;
-    case 'cornbread':
-      return stand.cornbread;
+    case 'bread':
+      return stand.bread;
+    case 'milk':
+      return stand.milk;
     case 'cheese':
       return stand.cheese;
     case 'butter':
@@ -34,8 +36,10 @@ export function getStandRotten(
       return stand.rawRotten;
     case 'cookedEgg':
       return stand.cookedRotten;
-    case 'cornbread':
-      return stand.cornbreadRotten;
+    case 'bread':
+      return stand.breadRotten;
+    case 'milk':
+      return stand.milkRotten;
     case 'cheese':
       return stand.cheeseRotten;
     case 'butter':
@@ -57,8 +61,11 @@ export function addStandProduct(
     case 'cookedEgg':
       stand.cooked += count;
       break;
-    case 'cornbread':
-      stand.cornbread += count;
+    case 'bread':
+      stand.bread += count;
+      break;
+    case 'milk':
+      stand.milk += count;
       break;
     case 'cheese':
       stand.cheese += count;
@@ -83,8 +90,11 @@ export function takeStandProduct(
     case 'cookedEgg':
       stand.cooked = Math.max(0, stand.cooked - count);
       break;
-    case 'cornbread':
-      stand.cornbread = Math.max(0, stand.cornbread - count);
+    case 'bread':
+      stand.bread = Math.max(0, stand.bread - count);
+      break;
+    case 'milk':
+      stand.milk = Math.max(0, stand.milk - count);
       break;
     case 'cheese':
       stand.cheese = Math.max(0, stand.cheese - count);
@@ -99,7 +109,12 @@ export function takeStandProduct(
 
 export function getStandTotal(stand: QueueStandState): number {
   return (
-    stand.raw + stand.cooked + stand.cornbread + stand.cheese + stand.butter
+    stand.raw +
+    stand.cooked +
+    stand.bread +
+    stand.milk +
+    stand.cheese +
+    stand.butter
   );
 }
 
@@ -107,7 +122,8 @@ export function getStandRottenTotal(stand: QueueStandState): number {
   return (
     stand.rawRotten +
     stand.cookedRotten +
-    stand.cornbreadRotten +
+    stand.breadRotten +
+    stand.milkRotten +
     stand.cheeseRotten +
     stand.butterRotten
   );
@@ -121,7 +137,7 @@ export function createOrderLine(product: ProductId, count: number): OrderLine {
   return { product, count, remaining: count };
 }
 
-/** Generic kitchen product stock helpers (cornmeal/milk are ingredients). */
+/** Generic kitchen product stock helpers (flour/milk are ingredients). */
 export function getKitchenProduct(
   kitchen: KitchenState,
   product: ProductId,
@@ -131,16 +147,16 @@ export function getKitchenProduct(
       return kitchen.raw;
     case 'cookedEgg':
       return kitchen.cooked;
-    case 'cornbread':
-      return kitchen.cornbread;
+    case 'bread':
+      return kitchen.bread;
     case 'milk':
       return kitchen.milk;
     case 'cheese':
       return kitchen.cheese;
     case 'butter':
       return kitchen.butter;
-    case 'cornmeal':
-      return kitchen.cornmeal;
+    case 'flour':
+      return kitchen.flour;
     default:
       return 0;
   }
@@ -155,10 +171,10 @@ export function getKitchenRotten(
       return kitchen.rawRotten;
     case 'cookedEgg':
       return kitchen.cookedRotten;
-    case 'cornmeal':
-      return kitchen.cornmealRotten;
-    case 'cornbread':
-      return kitchen.cornbreadRotten;
+    case 'flour':
+      return kitchen.flourRotten;
+    case 'bread':
+      return kitchen.breadRotten;
     case 'milk':
       return kitchen.milkRotten;
     case 'cheese':

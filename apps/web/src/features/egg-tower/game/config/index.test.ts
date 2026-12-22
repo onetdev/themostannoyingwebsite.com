@@ -1,16 +1,22 @@
 import { createInitialState } from '../sim/simulation';
 import {
+  BAKERY_COST,
+  BARN_PLOT_COST,
   clampToFarmBounds,
   getAutomationRequirementProgress,
   getCoopEggCapacity,
   getCoopLayInterval,
   getCoopPlotCost,
+  getDairyCost,
   getDerivedStats,
   getHenCapacity,
   getPurchaseBankRampMultiplier,
+  getSiloCost,
   getUpgradeCost,
+  LAY_INTERVAL_SECONDS,
   LOAN_OFFER_ORDER,
   LOAN_OFFERS,
+  SCYTHE_COST,
 } from '.';
 
 describe('egg tower config', () => {
@@ -23,12 +29,17 @@ describe('egg tower config', () => {
     );
   });
 
-  it('prices coop plots along the blueprint ladder', () => {
+  it('has a single starting coop with fixed ladder limits', () => {
     expect(getCoopPlotCost(0)).toBe(0);
-    expect(getCoopPlotCost(1)).toBe(200);
-    expect(getCoopPlotCost(2)).toBe(600);
-    expect(getCoopPlotCost(3)).toBeNull();
-    expect(createInitialState().coops).toHaveLength(3);
+    expect(getCoopPlotCost(1)).toBeNull();
+    expect(getCoopPlotCost(2)).toBeNull();
+    expect(createInitialState().coops).toHaveLength(1);
+    expect(getCoopEggCapacity(1)).toBe(6);
+    expect(getCoopEggCapacity(2)).toBe(12);
+    expect(getCoopEggCapacity(3)).toBe(18);
+    expect(getHenCapacity(1)).toBe(4);
+    expect(getHenCapacity(2)).toBe(8);
+    expect(getHenCapacity(3)).toBe(12);
   });
 
   it('derives stronger stats from upgrade levels', () => {
@@ -36,11 +47,9 @@ describe('egg tower config', () => {
       worker: 1,
       market: 1,
       kitchen: 1,
-      queue: 1,
       coldCellar: 1,
       irrigation: 1,
       guardDog: 1,
-      marketing: 1,
       bakery: 1,
       dairy: 1,
     });
@@ -48,11 +57,9 @@ describe('egg tower config', () => {
       worker: 3,
       market: 3,
       kitchen: 3,
-      queue: 3,
       coldCellar: 3,
       irrigation: 3,
       guardDog: 3,
-      marketing: 3,
       bakery: 3,
       dairy: 3,
     });
@@ -61,24 +68,49 @@ describe('egg tower config', () => {
     expect(upgraded.moveSpeed).toBeGreaterThan(base.moveSpeed);
     expect(upgraded.employeeCapacity).toBeGreaterThan(base.employeeCapacity);
     expect(upgraded.employeeSpeed).toBeGreaterThan(base.employeeSpeed);
-    expect(getCoopLayInterval()).toBeCloseTo(3.2, 2);
-    expect(getCoopEggCapacity(3)).toBeGreaterThan(getCoopEggCapacity(1));
-    expect(getHenCapacity(3)).toBeGreaterThan(getHenCapacity(1));
+    expect(getCoopLayInterval()).toBe(90);
     expect(upgraded.rawPrice).toBeGreaterThan(base.rawPrice);
     expect(upgraded.cookedPrice).toBeGreaterThan(base.cookedPrice);
     expect(upgraded.customerDemand).toBeGreaterThan(base.customerDemand);
-    expect(upgraded.customerPatience).toBeGreaterThan(base.customerPatience);
-    expect(upgraded.customerSpawnMax).toBeLessThan(base.customerSpawnMax);
-    expect(upgraded.queueCapacity).toBeGreaterThan(base.queueCapacity);
-    expect(upgraded.queueStandCapacity).toBeGreaterThan(
-      base.queueStandCapacity,
-    );
-    expect(upgraded.starChance).toBeGreaterThan(base.starChance);
+    // Queue tuning is fixed at the base values regardless of upgrades.
+    expect(base.customerPatience).toBe(24);
+    expect(base.customerSpawnMin).toBe(2);
+    expect(base.customerSpawnMax).toBe(3.6);
+    expect(base.queueCapacity).toBe(3);
+    expect(base.queueStandCapacity).toBe(6);
+    expect(base.starChance).toBe(0.18);
+    expect(upgraded.customerPatience).toBe(base.customerPatience);
+    expect(upgraded.customerSpawnMin).toBe(base.customerSpawnMin);
+    expect(upgraded.customerSpawnMax).toBe(base.customerSpawnMax);
+    expect(upgraded.queueCapacity).toBe(base.queueCapacity);
+    expect(upgraded.queueStandCapacity).toBe(base.queueStandCapacity);
+    expect(upgraded.starChance).toBe(base.starChance);
+    expect(base.marketingStarChanceBonus).toBeCloseTo(0.12, 5);
+    expect(base.marketingOrderBonus).toBe(2);
     expect(upgraded.cookDuration).toBeLessThan(base.cookDuration);
     expect(upgraded.cookBatch).toBeGreaterThan(base.cookBatch);
     expect(upgraded.kitchenRawCapacity).toBeGreaterThan(
       base.kitchenRawCapacity,
     );
+    expect(upgraded.millDuration).toBeLessThan(base.millDuration);
+    expect(upgraded.bakeDuration).toBeLessThan(base.bakeDuration);
+    expect(upgraded.cheeseChurnDuration).toBeLessThan(base.cheeseChurnDuration);
+    expect(upgraded.butterChurnDuration).toBeLessThan(base.butterChurnDuration);
+    expect(upgraded.breadPrice).toBeGreaterThan(base.breadPrice);
+    expect(upgraded.milkPrice).toBeGreaterThan(base.milkPrice);
+    expect(upgraded.cheesePrice).toBeGreaterThan(base.cheesePrice);
+    expect(upgraded.butterPrice).toBeGreaterThan(base.butterPrice);
+  });
+
+  it('prices silo upgrades, bakery and dairy from the v4 balance table', () => {
+    expect(getSiloCost(1)).toBe(15);
+    expect(getSiloCost(2)).toBe(27);
+    expect(getSiloCost(3)).toBe(65);
+    expect(getDairyCost(0)).toBe(240);
+    expect(BAKERY_COST).toBe(180);
+    expect(SCYTHE_COST).toBe(10);
+    expect(BARN_PLOT_COST).toBe(25);
+    expect(LAY_INTERVAL_SECONDS).toBe(90);
   });
 
   it('starts debt-free and offers three stackable loans', () => {

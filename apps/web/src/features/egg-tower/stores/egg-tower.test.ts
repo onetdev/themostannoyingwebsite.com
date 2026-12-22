@@ -102,7 +102,7 @@ describe('Egg Tower save store', () => {
     };
     window.localStorage.setItem(
       EGG_TOWER_SAVE_KEY,
-      JSON.stringify({ state: { game }, version: 2 }),
+      JSON.stringify({ state: { game }, version: 4 }),
     );
 
     await useEggTowerStore.persist.rehydrate();

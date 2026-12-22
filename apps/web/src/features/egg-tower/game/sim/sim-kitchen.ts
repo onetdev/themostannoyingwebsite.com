@@ -1,8 +1,8 @@
 import {
-  CORNBREAD_CAPACITY,
-  CORNMEAL_CAPACITY,
+  BREAD_CAPACITY,
   DAIRY_PRODUCT_CAPACITY,
   DAY_SECONDS,
+  FLOUR_CAPACITY,
   getDerivedStats,
   STATION_POINTS,
 } from '../config';
@@ -53,57 +53,55 @@ function kitchenRecipeRuns(
     kitchen.cookTimer = 0;
   }
 
-  // Bakery: mill corn into cornmeal, bake cornmeal + rawEgg into cornbread.
+  // Bakery: mill wheat into flour, bake flour + rawEgg into bread.
   if (state.buildings.bakery) {
-    const cornmealRoom =
-      CORNMEAL_CAPACITY -
-      (kitchen.cornmeal + getKitchenRotten(kitchen, 'cornmeal'));
-    if (cornmealRoom > 0 && state.buildings.silo.corn >= 1) {
+    const flourRoom =
+      FLOUR_CAPACITY - (kitchen.flour + getKitchenRotten(kitchen, 'flour'));
+    if (flourRoom > 0 && state.buildings.silo.wheat >= 1) {
       anyCooking = true;
       kitchen.millTimer += dt;
       while (
         kitchen.millTimer >= derived.millDuration &&
-        state.buildings.silo.corn >= 1 &&
-        kitchen.cornmeal + kitchen.cornmealRotten < CORNMEAL_CAPACITY
+        state.buildings.silo.wheat >= 1 &&
+        kitchen.flour + kitchen.flourRotten < FLOUR_CAPACITY
       ) {
         kitchen.millTimer -= derived.millDuration;
-        state.buildings.silo.corn -= 1;
-        kitchen.cornmeal += 1;
+        state.buildings.silo.wheat -= 1;
+        kitchen.flour += 1;
       }
     }
-    const breadRoom =
-      CORNBREAD_CAPACITY - (kitchen.cornbread + kitchen.cornbreadRotten);
-    if (kitchen.cornmeal >= 1 && kitchen.raw >= 1 && breadRoom > 0) {
+    const breadRoom = BREAD_CAPACITY - (kitchen.bread + kitchen.breadRotten);
+    if (kitchen.flour >= 1 && kitchen.raw >= 1 && breadRoom > 0) {
       anyCooking = true;
       kitchen.bakeTimer += dt;
       while (
         kitchen.bakeTimer >= derived.bakeDuration &&
-        kitchen.cornmeal >= 1 &&
+        kitchen.flour >= 1 &&
         kitchen.raw >= 1 &&
-        kitchen.cornbread + kitchen.cornbreadRotten < CORNBREAD_CAPACITY
+        kitchen.bread + kitchen.breadRotten < BREAD_CAPACITY
       ) {
         kitchen.bakeTimer -= derived.bakeDuration;
         const breadCount = 1 + derived.bakeryBatch;
         const breadMake = Math.min(
           breadCount,
-          kitchen.cornmeal,
+          kitchen.flour,
           kitchen.raw,
-          CORNBREAD_CAPACITY - (kitchen.cornbread + kitchen.cornbreadRotten),
+          BREAD_CAPACITY - (kitchen.bread + kitchen.breadRotten),
         );
         if (breadMake <= 0) {
           break;
         }
-        kitchen.cornmeal -= breadMake;
+        kitchen.flour -= breadMake;
         kitchen.raw -= breadMake;
-        kitchen.cornbread += breadMake;
-        state.stats.cornbreadBaked += breadMake;
+        kitchen.bread += breadMake;
+        state.stats.breadBaked += breadMake;
       }
     }
   } else {
-    kitchen.cornmeal = 0;
-    kitchen.cornmealRotten = 0;
-    kitchen.cornbread = 0;
-    kitchen.cornbreadRotten = 0;
+    kitchen.flour = 0;
+    kitchen.flourRotten = 0;
+    kitchen.bread = 0;
+    kitchen.breadRotten = 0;
   }
 
   // Dairy: churn milk into cheese and butter.
@@ -119,14 +117,18 @@ function kitchenRecipeRuns(
       anyCooking = true;
       kitchen.churnTimer += dt;
       let runs = 0;
-      while (kitchen.churnTimer >= derived.churnDuration && runs < 8) {
+      while (
+        kitchen.churnTimer >=
+          Math.min(derived.cheeseChurnDuration, derived.butterChurnDuration) &&
+        runs < 8
+      ) {
         const cheeseMake = Math.min(
           1 + derived.dairyBatch,
           Math.floor(kitchen.milk / 2),
           DAIRY_PRODUCT_CAPACITY - (kitchen.cheese + kitchen.cheeseRotten),
         );
         if (cheeseMake > 0) {
-          kitchen.churnTimer -= derived.churnDuration;
+          kitchen.churnTimer -= derived.cheeseChurnDuration;
           kitchen.milk -= cheeseMake * 2;
           kitchen.cheese += cheeseMake;
           state.stats.cheeseMade += cheeseMake;
@@ -139,7 +141,7 @@ function kitchenRecipeRuns(
           if (butterMake <= 0) {
             break;
           }
-          kitchen.churnTimer -= derived.churnDuration;
+          kitchen.churnTimer -= derived.butterChurnDuration;
           kitchen.milk -= butterMake;
           kitchen.butter += butterMake;
           state.stats.butterMade += butterMake;
@@ -180,7 +182,7 @@ function applyOperatingCosts(state: GameState, dt: number): void {
   }
   state.accounting.timer -= DAY_SECONDS;
 
-  // Wages are the only daily cash cost; hens eat corn from the silo instead.
+  // Wages are the only daily cash cost; hens eat wheat from the silo instead.
   const payroll = roundCurrency(getPayrollPerMinute(state));
   const payrollUnpaid = state.coins < payroll;
   state.coins = roundCurrency(state.coins - payroll);

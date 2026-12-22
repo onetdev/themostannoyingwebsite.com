@@ -118,16 +118,16 @@ function updateStockRot(
 
   // Rot specialty goods too (bakery/dairy).
   const rotKitchenProduct = (
-    freshKey: 'cornmeal' | 'cornbread' | 'milk' | 'cheese' | 'butter',
+    freshKey: 'flour' | 'bread' | 'milk' | 'cheese' | 'butter',
     rottenKey:
-      | 'cornmealRotten'
-      | 'cornbreadRotten'
+      | 'flourRotten'
+      | 'breadRotten'
       | 'milkRotten'
       | 'cheeseRotten'
       | 'butterRotten',
     timerKey:
-      | 'cornmealRotTimer'
-      | 'cornbreadRotTimer'
+      | 'flourRotTimer'
+      | 'breadRotTimer'
       | 'milkRotTimer'
       | 'cheeseRotTimer'
       | 'butterRotTimer',
@@ -145,16 +145,20 @@ function updateStockRot(
       state.stats.goodsRotten += result.rotted;
     }
   };
-  rotKitchenProduct('cornmeal', 'cornmealRotten', 'cornmealRotTimer');
-  rotKitchenProduct('cornbread', 'cornbreadRotten', 'cornbreadRotTimer');
+  rotKitchenProduct('flour', 'flourRotten', 'flourRotTimer');
+  rotKitchenProduct('bread', 'breadRotten', 'breadRotTimer');
   rotKitchenProduct('milk', 'milkRotten', 'milkRotTimer');
   rotKitchenProduct('cheese', 'cheeseRotten', 'cheeseRotTimer');
   rotKitchenProduct('butter', 'butterRotten', 'butterRotTimer');
 
   const rotStandProduct = (
-    freshKey: 'cornbread' | 'cheese' | 'butter',
-    rottenKey: 'cornbreadRotten' | 'cheeseRotten' | 'butterRotten',
-    timerKey: 'cornbreadRotTimer' | 'cheeseRotTimer' | 'butterRotTimer',
+    freshKey: 'bread' | 'milk' | 'cheese' | 'butter',
+    rottenKey: 'breadRotten' | 'milkRotten' | 'cheeseRotten' | 'butterRotten',
+    timerKey:
+      | 'breadRotTimer'
+      | 'milkRotTimer'
+      | 'cheeseRotTimer'
+      | 'butterRotTimer',
   ) => {
     const result = stepRot(
       state.market.stand[freshKey],
@@ -169,7 +173,8 @@ function updateStockRot(
       state.stats.goodsRotten += result.rotted;
     }
   };
-  rotStandProduct('cornbread', 'cornbreadRotten', 'cornbreadRotTimer');
+  rotStandProduct('bread', 'breadRotten', 'breadRotTimer');
+  rotStandProduct('milk', 'milkRotten', 'milkRotTimer');
   rotStandProduct('cheese', 'cheeseRotten', 'cheeseRotTimer');
   rotStandProduct('butter', 'butterRotten', 'butterRotTimer');
 }
@@ -179,29 +184,29 @@ export interface RottableStock {
   cookedRotten: number;
   rawRotTimer: number;
   cookedRotTimer: number;
-  cornmealRotten?: number;
-  cornbreadRotten?: number;
+  flourRotten?: number;
+  breadRotten?: number;
   cheeseRotten?: number;
   butterRotten?: number;
   milkRotten?: number;
-  cornmealRotTimer?: number;
-  cornbreadRotTimer?: number;
+  flourRotTimer?: number;
+  breadRotTimer?: number;
   cheeseRotTimer?: number;
   butterRotTimer?: number;
   milkRotTimer?: number;
 }
 
 const ROTTEN_PRODUCT_KEYS = [
-  'cornmealRotten',
-  'cornbreadRotten',
+  'flourRotten',
+  'breadRotten',
   'cheeseRotten',
   'butterRotten',
   'milkRotten',
 ] as const;
 
 const ROT_TIMER_PRODUCT_KEYS = [
-  'cornmealRotTimer',
-  'cornbreadRotTimer',
+  'flourRotTimer',
+  'breadRotTimer',
   'cheeseRotTimer',
   'butterRotTimer',
   'milkRotTimer',

@@ -33,9 +33,9 @@ function cookAtWindow(
       derived.kitchenCookedCapacity;
   const hasBakeryWork =
     state.buildings.bakery &&
-    (state.kitchen.cornmeal >= 1
+    (state.kitchen.flour >= 1
       ? state.kitchen.raw >= 1
-      : state.buildings.silo.corn >= 1);
+      : state.buildings.silo.wheat >= 1);
   const hasDairyWork = state.buildings.dairy.built && state.kitchen.milk >= 1;
   if (!hasCookWork && !hasBakeryWork && !hasDairyWork) {
     idle(employee);

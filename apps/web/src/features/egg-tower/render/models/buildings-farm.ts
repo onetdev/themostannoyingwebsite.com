@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { FARM_LAYOUT, getCornClumpPositions } from '../../game';
+import { FARM_LAYOUT, getWheatClumpPositions } from '../../game';
 import { addMesh } from '../core/mesh';
 import type { FarmWorld } from '../core/world';
 import { getCornModelAssets } from './corn-model';
@@ -72,7 +72,7 @@ const CORNFIELD_STUBBLE_SCALE = 0.16;
 export function createCornfield(world: FarmWorld): CornfieldView {
   const { geometries, materials, scene } = world;
   const assets = getCornModelAssets(world);
-  const positions = getCornClumpPositions();
+  const positions = getWheatClumpPositions();
   const clumps = positions.map((p) => ({ x: p.x, z: p.z }));
 
   // Two plants per clump at a slight offset give the row a fuller silhouette.
@@ -206,9 +206,9 @@ export function createSilo(world: FarmWorld): SiloView {
   return { root, cornStack };
 }
 
-export function syncSilo(view: SiloView, built: boolean, corn: number): void {
+export function syncSilo(view: SiloView, built: boolean, wheat: number): void {
   view.root.visible = built;
-  const shown = Math.min(view.cornStack.length, Math.ceil(corn / 2));
+  const shown = Math.min(view.cornStack.length, Math.ceil(wheat / 2));
   view.cornStack.forEach((cob, index) => {
     cob.visible = built && index < shown;
   });

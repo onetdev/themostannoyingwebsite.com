@@ -21,7 +21,6 @@ const PROP_VISIBILITY_LEVEL: Record<UpgradePropId, keyof UpgradeLevels> = {
   coldCellar: 'coldCellar',
   irrigation: 'irrigation',
   guardDog: 'guardDog',
-  marketing: 'marketing',
   bakery: 'bakery',
   dairy: 'dairy',
 };
@@ -142,43 +141,6 @@ function buildGuardDog(world: FarmWorld): THREE.Group {
   return root;
 }
 
-function buildMarketing(world: FarmWorld): THREE.Group {
-  const { gl, geometries, materials } = world;
-  const root = new THREE.Group();
-  // Tall roadside billboard on two posts.
-  for (const side of [-1, 1]) {
-    addMesh(gl, {
-      parent: root,
-      geometry: geometries.box,
-      program: materials.woodDark,
-      position: [side * 0.44, 0.72, 0],
-      scale: [0.1, 1.44, 0.1],
-    });
-  }
-  addMesh(gl, {
-    parent: root,
-    geometry: geometries.box,
-    program: materials.awningCream,
-    position: [0, 1.5, 0],
-    scale: [1.32, 0.72, 0.08],
-  });
-  addMesh(gl, {
-    parent: root,
-    geometry: geometries.box,
-    program: materials.marketAwningA,
-    position: [0, 1.72, 0.045],
-    scale: [1.16, 0.16, 0.04],
-  });
-  addMesh(gl, {
-    parent: root,
-    geometry: geometries.box,
-    program: materials.corn,
-    position: [0, 1.42, 0.045],
-    scale: [0.72, 0.18, 0.04],
-  });
-  return root;
-}
-
 function buildBakeryOven(world: FarmWorld): THREE.Group {
   const { gl, geometries, materials } = world;
   const root = new THREE.Group();
@@ -267,7 +229,6 @@ const BUILDERS: Record<UpgradePropId, (world: FarmWorld) => THREE.Group> = {
   coldCellar: buildColdCellar,
   irrigation: buildIrrigation,
   guardDog: buildGuardDog,
-  marketing: buildMarketing,
   bakery: buildBakeryOven,
   dairy: buildDairyChurn,
 };
