@@ -29,7 +29,7 @@ showcase keep a separate procedural path for families still migrating.
    the coop sign sprite, customer marks, the weasel burrow, the worker's carried
    corn/scythe, the cornfield) plus placeholder slots that bindings rebind to
    authored nodes or anchors (`coopSign`, `eggStack`, `lid`, `carry`,
-   `cornModel-*`, `ovenGlow`, ...). Authored geometry is never duplicated in TS.
+   `wheatModel-*`, `ovenGlow`, ...). Authored geometry is never duplicated in TS.
 3. **Failed loads leave the slot empty.** If a GLB request fails, the runtime
    root still shows its scaffolding and the next variant request retries; no
    procedural duplicate is drawn. The showcase loads every row's GLB variant
@@ -57,5 +57,5 @@ showcase keep a separate procedural path for families still migrating.
 - **Cons**: the first frame shows scaffolding only until the GLB resolves, and
   contributors need Blender for model changes.
 - **Cons**: runtime animations depend on verifier-enforced material/node names
-  (`skyscraperGlassLit`, `skyscraperAntenna-1`, `cornModel-*`, ...); changing
+  (`skyscraperGlassLit`, `skyscraperAntenna-1`, `wheatModel-*`, ...); changing
   them in Blender requires updating the contracts.

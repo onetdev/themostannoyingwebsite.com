@@ -87,7 +87,7 @@ describe('silo, dairy and bakery runtime views', () => {
     const world = createFarmWorld(null);
     const silo = createSilo(world);
     expect(silo.root.children.map((cob) => cob.name)).toEqual(
-      Array.from({ length: 10 }, (_, index) => `cornModel-${index}`),
+      Array.from({ length: 10 }, (_, index) => `wheatModel-${index}`),
     );
     const dairy = createDairy(world);
     expect(dairy.milkCans.map((can) => can.name)).toEqual([

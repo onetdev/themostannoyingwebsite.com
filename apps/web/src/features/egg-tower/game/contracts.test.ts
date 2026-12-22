@@ -90,6 +90,14 @@ describe('egg-tower content contracts', () => {
     expect(titles.storage).toBeTruthy();
   });
 
+  it('lists the expected showcase rows including cow and wheat', () => {
+    expect(SHOWCASE_ROWS).toHaveLength(15);
+    const ids = SHOWCASE_ROWS.map((row) => row.id);
+    expect(ids).toContain('cow');
+    expect(ids).toContain('wheat');
+    expect(ids).not.toContain('corn');
+  });
+
   it('has a GLB on disk for every showcase row variant', () => {
     const modelsDir = join(process.cwd(), 'public/assets/egg-tower/models');
     const missing: string[] = [];

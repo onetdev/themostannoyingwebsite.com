@@ -332,8 +332,8 @@ export function createRuntimeGlbBindings(
     weaselMounts.set(view, mount);
   }
 
-  // Silo: tiered GLBs; bind the authored corn pile so `syncSilo` reveals cobs
-  // by stock level instead of hiding the baked material.
+  // Silo: tiered GLBs; bind the authored wheat pile so `syncSilo` reveals
+  // sheaves by stock level instead of hiding the baked material.
   const fallbackSiloCobs = targets.silo.cornStack;
   const siloMount = track(
     createGlbMount({
@@ -341,7 +341,7 @@ export function createRuntimeGlbBindings(
       onMount: (model) => {
         const cobs: THREE.Object3D[] = [];
         for (let index = 0; index < fallbackSiloCobs.length; index += 1) {
-          const cob = model.getObjectByName(`cornModel-${index}`);
+          const cob = model.getObjectByName(`wheatModel-${index}`);
           if (cob) {
             cobs.push(cob);
           }
