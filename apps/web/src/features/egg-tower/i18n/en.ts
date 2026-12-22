@@ -190,11 +190,18 @@ export default {
     fateSpoiled: 'Spoiled {value}',
     fateFresh: 'Fresh {value}',
     moreStats: 'More stats',
-    historyTitle: 'Egg production',
+    historyTitle: 'Production history',
     chartLabel:
       'Cumulative eggs laid, collected, cooked and sold per minute over the last hour.',
+    milkHistoryTitle: 'Milk production over time',
+    milkChartLabel:
+      'Cumulative milk produced, collected, churned and sold per minute over the last hour.',
     chartRange: 'Last hour · {from} to {to}',
     chartCollecting: 'Collecting data — the first minute has not finished yet.',
+    milkFunnelTitle: 'Milk funnel',
+    milkFunnelLabel:
+      'Milk funnel from produced to collected, churned and sold, scaled to milk produced.',
+    milkStatsTitle: 'Milk production',
   },
   buildings: {
     title: 'Farm buildings',
