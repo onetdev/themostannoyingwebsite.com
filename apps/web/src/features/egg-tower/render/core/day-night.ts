@@ -38,12 +38,18 @@ function mixColor(
 
 const SKY_DAY: [number, number, number] = [0.66, 0.82, 0.9];
 const SKY_DUSK: [number, number, number] = [0.9, 0.56, 0.36];
-// Deep night is blue-tinted rather than plain dark.
-const SKY_NIGHT: [number, number, number] = [0.06, 0.1, 0.28];
+// Deep night is blue-tinted rather than plain dark, dimming far below dusk so
+// unlit farm areas read as genuinely dark and lamp pools matter.
+const SKY_NIGHT: [number, number, number] = [0.02, 0.035, 0.1];
 
 const SUN_DAY: [number, number, number] = [1.0, 0.98, 0.92];
 const SUN_DUSK: [number, number, number] = [1.0, 0.66, 0.4];
-const SUN_NIGHT: [number, number, number] = [0.4, 0.52, 0.85];
+const SUN_NIGHT: [number, number, number] = [0.18, 0.24, 0.46];
+
+// Midday ambient matches the v2 daytime fill exactly; midnight drops much
+// darker so the night lighting curve stays unchanged at day and dims at night.
+const DAY_AMBIENT = 0.58;
+const NIGHT_AMBIENT = 0.08;
 
 /**
  * True visual night strength 0..1 (0 at day, 1 at midnight), used for lamp
@@ -52,8 +58,8 @@ const SUN_NIGHT: [number, number, number] = [0.4, 0.52, 0.85];
 export function getNightness(
   lighting: Pick<DayNightLighting, 'ambient'>,
 ): number {
-  // Ambient is 0.3 at midnight and 0.58 at midday.
-  const t = (0.58 - lighting.ambient) / 0.28;
+  // Ambient is NIGHT_AMBIENT at midnight and DAY_AMBIENT at midday.
+  const t = (DAY_AMBIENT - lighting.ambient) / (DAY_AMBIENT - NIGHT_AMBIENT);
   return Math.min(1, Math.max(0, t));
 }
 
@@ -78,7 +84,7 @@ export function getDayNightLighting(
     SUN_DUSK,
     dusk * 0.6,
   );
-  const ambient = mix(0.3, 0.58, daylight);
+  const ambient = mix(NIGHT_AMBIENT, DAY_AMBIENT, daylight);
 
   // Sun swings overhead from east to west through the day, below the horizon
   // at night so the moonlight comes from the opposite side.

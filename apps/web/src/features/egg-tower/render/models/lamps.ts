@@ -4,8 +4,10 @@ import { addMesh } from '../core/mesh';
 import type { FarmWorld } from '../core/world';
 
 /**
- * Street lamp posts around the farm yard. Unlit during the day; at night the
- * lantern head glows warm yellow and a soft additive halo fades in with it.
+ * Street lamp posts around the farm yard. Each post is individually purchased
+ * (`state.lamps[i]`): unbuilt posts stay hidden (the station pads render their
+ * purchase markers), while built posts stand dark during the day and glow warm
+ * yellow with a soft additive halo and ground light pool at night.
  */
 
 const POST_HEIGHT = 1.9;
@@ -14,8 +16,8 @@ const HEAD_SIZE = 0.24;
 const HALO_SIZE = 1.05;
 const LAMP_LIGHT_COLOR = 0xffc46b;
 const LAMP_LIGHT_HEIGHT = 1.62;
-const LAMP_LIGHT_RANGE = 4.4;
-const LAMP_LIGHT_INTENSITY = 2.6;
+const LAMP_LIGHT_RANGE = 5;
+const LAMP_LIGHT_INTENSITY = 4.2;
 
 export interface LampPostView {
   root: THREE.Group;
@@ -38,6 +40,7 @@ export function createLamps(world: FarmWorld): LampsView {
     const root = new THREE.Group();
     root.position.set(spec.x, 0, spec.z);
     root.rotation.y = spec.rotationY;
+    root.visible = false;
     scene.add(root);
 
     // Base plate, pole and short arm.
@@ -107,6 +110,7 @@ export function createLamps(world: FarmWorld): LampsView {
     );
     light.position.set(0, LAMP_LIGHT_HEIGHT, 0.32);
     light.castShadow = false;
+    light.visible = false;
     root.add(light);
 
     posts.push({ root, head, halo, light, glow: 0 });
@@ -114,15 +118,30 @@ export function createLamps(world: FarmWorld): LampsView {
   return { posts };
 }
 
-/** Fades the lamp heads and halos in with the night strength (0..1). */
-export function syncLamps(lamps: LampsView, nightness: number): void {
+/** Fades each built lamp in with the night strength (0..1). */
+export function syncLamps(
+  lamps: LampsView,
+  nightness: number,
+  lampsState: readonly boolean[],
+): void {
   const glow = Math.min(1, Math.max(0, nightness));
-  for (const post of lamps.posts) {
+  for (const [index, post] of lamps.posts.entries()) {
+    const built = lampsState[index] === true;
+    post.root.visible = built;
+    if (!built) {
+      post.glow = 0;
+      post.head.visible = false;
+      post.halo.visible = false;
+      post.light.visible = false;
+      post.light.intensity = 0;
+      continue;
+    }
     post.glow = glow;
-    const visible = glow > 0.04;
-    post.head.visible = visible;
-    post.halo.visible = visible;
-    if (!visible) {
+    const lit = glow > 0.04;
+    post.head.visible = lit;
+    post.halo.visible = lit;
+    post.light.visible = lit;
+    if (!lit) {
       post.light.intensity = 0;
       continue;
     }
