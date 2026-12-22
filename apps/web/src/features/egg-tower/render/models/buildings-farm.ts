@@ -1,6 +1,12 @@
 import * as THREE from 'three';
 import { FARM_LAYOUT, getWheatClumpPositions, MAX_COWS } from '../../game';
 import { addMesh } from '../core/mesh';
+import {
+  createProgressBar,
+  type ProgressBar,
+  type ProgressBarState,
+  updateWorldBar,
+} from '../core/progress';
 import type { FarmWorld } from '../core/world';
 import { getWheatModelAssets } from './corn-model';
 
@@ -11,6 +17,8 @@ export interface WheatFieldView {
   plants: THREE.InstancedMesh;
   /** Cut stubble left behind while a clump regrows. */
   stubble: THREE.InstancedMesh;
+  /** Fill-up bar positioned over the clump the worker is hand-picking. */
+  handPick: ProgressBar;
 }
 
 /** @deprecated Legacy name kept for the scene composition import. */
@@ -32,6 +40,10 @@ export interface DairyView {
   placeholders: THREE.Object3D[];
   /** Bound to the GLB `milkCan*` nodes once mounted. */
   milkCans: THREE.Object3D[];
+  /** Milking fill bar above the dairy pasture. */
+  milkProgress: ProgressBar;
+  /** Cheese/butter churn fill bar above the dairy pasture. */
+  churnProgress: ProgressBar;
 }
 
 export interface BakerySmoke {
@@ -45,6 +57,10 @@ export interface BakeryView {
   /** Bound to the GLB `ovenGlow` mesh once mounted. */
   ovenGlow: THREE.Object3D;
   smoke: BakerySmoke;
+  /** Flour milling fill bar above the bakery annex. */
+  millProgress: ProgressBar;
+  /** Bread baking fill bar above the bakery annex. */
+  bakeProgress: ProgressBar;
 }
 
 const dummy = new THREE.Object3D();
@@ -100,6 +116,16 @@ export function createWheatField(world: FarmWorld): WheatFieldView {
   scene.add(plants);
   scene.add(stubble);
 
+  const handPickAnchor = new THREE.Group();
+  scene.add(handPickAnchor);
+  const handPick = createProgressBar(world, {
+    parent: handPickAnchor,
+    position: [0, 1.9, 0],
+    width: 0.9,
+    fillProgram: materials.star,
+  });
+  handPick.group.rotation.x = 0.7;
+
   clumps.forEach((clump, index) => {
     addInstance({
       mesh: plants,
@@ -136,7 +162,7 @@ export function createWheatField(world: FarmWorld): WheatFieldView {
       scale: [0.08, 0.027, 0.08],
     });
   });
-  return { clumps, plants, stubble };
+  return { clumps, plants, stubble, handPick };
 }
 
 /** @deprecated Legacy alias; scene composition still imports this name. */
@@ -177,6 +203,7 @@ export function syncWheatField(
   view: WheatFieldView,
   regrowTimers: readonly number[],
   elapsed: number,
+  handPick: { ratio: number; target: number } | null = null,
 ): void {
   view.clumps.forEach((clump, clumpIndex) => {
     const cut = (regrowTimers[clumpIndex] ?? 0) > 0;
@@ -195,6 +222,14 @@ export function syncWheatField(
       });
     }
   });
+
+  const target = handPick ? view.clumps[handPick.target] : undefined;
+  if (!handPick || !target) {
+    updateWorldBar(view.handPick, 0, 'fill', { state: 'idle' });
+    return;
+  }
+  view.handPick.group.parent?.position.set(target.x, 0, target.z);
+  updateWorldBar(view.handPick, handPick.ratio, 'fill', { elapsed });
 }
 
 /** @deprecated Legacy alias kept for older callers. */
@@ -319,6 +354,7 @@ function createDairyCow(
 }
 
 export function createDairy(world: FarmWorld): DairyView {
+  const { materials } = world;
   const root = new THREE.Group();
   root.position.set(FARM_LAYOUT.dairy.x, 0, FARM_LAYOUT.dairy.z);
   world.scene.add(root);
@@ -359,13 +395,32 @@ export function createDairy(world: FarmWorld): DairyView {
     root.add(cow);
     extraCows.push(cow);
   }
+  const milkProgress = createProgressBar(world, {
+    parent: root,
+    position: [0, 2.5, 0],
+    width: 1.2,
+    fillProgram: materials.milk,
+  });
+  const churnProgress = createProgressBar(world, {
+    parent: root,
+    position: [0, 2.28, 0],
+    width: 1.0,
+    fillProgram: materials.butter,
+  });
   return {
     root,
     cows,
     extraCows,
     placeholders: [...cows, ...extraCows],
     milkCans,
+    milkProgress,
+    churnProgress,
   };
+}
+
+export interface DairyBarStatuses {
+  milk: { ratio: number; state: ProgressBarState };
+  churn: { ratio: number; state: ProgressBarState };
 }
 
 export interface DairySyncState {
@@ -411,6 +466,33 @@ export function syncDairy(view: DairyView, state: DairySyncState): void {
       cow.rotation.y = Math.sin(elapsed * 0.7 + index * 2.1) * 0.12;
     }
   });
+  if (!built) {
+    updateWorldBar(view.milkProgress, 0, 'fill', { state: 'idle' });
+    updateWorldBar(view.churnProgress, 0, 'fill', { state: 'idle' });
+  }
+}
+
+/** Updates the dairy milking and churn bars from precomputed statuses. */
+export function syncDairyBars(
+  view: DairyView,
+  built: boolean,
+  bars: DairyBarStatuses,
+  elapsed: number,
+): void {
+  const statuses = built
+    ? bars
+    : {
+        milk: { ratio: 0, state: 'idle' as const },
+        churn: { ratio: 0, state: 'idle' as const },
+      };
+  updateWorldBar(view.milkProgress, statuses.milk.ratio, 'fill', {
+    elapsed,
+    state: statuses.milk.state,
+  });
+  updateWorldBar(view.churnProgress, statuses.churn.ratio, 'fill', {
+    elapsed,
+    state: statuses.churn.state,
+  });
 }
 
 const BAKERY_SMOKE_OFFSET: [number, number, number] = [0.52, 1.55, -0.68];
@@ -436,6 +518,7 @@ function createBakerySmoke(world: FarmWorld, parent: THREE.Group): BakerySmoke {
 }
 
 export function createBakery(world: FarmWorld): BakeryView {
+  const { materials } = world;
   const root = new THREE.Group();
   root.position.set(FARM_LAYOUT.bakery.x, 0, FARM_LAYOUT.bakery.z);
   world.scene.add(root);
@@ -448,7 +531,24 @@ export function createBakery(world: FarmWorld): BakeryView {
   ovenGlow.visible = false;
   root.add(ovenGlow);
   const smoke = createBakerySmoke(world, root);
-  return { root, ovenGlow, smoke };
+  const millProgress = createProgressBar(world, {
+    parent: root,
+    position: [0, 2.36, 0],
+    width: 1.0,
+    fillProgram: materials.cornmeal,
+  });
+  const bakeProgress = createProgressBar(world, {
+    parent: root,
+    position: [0, 2.6, 0],
+    width: 1.2,
+    fillProgram: materials.cornbread,
+  });
+  return { root, ovenGlow, smoke, millProgress, bakeProgress };
+}
+
+export interface BakeryBarStatuses {
+  mill: { ratio: number; state: ProgressBarState };
+  bake: { ratio: number; state: ProgressBarState };
 }
 
 export function syncBakery(
@@ -459,6 +559,8 @@ export function syncBakery(
 ): void {
   view.root.visible = built;
   if (!built) {
+    updateWorldBar(view.millProgress, 0, 'fill', { state: 'idle' });
+    updateWorldBar(view.bakeProgress, 0, 'fill', { state: 'idle' });
     return;
   }
   view.ovenGlow.visible = active;
@@ -477,5 +579,28 @@ export function syncBakery(
     );
     const scale = 0.14 + phase * 0.34;
     puff.scale.set(scale, scale, scale);
+  });
+}
+
+/** Updates the bakery mill and bake bars from precomputed statuses. */
+export function syncBakeryBars(
+  view: BakeryView,
+  built: boolean,
+  bars: BakeryBarStatuses,
+  elapsed: number,
+): void {
+  const statuses = built
+    ? bars
+    : {
+        mill: { ratio: 0, state: 'idle' as const },
+        bake: { ratio: 0, state: 'idle' as const },
+      };
+  updateWorldBar(view.millProgress, statuses.mill.ratio, 'fill', {
+    elapsed,
+    state: statuses.mill.state,
+  });
+  updateWorldBar(view.bakeProgress, statuses.bake.ratio, 'fill', {
+    elapsed,
+    state: statuses.bake.state,
   });
 }

@@ -4,6 +4,7 @@ import {
   PICKUP_TRUCK_ARRIVAL_POINT,
   PICKUP_TRUCK_CAPACITY,
   PICKUP_TRUCK_GATE_Z,
+  PICKUP_TRUCK_MAX_WAIT_SECONDS,
   PICKUP_TRUCK_PARKED_FACING,
 } from '../../game';
 import { createFarmWorld } from '../core/world';
@@ -72,6 +73,51 @@ describe('pickup truck view', () => {
       }),
     );
     expect(view.root.rotation.y).toBeCloseTo(PICKUP_TRUCK_PARKED_FACING, 4);
+    world.dispose();
+  });
+
+  it('drains the departure bar beneath the load bar and turns red in the final quarter', () => {
+    const world = createFarmWorld(null);
+    const view = createTruckView(world);
+    const base = {
+      phase: 'loading' as const,
+      x: PICKUP_TRUCK_ARRIVAL_POINT.x,
+      z: PICKUP_TRUCK_ARRIVAL_POINT.z,
+    };
+
+    syncTruck(view, truckState({ ...base, phaseTimer: 0 }));
+    expect(view.departure.group.visible).toBe(true);
+    expect(view.departure.group.position.y).toBeLessThan(
+      view.progress.group.position.y,
+    );
+    expect(view.departure.fill.scale.x).toBeCloseTo(1.05);
+
+    syncTruck(
+      view,
+      truckState({
+        ...base,
+        phaseTimer: PICKUP_TRUCK_MAX_WAIT_SECONDS * 0.5,
+      }),
+    );
+    const midMaterial = view.departure.fill.material;
+    expect(Array.isArray(midMaterial) ? '' : midMaterial.name).toBe(
+      'bar-amber',
+    );
+
+    syncTruck(
+      view,
+      truckState({
+        ...base,
+        phaseTimer: PICKUP_TRUCK_MAX_WAIT_SECONDS * 0.8,
+      }),
+    );
+    const lateMaterial = view.departure.fill.material;
+    expect(Array.isArray(lateMaterial) ? '' : lateMaterial.name).toBe(
+      'bar-red',
+    );
+
+    syncTruck(view, truckState({ phase: 'away' }));
+    expect(view.root.visible).toBe(false);
     world.dispose();
   });
 });

@@ -1,5 +1,6 @@
 import type { OrderLine, ProductId } from '../../game';
 import { clearLabelCanvas, type LabelCanvas } from '../core/draw-sprite';
+import { getWorldBarTone } from '../core/progress';
 
 export type OrderIconKind =
   'rawEgg' | 'cookedEgg' | 'bread' | 'milk' | 'cheese' | 'butter';
@@ -38,6 +39,17 @@ export function getOrderIconKind(product: ProductId): OrderIconKind {
   return ORDER_ICON_BY_PRODUCT[product] ?? 'rawEgg';
 }
 
+/**
+ * Quantizes patience for both the sprite redraw key and the drawn bar so the
+ * canvas texture only refreshes a bounded number of times while draining.
+ */
+export const ORDER_PATIENCE_STEPS = 64;
+
+export function quantizeOrderPatience(ratio: number): number {
+  const clamped = Math.min(Math.max(ratio, 0), 1);
+  return Math.round(clamped * ORDER_PATIENCE_STEPS) / ORDER_PATIENCE_STEPS;
+}
+
 export function getOrderBubbleItems(
   order: readonly OrderLine[],
 ): OrderBubbleItem[] {
@@ -51,8 +63,15 @@ export function getOrderBubbleItems(
 }
 
 /** Stable cache key so the sprite only redraws when an order changes. */
-export function getOrderBubbleKey(items: readonly OrderBubbleItem[]): string {
-  return items.map((item) => `${item.icon}:${item.remaining}`).join('|');
+export function getOrderBubbleKey(
+  items: readonly OrderBubbleItem[],
+  patienceRatio?: number,
+): string {
+  const base = items.map((item) => `${item.icon}:${item.remaining}`).join('|');
+  if (patienceRatio === undefined) {
+    return base;
+  }
+  return `${base}#patience:${Math.round(quantizeOrderPatience(patienceRatio) * ORDER_PATIENCE_STEPS)}`;
 }
 
 function fillShape(
@@ -342,14 +361,68 @@ function drawOrderRow(
   drawOrderIcon(ctx, item.icon, { cx: iconCenterX, cy: centerY });
 }
 
+const PATIENCE_BAR_HEIGHT = 8;
+const PATIENCE_BAR_INSET = 18;
+const PATIENCE_TRACK = '#e7d7b4';
+const PATIENCE_COLOR_BY_TONE: Record<'green' | 'amber' | 'red', string> = {
+  green: '#55c26a',
+  amber: '#f0b63a',
+  red: '#e0453a',
+};
+
+/** Maps a 0..1 patience ratio to its drain-bar tone. */
+export function getOrderPatienceColor(ratio: number): string {
+  return PATIENCE_COLOR_BY_TONE[getWorldBarTone(ratio)];
+}
+
+function drawPatienceBar(
+  ctx: CanvasRenderingContext2D,
+  area: { x: number; y: number; width: number; height: number },
+  ratio: number,
+): void {
+  const clamped = Math.min(Math.max(ratio, 0), 1);
+  fillRounded(
+    ctx,
+    {
+      x: area.x,
+      y: area.y,
+      width: area.width,
+      height: area.height,
+      radius: area.height / 2,
+    },
+    PATIENCE_TRACK,
+  );
+  const fillWidth = Math.max(
+    clamped > 0 ? area.height : 0,
+    area.width * clamped,
+  );
+  if (fillWidth <= 0) {
+    return;
+  }
+  fillRounded(
+    ctx,
+    {
+      x: area.x,
+      y: area.y,
+      width: fillWidth,
+      height: area.height,
+      radius: area.height / 2,
+    },
+    PATIENCE_COLOR_BY_TONE[getWorldBarTone(clamped)],
+  );
+}
+
 /**
  * Draws a compact order pill with a count and pictogram per pending line.
  * The canvas is fixed size so the sprite mesh never reallocates; the pill is
- * centered and only as wide as its contents.
+ * centered and only as wide as its contents. When `patienceRatio` is supplied
+ * a slim countdown bar drains along the bottom inside edge of the pill
+ * (green → amber → red) so impending anger reads before the customer leaves.
  */
 export function drawOrderBubble(
   label: LabelCanvas,
   items: readonly OrderBubbleItem[],
+  patienceRatio?: number,
 ): void {
   const { ctx, canvas } = label;
   clearLabelCanvas(label);
@@ -390,4 +463,18 @@ export function drawOrderBubble(
     drawOrderRow(ctx, item, row, { x: cursor, centerY });
     cursor += row.width + ITEM_GAP;
   });
+
+  if (patienceRatio !== undefined) {
+    const barWidth = Math.max(20, pillWidth - PATIENCE_BAR_INSET * 2);
+    drawPatienceBar(
+      ctx,
+      {
+        x: Math.round((canvas.width - barWidth) / 2),
+        y: pillY + pillHeight - PATIENCE_BAR_HEIGHT - 5,
+        width: barWidth,
+        height: PATIENCE_BAR_HEIGHT,
+      },
+      quantizeOrderPatience(patienceRatio),
+    );
+  }
 }

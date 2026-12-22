@@ -3,9 +3,11 @@ import {
   getOrderBubbleItems,
   getOrderBubbleKey,
   getOrderIconKind,
+  getOrderPatienceColor,
   ORDER_BUBBLE_HEIGHT,
   ORDER_BUBBLE_PIXEL_SCALE,
   ORDER_BUBBLE_WIDTH,
+  quantizeOrderPatience,
 } from './order-bubble';
 
 function line(
@@ -24,6 +26,7 @@ describe('egg tower order bubble', () => {
     expect(getOrderIconKind('milk')).toBe('milk');
     expect(getOrderIconKind('cheese')).toBe('cheese');
     expect(getOrderIconKind('butter')).toBe('butter');
+    expect(getOrderIconKind('wheat')).toBe('rawEgg');
     expect(getOrderIconKind('flour')).toBe('rawEgg');
   });
 
@@ -49,6 +52,23 @@ describe('egg tower order bubble', () => {
     expect(getOrderBubbleKey(first)).toBe(getOrderBubbleKey(same));
     expect(getOrderBubbleKey(first)).not.toBe(getOrderBubbleKey(changed));
     expect(getOrderBubbleKey(changed)).toBe('cookedEgg:1|bread:1');
+  });
+
+  it('keys and colours the patience drain bar from customer anger', () => {
+    const items = getOrderBubbleItems([line('cookedEgg', 2, 2)]);
+    const calm = getOrderBubbleKey(items, 1);
+    const same = getOrderBubbleKey(items, 1);
+    const low = getOrderBubbleKey(items, 0.203125);
+
+    expect(calm).toBe('cookedEgg:2#patience:64');
+    expect(same).toBe(calm);
+    expect(low).toBe('cookedEgg:2#patience:13');
+    expect(getOrderBubbleKey(items)).toBe('cookedEgg:2');
+    expect(quantizeOrderPatience(1.4)).toBe(1);
+    expect(quantizeOrderPatience(-1)).toBe(0);
+    expect(getOrderPatienceColor(0.8)).toBe('#55c26a');
+    expect(getOrderPatienceColor(0.4)).toBe('#f0b63a');
+    expect(getOrderPatienceColor(0.2)).toBe('#e0453a');
   });
 
   it('keeps the sprite aspect and world size compact enough for a queue', () => {
