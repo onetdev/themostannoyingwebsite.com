@@ -2,6 +2,9 @@ import {
   AUTOMATION_DEFINITIONS,
   AUTOMATION_ORDER,
   type AutomationId,
+  BREAD_CAPACITY,
+  DAIRY_PRODUCT_CAPACITY,
+  FLOUR_CAPACITY,
   getBarnPoint,
   getBarnSiloPoint,
   getCoopEggCapacity,
@@ -103,113 +106,239 @@ export function employeeCarriedTotal(employee: EmployeeState): number {
   );
 }
 
+function returnWheatToSilo(
+  buildings: GameState['buildings'],
+  employee: EmployeeState,
+): { buildings: GameState['buildings']; goodsTrashed: number } {
+  const carry = Math.floor(employee.carriedWheat);
+  if (carry <= 0) {
+    return { buildings, goodsTrashed: 0 };
+  }
+  const room = Math.max(
+    0,
+    Math.floor(getSiloCapacity(buildings.silo.level) - buildings.silo.wheat),
+  );
+  const returned = Math.min(room, carry);
+  return {
+    buildings: {
+      ...buildings,
+      silo: { ...buildings.silo, wheat: buildings.silo.wheat + returned },
+    },
+    // Wheat is a non-egg good; overflow beyond the silo is discarded.
+    goodsTrashed: carry - returned,
+  };
+}
+
+function returnMilkToDairy(
+  buildings: GameState['buildings'],
+  employee: EmployeeState,
+): { buildings: GameState['buildings']; goodsTrashed: number } {
+  const carry = Math.floor(employee.carriedMilk);
+  if (carry <= 0) {
+    return { buildings, goodsTrashed: 0 };
+  }
+  const room = Math.max(
+    0,
+    Math.floor(getDairyCapacity(buildings.dairy.level) - buildings.dairy.milk),
+  );
+  const returned = Math.min(room, carry);
+  return {
+    buildings: {
+      ...buildings,
+      dairy: { ...buildings.dairy, milk: buildings.dairy.milk + returned },
+    },
+    // Milk is a specialty good; overflow beyond the dairy is discarded.
+    goodsTrashed: carry - returned,
+  };
+}
+
+function returnEggsToKitchen(
+  kitchen: GameState['kitchen'],
+  derived: ReturnType<typeof getDerivedStats>,
+  employee: EmployeeState,
+): { kitchen: GameState['kitchen']; eggsTrashed: number } {
+  const raw = Math.floor(employee.carriedRaw);
+  const cooked = Math.floor(employee.carriedCooked);
+  const rawRoom = Math.max(
+    0,
+    Math.floor(derived.kitchenRawCapacity - kitchen.raw - kitchen.rawRotten),
+  );
+  const cookedRoom = Math.max(
+    0,
+    Math.floor(
+      derived.kitchenCookedCapacity - kitchen.cooked - kitchen.cookedRotten,
+    ),
+  );
+  const returnedRaw = Math.min(rawRoom, raw);
+  const returnedCooked = Math.min(cookedRoom, cooked);
+  return {
+    kitchen: {
+      ...kitchen,
+      raw: kitchen.raw + returnedRaw,
+      cooked: kitchen.cooked + returnedCooked,
+    },
+    eggsTrashed: raw - returnedRaw + (cooked - returnedCooked),
+  };
+}
+
+function returnSpecialtyToKitchen(
+  kitchen: GameState['kitchen'],
+  carried: EmployeeState['carriedSpecialty'],
+): { kitchen: GameState['kitchen']; goodsTrashed: number } {
+  let nextKitchen = kitchen;
+  let goodsTrashed = 0;
+  for (const item of carried) {
+    const count = Math.floor(item.count);
+    if (count <= 0) {
+      continue;
+    }
+    switch (item.product) {
+      case 'bread': {
+        const room = Math.max(
+          0,
+          Math.floor(
+            BREAD_CAPACITY - nextKitchen.bread - nextKitchen.breadRotten,
+          ),
+        );
+        const returned = Math.min(room, count);
+        nextKitchen = { ...nextKitchen, bread: nextKitchen.bread + returned };
+        goodsTrashed += count - returned;
+        break;
+      }
+      case 'milk': {
+        const room = Math.max(
+          0,
+          Math.floor(
+            DAIRY_PRODUCT_CAPACITY - nextKitchen.milk - nextKitchen.milkRotten,
+          ),
+        );
+        const returned = Math.min(room, count);
+        nextKitchen = { ...nextKitchen, milk: nextKitchen.milk + returned };
+        goodsTrashed += count - returned;
+        break;
+      }
+      case 'cheese': {
+        const room = Math.max(
+          0,
+          Math.floor(
+            DAIRY_PRODUCT_CAPACITY -
+              nextKitchen.cheese -
+              nextKitchen.cheeseRotten,
+          ),
+        );
+        const returned = Math.min(room, count);
+        nextKitchen = { ...nextKitchen, cheese: nextKitchen.cheese + returned };
+        goodsTrashed += count - returned;
+        break;
+      }
+      case 'butter': {
+        const room = Math.max(
+          0,
+          Math.floor(
+            DAIRY_PRODUCT_CAPACITY -
+              nextKitchen.butter -
+              nextKitchen.butterRotten,
+          ),
+        );
+        const returned = Math.min(room, count);
+        nextKitchen = { ...nextKitchen, butter: nextKitchen.butter + returned };
+        goodsTrashed += count - returned;
+        break;
+      }
+      case 'flour': {
+        const room = Math.max(
+          0,
+          Math.floor(
+            FLOUR_CAPACITY - nextKitchen.flour - nextKitchen.flourRotten,
+          ),
+        );
+        const returned = Math.min(room, count);
+        nextKitchen = { ...nextKitchen, flour: nextKitchen.flour + returned };
+        goodsTrashed += count - returned;
+        break;
+      }
+      default:
+        goodsTrashed += count;
+    }
+  }
+  return { kitchen: nextKitchen, goodsTrashed };
+}
+
+function returnEggsToCoop(
+  coops: GameState['coops'],
+  employee: EmployeeState,
+): { coops: GameState['coops']; eggsTrashed: number } {
+  const total =
+    Math.floor(employee.carriedRaw) + Math.floor(employee.carriedCooked);
+  if (total <= 0) {
+    return { coops, eggsTrashed: 0 };
+  }
+  const coopIndex = coops.findIndex((entry) => entry.unlocked);
+  const coop = coopIndex >= 0 ? coops[coopIndex] : undefined;
+  if (!coop) {
+    return { coops, eggsTrashed: total };
+  }
+  const room = Math.max(
+    0,
+    Math.floor(getCoopEggCapacity(coop.storageLevel) - coop.eggs - coop.rotten),
+  );
+  const returned = Math.min(room, total);
+  return {
+    coops: coops.map((entry, index) =>
+      index === coopIndex ? { ...entry, eggs: entry.eggs + returned } : entry,
+    ),
+    eggsTrashed: total - returned,
+  };
+}
+
 /**
  * Fires a hired employee with no refund. Carried fresh eggs are returned to
  * their nearest source stock (any overflow is discarded), carried wheat/milk
- * goes back to the silo/dairy, and carried rotten eggs go to the trash.
+ * goes back to the silo/dairy, carried specialty goods go back to the barn
+ * kitchen within its capacities, and carried rotten goods go to the trash.
  */
 export function fireEmployee(state: GameState, id: AutomationId): GameState {
   if (!state.automation[id]) {
     return state;
   }
   const employee = state.employees[id];
-  let trashed = 0;
+  let eggsTrashed = 0;
+  let goodsTrashed = 0;
   let nextCoops = state.coops;
   let nextKitchen = state.kitchen;
   let nextBuildings = state.buildings;
   if (employee) {
-    trashed += Math.floor(employee.carriedRotten);
-    const derived = getDerivedStats(state.upgrades);
+    eggsTrashed += Math.floor(employee.carriedRotten);
+    const wheatResult = returnWheatToSilo(nextBuildings, employee);
+    nextBuildings = wheatResult.buildings;
+    goodsTrashed += wheatResult.goodsTrashed;
+    const milkResult = returnMilkToDairy(nextBuildings, employee);
+    nextBuildings = milkResult.buildings;
+    goodsTrashed += milkResult.goodsTrashed;
     if (id === 'autoCollector') {
-      const coopIndex = state.coops.findIndex((entry) => entry.unlocked);
-      const coop = state.coops[coopIndex];
-      if (coop) {
-        const room = Math.max(
-          0,
-          getCoopEggCapacity(coop.storageLevel) - coop.eggs - coop.rotten,
-        );
-        const returned = Math.min(
-          room,
-          Math.floor(employee.carriedRaw + employee.carriedCooked),
-        );
-        trashed +=
-          Math.floor(employee.carriedRaw + employee.carriedCooked) - returned;
-        nextCoops = state.coops.map((entry, index) =>
-          index === coopIndex
-            ? { ...entry, eggs: entry.eggs + returned }
-            : entry,
-        );
-      } else {
-        trashed += Math.floor(employee.carriedRaw + employee.carriedCooked);
-      }
-    } else if (id === 'harvester') {
-      // Wheat/milk go back to their source buildings, eggs to the barn.
-      const returnWheat = Math.floor(employee.carriedWheat);
-      const siloRoom = Math.max(
-        0,
-        getSiloCapacity(state.buildings.silo.level) -
-          state.buildings.silo.wheat,
-      );
-      const wheatReturned = Math.min(siloRoom, returnWheat);
-      trashed += returnWheat - wheatReturned;
-      const returnMilk = Math.floor(employee.carriedMilk);
-      const dairyRoom = Math.max(
-        0,
-        getDairyCapacity(state.buildings.dairy.level) -
-          state.buildings.dairy.milk,
-      );
-      const milkReturned = Math.min(dairyRoom, returnMilk);
-      trashed += returnMilk - milkReturned;
-      nextBuildings = {
-        ...state.buildings,
-        silo: {
-          ...state.buildings.silo,
-          wheat: state.buildings.silo.wheat + wheatReturned,
-        },
-        dairy: {
-          ...state.buildings.dairy,
-          milk: state.buildings.dairy.milk + milkReturned,
-        },
-      };
+      const coopResult = returnEggsToCoop(nextCoops, employee);
+      nextCoops = coopResult.coops;
+      eggsTrashed += coopResult.eggsTrashed;
     } else {
-      const raw = Math.floor(employee.carriedRaw);
-      const cooked = Math.floor(employee.carriedCooked);
-      const rawRoom = Math.max(
+      const derived = getDerivedStats(state.upgrades);
+      const eggResult = returnEggsToKitchen(nextKitchen, derived, employee);
+      nextKitchen = eggResult.kitchen;
+      eggsTrashed += eggResult.eggsTrashed;
+    }
+    if (id === 'autoTrash') {
+      // A trash collector's carried specialty entries are spoiled goods it
+      // picked up from stock, so firing sends them to the trash.
+      goodsTrashed += employee.carriedSpecialty.reduce(
+        (total, item) => total + Math.max(0, Math.floor(item.count)),
         0,
-        derived.kitchenRawCapacity -
-          state.kitchen.raw -
-          state.kitchen.rawRotten,
       );
-      const cookedRoom = Math.max(
-        0,
-        derived.kitchenCookedCapacity -
-          state.kitchen.cooked -
-          state.kitchen.cookedRotten,
+    } else {
+      const specialtyResult = returnSpecialtyToKitchen(
+        nextKitchen,
+        employee.carriedSpecialty,
       );
-      const returnedRaw = Math.min(rawRoom, raw);
-      const returnedCooked = Math.min(cookedRoom, cooked);
-      trashed += raw - returnedRaw + (cooked - returnedCooked);
-      nextKitchen = {
-        ...state.kitchen,
-        raw: state.kitchen.raw + returnedRaw,
-        cooked: state.kitchen.cooked + returnedCooked,
-      };
-      for (const item of employee.carriedSpecialty) {
-        const count = Math.floor(item.count);
-        if (count <= 0) continue;
-        if (item.product === 'bread') {
-          nextKitchen = {
-            ...nextKitchen,
-            bread: nextKitchen.bread + count,
-          };
-        } else if (item.product === 'milk') {
-          nextKitchen = { ...nextKitchen, milk: nextKitchen.milk + count };
-        } else if (item.product === 'cheese') {
-          nextKitchen = { ...nextKitchen, cheese: nextKitchen.cheese + count };
-        } else if (item.product === 'butter') {
-          nextKitchen = { ...nextKitchen, butter: nextKitchen.butter + count };
-        }
-      }
+      nextKitchen = specialtyResult.kitchen;
+      goodsTrashed += specialtyResult.goodsTrashed;
     }
   }
   return {
@@ -223,7 +352,8 @@ export function fireEmployee(state: GameState, id: AutomationId): GameState {
     buildings: nextBuildings,
     stats: {
       ...state.stats,
-      eggsTrashed: state.stats.eggsTrashed + trashed,
+      eggsTrashed: state.stats.eggsTrashed + eggsTrashed,
+      goodsTrashed: state.stats.goodsTrashed + goodsTrashed,
     },
   };
 }

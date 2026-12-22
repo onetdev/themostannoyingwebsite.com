@@ -1,11 +1,8 @@
-import {
-  distanceBetween,
-  getDerivedStats,
-  getEmployeeCarryCapacity,
-} from '../../config';
+import { distanceBetween, getDerivedStats } from '../../config';
 import {
   addStandProduct,
   getKitchenProduct,
+  getStandRottenTotal,
   getStandTotal,
 } from '../../economy/goods';
 import type {
@@ -17,6 +14,7 @@ import type {
 } from '../../types';
 import {
   ACTION_PAUSE,
+  employeeSpace,
   employeeSpeed,
   hasArrived,
   idle,
@@ -30,59 +28,99 @@ import {
 } from '../sim-employees';
 import { sellStandToCustomer } from '../sim-sales';
 
+const RUNNER_SPECIALTY_PRODUCTS: readonly ProductId[] = [
+  'bread',
+  'milk',
+  'cheese',
+  'butter',
+];
+
+const RUNNER_PICKUP_ORDER: readonly ProductId[] = [
+  'cookedEgg',
+  'bread',
+  'cheese',
+  'butter',
+  'milk',
+  'rawEgg',
+];
+
+const RUNNER_SOURCE_PRODUCTS: readonly ProductId[] = [
+  'cookedEgg',
+  'bread',
+  'milk',
+  'cheese',
+  'butter',
+  'rawEgg',
+];
+
+function isSpecialtyProduct(product: ProductId): boolean {
+  return RUNNER_SPECIALTY_PRODUCTS.includes(product);
+}
+
+function standCapacityRoom(state: GameState): number {
+  const derived = getDerivedStats(state.upgrades);
+  const stand = state.market.stand;
+  return Math.max(
+    0,
+    derived.queueStandCapacity -
+      getStandTotal(stand) -
+      getStandRottenTotal(stand),
+  );
+}
+
+function depositSpecialtyAtStand(
+  state: GameState,
+  employee: EmployeeState,
+  events: SimulationEvent[],
+  space: number,
+): number {
+  let remainingSpace = space;
+  let deposited = 0;
+  const stand = state.market.stand;
+  const carried: { product: ProductId; count: number }[] = [];
+  for (const item of employee.carriedSpecialty) {
+    const take = Math.min(Math.floor(item.count), remainingSpace);
+    if (take > 0) {
+      remainingSpace -= take;
+      deposited += take;
+      addStandProduct(stand, item.product, take);
+      events.push({
+        type: 'egg-transfer',
+        from: { x: employee.x, z: employee.z },
+        to: standPoint(),
+        toTarget: 'stand',
+        count: take,
+        cooked: true,
+        product: item.product,
+      });
+    }
+    const left = Math.floor(item.count) - take;
+    if (left > 0) {
+      carried.push({ product: item.product, count: left });
+    }
+  }
+  employee.carriedSpecialty = carried;
+  return deposited;
+}
+
 function depositEggsAtStand(
   state: GameState,
   employee: EmployeeState,
   events: SimulationEvent[],
 ): void {
-  const derived = getDerivedStats(state.upgrades);
-  const stand = state.market.stand;
-  const space = Math.max(
-    0,
-    derived.queueStandCapacity -
-      getStandTotal(stand) -
-      stand.rawRotten -
-      stand.cookedRotten -
-      stand.breadRotten -
-      stand.milkRotten -
-      stand.cheeseRotten -
-      stand.butterRotten,
+  let remainingSpace = standCapacityRoom(state);
+  const specialtyDeposited = depositSpecialtyAtStand(
+    state,
+    employee,
+    events,
+    remainingSpace,
   );
-  let remainingSpace = space;
-  for (const item of employee.carriedSpecialty) {
-    const take = Math.min(item.count, remainingSpace);
-    if (take <= 0) {
-      continue;
-    }
-    item.count -= take;
-    remainingSpace -= take;
-    if (item.product === 'bread') {
-      stand.bread += take;
-    } else if (item.product === 'milk') {
-      stand.milk += take;
-    } else if (item.product === 'cheese') {
-      stand.cheese += take;
-    } else if (item.product === 'butter') {
-      stand.butter += take;
-    }
-    events.push({
-      type: 'egg-transfer',
-      from: { x: employee.x, z: employee.z },
-      to: standPoint(),
-      toTarget: 'stand',
-      count: take,
-      cooked: true,
-      product: item.product,
-    });
-  }
-  employee.carriedSpecialty = employee.carriedSpecialty.filter(
-    (item) => item.count > 0,
-  );
-  const raw = Math.min(employee.carriedRaw, remainingSpace);
+  remainingSpace -= specialtyDeposited;
+  const raw = Math.min(Math.floor(employee.carriedRaw), remainingSpace);
   if (raw > 0) {
     remainingSpace -= raw;
     employee.carriedRaw -= raw;
-    addStandProduct(stand, 'rawEgg', raw);
+    addStandProduct(state.market.stand, 'rawEgg', raw);
     events.push({
       type: 'egg-transfer',
       from: { x: employee.x, z: employee.z },
@@ -93,10 +131,10 @@ function depositEggsAtStand(
       product: 'rawEgg',
     });
   }
-  const cooked = Math.min(employee.carriedCooked, remainingSpace);
+  const cooked = Math.min(Math.floor(employee.carriedCooked), remainingSpace);
   if (cooked > 0) {
     employee.carriedCooked -= cooked;
-    addStandProduct(stand, 'cookedEgg', cooked);
+    addStandProduct(state.market.stand, 'cookedEgg', cooked);
     events.push({
       type: 'egg-transfer',
       from: { x: employee.x, z: employee.z },
@@ -119,14 +157,7 @@ function runnerSourceItems(state: GameState): RunnerItem[] {
     return [];
   }
   const items: RunnerItem[] = [];
-  const products: ProductId[] = [
-    'cookedEgg',
-    'bread',
-    'milk',
-    'cheese',
-    'butter',
-  ];
-  for (const product of products) {
+  for (const product of RUNNER_SOURCE_PRODUCTS) {
     const count = Math.floor(getKitchenProduct(state.kitchen, product));
     if (count > 0) {
       items.push({ product, count });
@@ -139,18 +170,48 @@ function runnerHasSource(state: GameState): boolean {
   return runnerSourceItems(state).length > 0;
 }
 
-function takeFromSource(state: GameState, employee: EmployeeState): number {
-  const capacity = getEmployeeCarryCapacity(state.upgrades, employee.id);
-  const specialtyCarried = employee.carriedSpecialty.reduce(
-    (total, item) => total + item.count,
-    0,
+function addSpecialtyCarry(
+  employee: EmployeeState,
+  product: ProductId,
+  count: number,
+): void {
+  const existing = employee.carriedSpecialty.find(
+    (item) => item.product === product,
   );
-  let space =
-    capacity -
-    (employee.carriedRaw + employee.carriedCooked + specialtyCarried);
+  if (existing) {
+    existing.count += count;
+    return;
+  }
+  employee.carriedSpecialty.push({ product, count });
+}
+
+function takeProductFromKitchen(
+  state: GameState,
+  employee: EmployeeState,
+  product: ProductId,
+  take: number,
+): void {
+  if (product === 'cookedEgg') {
+    state.kitchen.cooked -= take;
+    employee.carriedCooked += take;
+    return;
+  }
+  if (product === 'rawEgg') {
+    state.kitchen.raw -= take;
+    employee.carriedRaw += take;
+    return;
+  }
+  if (isSpecialtyProduct(product)) {
+    const key = product as 'bread' | 'milk' | 'cheese' | 'butter';
+    state.kitchen[key] -= take;
+    addSpecialtyCarry(employee, product, take);
+  }
+}
+
+function takeFromSource(state: GameState, employee: EmployeeState): number {
+  let space = Math.floor(employeeSpace(state, employee));
   let picked = 0;
-  const order: ProductId[] = ['cookedEgg', 'bread', 'milk', 'cheese', 'butter'];
-  for (const product of order) {
+  for (const product of RUNNER_PICKUP_ORDER) {
     if (space <= 0) {
       break;
     }
@@ -159,22 +220,7 @@ function takeFromSource(state: GameState, employee: EmployeeState): number {
     if (take <= 0) {
       continue;
     }
-    if (product === 'cookedEgg') {
-      state.kitchen.cooked -= take;
-      employee.carriedCooked += take;
-    } else if (product === 'bread') {
-      state.kitchen.bread -= take;
-      employee.carriedSpecialty.push({ product, count: take });
-    } else if (product === 'milk') {
-      state.kitchen.milk -= take;
-      employee.carriedSpecialty.push({ product, count: take });
-    } else if (product === 'cheese') {
-      state.kitchen.cheese -= take;
-      employee.carriedSpecialty.push({ product, count: take });
-    } else if (product === 'butter') {
-      state.kitchen.butter -= take;
-      employee.carriedSpecialty.push({ product, count: take });
-    }
+    takeProductFromKitchen(state, employee, product, take);
     picked += take;
     space -= take;
   }
