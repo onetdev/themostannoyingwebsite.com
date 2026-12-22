@@ -304,8 +304,11 @@ describe('pickup truck', () => {
     const moving = getTruckObstacle(arriving.truck);
     expect(moving).not.toBeNull();
     if (moving) {
+      // The moving truck box follows its exact world position at 2×3.
       expect(moving.maxX - moving.minX).toBe(2);
-      expect(moving.minX).toBe(blocker.minX);
+      expect(moving.maxZ - moving.minZ).toBe(3);
+      expect((moving.minX + moving.maxX) / 2).toBeCloseTo(4, 5);
+      expect((moving.minZ + moving.maxZ) / 2).toBeCloseTo(5.2, 5);
     }
   });
 

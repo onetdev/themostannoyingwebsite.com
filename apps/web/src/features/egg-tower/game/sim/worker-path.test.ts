@@ -1,4 +1,8 @@
-import { FARM_LAYOUT } from '../config';
+import {
+  BARN_WORLD_BOUNDS,
+  COOP_HOUSE_COLLIDER,
+  STAND_WORLD_BOUNDS,
+} from '../config';
 import type { GameState, Vec2 } from '../types';
 import { getActiveObstacles, resolveWorkerPositionForState } from './collision';
 import {
@@ -9,6 +13,10 @@ import {
 import { planWorkerPath } from './worker-path';
 
 const IDLE = { move: { x: 0, z: 0 } };
+const BARN_CENTER = {
+  x: (BARN_WORLD_BOUNDS.minX + BARN_WORLD_BOUNDS.maxX) / 2,
+  z: (BARN_WORLD_BOUNDS.minZ + BARN_WORLD_BOUNDS.maxZ) / 2,
+};
 
 function segmentClearsObstacles(
   from: Vec2,
@@ -38,6 +46,36 @@ function segmentClearsObstacles(
 }
 
 describe('worker click pathfinding', () => {
+  it('routes around the exact off-grid building boxes', () => {
+    const obstacles = [
+      { id: 'barn', ...BARN_WORLD_BOUNDS },
+      { id: 'coop', ...COOP_HOUSE_COLLIDER },
+      { id: 'stand', ...STAND_WORLD_BOUNDS },
+    ];
+    expect(BARN_WORLD_BOUNDS.maxX).not.toBe(Math.ceil(BARN_WORLD_BOUNDS.maxX));
+    expect(COOP_HOUSE_COLLIDER.maxX - COOP_HOUSE_COLLIDER.minX).toBeCloseTo(
+      2.53,
+      2,
+    );
+    const from = {
+      x: BARN_WORLD_BOUNDS.minX - 0.8,
+      z: (BARN_WORLD_BOUNDS.minZ + BARN_WORLD_BOUNDS.maxZ) / 2,
+    };
+    const to = {
+      x: BARN_WORLD_BOUNDS.maxX + 0.8,
+      z: (BARN_WORLD_BOUNDS.minZ + BARN_WORLD_BOUNDS.maxZ) / 2,
+    };
+    const path = planWorkerPath(from, to, obstacles);
+    expect(path.length).toBeGreaterThan(1);
+    let previous: Vec2 = from;
+    for (const waypoint of path) {
+      expect(segmentClearsObstacles(previous, waypoint, obstacles)).toBe(true);
+      previous = waypoint;
+    }
+    expect(path.at(-1)?.x).toBeCloseTo(to.x, 1);
+    expect(path.at(-1)?.z).toBeCloseTo(to.z, 1);
+  });
+
   it('routes around obstacles instead of walking through them', () => {
     const state = createInitialState();
     const obstacles = getActiveObstacles(
@@ -46,8 +84,8 @@ describe('worker click pathfinding', () => {
       state.buildings,
     );
     // Direct route from west of the barn plot to east of it crosses the barn.
-    const from = { x: FARM_LAYOUT.kitchen.x - 3.2, z: FARM_LAYOUT.kitchen.z };
-    const to = { x: FARM_LAYOUT.kitchen.x + 3.2, z: FARM_LAYOUT.kitchen.z };
+    const from = { x: BARN_WORLD_BOUNDS.minX - 3.2, z: BARN_CENTER.z };
+    const to = { x: BARN_WORLD_BOUNDS.maxX + 1.5, z: BARN_CENTER.z };
     const path = planWorkerPath(from, to, obstacles);
     expect(path.length).toBeGreaterThan(1);
     let previous: Vec2 = from;
@@ -66,13 +104,13 @@ describe('worker click pathfinding', () => {
       ...state,
       worker: {
         ...state.worker,
-        x: FARM_LAYOUT.kitchen.x - 3.2,
-        z: FARM_LAYOUT.kitchen.z,
+        x: BARN_WORLD_BOUNDS.minX - 3.2,
+        z: BARN_CENTER.z,
         target: null,
         path: [],
       },
     };
-    const goal = { x: FARM_LAYOUT.kitchen.x + 3.2, z: FARM_LAYOUT.kitchen.z };
+    const goal = { x: BARN_WORLD_BOUNDS.maxX + 1.5, z: BARN_CENTER.z };
     const targeted = setWorkerTarget(start, goal);
     expect(targeted.worker.path.length).toBeGreaterThan(1);
     const obstacles = getActiveObstacles(

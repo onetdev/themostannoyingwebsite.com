@@ -7,7 +7,6 @@ import {
   BARN_WORLD_BOUNDS,
   COOP_PLOT_HALF_DEPTH,
   COOP_UPGRADE_MAX_LEVEL,
-  COOP_WORLD_BOUNDS,
   COW_PRICE,
   DAIRY_MAX_LEVEL,
   DAIRY_WORLD_BOUNDS,
@@ -144,6 +143,7 @@ export const PURCHASE_PAD_POSITIONS: Record<string, Vec2> = {
 /** Every purchase pad occupies one 1×1 tile, so its interaction radius is 0.5. */
 export const PURCHASE_PAD_RADIUS = 0.5;
 export const COOP_PAD_RADIUS = 0.5;
+/** Horizontal spacing between the three coop pads along the yard's south edge. */
 export const COOP_PAD_OFFSET_X = 1;
 export const COOP_PAD_OFFSET_Z = COOP_PLOT_HALF_DEPTH + 0.5;
 export type CoopPadKind = 'hen' | 'quota' | 'storage';
@@ -174,22 +174,8 @@ export function getCoopPadPosition(
   coop: { x: number; z: number },
   kind: CoopPadKind,
 ): Vec2 {
-  const bounds = COOP_WORLD_BOUNDS.find(
-    (rect) =>
-      coop.x >= rect.minX &&
-      coop.x <= rect.maxX &&
-      coop.z >= rect.minZ &&
-      coop.z <= rect.maxZ,
-  );
-  if (bounds) {
-    // Pad row sits on the tile row immediately south of the 4×4 coop yard:
-    // hen on the left tile, quota in the middle, storage on the right.
-    const offset = kind === 'hen' ? -1 : kind === 'storage' ? 1 : 0;
-    return {
-      x: (bounds.minX + bounds.maxX) / 2 + offset,
-      z: bounds.maxZ + 0.5,
-    };
-  }
+  // Pads sit on the tile row immediately south of the 7×6 yard, centered:
+  // hen left, quota in the middle, storage right.
   return {
     x: coop.x + COOP_PAD_OFFSETS_X[kind],
     z: coop.z + COOP_PAD_OFFSET_Z,

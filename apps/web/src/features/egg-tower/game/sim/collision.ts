@@ -1,22 +1,18 @@
 import {
-  BAKERY_WORLD_BOUNDS,
-  BARN_WORLD_BOUNDS,
-  COOP_PLOT_HALF_DEPTH,
-  COOP_PLOT_HALF_WIDTH,
-  COOP_WORLD_BOUNDS,
-  clampToFarmBounds,
+  BAKERY_COLLIDER,
+  BARN_COLLIDER,
+  COOP_HOUSE_LOCAL_BOX,
+  type ColliderBox,
   clampWorkerToFarmBounds,
-  DAIRY_WORLD_BOUNDS,
-  DATA_CENTER_WORLD_BOUNDS,
-  POND_WORLD_BOUNDS,
-  SILO_WORLD_BOUNDS,
-  STAND_WORLD_BOUNDS,
-  TRASH_WORLD_BOUNDS,
-  TRUCK_LANE_WORLD_BOUNDS,
-  TRUCK_PARKED_WORLD_BOUNDS,
-  type WorldRect,
+  DAIRY_COLLIDER,
+  DATA_CENTER_COLLIDER,
+  POND_COLLIDER,
+  SILO_COLLIDER,
+  STAND_COLLIDER,
+  TRASH_COLLIDER,
+  TRUCK_BOX_DEPTH,
+  TRUCK_BOX_WIDTH,
 } from '../config';
-import { TILE_SIZE } from '../layout/grid';
 import type {
   BuildingsState,
   CoopState,
@@ -25,12 +21,10 @@ import type {
   Vec2,
 } from '../types';
 
-export interface RectObstacle {
+export type { ColliderBox } from '../config';
+
+export interface RectObstacle extends ColliderBox {
   id: string;
-  minX: number;
-  maxX: number;
-  minZ: number;
-  maxZ: number;
 }
 
 export const WORKER_RADIUS = 0.35;
@@ -39,41 +33,31 @@ type CoopFootprintSource =
   | Pick<CoopState, 'x' | 'z' | 'unlocked'>
   | { x: number; z: number; unlocked?: boolean };
 
-function obstacleFromRect(id: string, rect: WorldRect): RectObstacle {
+function obstacleFromCollider(id: string, box: ColliderBox): RectObstacle {
   return {
     id,
-    minX: rect.minX,
-    maxX: rect.maxX,
-    minZ: rect.minZ,
-    maxZ: rect.maxZ,
+    minX: box.minX,
+    maxX: box.maxX,
+    minZ: box.minZ,
+    maxZ: box.maxZ,
   };
 }
 
-function findCoopWorldBounds(coop: { x: number; z: number }): WorldRect {
-  const match = COOP_WORLD_BOUNDS.find(
-    (rect) =>
-      coop.x >= rect.minX &&
-      coop.x <= rect.maxX &&
-      coop.z >= rect.minZ &&
-      coop.z <= rect.maxZ,
-  );
-  if (match) {
-    return match;
-  }
-  // Custom positions (tests, transient states) still use the same 4×4 yard.
+/** Exact hen-house footprint around a coop's yard center. */
+function getCoopHouseCollider(coop: { x: number; z: number }): ColliderBox {
   return {
-    minX: coop.x - COOP_PLOT_HALF_WIDTH,
-    maxX: coop.x + COOP_PLOT_HALF_WIDTH,
-    minZ: coop.z - COOP_PLOT_HALF_DEPTH,
-    maxZ: coop.z + COOP_PLOT_HALF_DEPTH,
+    minX: coop.x + COOP_HOUSE_LOCAL_BOX.minX,
+    maxX: coop.x + COOP_HOUSE_LOCAL_BOX.maxX,
+    minZ: coop.z + COOP_HOUSE_LOCAL_BOX.minZ,
+    maxZ: coop.z + COOP_HOUSE_LOCAL_BOX.maxZ,
   };
 }
 
 /**
- * Solid 2-tile-wide truck footprint along the gate lane. Parked/loading uses
- * the authored 2×3 tile parking rect; arriving/leaving quantizes the truck's
- * world position to the 3 tiles it currently covers, clipped to the walkable
- * farm bounds so it only blocks once it reaches the gate.
+ * Solid 2×3 pickup-truck footprint whenever the truck is on the farm (arriving,
+ * parked, loading or leaving). The box follows the truck's exact world position
+ * instead of snapping to the tile grid, so it blocks the lane while moving in
+ * and out of the gate too.
  */
 export function getTruckObstacle(
   truck: Pick<PickupTruckState, 'phase' | 'x' | 'z'>,
@@ -81,33 +65,21 @@ export function getTruckObstacle(
   if (truck.phase === 'away') {
     return null;
   }
-  if (truck.phase === 'parked' || truck.phase === 'loading') {
-    return obstacleFromRect('truck', TRUCK_PARKED_WORLD_BOUNDS);
-  }
-  const lane = TRUCK_LANE_WORLD_BOUNDS;
-  const minZ = Math.max(
-    lane.minZ,
-    Math.floor((truck.z - 1.5) / TILE_SIZE) * TILE_SIZE,
-  );
-  const maxZ = Math.min(
-    clampToFarmBounds({ x: 0, z: lane.maxZ }).z,
-    minZ + 3 * TILE_SIZE,
-  );
-  if (maxZ <= minZ) {
-    return null;
-  }
+  const halfWidth = TRUCK_BOX_WIDTH / 2;
+  const halfDepth = TRUCK_BOX_DEPTH / 2;
   return {
     id: 'truck',
-    minX: lane.minX,
-    maxX: lane.maxX,
-    minZ,
-    maxZ,
+    minX: truck.x - halfWidth,
+    maxX: truck.x + halfWidth,
+    minZ: truck.z - halfDepth,
+    maxZ: truck.z + halfDepth,
   };
 }
 
 /**
- * Axis-aligned footprints of the farm buildings that block movement. Locked
- * coop plots are flat ground markers, so they do not block movement.
+ * Axis-aligned exact `ColliderBox` footprints of the farm structures that block
+ * movement. Unpurchased plots (barn, bakery, dairy) are flat ground markers and
+ * do not block; the harvester employee is never an obstacle.
  */
 export function getActiveObstacles(
   coops: readonly CoopFootprintSource[],
@@ -123,37 +95,37 @@ export function getActiveObstacles(
     }
     obstacles.push({
       id: `coop-${coop.x}-${coop.z}`,
-      ...findCoopWorldBounds(coop),
+      ...getCoopHouseCollider(coop),
     });
   }
 
   // The barn footprint only blocks movement once the barn is actually built;
   // the unpurchased plot is just a flat ground pad.
   if (buildings?.barnBuilt) {
-    obstacles.push(obstacleFromRect('kitchen', BARN_WORLD_BOUNDS));
+    obstacles.push(obstacleFromCollider('kitchen', BARN_COLLIDER));
   }
 
   if (buildings?.silo.built) {
-    obstacles.push(obstacleFromRect('silo', SILO_WORLD_BOUNDS));
+    obstacles.push(obstacleFromCollider('silo', SILO_COLLIDER));
   }
 
   if (buildings?.dairy.built) {
-    obstacles.push(obstacleFromRect('dairy', DAIRY_WORLD_BOUNDS));
+    obstacles.push(obstacleFromCollider('dairy', DAIRY_COLLIDER));
   }
 
   if (buildings?.bakery) {
-    obstacles.push(obstacleFromRect('bakery', BAKERY_WORLD_BOUNDS));
+    obstacles.push(obstacleFromCollider('bakery', BAKERY_COLLIDER));
   }
 
   // The single sales stand is always present on the farm and blocks movement.
-  obstacles.push(obstacleFromRect('stand', STAND_WORLD_BOUNDS));
+  obstacles.push(obstacleFromCollider('stand', STAND_COLLIDER));
 
   if (dataCenterLevel > 0) {
-    obstacles.push(obstacleFromRect('data-center', DATA_CENTER_WORLD_BOUNDS));
+    obstacles.push(obstacleFromCollider('data-center', DATA_CENTER_COLLIDER));
   }
 
-  obstacles.push(obstacleFromRect('trash', TRASH_WORLD_BOUNDS));
-  obstacles.push(obstacleFromRect('pond', POND_WORLD_BOUNDS));
+  obstacles.push(obstacleFromCollider('trash', TRASH_COLLIDER));
+  obstacles.push(obstacleFromCollider('pond', POND_COLLIDER));
 
   const truckObstacle = truck ? getTruckObstacle(truck) : null;
   if (truckObstacle) {
@@ -186,13 +158,16 @@ function pushOutOfObstacle(point: Vec2, obstacle: RectObstacle): Vec2 {
     penetrationBottom,
   );
 
-  if (smallest === penetrationLeft) {
+  // Prefer the west/north edge on a near-tie so float rounding never flips
+  // which side of an exactly centered footprint pushes the worker out.
+  const tieEpsilon = 1e-9;
+  if (penetrationLeft <= smallest + tieEpsilon) {
     return { x: minX, z: point.z };
   }
-  if (smallest === penetrationRight) {
+  if (penetrationRight <= smallest + tieEpsilon) {
     return { x: maxX, z: point.z };
   }
-  if (smallest === penetrationTop) {
+  if (penetrationTop <= smallest + tieEpsilon) {
     return { x: point.x, z: minZ };
   }
   return { x: point.x, z: maxZ };

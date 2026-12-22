@@ -1,11 +1,25 @@
 import {
+  BAKERY_COLLIDER,
+  BAKERY_WORLD_BOUNDS,
+  BARN_COLLIDER,
+  BARN_WORLD_BOUNDS,
+  COOP_HOUSE_COLLIDER,
+  COOP_PLOT_HALF_DEPTH,
+  COOP_PLOT_HALF_WIDTH,
+  COOP_WORLD_BOUNDS,
+  DAIRY_COLLIDER,
+  DATA_CENTER_COLLIDER,
   FARM_BOUNDS,
   FARM_LAYOUT,
   getPurchaseStations,
   getWheatClumpPositions,
   PICKUP_TRUCK_ARRIVAL_POINT,
   PICKUP_TRUCK_LANE_TILES,
+  POND_COLLIDER,
   POND_WORLD_BOUNDS,
+  SILO_COLLIDER,
+  STAND_COLLIDER,
+  TRASH_COLLIDER,
   TRUCK_PARKED_WORLD_BOUNDS,
 } from '..';
 import { getActiveObstacles } from '../sim/collision';
@@ -15,6 +29,7 @@ import {
   COOP_TILE_RECTS,
   DATA_CENTER_NEXT_PAD_TILE,
   FARM_TILE_BOUNDS,
+  LAMP_TILE_POSTS,
   PAD_TILES,
   TILE_PATH_RECTS,
   TILE_PLACEMENTS,
@@ -67,7 +82,80 @@ describe('tile map layout', () => {
     });
   });
 
-  it('keeps the pond at 5×3 tiles and corn clumps on tile centers', () => {
+  it('keeps a single expanded 7×6 coop yard on the map', () => {
+    expect(COOP_TILE_RECTS).toEqual([TILE_PLACEMENTS.coop1]);
+    expect(Object.keys(TILE_PLACEMENTS)).not.toContain('coop2');
+    expect(Object.keys(TILE_PLACEMENTS)).not.toContain('coop3');
+    expect(TILE_PLACEMENTS.coop1).toMatchObject({ tw: 7, td: 6 });
+    expect(COOP_PLOT_HALF_WIDTH).toBe(3.5);
+    expect(COOP_PLOT_HALF_DEPTH).toBe(3);
+    expect(COOP_WORLD_BOUNDS).toHaveLength(1);
+    const [bounds] = COOP_WORLD_BOUNDS;
+    expect(bounds?.maxX ?? 0).toBeGreaterThanOrEqual(0);
+    expect((bounds?.maxX ?? 0) - (bounds?.minX ?? 0)).toBe(7);
+    expect((bounds?.maxZ ?? 0) - (bounds?.minZ ?? 0)).toBe(6);
+    expect(FARM_LAYOUT.coops).toHaveLength(1);
+    expect(createInitialState().coops).toHaveLength(1);
+  });
+
+  it('registers the marketing, cow and lamp pads without queue/upgrade pads', () => {
+    expect(PAD_TILES.marketing).toBeDefined();
+    expect(PAD_TILES['dairy-cow']).toBeDefined();
+    expect(PAD_TILES['upgrade-queue']).toBeUndefined();
+    expect(PAD_TILES['upgrade-marketing']).toBeUndefined();
+    expect(LAMP_TILE_POSTS).toHaveLength(8);
+    for (let index = 0; index < 8; index += 1) {
+      const post = LAMP_TILE_POSTS[index];
+      const pad = PAD_TILES[`lamp-${index}`];
+      expect(post).toBeDefined();
+      expect(pad).toBeDefined();
+      if (!post || !pad) continue;
+      const distance = Math.abs(post.tx - pad.tx) + Math.abs(post.tz - pad.tz);
+      expect(distance).toBe(1);
+      expect(TILE_PATH_RECTS).toContainEqual({
+        tx: pad.tx,
+        tz: pad.tz,
+        tw: 1,
+        td: 1,
+      });
+    }
+    for (const tile of Object.values(PAD_TILES)) {
+      expect(TILE_PATH_RECTS).toContainEqual({
+        tx: tile.tx,
+        tz: tile.tz,
+        tw: 1,
+        td: 1,
+      });
+    }
+  });
+
+  it('defines exact mesh-aligned collider boxes off the tile grid', () => {
+    const [coop] = COOP_WORLD_BOUNDS;
+    expect(coop).toBeDefined();
+    if (!coop) return;
+    expect(COOP_HOUSE_COLLIDER.minX).toBeCloseTo(coop.minX + 2.29, 5);
+    expect(COOP_HOUSE_COLLIDER.maxX).toBeCloseTo(coop.minX + 4.82, 5);
+    expect(COOP_HOUSE_COLLIDER.maxX - COOP_HOUSE_COLLIDER.minX).toBeCloseTo(
+      2.53,
+      2,
+    );
+    // World bounds stay aliases of the exact collider boxes.
+    expect(BARN_WORLD_BOUNDS).toEqual(BARN_COLLIDER);
+    expect(BARN_COLLIDER.maxX - BARN_COLLIDER.minX).toBeCloseTo(3.97, 2);
+    expect(BAKERY_WORLD_BOUNDS).toEqual(BAKERY_COLLIDER);
+    expect(BAKERY_COLLIDER.maxX - BAKERY_COLLIDER.minX).toBeCloseTo(1.72, 2);
+    expect(STAND_COLLIDER.maxX - STAND_COLLIDER.minX).toBeCloseTo(2.726, 2);
+    expect(TRASH_COLLIDER.maxZ - TRASH_COLLIDER.minZ).toBeCloseTo(0.88, 2);
+    expect(SILO_COLLIDER.maxX - SILO_COLLIDER.minX).toBeCloseTo(1.025, 2);
+    expect(DAIRY_COLLIDER.maxX - DAIRY_COLLIDER.minX).toBeCloseTo(3.9, 2);
+    expect(POND_COLLIDER.maxX - POND_COLLIDER.minX).toBeCloseTo(5, 2);
+    expect(DATA_CENTER_COLLIDER.maxX - DATA_CENTER_COLLIDER.minX).toBeCloseTo(
+      5.14,
+      2,
+    );
+  });
+
+  it('keeps the pond at 5×3 tiles and wheat clumps on tile centers', () => {
     expect(TILE_PLACEMENTS.pond.tw).toBe(5);
     expect(TILE_PLACEMENTS.pond.td).toBe(3);
     expect(POND_WORLD_BOUNDS.maxX - POND_WORLD_BOUNDS.minX).toBe(5);
@@ -100,29 +188,45 @@ describe('tile map layout', () => {
     expect(state.buildings.silo.level).toBe(1);
   });
 
-  it('adds a solid truck obstacle only while the truck is present', () => {
+  it('adds a solid truck obstacle whenever the truck is on the farm', () => {
     const state = createInitialState();
     expect(
       getActiveObstacles(state.coops, 0, state.buildings, state.truck).some(
         (o) => o.id === 'truck',
       ),
     ).toBe(false);
-    const parked = {
-      ...state.truck,
-      phase: 'loading' as const,
-      x: PICKUP_TRUCK_ARRIVAL_POINT.x,
-      z: PICKUP_TRUCK_ARRIVAL_POINT.z,
-    };
-    const obstacle = getActiveObstacles(
+    for (const phase of ['arriving', 'parked', 'loading', 'leaving'] as const) {
+      const present = {
+        ...state.truck,
+        phase,
+        x: PICKUP_TRUCK_ARRIVAL_POINT.x,
+        z: PICKUP_TRUCK_ARRIVAL_POINT.z,
+      };
+      const obstacle = getActiveObstacles(
+        state.coops,
+        0,
+        state.buildings,
+        present,
+      ).find((o) => o.id === 'truck');
+      expect(obstacle).toEqual({
+        id: 'truck',
+        ...TRUCK_PARKED_WORLD_BOUNDS,
+      });
+      expect((obstacle?.maxX ?? 0) - (obstacle?.minX ?? 0)).toBe(2);
+      expect((obstacle?.maxZ ?? 0) - (obstacle?.minZ ?? 0)).toBe(3);
+    }
+  });
+
+  it('does not list the harvester as a building obstacle', () => {
+    const state = createInitialState();
+    const ids = getActiveObstacles(
       state.coops,
-      0,
+      state.dataCenterLevel,
       state.buildings,
-      parked,
-    ).find((o) => o.id === 'truck');
-    expect(obstacle).toEqual({
-      id: 'truck',
-      ...TRUCK_PARKED_WORLD_BOUNDS,
-    });
+      state.truck,
+    ).map((obstacle) => obstacle.id);
+    expect(ids).not.toContain('harvester');
+    expect(ids).not.toContain('farmhand');
   });
 
   it('is a 28×20 farm and puts the scythe pad beside the silo upgrade pad', () => {
@@ -150,6 +254,20 @@ describe('tile map layout', () => {
       if (station.kind === 'automation' || station.kind === 'silo') {
         expect(Number.isInteger(station.x - 0.5)).toBe(true);
         expect(Number.isInteger(station.z - 0.5)).toBe(true);
+      }
+    }
+  });
+
+  it('keeps marketing, cow and lamp pads on walkable tiles', () => {
+    const state = createInitialState();
+    const ids = getPurchaseStations(state).map((station) => station.id);
+    expect(ids).not.toContain('upgrade-queue');
+    expect(ids).not.toContain('upgrade-marketing');
+    expect(PAD_TILES.marketing).toBeDefined();
+    expect(PAD_TILES['dairy-cow']).toBeDefined();
+    for (const key of Object.keys(PAD_TILES)) {
+      if (key.startsWith('lamp-')) {
+        expect(PAD_TILES[key]).toBeDefined();
       }
     }
   });
