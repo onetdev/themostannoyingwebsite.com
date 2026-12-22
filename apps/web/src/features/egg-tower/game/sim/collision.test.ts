@@ -1,11 +1,21 @@
 import {
+  BAKERY_COLLIDER,
+  BARN_COLLIDER,
+  COOP_HOUSE_LOCAL_BOX,
   clampWorkerToFarmBounds,
+  DAIRY_COLLIDER,
+  DATA_CENTER_COLLIDER,
   FARM_BOUNDS,
+  POND_COLLIDER,
+  SILO_COLLIDER,
+  STAND_COLLIDER,
+  TRASH_COLLIDER,
   WORKER_FENCE_CLEARANCE,
 } from '../config';
 import type { Vec2 } from '../types';
 import {
   getActiveObstacles,
+  getTruckObstacle,
   resolveWorkerPosition,
   resolveWorkerPositionForState,
   WORKER_RADIUS,
@@ -25,29 +35,46 @@ function isInsideObstacle(
 }
 
 describe('egg tower collision', () => {
-  it('pushes a point out of a coop footprint to the nearest edge', () => {
-    const obstacles = getActiveObstacles([
-      { x: 2.6, z: -3.45, unlocked: true },
-    ]);
-    const [coop] = obstacles;
-    const resolved = resolveWorkerPosition({ x: 2.6, z: -3.45 }, obstacles);
-
-    if (!coop) {
+  it('pushes a point out of the exact coop house box while leaving the yard walkable', () => {
+    const coop = { x: 2.6, z: -3.45, unlocked: true };
+    const obstacles = getActiveObstacles([coop]);
+    const [coopObstacle] = obstacles;
+    if (!coopObstacle) {
       throw new Error('expected a coop obstacle');
     }
-    // Other obstacles (the barn) may still be closer, so only assert that the
-    // coop's own footprint is not penetrated at the nearest reachable point.
-    expect(resolved).not.toEqual({ x: 2.6, z: -3.45 });
-    expect(isInsideObstacle(resolved, coop)).toBe(false);
+    const inside = coopObstacle;
+    expect(inside).toEqual({
+      id: `coop-${coop.x}-${coop.z}`,
+      minX: coop.x + COOP_HOUSE_LOCAL_BOX.minX,
+      maxX: coop.x + COOP_HOUSE_LOCAL_BOX.maxX,
+      minZ: coop.z + COOP_HOUSE_LOCAL_BOX.minZ,
+      maxZ: coop.z + COOP_HOUSE_LOCAL_BOX.maxZ,
+    });
+
+    const resolved = resolveWorkerPosition({ x: coop.x, z: coop.z }, obstacles);
+    expect(resolved).not.toEqual({ x: coop.x, z: coop.z });
+    expect(isInsideObstacle(resolved, inside)).toBe(false);
+
+    // Inside the fenced 7×6 yard but outside the raised hen house is walkable.
+    const yardCorner = {
+      x: coop.x - 3.2,
+      z: coop.z + 2.5,
+    };
+    expect(resolveWorkerPosition(yardCorner, obstacles)).toEqual(yardCorner);
   });
 
-  it('allows standing just outside the worker-clearance edge of a coop', () => {
-    const obstacles = getActiveObstacles([
-      { x: 2.6, z: -3.45, unlocked: true },
-    ]);
-    // Just south of the 4×4 coop footprint plus worker clearance.
-    const outside = { x: 2.6, z: -3.45 + 2 + WORKER_RADIUS + 0.05 };
-
+  it('allows standing just outside the worker-clearance edge of the coop house', () => {
+    const coop = { x: 2.6, z: -3.45, unlocked: true };
+    const obstacles = getActiveObstacles([coop]);
+    const [coopObstacle] = obstacles;
+    if (!coopObstacle) {
+      throw new Error('expected a coop obstacle');
+    }
+    // Just west of the coop house box plus worker clearance.
+    const outside = {
+      x: coopObstacle.minX - WORKER_RADIUS - 0.05,
+      z: (coopObstacle.minZ + coopObstacle.maxZ) / 2,
+    };
     expect(resolveWorkerPosition(outside, obstacles)).toEqual(outside);
   });
 
@@ -56,35 +83,77 @@ describe('egg tower collision', () => {
     const coopObstacles = obstacles.filter((obstacle) =>
       obstacle.id.startsWith('coop-'),
     );
-    const point = { x: 2.6, z: 3.8 };
+    const point = { x: 2.6, z: 5 };
 
     expect(coopObstacles).toHaveLength(0);
     expect(resolveWorkerPosition(point, obstacles)).toEqual(point);
   });
 
-  it('blocks the kitchen, stand and pond footprints', () => {
+  it('blocks the exact building footprints', () => {
     const state = createInitialState();
     const obstacles = getActiveObstacles(state.coops, 0, {
       ...state.buildings,
       barnBuilt: true,
+      bakery: true,
+      silo: { ...state.buildings.silo, built: true },
+      dairy: { ...state.buildings.dairy, built: true },
     });
+    const expected: Record<string, typeof BARN_COLLIDER> = {
+      kitchen: BARN_COLLIDER,
+      silo: SILO_COLLIDER,
+      dairy: DAIRY_COLLIDER,
+      bakery: BAKERY_COLLIDER,
+      stand: STAND_COLLIDER,
+      trash: TRASH_COLLIDER,
+      pond: POND_COLLIDER,
+    };
     // The stand sits on the south fence edge, so clamping to farm bounds
-    // resolves a point inside it against the boundary; test the interior
-    // buildings' footprints here.
-    const targets = ['kitchen', 'pond'];
-    for (const id of targets) {
+    // resolves a point inside it against the boundary; test every footprint
+    // against its own exact collider box here.
+    for (const [id, box] of Object.entries(expected)) {
       const obstacle = obstacles.find((entry) => entry.id === id);
-      expect(obstacle).toBeDefined();
+      expect(obstacle).toEqual({ id, ...box });
       if (!obstacle) continue;
       const center = {
         x: (obstacle.minX + obstacle.maxX) / 2,
         z: (obstacle.minZ + obstacle.maxZ) / 2,
       };
-      // Resolve against this footprint alone (in the full set the worker
-      // settles against a neighbouring building when footprints touch).
       const resolved = resolveWorkerPosition(center, [obstacle]);
       expect(isInsideObstacle(resolved, obstacle)).toBe(false);
     }
+  });
+
+  it('uses exact off-grid collider sizes instead of whole-tile boxes', () => {
+    const expectedWidths: [string, typeof BARN_COLLIDER][] = [
+      ['kitchen', BARN_COLLIDER],
+      ['silo', SILO_COLLIDER],
+      ['dairy', DAIRY_COLLIDER],
+      ['bakery', BAKERY_COLLIDER],
+      ['stand', STAND_COLLIDER],
+      ['trash', TRASH_COLLIDER],
+      ['pond', POND_COLLIDER],
+      ['data-center', DATA_CENTER_COLLIDER],
+    ];
+    const state = createInitialState();
+    const obstacles = getActiveObstacles(state.coops, 1, {
+      ...state.buildings,
+      barnBuilt: true,
+      bakery: true,
+      silo: { ...state.buildings.silo, built: true },
+      dairy: { ...state.buildings.dairy, built: true },
+    });
+    for (const [id, box] of expectedWidths) {
+      const obstacle = obstacles.find((entry) => entry.id === id);
+      expect(obstacle).toEqual({ id, ...box });
+      expect(box.maxX - box.minX).toBeGreaterThan(0);
+    }
+    // Exact sizes come from the authored meshes, not the 1×1 tile grid.
+    expect(TRASH_COLLIDER.maxX - TRASH_COLLIDER.minX).toBeCloseTo(0.836, 2);
+    expect(BAKERY_COLLIDER.maxX - BAKERY_COLLIDER.minX).toBeCloseTo(1.72, 2);
+    expect(DATA_CENTER_COLLIDER.maxX - DATA_CENTER_COLLIDER.minX).toBeCloseTo(
+      5.14,
+      2,
+    );
   });
 
   it('only blocks building footprints once the building is actually built', () => {
@@ -132,6 +201,32 @@ describe('egg tower collision', () => {
         obstacles,
       ),
     ).toEqual({ x: state.worker.x, z: state.worker.z });
+  });
+
+  it('uses the exact 2×3 moving truck box while arriving or leaving', () => {
+    const state = createInitialState();
+    const arriving = {
+      ...state.truck,
+      phase: 'arriving' as const,
+      x: 6.25,
+      z: 4.4,
+    };
+    const box = getTruckObstacle(arriving);
+    expect(box).not.toBeNull();
+    if (!box) return;
+    expect(box.id).toBe('truck');
+    expect(box.minX).toBeCloseTo(5.25, 5);
+    expect(box.maxX).toBeCloseTo(7.25, 5);
+    expect(box.minZ).toBeCloseTo(2.9, 5);
+    expect(box.maxZ).toBeCloseTo(5.9, 5);
+    const obstacles = getActiveObstacles(
+      state.coops,
+      state.dataCenterLevel,
+      state.buildings,
+      arriving,
+    );
+    expect(obstacles.find((obstacle) => obstacle.id === 'truck')).toEqual(box);
+    expect(getTruckObstacle({ ...state.truck, phase: 'away' })).toBeNull();
   });
 
   it('blocks the worker from walking through a parked pickup truck', () => {

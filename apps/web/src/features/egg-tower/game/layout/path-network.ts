@@ -12,9 +12,9 @@ export interface PathPatch {
 
 /**
  * Dirt walkway patches painted on the grass. They overlap into one connected
- * loop linking the stand, gate, kitchen, all three coop fronts/pads, pond,
- * data-center lot, silo, dairy, cornfield entrance, trash point and homes.
- * Shared with rendering so employee routing and visuals match exactly.
+ * loop linking the stand, gate, kitchen, coop front/pads, pond, data-center
+ * lot, silo, dairy, wheat-field entrance, trash point and homes. Shared with
+ * rendering so employee routing and visuals match exactly.
  */
 export const FARM_PATH_PATCHES: readonly PathPatch[] = TILE_PATH_RECTS.map(
   (rect) => {

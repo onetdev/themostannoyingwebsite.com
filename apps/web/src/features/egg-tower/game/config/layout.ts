@@ -25,12 +25,14 @@ import {
 } from '../layout/tile-map';
 import type { Vec2 } from '../types';
 
-export interface WorldRect {
+export interface ColliderBox {
   minX: number;
   maxX: number;
   minZ: number;
   maxZ: number;
 }
+
+export type WorldRect = ColliderBox;
 
 /** Converts a tile rectangle to its world-space axis-aligned bounds. */
 export function tileRectWorld(rect: TileRect): WorldRect {
@@ -47,18 +49,10 @@ export function pointAtTile(point: TilePoint): Vec2 {
 
 const COOP_RECTS = COOP_TILE_RECTS;
 const COOP_WORLD_RECTS = COOP_RECTS.map((rect) => tileRectWorld(rect));
-const BARN_RECT = tileRectWorld(TILE_PLACEMENTS.barn);
-const SILO_RECT = tileRectWorld(TILE_PLACEMENTS.silo);
-const BAKERY_RECT = tileRectWorld(TILE_PLACEMENTS.bakery);
-const DAIRY_RECT = tileRectWorld(TILE_PLACEMENTS.dairy);
 const POND_RECT = tileRectWorld(TILE_PLACEMENTS.pond);
-const STAND_RECT = tileRectWorld(TILE_PLACEMENTS.stand);
-const TRASH_RECT = tileRectWorld(TILE_PLACEMENTS.trash);
-const DATA_CENTER_RECT = tileRectWorld(TILE_PLACEMENTS.datacenter);
-const TRUCK_PARKED_RECT = tileRectWorld(TILE_PLACEMENTS.truckParked);
 const TRUCK_LANE_RECT = tileRectWorld(TILE_PLACEMENTS.truckLane);
 
-/** World-space center of a coop's 4×4 yard (the yard is symmetric around it). */
+/** World-space center of the single coop's 7×6 yard. */
 function coopYardCenter(index: number): Vec2 {
   const rect = COOP_WORLD_RECTS[index];
   if (!rect) {
@@ -71,24 +65,35 @@ function coopYardCenter(index: number): Vec2 {
 }
 
 /**
- * Open front strip of each coop's 4×4 fenced yard where chickens wander.
- * Local coordinates are relative to the yard center; the coop house occupies
- * the back of the yard as in the fenced model.
+ * Open fenced yard where chickens wander. Local coordinates are relative to the
+ * yard center; the hen house, crate and trough sit toward the back of the yard.
  */
 export const COOP_YARD_ROAM = {
-  minX: -1.6,
-  maxX: 1.6,
-  minZ: 0.3,
-  maxZ: 1.75,
+  minX: -3.2,
+  maxX: 3.2,
+  minZ: -2.6,
+  maxZ: 2.7,
 } as const;
-// The fenced coop yard is exactly 4×4 tiles centered on the coop position.
-export const COOP_YARD_X = 2;
-export const COOP_YARD_Z = 2;
+// The fenced coop yard is exactly 7×6 tiles centered on the coop position.
+export const COOP_YARD_X = 3.5;
+export const COOP_YARD_Z = 3;
 
 // Standing on a purchase pad (plot outline or station pad) moves wallet money
 // into that purchase's bank at this dollar-per-second rate.
-export const COOP_PLOT_HALF_WIDTH = 2;
-export const COOP_PLOT_HALF_DEPTH = 2;
+export const COOP_PLOT_HALF_WIDTH = 3.5;
+export const COOP_PLOT_HALF_DEPTH = 3;
+
+/**
+ * Exact hen-house footprint local to the coop center (house + egg crate from
+ * `coop-l1..l3.glb`), so the worker cannot clip through the raised house
+ * while the fenced free-walk yard stays walkable around it.
+ */
+export const COOP_HOUSE_LOCAL_BOX: ColliderBox = {
+  minX: -1.21,
+  maxX: 1.32,
+  minZ: -1.06,
+  maxZ: 1.76,
+};
 export const PURCHASE_BANK_BASE_RATE = 12;
 export const PURCHASE_BANK_RATE_PER_WORKER_LEVEL = 3;
 export const PURCHASE_DWELL_SECONDS = 0.666;
@@ -153,16 +158,80 @@ export const FARM_LAYOUT = {
   trash: tileRectCenterWorld(TILE_PLACEMENTS.trash),
 } as const;
 
+function colliderFromCenter(center: Vec2, local: ColliderBox): ColliderBox {
+  return {
+    minX: center.x + local.minX,
+    maxX: center.x + local.maxX,
+    minZ: center.z + local.minZ,
+    maxZ: center.z + local.maxZ,
+  };
+}
+
+const COOP_HOUSE_CENTER = coopYardCenter(0);
+
+/** Exact mesh-aligned collision boxes for every solid structure on the map. */
+export const COOP_HOUSE_COLLIDER: ColliderBox = colliderFromCenter(
+  COOP_HOUSE_CENTER,
+  COOP_HOUSE_LOCAL_BOX,
+);
+/** Barn base tier (`barn-l1.glb`, 3.97×3.74). */
+export const BARN_COLLIDER: ColliderBox = colliderFromCenter(
+  tileRectCenterWorld(TILE_PLACEMENTS.barn),
+  { minX: -1.985, maxX: 1.985, minZ: -1.869, maxZ: 1.869 },
+);
+/** Silo base tier (`silo-l1.glb`, slightly offset mesh). */
+export const SILO_COLLIDER: ColliderBox = colliderFromCenter(
+  tileRectCenterWorld(TILE_PLACEMENTS.silo),
+  { minX: -0.499, maxX: 0.526, minZ: -0.554, maxZ: 0.532 },
+);
+/** Bakery annex (`bakery.glb`, 1.72×1.545). */
+export const BAKERY_COLLIDER: ColliderBox = colliderFromCenter(
+  tileRectCenterWorld(TILE_PLACEMENTS.bakery),
+  { minX: -0.86, maxX: 0.86, minZ: -0.773, maxZ: 0.772 },
+);
+/** Dairy pasture fence (`dairy-l1..l3.glb`, 3.9×2.88). */
+export const DAIRY_COLLIDER: ColliderBox = colliderFromCenter(
+  tileRectCenterWorld(TILE_PLACEMENTS.dairy),
+  { minX: -1.95, maxX: 1.95, minZ: -1.44, maxZ: 1.44 },
+);
+/** Pond water basin (5×3, matching the rendered water surface). */
+export const POND_COLLIDER: ColliderBox = colliderFromCenter(
+  tileRectCenterWorld(TILE_PLACEMENTS.pond),
+  { minX: -2.5, maxX: 2.5, minZ: -1.5, maxZ: 1.5 },
+);
+/** Sales stand (`stand.glb`, 2.726×1.46). */
+export const STAND_COLLIDER: ColliderBox = colliderFromCenter(
+  tileRectCenterWorld(TILE_PLACEMENTS.stand),
+  { minX: -1.363, maxX: 1.363, minZ: -0.73, maxZ: 0.73 },
+);
+/** Trash bin (`trash.glb`, 0.837×0.88). */
+export const TRASH_COLLIDER: ColliderBox = colliderFromCenter(
+  tileRectCenterWorld(TILE_PLACEMENTS.trash),
+  { minX: -0.418, maxX: 0.418, minZ: -0.44, maxZ: 0.44 },
+);
+/** Data-center lot (`tower-l1..l5.glb`, 5.14×5.14). */
+export const DATA_CENTER_COLLIDER: ColliderBox = colliderFromCenter(
+  tileRectCenterWorld(TILE_PLACEMENTS.datacenter),
+  { minX: -2.57, maxX: 2.57, minZ: -2.57, maxZ: 2.57 },
+);
+/** Parked pickup truck footprint (2×3 tiles). */
+export const TRUCK_PARKED_COLLIDER: ColliderBox = tileRectWorld(
+  TILE_PLACEMENTS.truckParked,
+);
+/** Moving pickup truck box size (2×3 world units). */
+export const TRUCK_BOX_WIDTH = 2;
+export const TRUCK_BOX_DEPTH = 3;
+
 export const COOP_WORLD_BOUNDS: readonly WorldRect[] = COOP_WORLD_RECTS;
-export const BARN_WORLD_BOUNDS: WorldRect = BARN_RECT;
-export const SILO_WORLD_BOUNDS: WorldRect = SILO_RECT;
-export const BAKERY_WORLD_BOUNDS: WorldRect = BAKERY_RECT;
-export const DAIRY_WORLD_BOUNDS: WorldRect = DAIRY_RECT;
-export const POND_WORLD_BOUNDS: WorldRect = POND_RECT;
-export const STAND_WORLD_BOUNDS: WorldRect = STAND_RECT;
-export const TRASH_WORLD_BOUNDS: WorldRect = TRASH_RECT;
-export const DATA_CENTER_WORLD_BOUNDS: WorldRect = DATA_CENTER_RECT;
-export const TRUCK_PARKED_WORLD_BOUNDS: WorldRect = TRUCK_PARKED_RECT;
+export const BARN_WORLD_BOUNDS: WorldRect = BARN_COLLIDER;
+export const SILO_WORLD_BOUNDS: WorldRect = SILO_COLLIDER;
+export const BAKERY_WORLD_BOUNDS: WorldRect = BAKERY_COLLIDER;
+export const DAIRY_WORLD_BOUNDS: WorldRect = DAIRY_COLLIDER;
+export const POND_WORLD_BOUNDS: WorldRect = POND_COLLIDER;
+export const STAND_WORLD_BOUNDS: WorldRect = STAND_COLLIDER;
+export const TRASH_WORLD_BOUNDS: WorldRect = TRASH_COLLIDER;
+export const DATA_CENTER_WORLD_BOUNDS: WorldRect = DATA_CENTER_COLLIDER;
+export const TRUCK_PARKED_WORLD_BOUNDS: WorldRect = TRUCK_PARKED_COLLIDER;
 export const TRUCK_LANE_WORLD_BOUNDS: WorldRect = TRUCK_LANE_RECT;
 
 export const QUEUE_SLOTS: readonly Vec2[] = Array.from(
@@ -225,7 +294,8 @@ export function getCoopFrontPoint(coop: { x: number; z: number }): Vec2 {
   if (!rect) {
     return { x: coop.x, z: coop.z + COOP_PLOT_HALF_DEPTH + 0.5 };
   }
-  return { x: coop.x, z: rect.maxZ + 0.5 };
+  // Front center of the coop pad row on the yard's south edge.
+  return { x: (rect.minX + rect.maxX) / 2, z: rect.maxZ + 0.5 };
 }
 
 export function getBarnSiloPoint(): Vec2 {

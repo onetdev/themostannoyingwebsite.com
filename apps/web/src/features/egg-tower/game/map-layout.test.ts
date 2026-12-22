@@ -1,12 +1,16 @@
 import {
   AUTOMATION_DEFINITIONS,
   AUTOMATION_ORDER,
+  COOP_HOUSE_COLLIDER,
+  COOP_WORLD_BOUNDS,
   FARM_BOUNDS,
+  FARM_LAYOUT,
   getBarnPoint,
   getDairyGatePoint,
   getDerivedStats,
   getSiloPadPosition,
   getTrashPoint,
+  PAD_TILES,
   PURCHASE_DWELL_SECONDS,
   STATION_POINTS,
 } from '.';
@@ -88,9 +92,69 @@ function isStationReachable(
 }
 
 describe('egg tower map layout', () => {
+  it('ships a single coop whose 7×6 yard is walkable around the raised house', () => {
+    const state = createInitialState();
+    expect(state.coops).toHaveLength(1);
+    expect(FARM_LAYOUT.coops).toHaveLength(1);
+    expect(COOP_WORLD_BOUNDS).toHaveLength(1);
+    const coop = state.coops[0];
+    const yard = COOP_WORLD_BOUNDS[0];
+    if (!coop || !yard) throw new Error('expected a single coop');
+    expect(yard.maxX - yard.minX).toBe(7);
+    expect(yard.maxZ - yard.minZ).toBe(6);
+    // The expanded yard's corners stay walkable while the raised hen house blocks.
+    for (const corner of [
+      { x: yard.minX + 0.6, z: yard.maxZ - 0.6 },
+      { x: yard.maxX - 0.6, z: yard.maxZ - 0.6 },
+      { x: yard.minX + 0.6, z: yard.minZ + 0.6 },
+    ]) {
+      expect(workerCanOccupy(state, corner)).toBe(true);
+    }
+    expect(workerCanOccupy(state, { x: coop.x, z: coop.z })).toBe(false);
+    // The coop's single obstacle uses the exact house box, not the whole yard.
+    const coopObstacle = getActiveObstacles(state.coops).find((obstacle) =>
+      obstacle.id.startsWith('coop-'),
+    );
+    if (!coopObstacle) throw new Error('expected a coop obstacle');
+    expect(coopObstacle.minX).toBeCloseTo(COOP_HOUSE_COLLIDER.minX, 5);
+    expect(coopObstacle.maxX).toBeCloseTo(COOP_HOUSE_COLLIDER.maxX, 5);
+    expect(coopObstacle.minZ).toBeCloseTo(COOP_HOUSE_COLLIDER.minZ, 5);
+    expect(coopObstacle.maxZ).toBeCloseTo(COOP_HOUSE_COLLIDER.maxZ, 5);
+  });
+
+  it('places every new special pad on walkable ground', () => {
+    const state = allBuiltState(0);
+    for (const [id, tile] of Object.entries(PAD_TILES)) {
+      if (
+        id === 'marketing' ||
+        id === 'dairy-cow' ||
+        id === 'upgrade-dairy' ||
+        id.startsWith('lamp-')
+      ) {
+        const point = { x: tile.tx + 0.5, z: tile.tz + 0.5 };
+        expect({ id, walkable: workerCanOccupy(state, point) }).toEqual({
+          id,
+          walkable: true,
+        });
+      }
+    }
+  });
+
   it('keeps every purchase pad on walkable ground at every data-center level', () => {
+    const base = createInitialState();
+    const allBuilt: GameState = {
+      ...base,
+      buildings: {
+        ...base.buildings,
+        barnBuilt: true,
+        bakery: true,
+        scythe: true,
+        silo: { ...base.buildings.silo, built: true, wheat: 20 },
+        dairy: { ...base.buildings.dairy, built: true, milk: 4 },
+      },
+    };
     for (let level = 0; level <= 5; level += 1) {
-      const state = allBuiltState(level);
+      const state = { ...allBuilt, dataCenterLevel: level };
       for (const station of getPurchaseStations(state)) {
         expect({
           level,

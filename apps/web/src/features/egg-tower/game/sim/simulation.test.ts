@@ -255,9 +255,9 @@ describe('egg tower simulation', () => {
     };
     const moved = stepMany(fromLeft, 3, { move: { x: 1, z: 0 } });
 
-    // Coop 1 is 2.84 wide (plus worker radius); the worker must stop before
-    // entering the building rather than pass through it.
-    expect(moved.worker.x).toBeLessThan(coop.x - 1.42 - 0.3);
+    // The raised coop house is ~2.53 wide and off-center in the 7×6 yard; the
+    // worker must stop at its western wall rather than pass through it.
+    expect(moved.worker.x).toBeLessThan(1.42 - 0.35);
     expect(moved.worker.x).toBeGreaterThan(fromLeft.worker.x);
   });
 
@@ -743,12 +743,12 @@ describe('egg tower simulation', () => {
     expect(weasel.targetCoop).toBe(0);
     expect(weasel.targetHen).toBeGreaterThanOrEqual(0);
     expect(weasel.targetHen).toBeLessThan(4);
-    // The burrow sits inside the coop's yard roam rectangle.
+    // The burrow sits inside the expanded coop yard roam rectangle.
     const coop = state.coops[0];
-    expect(weasel.x - (coop?.x ?? 0)).toBeGreaterThanOrEqual(-1.5);
-    expect(weasel.x - (coop?.x ?? 0)).toBeLessThanOrEqual(1.5);
-    expect(weasel.z - (coop?.z ?? 0)).toBeGreaterThanOrEqual(0.3);
-    expect(weasel.z - (coop?.z ?? 0)).toBeLessThanOrEqual(1.35);
+    expect(weasel.x - (coop?.x ?? 0)).toBeGreaterThanOrEqual(-3.0);
+    expect(weasel.x - (coop?.x ?? 0)).toBeLessThanOrEqual(3.0);
+    expect(weasel.z - (coop?.z ?? 0)).toBeGreaterThanOrEqual(-2.4);
+    expect(weasel.z - (coop?.z ?? 0)).toBeLessThanOrEqual(2.55);
 
     // Still digging before WEASEL_DIG_SECONDS, hen untouched.
     const digging = stepMany(spawned, WEASEL_DIG_SECONDS - 0.15);

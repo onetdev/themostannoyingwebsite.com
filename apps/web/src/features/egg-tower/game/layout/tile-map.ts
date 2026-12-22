@@ -16,9 +16,7 @@ export const FARM_TILE_BOUNDS = {
 } as const;
 
 export const TILE_PLACEMENTS = {
-  coop1: { tx: -1, tz: -6, tw: 4, td: 4 },
-  coop2: { tx: 7, tz: -6, tw: 4, td: 4 },
-  coop3: { tx: 9, tz: 0, tw: 4, td: 4 },
+  coop1: { tx: -2, tz: -6, tw: 7, td: 6 },
   barn: { tx: -13, tz: 0, tw: 4, td: 3 },
   silo: { tx: -7, tz: 0, tw: 2, td: 2 },
   bakery: { tx: -2, tz: 0, tw: 2, td: 2 },
@@ -31,11 +29,7 @@ export const TILE_PLACEMENTS = {
   truckLane: { tx: 5, tz: 7, tw: 2, td: 3 },
 } as const satisfies Record<string, TileRect>;
 
-export const COOP_TILE_RECTS: readonly TileRect[] = [
-  TILE_PLACEMENTS.coop1,
-  TILE_PLACEMENTS.coop2,
-  TILE_PLACEMENTS.coop3,
-];
+export const COOP_TILE_RECTS: readonly TileRect[] = [TILE_PLACEMENTS.coop1];
 
 export const GATE_TILE_RECT: TileRect = { tx: 5, tz: 9, tw: 2, td: 1 };
 
@@ -45,6 +39,46 @@ export const GATE_GAP_TILES = {
   halfWidth: GATE_TILE_RECT.tw / 2,
 } as const;
 
+export const LAMP_TILE_POSTS: readonly {
+  tx: number;
+  tz: number;
+  rotationY: number;
+}[] = [
+  { tx: 3, tz: 5, rotationY: 0 },
+  { tx: 4, tz: 8, rotationY: -Math.PI / 2 },
+  { tx: -2, tz: 5, rotationY: 0 },
+  { tx: 4, tz: 1, rotationY: Math.PI },
+  { tx: -13, tz: 7, rotationY: 0 },
+  { tx: 13, tz: 3, rotationY: Math.PI / 2 },
+  { tx: -7, tz: -5, rotationY: Math.PI },
+  { tx: 13, tz: -5, rotationY: 0 },
+];
+
+/**
+ * Adjacent walkable tile (relative to its lamp post) that carries each
+ * purchasable lamp's floor pad. Every chosen tile sits on the dirt network.
+ */
+const LAMP_PAD_OFFSETS: readonly TilePoint[] = [
+  { tx: 0, tz: -1 },
+  { tx: 0, tz: -1 },
+  { tx: 0, tz: -1 },
+  { tx: 0, tz: 1 },
+  { tx: 1, tz: 0 },
+  { tx: 0, tz: 1 },
+  { tx: -1, tz: 0 },
+  { tx: -1, tz: 0 },
+];
+
+export const LAMP_PAD_TILES: Record<string, TilePoint> = Object.fromEntries(
+  LAMP_TILE_POSTS.map((post, index) => {
+    const offset = LAMP_PAD_OFFSETS[index] ?? { tx: 0, tz: 0 };
+    return [
+      `lamp-${index}`,
+      { tx: post.tx + offset.tx, tz: post.tz + offset.tz },
+    ];
+  }),
+);
+
 /** 1×1 purchase pad tiles keyed by station id. */
 export const PAD_TILES: Record<string, TilePoint> = {
   'upgrade-worker': { tx: 1, tz: 2 },
@@ -52,9 +86,9 @@ export const PAD_TILES: Record<string, TilePoint> = {
   'upgrade-kitchen': { tx: -8, tz: 1 },
   'upgrade-coldCellar': { tx: -7, tz: 4 },
   'upgrade-irrigation': { tx: -4, tz: -7 },
-  'upgrade-guardDog': { tx: 2, tz: -1 },
+  'upgrade-guardDog': { tx: 5, tz: -1 },
   'upgrade-bakery': { tx: -1, tz: 2 },
-  'upgrade-dairy': { tx: -11, tz: 3 },
+  'upgrade-dairy': { tx: -12, tz: 7 },
   'automation-autoCollector': { tx: 4, tz: -1 },
   'automation-autoCook': { tx: -8, tz: 0 },
   'automation-marketRunner': { tx: 2, tz: 4 },
@@ -63,40 +97,40 @@ export const PAD_TILES: Record<string, TilePoint> = {
   'tool-scythe': { tx: -5, tz: 2 },
   silo: { tx: -6, tz: 2 },
   bakery: { tx: -2, tz: 2 },
-  dairy: { tx: -12, tz: 3 },
+  dairy: { tx: -13, tz: 7 },
+  'dairy-cow': { tx: -10, tz: 7 },
+  marketing: { tx: -5, tz: 7 },
+  ...LAMP_PAD_TILES,
 };
 
 /** Dirt path strips: each rect is tile aligned and connects the whole yard. */
 export const TILE_PATH_RECTS: readonly TileRect[] = [
-  // Cornfield track covering both clump rows and the field-edge action rows.
+  // Wheat-field track covering both clump rows and the field-edge action rows.
   { tx: -14, tz: -10, tw: 28, td: 4 },
-  // Northern east-west corridor south of the data center and coop pads.
-  { tx: -14, tz: -1, tw: 28, td: 1 },
-  // Vertical links from the corn track down to the north corridor.
+  // Northern east-west corridor west and east of the expanded coop yard.
+  { tx: -14, tz: -1, tw: 12, td: 1 },
+  { tx: 5, tz: -1, tw: 9, td: 1 },
+  // Vertical links from the wheat track down to the north corridor.
   { tx: -8, tz: -6, tw: 1, td: 6 },
-  { tx: 4, tz: -6, tw: 1, td: 6 },
   { tx: 12, tz: -6, tw: 1, td: 6 },
-  // Coop pad rows sitting on the tile rows south of each yard.
-  { tx: -1, tz: -2, tw: 4, td: 1 },
-  { tx: 7, tz: -2, tw: 4, td: 1 },
-  // Main north-south spine from the corridor to the stand frontage.
-  { tx: 0, tz: -1, tw: 1, td: 9 },
+  // Coop pad row + link east to the north corridor around the 7×6 yard.
+  { tx: 0, tz: 0, tw: 6, td: 1 },
+  // Main north-south spine from the coop pad row to the stand frontage.
+  { tx: 0, tz: 0, tw: 1, td: 8 },
   // Path along the barn's kitchen-window wall.
   { tx: -9, tz: 0, tw: 1, td: 4 },
   // Middle frontage row serving the silo, scythe and bakery pads.
   { tx: -9, tz: 2, tw: 18, td: 1 },
   // Dairy north frontage row connecting the barn lane to the dairy pad.
   { tx: -13, tz: 3, tw: 5, td: 1 },
-  // East-west walkway serving the coop-3 pad row and central upgrades.
-  { tx: -9, tz: 4, tw: 22, td: 1 },
+  // East-west walkway serving the central upgrades and east lamp pad.
+  { tx: -9, tz: 4, tw: 23, td: 1 },
   // West link from the middle walkway down to the south yard.
   { tx: -9, tz: 4, tw: 1, td: 3 },
   // Mid-south rows serving the cold cellar, trash yard and west upgrades.
   { tx: -9, tz: 6, tw: 14, td: 1 },
   // South walkway past the stand, market pads and west yards.
-  { tx: -9, tz: 7, tw: 14, td: 1 },
-  // Coop-3 pad row (also part of the east-west walkway).
-  { tx: 9, tz: 4, tw: 4, td: 1 },
+  { tx: -13, tz: 7, tw: 18, td: 1 },
   // Dirt tile under the east-side next data-center pad.
   { tx: -8, tz: -4, tw: 1, td: 1 },
   // One dirt tile under every 1×1 purchase pad.
@@ -114,7 +148,7 @@ export const DATA_CENTER_NEXT_PAD_TILE: TilePoint = { tx: -8, tz: -4 };
 export const UPGRADE_PROP_TILES = {
   coldCellar: { tx: -6, tz: 5 },
   irrigation: { tx: -4, tz: -6 },
-  guardDog: { tx: 3, tz: -2 },
+  guardDog: { tx: 5, tz: 0 },
   bakery: { tx: -3, tz: 0 },
   dairy: { tx: -11, tz: 7 },
 } as const satisfies Record<string, TilePoint>;
@@ -133,25 +167,10 @@ export const AUTO_COLLECTOR_HOME_TILE: TilePoint = { tx: 4, tz: -1 };
 export const AUTO_TRASH_HOME_TILE: TilePoint = { tx: -9, tz: 2 };
 export const KITCHEN_POINT_TILE: TilePoint = { tx: -9, tz: 1 };
 
-/** Corn clumps sit on two tile rows north of the cornfield track edge. */
+/** Corn clumps sit on two tile rows north of the wheat-field track edge. */
 export const CORN_CLUMP_TILE_ROWS: readonly number[] = [-10, -9];
 export const CORN_CLUMP_TILE_COLS: readonly number[] = [
   -8, -7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8,
-];
-
-export const LAMP_TILE_POSTS: readonly {
-  tx: number;
-  tz: number;
-  rotationY: number;
-}[] = [
-  { tx: 3, tz: 5, rotationY: 0 },
-  { tx: 4, tz: 8, rotationY: -Math.PI / 2 },
-  { tx: -2, tz: 5, rotationY: 0 },
-  { tx: 4, tz: 1, rotationY: Math.PI },
-  { tx: -13, tz: 7, rotationY: 0 },
-  { tx: 13, tz: 3, rotationY: Math.PI / 2 },
-  { tx: -7, tz: -5, rotationY: Math.PI },
-  { tx: 13, tz: -5, rotationY: 0 },
 ];
 
 export const WILDFLOWER_TILES: readonly TilePoint[] = [
