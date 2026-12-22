@@ -1,10 +1,5 @@
 import * as THREE from 'three';
-import {
-  FARM_LAYOUT,
-  FARM_PATH_PATCHES,
-  TILE_SIZE,
-  WILDFLOWER_TILES,
-} from '../../game';
+import { FARM_LAYOUT, TILE_SIZE, WILDFLOWER_TILES } from '../../game';
 import { addMesh } from '../core/mesh';
 import {
   CUSTOMER_PAVEMENT,
@@ -14,41 +9,7 @@ import {
 import { type FarmWorld, GROUND_DEPTH, GROUND_WIDTH } from '../core/world';
 import { getCornModelAssets } from './corn-model';
 import { createPerimeterFence } from './fence';
-import {
-  createGroundMaterials,
-  type GroundMaterials,
-  getPathPatchMaterial,
-} from './ground-textures';
-
-interface PatchSpec {
-  x: number;
-  z: number;
-  width: number;
-  depth: number;
-  rotation?: number;
-}
-
-interface EnvironmentContext {
-  ground: GroundMaterials;
-}
-
-function addGroundPatch(
-  world: FarmWorld,
-  context: EnvironmentContext,
-  { x, z, width, depth, rotation = 0 }: PatchSpec,
-) {
-  const { gl, scene, geometries } = world;
-  const mesh = addMesh(gl, {
-    parent: scene,
-    geometry: geometries.ground,
-    program: getPathPatchMaterial(context.ground, width, depth),
-    position: [x, 0.002, z],
-    scale: [width / GROUND_WIDTH, depth / GROUND_DEPTH, 1],
-    rotationY: rotation,
-  });
-  mesh.rotation.x = -Math.PI / 2;
-  return mesh;
-}
+import { createGroundMaterial } from './ground-textures';
 
 function addCustomerRoad(world: FarmWorld) {
   const { gl, scene, geometries, materials } = world;
@@ -136,12 +97,6 @@ function addCustomerRoad(world: FarmWorld) {
         head.rotation.y = direction * side * 0.75;
       }
     }
-  }
-}
-
-function addDirtPaths(world: FarmWorld, context: EnvironmentContext) {
-  for (const spec of FARM_PATH_PATCHES) {
-    addGroundPatch(world, context, spec);
   }
 }
 
@@ -511,26 +466,24 @@ export interface StaticEnvironment {
 
 export function createStaticEnvironment(world: FarmWorld): StaticEnvironment {
   const { gl, scene, geometries } = world;
-  const ground = createGroundMaterials();
-  // Keep the textured grass material on the world palette so teardown
-  // disposes it with the rest of the shared materials. The base dirt material
-  // is only a template for the per-patch tiling clones.
-  world.materials.grass = ground.grass;
-  const context: EnvironmentContext = { ground };
+  // Grass and the dirt path network are baked into one ground texture so the
+  // paths cannot z-fight or restart their tiling at patch seams. Keep the
+  // material on the world palette so it is disposed with the shared materials.
+  const groundMaterial = createGroundMaterial(
+    gl?.capabilities?.maxTextureSize ?? 2048,
+  );
+  world.materials.grass = groundMaterial;
 
   const groundMesh = addMesh(gl, {
     parent: scene,
     geometry: geometries.ground,
-    program: ground.grass,
+    program: groundMaterial,
     position: [0, -0.01, 0],
     scale: [1, 1, 1],
   });
   groundMesh.rotation.x = -Math.PI / 2;
 
   addCustomerRoad(world);
-  addDirtPaths(world, context);
-  ground.path.map?.dispose();
-  ground.path.dispose();
   addCornfield(world);
   addPond(world);
   const gate = addGate(world);

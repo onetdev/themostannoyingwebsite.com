@@ -26,7 +26,7 @@ automation logic.
   `workerStart`, the truck resets to `away`, customers re-queue at the front
   slots, weasel raids clear, employees return to their homes idle and
   `purchaseDwell` clears. Legacy saves with `silo.built = false` normalize to a
-  built level-1 silo.
+  built level-1 silo, and any legacy `farmhand` employee entry is dropped on load.
 
 ## Map & layout
 
@@ -62,13 +62,14 @@ placements live in `game/layout/tile-map.ts`.
   tile rows (`z` tiles -10 and -9, x tiles -8..8, one clump per tile center)
   on a dirt track along its front. Without a scythe the worker can still
   **hand-pick** a mature clump by standing beside it for
-  `CORN_HAND_PICK_SECONDS = 2.5` s, yielding one cob before it regrows. Buying
-  the **scythe** (available from the start, next to the silo upgrade pad)
-  keeps the instant cut: walking through mature corn yields two cobs per clump.
-  Cobs stack on the worker's head and the clump regrows over time. The
-  cornfield renders as an `InstancedMesh` so cutting/regrowing is cheap. The
-  farmhand and the buyable **harvester** deliver corn into the silo too once a
-  scythe and silo exist.
+  `CORN_HAND_PICK_SECONDS = 2.5` s (shown with a **fill-up progress bar**
+  above the clump/worker that resets if the worker walks away), yielding one
+  cob before it regrows. Buying the **scythe** (available from the start, next
+  to the silo upgrade pad) keeps the instant cut: walking through mature corn
+  yields two cobs per clump. Cobs stack on the worker's head and the clump
+  regrows over time. The cornfield renders as an `InstancedMesh` so
+  cutting/regrowing is cheap. The buyable **harvester** delivers corn into the
+  silo too once a scythe and silo exist.
 - **East**: three coop plots (back-left, back-right, front-left), plus an
   enlarged pond (`FARM_LAYOUT.pond = 5 × 3` tiles) with reeds, lily pads and a
   duck swimming in circles. Each unlocked coop keeps the compact raised plank
@@ -94,13 +95,16 @@ placements live in `game/layout/tile-map.ts`.
 - **Purchase pads**: compact floor pads for the 4 base global upgrades
   (worker, market, kitchen, queue), 6 new upgrade tracks (cold cellar,
   irrigation, guard dog, marketing, bakery oven, dairy churn), the automation
-  hires (including **farmhand** and **harvester**), the **barn plot**, **silo
-  plot** (beside the spine), **scythe** tool (directly next to the silo upgrade
-  pad), **bakery** (beside the barn), **dairy pasture** (south-west frontage),
-  three pads in front of every unlocked coop (Hen, Quota and Storage), and a
-  post-loan data-center pad; locked plots (coops, barn, bakery, dairy and an
-  unbuilt silo) are flat ground outlines instead of 3D buildings so nothing
-  blocks the view.
+  hires (4 classic humanoid helpers + the **harvester** machine), the
+  **barn plot**, the **silo upgrade pad** (beside the spine, upgrading the
+  pre-built silo to levels 2–3), the **scythe** tool (directly next to the silo
+  upgrade pad), the **bakery** (beside the barn), the **dairy pasture**
+  (south-west frontage), three pads in front of every unlocked coop (Hen, Quota
+  and Storage — no laying-speed upgrade), and a post-loan data-center pad.
+  Locked plots (coops 2–3, barn, bakery, and dairy) are flat ground outlines
+  instead of 3D buildings so nothing blocks the view; the silo is never locked
+  on a new or migrated farm (legacy saves with `silo.built = false` normalize
+  to a built level-1 silo on load).
   Buying a new upgrade track adds a small physical prop at its tile (cold
   cellar hatch, irrigation pump/trough, doghouse + dog, billboard, bakery oven,
   dairy churn); the props are render-only.
@@ -110,45 +114,57 @@ placements live in `game/layout/tile-map.ts`.
   that blocks movement.
 - **Fence opening**: the south perimeter fence has an opening at the sales
   stand as well as at the gate, so customers are not served through rails.
-- **Data center** (`FARM_LAYOUT.dataCenter` 5×5 lot, `dataCenterLevel` state field;
-  legacy saves using `skyscraperLevel` are migrated on load): once at least
-  one taken loan is paid off and no loan remains active, its pad builds one
-  5×5 server block per level (5 levels), stacked vertically. The shell is
-  matte dark charcoal with a darker glass band, rows of blinking rack LEDs and
-  roof trim; a roof, antenna and blinking red beacon finish the 5th block.
-  After the first block the next pad moves to the east (right) side of the
-  lot so it stays reachable. Once one block exists the data center emits a global, level-scaled
-  server hum + fan-noise bed (`audio/sfx-runtime.ts` `syncDataCenterHum`): silent at
-  level 0, then louder and slightly higher-pitched at each level up to 5.
-- **Pickup truck**: an off-schedule bulk buyer. Every 55–80 s (first visit
-  after 10 s) a little pickup truck backs in from the customer road through the
-  south 2-tile gate (the gate leaves swing outward on approach) and follows the
-  2-tile lane to its 2×3 tile parking spot at `PICKUP_TRUCK_ARRIVAL_POINT`,
-  which sits one tile from the south fence so the cab faces the road. **The
-  truck is solid**: while parked, loading,
-  arriving or leaving, its quantized 2×3 tile footprint is in
-  `getActiveObstacles`, so the worker cannot walk or click-path through it.
-  It waits `PICKUP_TRUCK_PARK_SECONDS`
-  then opens for loading. Walking within `PICKUP_TRUCK_LOAD_RADIUS` with carried
-  eggs loads them at `PICKUP_TRUCK_LOAD_PER_SECOND` (cooked eggs first) into
-  the 40-egg bed until full; the load is shown in the bed and on a progress
-  bar. A full bed (or `PICKUP_TRUCK_MAX_WAIT_SECONDS` of waiting) makes it
-  drive back out through the gate, paying a much lower per-egg price than
-  walk-up customers (`getPickupTruckPrices`: raw `$1.10`, cooked `$1.70`, both
-  up to `+$0.50` with market/kitchen levels) through the normal loan-garnish
-  `applySaleProceeds` path. `truck-sold`, `truck-arrived` and `truck-departed`
-  events drive popups and SFX; `stats.eggsShipped` and `stats.truckTrips`
-  track the hauls.
+- **Data center** (`FARM_LAYOUT.dataCenter` 5×5 lot; state field
+  `dataCenterLevel`, legacy `skyscraperLevel` migrated on load; GLB assets
+  `tower-l1..l5` with legacy node/material names `skyscraperAntenna-1` and
+  `skyscraperGlassLit` preserved for verifier compatibility):
+  - **Unlock rule**: stays locked until at least one taken loan is fully repaid
+    and no active loan remains. (`toobigtofail` only satisfies this if at least
+    one loan was already taken.)
+  - **Purpose**: serves as the **endgame prestige sink and win-condition
+    monument**—it currently provides no passive income or production
+    multipliers. Each of the 5 stacked 5×5 server blocks (`$3,000` base, `×2`
+    per level, `$93,000` total) marks permanent progression toward the
+    `egg-tower-tower-topped` achievement and scales the global server hum +
+    fan-noise bed (`syncDataCenterHum`, silent at level 0, louder and slightly
+    higher-pitched through level 5).
+  - **Visuals & pad placement**: matte dark charcoal shell with a darker glass
+    band, blinking rack LEDs, and roof trim; block 5 adds a roof, antenna, and
+    blinking red beacon. After block 1 is built, the next-block pad moves to
+    the east side of the lot so it remains reachable.
+- **Pickup truck (bulk overflow buyer)**: an off-schedule wholesale buyer
+  arriving every 55–80 s (first visit after 10 s). It backs in through the
+  south 2-tile gate (gate leaves swing outward) to its 2×3 tile parking spot at
+  `PICKUP_TRUCK_ARRIVAL_POINT` (cab facing the road). **The truck is solid**:
+  its quantized 2×3 tile footprint is in `getActiveObstacles` while arriving,
+  parked, loading, or leaving.
+  - **Role**: acts as a **fast bulk-clearing valve** when your coops or kitchen
+    are backed up, stand capacity is full, or eggs are about to rot before
+    walk-up customers can buy them. It trades per-egg margin
+    (`getPickupTruckPrices`: raw `$1.10`, cooked `$1.70`, both up to `+$0.50`
+    with market/kitchen levels) for instant 40-egg liquidation.
+  - **Interaction & progress bars**: after waiting `PICKUP_TRUCK_PARK_SECONDS`,
+    walking within `PICKUP_TRUCK_LOAD_RADIUS` loads carried eggs (cooked first)
+    at `PICKUP_TRUCK_LOAD_PER_SECOND` until the 40-egg bed is full. Two bars
+    sit above the truck: a **load fill bar** (0% → 100%, `loaded / 40`) and a
+    **departure countdown bar** (100% → 0% over `PICKUP_TRUCK_MAX_WAIT_SECONDS`,
+    shifting green → amber → red in the final 25%). A full bed or expired timer
+    sends it back out through the gate, paying through the normal loan-garnish
+    `applySaleProceeds` path. `stats.eggsShipped` and `stats.truckTrips` track
+    hauls.
 - **Lamp posts & night lighting**: eight lamp posts (`LAMP_POSTS`) line the
   widened gate, walkways and yard edges. At night the sky, ambient and hemisphere
   fill shift to a cooler blue tint, the lamp lantern heads glow warm with an
   additive halo and a warm point light pool that fades with `getNightness`.
-- **Ground textures**: the grass and dirt path patches use seeded procedural
-  canvas textures (`render/models/ground-textures.ts`) with mottled patches, blade
-  strokes and pebbles, tiled in world units so dirt density stays constant on
-  every path width. They are live-only (not embedded in exported GLBs).
-- **Paths**: dirt walkways are whole-tile strips (`TILE_PATH_RECTS`, rendered
-  by `render/models/environment.ts`) forming one connected network linking the stand,
+- **Ground textures**: the grass and dirt path network are baked into one
+  seeded procedural canvas texture (`render/models/ground-textures.ts`) with
+  mottled patches, blade strokes and pebbles, painted as a single clipped union
+  of world-anchored patches so paths never z-fight or restart their tiling at
+  seams. The bake is 4K where the GPU allows and 2K on smaller hardware.
+  Live-only (not embedded in exported GLBs).
+- **Paths**: dirt walkways are whole-tile strips (`TILE_PATH_RECTS`, painted
+  into the baked ground by `render/models/ground-textures.ts`) forming one
+  connected network linking the stand,
   gate, barn window, every coop front/pads, pond, data-center lot + next-block
   pad, silo and its pad, dairy and its pad, the cornfield-front track under
   every clump, trash point and every employee home. Every 1×1 pad has a dirt
@@ -184,8 +200,8 @@ Gameplay rules tied to the cycle:
   funnel bar chart (laid → collected → cooked → sold, scaled to eggs laid), an
   egg-fate stacked bar (sold / cooked / spoiled) and stat tiles for customers
   served, rotten, trashed and exploded customers. There is no external side
-  panel. The
-  frame is 4:3 on desktop and switches to a taller aspect on small screens.
+  panel. The frame is 4:3 on desktop and switches to a taller aspect on small
+  screens.
   The worker collides with the sales stand, the 5×3 pond and any building only
   **once it actually exists** (the built barn, unlocked coops, the pre-built
   level-1 silo, dairy, bakery and at least one data-center block); unpurchased
@@ -259,8 +275,11 @@ The viewer-only showcase command is exempt.
 3. **Sales stand**: the single stand behind the queue is where goods are sold.
    Walking near it sells carried goods straight to the front waiting customer's
    order. The stand also holds stock delivered by the hired carrier (up to
-   stand capacity) and serves the front customer from it whenever the stand is
-   staffed (worker nearby or hired help active). Star customers pay double. A
+   stand capacity) and serves only **fresh** stock to the front customer
+   whenever the stand is staffed (worker within interaction radius or
+   `marketRunner` physically at the stand). Rotten eggs occupy stand capacity
+   until cleared; if the stand is completely full of rotten stock, deposits and
+   sales pause until cleared at the trash bin. Star customers pay double. A
    served customer walks away with a spinning coin indicator; an impatient
    customer leaves angry with a red `!`.
 4. **Purchase pads (in-world buying)**: upgrades, coop plots, hens and hired
@@ -308,19 +327,21 @@ The viewer-only showcase command is exempt.
    trash bin discards the worker's carried rotten eggs and the rotten stock of
    any coop, kitchen or stand within `TRASH_INTERACTION_RADIUS = 2.2` (free, no
    disposal fee).
-6. **Hens & weasels**: each unlocked coop has its own Hen pad (`$15`) buying
-   directly into that coop up to its quota capacity, a Quota pad (`$40` base,
-   `×1.8`/level, 3 levels) raising only that coop's max hens, and a Storage
-   pad (`$35` base, `×1.8`/level, 3 levels) raising only that coop's egg
-   capacity. Laying interval is fixed at 3.2 s per hen. Weasels
-   never eat the last two hens of a coop. Every 25–50 seconds (first raid after
-   30 seconds, max two active) a weasel **burrows up from underground** under a
-   random coop that has more hens than its protected count: a dirt hole opens in the coop yard and the
-   weasel surfaces (`WEASEL_DIG_SECONDS = 1.1`), clamps onto the targeted hen
-   and drags it down into the hole (`WEASEL_GRAB_SECONDS = 0.9`), then ducks
-   back under while the hole closes (`WEASEL_RETREAT_SECONDS = 0.8`). The hen
-   is removed at the end of the grab (`chickensLost += 1`, must be rebought for
-   `$15`). Hens keep laying on their normal timers until taken.
+6. **Hens & weasels**: each unlocked coop has its own **Hen** pad (`$15`) buying
+   directly into that coop up to its quota capacity, a **Quota** pad (`$40` base,
+   `×1.8`/level, 3 levels; max hens `3 → 5 → 7`), and a **Storage** pad (`$35`
+   base, `×1.8`/level, 3 levels; eggs `4 → 8 → 12`). There is **no coop
+   laying-speed upgrade**—the laying interval is fixed at **1 egg per 1.5
+   in-game days (`LAY_INTERVAL_SECONDS = 90` s per hen)** while fed corn from
+   the silo. Weasels never eat the last two hens of a coop. Every 25–50 seconds
+   (first raid after 30 seconds, max two active) a weasel **burrows up from
+   underground** under a random coop that has more hens than its protected
+   count: a dirt hole opens in the coop yard and the weasel surfaces
+   (`WEASEL_DIG_SECONDS = 1.1`), clamps onto the targeted hen and drags it down
+   into the hole (`WEASEL_GRAB_SECONDS = 0.9`), then ducks back under while the
+   hole closes (`WEASEL_RETREAT_SECONDS = 0.8`). The hen is removed at the end
+   of the grab (`chickensLost += 1`, must be rebought for `$15`). Hens keep
+   laying on their normal timers until taken.
 7. **Upgrades**: worker, market and queue have 5 levels; kitchen and the six
    later tracks have 3 levels. They improve capacity, speed, prices, customer
    demand/patience/spawn rates, queue size, stand capacity and cook speed.
@@ -338,13 +359,24 @@ The viewer-only showcase command is exempt.
   `customerSpawnMax` derived from the queue upgrade) while below queue capacity.
 - New customers walk from the west lane to the next free queue slot, then wait
   at the counter in first-come-first-served order.
-- Each customer has a demand and a hidden anger meter. Only waiting customers
-  lose patience; anger rises by `dt / patience`. At anger `1` they leave angry.
+- Each customer has a demand and a patience meter (rendered as a small
+  **countdown bar** draining 100% → 0% inside or beneath the order bubble).
+  Only waiting customers lose patience; anger rises by `dt / patience`. At
+  anger `1` they leave angry.
 - Served customers and angry customers walk east toward the exit and are
   removed once they reach it.
 - Star customers (`starChance`) pay `2×` the sale value.
-- The stand itself is the drop-off stock; it serves the front customer whenever
-  it is staffed and has eggs.
+- **Stand staffing & fresh stock**: the sales stand sells **only fresh stock**
+  (`eggs`, `cookedEggs`, and any unlocked specialty goods). It serves the front
+  waiting customer automatically whenever it is staffed (**worker within
+  interaction radius OR `marketRunner` physically at the stand**) and holds at
+  least one fresh item matching the order.
+- **Rotten stock at the stand**: rotten eggs still occupy the stand's storage
+  capacity and cannot be sold. If the stand fills completely with rotten eggs,
+  no new stock can be deposited and sales pause until the worker or `autoTrash`
+  clears the spoiled items at the trash bin. Carrying fresh eggs personally
+  bypasses stand storage only when the stand has room or the customer is served
+  directly from the worker's carry stack.
 
 ## Economy & pricing
 
@@ -355,10 +387,12 @@ One real-world minute is compressed into one in-game day (`DAY_SECONDS = 60`).
 | Raw egg                  | `$3.00` + `$1.50` per market level                                     |
 | Cooked egg               | `$7.00` + `$2.00` per market level + `$4.00` per kitchen level         |
 | Hen                      | `$15.00` (per-coop Hen pad, up to that coop's capacity)                |
-| Egg picker               | `$80` hire + `$3.00`/day wage                                          |
-| Cook                     | `$150` hire + `$4.00`/day wage                                         |
+| Hen lay interval         | `90 s` per hen (1 egg / 1.5 in-game days; no speed upgrade)            |
+| Egg picker               | `$80` hire + `$3.00`/day wage (requires `barn.built`)                  |
+| Cook                     | `$150` hire + `$4.00`/day wage (requires `barn.built`)                 |
 | Stand carrier            | `$250` hire + `$3.00`/day wage                                         |
 | Trash collector          | `$180` hire + `$3.00`/day wage                                         |
+| Harvester                | `$320` hire + `$4.00`/day wage (corn-only tracked machine)             |
 | Coop plots 2–3           | `$200`, `$600`                                                         |
 | Coop Quota upgrade       | `$40` base, `×1.8` per level (per coop, 3 levels; max hens 3→5→7)      |
 | Coop Storage upgrade     | `$35` base, `×1.8` per level (per coop, 3 levels; eggs 4→8→12)         |
@@ -366,6 +400,8 @@ One real-world minute is compressed into one in-game day (`DAY_SECONDS = 60`).
 | Egg rot time             | `120 s` (`EGG_ROT_SECONDS`)                                            |
 | Data center              | 5 blocks after loan payoff, `$3,000` base, `×2` per level ($93k total) |
 | Pickup truck prices      | Raw `$1.10`, cooked `$1.70` (+ upgrades); 40-egg bed, 55–80 s visits   |
+| Corn hand-pick bar       | `2.5 s` fill-up bar (scaled by irrigation)                             |
+| Truck departure bar      | `100% → 0%` drain bar over `PICKUP_TRUCK_MAX_WAIT_SECONDS`             |
 | Purchase bank fill rate  | `$12/s` + `$3/s` per worker level, ramping `+0.25/s` to `2.5×`         |
 | Pad activation delay     | `0.666 s` (`PURCHASE_DWELL_SECONDS`)                                   |
 | Max funded purchase time | `3 s` (`PURCHASE_MAX_COMPLETE_SECONDS`)                                |
@@ -439,9 +475,10 @@ zero, the unpaid flag clears and staff resumes.
   unbuilt normalize to a built level-1 silo on load.
 - **Scythe**: purchasable one-time tool pad next to the silo upgrade pad.
   Without it the worker can hand-pick one cob per
-  `CORN_HAND_PICK_SECONDS = 2.5` s hold. With it the worker carries a scythe
-  and walking through mature corn instantly cuts the clump for two cobs that
-  stack on the worker's head and count toward carry capacity.
+  `CORN_HAND_PICK_SECONDS = 2.5` s hold (with a fill-up progress bar). With it
+  the worker carries a scythe and walking through mature corn instantly cuts
+  the clump for two cobs that stack on the worker's head and count toward carry
+  capacity.
 - **Silo**: pre-built at level 1 on a fresh farm (2×2 tiles) with capacity
   tiers 2–3 bought from its 1×1 pad. Walking near it deposits carried corn
   cobs; clumps regrow over time.
@@ -457,8 +494,8 @@ zero, the unpaid flag clears and staff resumes.
   into `cornmeal` and bake `cornmeal + rawEgg` into `cornbread`; customers can
   order cornbread and its price scales with market level.
 - **Dairy pasture**: purchasable plot with cows and milk cans. Milk
-  accumulates over time up to pasture capacity; the worker (or farmhand)
-  collects milk cans and carries them to the barn. The barn churns `milk` into
+  accumulates over time up to pasture capacity; the **worker** collects milk
+  cans manually and carries them to the barn. The barn churns `milk` into
   `cheese` and `butter`, and customers can order them once dairy is built.
 
 ## Automation employees
@@ -468,13 +505,16 @@ instead of teleporting stock. Carried stock is persisted; on load employees are
 re-seeded at their home idle and re-plan their routes each tick. Hired
 employees freeze when wages are unpaid.
 
-The hired help is split into six dedicated roles, one per route:
+Hired help consists of **four classic humanoid helpers** plus **one tracked
+machine** (`harvester`), for five total automation pads (`farmhand` has been
+removed; legacy saves drop any `farmhand` entry on load):
 
-- **Egg picker** (`autoCollector`, `$80`, `$3/day`, capacity `4+2×(worker−1)`):
-  walks to an unlocked coop with eggs, picks up raw eggs, and carries them to
-  the barn kitchen. Covers the coop→barn route only.
-- **Cook** (`autoCook`, `$150`, `$4/day`): stays at the barn window and keeps
-  the kitchen cooking whenever raw eggs wait and cooked storage has room.
+- **Egg picker** (`autoCollector`, `$80`, `$3/day`, requires `barn.built`,
+  capacity `4+2×(worker−1)`): walks to an unlocked coop with eggs, picks up raw
+  eggs, and carries them to the barn kitchen. Covers the coop→barn route only.
+- **Cook** (`autoCook`, `$150`, `$4/day`, requires `barn.built`): stays at the
+  barn window and keeps the kitchen cooking whenever raw eggs wait and cooked
+  storage has room.
 - **Stand carrier** (`marketRunner`, `$250`, `$3/day`, capacity
   `4+2×(worker−1)`): takes cooked eggs first (and raw eggs if space remains)
   from the barn kitchen and carries them to the sales stand, then returns to
@@ -486,19 +526,12 @@ The hired help is split into six dedicated roles, one per route:
   eggs, picks up the rotten ones (`collect-rotten`) and dumps them at the
   trash bin (`deliver-trash`), then idles beside the bin. Spoiled specialty
   goods stay for the worker to clear on foot at the bin.
-- **Farmhand** (`farmhand`, `$200`, `$3/day`, requirement
-  `eggsCollected >= 6`): walks a small goal loop (`collect-milk` →
-  `deliver-barn`, or `cut-corn` → `deliver-silo`) on dirt paths. It cuts mature
-  corn into the silo when a scythe and silo exist, collects milk cans to the
-  barn when dairy is built and milk is waiting, and otherwise idles in place.
-  When the silo or barn milk store is full it stands still with an empty path
-  until room opens, and does not start new harvesting/milking trips against
-  full storage.
 - **Harvester** (`harvester`, `$320`, `$4/day`, requirement `cornHarvested >=
   12`, capacity `base + 8`, 15% faster): a tracked machine that drives out to
   every ripe corn clump, reaps it, carries the load to the silo and repeats
-  until no mature clumps remain, then idles. It does not collect milk. A full
-  silo keeps it standing still in place until room opens.
+  until no mature clumps remain, then idles. It does not collect milk (milk
+  collection from the dairy pasture is manual for the player). A full silo
+  keeps it standing still in place until room opens.
 
 Employees **only walk on dirt paths** (A* over the shared path grid restricted
 to dirt patches and clear of active building footprints; line-of-sight
@@ -514,9 +547,23 @@ requirement is still met.
 ## Visual feedback
 
 - Egg transfer events animate flying eggs for pickups/drops.
-- Above-head progress bars show coop laying and kitchen cooking; full bars
-  flash red. Barn smoke puffs rise from the chimney while the kitchen is
-  cooking.
+- **Standardized world progress bars** share one visual convention (`mode: 'fill' | 'drain'`):
+  - **Fill-up bars (0% → 100%):** action and production timers/counts.
+    - **Corn hand-picking:** slim bar above the clump/worker filling over
+      `CORN_HAND_PICK_SECONDS` (`2.5 s`, scaled by irrigation); resets
+      immediately if the worker walks away.
+    - **Coop laying & kitchen cooking:** above-head fill bars; full bars
+      flash red.
+    - **Pickup truck load capacity:** `loaded / 40` fill bar above the truck bed.
+    - **Purchase pads:** bottom-edge strip filling after the `666 ms` dwell.
+  - **Countdown bars (100% → 0%):** expiration and departure timers.
+    - **Pickup truck departure timer:** slim bar stacked directly beneath the
+      load bar draining from 100% to 0% over `PICKUP_TRUCK_MAX_WAIT_SECONDS`,
+      shifting green → amber → red in the final 25% so players can judge
+      whether to sprint over.
+    - **Customer patience:** small drain bar inside or beneath the order bubble
+      so impending anger is readable before a customer leaves.
+- Barn smoke puffs rise from the chimney while the kitchen is cooking.
 - The barn kitchen shelf and each coop hold wooden crates: eggs fill a 2x2 base
   layer and additional eggs stack upward. The kitchen shows floating `Zzz` when
   cooking is stopped.
@@ -548,11 +595,10 @@ requirement is still met.
 - Purchase pads are **flat ground squircles** painted directly on the grass
   (no 3D base mesh) with the type and remaining amount printed on the floor and
   a slim progress strip along its bottom edge (no floating billboards or pill
-  labels). The strip only
-  progresses after the worker has stopped on the pad for 666 ms, then fills
-  faster the longer the worker stays. Locked
-  automation pads are dimmed and marked locked. Locked coop plots are ground
-  outlines with floor text and a progress strip.
+  labels). The strip only progresses after the worker has stopped on the pad
+  for 666 ms, then fills faster the longer the worker stays. Locked automation
+  pads are dimmed and marked locked. Locked coop plots are ground outlines with
+  floor text and a progress strip.
 - Sale popups show the wallet/garnish split in compact pills near the customer
   (`LABEL_SCALE = 0.006`, `360×96` canvases) so they no longer cover the stall.
 
@@ -564,8 +610,9 @@ global event bus (`egg-tower:achievement`):
 - `egg-tower-loan-paid` — repay every taken loan (at least one loan must have
   been taken).
 - `egg-tower-tower-topped` — build all 5 data-center blocks.
-- `egg-tower-full-crew` — hire all five classic farm helpers (the harvester is
-  an optional extra machine).
+- `egg-tower-full-crew` — hire all four classic humanoid helpers
+  (`autoCollector`, `autoCook`, `marketRunner`, `autoTrash`). The `harvester`
+  is an optional tracked machine and is **not** required for the achievement.
 - `egg-tower-egg-magnate` — sell 500 eggs (progressive).
 - `egg-tower-people-pleaser` — serve 100 customers (progressive).
 

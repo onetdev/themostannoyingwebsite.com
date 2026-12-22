@@ -1,23 +1,58 @@
 import { mulberry32 } from '@maw/utils/random';
 import * as THREE from 'three';
+import { FARM_PATH_PATCHES } from '../../game';
 import { COLORS, createToonGradientMap } from '../core/materials';
+import { GROUND_DEPTH, GROUND_WIDTH } from '../core/world';
 
 /**
- * Procedural canvas textures for the farm ground and dirt paths.
+ * Procedural canvas texture for the farm ground.
+ *
+ * Grass fills the whole canvas and the dirt path network is painted on top as
+ * one clipped union, using tiling patterns anchored in world space. Painting
+ * paths into the background replaces the old per-strip ground meshes, which
+ * overlapped at the same height (z-fighting) and restarted the dirt tiling at
+ * every patch seam.
  *
  * Kept separate from the shared `Materials` palette so exported GLBs (which
- * convert palette materials to glTF PBR) never embed a canvas texture. The
- * grass tiles a large mottled pattern with blade speckles; dirt paths tile
- * earth patches, pebbles and wheel-worn streaks. Patterns use a seeded PRNG
- * so the farm looks identical on every load.
+ * convert palette materials to glTF PBR) never embed a canvas texture. Patterns
+ * use a seeded PRNG so the farm looks identical on every load.
  */
 
 const GRASS_TILE_WORLD = 3.4;
 const PATH_TILE_WORLD = 2.4;
+/** Texture size cap: sharper than 2K when the GPU allows, mobile-safe below. */
+const MAX_GROUND_TEXTURE_SIZE = 4096;
+const BASE_TILE_SIZE = 256;
 
-export interface GroundMaterials {
-  grass: THREE.MeshToonMaterial;
-  path: THREE.MeshToonMaterial;
+export interface GroundTextureLayout {
+  pixelsPerUnit: number;
+  width: number;
+  height: number;
+  grassTileSize: number;
+  pathTileSize: number;
+}
+
+/**
+ * Chooses integer pixels-per-world-unit so the baked texture keeps square
+ * pixels and fits within the GPU's texture size limit.
+ */
+export function getGroundTextureLayout(
+  maxTextureSize: number,
+): GroundTextureLayout {
+  const maxDimension = Math.max(GROUND_WIDTH, GROUND_DEPTH);
+  const pixelsPerUnit = Math.max(
+    1,
+    Math.floor(
+      Math.min(maxTextureSize, MAX_GROUND_TEXTURE_SIZE) / maxDimension,
+    ),
+  );
+  return {
+    pixelsPerUnit,
+    width: GROUND_WIDTH * pixelsPerUnit,
+    height: GROUND_DEPTH * pixelsPerUnit,
+    grassTileSize: Math.round(GRASS_TILE_WORLD * pixelsPerUnit),
+    pathTileSize: Math.round(PATH_TILE_WORLD * pixelsPerUnit),
+  };
 }
 
 function hasCanvas2d(): boolean {
@@ -38,8 +73,7 @@ function shade(hex: string, amount: number): string {
   return `#${color.getHexString()}`;
 }
 
-function drawGrassTexture(seed: number): HTMLCanvasElement {
-  const size = 256;
+function drawGrassTexture(seed: number, size: number): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
@@ -48,6 +82,7 @@ function drawGrassTexture(seed: number): HTMLCanvasElement {
     return canvas;
   }
   const random = mulberry32(seed);
+  const scale = size / BASE_TILE_SIZE;
   ctx.fillStyle = COLORS.grass;
   ctx.fillRect(0, 0, size, size);
 
@@ -55,7 +90,7 @@ function drawGrassTexture(seed: number): HTMLCanvasElement {
   for (let index = 0; index < 42; index += 1) {
     const x = random() * size;
     const y = random() * size;
-    const radius = 12 + random() * 30;
+    const radius = (12 + random() * 30) * scale;
     const tone =
       random() > 0.5 ? shade(COLORS.grass, 0.04) : shade(COLORS.grass, -0.05);
     ctx.fillStyle = tone;
@@ -78,14 +113,14 @@ function drawGrassTexture(seed: number): HTMLCanvasElement {
   for (let index = 0; index < 260; index += 1) {
     const x = random() * size;
     const y = random() * size;
-    const length = 3 + random() * 6;
-    const lean = (random() - 0.5) * 4;
+    const length = (3 + random() * 6) * scale;
+    const lean = (random() - 0.5) * 4 * scale;
     const light = random() > 0.45;
     ctx.strokeStyle = light
       ? shade(COLORS.grass, 0.12)
       : shade(COLORS.grass, -0.12);
     ctx.globalAlpha = 0.35 + random() * 0.35;
-    ctx.lineWidth = 1 + random() * 0.8;
+    ctx.lineWidth = (1 + random() * 0.8) * scale;
     ctx.beginPath();
     ctx.moveTo(x, y);
     ctx.lineTo(x + lean, y - length);
@@ -101,7 +136,7 @@ function drawGrassTexture(seed: number): HTMLCanvasElement {
     ctx.arc(
       random() * size,
       random() * size,
-      1 + random() * 1.6,
+      (1 + random() * 1.6) * scale,
       0,
       Math.PI * 2,
     );
@@ -111,8 +146,7 @@ function drawGrassTexture(seed: number): HTMLCanvasElement {
   return canvas;
 }
 
-function drawDirtTexture(seed: number): HTMLCanvasElement {
-  const size = 256;
+function drawDirtTexture(seed: number, size: number): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
@@ -121,6 +155,7 @@ function drawDirtTexture(seed: number): HTMLCanvasElement {
     return canvas;
   }
   const random = mulberry32(seed);
+  const scale = size / BASE_TILE_SIZE;
   ctx.fillStyle = COLORS.path;
   ctx.fillRect(0, 0, size, size);
 
@@ -128,7 +163,7 @@ function drawDirtTexture(seed: number): HTMLCanvasElement {
   for (let index = 0; index < 36; index += 1) {
     const x = random() * size;
     const y = random() * size;
-    const radius = 10 + random() * 34;
+    const radius = (10 + random() * 34) * scale;
     ctx.fillStyle = shade(COLORS.path, random() > 0.5 ? -0.08 : 0.06);
     ctx.globalAlpha = 0.3 + random() * 0.3;
     ctx.beginPath();
@@ -149,17 +184,17 @@ function drawDirtTexture(seed: number): HTMLCanvasElement {
   for (let index = 0; index < 22; index += 1) {
     const x = random() * size;
     const y = random() * size;
-    const width = 18 + random() * 44;
+    const width = (18 + random() * 44) * scale;
     ctx.strokeStyle = shade(COLORS.dirt, -0.06);
     ctx.globalAlpha = 0.18 + random() * 0.16;
-    ctx.lineWidth = 1 + random() * 2.2;
+    ctx.lineWidth = (1 + random() * 2.2) * scale;
     ctx.beginPath();
     ctx.moveTo(x, y);
     ctx.quadraticCurveTo(
       x + width * 0.5,
-      y + (random() - 0.5) * 12,
+      y + (random() - 0.5) * 12 * scale,
       x + width,
-      y + (random() - 0.5) * 6,
+      y + (random() - 0.5) * 6 * scale,
     );
     ctx.stroke();
   }
@@ -169,11 +204,11 @@ function drawDirtTexture(seed: number): HTMLCanvasElement {
   for (let index = 0; index < 80; index += 1) {
     const x = random() * size;
     const y = random() * size;
-    const radius = 1.2 + random() * 2.8;
+    const radius = (1.2 + random() * 2.8) * scale;
     ctx.fillStyle = shade(COLORS.dirt, -0.16);
     ctx.globalAlpha = 0.55;
     ctx.beginPath();
-    ctx.arc(x + 0.6, y + 0.8, radius, 0, Math.PI * 2);
+    ctx.arc(x + 0.6 * scale, y + 0.8 * scale, radius, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = shade(COLORS.path, 0.1);
     ctx.globalAlpha = 0.6;
@@ -187,82 +222,121 @@ function drawDirtTexture(seed: number): HTMLCanvasElement {
   for (let index = 0; index < 90; index += 1) {
     ctx.fillStyle = shade(COLORS.dirt, -0.24);
     ctx.globalAlpha = 0.35;
-    ctx.fillRect(random() * size, random() * size, 1.5, 1.5);
+    ctx.fillRect(random() * size, random() * size, 1.5 * scale, 1.5 * scale);
   }
   ctx.globalAlpha = 1;
   return canvas;
 }
 
-function makeTexture(canvas: HTMLCanvasElement): THREE.CanvasTexture {
+function toGroundPixel(
+  layout: GroundTextureLayout,
+  x: number,
+  z: number,
+): [number, number] {
+  return [
+    (x + GROUND_WIDTH / 2) * layout.pixelsPerUnit,
+    (z + GROUND_DEPTH / 2) * layout.pixelsPerUnit,
+  ];
+}
+
+/**
+ * Clips to the union of every dirt patch and fills it once with the
+ * world-anchored dirt pattern. Adjacent and overlapping strips therefore share
+ * a continuous pattern with no seams or stacked layers.
+ */
+function fillDirtPaths(
+  ctx: CanvasRenderingContext2D,
+  pattern: CanvasPattern,
+  layout: GroundTextureLayout,
+): void {
+  ctx.save();
+  ctx.beginPath();
+  for (const patch of FARM_PATH_PATCHES) {
+    const [left, top] = toGroundPixel(
+      layout,
+      patch.x - patch.width / 2,
+      patch.z - patch.depth / 2,
+    );
+    ctx.rect(
+      left,
+      top,
+      patch.width * layout.pixelsPerUnit,
+      patch.depth * layout.pixelsPerUnit,
+    );
+  }
+  ctx.clip();
+  ctx.fillStyle = pattern;
+  ctx.fillRect(0, 0, layout.width, layout.height);
+  ctx.restore();
+}
+
+function drawGroundTexture(
+  seed: number,
+  layout: GroundTextureLayout,
+): HTMLCanvasElement {
+  const canvas = document.createElement('canvas');
+  canvas.width = layout.width;
+  canvas.height = layout.height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    return canvas;
+  }
+  const grassPattern = ctx.createPattern(
+    drawGrassTexture(seed, layout.grassTileSize),
+    'repeat',
+  );
+  if (!grassPattern) {
+    return canvas;
+  }
+  ctx.fillStyle = grassPattern;
+  ctx.fillRect(0, 0, layout.width, layout.height);
+
+  const dirtPattern = ctx.createPattern(
+    drawDirtTexture(seed ^ 0x7f4a7c15, layout.pathTileSize),
+    'repeat',
+  );
+  if (dirtPattern) {
+    fillDirtPaths(ctx, dirtPattern, layout);
+  }
+  return canvas;
+}
+
+function makeGroundTexture(canvas: HTMLCanvasElement): THREE.CanvasTexture {
   const texture = new THREE.CanvasTexture(canvas);
-  texture.wrapS = THREE.RepeatWrapping;
-  texture.wrapT = THREE.RepeatWrapping;
+  texture.name = 'ground';
+  texture.wrapS = THREE.ClampToEdgeWrapping;
+  texture.wrapT = THREE.ClampToEdgeWrapping;
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
   return texture;
 }
 
 /**
- * Builds the grass and dirt materials with procedural canvases. Falls back to
- * plain flat toon materials when 2D canvas drawing is unavailable (Node tests
- * or the export shim).
+ * Builds the single baked grass + dirt path material. `maxTextureSize` should
+ * be the renderer's capability so high-DPI GPUs get the sharper 4K bake while
+ * 2K-only hardware stays within its limit. Falls back to a flat toon material
+ * when 2D canvas drawing is unavailable (Node tests or the export shim).
  */
-export function createGroundMaterials(): GroundMaterials {
-  const gradientMap = createToonGradientMap();
-  const make = (color: string): THREE.MeshToonMaterial => {
-    const material = new THREE.MeshToonMaterial({ color, gradientMap });
-    material.userData.eggTowerOwned = true;
-    return material;
-  };
-  if (!hasCanvas2d()) {
-    return {
-      grass: make(COLORS.grass),
-      path: make(COLORS.path),
-    };
-  }
-  const grassCanvas = drawGrassTexture(0x9e3779b1);
-  const pathCanvas = drawDirtTexture(0x51f15e);
-  const grassTexture = makeTexture(grassCanvas);
-  grassTexture.repeat.set(56 / GRASS_TILE_WORLD, 54 / GRASS_TILE_WORLD);
-  const grass = new THREE.MeshToonMaterial({
-    color: '#ffffff',
-    map: grassTexture,
-    gradientMap,
-  });
-  grass.name = 'groundGrass';
-  grass.userData.eggTowerOwned = true;
-  const path = new THREE.MeshToonMaterial({
-    color: '#ffffff',
-    map: makeTexture(pathCanvas),
-    gradientMap,
-  });
-  path.name = 'groundPath';
-  path.userData.eggTowerOwned = true;
-  return { grass, path };
-}
-
-/**
- * Clones the path material with a canvas texture whose tiling matches the
- * patch's world dimensions so dirt texture density stays constant on every
- * path width.
- */
-export function getPathPatchMaterial(
-  base: GroundMaterials,
-  width: number,
-  depth: number,
+export function createGroundMaterial(
+  maxTextureSize = 2048,
 ): THREE.MeshToonMaterial {
-  const map = base.path.map;
-  if (!map) {
-    return base.path;
+  const gradientMap = createToonGradientMap();
+  if (!hasCanvas2d()) {
+    const fallback = new THREE.MeshToonMaterial({
+      color: COLORS.grass,
+      gradientMap,
+    });
+    fallback.name = 'ground';
+    fallback.userData.eggTowerOwned = true;
+    return fallback;
   }
-  const clonedMap = map.clone();
-  clonedMap.needsUpdate = true;
-  clonedMap.repeat.set(
-    Math.max(1, width / PATH_TILE_WORLD),
-    Math.max(1, depth / PATH_TILE_WORLD),
-  );
-  const material = base.path.clone();
-  material.map = clonedMap;
+  const layout = getGroundTextureLayout(maxTextureSize);
+  const material = new THREE.MeshToonMaterial({
+    color: '#ffffff',
+    map: makeGroundTexture(drawGroundTexture(0x62b1c1d5, layout)),
+    gradientMap,
+  });
+  material.name = 'ground';
   material.userData.eggTowerOwned = true;
   return material;
 }

@@ -99,6 +99,9 @@ egg-tower/
 - Fullscreen layout: the farm uses `MeshToonMaterial` banded shading, sun
   shadows (`PCFSoftShadowMap`), fog and `ACESFilmicToneMapping`; `day-night.ts`
   drives sky, sun and ambient colors from `elapsed` with no saved state.
+- Ground: `ground-textures.ts` bakes grass and the dirt path union into one
+  procedural canvas texture on the single ground mesh, avoiding per-patch
+  z-fighting.
 - Worker occlusion outline (`render/worker-outline.ts`): after the main scene
   render, two depth/stencil passes mark the worker's footprint in the stencil
   buffer and draw inflated back faces with a `GreaterDepth` test where the
