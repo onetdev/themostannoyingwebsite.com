@@ -163,7 +163,7 @@ function updateStockRot(
       scaledDt,
     );
     state.market.stand[freshKey] = result.fresh;
-    state.market.stand[rottenKey] = result.rotted;
+    state.market.stand[rottenKey] = result.rotten;
     state.market.stand[timerKey] = result.timer;
     if (result.rotted > 0) {
       state.stats.goodsRotten += result.rotted;
