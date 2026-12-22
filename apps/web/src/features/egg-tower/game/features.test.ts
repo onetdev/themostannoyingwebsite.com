@@ -272,7 +272,7 @@ describe('egg tower bakery and dairy', () => {
         ...base.buildings,
         dairy: {
           built: true,
-          cows: 0,
+          cows: 1,
           milk: 0,
           level: 1,
           bank: 0,
@@ -286,7 +286,7 @@ describe('egg tower bakery and dairy', () => {
         z: FARM_LAYOUT.kitchen.z + 0.25,
       },
     };
-    const withMilk = stepMany(dairy, 10);
+    const withMilk = stepMany(dairy, 46);
     expect(withMilk.buildings.dairy.milk).toBeGreaterThan(0);
     expect(
       withMilk.stats.cheeseMade + withMilk.stats.butterMade,

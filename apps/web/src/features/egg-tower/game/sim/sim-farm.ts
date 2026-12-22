@@ -1,5 +1,5 @@
 import {
-  DAIRY_FILL_INTERVAL,
+  DAIRY_MAX_LEVEL,
   DAIRY_PRODUCT_CAPACITY,
   distanceBetween,
   FARM_LAYOUT,
@@ -9,6 +9,8 @@ import {
   getDerivedStats,
   getSiloCapacity,
   hasBarn,
+  MAX_COWS,
+  MILK_INTERVAL_SECONDS,
   WHEAT_FEED_PER_HEN_PER_SECOND,
   WHEAT_HAND_PICK_YIELD,
   WHEAT_PER_CUT,
@@ -312,27 +314,40 @@ export function collectMilkAtDairy(
   });
 }
 
-/** Advances dairy milk production over time. */
+/**
+ * Advances dairy milk production over time. Each cow contributes one unit of
+ * progress every `MILK_INTERVAL_SECONDS`, up to the dairy's capacity.
+ */
 export function updateDairy(state: GameState, dt: number): void {
   const dairy = state.buildings.dairy;
   if (!dairy.built) {
+    dairy.fillTimer = 0;
     return;
   }
-  const capacity = getDairyCapacity(dairy.level);
+  const cows = Math.min(MAX_COWS, Math.max(0, Math.floor(dairy.cows)));
+  if (cows <= 0) {
+    dairy.fillTimer = 0;
+    return;
+  }
+  const level = Math.min(DAIRY_MAX_LEVEL, Math.max(1, Math.floor(dairy.level)));
+  const capacity = Math.max(MAX_COWS, getDairyCapacity(level));
   if (dairy.milk >= capacity) {
     dairy.fillTimer = 0;
     return;
   }
-  dairy.fillTimer += dt;
-  let filled = 0;
-  while (
-    dairy.fillTimer >= DAIRY_FILL_INTERVAL &&
-    dairy.milk < capacity &&
-    filled < 4
-  ) {
-    dairy.fillTimer -= DAIRY_FILL_INTERVAL;
-    dairy.milk += 1;
-    filled += 1;
+  dairy.fillTimer += dt * cows;
+  const room = capacity - dairy.milk;
+  const produced = Math.min(
+    room,
+    Math.floor(dairy.fillTimer / MILK_INTERVAL_SECONDS),
+  );
+  if (produced > 0) {
+    dairy.fillTimer -= produced * MILK_INTERVAL_SECONDS;
+    dairy.milk += produced;
+    state.stats.milkProduced += produced;
+  }
+  if (dairy.milk >= capacity) {
+    dairy.fillTimer = 0;
   }
 }
 
