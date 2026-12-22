@@ -1242,6 +1242,49 @@ describe('egg tower simulation', () => {
     expect(next.employees.farmhand.z).toBe(siloPoint.z);
   });
 
+  it('counts each employee-harvested corn unit once in cornHarvested', () => {
+    for (const id of ['farmhand', 'harvester'] as const) {
+      const base = withBarn(createInitialState(), 0);
+      const ready: GameState = {
+        ...base,
+        automation: { ...base.automation, [id]: true },
+        // Keep hens from eating the silo stock so the delivered load stays
+        // in the silo for inspection after the harvest loop runs.
+        coops: base.coops.map((coop) => ({ ...coop, hens: 0, eggs: 0 })),
+        buildings: {
+          ...base.buildings,
+          scythe: true,
+          silo: { ...base.buildings.silo, built: true, corn: 0 },
+          cornfield: base.buildings.cornfield.map((clump) => ({
+            ...clump,
+            regrowTimer: 0,
+          })),
+        },
+      };
+      let next: GameState = {
+        ...ready,
+        worker: { ...ready.worker, x: 0.2, z: 0.6 },
+      };
+      const events: SimulationEvent[] = [];
+      for (let tick = 0; tick < 150; tick += 1) {
+        next = stepSimulation(next, IDLE_INPUT, MAX_STEP_SECONDS, events);
+      }
+      const harvested = events.reduce((sum, event) => {
+        if (
+          event.type === 'egg-transfer' &&
+          event.product === 'corn' &&
+          event.toTarget === 'employee'
+        ) {
+          return sum + event.count;
+        }
+        return sum;
+      }, 0);
+      expect(harvested).toBeGreaterThan(0);
+      expect(next.buildings.silo.corn).toBeGreaterThan(0);
+      expect(next.stats.cornHarvested).toBe(harvested);
+    }
+  });
+
   it('uses the market runner to sell stored eggs automatically', () => {
     const state = withBarn(createInitialState());
     const setup: GameState = {

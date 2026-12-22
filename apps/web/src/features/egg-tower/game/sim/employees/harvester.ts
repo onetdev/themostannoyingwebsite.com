@@ -121,7 +121,6 @@ function harvesterDepositCorn(
   if (deposit > 0) {
     employee.carriedCorn -= deposit;
     state.buildings.silo.corn += deposit;
-    state.stats.cornHarvested += deposit;
     events.push({
       type: 'egg-transfer',
       from: { x: employee.x, z: employee.z },
