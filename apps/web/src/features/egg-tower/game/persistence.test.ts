@@ -1,3 +1,4 @@
+import { EGG_TOWER_SAVE_VERSION } from './config';
 import { parseSavedState } from './persistence';
 import { updateTruck } from './sim/sim-truck';
 import { createInitialState } from './sim/simulation';
@@ -306,13 +307,27 @@ describe('egg tower persistence', () => {
   it('round-trips the packed stat history and restores cumulative samples', () => {
     const base = createInitialState();
     const history = [
-      { at: 0, eggsLaid: 0, eggsCollected: 0, eggsCooked: 0, eggsSold: 0 },
+      {
+        at: 0,
+        eggsLaid: 0,
+        eggsCollected: 0,
+        eggsCooked: 0,
+        eggsSold: 0,
+        milkProduced: 0,
+        milkCollected: 0,
+        milkChurned: 0,
+        milkSold: 0,
+      },
       {
         at: 60,
         eggsLaid: 12,
         eggsCollected: 10,
         eggsCooked: 6,
         eggsSold: 4,
+        milkProduced: 5,
+        milkCollected: 4,
+        milkChurned: 2,
+        milkSold: 1,
       },
       {
         at: 120,
@@ -320,6 +335,10 @@ describe('egg tower persistence', () => {
         eggsCollected: 25,
         eggsCooked: 18,
         eggsSold: 12,
+        milkProduced: 9,
+        milkCollected: 7,
+        milkChurned: 4,
+        milkSold: 3,
       },
     ];
     const raw = serialized({
@@ -331,9 +350,39 @@ describe('egg tower persistence', () => {
         eggsCollected: 26,
         eggsCooked: 19,
         eggsSold: 13,
+        milkProduced: 10,
+        milkCollected: 8,
+        milkChurned: 5,
+        milkSold: 3,
       },
       statsHistory: history,
     }) as unknown as Record<string, unknown>;
+    raw.statsHistory = {
+      from: 0,
+      base: [0, 0, 0, 0, 0, 0, 0, 0],
+      steps: [
+        [12, 10, 6, 4, 5, 4, 2, 1],
+        [18, 15, 12, 8, 4, 3, 2, 2],
+      ],
+    };
+
+    expect(parseSavedState(raw).statsHistory).toEqual(history);
+  });
+
+  it('expands legacy four-value stat history with zero milk counters', () => {
+    const base = createInitialState();
+    const raw = serialized({
+      ...base,
+      elapsed: 120,
+      stats: {
+        ...base.stats,
+        eggsLaid: 30,
+        eggsCollected: 25,
+        eggsCooked: 18,
+        eggsSold: 12,
+      },
+    }) as unknown as Record<string, unknown>;
+    raw.version = 2;
     raw.statsHistory = {
       from: 0,
       base: [0, 0, 0, 0],
@@ -343,7 +392,41 @@ describe('egg tower persistence', () => {
       ],
     };
 
-    expect(parseSavedState(raw).statsHistory).toEqual(history);
+    expect(parseSavedState(raw).statsHistory).toEqual([
+      {
+        at: 0,
+        eggsLaid: 0,
+        eggsCollected: 0,
+        eggsCooked: 0,
+        eggsSold: 0,
+        milkProduced: 0,
+        milkCollected: 0,
+        milkChurned: 0,
+        milkSold: 0,
+      },
+      {
+        at: 60,
+        eggsLaid: 12,
+        eggsCollected: 10,
+        eggsCooked: 6,
+        eggsSold: 4,
+        milkProduced: 0,
+        milkCollected: 0,
+        milkChurned: 0,
+        milkSold: 0,
+      },
+      {
+        at: 120,
+        eggsLaid: 30,
+        eggsCollected: 25,
+        eggsCooked: 18,
+        eggsSold: 12,
+        milkProduced: 0,
+        milkCollected: 0,
+        milkChurned: 0,
+        milkSold: 0,
+      },
+    ]);
   });
 
   it('starts a fresh history baseline for saves without a history', () => {
@@ -367,6 +450,10 @@ describe('egg tower persistence', () => {
         eggsCollected: 30,
         eggsCooked: 20,
         eggsSold: 10,
+        milkProduced: 0,
+        milkCollected: 0,
+        milkChurned: 0,
+        milkSold: 0,
       },
     ]);
   });
@@ -394,6 +481,10 @@ describe('egg tower persistence', () => {
         eggsCollected: 25,
         eggsCooked: 18,
         eggsSold: 12,
+        milkProduced: 0,
+        milkCollected: 0,
+        milkChurned: 0,
+        milkSold: 0,
       },
     ];
     expect(loaded({ statsHistory: 'nope' })).toEqual(baseline);
@@ -619,6 +710,671 @@ describe('egg tower persistence', () => {
     expect(parsed.marketingRemaining).toBe(37);
     expect(parsed.buildings.dairy.cows).toBe(4);
     expect(parsed.version).toBe(4);
+  });
+
+  it('migrates a v2 save with coops 2-3, farmhand, corn names and old history to v4', () => {
+    const base = serialized(createInitialState());
+    const legacy: Record<string, unknown> = {
+      ...base,
+      version: 2,
+      elapsed: 0,
+      upgrades: { ...base.upgrades, worker: 2, queue: 4, marketing: 3 },
+      automation: {
+        ...base.automation,
+        autoCollector: true,
+        farmhand: true,
+      },
+      coops: [
+        {
+          ...base.coops[0],
+          unlocked: true,
+          hens: 3,
+          eggs: 2,
+          quotaLevel: 2,
+          storageLevel: 2,
+        },
+        { ...base.coops[0], id: 'coop-2', unlocked: true, hens: 4, eggs: 5 },
+        { ...base.coops[0], id: 'coop-3', unlocked: true, hens: 4 },
+      ],
+      buildings: {
+        ...base.buildings,
+        silo: { built: false, corn: 9, level: 2, bank: 3 },
+        dairy: { ...base.buildings.dairy, built: true, milk: 5, level: 1 },
+        cornfield: [{ id: 0, regrowTimer: 12 }],
+      },
+      kitchen: {
+        raw: 2,
+        cornmeal: 3,
+        cornmealRotten: 1,
+        cornmealRotTimer: 40,
+        cornbread: 2,
+        cornbreadRotten: 1,
+        cornbreadRotTimer: 20,
+      },
+      worker: { ...base.worker, carriedCorn: 4 },
+      employees: {
+        ...base.employees,
+        autoCollector: {
+          ...base.employees.autoCollector,
+          goal: 'cut-corn',
+          carriedCorn: 2,
+          cornTarget: 3,
+          carriedSpecialty: [{ product: 'cornbread', count: 2 }],
+        },
+        farmhand: {
+          ...base.employees.autoCollector,
+          id: 'farmhand',
+          x: 0,
+          z: 0,
+        },
+      },
+      market: {
+        ...base.market,
+        stand: {
+          raw: 1,
+          cornbread: 2,
+          cornbreadRotten: 1,
+          cornbreadRotTimer: 30,
+          milk: 2,
+        },
+        customers: [
+          {
+            ...base.market.customers[0],
+            order: [{ product: 'cornbread', count: 2, remaining: 2 }],
+          },
+          {
+            ...base.market.customers[0],
+            id: 2,
+            order: [
+              { product: 'cornmeal', count: 1, remaining: 1 },
+              { product: 'corn', count: 1, remaining: 1 },
+            ],
+          },
+        ],
+      },
+      stats: {
+        ...base.stats,
+        cornHarvested: 14,
+        cornbreadBaked: 6,
+        milkProduced: 5,
+        milkCollected: 3,
+        milkChurned: 1,
+      },
+      statsHistory: {
+        from: 0,
+        base: [0, 0, 0, 0],
+        steps: [],
+      },
+      truck: {
+        ...base.truck,
+        phase: 'loading',
+        loadRaw: 12,
+        loadCooked: 5,
+      },
+    };
+
+    // Legacy saves do not carry the v4 field names at all; strip the fresh
+    // v4 defaults so the fixture matches a real v2 payload.
+    const legacyBuildings = legacy.buildings as {
+      wheatField?: unknown;
+      dairy: Record<string, unknown>;
+    };
+    const legacyAutoCollector = (
+      legacy.employees as { autoCollector: Record<string, unknown> }
+    ).autoCollector;
+    delete (legacy.stats as Record<string, unknown>).wheatHarvested;
+    delete (legacy.stats as Record<string, unknown>).breadBaked;
+    delete (legacy.worker as Record<string, unknown>).carriedWheat;
+    delete legacyAutoCollector.carriedWheat;
+    delete legacyAutoCollector.wheatTarget;
+    delete legacyBuildings.wheatField;
+    delete legacyBuildings.dairy.cows;
+    delete legacy.lamps;
+    delete legacy.marketingRemaining;
+
+    const parsed = parseSavedState(legacy);
+
+    expect(parsed.version).toBe(EGG_TOWER_SAVE_VERSION);
+    expect(parsed.coops).toHaveLength(1);
+    expect(parsed.coops[0]).toMatchObject({
+      id: 'coop-1',
+      unlocked: true,
+      hens: 3,
+      eggs: 2,
+      quotaLevel: 2,
+      storageLevel: 2,
+    });
+    expect(parsed.automation).toEqual({
+      autoCollector: true,
+      autoCook: false,
+      marketRunner: false,
+      autoTrash: false,
+      harvester: false,
+    });
+    expect(parsed.automation).not.toHaveProperty('farmhand');
+    expect(parsed.employees).not.toHaveProperty('farmhand');
+    expect(parsed.upgrades.worker).toBe(2);
+    expect(parsed.upgrades).not.toHaveProperty('queue');
+    expect(parsed.upgrades).not.toHaveProperty('marketing');
+    expect(parsed.employees.autoCollector).toMatchObject({
+      carriedWheat: 2,
+      carriedSpecialty: [{ product: 'bread', count: 2 }],
+    });
+    expect(parsed.worker.carriedWheat).toBe(4);
+    expect(parsed.buildings.silo).toMatchObject({
+      built: true,
+      wheat: 9,
+      level: 2,
+      bank: 3,
+    });
+    expect(parsed.buildings.wheatField[0]?.regrowTimer).toBe(12);
+    expect(parsed.buildings.dairy.cows).toBe(0);
+    expect(parsed.kitchen).toMatchObject({
+      flour: 3,
+      flourRotten: 1,
+      flourRotTimer: 40,
+      bread: 2,
+      breadRotten: 1,
+      breadRotTimer: 20,
+    });
+    expect(parsed.market.stand).toMatchObject({
+      raw: 1,
+      bread: 2,
+      breadRotten: 1,
+      breadRotTimer: 30,
+      milk: 2,
+    });
+    expect(parsed.market.customers[0]?.order).toEqual([
+      { product: 'bread', count: 2, remaining: 2 },
+    ]);
+    expect(parsed.market.customers[1]?.order).toEqual([
+      { product: 'rawEgg', count: 1, remaining: 1 },
+      { product: 'rawEgg', count: 1, remaining: 1 },
+    ]);
+    expect(parsed.stats).toMatchObject({
+      wheatHarvested: 14,
+      breadBaked: 6,
+      milkProduced: 5,
+      milkCollected: 3,
+      milkChurned: 1,
+      milkSold: 0,
+    });
+    expect(parsed.lamps).toEqual(Array.from({ length: 8 }, () => false));
+    expect(parsed.marketingRemaining).toBe(0);
+    expect(parsed.statsHistory).toEqual([
+      {
+        at: 0,
+        eggsLaid: 0,
+        eggsCollected: 0,
+        eggsCooked: 0,
+        eggsSold: 0,
+        milkProduced: 0,
+        milkCollected: 0,
+        milkChurned: 0,
+        milkSold: 0,
+      },
+    ]);
+    expect(parsed.truck.loadRaw).toBe(12);
+    expect(parsed.truck.loadCooked).toBe(5);
+  });
+
+  it('accepts a v3 save with the same v4-shaped fields', () => {
+    const base = serialized(createInitialState());
+    const legacy = {
+      ...base,
+      version: 3,
+      coins: 77.25,
+      elapsed: 90,
+      lamps: [true, false, true, false, false, false, false, true],
+      marketingRemaining: 12,
+      statsHistory: {
+        from: 0,
+        base: [0, 0, 0, 0],
+        steps: [[3, 2, 1, 1]],
+      },
+      stats: {
+        ...base.stats,
+        eggsLaid: 4,
+        eggsCollected: 3,
+        eggsCooked: 2,
+        eggsSold: 1,
+      },
+      buildings: {
+        ...base.buildings,
+        dairy: { ...base.buildings.dairy, built: true, cows: 2 },
+      },
+    };
+
+    const parsed = parseSavedState(legacy);
+
+    expect(parsed.version).toBe(EGG_TOWER_SAVE_VERSION);
+    expect(parsed.coins).toBe(77.25);
+    expect(parsed.lamps).toEqual([
+      true,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      true,
+    ]);
+    expect(parsed.marketingRemaining).toBe(12);
+    expect(parsed.buildings.dairy.cows).toBe(2);
+    expect(parsed.statsHistory.at(-1)).toEqual({
+      at: 60,
+      eggsLaid: 3,
+      eggsCollected: 2,
+      eggsCooked: 1,
+      eggsSold: 1,
+      milkProduced: 0,
+      milkCollected: 0,
+      milkChurned: 0,
+      milkSold: 0,
+    });
+  });
+
+  it('normalizes an unbuilt silo to built with level at least 1', () => {
+    const base = serialized(createInitialState());
+    const parsed = parseSavedState({
+      ...base,
+      buildings: {
+        ...base.buildings,
+        silo: { built: false, wheat: 0, level: 0, bank: 0 },
+      },
+    });
+    expect(parsed.buildings.silo.built).toBe(true);
+    expect(parsed.buildings.silo.level).toBe(1);
+  });
+
+  it('defaults malformed v2 values safely and survives missing fields', () => {
+    const parsed = parseSavedState({ version: 2 });
+    expect(parsed.version).toBe(EGG_TOWER_SAVE_VERSION);
+    expect(parsed.coops).toHaveLength(1);
+    expect(parsed.coops[0]?.unlocked).toBe(true);
+    expect(parsed.buildings.silo.built).toBe(true);
+    expect(parsed.lamps).toEqual(Array.from({ length: 8 }, () => false));
+    expect(parsed.marketingRemaining).toBe(0);
+    expect(parsed.buildings.dairy.cows).toBe(0);
+    expect(parsed.stats.milkProduced).toBe(0);
+
+    const base = serialized(createInitialState());
+    const malformed = parseSavedState({
+      ...base,
+      version: 2,
+      lamps: 'nope',
+      marketingRemaining: Number.NaN,
+      buildings: {
+        ...base.buildings,
+        dairy: { ...base.buildings.dairy, cows: -5 },
+      },
+      stats: { ...base.stats, milkProduced: -1, milkSold: 'x' },
+    });
+    expect(malformed.lamps).toEqual(Array.from({ length: 8 }, () => false));
+    expect(malformed.marketingRemaining).toBe(0);
+    expect(malformed.buildings.dairy.cows).toBe(0);
+    expect(malformed.stats.milkProduced).toBe(0);
+    expect(malformed.stats.milkSold).toBe(0);
+
+    const clamped = parseSavedState({
+      ...base,
+      version: 2,
+      lamps: [true, 'x', true, null, 1, true],
+      marketingRemaining: -10,
+      buildings: {
+        ...base.buildings,
+        dairy: { ...base.buildings.dairy, cows: 99 },
+      },
+    });
+    expect(clamped.lamps).toEqual([
+      true,
+      false,
+      true,
+      false,
+      false,
+      true,
+      false,
+      false,
+    ]);
+    expect(clamped.marketingRemaining).toBe(0);
+    expect(clamped.buildings.dairy.cows).toBe(4);
+  });
+
+  it('rejects unsupported save versions before migrating', () => {
+    const base = serialized(createInitialState());
+    expect(parseSavedState({ ...base, version: 1 })).toEqual(
+      createInitialState(),
+    );
+    expect(parseSavedState({ ...base, version: 5 })).toEqual(
+      createInitialState(),
+    );
+    expect(parseSavedState({ ...base, version: undefined })).toEqual(
+      createInitialState(),
+    );
+  });
+
+  it('rejects unknown save versions to a fresh farm', () => {
+    const base = serialized(createInitialState());
+    expect(parseSavedState({ ...base, version: 1 })).toEqual(
+      createInitialState(),
+    );
+    expect(parseSavedState({ ...base, version: 5 })).toEqual(
+      createInitialState(),
+    );
+    expect(parseSavedState({ ...base, version: undefined })).toEqual(
+      createInitialState(),
+    );
+  });
+
+  it('migrates a v2 save with three coops, farmhand, corn names and old history', () => {
+    const base = serialized(createInitialState());
+    const legacy = {
+      ...base,
+      version: 2,
+      elapsed: 0,
+      upgrades: { ...base.upgrades, worker: 2, queue: 4, marketing: 3 },
+      automation: {
+        ...base.automation,
+        autoCollector: true,
+        farmhand: true,
+      },
+      coops: [
+        {
+          ...base.coops[0],
+          unlocked: true,
+          hens: 3,
+          eggs: 2,
+          quotaLevel: 2,
+          storageLevel: 2,
+        },
+        { ...base.coops[0], id: 'coop-2', unlocked: true, hens: 4, eggs: 5 },
+        { ...base.coops[0], id: 'coop-3', unlocked: true, hens: 4 },
+      ],
+      lamps: undefined,
+      marketingRemaining: undefined,
+      buildings: {
+        ...base.buildings,
+        silo: { built: false, corn: 9, level: 2, bank: 3 },
+        dairy: {
+          ...base.buildings.dairy,
+          built: true,
+          cows: undefined,
+          milk: 5,
+        },
+        cornfield: [{ id: 0, regrowTimer: 12 }],
+        wheatField: undefined,
+      },
+      kitchen: {
+        raw: 2,
+        cornmeal: 3,
+        cornmealRotten: 1,
+        cornmealRotTimer: 40,
+        cornbread: 2,
+        cornbreadRotten: 1,
+        cornbreadRotTimer: 20,
+      },
+      worker: { ...base.worker, carriedCorn: 4, carriedWheat: undefined },
+      employees: {
+        ...base.employees,
+        autoCollector: {
+          ...base.employees.autoCollector,
+          goal: 'cut-corn',
+          carriedCorn: 2,
+          carriedWheat: undefined,
+          cornTarget: 3,
+          wheatTarget: undefined,
+          carriedSpecialty: [{ product: 'cornbread', count: 2 }],
+        },
+        farmhand: {
+          ...base.employees.autoCollector,
+          id: 'farmhand',
+          x: 0,
+          z: 0,
+        },
+      },
+      market: {
+        ...base.market,
+        stand: {
+          raw: 1,
+          cornbread: 2,
+          cornbreadRotten: 1,
+          cornbreadRotTimer: 30,
+          milk: 2,
+        },
+        customers: [
+          {
+            ...base.market.customers[0],
+            order: [{ product: 'cornbread', count: 2, remaining: 2 }],
+          },
+          {
+            ...base.market.customers[0],
+            id: 2,
+            order: [
+              { product: 'cornmeal', count: 1, remaining: 1 },
+              { product: 'corn', count: 1, remaining: 1 },
+            ],
+          },
+        ],
+      },
+      stats: {
+        ...base.stats,
+        cornHarvested: 14,
+        wheatHarvested: undefined,
+        cornbreadBaked: 6,
+        breadBaked: undefined,
+        milkProduced: 5,
+        milkCollected: 3,
+        milkChurned: 1,
+        milkSold: 0,
+      },
+      statsHistory: {
+        from: 0,
+        base: [0, 0, 0, 0],
+        steps: [],
+      },
+      truck: {
+        ...base.truck,
+        phase: 'loading',
+        loadRaw: 12,
+        loadCooked: 5,
+      },
+    };
+
+    const parsed = parseSavedState(legacy);
+
+    expect(parsed.version).toBe(EGG_TOWER_SAVE_VERSION);
+    expect(parsed.coops).toHaveLength(1);
+    expect(parsed.coops[0]).toMatchObject({
+      id: 'coop-1',
+      unlocked: true,
+      hens: 3,
+      eggs: 2,
+      quotaLevel: 2,
+      storageLevel: 2,
+    });
+    expect(parsed.automation).toEqual({
+      autoCollector: true,
+      autoCook: false,
+      marketRunner: false,
+      autoTrash: false,
+      harvester: false,
+    });
+    expect(parsed.automation).not.toHaveProperty('farmhand');
+    expect(parsed.employees).not.toHaveProperty('farmhand');
+    expect(parsed.upgrades.worker).toBe(2);
+    expect(parsed.upgrades).not.toHaveProperty('queue');
+    expect(parsed.upgrades).not.toHaveProperty('marketing');
+    expect(parsed.employees.autoCollector).toMatchObject({
+      goal: 'idle',
+      carriedWheat: 2,
+      carriedSpecialty: [{ product: 'bread', count: 2 }],
+    });
+    expect(parsed.worker.carriedWheat).toBe(4);
+    expect(parsed.buildings.silo).toMatchObject({
+      built: true,
+      wheat: 9,
+      level: 2,
+      bank: 3,
+    });
+    expect(parsed.buildings.wheatField[0]?.regrowTimer).toBe(12);
+    expect(parsed.buildings.dairy.cows).toBe(0);
+    expect(parsed.kitchen).toMatchObject({
+      flour: 3,
+      flourRotten: 1,
+      flourRotTimer: 40,
+      bread: 2,
+      breadRotten: 1,
+      breadRotTimer: 20,
+    });
+    expect(parsed.market.stand).toMatchObject({
+      raw: 1,
+      bread: 2,
+      breadRotten: 1,
+      breadRotTimer: 30,
+      milk: 2,
+    });
+    expect(parsed.market.customers[0]?.order).toEqual([
+      { product: 'bread', count: 2, remaining: 2 },
+    ]);
+    expect(parsed.market.customers[1]?.order).toEqual([
+      { product: 'rawEgg', count: 1, remaining: 1 },
+      { product: 'rawEgg', count: 1, remaining: 1 },
+    ]);
+    expect(parsed.stats).toMatchObject({
+      wheatHarvested: 14,
+      breadBaked: 6,
+      milkProduced: 5,
+      milkCollected: 3,
+      milkChurned: 1,
+      milkSold: 0,
+    });
+    expect(parsed.lamps).toEqual(Array.from({ length: 8 }, () => false));
+    expect(parsed.marketingRemaining).toBe(0);
+    expect(parsed.statsHistory).toEqual([
+      {
+        at: 0,
+        eggsLaid: 0,
+        eggsCollected: 0,
+        eggsCooked: 0,
+        eggsSold: 0,
+        milkProduced: 0,
+        milkCollected: 0,
+        milkChurned: 0,
+        milkSold: 0,
+      },
+    ]);
+    expect(parsed.truck.loadRaw).toBe(12);
+    expect(parsed.truck.loadCooked).toBe(5);
+  });
+
+  it('accepts a v3 save with v4-shaped fields', () => {
+    const base = serialized(createInitialState());
+    const legacy = {
+      ...base,
+      version: 3,
+      coins: 77.25,
+      elapsed: 90,
+      lamps: [true, false, true],
+      marketingRemaining: 37,
+      buildings: {
+        ...base.buildings,
+        silo: { ...base.buildings.silo, level: 2 },
+        dairy: { ...base.buildings.dairy, built: true, cows: 2 },
+      },
+    };
+
+    const parsed = parseSavedState(legacy);
+
+    expect(parsed.version).toBe(EGG_TOWER_SAVE_VERSION);
+    expect(parsed.coins).toBe(77.25);
+    expect(parsed.elapsed).toBe(90);
+    expect(parsed.lamps).toEqual([
+      true,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+    ]);
+    expect(parsed.marketingRemaining).toBe(37);
+    expect(parsed.buildings.silo.level).toBe(2);
+    expect(parsed.buildings.dairy.cows).toBe(2);
+  });
+
+  it('normalizes an unbuilt silo to built with a level of at least 1', () => {
+    const base = serialized(createInitialState());
+    const parsed = parseSavedState({
+      ...base,
+      version: 2,
+      buildings: {
+        ...base.buildings,
+        silo: { built: false, corn: 2, level: 0, bank: 0 },
+      },
+    });
+    expect(parsed.buildings.silo.built).toBe(true);
+    expect(parsed.buildings.silo.level).toBe(1);
+    expect(parsed.buildings.silo.wheat).toBe(2);
+  });
+
+  it('defaults malformed v2 fields safely without crashing on missing data', () => {
+    const empty = parseSavedState({ version: 2 });
+    expect(empty.version).toBe(EGG_TOWER_SAVE_VERSION);
+    expect(empty.coops).toHaveLength(1);
+    expect(empty.coops[0]?.unlocked).toBe(true);
+    expect(empty.buildings.silo.built).toBe(true);
+    expect(empty.lamps).toEqual(Array.from({ length: 8 }, () => false));
+    expect(empty.marketingRemaining).toBe(0);
+    expect(empty.buildings.dairy.cows).toBe(0);
+    expect(empty.stats.milkProduced).toBe(0);
+
+    const base = serialized(createInitialState());
+    const malformed = parseSavedState({
+      ...base,
+      version: 2,
+      lamps: 'invalid',
+      marketingRemaining: 'invalid',
+      buildings: {
+        ...base.buildings,
+        dairy: { ...base.buildings.dairy, cows: -9 },
+      },
+      stats: {
+        ...base.stats,
+        milkProduced: Number.NaN,
+        milkCollected: -4,
+        milkChurned: 'x',
+      },
+    });
+    expect(malformed.lamps).toEqual(Array.from({ length: 8 }, () => false));
+    expect(malformed.marketingRemaining).toBe(0);
+    expect(malformed.buildings.dairy.cows).toBe(0);
+    expect(malformed.stats.milkProduced).toBe(0);
+    expect(malformed.stats.milkCollected).toBe(0);
+    expect(malformed.stats.milkChurned).toBe(0);
+
+    const clamped = parseSavedState({
+      ...base,
+      version: 2,
+      lamps: [true, 'x', true, null, 1, true],
+      marketingRemaining: -10,
+      buildings: {
+        ...base.buildings,
+        dairy: { ...base.buildings.dairy, cows: 99 },
+      },
+    });
+    expect(clamped.lamps).toEqual([
+      true,
+      false,
+      true,
+      false,
+      false,
+      true,
+      false,
+      false,
+    ]);
+    expect(clamped.marketingRemaining).toBe(0);
+    expect(clamped.buildings.dairy.cows).toBe(4);
   });
 
   it('restores the data-center level from the legacy skyscraperLevel key', () => {
