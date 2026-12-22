@@ -4,8 +4,14 @@ import { createZzzIndicator, type ZzzIndicator } from '../actors/zzz';
 import { addMesh } from '../core/mesh';
 import { createProgressBar, type ProgressBar } from '../core/progress';
 import type { FarmWorld } from '../core/world';
-import { createChicken, createCoopSign } from './coop-model';
-import { createCornCobMesh } from './corn-model';
+import {
+  COOP_SIGN_Y,
+  createChicken,
+  createCoopSign,
+  createCoopYard,
+  getCoopYardLayout,
+} from './coop-model';
+import { createWheatSheafMesh } from './corn-model';
 import { createEggStack, type EggStack } from './egg-stack';
 import { animateFigure, createFigureRig, type FigureRig } from './figures';
 
@@ -54,7 +60,7 @@ export interface Worker {
   rig: FigureRig;
   carried: EggStack;
   scythe: THREE.Group;
-  cornStack: THREE.Mesh[];
+  wheatStack: THREE.Mesh[];
 }
 
 export interface TrashBin {
@@ -65,13 +71,12 @@ export interface TrashBin {
 
 // Fallback anchors mirror the authored node positions in the GLB; once the
 // model mounts, the runtime children are re-parented onto the real nodes.
-const COOP_SIGN_OFFSET: [number, number, number] = [-1.12, 0.817, 2.005];
 const COOP_CRATE_OFFSET: [number, number, number] = [0.98, 0.077, 1.425];
 const COOP_PROGRESS_OFFSET: [number, number, number] = [0, 2.287, -0.035];
 
 export function createCoop(
   world: FarmWorld,
-  coop: { x: number; z: number; index: number },
+  coop: { x: number; z: number; index?: number },
 ): Coop {
   const { gl, scene, geometries, materials } = world;
   const group = new THREE.Group();
@@ -80,13 +85,17 @@ export function createCoop(
 
   const body = new THREE.Group();
   group.add(body);
+  // The tiered GLB drives the house, while the expanded 7×6 yard fence,
+  // nest boxes and trough follow the single-coop layout constants.
+  createCoopYard(world, body);
 
   const chickens: THREE.Group[] = [];
-  for (let index = 0; index < 8; index += 1) {
+  for (let index = 0; index < 12; index += 1) {
     chickens.push(createChicken(world, body, [0, 0]));
   }
-  const sign = createCoopSign(world, body, coop.index + 1);
-  sign.position.set(...COOP_SIGN_OFFSET);
+  const sign = createCoopSign(world, body);
+  const yard = getCoopYardLayout();
+  sign.position.set(yard.signX, COOP_SIGN_Y, yard.signZ);
   const eggStack = createEggStack(gl, {
     parent: body,
     sphere: geometries.sphere,
@@ -264,17 +273,17 @@ export function createWorker(world: FarmWorld): Worker {
   });
   blade.rotation.z = 0.35;
   scythe.visible = false;
-  const cornStack: THREE.Mesh[] = [];
+  const wheatStack: THREE.Mesh[] = [];
   for (let index = 0; index < 6; index += 1) {
-    const cob = createCornCobMesh(world);
-    cob.scale.setScalar(0.62);
-    cob.position.set((index % 2) * 0.1 - 0.05, -0.14 + index * 0.2, 0);
-    cob.rotation.y = index * 1.1;
-    cob.visible = false;
-    carriedParent.add(cob);
-    cornStack.push(cob);
+    const sheaf = createWheatSheafMesh(world);
+    sheaf.scale.setScalar(0.62);
+    sheaf.position.set((index % 2) * 0.1 - 0.05, -0.14 + index * 0.2, 0);
+    sheaf.rotation.y = index * 1.1;
+    sheaf.visible = false;
+    carriedParent.add(sheaf);
+    wheatStack.push(sheaf);
   }
-  return { group: root, rig, carried, scythe, cornStack };
+  return { group: root, rig, carried, scythe, wheatStack };
 }
 
 export function syncWorkerFigure(

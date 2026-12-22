@@ -1,9 +1,12 @@
 import * as THREE from 'three';
-import { createCornCobGeometry, createCornPlantGeometry } from './corn-model';
+import {
+  createWheatPlantGeometry,
+  createWheatSheafGeometry,
+} from './corn-model';
 
-describe('egg tower corn models', () => {
-  it('builds a standing corn plant with leaves, tassel and a cob', () => {
-    const geometry = createCornPlantGeometry();
+describe('egg tower wheat models', () => {
+  it('builds a standing wheat plant with leaves, tassel and an ear', () => {
+    const geometry = createWheatPlantGeometry();
     geometry.computeBoundingBox();
     const box = geometry.boundingBox;
     expect(box).not.toBeNull();
@@ -19,8 +22,8 @@ describe('egg tower corn models', () => {
     geometry.dispose();
   });
 
-  it('builds a husked corn cob centered on the origin', () => {
-    const geometry = createCornCobGeometry();
+  it('builds a husked wheat sheaf centered on the origin', () => {
+    const geometry = createWheatSheafGeometry();
     geometry.computeBoundingBox();
     const box = geometry.boundingBox;
     expect(box).not.toBeNull();

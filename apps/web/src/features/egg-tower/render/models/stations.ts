@@ -5,7 +5,6 @@ import type {
   PurchaseStationKind,
 } from '../../game';
 import {
-  FARM_LAYOUT,
   getPurchaseStations,
   PURCHASE_DWELL_SECONDS,
   PURCHASE_PAD_POSITIONS,
@@ -112,23 +111,26 @@ function createStationView(
 
 export function createStationViews(world: FarmWorld): StationViews {
   const views: StationView[] = [];
+  // Cover every authored pad position up front; any additional station returned
+  // by getPurchaseStations (marketing, lamp, cow, ...) is created lazily by
+  // ensureStationViews() so new station kinds need no renderer changes.
   for (const [id, position] of Object.entries(PURCHASE_PAD_POSITIONS)) {
     views.push(createStationView(world, id, position));
-  }
-  for (let index = 0; index < FARM_LAYOUT.coops.length; index += 1) {
-    const view = createStationView(world, `plot-${index}`, { x: 0, z: 0 });
-    view.group.visible = false;
-    views.push(view);
   }
   return { views, world };
 }
 
+const OUTLINE_KINDS: ReadonlySet<PurchaseStationKind> = new Set([
+  'plot',
+  'barn-plot',
+]);
+
 function isOutlineKind(station: PurchaseStation, state: GameState): boolean {
-  if (station.kind === 'plot') {
+  if (OUTLINE_KINDS.has(station.kind)) {
+    if (station.kind === 'barn-plot') {
+      return !state.buildings.barnBuilt;
+    }
     return true;
-  }
-  if (station.kind === 'barn-plot') {
-    return !state.buildings.barnBuilt;
   }
   if (station.kind === 'silo') {
     return !state.buildings.silo.built;
@@ -219,12 +221,10 @@ function syncStationView({
 }: StationViewSync): void {
   view.group.visible = true;
   view.group.position.set(station.x, 0, station.z);
-  const isPlot =
-    station.kind === 'plot' ||
-    station.kind === 'barn-plot' ||
-    (station.kind === 'silo' && !state.buildings.silo.built) ||
-    (station.kind === 'dairy' && !state.buildings.dairy.built);
-  const scale = isPlot ? 1 : Math.max(0.72, station.radius / 0.5);
+  const isPlot = isOutlineKind(station, state);
+  const hasFootprint =
+    station.width !== undefined && station.depth !== undefined;
+  const scale = hasFootprint ? 1 : Math.max(0.72, station.radius / 0.5);
   view.group.scale.set(scale, 1, scale);
   view.lastKind = station.kind;
   syncPlotOutline(view, station, state);

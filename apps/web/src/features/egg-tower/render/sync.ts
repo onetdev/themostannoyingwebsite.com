@@ -29,15 +29,19 @@ import type {
 import { syncWorkerFigure } from './models/buildings';
 import {
   type BakeryView,
-  type CornfieldView,
   type DairyView,
   type SiloView,
   syncBakery,
-  syncCornfield,
   syncDairy,
   syncSilo,
+  syncWheatField,
+  type WheatFieldView,
 } from './models/buildings-farm';
-import { COOP_CHICKEN_Y, COOP_YARD_ROAM } from './models/coop-model';
+import {
+  COOP_CHICKEN_Y,
+  COOP_YARD_ROAM,
+  prepareCoopModel,
+} from './models/coop-model';
 import { type DataCenterView, syncDataCenter } from './models/datacenter';
 import { updateEggStack } from './models/egg-stack';
 import { type ExplosionPool, syncExplosions } from './models/explosions';
@@ -69,7 +73,7 @@ export interface SceneViews {
   silo: SiloView;
   dairy: DairyView;
   bakery: BakeryView;
-  cornfield: CornfieldView;
+  cornfield: WheatFieldView;
   truck: TruckView;
   lamps: LampsView;
 }
@@ -192,22 +196,29 @@ function syncCoops(
   runtime: SceneRuntime,
   deltaSeconds: number,
 ) {
+  // v4 has a single large coop; extra views (kept for legacy layout arrays)
+  // stay hidden, and there is no locked coop plot anymore.
   coops.forEach((coop, index) => {
-    const data = state.coops[index];
+    if (index > 0) {
+      coop.group.visible = false;
+      return;
+    }
+    const data = state.coops[0];
     if (!data) {
       coop.group.visible = false;
       return;
     }
     coop.group.visible = true;
-    coop.body.visible = data.unlocked;
-    if (!data.unlocked) {
-      updateProgressBar(coop.progress, 0, {
-        elapsed: state.elapsed,
-        state: 'idle',
-      });
-      return;
-    }
-    syncCoopBody({ coop, data, index, state, runtime, deltaSeconds });
+    coop.body.visible = true;
+    prepareCoopModel(coop.body);
+    syncCoopBody({
+      coop,
+      data,
+      index: 0,
+      state,
+      runtime,
+      deltaSeconds,
+    });
     syncCoopProgress(coop, data, state);
   });
 }
@@ -230,7 +241,7 @@ function syncCoopBody({
   deltaSeconds,
 }: CoopBodyContext): void {
   // Coop tiers are authored GLB variants selected by `quotaLevel`; the coop
-  // root itself only toggles visibility when the plot is unlocked.
+  // root is always visible for the single v4 coop.
   const visibleChickens = Math.max(
     0,
     Math.min(coop.chickens.length, data.hens),
@@ -387,22 +398,22 @@ export function syncSceneViews(
   // GLB binding from `upgrades.kitchen`.
   kitchen.group.visible = state.buildings.barnBuilt;
   syncSilo(silo, state.buildings.silo.built, state.buildings.silo.wheat);
-  syncDairy(
-    dairy,
-    state.buildings.dairy.built,
-    state.buildings.dairy.milk,
-    state.elapsed,
-  );
+  syncDairy(dairy, {
+    built: state.buildings.dairy.built,
+    cows: state.buildings.dairy.cows,
+    milk: state.buildings.dairy.milk,
+    elapsed: state.elapsed,
+  });
   const isBakeryActive =
     state.buildings.bakery &&
     (state.kitchen.millTimer > 0 || state.kitchen.bakeTimer > 0);
   syncBakery(bakery, state.buildings.bakery, isBakeryActive, state.elapsed);
-  syncCornfield(
+  syncWheatField(
     cornfield,
     state.buildings.wheatField.map((clump) => clump.regrowTimer),
     state.elapsed,
   );
-  syncWorkerScytheAndCorn(worker, state);
+  syncWorkerScytheAndWheat(worker, state);
   syncStand(stand, state);
   syncTrashBin(trashBin, state);
   syncCustomers(customers, state);
@@ -486,9 +497,9 @@ export function syncSceneViews(
   syncMarker(marker, state.worker.target);
 }
 
-function syncWorkerScytheAndCorn(worker: WorkerView, state: GameState): void {
+function syncWorkerScytheAndWheat(worker: WorkerView, state: GameState): void {
   worker.scythe.visible = state.buildings.scythe;
-  worker.cornStack.forEach((cob, index) => {
-    cob.visible = index < Math.floor(state.worker.carriedWheat);
+  worker.wheatStack.forEach((sheaf, index) => {
+    sheaf.visible = index < Math.floor(state.worker.carriedWheat);
   });
 }

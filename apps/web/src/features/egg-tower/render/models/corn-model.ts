@@ -3,10 +3,10 @@ import { createToonGradientMap } from '../core/materials';
 import type { FarmWorld } from '../core/world';
 
 /**
- * Low-poly corn plant and corn cob geometry shared by the harvestable
- * cornfield, the surrounding background field and the worker's carried cobs.
+ * Low-poly wheat plant and sheaf geometry shared by the harvestable wheat
+ * field, the surrounding background field and the worker's carried sheaves.
  * Everything is merged into a couple of vertex-colored toon geometries so a
- * field of stalks stays cheap to render. Authored corn (silo pile, showcase)
+ * field of stalks stays cheap to render. Authored wheat (silo pile, showcase)
  * comes from the exported GLBs instead.
  */
 
@@ -25,11 +25,11 @@ const HUSK_PALE = '#b8c96a';
 
 const toonGradientMap = createToonGradientMap();
 
-export interface CornModelAssets {
+export interface WheatModelAssets {
   plantGeometry: THREE.BufferGeometry;
   plantMaterial: THREE.MeshToonMaterial;
-  cobGeometry: THREE.BufferGeometry;
-  cobMaterial: THREE.MeshToonMaterial;
+  sheafGeometry: THREE.BufferGeometry;
+  sheafMaterial: THREE.MeshToonMaterial;
 }
 
 interface LeafOptions {
@@ -220,7 +220,7 @@ function mergeParts(parts: Part[]): THREE.BufferGeometry | null {
 }
 
 /**
- * A curved corn leaf blade extending along +X from the origin. The ribbon
+ * A curved wheat leaf blade extending along +X from the origin. The ribbon
  * arches up then droops toward the tip with a raised center ridge so toon
  * shading gets two crisp facets across each blade.
  */
@@ -355,15 +355,15 @@ function addCobParts(parts: Part[], transform: THREE.Matrix4): void {
 }
 
 /**
- * Corn cob centered on the origin, pointing along +Y: about 0.38 units long
+ * Wheat sheaf centered on the origin, pointing along +Y: about 0.38 units long
  * and 0.21 units wide.
  */
-export function createCornCobGeometry(): THREE.BufferGeometry {
+export function createWheatSheafGeometry(): THREE.BufferGeometry {
   const parts: Part[] = [];
   addCobParts(parts, compose({ position: [0, 0, 0] }));
   const merged = mergeParts(parts);
   if (!merged) {
-    throw new Error('failed to build corn cob geometry');
+    throw new Error('failed to build wheat sheaf geometry');
   }
   return merged;
 }
@@ -476,11 +476,11 @@ function addCob(parts: Part[]): void {
 }
 
 /**
- * Unit corn plant: a tapered stalk ~1.6 units tall with ten arching blade
- * leaves, a golden tassel at the top and a husked cob hugging the stalk around
+ * Unit wheat plant: a tapered stalk ~1.6 units tall with ten arching blade
+ * leaves, a golden tassel at the top and a husked ear hugging the stalk around
  * y=0.8.
  */
-export function createCornPlantGeometry(): THREE.BufferGeometry {
+export function createWheatPlantGeometry(): THREE.BufferGeometry {
   const parts: Part[] = [];
   addStalk(parts);
   addLeaves(parts);
@@ -488,7 +488,7 @@ export function createCornPlantGeometry(): THREE.BufferGeometry {
   addCob(parts);
   const merged = mergeParts(parts);
   if (!merged) {
-    throw new Error('failed to build corn plant geometry');
+    throw new Error('failed to build wheat plant geometry');
   }
   return merged;
 }
@@ -496,34 +496,34 @@ export function createCornPlantGeometry(): THREE.BufferGeometry {
 function createToonMaterial(): THREE.MeshToonMaterial {
   return new THREE.MeshToonMaterial({
     color: '#ffffff',
-    name: 'cornModel',
+    name: 'wheatModel',
     vertexColors: true,
     gradientMap: toonGradientMap,
     side: THREE.DoubleSide,
   });
 }
 
-const CORN_ASSETS_KEY = Symbol('corn-model-assets');
+const WHEAT_ASSETS_KEY = Symbol('wheat-model-assets');
 
-type WorldWithCorn = FarmWorld & { [CORN_ASSETS_KEY]?: CornModelAssets };
+type WorldWithWheat = FarmWorld & { [WHEAT_ASSETS_KEY]?: WheatModelAssets };
 
-export function getCornModelAssets(world: FarmWorld): CornModelAssets {
-  const store = world as WorldWithCorn;
-  if (!store[CORN_ASSETS_KEY]) {
-    store[CORN_ASSETS_KEY] = {
-      plantGeometry: createCornPlantGeometry(),
+export function getWheatModelAssets(world: FarmWorld): WheatModelAssets {
+  const store = world as WorldWithWheat;
+  if (!store[WHEAT_ASSETS_KEY]) {
+    store[WHEAT_ASSETS_KEY] = {
+      plantGeometry: createWheatPlantGeometry(),
       plantMaterial: createToonMaterial(),
-      cobGeometry: createCornCobGeometry(),
-      cobMaterial: createToonMaterial(),
+      sheafGeometry: createWheatSheafGeometry(),
+      sheafMaterial: createToonMaterial(),
     };
   }
-  return store[CORN_ASSETS_KEY] as CornModelAssets;
+  return store[WHEAT_ASSETS_KEY] as WheatModelAssets;
 }
 
-/** A single carried corn cob mesh for the worker's stack. */
-export function createCornCobMesh(world: FarmWorld): THREE.Mesh {
-  const assets = getCornModelAssets(world);
-  const mesh = new THREE.Mesh(assets.cobGeometry, assets.cobMaterial);
+/** A single carried wheat sheaf mesh for the worker's stack. */
+export function createWheatSheafMesh(world: FarmWorld): THREE.Mesh {
+  const assets = getWheatModelAssets(world);
+  const mesh = new THREE.Mesh(assets.sheafGeometry, assets.sheafMaterial);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   return mesh;
