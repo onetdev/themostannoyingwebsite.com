@@ -1,6 +1,6 @@
 import { getDerivedStats, MAX_STEP_SECONDS } from '../config';
 import { getStandProduct } from '../economy/goods';
-import { place, withBarn } from '../test-helpers';
+import { place, stepMany, withBarn } from '../test-helpers';
 import type { GameState, OrderLine, SimulationEvent } from '../types';
 import { createInitialState } from './create-state';
 import { createQueueCustomer, getFrontCustomer } from './sim-customers';
@@ -99,6 +99,187 @@ describe('sellToCustomer', () => {
     expect(state.market.stand.raw).toBe(0);
   });
 
+  it('supports partial fulfillment and only charges for sold units', () => {
+    const state = withFrontOrder(
+      createInitialState(),
+      [{ product: 'rawEgg', count: 3, remaining: 3 }],
+      { raw: 2 },
+    );
+    const startCoins = state.coins;
+    const events: SimulationEvent[] = [];
+    const sold = sellToCustomer({
+      state,
+      user: 'stand',
+      maxToSell: 3,
+      events,
+    });
+    expect(sold).toBe(true);
+    expect(state.market.stand.raw).toBe(0);
+    const customer = state.market.customers[0];
+    expect(customer?.remaining).toBe(1);
+    expect(customer?.order[0]?.remaining).toBe(1);
+    expect(customer?.served).toBe(false);
+    expect(customer?.phase).toBe('waiting');
+    expect(state.stats.customersServed).toBe(0);
+    const derived = getDerivedStats(state.upgrades);
+    expect(state.coins - startCoins).toBeCloseTo(derived.rawPrice * 2, 5);
+    const sale = events.find((event) => event.type === 'sale');
+    expect(sale?.type === 'sale' ? sale.gross : 0).toBeCloseTo(
+      derived.rawPrice * 2,
+      5,
+    );
+
+    // Filling the last unit finishes the customer.
+    state.market.stand.raw = 1;
+    expect(sellToCustomer({ state, user: 'stand', maxToSell: 3 })).toBe(true);
+    expect(customer?.remaining).toBe(0);
+    expect(customer?.served).toBe(true);
+    expect(customer?.phase).toBe('leaving');
+    expect(state.stats.customersServed).toBe(1);
+  });
+
+  it('keeps a partially fulfilled order open while patience ticks', () => {
+    const state = withFrontOrder(
+      createInitialState(),
+      [{ product: 'rawEgg', count: 3, remaining: 3 }],
+      { raw: 1 },
+    );
+    sellToCustomer({ state, user: 'stand', maxToSell: 3 });
+    const atSlot = place(state, {
+      x: state.market.x,
+      z: state.market.z + 0.9,
+    });
+    const ticked = stepMany(
+      { ...atSlot, market: { ...atSlot.market, nextCustomerTimer: 999 } },
+      2,
+    );
+    const front = ticked.market.customers[0];
+    expect(front?.remaining).toBe(2);
+    expect(front?.phase).toBe('waiting');
+    expect(front?.anger).toBeGreaterThan(0);
+    expect(front?.served).toBe(false);
+  });
+
+  it('charges only worker-carried units sold on a partial order', () => {
+    const state = withFrontOrder(createInitialState(), [
+      { product: 'rawEgg', count: 3, remaining: 3 },
+    ]);
+    state.worker = { ...state.worker, carriedRaw: 1 };
+    const events: SimulationEvent[] = [];
+    expect(
+      sellToCustomer({ state, user: 'worker', maxToSell: 3, events }),
+    ).toBe(true);
+    expect(state.worker.carriedRaw).toBe(0);
+    expect(state.market.customers[0]?.remaining).toBe(2);
+    const derived = getDerivedStats(state.upgrades);
+    const sale = events.find((event) => event.type === 'sale');
+    expect(sale?.type === 'sale' ? sale.gross : 0).toBeCloseTo(
+      derived.rawPrice,
+      5,
+    );
+  });
+
+  it('interchanges raw and cooked eggs across partial lines', () => {
+    const state = withFrontOrder(
+      createInitialState(),
+      [
+        { product: 'cookedEgg', count: 2, remaining: 2 },
+        { product: 'rawEgg', count: 1, remaining: 1 },
+      ],
+      { cooked: 1, raw: 1 },
+    );
+    expect(sellToCustomer({ state, user: 'stand', maxToSell: 3 })).toBe(true);
+    expect(state.market.stand.cooked).toBe(0);
+    expect(state.market.stand.raw).toBe(0);
+    const customer = state.market.customers[0];
+    expect(customer?.order[0]?.remaining).toBe(0);
+    expect(customer?.order[1]?.remaining).toBe(1);
+    expect(customer?.remaining).toBe(1);
+    expect(customer?.served).toBe(false);
+  });
+
+  it('clears the remaining order and leaves angry when patience runs out', () => {
+    const state = withFrontOrder(
+      createInitialState(),
+      [
+        { product: 'rawEgg', count: 2, remaining: 2 },
+        { product: 'milk', count: 1, remaining: 1 },
+      ],
+      { raw: 1 },
+    );
+    sellToCustomer({ state, user: 'stand', maxToSell: 1 });
+    const derived = getDerivedStats(state.upgrades);
+    const atSlot = place(state, {
+      x: state.market.x,
+      z: state.market.z + 0.9,
+    });
+    const angry = stepMany(
+      {
+        ...atSlot,
+        market: { ...atSlot.market, nextCustomerTimer: 999 },
+        coops: atSlot.coops.map((coop) => ({ ...coop, hens: 0 })),
+      },
+      derived.customerPatience + 0.5,
+    );
+    const front = angry.market.customers.find((c) => c.id === 1);
+    expect(front?.phase).toBe('leaving');
+    expect(front?.leaveReason).toBe('angry');
+    expect(front?.served).toBe(false);
+    expect(front?.remaining).toBe(0);
+    expect(front?.order.every((line) => line.remaining === 0)).toBe(true);
+    expect(angry.stats.customersServed).toBe(0);
+  });
+
+  it('sells milk at milkPrice from the stand', () => {
+    const state = withFrontOrder(
+      createInitialState(),
+      [{ product: 'milk', count: 2, remaining: 2 }],
+      { milk: 2 },
+    );
+    const derived = getDerivedStats(state.upgrades);
+    const startCoins = state.coins;
+    const events: SimulationEvent[] = [];
+    expect(sellToCustomer({ state, user: 'stand', maxToSell: 2, events })).toBe(
+      true,
+    );
+    expect(state.market.stand.milk).toBe(0);
+    const sale = events.find((event) => event.type === 'sale');
+    expect(sale?.type === 'sale' ? sale.gross : 0).toBeCloseTo(
+      derived.milkPrice * 2,
+      5,
+    );
+    expect(state.coins - startCoins).toBeCloseTo(derived.milkPrice * 2, 5);
+    expect(state.stats.milkSold).toBe(2);
+  });
+
+  it('includes the data-center multiplier in sale gross', () => {
+    const base = withFrontOrder(
+      createInitialState(),
+      [{ product: 'rawEgg', count: 1, remaining: 1 }],
+      { raw: 1 },
+    );
+    const towerState = withFrontOrder(
+      { ...createInitialState(), dataCenterLevel: 5 },
+      [{ product: 'rawEgg', count: 1, remaining: 1 }],
+      { raw: 1 },
+    );
+    const derived = getDerivedStats(base.upgrades);
+    const events: SimulationEvent[] = [];
+    expect(
+      sellToCustomer({
+        state: towerState,
+        user: 'stand',
+        maxToSell: 1,
+        events,
+      }),
+    ).toBe(true);
+    const sale = events.find((event) => event.type === 'sale');
+    expect(sale?.type === 'sale' ? sale.gross : 0).toBeCloseTo(
+      derived.rawPrice * 1.5,
+      5,
+    );
+  });
+
   it('applies a star customer bonus', () => {
     const plain = withFrontOrder(
       createInitialState(),
@@ -110,7 +291,10 @@ describe('sellToCustomer', () => {
       [{ product: 'rawEgg', count: 1, remaining: 1 }],
       { raw: 1 },
     );
-    star.market.customers[0] = { ...star.market.customers[0]!, isStar: true };
+    const starFront = star.market.customers[0];
+    if (starFront) {
+      star.market.customers[0] = { ...starFront, isStar: true };
+    }
     sellToCustomer({ state: plain, user: 'stand', maxToSell: 1 });
     sellToCustomer({ state: star, user: 'stand', maxToSell: 1 });
     expect(star.stats.coinsEarned).toBeGreaterThan(plain.stats.coinsEarned);
