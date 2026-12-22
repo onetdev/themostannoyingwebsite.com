@@ -4,7 +4,13 @@
 import '@testing-library/jest-dom';
 import { render, screen } from '@testing-library/react';
 import { createInitialState } from '../../game';
-import { FateBar, formatElapsed, ProgressPanel } from './progress-panel';
+import {
+  FateBar,
+  formatElapsed,
+  MilkStatTiles,
+  ProgressPanel,
+  toChartData,
+} from './progress-panel';
 
 jest.mock('next-intl', () => ({
   useTranslations: () => (key: string, values?: Record<string, unknown>) =>
@@ -57,17 +63,128 @@ describe('Egg Tower progress panel history', () => {
         },
       ],
     };
-    const { container } = render(<ProgressPanel state={state} />);
+    render(<ProgressPanel state={state} />);
 
     const chart = screen.getByTestId('egg-tower-progress-chart');
     expect(chart).toBeInTheDocument();
-    expect(chart).toBeInTheDocument();
-    expect(container.querySelectorAll('.recharts-line-curve')).toHaveLength(4);
+    expect(chart.querySelectorAll('.recharts-line-curve')).toHaveLength(4);
+    const milkChart = screen.getByTestId('egg-tower-progress-milk-chart');
+    expect(milkChart.querySelectorAll('.recharts-line-curve')).toHaveLength(4);
     expect(screen.getByTestId('egg-tower-progress-history')).toHaveTextContent(
       'progress.chartRange:{"from":"00:00","to":"02:00"}',
     );
     expect(screen.getAllByText('progress.eggsLaid').length).toBeGreaterThan(0);
     expect(screen.getAllByText('progress.eggsSold').length).toBeGreaterThan(0);
+    expect(
+      screen.getByTestId('egg-tower-progress-milk-chart'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByTestId('egg-tower-progress-milk-funnel'),
+    ).toBeInTheDocument();
+  });
+
+  it('defaults milk series to zero on egg-only history', () => {
+    const state = {
+      ...initialProgress,
+      statsHistory: [
+        { at: 0, eggsLaid: 0, eggsCollected: 0, eggsCooked: 0, eggsSold: 0 },
+        {
+          at: 60,
+          eggsLaid: 5,
+          eggsCollected: 4,
+          eggsCooked: 2,
+          eggsSold: 1,
+        },
+      ],
+    };
+    render(<ProgressPanel state={state} />);
+
+    const milkFunnel = screen.getByTestId('egg-tower-progress-milk-funnel');
+    expect(milkFunnel).toHaveTextContent('progress.milkProduced');
+    expect(milkFunnel).toHaveTextContent('0');
+  });
+
+  it('maps milk fields from history samples when present', () => {
+    const samples = [
+      {
+        at: 0,
+        eggsLaid: 0,
+        eggsCollected: 0,
+        eggsCooked: 0,
+        eggsSold: 0,
+        milkProduced: 0,
+        milkCollected: 0,
+        milkChurned: 0,
+        milkSold: 0,
+      },
+      {
+        at: 60,
+        eggsLaid: 5,
+        eggsCollected: 4,
+        eggsCooked: 2,
+        eggsSold: 1,
+        milkProduced: 6,
+        milkCollected: 5,
+        milkChurned: 3,
+        milkSold: 2,
+      },
+    ];
+    expect(toChartData(samples)).toEqual([
+      { ...samples[0], label: '00:00' },
+      { ...samples[1], label: '01:00' },
+    ]);
+
+    const state = {
+      ...initialProgress,
+      statsHistory: samples,
+    } as unknown as typeof initialProgress;
+    render(<ProgressPanel state={state} />);
+
+    expect(screen.getAllByText('progress.milkProduced').length).toBeGreaterThan(
+      0,
+    );
+    expect(screen.getAllByText('progress.milkSold').length).toBeGreaterThan(0);
+    expect(
+      screen.getByTestId('egg-tower-progress-milk-chart'),
+    ).toBeInTheDocument();
+  });
+
+  it('renders milk production stat tiles with zero defaults', () => {
+    render(<MilkStatTiles state={initialProgress} />);
+
+    expect(
+      screen.getByTestId('egg-tower-milk-stat-milkProduced'),
+    ).toHaveTextContent('progress.milkProduced');
+    expect(
+      screen.getByTestId('egg-tower-milk-stat-milkCollected'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByTestId('egg-tower-milk-stat-milkChurned'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByTestId('egg-tower-milk-stat-milkSold'),
+    ).toHaveTextContent('0');
+  });
+
+  it('renders milk tile values from game stats', () => {
+    const state = {
+      ...initialProgress,
+      stats: {
+        ...initialProgress.stats,
+        milkProduced: 40,
+        milkCollected: 35,
+        milkChurned: 20,
+        milkSold: 14,
+      },
+    };
+    render(<MilkStatTiles state={state} />);
+
+    expect(
+      screen.getByTestId('egg-tower-milk-stat-milkProduced'),
+    ).toHaveTextContent('40');
+    expect(
+      screen.getByTestId('egg-tower-milk-stat-milkSold'),
+    ).toHaveTextContent('14');
   });
 
   it('lists fresh eggs in the fate legend alongside sold, cooked and spoiled', () => {
