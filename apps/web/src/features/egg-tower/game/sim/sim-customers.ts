@@ -31,6 +31,8 @@ export interface CreateCustomerOptions {
   slotIndex: number;
   /** Products the farm can currently sell; defaults to plain eggs. */
   unlockedProducts?: readonly ProductId[];
+  /** Active 1-day marketing campaign boosts order size. */
+  marketingActive?: boolean;
 }
 
 /**
@@ -86,10 +88,13 @@ export function createQueueCustomer({
   phase,
   slotIndex,
   unlockedProducts,
+  marketingActive = false,
 }: CreateCustomerOptions): CustomerState {
   const slot = getQueueSlot(slotIndex);
   const waiting = phase === 'waiting';
-  const demand = derived.customerDemand;
+  const demand =
+    derived.customerDemand +
+    (marketingActive ? derived.marketingOrderBonus : 0);
   const order = buildCustomerOrder(demand, unlockedProducts);
   return {
     id,
@@ -109,7 +114,12 @@ export function createQueueCustomer({
   };
 }
 
-function orderProductsForState(state: GameState): ProductId[] {
+/**
+ * Products customers can order from the farm's existing buildings: raw eggs
+ * always, cooked eggs once the barn exists, bread with the bakery and
+ * milk/cheese/butter with the dairy pasture.
+ */
+export function orderProductsForState(state: GameState): ProductId[] {
   // Without the barn only raw eggs exist; once it is built cooked eggs are
   // the preferred egg line. Keep raw eggs as a fallback for stocked sales.
   const products: ProductId[] = state.buildings.barnBuilt
@@ -163,9 +173,17 @@ function scheduleNextCustomer(state: GameState, derived: DerivedStats): void {
   );
 }
 
+function hasActiveMarketing(state: GameState): boolean {
+  return state.marketingRemaining > 0;
+}
+
 function spawnCustomer(state: GameState, derived: DerivedStats): void {
   const market = state.market;
-  const isStar = nextRandomValue(state) < derived.starChance;
+  const marketingActive = hasActiveMarketing(state);
+  const starChance =
+    derived.starChance +
+    (marketingActive ? derived.marketingStarChanceBonus : 0);
+  const isStar = nextRandomValue(state) < starChance;
   const colorIndex =
     Math.floor(nextRandomValue(state) * CUSTOMER_COLOR_COUNT) %
     CUSTOMER_COLOR_COUNT;
@@ -178,6 +196,7 @@ function spawnCustomer(state: GameState, derived: DerivedStats): void {
       phase: 'walking',
       slotIndex: 0,
       unlockedProducts: orderProductsForState(state),
+      marketingActive,
     }),
   );
   market.nextCustomerId += 1;
@@ -292,6 +311,9 @@ function updateQueuedCustomer(
   if (customer.anger >= 1) {
     customer.phase = 'leaving';
     customer.remaining = 0;
+    customer.order.forEach((line) => {
+      line.remaining = 0;
+    });
     customer.served = false;
     customer.leaveReason = 'angry';
   }
@@ -322,11 +344,20 @@ function updateLeavingCustomers(state: GameState, dt: number): void {
   });
 }
 
+/**
+ * The marketing campaign timer is ticked at the start of customer updates so
+ * spawns during this tick see the buff only while `marketingRemaining > 0`.
+ */
+export function updateMarketing(state: GameState, dt: number): void {
+  state.marketingRemaining = Math.max(0, state.marketingRemaining - dt);
+}
+
 export function updateCustomers(
   state: GameState,
   dt: number,
   derived: DerivedStats,
 ): void {
+  updateMarketing(state, dt);
   updateCustomerSpawns(state, dt, derived);
   updateQueue(state, dt);
   updateLeavingCustomers(state, dt);
