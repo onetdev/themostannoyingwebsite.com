@@ -67,6 +67,7 @@ export const useEggTowerStore = create<EggTowerStoreState>()(
       name: EGG_TOWER_SAVE_KEY,
       version: EGG_TOWER_SAVE_VERSION,
       storage: createJSONStorage(() => localStorage),
+      skipHydration: true,
       partialize: (state): PersistedEggTowerState => ({
         game: packGame(state.game),
       }),

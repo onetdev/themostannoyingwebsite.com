@@ -109,4 +109,13 @@ describe('Egg Tower save store', () => {
 
     expect(useEggTowerStore.getState().game.statsHistory).toEqual(statsHistory);
   });
+
+  it('marks the store hydrated when rehydrating without a saved game', async () => {
+    useEggTowerStore.setState({ hasHydrated: false });
+    window.localStorage.clear();
+
+    await useEggTowerStore.persist.rehydrate();
+
+    expect(useEggTowerStore.getState().hasHydrated).toBe(true);
+  });
 });

@@ -108,6 +108,19 @@ describe('SfxDirector', () => {
     ]);
   });
 
+  it('plays the milestone chime when a loan milestone is reached', () => {
+    const { director, played, base: state } = collect();
+    director.process(state, state, [
+      {
+        type: 'loan-milestone',
+        offerId: 'small',
+        milestoneId: 'coopYard',
+        remaining: 900,
+      },
+    ]);
+    expect(played).toEqual(['achievement-unlock']);
+  });
+
   it('throttles ambient stat deltas', () => {
     const { director, played, advance, base: prev } = collect();
     const next: GameState = {
