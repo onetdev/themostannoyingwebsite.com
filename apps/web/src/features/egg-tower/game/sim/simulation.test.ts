@@ -100,6 +100,47 @@ describe('egg tower simulation', () => {
     );
   });
 
+  it('records one stat snapshot per minute of simulated play', () => {
+    const state = withBarn(createInitialState());
+    const stepped = stepMany(state, 60);
+    const history = stepped.statsHistory;
+
+    expect(history).toHaveLength(2);
+    expect(history[0]).toEqual({
+      at: 0,
+      eggsLaid: 0,
+      eggsCollected: 0,
+      eggsCooked: 0,
+      eggsSold: 0,
+    });
+    expect(history[1]).toEqual({
+      at: 60,
+      eggsLaid: stepped.stats.eggsLaid,
+      eggsCollected: stepped.stats.eggsCollected,
+      eggsCooked: stepped.stats.eggsCooked,
+      eggsSold: stepped.stats.eggsSold,
+    });
+    expect(history[1]?.eggsLaid).toBeGreaterThan(0);
+  });
+
+  it('does not record a new sample between minute boundaries', () => {
+    const state = withBarn(createInitialState());
+    const history = stepMany(state, 90).statsHistory;
+    expect(history).toHaveLength(2);
+    expect(history[0]?.at).toBe(0);
+    expect(history[1]?.at).toBe(60);
+  });
+
+  it('freezes the stat history once the run is over', () => {
+    const state = {
+      ...createInitialState(),
+      elapsed: 610,
+      gameOver: true,
+    };
+    const next = stepSimulation(state, IDLE_INPUT, 100);
+    expect(next.statsHistory).toBe(state.statsHistory);
+  });
+
   it('caps a single step and ignores non-positive deltas', () => {
     const state = createInitialState();
 

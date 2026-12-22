@@ -75,7 +75,9 @@ egg-tower/
 - Persistence is Zustand `persist` + `localStorage` under `egg-tower-save-v2`
   (version 2). Only `parseSavedState` in `game/persistence.ts` reads raw saves;
   the store calls it from `merge` and `migrate`. Invalid saves fall back to
-  `createInitialState()`.
+  `createInitialState()`. The rolling one-hour stat history is sampled from the
+  simulation clock (`game/stats-history.ts`) and packed by the store's
+  `partialize` as a baseline plus per-minute increments.
 - `stores/volume-settings.ts` persists music/SFX levels separately under
   `egg-tower-volume-settings-v1`.
 - The simulation is pure and deterministic: `stepSimulation(state, input, dt,

@@ -290,6 +290,149 @@ describe('egg tower persistence', () => {
     expect(parsed.buildings.barnBuilt).toBe(true);
   });
 
+  it('round-trips the packed stat history and restores cumulative samples', () => {
+    const base = createInitialState();
+    const history = [
+      { at: 0, eggsLaid: 0, eggsCollected: 0, eggsCooked: 0, eggsSold: 0 },
+      {
+        at: 60,
+        eggsLaid: 12,
+        eggsCollected: 10,
+        eggsCooked: 6,
+        eggsSold: 4,
+      },
+      {
+        at: 120,
+        eggsLaid: 30,
+        eggsCollected: 25,
+        eggsCooked: 18,
+        eggsSold: 12,
+      },
+    ];
+    const raw = serialized({
+      ...base,
+      elapsed: 125,
+      stats: {
+        ...base.stats,
+        eggsLaid: 31,
+        eggsCollected: 26,
+        eggsCooked: 19,
+        eggsSold: 13,
+      },
+      statsHistory: history,
+    }) as unknown as Record<string, unknown>;
+    raw.statsHistory = {
+      from: 0,
+      base: [0, 0, 0, 0],
+      steps: [
+        [12, 10, 6, 4],
+        [18, 15, 12, 8],
+      ],
+    };
+
+    expect(parseSavedState(raw).statsHistory).toEqual(history);
+  });
+
+  it('starts a fresh history baseline for saves without a history', () => {
+    const raw = serialized({
+      ...createInitialState(),
+      elapsed: 185,
+      stats: {
+        ...createInitialState().stats,
+        eggsLaid: 40,
+        eggsCollected: 30,
+        eggsCooked: 20,
+        eggsSold: 10,
+      },
+    });
+    delete (raw as { statsHistory?: unknown }).statsHistory;
+
+    expect(parseSavedState(raw).statsHistory).toEqual([
+      {
+        at: 180,
+        eggsLaid: 40,
+        eggsCollected: 30,
+        eggsCooked: 20,
+        eggsSold: 10,
+      },
+    ]);
+  });
+
+  it('discards malformed or impossible stat history back to a baseline', () => {
+    const base = createInitialState();
+    const loaded = (extra: Record<string, unknown>) =>
+      parseSavedState({
+        ...serialized(base),
+        elapsed: 120,
+        stats: {
+          ...base.stats,
+          eggsLaid: 30,
+          eggsCollected: 25,
+          eggsCooked: 18,
+          eggsSold: 12,
+        },
+        ...extra,
+      }).statsHistory;
+
+    const baseline = [
+      {
+        at: 120,
+        eggsLaid: 30,
+        eggsCollected: 25,
+        eggsCooked: 18,
+        eggsSold: 12,
+      },
+    ];
+    expect(loaded({ statsHistory: 'nope' })).toEqual(baseline);
+    expect(
+      loaded({ statsHistory: { from: 0, base: [0, 0], steps: [] } }),
+    ).toEqual(baseline);
+    expect(
+      loaded({ statsHistory: { from: 30, base: [0, 0, 0, 0], steps: [] } }),
+    ).toEqual(baseline);
+    expect(
+      loaded({
+        statsHistory: {
+          from: 60,
+          base: [0, 0, 0, 0],
+          steps: [
+            [5, 5, 5, 5],
+            [5, 5, 5, 5],
+          ],
+        },
+      }),
+    ).toEqual(baseline);
+    expect(
+      loaded({ statsHistory: { from: 0, base: [0, 0, 0, 0], steps: [] } }),
+    ).toEqual(baseline);
+    expect(
+      loaded({
+        statsHistory: { from: 60, base: [100, 0, 0, 0], steps: [] },
+      }),
+    ).toEqual(baseline);
+    expect(
+      loaded({
+        statsHistory: {
+          from: 0,
+          base: [0, 0, 0, 0],
+          steps: [
+            [-1, 0, 0, 0],
+            [1, 0, 0, 0],
+          ],
+        },
+      }),
+    ).toEqual(baseline);
+    expect(
+      loaded({
+        statsHistory: {
+          from: 0,
+          base: [0, 0, 0, 0],
+          steps: Array.from({ length: 61 }, () => [1, 1, 1, 1]),
+        },
+      }),
+    ).toEqual(baseline);
+  });
+
   it('re-seeds transient truck, customers, weasels and dwell on load', () => {
     const base = serialized(createInitialState());
     const raw = {

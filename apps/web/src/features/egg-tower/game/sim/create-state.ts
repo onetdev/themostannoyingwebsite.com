@@ -12,6 +12,7 @@ import {
   WEASEL_FIRST_INTERVAL,
 } from '../config';
 import { INITIAL_RNG_SEED } from '../rng';
+import { createStatHistory } from '../stats-history';
 import type { GameState } from '../types';
 import { createQueueCustomer } from './sim-customers';
 import { createEmployees } from './sim-employees';
@@ -22,7 +23,6 @@ const STARTING_COINS = STARTER_CASH;
 export function createInitialState(): GameState {
   const upgrades = createDefaultUpgrades();
   const derived = getDerivedStats(upgrades);
-
   return {
     version: EGG_TOWER_SAVE_VERSION,
     elapsed: 0,
@@ -188,5 +188,31 @@ export function createInitialState(): GameState {
       cheeseMade: 0,
       butterMade: 0,
     },
+    statsHistory: createStatHistory(createEmptyStats()),
+  };
+}
+
+function createEmptyStats(): GameState['stats'] {
+  return {
+    eggsLaid: 0,
+    eggsCollected: 0,
+    eggsCooked: 0,
+    eggsSold: 0,
+    eggsShipped: 0,
+    truckTrips: 0,
+    coinsEarned: 0,
+    upgradesBought: 0,
+    customersServed: 0,
+    chickensLost: 0,
+    eggsRotten: 0,
+    eggsTrashed: 0,
+    goodsRotten: 0,
+    goodsTrashed: 0,
+    customersExploded: 0,
+    cornHarvested: 0,
+    cornbreadBaked: 0,
+    milkCollected: 0,
+    cheeseMade: 0,
+    butterMade: 0,
   };
 }

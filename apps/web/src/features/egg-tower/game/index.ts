@@ -15,4 +15,5 @@ export * from './sim/sim-truck';
 export * from './sim/simulation';
 export * from './sim/weasels';
 export * from './stations';
+export * from './stats-history';
 export type * from './types';

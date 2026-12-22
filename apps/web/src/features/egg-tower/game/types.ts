@@ -427,6 +427,8 @@ export interface PickupTruckState {
   loadTimer: number;
 }
 
+import type { StatSnapshot } from './stats-history';
+
 export interface GameState {
   version: 2;
   elapsed: number;
@@ -459,4 +461,6 @@ export interface GameState {
   buildings: BuildingsState;
   truck: PickupTruckState;
   stats: GameStats;
+  /** Rolling one-hour history of the egg-funnel counters, one sample a minute. */
+  statsHistory: StatSnapshot[];
 }

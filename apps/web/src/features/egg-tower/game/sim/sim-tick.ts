@@ -1,5 +1,6 @@
 import { getDerivedStats } from '../config';
 import { updatePurchaseBanks } from '../stations';
+import { createStatHistory, recordStatHistory } from '../stats-history';
 import type {
   CoopState,
   EmployeeState,
@@ -79,6 +80,8 @@ export function advanceSimulation(
     },
     truck: { ...state.truck },
     stats: { ...state.stats },
+    statsHistory:
+      state.statsHistory ?? createStatHistory(state.stats, state.elapsed),
   };
 
   if (next.gameOver) {
@@ -100,6 +103,11 @@ export function advanceSimulation(
   applyOperatingCosts(next, dt);
   next.explosions = next.explosions.filter(
     (explosion) => next.elapsed - explosion.startedAt < 1,
+  );
+  next.statsHistory = recordStatHistory(
+    next.statsHistory,
+    next.elapsed,
+    next.stats,
   );
 
   return next;

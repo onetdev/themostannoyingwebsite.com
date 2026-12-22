@@ -16,7 +16,9 @@ automation logic.
   `merge`/`migrate` hooks.
 - The saved payload is `{ state: { game }, version: 2 }` under
   `egg-tower-save-v2`. Invalid, old or hand-edited saves fall back to a fresh
-  farm.
+  farm. The rolling stat history is packed as one baseline total plus
+  per-minute increments, and older or malformed histories restart from a
+  baseline at the saved counters.
 - **Tile-map save migration**: progression (wallet, loans, upgrades,
   automation, stats, buildings, coop levels, kitchen/stand stock, data-center
   level, RNG state, elapsed, cheats) is preserved, while transient world
@@ -176,10 +178,12 @@ Gameplay rules tied to the cycle:
   rail toggles slide-over drawers (loans, farm buildings — coops, upgrades
   and data center in one tab —, staff, progress and help), a fullscreen toggle
   (`F` also toggles fullscreen on the game frame) and the reset button.
-  The progress drawer shows an egg funnel bar chart (laid → collected → cooked
-  → sold, scaled to eggs laid), an egg-fate stacked bar (sold / cooked /
-  spoiled) and stat tiles for customers served, rotten, trashed and exploded
-  customers. There is no external side panel. The
+  The progress drawer shows a rolling one-hour egg production chart (cumulative
+  laid / collected / cooked / sold sampled once per simulated minute), an egg
+  funnel bar chart (laid → collected → cooked → sold, scaled to eggs laid), an
+  egg-fate stacked bar (sold / cooked / spoiled) and stat tiles for customers
+  served, rotten, trashed and exploded customers. There is no external side
+  panel. The
   frame is 4:3 on desktop and switches to a taller aspect on small screens.
   The worker collides with the sales stand, the 5×3 pond and any building only
   **once it actually exists** (the built barn, unlocked coops, the pre-built

@@ -7,6 +7,10 @@ import {
   type GameState,
   parseSavedState,
 } from '../game';
+import {
+  encodeStatHistory,
+  type StoredStatHistory,
+} from '../game/stats-history';
 
 interface EggTowerStoreState {
   /** Current simulation snapshot; the single source of truth for the game. */
@@ -18,7 +22,21 @@ interface EggTowerStoreState {
   setHasHydrated: (hasHydrated: boolean) => void;
 }
 
-type PersistedEggTowerState = Pick<EggTowerStoreState, 'game'>;
+/** The save packs the stat history into a baseline plus per-minute steps. */
+type PersistedGame = Omit<GameState, 'statsHistory'> & {
+  statsHistory: StoredStatHistory;
+};
+
+type PersistedEggTowerState = {
+  game: PersistedGame;
+};
+
+function packGame(game: GameState): PersistedGame {
+  return {
+    ...game,
+    statsHistory: encodeStatHistory(game.statsHistory),
+  };
+}
 
 function pickPersistedGame(persistedState: unknown): unknown {
   if (
@@ -37,7 +55,7 @@ function pickPersistedGame(persistedState: unknown): unknown {
  * `localStorage` directly.
  */
 export const useEggTowerStore = create<EggTowerStoreState>()(
-  persist(
+  persist<EggTowerStoreState, [], [], PersistedEggTowerState>(
     (set) => ({
       game: createInitialState(),
       hasHydrated: false,
@@ -49,9 +67,11 @@ export const useEggTowerStore = create<EggTowerStoreState>()(
       name: EGG_TOWER_SAVE_KEY,
       version: EGG_TOWER_SAVE_VERSION,
       storage: createJSONStorage(() => localStorage),
-      partialize: (state): PersistedEggTowerState => ({ game: state.game }),
+      partialize: (state): PersistedEggTowerState => ({
+        game: packGame(state.game),
+      }),
       migrate: (persistedState) => ({
-        game: parseSavedState(pickPersistedGame(persistedState)),
+        game: packGame(parseSavedState(pickPersistedGame(persistedState))),
       }),
       merge: (persistedState, currentState) => {
         const rawGame = pickPersistedGame(persistedState);

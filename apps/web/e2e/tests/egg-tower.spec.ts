@@ -36,6 +36,7 @@ test('egg tower farm loads, collects coins from the HUD and supports upgrades', 
 
   // Progress drawer shows the new graphs.
   await page.getByTestId('egg-tower-overlay-progress').click();
+  await expect(page.getByTestId('egg-tower-progress-history')).toBeVisible();
   await expect(page.getByTestId('egg-tower-progress-funnel')).toBeVisible();
   await expect(page.getByTestId('egg-tower-progress-fate')).toBeVisible();
 });

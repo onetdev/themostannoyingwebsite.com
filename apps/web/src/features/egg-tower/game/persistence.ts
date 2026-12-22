@@ -31,6 +31,14 @@ import {
 import { roundCurrency } from './economy';
 import { INITIAL_RNG_SEED } from './rng';
 import { createInitialState } from './sim/simulation';
+import {
+  createStatHistory,
+  decodeStatHistory,
+  STAT_HISTORY_MAX_STEPS,
+  STAT_HISTORY_SAMPLE_SECONDS,
+  type StatHistoryTotals,
+  type StatSnapshot,
+} from './stats-history';
 import type {
   AccountingState,
   AutomationState,
@@ -237,6 +245,79 @@ function readStats(raw: unknown, fallback: GameState['stats']) {
     cheeseMade: readNonNegative(raw.cheeseMade),
     butterMade: readNonNegative(raw.butterMade),
   };
+}
+
+function readHistoryTotals(raw: unknown): StatHistoryTotals | null {
+  if (!Array.isArray(raw) || raw.length !== 4) {
+    return null;
+  }
+  const totals = raw.map((value) =>
+    typeof value === 'number' && Number.isFinite(value) && value >= 0
+      ? value
+      : Number.NaN,
+  );
+  if (totals.some(Number.isNaN)) {
+    return null;
+  }
+  return totals as StatHistoryTotals;
+}
+
+/**
+ * Reads the packed one-hour stat history. A missing history in an older save
+ * starts a fresh baseline from the saved counters instead of inventing a
+ * misleading line back to zero. Any malformed or inconsistent history is
+ * discarded the same way.
+ */
+function readStatsHistory(
+  raw: unknown,
+  stats: GameState['stats'],
+  elapsed: number,
+): StatSnapshot[] {
+  const baseline = (): StatSnapshot[] => createStatHistory(stats, elapsed);
+  if (!isRecord(raw)) {
+    return baseline();
+  }
+  if (
+    typeof raw.from !== 'number' ||
+    !Number.isInteger(raw.from) ||
+    raw.from < 0 ||
+    raw.from % STAT_HISTORY_SAMPLE_SECONDS !== 0 ||
+    !Array.isArray(raw.steps) ||
+    raw.steps.length > STAT_HISTORY_MAX_STEPS
+  ) {
+    return baseline();
+  }
+  const base = readHistoryTotals(raw.base);
+  if (!base) {
+    return baseline();
+  }
+  const steps: StatHistoryTotals[] = [];
+  for (const step of raw.steps) {
+    const totals = readHistoryTotals(step);
+    if (!totals) {
+      return baseline();
+    }
+    steps.push(totals);
+  }
+  const history = decodeStatHistory({ from: raw.from, base, steps });
+  const latest = history[history.length - 1];
+  const expectedLatestAt =
+    Math.floor(elapsed / STAT_HISTORY_SAMPLE_SECONDS) *
+    STAT_HISTORY_SAMPLE_SECONDS;
+  if (!latest || latest.at !== expectedLatestAt) {
+    return baseline();
+  }
+  for (const sample of history) {
+    if (
+      sample.eggsLaid > stats.eggsLaid ||
+      sample.eggsCollected > stats.eggsCollected ||
+      sample.eggsCooked > stats.eggsCooked ||
+      sample.eggsSold > stats.eggsSold
+    ) {
+      return baseline();
+    }
+  }
+  return history;
 }
 
 function readCoops(raw: unknown, fallback: CoopState[]): CoopState[] {
@@ -865,6 +946,8 @@ export function parseSavedState(raw: unknown): GameState {
 
   const upgrades = readUpgrades(raw.upgrades);
   const derived = getDerivedStats(upgrades);
+  const elapsed = readNonNegative(raw.elapsed);
+  const stats = readStats(raw.stats, initial.stats);
   const restoredCoops = readCoops(raw.coops, initial.coops).map(
     (coop, index) => {
       const unlocked = coop.unlocked || COOP_PLOT_COSTS[index] === 0;
@@ -899,7 +982,7 @@ export function parseSavedState(raw: unknown): GameState {
       debugPaths: isRecord(raw.cheats) && raw.cheats.debugPaths === true,
       cheated: isRecord(raw.cheats) && raw.cheats.cheated === true,
     },
-    elapsed: readNonNegative(raw.elapsed),
+    elapsed,
     rngState:
       typeof raw.rngState === 'number' && Number.isFinite(raw.rngState)
         ? raw.rngState >>> 0
@@ -907,7 +990,8 @@ export function parseSavedState(raw: unknown): GameState {
     loans: readLoans(raw.loans, raw.loan),
     explosions: readExplosions(raw.explosions),
     accounting: readAccounting(raw.accounting),
-    stats: readStats(raw.stats, initial.stats),
+    stats,
+    statsHistory: readStatsHistory(raw.statsHistory, stats, elapsed),
     coops: restoredCoops,
     weasels: [],
     nextWeaselTimer:

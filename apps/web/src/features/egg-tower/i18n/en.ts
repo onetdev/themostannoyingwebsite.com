@@ -173,6 +173,11 @@ export default {
     fateCooked: 'Cooked {value}',
     fateSpoiled: 'Spoiled {value}',
     moreStats: 'More stats',
+    historyTitle: 'Egg production',
+    chartLabel:
+      'Cumulative eggs laid, collected, cooked and sold per minute over the last hour.',
+    chartRange: 'Last hour · {from} to {to}',
+    chartCollecting: 'Collecting data — the first minute has not finished yet.',
   },
   buildings: {
     title: 'Farm buildings',

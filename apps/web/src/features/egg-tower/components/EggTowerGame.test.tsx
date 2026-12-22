@@ -537,6 +537,9 @@ describe('EggTowerGame progress panel', () => {
     fireEvent.click(screen.getByTestId('egg-tower-overlay-progress'));
     expect(screen.getByTestId('egg-tower-progress-funnel')).toBeInTheDocument();
     expect(screen.getByTestId('egg-tower-progress-fate')).toBeInTheDocument();
+    expect(screen.getByTestId('egg-tower-progress-history')).toHaveTextContent(
+      'progress.chartCollecting',
+    );
     expect(
       screen.getByTestId('egg-tower-stat-customersServed'),
     ).toHaveTextContent('12');
