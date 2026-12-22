@@ -58,6 +58,11 @@ export function useStationTitleResolver(): StationTitleResolver {
           return { title: t('station.bakery'), lockedLabel };
         case 'dairy':
           return { title: t('station.dairy'), lockedLabel };
+        case 'marketing':
+          return { title: t('station.upgrades.marketing'), lockedLabel };
+        default:
+          // Newer pad kinds fall back to their station id until localized.
+          return { title: station.id, lockedLabel };
       }
     },
     [t],

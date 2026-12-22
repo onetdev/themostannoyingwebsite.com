@@ -902,6 +902,7 @@ describe('egg tower simulation', () => {
     const richButNew = withCoins(
       {
         ...workerBought,
+        buildings: { ...workerBought.buildings, barnBuilt: true },
         automation: { ...workerBought.automation, autoCollector: false },
       },
       AUTOMATION_DEFINITIONS.autoCollector.cost + 10,
@@ -1689,6 +1690,7 @@ describe('egg tower rotten eggs and trash', () => {
     const state = createInitialState();
     const hired: GameState = {
       ...state,
+      buildings: { ...state.buildings, barnBuilt: true },
       automation: {
         ...state.automation,
         autoCollector: true,
