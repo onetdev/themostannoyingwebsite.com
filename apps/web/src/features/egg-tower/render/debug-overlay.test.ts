@@ -1,9 +1,15 @@
 /**
  * @jest-environment jsdom
  */
-import { getActiveObstacles, getPurchaseStations } from '../game';
+import type * as THREE from 'three';
+import {
+  FARM_BOUNDS,
+  getActiveObstacles,
+  getPurchaseStations,
+  TILE_SIZE,
+} from '../game';
 import { createInitialState } from '../game/sim/create-state';
-import { createFarmWorld } from './core/world';
+import { createFarmWorld, GROUND_DEPTH, GROUND_WIDTH } from './core/world';
 import { createDebugOverlay, syncDebugOverlay } from './debug-overlay';
 
 describe('debug overlay data sources', () => {
@@ -38,6 +44,40 @@ describe('debug overlay data sources', () => {
     expect(stations.some((station) => station.kind === 'coop-storage')).toBe(
       true,
     );
+  });
+});
+
+describe('debug overlay tile grid', () => {
+  it('spans the farm bounds one repeat per 1×1 tile and toggles with the overlay', () => {
+    const world = createFarmWorld(null);
+    const overlay = createDebugOverlay(world);
+    const state = createInitialState();
+    const width = FARM_BOUNDS.maxX - FARM_BOUNDS.minX;
+    const depth = FARM_BOUNDS.maxZ - FARM_BOUNDS.minZ;
+
+    expect(overlay.grid.visible).toBe(true);
+    expect(overlay.grid.position.x).toBeCloseTo(
+      (FARM_BOUNDS.minX + FARM_BOUNDS.maxX) / 2,
+    );
+    expect(overlay.grid.position.z).toBeCloseTo(
+      (FARM_BOUNDS.minZ + FARM_BOUNDS.maxZ) / 2,
+    );
+    expect(overlay.grid.scale.x).toBeCloseTo(width / GROUND_WIDTH);
+    expect(overlay.grid.scale.y).toBeCloseTo(depth / GROUND_DEPTH);
+    const material = overlay.grid.material as THREE.MeshBasicMaterial;
+    expect(material.transparent).toBe(true);
+    expect(material.depthWrite).toBe(false);
+    expect(material.map?.repeat.x).toBeCloseTo(width / TILE_SIZE);
+    expect(material.map?.repeat.y).toBeCloseTo(depth / TILE_SIZE);
+
+    syncDebugOverlay(overlay, state);
+    expect(overlay.group.visible).toBe(false);
+
+    state.cheats.debugPaths = true;
+    syncDebugOverlay(overlay, state);
+    expect(overlay.group.visible).toBe(true);
+    expect(overlay.grid.visible).toBe(true);
+    world.dispose();
   });
 });
 

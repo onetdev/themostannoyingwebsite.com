@@ -8,6 +8,7 @@ import {
   getPurchaseStations,
   getTrashPoint,
   STATION_POINTS,
+  TILE_SIZE,
   type Vec2,
   WORKER_RADIUS,
 } from '../game';
@@ -16,6 +17,8 @@ import { type FarmWorld, GROUND_DEPTH, GROUND_WIDTH } from './core/world';
 
 export interface DebugOverlay {
   group: THREE.Group;
+  /** 1×1 tile grid spanning the farm bounds. */
+  grid: THREE.Mesh;
   /** Diagonal-strike hatched fills marking unwalkable building footprints. */
   obstacleFills: ObstacleHatch[];
   pathSegments: THREE.Mesh[];
@@ -45,6 +48,9 @@ const LINE_HEIGHT = 0.025;
 const LINE_THICKNESS = 0.08;
 const HATCH_Y = 0.045;
 const HATCH_TILE = 0.36;
+const GRID_Y = 0.03;
+const GRID_TEXTURE_SIZE = 128;
+const GRID_LINE_PIXELS = 2;
 
 function createBoxOutline(
   world: FarmWorld,
@@ -162,11 +168,65 @@ function setObstacleHatch(
   hatch.texture.needsUpdate = true;
 }
 
+/**
+ * Transparent tile canvas with a line along its south and west edges.
+ * Repeating it once per 1×1 tile draws every tile seam of the farm grid.
+ */
+function createGridTexture(): THREE.CanvasTexture {
+  const size = GRID_TEXTURE_SIZE;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.clearRect(0, 0, size, size);
+    ctx.strokeStyle = 'rgba(244, 240, 230, 0.55)';
+    ctx.lineWidth = GRID_LINE_PIXELS;
+    ctx.beginPath();
+    ctx.moveTo(GRID_LINE_PIXELS / 2, 0);
+    ctx.lineTo(GRID_LINE_PIXELS / 2, size);
+    ctx.moveTo(0, GRID_LINE_PIXELS / 2);
+    ctx.lineTo(size, GRID_LINE_PIXELS / 2);
+    ctx.stroke();
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+function createGrid(world: FarmWorld, parent: THREE.Group): THREE.Mesh {
+  const { geometries } = world;
+  const width = FARM_BOUNDS.maxX - FARM_BOUNDS.minX;
+  const depth = FARM_BOUNDS.maxZ - FARM_BOUNDS.minZ;
+  const cx = (FARM_BOUNDS.minX + FARM_BOUNDS.maxX) / 2;
+  const cz = (FARM_BOUNDS.minZ + FARM_BOUNDS.maxZ) / 2;
+  const texture = createGridTexture();
+  texture.repeat.set(width / TILE_SIZE, depth / TILE_SIZE);
+  const material = new THREE.MeshBasicMaterial({
+    map: texture,
+    transparent: true,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  material.userData.eggTowerOwned = true;
+  // Reuse the unit ground plane rotated flat; scale to the farm bounds.
+  const mesh = new THREE.Mesh(geometries.ground, material);
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.position.set(cx, GRID_Y, cz);
+  mesh.scale.set(width / GROUND_WIDTH, depth / GROUND_DEPTH, 1);
+  parent.add(mesh);
+  return mesh;
+}
+
 export function createDebugOverlay(world: FarmWorld): DebugOverlay {
   const { gl, geometries, materials } = world;
   const group = new THREE.Group();
   group.visible = false;
   world.scene.add(group);
+
+  const grid = createGrid(world, group);
 
   const obstacleFills: ObstacleHatch[] = [];
   for (let index = 0; index < MAX_OBSTACLE_BOXES; index += 1) {
@@ -243,6 +303,7 @@ export function createDebugOverlay(world: FarmWorld): DebugOverlay {
 
   return {
     group,
+    grid,
     obstacleFills,
     pathSegments,
     pathMarkers,

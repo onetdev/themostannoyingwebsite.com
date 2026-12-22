@@ -299,10 +299,10 @@ case-insensitively:
 - `toobigtofail` — erases every taken loan (marks it fully paid and all
   milestones reached) without changing the wallet, earnings, or stats; the
   data-center pad unlocks as if the loans had been repaid.
-- `redpill` — toggles the debug overlay: walkable farm bounds, exact building
-  collision boxes filled with red diagonal hatching, purchase pad boxes, worker
-  footprint, AI/chicken pathfinding target points, employee/weasel pathway
-  lines and a live FPS readout in the canvas corner.
+- `redpill` — toggles the debug overlay: walkable farm bounds, the 1×1 tile
+  grid, exact building collision boxes filled with red diagonal hatching,
+  purchase pad boxes, worker footprint, AI/chicken pathfinding target points,
+  employee/weasel pathway lines and a live FPS readout in the canvas corner.
 - `kaboomerang` — instantly explodes every mad customer who already gave up
   waiting and is walking home angry (`phase === 'leaving' &&
   leaveReason === 'angry'`, plus any waiting customer whose anger has reached 1

@@ -1,0 +1,628 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="4040" height="4000" viewBox="0 0 4040 4000" role="img" aria-labelledby="map-title map-desc">
+  <title id="map-title">Egg Tower farm map</title>
+  <desc id="map-desc">Tile-based layout of the Egg Tower farm, 100 px per tile. See the legend in the upper-left corner for colours and shared rules.</desc>
+  <style>
+    text { font-family: Helvetica, Arial, sans-serif; fill: #1B1F24; text-anchor: middle; dominant-baseline: central; }
+    text.h { font-weight: 700; }
+    text.n { fill-opacity: 0.8; font-weight: 400; }
+    text.l { text-anchor: start; }
+    .k-terrain rect { fill: #eaf2ff; stroke: #9fbbe6; stroke-width: 1.0; }
+    .k-field rect { fill: #f2f8e9; stroke: #a9cf7f; stroke-width: 1.0; }
+    .k-path rect { fill: #fbf1dc; stroke: #d3b278; stroke-width: 1.0; }
+    .k-building rect { fill: #dbe7fb; stroke: #7091d0; stroke-width: 1.5; }
+    .k-pad rect { fill: #eee8ff; stroke: #9b86dd; stroke-width: 1.0; }
+    .k-dynamic rect { fill: #fff0dd; stroke: #d8985a; stroke-width: 1.0; stroke-dasharray: 6 4; }
+    .k-overlay rect { fill: #e2fbee; stroke: #4fab7a; stroke-width: 1.0; stroke-dasharray: 4 3; }
+    .k-fence rect { fill: #5c6675; stroke: #3f4753; stroke-width: 1.0; }
+    .k-gate rect { fill: #fff4d6; stroke: #c89a3a; stroke-width: 1.4; stroke-dasharray: 4 3; }
+  </style>
+  <rect width="100%" height="100%" fill="#ffffff" />
+  <g id="map">
+    <g data-cell-id="grass-west" class="k-terrain">
+      <title>Grass with trees</title>
+      <rect x="0" y="0" width="600" height="3300"/>
+      <text x="300" y="3172.64" class="h" font-size="13">GRASS WITH TREES</text>
+      <text x="300" y="3188.32" class="n" font-size="11.5">non-walkable decor</text>
+    </g>
+    <g data-cell-id="grass-east" class="k-terrain">
+      <title>Grass with trees</title>
+      <rect x="3440" y="0" width="600" height="3300"/>
+      <text x="3740" y="1642.64" class="h" font-size="13">GRASS WITH TREES</text>
+      <text x="3740" y="1658.32" class="n" font-size="11.5">non-walkable decor</text>
+    </g>
+    <g data-cell-id="pavement-west" class="k-terrain">
+      <title>Pavement (west)</title>
+      <rect x="0" y="3300" width="2020" height="100"/>
+      <text x="1010" y="3344.56" class="h" font-size="10">PAVEMENT</text>
+      <text x="1010" y="3356.4" class="n" font-size="8.5">customers only · strictly left → right · player non-walkable</text>
+    </g>
+    <g data-cell-id="pavement-east" class="k-terrain">
+      <title>Pavement (east)</title>
+      <rect x="2220" y="3300" width="1820" height="100"/>
+      <text x="3130" y="3344.56" class="h" font-size="10">PAVEMENT</text>
+      <text x="3130" y="3356.4" class="n" font-size="8.5">customers only · strictly left → right · player non-walkable</text>
+    </g>
+    <g data-cell-id="road" class="k-terrain">
+      <title>Road (2-way)</title>
+      <rect x="0" y="3400" width="4040" height="200"/>
+      <text x="2020" y="3492.64" class="h" font-size="13">ROAD - 2-WAY</text>
+      <text x="2020" y="3508.32" class="n" font-size="11.5">vehicles only · non-walkable</text>
+    </g>
+    <g data-cell-id="grass-south" class="k-terrain">
+      <title>Grass with trees</title>
+      <rect x="0" y="3600" width="4040" height="400"/>
+      <text x="2020" y="3792.64" class="h" font-size="13">GRASS WITH TREES</text>
+      <text x="2020" y="3808.32" class="n" font-size="11.5">non-walkable decor</text>
+    </g>
+    <g data-cell-id="wheat-field" class="k-field">
+      <title>Wheat field 28x14</title>
+      <rect x="620" y="0" width="2800" height="1400"/>
+      <text x="2020" y="692" class="h" font-size="14">WHEAT FIELD 28x14</text>
+      <text x="2020" y="708.96" class="n" font-size="12.5">walkable · speed halves for every tile walked inside · at 20% of base speed or less the player runs out of the field</text>
+    </g>
+    <g data-cell-id="path-north-link" class="k-path">
+      <title>Dirt path</title>
+      <rect x="1320" y="1400" width="100" height="500"/>
+      <text x="1370" y="1650" class="h" font-size="11">DIRT PATH</text>
+    </g>
+    <g data-cell-id="path-north-stub" class="k-path">
+      <title>Dirt path</title>
+      <rect x="1920" y="1800" width="100" height="100"/>
+      <text x="1970" y="1850" class="h" font-size="11">DIRT PATH</text>
+    </g>
+    <g data-cell-id="path-north-walk" class="k-path">
+      <title>Dirt path</title>
+      <rect x="1320" y="1900" width="1100" height="100"/>
+      <text x="1870" y="1950" class="h" font-size="11">DIRT PATH</text>
+    </g>
+    <g data-cell-id="path-west-link" class="k-path">
+      <title>Dirt path</title>
+      <rect x="1320" y="2000" width="100" height="800"/>
+      <text x="1370" y="2400" class="h" font-size="11">DIRT PATH</text>
+    </g>
+    <g data-cell-id="path-east-link" class="k-path">
+      <title>Dirt path</title>
+      <rect x="2320" y="2000" width="100" height="800"/>
+      <text x="2370" y="2400" class="h" font-size="11">DIRT PATH</text>
+    </g>
+    <g data-cell-id="path-west-spur" class="k-path">
+      <title>Dirt path</title>
+      <rect x="1220" y="2300" width="100" height="100"/>
+      <text x="1270" y="2350" class="h" font-size="11">DIRT PATH</text>
+    </g>
+    <g data-cell-id="path-central-spine" class="k-path">
+      <title>Dirt path</title>
+      <rect x="2020" y="2400" width="100" height="400"/>
+      <text x="2070" y="2600" class="h" font-size="11">DIRT PATH</text>
+    </g>
+    <g data-cell-id="path-south-walk" class="k-path">
+      <title>Dirt path</title>
+      <rect x="1320" y="2800" width="1100" height="100"/>
+      <text x="1870" y="2850" class="h" font-size="11">DIRT PATH</text>
+    </g>
+    <g data-cell-id="path-stand-approach" class="k-path">
+      <title>Dirt path</title>
+      <rect x="1520" y="2900" width="100" height="200"/>
+      <text x="1570" y="3000" class="h" font-size="11">DIRT PATH</text>
+    </g>
+    <g data-cell-id="datacenter" class="k-building">
+      <title>Datacenter 5x5</title>
+      <rect x="720" y="1500" width="500" height="500"/>
+      <text x="970" y="1743.28" class="h" font-size="12">DATACENTER 5×5</text>
+      <text x="970" y="1757.68" class="n" font-size="10.5">purchasable building · one block per level</text>
+    </g>
+    <g data-cell-id="silo" class="k-building">
+      <title>Silo 2x2</title>
+      <rect x="1820" y="1600" width="200" height="200"/>
+      <text x="1920" y="1694.56" class="h" font-size="10">SILO 2×2</text>
+      <text x="1920" y="1706.4" class="n" font-size="8.5">pre-built · starts lvl 1</text>
+    </g>
+    <g data-cell-id="chicken-area" class="k-building">
+      <title>Chicken area 8x6</title>
+      <rect x="2520" y="1900" width="800" height="600"/>
+      <text x="2920" y="2193.28" class="h" font-size="12">CHICKEN AREA 8×6</text>
+      <text x="2920" y="2207.68" class="n" font-size="10.5">purchasable · walkable yard · player-only gate · player teleports outside when built</text>
+    </g>
+    <g data-cell-id="bushes" class="k-building">
+      <title>Bushes 5x1</title>
+      <rect x="720" y="2000" width="500" height="100"/>
+      <text x="970" y="2044.56" class="h" font-size="10">BUSHES 5×1</text>
+      <text x="970" y="2056.4" class="n" font-size="8.5">non-walkable</text>
+    </g>
+    <g data-cell-id="barn" class="k-building">
+      <title>Barn 5x3</title>
+      <rect x="720" y="2200" width="500" height="300"/>
+      <text x="970" y="2343.28" class="h" font-size="12">BARN 5×3</text>
+      <text x="970" y="2357.68" class="n" font-size="10.5">purchasable building · kitchen</text>
+    </g>
+    <g data-cell-id="cold-cellar" class="k-building">
+      <title>Cold cellar 1x2</title>
+      <rect x="1920" y="2200" width="100" height="200"/>
+      <text x="1970" y="2289.12" class="h" font-size="10">COLD CELLAR 1×2</text>
+      <text x="1970" y="2300.96" class="n" font-size="8.5">purchasable</text>
+      <text x="1970" y="2311.84" class="n" font-size="8.5">building</text>
+    </g>
+    <g data-cell-id="bakery" class="k-building">
+      <title>Bakery 2x2</title>
+      <rect x="2020" y="2200" width="200" height="200"/>
+      <text x="2120" y="2294.56" class="h" font-size="10">BAKERY 2×2</text>
+      <text x="2120" y="2306.4" class="n" font-size="8.5">purchasable building</text>
+    </g>
+    <g data-cell-id="cattle-area" class="k-building">
+      <title>Cattle area 5x4</title>
+      <rect x="720" y="2500" width="500" height="400"/>
+      <text x="970" y="2693.28" class="h" font-size="12">CATTLE AREA 5×4</text>
+      <text x="970" y="2707.68" class="n" font-size="10.5">purchasable · requires BARN · walkable yard · player-only gate</text>
+    </g>
+    <g data-cell-id="pond" class="k-building">
+      <title>Pond 8x6</title>
+      <rect x="2520" y="2600" width="800" height="600"/>
+      <text x="2920" y="2893.28" class="h" font-size="12">POND 8×6</text>
+      <text x="2920" y="2907.68" class="n" font-size="10.5">non-walkable · swimming mallard, reeds on the side</text>
+    </g>
+    <g data-cell-id="stand" class="k-building">
+      <title>Stand 3x2</title>
+      <rect x="1420" y="3100" width="300" height="200"/>
+      <text x="1570" y="3193.28" class="h" font-size="12">STAND 3×2</text>
+      <text x="1570" y="3207.68" class="n" font-size="10.5">non-walkable · sales counter</text>
+    </g>
+    <g data-cell-id="trash-can" class="k-building">
+      <title>Trash can 1x1</title>
+      <rect x="2320" y="3200" width="100" height="100"/>
+      <text x="2370" y="3241.04" class="h" font-size="8.5">TRASH CAN</text>
+      <text x="2370" y="3250.96" class="n" font-size="7">building · starts lvl</text>
+      <text x="2370" y="3259.92" class="n" font-size="7">1</text>
+    </g>
+    <g data-cell-id="well-irrigation" class="k-pad">
+      <title>Well (irrigation)</title>
+      <rect x="1420" y="1400" width="100" height="100"/>
+      <text x="1470" y="1441.04" class="h" font-size="8.5">WELL (IRRIGATION)</text>
+      <text x="1470" y="1450.96" class="n" font-size="7">purchasable building ·</text>
+      <text x="1470" y="1459.92" class="n" font-size="7">non-walkable</text>
+    </g>
+    <g data-cell-id="silo-harvester" class="k-pad">
+      <title>Silo-wheat harvester</title>
+      <rect x="1720" y="1700" width="100" height="100"/>
+      <text x="1770" y="1740.08" class="h" font-size="8.5">SILO-WHEAT</text>
+      <text x="1770" y="1750.96" class="h" font-size="8.5">HARVESTER</text>
+      <text x="1770" y="1760.88" class="n" font-size="7">purchasable · lvl 2–3</text>
+    </g>
+    <g data-cell-id="feeder" class="k-pad">
+      <title>Feeder</title>
+      <rect x="2020" y="1700" width="100" height="100"/>
+      <text x="2070" y="1741.04" class="h" font-size="8.5">FEEDER</text>
+      <text x="2070" y="1750.96" class="n" font-size="7">purchasable · employee</text>
+      <text x="2070" y="1759.92" class="n" font-size="7">· one-time</text>
+    </g>
+    <g data-cell-id="lamp-4" class="k-pad">
+      <title>Lamp post 1x1</title>
+      <rect x="1420" y="1800" width="100" height="100"/>
+      <text x="1470" y="1841.04" class="h" font-size="8.5">LAMP POST</text>
+      <text x="1470" y="1850.96" class="n" font-size="7">purchasable · center</text>
+      <text x="1470" y="1859.92" class="n" font-size="7">50% blocked when built</text>
+    </g>
+    <g data-cell-id="scythe" class="k-pad">
+      <title>Scythe</title>
+      <rect x="1720" y="1800" width="100" height="100"/>
+      <text x="1770" y="1845.52" class="h" font-size="8.5">SCYTHE</text>
+      <text x="1770" y="1855.44" class="n" font-size="7">purchasable tool</text>
+    </g>
+    <g data-cell-id="silo-capacity" class="k-pad">
+      <title>Silo capacity upgrade</title>
+      <rect x="1820" y="1800" width="100" height="100"/>
+      <text x="1870" y="1840.08" class="h" font-size="8.5">SILO CAPACITY</text>
+      <text x="1870" y="1850.96" class="h" font-size="8.5">UPGRADE</text>
+      <text x="1870" y="1860.88" class="n" font-size="7">purchasable · lvl 2–3</text>
+    </g>
+    <g data-cell-id="datacenter-story" class="k-pad">
+      <title>Datacenter story add</title>
+      <rect x="1220" y="1900" width="100" height="100"/>
+      <text x="1270" y="1940.08" class="h" font-size="8.5">DATACENTER STORY</text>
+      <text x="1270" y="1950.96" class="h" font-size="8.5">ADD</text>
+      <text x="1270" y="1960.88" class="n" font-size="7">purchasable · lvl 2–4</text>
+    </g>
+    <g data-cell-id="egg-storage-1" class="k-pad">
+      <title>Egg storage #1</title>
+      <rect x="2420" y="1900" width="100" height="100"/>
+      <text x="2470" y="1941.04" class="h" font-size="8.5">EGG STORAGE #1</text>
+      <text x="2470" y="1950.96" class="n" font-size="7">purchasable · requires</text>
+      <text x="2470" y="1959.92" class="n" font-size="7">CHICKEN COOP</text>
+    </g>
+    <g data-cell-id="lamp-3" class="k-pad">
+      <title>Lamp post 1x1</title>
+      <rect x="1420" y="2000" width="100" height="100"/>
+      <text x="1470" y="2041.04" class="h" font-size="8.5">LAMP POST</text>
+      <text x="1470" y="2050.96" class="n" font-size="7">purchasable · center</text>
+      <text x="1470" y="2059.92" class="n" font-size="7">50% blocked when built</text>
+    </g>
+    <g data-cell-id="lamp-5" class="k-pad">
+      <title>Lamp post 1x1</title>
+      <rect x="2220" y="2000" width="100" height="100"/>
+      <text x="2270" y="2041.04" class="h" font-size="8.5">LAMP POST</text>
+      <text x="2270" y="2050.96" class="n" font-size="7">purchasable · center</text>
+      <text x="2270" y="2059.92" class="n" font-size="7">50% blocked when built</text>
+    </g>
+    <g data-cell-id="egg-storage-2" class="k-pad">
+      <title>Egg storage #2</title>
+      <rect x="2420" y="2000" width="100" height="100"/>
+      <text x="2470" y="2041.04" class="h" font-size="8.5">EGG STORAGE #2</text>
+      <text x="2470" y="2050.96" class="n" font-size="7">purchasable · requires</text>
+      <text x="2470" y="2059.92" class="n" font-size="7">CHICKEN COOP</text>
+    </g>
+    <g data-cell-id="add-hen" class="k-pad">
+      <title>Add hen</title>
+      <rect x="2420" y="2100" width="100" height="100"/>
+      <text x="2470" y="2141.04" class="h" font-size="8.5">ADD HEN</text>
+      <text x="2470" y="2150.96" class="n" font-size="7">purchasable · requires</text>
+      <text x="2470" y="2159.92" class="n" font-size="7">CHICKEN COOP</text>
+    </g>
+    <g data-cell-id="sleep" class="k-pad">
+      <title>Sleep</title>
+      <rect x="1220" y="2200" width="100" height="100"/>
+      <text x="1270" y="2241.04" class="h" font-size="8.5">SLEEP</text>
+      <text x="1270" y="2250.96" class="n" font-size="7">action · skips the</text>
+      <text x="1270" y="2259.92" class="n" font-size="7">night</text>
+    </g>
+    <g data-cell-id="dog-house" class="k-pad">
+      <title>Dog house</title>
+      <rect x="1720" y="2200" width="100" height="100"/>
+      <text x="1770" y="2241.04" class="h" font-size="8.5">DOG HOUSE</text>
+      <text x="1770" y="2250.96" class="n" font-size="7">purchasable · spawns</text>
+      <text x="1770" y="2259.92" class="n" font-size="7">dog · one-time</text>
+    </g>
+    <g data-cell-id="bread-storage-1" class="k-pad">
+      <title>Bread storage #1</title>
+      <rect x="2220" y="2200" width="100" height="100"/>
+      <text x="2270" y="2241.04" class="h" font-size="8.5">BREAD STORAGE #1</text>
+      <text x="2270" y="2250.96" class="n" font-size="7">purchasable · requires</text>
+      <text x="2270" y="2259.92" class="n" font-size="7">BAKERY</text>
+    </g>
+    <g data-cell-id="bread-storage-2" class="k-pad">
+      <title>Bread storage #2</title>
+      <rect x="2220" y="2300" width="100" height="100"/>
+      <text x="2270" y="2341.04" class="h" font-size="8.5">BREAD STORAGE #2</text>
+      <text x="2270" y="2350.96" class="n" font-size="7">purchasable · requires</text>
+      <text x="2270" y="2359.92" class="n" font-size="7">BAKERY</text>
+    </g>
+    <g data-cell-id="barn-upgrade" class="k-pad">
+      <title>Barn upgrade</title>
+      <rect x="1220" y="2400" width="100" height="100"/>
+      <text x="1270" y="2445.52" class="h" font-size="8.5">BARN UPGRADE</text>
+      <text x="1270" y="2455.44" class="n" font-size="7">purchasable · lvl 2–3</text>
+    </g>
+    <g data-cell-id="cellar-capacity" class="k-pad">
+      <title>Cellar capacity</title>
+      <rect x="1920" y="2400" width="100" height="100"/>
+      <text x="1970" y="2445.52" class="h" font-size="8.5">CELLAR CAPACITY</text>
+      <text x="1970" y="2455.44" class="n" font-size="7">purchasable · lvl 2–3</text>
+    </g>
+    <g data-cell-id="lamp-6" class="k-pad">
+      <title>Lamp post 1x1</title>
+      <rect x="2120" y="2400" width="100" height="100"/>
+      <text x="2170" y="2441.04" class="h" font-size="8.5">LAMP POST</text>
+      <text x="2170" y="2450.96" class="n" font-size="7">purchasable · center</text>
+      <text x="2170" y="2459.92" class="n" font-size="7">50% blocked when built</text>
+    </g>
+    <g data-cell-id="milk-storage-1" class="k-pad">
+      <title>Milk storage #1</title>
+      <rect x="1220" y="2700" width="100" height="100"/>
+      <text x="1270" y="2741.04" class="h" font-size="8.5">MILK STORAGE #1</text>
+      <text x="1270" y="2750.96" class="n" font-size="7">purchasable · requires</text>
+      <text x="1270" y="2759.92" class="n" font-size="7">CATTLE AREA</text>
+    </g>
+    <g data-cell-id="lamp-2" class="k-pad">
+      <title>Lamp post 1x1</title>
+      <rect x="1420" y="2700" width="100" height="100"/>
+      <text x="1470" y="2741.04" class="h" font-size="8.5">LAMP POST</text>
+      <text x="1470" y="2750.96" class="n" font-size="7">purchasable · center</text>
+      <text x="1470" y="2759.92" class="n" font-size="7">50% blocked when built</text>
+    </g>
+    <g data-cell-id="baker" class="k-pad">
+      <title>Baker</title>
+      <rect x="1920" y="2700" width="100" height="100"/>
+      <text x="1970" y="2741.04" class="h" font-size="8.5">BAKER</text>
+      <text x="1970" y="2750.96" class="n" font-size="7">purchase pad ·</text>
+      <text x="1970" y="2759.92" class="n" font-size="7">employee · one-time</text>
+    </g>
+    <g data-cell-id="player-spawn" class="k-pad">
+      <title>Player spawn point</title>
+      <rect x="2120" y="2700" width="100" height="100"/>
+      <text x="2170" y="2745.52" class="h" font-size="8.5">PLAYER SPAWN</text>
+      <text x="2170" y="2755.44" class="n" font-size="7">start position</text>
+    </g>
+    <g data-cell-id="milk-storage-2" class="k-pad">
+      <title>Milk storage #2</title>
+      <rect x="1220" y="2800" width="100" height="100"/>
+      <text x="1270" y="2841.04" class="h" font-size="8.5">MILK STORAGE #2</text>
+      <text x="1270" y="2850.96" class="n" font-size="7">purchasable · requires</text>
+      <text x="1270" y="2859.92" class="n" font-size="7">CATTLE AREA</text>
+    </g>
+    <g data-cell-id="lamp-7" class="k-pad">
+      <title>Lamp post 1x1</title>
+      <rect x="1920" y="3000" width="100" height="100"/>
+      <text x="1970" y="3041.04" class="h" font-size="8.5">LAMP POST</text>
+      <text x="1970" y="3050.96" class="n" font-size="7">purchasable · center</text>
+      <text x="1970" y="3059.92" class="n" font-size="7">50% blocked when built</text>
+    </g>
+    <g data-cell-id="lamp-8" class="k-pad">
+      <title>Lamp post 1x1</title>
+      <rect x="2220" y="3000" width="100" height="100"/>
+      <text x="2270" y="3041.04" class="h" font-size="8.5">LAMP POST</text>
+      <text x="2270" y="3050.96" class="n" font-size="7">purchasable · center</text>
+      <text x="2270" y="3059.92" class="n" font-size="7">50% blocked when built</text>
+    </g>
+    <g data-cell-id="collector" class="k-pad">
+      <title>Collector</title>
+      <rect x="920" y="3100" width="100" height="100"/>
+      <text x="970" y="3141.04" class="h" font-size="8.5">COLLECTOR</text>
+      <text x="970" y="3150.96" class="n" font-size="7">purchase pad ·</text>
+      <text x="970" y="3159.92" class="n" font-size="7">employee · one-time</text>
+    </g>
+    <g data-cell-id="marketing" class="k-pad">
+      <title>Marketing</title>
+      <rect x="1020" y="3100" width="100" height="100"/>
+      <text x="1070" y="3141.04" class="h" font-size="8.5">MARKETING</text>
+      <text x="1070" y="3150.96" class="n" font-size="7">purchase pad ·</text>
+      <text x="1070" y="3159.92" class="n" font-size="7">cooldown · repeatable</text>
+    </g>
+    <g data-cell-id="cat" class="k-pad">
+      <title>Cat</title>
+      <rect x="1120" y="3100" width="100" height="100"/>
+      <text x="1170" y="3141.04" class="h" font-size="8.5">CAT</text>
+      <text x="1170" y="3150.96" class="n" font-size="7">purchase pad ·</text>
+      <text x="1170" y="3159.92" class="n" font-size="7">employee · one-time</text>
+    </g>
+    <g data-cell-id="seller" class="k-pad">
+      <title>Seller</title>
+      <rect x="1320" y="3100" width="100" height="100"/>
+      <text x="1370" y="3141.04" class="h" font-size="8.5">SELLER</text>
+      <text x="1370" y="3150.96" class="n" font-size="7">purchase pad ·</text>
+      <text x="1370" y="3159.92" class="n" font-size="7">employee · one-time</text>
+    </g>
+    <g data-cell-id="request-truck" class="k-pad">
+      <title>Request truck</title>
+      <rect x="1920" y="3100" width="100" height="100"/>
+      <text x="1970" y="3136.56" class="h" font-size="8.5">REQUEST TRUCK</text>
+      <text x="1970" y="3146.48" class="n" font-size="7">purchase pad ·</text>
+      <text x="1970" y="3155.44" class="n" font-size="7">cooldown ·</text>
+      <text x="1970" y="3164.4" class="n" font-size="7">repurchasable</text>
+    </g>
+    <g data-cell-id="trashman" class="k-pad">
+      <title>Trashman</title>
+      <rect x="2320" y="3100" width="100" height="100"/>
+      <text x="2370" y="3141.04" class="h" font-size="8.5">TRASHMAN</text>
+      <text x="2370" y="3150.96" class="n" font-size="7">purchase pad ·</text>
+      <text x="2370" y="3159.92" class="n" font-size="7">employee · one-time</text>
+    </g>
+    <g data-cell-id="lamp-1" class="k-pad">
+      <title>Lamp post 1x1</title>
+      <rect x="1320" y="3200" width="100" height="100"/>
+      <text x="1370" y="3241.04" class="h" font-size="8.5">LAMP POST</text>
+      <text x="1370" y="3250.96" class="n" font-size="7">purchasable · center</text>
+      <text x="1370" y="3259.92" class="n" font-size="7">50% blocked when built</text>
+    </g>
+    <g data-cell-id="truck-parking" class="k-dynamic">
+      <title>Truck parking spot 2x3</title>
+      <rect x="2020" y="3000" width="200" height="300"/>
+      <text x="2120" y="3139.12" class="h" font-size="10">TRUCK PARKING SPOT 2×3</text>
+      <text x="2120" y="3150.96" class="n" font-size="8.5">non-walkable while occupied · accessed</text>
+      <text x="2120" y="3161.84" class="n" font-size="8.5">from the road</text>
+    </g>
+    <g data-cell-id="crosswalk" class="k-dynamic">
+      <title>Crosswalk 2x1</title>
+      <rect x="2020" y="3300" width="200" height="100"/>
+      <text x="2120" y="3339.12" class="h" font-size="10">CROSSWALK 2×1</text>
+      <text x="2120" y="3350.96" class="n" font-size="8.5">customers + truck only · customers wait</text>
+      <text x="2120" y="3361.84" class="n" font-size="8.5">while truck moves</text>
+    </g>
+    <g data-cell-id="chicken-coop" class="k-overlay">
+      <title>Chicken coop 3x3</title>
+      <rect x="2520" y="1900" width="300" height="300"/>
+      <text x="2670" y="2043.28" class="h" font-size="12">CHICKEN COOP 3×3</text>
+      <text x="2670" y="2057.68" class="n" font-size="10.5">auto-built with chicken area · non-walkable</text>
+    </g>
+    <g data-cell-id="gate-chicken" class="k-overlay">
+      <title>Chicken area gate 1x1</title>
+      <rect x="2420" y="2300" width="100" height="100"/>
+      <text x="2470" y="2341.04" class="h" font-size="8.5">GATE 1×1</text>
+      <text x="2470" y="2350.96" class="n" font-size="7">player only · animals</text>
+      <text x="2470" y="2359.92" class="n" font-size="7">blocked</text>
+    </g>
+    <g data-cell-id="gate-cattle" class="k-overlay">
+      <title>Cattle area gate 1x1</title>
+      <rect x="1220" y="2600" width="100" height="100"/>
+      <text x="1270" y="2641.04" class="h" font-size="8.5">GATE 1×1</text>
+      <text x="1270" y="2650.96" class="n" font-size="7">player only · animals</text>
+      <text x="1270" y="2659.92" class="n" font-size="7">blocked</text>
+    </g>
+    <g data-cell-id="pier" class="k-overlay">
+      <title>Pier 4x1</title>
+      <rect x="2420" y="2800" width="400" height="100"/>
+      <text x="2620" y="2844.56" class="h" font-size="10">PIER 4×1</text>
+      <text x="2620" y="2856.4" class="n" font-size="8.5">purchasable · walkable only while built</text>
+    </g>
+    <g data-cell-id="gate" class="k-overlay">
+      <title>Truck gate (off-grid strip)</title>
+      <rect x="2020" y="3300" width="200" height="20"/>
+      <text x="2120" y="3310" class="h" font-size="6.5">GATE · opens while truck arrives, parks or leaves</text>
+    </g>
+    <g data-cell-id="fence-west" class="k-fence">
+      <title>Fence (non-walkable, 20 px off-grid strip)</title>
+      <rect x="600" y="0" width="20" height="3300" fill-opacity="0.78"/>
+    </g>
+    <g data-cell-id="fence-east" class="k-fence">
+      <title>Fence (non-walkable, 20 px off-grid strip)</title>
+      <rect x="3420" y="0" width="20" height="3300" fill-opacity="0.78"/>
+    </g>
+    <g data-cell-id="fence-chicken-n" class="k-fence">
+      <title>Fence (non-walkable, 20 px off-grid strip)</title>
+      <rect x="2520" y="1900" width="800" height="20" fill-opacity="0.78"/>
+    </g>
+    <g data-cell-id="fence-chicken-w0" class="k-fence">
+      <title>Fence (non-walkable, 20 px off-grid strip)</title>
+      <rect x="2520" y="1920" width="20" height="280" fill-opacity="0.78"/>
+    </g>
+    <g data-cell-id="fence-chicken-e" class="k-fence">
+      <title>Fence (non-walkable, 20 px off-grid strip)</title>
+      <rect x="3300" y="1920" width="20" height="580" fill-opacity="0.78"/>
+    </g>
+    <g data-cell-id="fence-chicken-w1" class="k-fence">
+      <title>Fence (non-walkable, 20 px off-grid strip)</title>
+      <rect x="2520" y="2200" width="20" height="100" fill-opacity="0.78"/>
+    </g>
+    <g data-cell-id="fence-chicken-w2" class="k-fence">
+      <title>Fence (non-walkable, 20 px off-grid strip)</title>
+      <rect x="2520" y="2400" width="20" height="80" fill-opacity="0.78"/>
+    </g>
+    <g data-cell-id="fence-chicken-s" class="k-fence">
+      <title>Fence (non-walkable, 20 px off-grid strip)</title>
+      <rect x="2520" y="2480" width="800" height="20" fill-opacity="0.78"/>
+    </g>
+    <g data-cell-id="fence-cattle-n" class="k-fence">
+      <title>Fence (non-walkable, 20 px off-grid strip)</title>
+      <rect x="720" y="2500" width="500" height="20" fill-opacity="0.78"/>
+    </g>
+    <g data-cell-id="fence-cattle-w" class="k-fence">
+      <title>Fence (non-walkable, 20 px off-grid strip)</title>
+      <rect x="720" y="2520" width="20" height="380" fill-opacity="0.78"/>
+    </g>
+    <g data-cell-id="fence-cattle-e1" class="k-fence">
+      <title>Fence (non-walkable, 20 px off-grid strip)</title>
+      <rect x="1200" y="2520" width="20" height="80" fill-opacity="0.78"/>
+    </g>
+    <g data-cell-id="fence-cattle-e2" class="k-fence">
+      <title>Fence (non-walkable, 20 px off-grid strip)</title>
+      <rect x="1200" y="2700" width="20" height="180" fill-opacity="0.78"/>
+    </g>
+    <g data-cell-id="fence-cattle-s" class="k-fence">
+      <title>Fence (non-walkable, 20 px off-grid strip)</title>
+      <rect x="740" y="2880" width="480" height="20" fill-opacity="0.78"/>
+    </g>
+    <g data-cell-id="fence-south-w" class="k-fence">
+      <title>Fence (non-walkable, 20 px off-grid strip)</title>
+      <rect x="600" y="3300" width="820" height="20" fill-opacity="0.78"/>
+    </g>
+    <g data-cell-id="fence-south-mid" class="k-fence">
+      <title>Fence (non-walkable, 20 px off-grid strip)</title>
+      <rect x="1720" y="3300" width="300" height="20" fill-opacity="0.78"/>
+    </g>
+    <g data-cell-id="fence-south-e" class="k-fence">
+      <title>Fence (non-walkable, 20 px off-grid strip)</title>
+      <rect x="2220" y="3300" width="1220" height="20" fill-opacity="0.78"/>
+    </g>
+    <g data-cell-id="barn-door" class="k-gate">
+      <title>Barn door opening</title>
+      <rect x="1080" y="2484" width="80" height="32"/>
+    </g>
+  </g>
+  <g id="grid" fill="none" stroke="#1B1F24" stroke-width="0.6" stroke-opacity="0.16">
+    <line x1="20" y1="0" x2="20" y2="3300" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="120" y1="0" x2="120" y2="3300" stroke-opacity="0.34" stroke-width="0.9"/>
+    <line x1="220" y1="0" x2="220" y2="3300" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="320" y1="0" x2="320" y2="3300" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="420" y1="0" x2="420" y2="3300" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="520" y1="0" x2="520" y2="3300" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="620" y1="0" x2="620" y2="3300" stroke-opacity="0.34" stroke-width="0.9"/>
+    <line x1="720" y1="0" x2="720" y2="3300" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="820" y1="0" x2="820" y2="3300" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="920" y1="0" x2="920" y2="3300" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="1020" y1="0" x2="1020" y2="3300" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="1120" y1="0" x2="1120" y2="3300" stroke-opacity="0.34" stroke-width="0.9"/>
+    <line x1="1220" y1="0" x2="1220" y2="3300" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="1320" y1="0" x2="1320" y2="3300" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="1420" y1="0" x2="1420" y2="3300" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="1520" y1="0" x2="1520" y2="3300" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="1620" y1="0" x2="1620" y2="3300" stroke-opacity="0.34" stroke-width="0.9"/>
+    <line x1="1720" y1="0" x2="1720" y2="3300" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="1820" y1="0" x2="1820" y2="3300" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="1920" y1="0" x2="1920" y2="3300" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="2020" y1="0" x2="2020" y2="3300" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="2120" y1="0" x2="2120" y2="3300" stroke-opacity="0.34" stroke-width="0.9"/>
+    <line x1="2220" y1="0" x2="2220" y2="3300" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="2320" y1="0" x2="2320" y2="3300" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="2420" y1="0" x2="2420" y2="3300" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="2520" y1="0" x2="2520" y2="3300" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="2620" y1="0" x2="2620" y2="3300" stroke-opacity="0.34" stroke-width="0.9"/>
+    <line x1="2720" y1="0" x2="2720" y2="3300" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="2820" y1="0" x2="2820" y2="3300" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="2920" y1="0" x2="2920" y2="3300" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="3020" y1="0" x2="3020" y2="3300" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="3120" y1="0" x2="3120" y2="3300" stroke-opacity="0.34" stroke-width="0.9"/>
+    <line x1="3220" y1="0" x2="3220" y2="3300" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="3320" y1="0" x2="3320" y2="3300" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="3420" y1="0" x2="3420" y2="3300" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="3520" y1="0" x2="3520" y2="3300" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="3620" y1="0" x2="3620" y2="3300" stroke-opacity="0.34" stroke-width="0.9"/>
+    <line x1="3720" y1="0" x2="3720" y2="3300" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="3820" y1="0" x2="3820" y2="3300" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="3920" y1="0" x2="3920" y2="3300" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="4020" y1="0" x2="4020" y2="3300" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="0" y1="100" x2="4040" y2="100" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="0" y1="200" x2="4040" y2="200" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="0" y1="300" x2="4040" y2="300" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="0" y1="400" x2="4040" y2="400" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="0" y1="500" x2="4040" y2="500" stroke-opacity="0.34" stroke-width="0.9"/>
+    <line x1="0" y1="600" x2="4040" y2="600" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="0" y1="700" x2="4040" y2="700" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="0" y1="800" x2="4040" y2="800" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="0" y1="900" x2="4040" y2="900" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="0" y1="1000" x2="4040" y2="1000" stroke-opacity="0.34" stroke-width="0.9"/>
+    <line x1="0" y1="1100" x2="4040" y2="1100" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="0" y1="1200" x2="4040" y2="1200" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="0" y1="1300" x2="4040" y2="1300" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="0" y1="1400" x2="4040" y2="1400" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="0" y1="1500" x2="4040" y2="1500" stroke-opacity="0.34" stroke-width="0.9"/>
+    <line x1="0" y1="1600" x2="4040" y2="1600" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="0" y1="1700" x2="4040" y2="1700" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="0" y1="1800" x2="4040" y2="1800" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="0" y1="1900" x2="4040" y2="1900" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="0" y1="2000" x2="4040" y2="2000" stroke-opacity="0.34" stroke-width="0.9"/>
+    <line x1="0" y1="2100" x2="4040" y2="2100" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="0" y1="2200" x2="4040" y2="2200" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="0" y1="2300" x2="4040" y2="2300" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="0" y1="2400" x2="4040" y2="2400" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="0" y1="2500" x2="4040" y2="2500" stroke-opacity="0.34" stroke-width="0.9"/>
+    <line x1="0" y1="2600" x2="4040" y2="2600" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="0" y1="2700" x2="4040" y2="2700" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="0" y1="2800" x2="4040" y2="2800" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="0" y1="2900" x2="4040" y2="2900" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="0" y1="3000" x2="4040" y2="3000" stroke-opacity="0.34" stroke-width="0.9"/>
+    <line x1="0" y1="3100" x2="4040" y2="3100" stroke-opacity="0.16" stroke-width="0.6"/>
+    <line x1="0" y1="3200" x2="4040" y2="3200" stroke-opacity="0.16" stroke-width="0.6"/>
+  </g>
+  <g id="legend">
+    <rect x="20" y="20" width="560" height="532" rx="6" fill="#ffffff" fill-opacity="0.92" stroke="#b9c5d6"/>
+    <text x="34" y="44" class="h l" font-size="13">EGG TOWER · MAP KEY</text>
+    <text x="34" y="61.25" class="l" font-size="10.5">1 tile = 100 px · yard = 28 × 28 tiles (x 620–3420, y 0–3300).</text>
+    <text x="34" y="75.75" class="l" font-size="10.5">Unlabelled yard = walkable grass. Each cell states who can enter; “non-walkable” = the</text>
+    <text x="34" y="90.25" class="l" font-size="10.5">player cannot.</text>
+    <text x="34" y="114.5" class="h l" font-size="11.5" fill-opacity="0.72">COLOUR LEGEND</text>
+    <text x="34" y="130.75" class="l" font-size="10.5">blue = terrain / buildings · green outline = wheat field · sand = dirt path · purple =</text>
+    <text x="34" y="145.25" class="l" font-size="10.5">purchase pad</text>
+    <text x="34" y="159.75" class="l" font-size="10.5">orange dashed = dynamic (parking, crosswalk) · green dashed = overlay on another cell</text>
+    <text x="34" y="174.25" class="l" font-size="10.5">(coop, pier, gates) · dark grey = fence</text>
+    <text x="34" y="188.75" class="l" font-size="10.5">faint grid = 1 tile (100 px); darker grid lines every 5 tiles. Vertical lines follow the</text>
+    <text x="34" y="203.25" class="l" font-size="10.5">yard offset x = 620 + 100n.</text>
+    <text x="34" y="227.5" class="h l" font-size="11.5" fill-opacity="0.72">BOUNDARIES</text>
+    <text x="34" y="243.75" class="l" font-size="10.5">Fences and the truck gate are 20 px (0.2 tile) strips drawn off-grid: side strips sit</text>
+    <text x="34" y="258.25" class="l" font-size="10.5">between decor and yard; bottom strips cover the top 20 px of the pavement / crosswalk row.</text>
+    <text x="34" y="272.75" class="l" font-size="10.5">They block every actor.</text>
+    <text x="34" y="287.25" class="l" font-size="10.5">Pavement = customers only, strictly left → right. Crosswalk = customers + truck; customers</text>
+    <text x="34" y="301.75" class="l" font-size="10.5">wait while the truck moves. Road = vehicles only.</text>
+    <text x="34" y="316.25" class="l" font-size="10.5">Cattle area and chicken area are fenced with one 1×1 gate each (cattle gate at x</text>
+    <text x="34" y="330.75" class="l" font-size="10.5">1220–1320, y 2600–2700; chicken gate at x 2420–2520, y 2300–2400). A yard gate is walkable</text>
+    <text x="34" y="345.25" class="l" font-size="10.5">for the player only — animals cannot pass it.</text>
+    <text x="34" y="369.5" class="h l" font-size="11.5" fill-opacity="0.72">CELL RULES</text>
+    <text x="34" y="385.75" class="l" font-size="10.5">Lamp post (1×1): the centre 50% (0.5 × 0.5 tile) becomes non-walkable once built.</text>
+    <text x="34" y="400.25" class="l" font-size="10.5">Wheat field (28×14): walkable; speed halves for every tile walked inside; at 20% of base</text>
+    <text x="34" y="414.75" class="l" font-size="10.5">speed or less the player runs out of the field.</text>
+    <text x="34" y="429.25" class="l" font-size="10.5">Chicken area: the 3×3 coop is an overlay inside the full 8×6 fenced perimeter; the yard is</text>
+    <text x="34" y="443.75" class="l" font-size="10.5">walkable, its fence is not; the player is teleported outside when the area is built.</text>
+    <text x="34" y="458.25" class="l" font-size="10.5">Barn door: an 80 px visual opening in the barn-side fence (x 1080–1160, y 2500) where the</text>
+    <text x="34" y="472.75" class="l" font-size="10.5">barn opens onto the cattle area; it does not change walkability — the 1×1 cattle gate is</text>
+    <text x="34" y="487.25" class="l" font-size="10.5">the player&#x27;s entry.</text>
+    <text x="34" y="501.75" class="l" font-size="10.5">Pier: 4×1 overlay — 1 tile on the bank + 3 tiles over the pond; walkable only while built.</text>
+    <text x="34" y="516.25" class="l" font-size="10.5">“Requires X” = purchasable once X exists. “lvl N–M” = upgrade track across those levels.</text>
+    <text x="34" y="530.75" class="l" font-size="10.5">“Purchase pad” = floor pad stood on to buy. “Employee” = one-time hire.</text>
+  </g>
+</svg>
