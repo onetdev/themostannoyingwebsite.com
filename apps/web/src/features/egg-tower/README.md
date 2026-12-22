@@ -4,6 +4,45 @@ A low-poly 3D egg collector tycoon mounted at `/games/egg-tower`. This README is
 the single source of truth for the game's rules, economy, map, state and
 automation logic.
 
+> **Implementation status:** this document describes the target **v3 → v4**
+> design. The codebase is still mid-migration from the earlier v2 shape
+> (coop plots 2–3, corn→cornmeal→cornbread, `queue` upgrade, non-purchasable
+> lamps, v2 save key) and will be caught up by the migration work.
+
+## Changelog (v3 → v4)
+
+- **Single chicken coop:** Removed coops 2–3; the farm now features **1 large
+  chicken coop** with an expanded fenced free-walk yard where chickens roam
+  using **pathfinding** instead of random jitter.
+- **Wheat replaces corn:** All cornfield, cob, cornmeal, and cornbread mechanics
+  are replaced with **wheat**, **flour**, and **bread** (used both to feed
+  hens/cows and to bake bread for customers).
+- **Cows & milk tracking:** Added dedicated cows in the dairy pasture that
+  produce milk on measured timers; **milk production and fate are tracked** in
+  `stats` and the Progress drawer alongside eggs.
+- **Precise building collision boxes:** Building collision bounds are now
+  **exact bounding boxes** (`ColliderBox`) to prevent noclip and do **not** need
+  to align strictly to the 1×1 tile grid.
+- **Purchasable lamps & darker nights:** The eight lamp posts are now
+  **individually purchasable** floor pads. Nighttime ambient lighting is
+  significantly darker, making lit lamps genuinely important for visibility.
+- **1-day Marketing boost:** The `marketing` upgrade is now a **temporary 1-day
+  (`60 s`) campaign** that expires automatically after one in-game day and can
+  be re-purchased.
+- **Queue upgrade removed:** The global `queue` upgrade track has been removed;
+  queue capacity, spawn rate, and patience are now fixed base values.
+- **Data center sale bonus:** Each built data-center block adds a `10%` sale
+  multiplier, up to `1.5×` at level 5.
+- **Purchase-pad refunds:** Partially funded pads can be refunded from the
+  Buildings drawer, returning their banked cash to the wallet.
+- **Flexible customer orders:** Orders only request goods whose producing
+  building exists and can be partially fulfilled.
+- **Expanded automation:** The cook mills wheat into flour, bakes bread and
+  churns dairy; the stand carrier handles every fresh sellable good; the trash
+  collector also clears spoiled specialty goods.
+
+---
+
 ## State management
 
 - Game state lives in a **local Zustand store** (`stores/egg-tower.ts`, `useEggTowerStore`).
@@ -14,74 +53,81 @@ automation logic.
   helper writes to `localStorage` directly. `game/persistence.ts` only provides the
   versioned `parseSavedState` sanitizer/migrator used by the store's
   `merge`/`migrate` hooks.
-- The saved payload is `{ state: { game }, version: 2 }` under
-  `egg-tower-save-v2`. Invalid, old or hand-edited saves fall back to a fresh
+- The saved payload is `{ state: { game }, version: 4 }` under
+  `egg-tower-save-v4`. Invalid, old or hand-edited saves fall back to a fresh
   farm. The rolling stat history is packed as one baseline total plus
   per-minute increments, and older or malformed histories restart from a
   baseline at the saved counters.
-- **Tile-map save migration**: progression (wallet, loans, upgrades,
-  automation, stats, buildings, coop levels, kitchen/stand stock, data-center
-  level, RNG state, elapsed, cheats) is preserved, while transient world
-  coordinates are re-seeded for the tile grid on load: the worker returns to
-  `workerStart`, the truck resets to `away`, customers re-queue at the front
-  slots, weasel raids clear, employees return to their homes idle and
-  `purchaseDwell` clears. Legacy saves with `silo.built = false` normalize to a
-  built level-1 silo, and any legacy `farmhand` employee entry is dropped on load.
+- **Save migration**: progression (wallet, loans, upgrades, automation, stats,
+  buildings, single coop level, cows/milk stock, kitchen/stand stock, wheat silo
+  level, individual lamp purchases, active marketing timer, data-center level,
+  RNG state, elapsed, cheats) is preserved, while transient world coordinates
+  are re-seeded on load: the worker returns to `workerStart`, the truck resets
+  to `away`, customers re-queue at the front slots, weasel raids clear,
+  employees return to their homes idle and `purchaseDwell` clears. Legacy saves
+  with `silo.built = false` normalize to a built level-1 silo, legacy
+  `farmhand` employee entries and coops 2–3 are dropped on load, the removed
+  `queue` upgrade is stripped, and `corn*` keys map to `wheat*` where
+  applicable (`cornmeal`, `cornbread` and `cornHarvested` become `flour`,
+  `bread` and `wheatHarvested`). Legacy saves containing the old single `loan`
+  object are migrated into a taken Medium loan; lamp purchases default to
+  all-unbuilt and the marketing timer to `0`.
 
 ## Map & layout
 
-The whole farm is aligned to a **Minecraft-style 1×1 tile grid** (`game/layout/grid.ts`,
-`game/layout/tile-map.ts`). One tile is exactly 1 world unit; tile `(tx, tz)` covers
-`[tx, tx+1) × [tz, tz+1)` and centers at `(tx+0.5, tz+0.5)`. Every building,
-pad, path strip and prop footprint is a whole-tile rectangle authored in
-`TILE_PLACEMENTS` / `PAD_TILES` / `TILE_PATH_RECTS`; world-space layout,
-collision, pathfinding and rendering all derive from that single table.
+The farm layout uses a **1×1 tile grid** (`game/layout/grid.ts`,
+`game/layout/tile-map.ts`) for visual authoring and dirt path placement. One
+tile is exactly 1 world unit; tile `(tx, tz)` covers `[tx, tx+1) × [tz, tz+1)`
+and centers at `(tx+0.5, tz+0.5)`. **Building collision boxes do not have to
+align strictly to the 1×1 tile grid**—every solid structure defines its own
+exact axis-aligned bounding box (`ColliderBox`, `{ minX, maxX, minZ, maxZ }`)
+matching its visual mesh footprint to prevent noclip.
 
-The tile map is 28×20 tiles: `x ∈ [-14, 14)`, `z ∈ [-10, 10)`, north at the
-top (`-Z`), `+X` east, `+Z` south. The list below describes each zone; the authoritative tile
-placements live in `game/layout/tile-map.ts`.
+The playable map is 28×20 tiles: `x ∈ [-14, 14)`, `z ∈ [-10, 10)`, north at the
+top (`-Z`), `+X` east, `+Z` south. The list below describes each zone; the
+authoritative tile placements live in `game/layout/tile-map.ts`.
 
-- **North**: a large cornfield with a natural boundary (no perimeter fence)
-  that extends past the playable tiles so it fills the screen near the top
-  edge.
+- **North**: a large **wheat field** with a natural boundary (no perimeter
+  fence) that extends past the playable tiles so it fills the screen near the
+  top edge.
 - **East / West**: multi-row forest belts well outside the fence so the screen
   stays covered when the worker stands at either edge.
 - **West**: the classic red barn is a **purchasable plot** at the start of the
-  game (flat outline + floor label + bank, like locked coop plots); buying it
+  game (flat outline + floor label + bank, like locked barn plots); buying it
   builds the barn with its grey gable roof, white X-braced double doors, loft
   door, cupola and weathervane, hay bales, barrel, chimney with animated smoke
-  and a striped kitchen window awning. The **silo** starts pre-built at level 1
-  on its own 2×2 plot next to the main spine (banded cylinder with ladder) and
-  stores harvested corn cobs; its 1×1 pad upgrades it to levels 2–3. A
-  **bakery** annex (`FARM_LAYOUT.bakery`,
-  stone walls, oven and smoking chimney) sits on the east link of the dirt
-  network, and a **dairy pasture** (fenced grass, cows and milk cans) stands on
-  the south-west frontage; both are optional buildings unlocked through their
-  own pads.
-- **Cornfield**: the northern cornfield is made of harvestable clumps on two
-  tile rows (`z` tiles -10 and -9, x tiles -8..8, one clump per tile center)
+  and a striped kitchen window awning. The **wheat silo** starts pre-built at
+  level 1 on its own plot next to the main spine (banded cylinder with ladder)
+  and stores harvested wheat sheaves; its 1×1 pad upgrades it to levels 2–3. A
+  **bakery** annex (`FARM_LAYOUT.bakery`, stone walls, oven and smoking chimney)
+  sits on the east link of the dirt network, and a **dairy pasture** (fenced
+  grass, **cows** that produce milk, and milk cans) stands on the south-west
+  frontage; both are optional buildings unlocked through their own pads.
+- **Wheat field**: the northern field is made of harvestable wheat clumps on
+  two tile rows (`z` tiles -10 and -9, x tiles -8..8, one clump per tile center)
   on a dirt track along its front. Without a scythe the worker can still
   **hand-pick** a mature clump by standing beside it for
-  `CORN_HAND_PICK_SECONDS = 2.5` s (shown with a **fill-up progress bar**
+  `WHEAT_HAND_PICK_SECONDS = 2.5` s (shown with a **fill-up progress bar**
   above the clump/worker that resets if the worker walks away), yielding one
-  cob before it regrows. Buying the **scythe** (available from the start, next
-  to the silo upgrade pad) keeps the instant cut: walking through mature corn
-  yields two cobs per clump. Cobs stack on the worker's head and the clump
-  regrows over time. The cornfield renders as an `InstancedMesh` so
-  cutting/regrowing is cheap. The buyable **harvester** delivers corn into the
+  sheaf before it regrows. Buying the **scythe** (available from the start,
+  next to the silo upgrade pad) keeps the instant cut: walking through mature
+  wheat yields two sheaves per clump. Sheaves stack on the worker's head and
+  the clump regrows over time. The wheat field renders as an `InstancedMesh` so
+  cutting/regrowing is cheap. The buyable **harvester** delivers wheat into the
   silo too once a scythe and silo exist.
-- **East**: three coop plots (back-left, back-right, front-left), plus an
-  enlarged pond (`FARM_LAYOUT.pond = 5 × 3` tiles) with reeds, lily pads and a
-  duck swimming in circles. Each unlocked coop keeps the compact raised plank
-  hen house on stilts, pitched wooden roof, open hatch, ramp, nest boxes and
-  water trough, inside a **larger fenced free-walk yard**
-  (`COOP_PLOT_HALF_WIDTH = 2`, `COOP_PLOT_HALF_DEPTH = 2`, a 4×4 tile yard) so
-  chickens have more room. Each coop has a `Coop N` sign and an egg crate. The coop has **three visual tiers** driven by its
-  Quota level: tier 1 is the base coop, tier 2 adds a second nest box, dormer
-  window and feed barrel, and tier 3 adds a side extension, weathervane and
-  flower boxes. The barn kitchen also has three visual tiers driven by its
-  kitchen level (base barn, side wing with loft window and extra hay, then a
-  grander portico/trim/pennant finish).
+- **East (single large chicken coop)**: one large coop plot plus an enlarged
+  pond (`FARM_LAYOUT.pond = 5 × 3` tiles) with reeds, lily pads and a duck
+  swimming in circles. The coop has a raised plank hen house on stilts, pitched
+  wooden roof, open hatch, ramp, nest boxes and water trough, inside an
+  **expanded fenced free-walk yard** (`COOP_PLOT_HALF_WIDTH = 3.5`,
+  `COOP_PLOT_HALF_DEPTH = 3`, a 7×6 tile yard) where chickens roam freely using
+  **grid/nav pathfinding** around the hen house, trough, nest boxes, and yard
+  fence. The coop has a `Coop` sign and an egg crate, and **three visual tiers**
+  driven by its Quota level: tier 1 is the base coop, tier 2 adds a second nest
+  box, dormer window and feed barrel, and tier 3 adds a side extension,
+  weathervane and flower boxes. The barn kitchen also has three visual tiers
+  driven by its kitchen level (base barn, side wing with loft window and extra
+  hay, then a grander portico/trim/pennant finish).
 - **South**: perimeter fence, a single sales stand, closed gate, a broad paved
   customer pavement between the fence and the road wide enough for the whole
   queue to stand on, and a two-lane customer road with curbs, dashed centre
@@ -92,19 +138,20 @@ placements live in `game/layout/tile-map.ts`.
   cream-and-tan striped awning, stacked egg crates, bowls and chalkboard price
   sign sits behind the queue and serves customers from its own stock. Random
   cars drive both ways along the road.
-- **Purchase pads**: compact floor pads for the 4 base global upgrades
-  (worker, market, kitchen, queue), 6 new upgrade tracks (cold cellar,
-  irrigation, guard dog, marketing, bakery oven, dairy churn), the automation
+- **Purchase pads**: compact floor pads for the 3 base global upgrades
+  (worker, market, kitchen — **no queue upgrade**), 5 persistent upgrade tracks
+  (cold cellar, irrigation, guard dog, bakery oven, dairy churn), the **1-day
+  marketing campaign** pad, **8 individual lamp post pads**, the automation
   hires (4 classic humanoid helpers + the **harvester** machine), the
   **barn plot**, the **silo upgrade pad** (beside the spine, upgrading the
   pre-built silo to levels 2–3), the **scythe** tool (directly next to the silo
   upgrade pad), the **bakery** (beside the barn), the **dairy pasture**
-  (south-west frontage), three pads in front of every unlocked coop (Hen, Quota
-  and Storage — no laying-speed upgrade), and a post-loan data-center pad.
-  Locked plots (coops 2–3, barn, bakery, and dairy) are flat ground outlines
-  instead of 3D buildings so nothing blocks the view; the silo is never locked
-  on a new or migrated farm (legacy saves with `silo.built = false` normalize
-  to a built level-1 silo on load).
+  (south-west frontage), three pads in front of the coop (Hen, Quota and
+  Storage — no laying-speed upgrade), and a post-loan data-center pad. Locked
+  plots (barn, bakery, and dairy) are flat ground outlines instead of 3D
+  buildings so nothing blocks the view; the silo is never locked on a new or
+  migrated farm (legacy saves with `silo.built = false` normalize to a built
+  level-1 silo on load).
   Buying a new upgrade track adds a small physical prop at its tile (cold
   cellar hatch, irrigation pump/trough, doghouse + dog, billboard, bakery oven,
   dairy churn); the props are render-only.
@@ -134,12 +181,12 @@ placements live in `game/layout/tile-map.ts`.
     the east side of the lot so it remains reachable.
 - **Pickup truck (bulk overflow buyer)**: an off-schedule wholesale buyer
   arriving every 55–80 s (first visit after 10 s). It backs in through the
-  south 2-tile gate (gate leaves swing outward) to its 2×3 tile parking spot at
+  south 2-tile gate (gate leaves swing outward) to its parking spot at
   `PICKUP_TRUCK_ARRIVAL_POINT` (cab facing the road). **The truck is solid**:
-  its quantized 2×3 tile footprint is in `getActiveObstacles` while arriving,
-  parked, loading, or leaving.
-  - **Role**: acts as a **fast bulk-clearing valve** when your coops or kitchen
-    are backed up, stand capacity is full, or eggs are about to rot before
+  its exact bounding box is in `getActiveObstacles` while arriving, parked,
+  loading, or leaving.
+  - **Role**: acts as a **fast bulk-clearing valve** when your coop or kitchen
+    is backed up, stand capacity is full, or eggs are about to rot before
     walk-up customers can buy them. It trades per-egg margin
     (`getPickupTruckPrices`: raw `$1.10`, cooked `$1.70`, both up to `+$0.50`
     with market/kitchen levels) for instant 40-egg liquidation.
@@ -152,10 +199,14 @@ placements live in `game/layout/tile-map.ts`.
     sends it back out through the gate, paying through the normal loan-garnish
     `applySaleProceeds` path. `stats.eggsShipped` and `stats.truckTrips` track
     hauls.
-- **Lamp posts & night lighting**: eight lamp posts (`LAMP_POSTS`) line the
-  widened gate, walkways and yard edges. At night the sky, ambient and hemisphere
-  fill shift to a cooler blue tint, the lamp lantern heads glow warm with an
-  additive halo and a warm point light pool that fades with `getNightness`.
+- **Individually purchasable lamp posts & darker nights**: eight lamp posts
+  (`LAMP_POSTS`) line the widened gate, walkways and yard edges. Each lamp
+  starts **unbuilt** as a compact purchase pad (`lamps[i]`). Buying a lamp
+  erects the post and lights that zone after dark. At night the sky, ambient
+  and hemisphere fill drop **significantly darker** than v2 so unlit areas are
+  dim and **lit lamp posts matter for visibility**. Lit lantern heads glow warm
+  with an additive halo and a warm point light pool that fades with
+  `getNightness`.
 - **Ground textures**: the grass and dirt path network are baked into one
   seeded procedural canvas texture (`render/models/ground-textures.ts`) with
   mottled patches, blade strokes and pebbles, painted as a single clipped union
@@ -165,13 +216,13 @@ placements live in `game/layout/tile-map.ts`.
 - **Paths**: dirt walkways are whole-tile strips (`TILE_PATH_RECTS`, painted
   into the baked ground by `render/models/ground-textures.ts`) forming one
   connected network linking the stand,
-  gate, barn window, every coop front/pads, pond, data-center lot + next-block
-  pad, silo and its pad, dairy and its pad, the cornfield-front track under
+  gate, barn window, the coop front/pads, pond, data-center lot + next-block
+  pad, silo and its pad, dairy and its pad, the wheat-field-front track under
   every clump, trash point and every employee home. Every 1×1 pad has a dirt
   tile under it. Employees **only
   walk on dirt**: routes are planned with A* over a dirt-only grid that avoids
-  active building footprints, simplified with line-of-sight checks that keep
-  each segment on the dirt network (crossing shared tile seams is allowed,
+  active building collision boxes, simplified with line-of-sight checks that
+  keep each segment on the dirt network (crossing shared tile seams is allowed,
   never cutting across grass). Idle employees stay where they are (no walking home). The `redpill`
   overlay draws employee paths with joined corner segments; a unit test checks
   patch connectivity and dirt-only routes.
@@ -179,11 +230,12 @@ placements live in `game/layout/tile-map.ts`.
 The camera is a slightly zoomed, top-down follow camera locked to the worker.
 A **day-night cycle** runs every 120 seconds (`DAY_NIGHT_CYCLE_SECONDS`):
 sky color, sun direction, ambient light and a warm dusk tint shift from daytime
-through sunset to night and back, derived from `elapsed` with no saved state.
-The night window is the **midnight core**, phase `0.6–0.95`
+through sunset to a **deep, dark night** and back, derived from `elapsed` with
+no saved state. The night window is the **midnight core**, phase `0.6–0.95`
 (`NIGHT_START_PHASE`/`NIGHT_END_PHASE` in `game/sim/day-cycle.ts`), though the
 clock can be pinned to midnight or noon with the `whatwedointheshadows` /
-`itshighnoon` cheats. The HUD shows a day/night widget (sun/moon icon, phase label, day number and cycle progress).
+`itshighnoon` cheats. The HUD shows a day/night widget (sun/moon icon, phase
+label, day number and cycle progress).
 Gameplay rules tied to the cycle:
 
 - **Weasels only raid at night**: no new weasels spawn during the day, and any
@@ -191,32 +243,35 @@ Gameplay rules tied to the cycle:
 - **No new customers at night**: customer spawning pauses after dark, while
   customers already in the queue stay in line and keep their normal patience.
 - **GUI**: all farm info lives inside the game frame. A compact HUD shows cash,
-  loan, queue, carrying and day/night with hover tooltips for details; an icon
-  rail toggles slide-over drawers (loans, farm buildings — coops, upgrades
-  and data center in one tab —, staff, progress and help), a fullscreen toggle
-  (`F` also toggles fullscreen on the game frame) and the reset button.
-  The progress drawer shows a rolling one-hour egg production chart (cumulative
-  laid / collected / cooked / sold sampled once per simulated minute), an egg
-  funnel bar chart (laid → collected → cooked → sold, scaled to eggs laid), an
-  egg-fate stacked bar (sold / cooked / spoiled) and stat tiles for customers
-  served, rotten, trashed and exploded customers. There is no external side
-  panel. The frame is 4:3 on desktop and switches to a taller aspect on small
-  screens.
-  The worker collides with the sales stand, the 5×3 pond and any building only
-  **once it actually exists** (the built barn, unlocked coops, the pre-built
-  level-1 silo, dairy, bakery and at least one data-center block); unpurchased
-  plots stay walkable flat ground. The pickup truck is a solid 2×3 tile
-  obstacle whenever it is on the farm. The worker is clamped inside the fenced
-  tile bounds inset by `WORKER_FENCE_CLEARANCE` (`0.35`, matching the worker
-  radius), so its body never overlaps the perimeter fence rails — for WASD
-  movement, click targets, pathfinding and collision push-out. The stand's
-  counter is a solid obstacle, so the worker cannot walk through it.
+  loan, queue, carrying (eggs, wheat, milk) and day/night with hover tooltips;
+  an icon rail toggles slide-over drawers (loans, farm buildings — coop, dairy,
+  upgrades, lamps and data center —, staff, progress and help), a fullscreen
+  toggle (`F` also toggles fullscreen on the game frame) and the reset button.
+  The progress drawer shows a rolling one-hour **egg & milk production chart**
+  (cumulative laid / collected / cooked / sold and **milk produced / collected /
+  churned / sold**, sampled once per simulated minute), an egg funnel bar chart
+  (laid → collected → cooked → sold, scaled to eggs laid), an egg-fate stacked
+  bar (sold / cooked / spoiled), **milk production stat tiles**, and stat tiles
+  for customers served, rotten, trashed and exploded customers. There is no
+  external side panel. The frame is 4:3 on desktop and switches to a taller
+  aspect on small screens.
+- **Collision & anti-noclip**: the worker collides with the sales stand, the
+  5×3 pond, the trash bin, the pickup truck (whenever on the farm), and any
+  building **once it actually exists** (the built barn, the coop house, the
+  pre-built level-1 silo, dairy, bakery and at least one data-center block).
+  **Building collision boxes are exact mesh-aligned `ColliderBox`es and do not
+  need to snap to the 1×1 tile grid**, preventing noclip around angled roofs,
+  porticos, or offset props. Unpurchased plots stay walkable flat ground. The
+  worker is clamped inside the fenced tile bounds inset by
+  `WORKER_FENCE_CLEARANCE` (`0.35`, matching the worker radius), so its body
+  never overlaps the perimeter fence rails — for WASD movement, click targets,
+  pathfinding and collision push-out.
 
 ## Controls
 
 - `WASD` / arrow keys: move the worker.
-- Tap / click the ground: walk to that point (grid A* pathfinds around
-  buildings and obstacles inside the farm bounds).
+- Tap / click the ground: walk to that point (A* pathfinds around building
+  collision boxes inside the farm bounds).
 - `F`: toggle fullscreen on the game frame (ignored while typing or in dialogs;
   `Esc` exits fullscreen natively).
 - Walking close to a station performs its interaction automatically.
@@ -236,10 +291,10 @@ case-insensitively:
 - `toobigtofail` — erases every taken loan (marks it fully paid and all
   milestones reached) without changing the wallet, earnings, or stats; the
   data-center pad unlocks as if the loans had been repaid.
-- `redpill` — toggles the debug overlay: walkable farm bounds, collision
-  footprints filled with red diagonal hatching, purchase pad boxes, worker
-  footprint, AI target points, employee/weasel pathway lines and a live FPS
-  readout in the canvas corner.
+- `redpill` — toggles the debug overlay: walkable farm bounds, exact building
+  collision boxes filled with red diagonal hatching, purchase pad boxes, worker
+  footprint, AI/chicken pathfinding target points, employee/weasel pathway
+  lines and a live FPS readout in the canvas corner.
 - `kaboomerang` — instantly explodes every mad customer who already gave up
   waiting and is walking home angry (`phase === 'leaving' &&
   leaveReason === 'angry'`, plus any waiting customer whose anger has reached 1
@@ -254,11 +309,11 @@ case-insensitively:
   lighting and normal daytime spawning apply regardless of `elapsed`. The lock
   persists in `cheats.timeOverride`.
 - `youspinmeround` — viewer-only command that opens the **Model showcase**
-  dialog: every building, level variant, worker, helper, customer, weasel and
-  corn model spinning in place on a grid (`Object | Lv 1..5`). Only three rows
-  are visible at a time; `W`/`S`, the mouse wheel or a swipe scrolls smoothly
-  through all rows. `Esc` or the close button returns to the game. It never
-  modifies game state and never marks the save as cheated.
+  dialog: every building, level variant, worker, helper, customer, weasel, cow
+  and wheat model spinning in place on a grid (`Object | Lv 1..5`). Only three
+  rows are visible at a time; `W`/`S`, the mouse wheel or a swipe scrolls
+  smoothly through all rows. `Esc` or the close button returns to the game. It
+  never modifies game state and never marks the save as cheated.
 
 Gameplay cheats permanently mark the save as `cheated`, which disqualifies it
 from all five Egg Tower achievements (already-earned achievements stay earned).
@@ -266,9 +321,10 @@ The viewer-only showcase command is exempt.
 
 ## Worker loop
 
-1. **Coops**: walking near an unlocked coop collects its laid eggs into the
-   basket up to carrying capacity. Each coop lays eggs based on its number of
-   hens (`layTimer += dt * hens`), capped at the coop egg capacity.
+1. **Chicken coop**: walking near the coop collects its laid eggs into the
+   basket up to carrying capacity. Each hen lays eggs based on the fixed
+   interval (`90 s` per hen while fed wheat from the silo), capped at the coop
+   egg capacity.
 2. **Barn kitchen**: walking near the kitchen deposits carried raw eggs into the
    kitchen (up to raw capacity) and picks up cooked eggs into the basket (up to
    carrying capacity, cooked first).
@@ -282,41 +338,40 @@ The viewer-only showcase command is exempt.
    sales pause until cleared at the trash bin. Star customers pay double. A
    served customer walks away with a spinning coin indicator; an impatient
    customer leaves angry with a red `!`.
-4. **Purchase pads (in-world buying)**: upgrades, coop plots, hens and hired
-   help are bought on the map, not from the overlay drawers. Each purchase is a flat
-   **ground squircle** with its upgrade type and **remaining amount** printed
-   directly on the floor (no floating billboards or pill tags) and a slim
-   progress strip along its bottom edge. Pad titles and the `Locked` note are
-   localized through the scene's `resolveStationTitle` hook. The worker must **stop on a pad for
-   666 ms** (`PURCHASE_DWELL_SECONDS = 0.666`) before its bank activates; walking
-   off or moving resets the dwell timer and pauses banking. Once active, standing
-   on the pad moves wallet money into that purchase's bank at the derived
-   `purchaseBankRate` (`$12/s + $3/s per worker level`), with the rate
-   multiplier ramping by `PURCHASE_BANK_RAMP_PER_SECOND = 0.25` per second of
-   active standing and capping at `PURCHASE_BANK_RAMP_MAX_MULTIPLIER = 2.5×`
-   (for example, ~1.5× after 2 seconds and the `2.5×` cap after 6 seconds).
-   **Any purchase fully covered by wallet cash completes within 3 seconds**
-   (`PURCHASE_MAX_COMPLETE_SECONDS = 3`): when the wallet can pay the remaining
-   cost the top-up rate scales up so expensive pads finish inside that window. The bank completes the purchase
+4. **Purchase pads (in-world buying)**: upgrades, lamps, hens, cows, and hired
+   help are bought on the map, not from the overlay drawers. Each purchase is a
+   flat **ground squircle** with its upgrade type and **remaining amount**
+   printed directly on the floor (no floating billboards or pill tags) and a
+   slim progress strip along its bottom edge. Pad titles and the `Locked` note
+   are localized through the scene's `resolveStationTitle` hook. The worker
+   must **stop on a pad for 666 ms** (`PURCHASE_DWELL_SECONDS = 0.666`) before
+   its bank activates; walking off or moving resets the dwell timer and pauses
+   banking. Once active, standing on the pad moves wallet money into that
+   purchase's bank at the derived `purchaseBankRate`
+   (`$12/s + $3/s per worker level`), ramping by
+   `PURCHASE_BANK_RAMP_PER_SECOND = 0.25` per second of active standing up to
+   `PURCHASE_BANK_RAMP_MAX_MULTIPLIER = 2.5×`. **Any purchase fully covered by
+   wallet cash completes within 3 seconds** (`PURCHASE_MAX_COMPLETE_SECONDS = 3`).
+   Partially banked pads can be refunded from the Buildings drawer; the banked
+   cash returns to the wallet and the pad resets. The bank completes the purchase
    automatically when it reaches the cost:
-   - **Coop plots 2–3** are ground outlines (no standing shack model) with their
-     remaining amount printed on the floor; stopping inside for 666 ms activates
-     the accelerated bank and buys the coop (one hen moves in) on completion.
-   - **Upgrades** (worker, market, kitchen, queue) level up on completion;
-     their floor label shows the amount still owed. Worker/market/queue have 5
-     levels; the barn kitchen has 3 levels.
-   - **Hen pad** buys one hen into that unlocked coop up to its quota.
-   - **Quota pad** (3 levels) raises that coop's maximum hens and its visual
+   - **Upgrades** (worker, market, kitchen) level up on completion; worker and
+     market have 5 levels, the barn kitchen has 3 levels. (**No queue upgrade.**)
+   - **Marketing campaign (1-day boost)**: activates a **1-day (`60 s`)**
+     marketing buff that raises star customer chance and order size; when the
+     timer expires (`marketingRemaining <= 0`) the boost ends and the pad
+     becomes purchasable again.
+   - **Lamp pads (8 individual lamps)**: each lamp post has its own ground pad;
+     buying it installs that lamp so it lights up at night.
+   - **Hen pad**: buys one hen into the single coop up to its quota.
+   - **Quota pad** (3 levels): raises the coop's maximum hens and its visual
      model tier.
-   - **Storage pad** (3 levels) raises that coop's egg capacity (4 → 8 → 12).
-   - **Automation pads** unlock only once the progress requirement is met; until
-     then the pad is marked locked.
-     Pads are spread around their related buildings with clear gaps, and the
-     farm keeps wide paths and outer fields so it stays sparse. The overlay drawers
-     only show progress/status; they have no purchase buttons.
+   - **Storage pad** (3 levels): raises the coop's egg capacity.
+   - **Automation pads**: unlock only once the progress requirement is met;
+     until then the pad is marked locked.
 5. **Rotten eggs & trash**: eggs have a freshness timer of `EGG_ROT_SECONDS =
    120` seconds (~2 game days). One fresh egg per stock turns rotten every 120s
-   in each unlocked coop (`eggs` + `rotten`), in the kitchen (`raw`/`cooked` +
+   in the coop (`eggs` + `rotten`), in the kitchen (`raw`/`cooked` +
    `rawRotten`/`cookedRotten` with separate rot timers per stock) and in the
    sales stand; carried eggs (worker and employees) also rot into
    `carriedRotten`. Rotten eggs cannot be sold, cooked, picked up for cooking
@@ -327,36 +382,37 @@ The viewer-only showcase command is exempt.
    trash bin discards the worker's carried rotten eggs and the rotten stock of
    any coop, kitchen or stand within `TRASH_INTERACTION_RADIUS = 2.2` (free, no
    disposal fee).
-6. **Hens & weasels**: each unlocked coop has its own **Hen** pad (`$15`) buying
-   directly into that coop up to its quota capacity, a **Quota** pad (`$40` base,
-   `×1.8`/level, 3 levels; max hens `3 → 5 → 7`), and a **Storage** pad (`$35`
-   base, `×1.8`/level, 3 levels; eggs `4 → 8 → 12`). There is **no coop
-   laying-speed upgrade**—the laying interval is fixed at **1 egg per 1.5
-   in-game days (`LAY_INTERVAL_SECONDS = 90` s per hen)** while fed corn from
-   the silo. Weasels never eat the last two hens of a coop. Every 25–50 seconds
-   (first raid after 30 seconds, max two active) a weasel **burrows up from
-   underground** under a random coop that has more hens than its protected
-   count: a dirt hole opens in the coop yard and the weasel surfaces
-   (`WEASEL_DIG_SECONDS = 1.1`), clamps onto the targeted hen and drags it down
-   into the hole (`WEASEL_GRAB_SECONDS = 0.9`), then ducks back under while the
-   hole closes (`WEASEL_RETREAT_SECONDS = 0.8`). The hen is removed at the end
-   of the grab (`chickensLost += 1`, must be rebought for `$15`). Hens keep
-   laying on their normal timers until taken.
-7. **Upgrades**: worker, market and queue have 5 levels; kitchen and the six
-   later tracks have 3 levels. They improve capacity, speed, prices, customer
-   demand/patience/spawn rates, queue size, stand capacity and cook speed.
-   **Cold cellar** slows rot everywhere by 15% per level (down to 40% of the
-   base rate), **irrigation** shortens corn regrowth and hand-pick hold time
-   while multiplying scythe and hand-pick corn yield by +1 per level,
-   **guard dog** lengthens weasel raid intervals and protects one extra hen per
-   level, **marketing** raises star customer chance and order size, and
-   **bakery/dairy** upgrades bake/churn faster and in larger batches.
+6. **Hens, free-roam pathfinding & weasels**: the single large coop has its own
+   **Hen** pad (`$15`), **Quota** pad (`$40` base, `×1.8`/level, 3 levels; max
+   hens `4 → 8 → 12`), and **Storage** pad (`$35` base, `×1.8`/level, 3 levels;
+   eggs `6 → 12 → 18`). There is **no coop laying-speed upgrade**—the laying
+   interval is fixed at **1 egg per 1.5 in-game days (`LAY_INTERVAL_SECONDS = 90`
+   s per hen)** while fed wheat from the silo. Chickens roam the expanded 7×6
+   fenced yard using **pathfinding** to navigate cleanly around the hen house
+   stilts, ramp, nest boxes, trough, and fence. Weasels never eat the last two
+   hens. Every 25–50 seconds at night (first raid after 30 seconds, max two
+   active) a weasel burrows up (`WEASEL_DIG_SECONDS = 1.1`), grabs a hen
+   (`WEASEL_GRAB_SECONDS = 0.9`), and retreats (`WEASEL_RETREAT_SECONDS = 0.8`),
+   incrementing `chickensLost`.
+7. **Upgrades**: worker and market have 5 levels; kitchen and the persistent
+   later tracks (cold cellar, irrigation, guard dog, bakery oven, dairy churn)
+   have 3 levels. (**Queue upgrade is removed.**)
+   - **Cold cellar** slows rot everywhere by 15% per level (down to 40% of the
+     base rate).
+   - **Irrigation** shortens wheat regrowth and hand-pick hold time while
+     multiplying scythe and hand-pick wheat yield by +1 per level.
+   - **Guard dog** lengthens weasel raid intervals and protects one extra hen
+     per level.
+   - **Marketing (1-day temporary campaign)** raises star customer chance and
+     order size for `DAY_SECONDS` (`60 s`), then expires automatically.
+   - **Bakery/dairy** upgrades bake/churn faster and in larger batches.
 8. **Automation employees**: see below.
 
 ## Customer queue
 
 - Customers arrive on a deterministic PRNG schedule (`customerSpawnMin` /
-  `customerSpawnMax` derived from the queue upgrade) while below queue capacity.
+  `customerSpawnMax` — fixed base values; **queue upgrade removed**) while
+  below the fixed queue capacity.
 - New customers walk from the west lane to the next free queue slot, then wait
   at the counter in first-come-first-served order.
 - Each customer has a demand and a patience meter (rendered as a small
@@ -365,7 +421,12 @@ The viewer-only showcase command is exempt.
   anger `1` they leave angry.
 - Served customers and angry customers walk east toward the exit and are
   removed once they reach it.
-- Star customers (`starChance`) pay `2×` the sale value.
+- Star customers (`starChance`, boosted during an active 1-day **marketing**
+  campaign) pay `2×` the sale value.
+- **Orders**: customers only request goods whose producing building exists
+  (eggs always; bakery goods once the bakery is built; milk/cheese/butter once
+  dairy is built). Orders may be **partially fulfilled**: matching fresh items
+  sell and the rest of the order stays open until filled or patience runs out.
 - **Stand staffing & fresh stock**: the sales stand sells **only fresh stock**
   (`eggs`, `cookedEggs`, and any unlocked specialty goods). It serves the front
   waiting customer automatically whenever it is staffed (**worker within
@@ -382,29 +443,37 @@ The viewer-only showcase command is exempt.
 
 One real-world minute is compressed into one in-game day (`DAY_SECONDS = 60`).
 
-| Item                     | Value                                                                  |
-| ------------------------ | ---------------------------------------------------------------------- |
-| Raw egg                  | `$3.00` + `$1.50` per market level                                     |
-| Cooked egg               | `$7.00` + `$2.00` per market level + `$4.00` per kitchen level         |
-| Hen                      | `$15.00` (per-coop Hen pad, up to that coop's capacity)                |
-| Hen lay interval         | `90 s` per hen (1 egg / 1.5 in-game days; no speed upgrade)            |
-| Egg picker               | `$80` hire + `$3.00`/day wage (requires `barn.built`)                  |
-| Cook                     | `$150` hire + `$4.00`/day wage (requires `barn.built`)                 |
-| Stand carrier            | `$250` hire + `$3.00`/day wage                                         |
-| Trash collector          | `$180` hire + `$3.00`/day wage                                         |
-| Harvester                | `$320` hire + `$4.00`/day wage (corn-only tracked machine)             |
-| Coop plots 2–3           | `$200`, `$600`                                                         |
-| Coop Quota upgrade       | `$40` base, `×1.8` per level (per coop, 3 levels; max hens 3→5→7)      |
-| Coop Storage upgrade     | `$35` base, `×1.8` per level (per coop, 3 levels; eggs 4→8→12)         |
-| Loan offers              | Small `$1,000`/`15%`, Medium `$3,000`/`25%`, Large `$7,000`/`30%`      |
-| Egg rot time             | `120 s` (`EGG_ROT_SECONDS`)                                            |
-| Data center              | 5 blocks after loan payoff, `$3,000` base, `×2` per level ($93k total) |
-| Pickup truck prices      | Raw `$1.10`, cooked `$1.70` (+ upgrades); 40-egg bed, 55–80 s visits   |
-| Corn hand-pick bar       | `2.5 s` fill-up bar (scaled by irrigation)                             |
-| Truck departure bar      | `100% → 0%` drain bar over `PICKUP_TRUCK_MAX_WAIT_SECONDS`             |
-| Purchase bank fill rate  | `$12/s` + `$3/s` per worker level, ramping `+0.25/s` to `2.5×`         |
-| Pad activation delay     | `0.666 s` (`PURCHASE_DWELL_SECONDS`)                                   |
-| Max funded purchase time | `3 s` (`PURCHASE_MAX_COMPLETE_SECONDS`)                                |
+| Item                     | Value                                                                                                                 |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| Raw egg                  | `$3.00` + `$1.50` per market level                                                                                    |
+| Cooked egg               | `$7.00` + `$2.00` per market level + `$4.00` per kitchen level                                                        |
+| Bread                    | `$14.00` + `$3.00` per market level                                                                                   |
+| Milk                     | `$6.00` + `$1.50` per market level                                                                                    |
+| Cheese                   | `$18.00` + `$4.00` per market level                                                                                   |
+| Butter                   | `$11.00` + `$2.50` per market level                                                                                   |
+| Hen                      | `$15.00` (coop Hen pad, up to coop Quota capacity)                                                                    |
+| Hen lay interval         | `90 s` per hen (1 egg / 1.5 in-game days; no speed upgrade)                                                           |
+| Egg picker               | `$80` hire + `$3.00`/day wage (requires `barn.built`)                                                                 |
+| Cook                     | `$150` hire + `$4.00`/day wage (requires `barn.built`)                                                                |
+| Stand carrier            | `$250` hire + `$3.00`/day wage                                                                                        |
+| Trash collector          | `$180` hire + `$3.00`/day wage                                                                                        |
+| Harvester                | `$320` hire + `$4.00`/day wage (wheat-only tracked machine)                                                           |
+| Coop Quota upgrade       | `$40` base, `×1.8` per level (3 levels; max hens 4→8→12)                                                              |
+| Coop Storage upgrade     | `$35` base, `×1.8` per level (3 levels; eggs 6→12→18)                                                                 |
+| Cow                      | `$60` (dairy pasture; max 4 cows)                                                                                     |
+| Dairy pasture            | `$240` (includes 1 cow)                                                                                               |
+| Bakery                   | `$180`                                                                                                                |
+| Marketing campaign       | Temporary **1-day (`60 s`)** boost; expires after 1 day                                                               |
+| Lamp posts (×8)          | Individually purchasable per post                                                                                     |
+| Loan offers              | Small `$1,000`/`15%`, Medium `$3,000`/`25%`, Large `$7,000`/`30%`                                                     |
+| Egg rot time             | `120 s` (`EGG_ROT_SECONDS`)                                                                                           |
+| Data center              | 5 blocks after loan payoff, `$3,000` base, `×2` per level ($93k total); `+10%` sale multiplier per block (`1.5×` max) |
+| Pickup truck prices      | Raw `$1.10`, cooked `$1.70` (+ upgrades); 40-egg bed, 55–80 s visits                                                  |
+| Wheat hand-pick bar      | `2.5 s` fill-up bar (scaled by irrigation)                                                                            |
+| Truck departure bar      | `100% → 0%` drain bar over `PICKUP_TRUCK_MAX_WAIT_SECONDS`                                                            |
+| Purchase bank fill rate  | `$12/s` + `$3/s` per worker level, ramping `+0.25/s` to `2.5×`                                                        |
+| Pad activation delay     | `0.666 s` (`PURCHASE_DWELL_SECONDS`)                                                                                  |
+| Max funded purchase time | `3 s` (`PURCHASE_MAX_COMPLETE_SECONDS`)                                                                               |
 
 ### Daily costs & negative balance
 
@@ -416,9 +485,9 @@ This charge is **unconditional**: the wallet may go negative to cover it
 (`coins` is not clamped at 0). A daily charge that leaves the wallet negative
 (`coins < 0`) counts as a **negative day** and increments the consecutive
 negative streak. The shortfall is the overdue amount (`-coins`). While payroll
-is unpaid all hired employees stop working; hens keep eating corn from the silo
-(or pause when it is empty). As soon as a sale brings the wallet back to zero
-or positive, the overdue amount is settled instantly, the streak resets to
+is unpaid all hired employees stop working; hens keep eating wheat from the
+silo (or pause when it is empty). As soon as a sale brings the wallet back to
+zero or positive, the overdue amount is settled instantly, the streak resets to
 zero, the unpaid flag clears and staff resumes.
 
 ### Loans, repayment, negative cash & game over
@@ -445,12 +514,7 @@ zero, the unpaid flag clears and staff resumes.
   immediately (`repayLoan`), or use the full payoff shortcut when affordable;
   partial payments still garnish future sales until the loan reaches `$0`.
 - The data-center pad stays locked until at least one taken loan is fully
-  repaid and no other taken loan still has a balance. If no loan was ever
-  taken, sales still pay `100%` into the wallet, but the data center needs a
-  repaid loan to unlock.
-- Legacy saves containing the old single `loan` object are migrated into a
-  taken Medium loan; the current save format still uses version 2 under
-  `egg-tower-save-v2`.
+  repaid and no other taken loan still has a balance.
 - **Negative-day rule**: the daily wages charge can push the wallet
   negative. The HUD shows **three dots under the cash badge**: they start white
   and turn red one by one as the consecutive negative streak reaches 1, 2 and 3.
@@ -462,41 +526,46 @@ zero, the unpaid flag clears and staff resumes.
   creates a fresh farm; the saved game-over state is persisted so reload shows
   the same outcome.
 
-## Corn, silo, feeding & new products
+## Wheat, silo, feeding, cows & bread
 
-- **Starter farm**: a new farm starts with **$50** cash, the first coop
-  unlocked (2 hens), a **pre-built level-1 silo**, the **scythe** pad (`$10`)
-  available from the very start, and **no barn** — the barn plot (`$25`) is a
-  starter purchase. The starter cash covers the barn plot and scythe (`$35`)
+- **Starter farm**: a new farm starts with **$50** cash, the single large coop
+  unlocked (2 hens), a **pre-built level-1 wheat silo**, the **scythe** pad
+  (`$10`) available from the very start, and **no barn** — the barn plot (`$25`)
+  is a starter purchase. The starter cash covers the barn plot and scythe (`$35`)
   with a little left over; the silo upgrade (`$27` for level 2) comes from the
-  first profits, so the corn→silo→feed loop is affordable debt-free. The silo
-  pad only upgrades the pre-built silo to levels 2–3. The bakery and dairy
-  remain optional later purchases on their pads. Existing saves whose silo was
-  unbuilt normalize to a built level-1 silo on load.
+  first profits, so the wheat→silo→feed loop is affordable debt-free. The silo
+  pad only upgrades the pre-built silo to levels 2–3. All **8 lamp posts** start
+  unbuilt on their own pads. The bakery and dairy remain optional later
+  purchases on their pads. Existing saves whose silo was unbuilt normalize to
+  a built level-1 silo on load.
 - **Scythe**: purchasable one-time tool pad next to the silo upgrade pad.
-  Without it the worker can hand-pick one cob per
-  `CORN_HAND_PICK_SECONDS = 2.5` s hold (with a fill-up progress bar). With it
-  the worker carries a scythe and walking through mature corn instantly cuts
-  the clump for two cobs that stack on the worker's head and count toward carry
-  capacity.
-- **Silo**: pre-built at level 1 on a fresh farm (2×2 tiles) with capacity
-  tiers 2–3 bought from its 1×1 pad. Walking near it deposits carried corn
-  cobs; clumps regrow over time.
-- **Feeding coops**: hens only lay while fed corn from the silo. Laying
-  consumes corn per laying hen over time (a coop that is already full does not
-  eat); with no silo or an empty silo, laying pauses and the HUD warns
-  `No corn — hens are not laying`. There is no cash feed cost: wages are the
-  only daily charge (the three-day negative balance rule remains).
-- **Goods**: `rawEgg`, `cookedEgg`, `corn`, `cornmeal`, `cornbread`, `milk`,
+  Without it the worker can hand-pick one wheat sheaf per
+  `WHEAT_HAND_PICK_SECONDS = 2.5` s hold (with a fill-up progress bar). With it
+  the worker carries a scythe and walking through mature wheat instantly cuts
+  the clump for two sheaves that stack on the worker's head and count toward
+  carry capacity. Manual hand-picking works even when the wallet is negative.
+- **Wheat silo**: pre-built at level 1 on a fresh farm with capacity tiers 2–3
+  bought from its 1×1 pad. Walking near it deposits carried wheat sheaves;
+  clumps regrow over time.
+- **Feeding animals & people**: hens only lay while fed **wheat** from the
+  silo. Laying consumes wheat per laying hen over time (a coop that is already
+  full does not eat); with no silo or an empty silo, laying pauses and the HUD
+  warns `No wheat — hens are not laying`. There is no cash feed cost: wages are
+  the only daily charge (the three-day negative balance rule remains). Wheat is
+  also milled into **flour** and baked into **bread** for customers.
+- **Goods**: `rawEgg`, `cookedEgg`, `wheat`, `flour`, `bread`, `milk`,
   `cheese` and `butter` share a generic stock model across barn, silo, stand,
   worker and employee carry.
-- **Bakery**: purchasable barn add-on. Once built, the barn can mill silo corn
-  into `cornmeal` and bake `cornmeal + rawEgg` into `cornbread`; customers can
-  order cornbread and its price scales with market level.
-- **Dairy pasture**: purchasable plot with cows and milk cans. Milk
-  accumulates over time up to pasture capacity; the **worker** collects milk
-  cans manually and carries them to the barn. The barn churns `milk` into
-  `cheese` and `butter`, and customers can order them once dairy is built.
+- **Bakery**: purchasable barn add-on. Once built, the barn mills silo wheat
+  into `flour` and bakes `flour + rawEgg` into `bread`; customers can order
+  bread and its price scales with market level.
+- **Dairy pasture & cows**: purchasable plot with cows and milk cans. Cows
+  produce milk over time up to pasture capacity (each cow contributes to milk
+  output, tracked in `stats.milkProduced`, `stats.milkCollected`,
+  `stats.milkChurned`, and `stats.milkSold`). The **worker** collects milk cans
+  manually and carries them to the barn, where milk is churned into `cheese`
+  and `butter`. Customers can order milk, cheese, and butter once dairy is
+  built.
 
 ## Automation employees
 
@@ -510,31 +579,33 @@ machine** (`harvester`), for five total automation pads (`farmhand` has been
 removed; legacy saves drop any `farmhand` entry on load):
 
 - **Egg picker** (`autoCollector`, `$80`, `$3/day`, requires `barn.built`,
-  capacity `4+2×(worker−1)`): walks to an unlocked coop with eggs, picks up raw
-  eggs, and carries them to the barn kitchen. Covers the coop→barn route only.
+  capacity `4+2×(worker−1)`): walks to the coop when eggs are waiting, picks up
+  raw eggs, and carries them to the barn kitchen. Covers the coop→barn route only.
 - **Cook** (`autoCook`, `$150`, `$4/day`, requires `barn.built`): stays at the
-  barn window and keeps the kitchen cooking whenever raw eggs wait and cooked
-  storage has room.
+  barn window and keeps the kitchen of the barn running: cooks raw eggs,
+  mills wheat into flour, bakes flour + rawEgg into bread, and churns milk into
+  cheese and butter whenever those buildings unlock.
 - **Stand carrier** (`marketRunner`, `$250`, `$3/day`, capacity
-  `4+2×(worker−1)`): takes cooked eggs first (and raw eggs if space remains)
-  from the barn kitchen and carries them to the sales stand, then returns to
-  the barn. The stand only sells when the worker is nearby or this paid
-  carrier is physically at the stand. If the stand is full, the carrier waits
-  there with an empty path and retries the deposit until space opens.
+  `4+2×(worker−1)`): carries every fresh sellable good (`cookedEgg`, `bread`,
+  `cheese`, `butter`, `milk`, `rawEgg`) from the barn kitchen to the sales
+  stand, then returns to the barn. The stand only sells when the worker is
+  nearby or this paid carrier is physically at the stand. If the stand is full,
+  the carrier waits there with an empty path and retries the deposit until
+  space opens.
 - **Trash collector** (`autoTrash`, `$180`, `$3/day`, requirement `eggsLaid >=
-  20`, capacity as other pickers): roams to coops, kitchen or stand with rotten
-  eggs, picks up the rotten ones (`collect-rotten`) and dumps them at the
-  trash bin (`deliver-trash`), then idles beside the bin. Spoiled specialty
-  goods stay for the worker to clear on foot at the bin.
-- **Harvester** (`harvester`, `$320`, `$4/day`, requirement `cornHarvested >=
+  20`, capacity as other pickers): roams to the coop, kitchen or stand with
+  rotten goods, picks up the rotten eggs and spoiled specialty goods and dumps
+  them at the trash bin (`collect-rotten` → `deliver-trash`), then idles beside
+  the bin.
+- **Harvester** (`harvester`, `$320`, `$4/day`, requirement `wheatHarvested >=
   12`, capacity `base + 8`, 15% faster): a tracked machine that drives out to
-  every ripe corn clump, reaps it, carries the load to the silo and repeats
+  every ripe wheat clump, reaps it, carries the load to the silo and repeats
   until no mature clumps remain, then idles. It does not collect milk (milk
   collection from the dairy pasture is manual for the player). A full silo
   keeps it standing still in place until room opens.
 
 Employees **only walk on dirt paths** (A* over the shared path grid restricted
-to dirt patches and clear of active building footprints; line-of-sight
+to dirt patches and clear of active building collision boxes; line-of-sight
 simplification stays on dirt; legacy off-path positions walk to the nearest
 dirt). When idle they **stand still** — they do not walk home and their walk
 animation stops. Their carried goods balance in a stack on top of their heads.
@@ -546,14 +617,14 @@ requirement is still met.
 
 ## Visual feedback
 
-- Egg transfer events animate flying eggs for pickups/drops.
+- Egg and milk transfer events animate flying items for pickups/drops.
 - **Standardized world progress bars** share one visual convention (`mode: 'fill' | 'drain'`):
   - **Fill-up bars (0% → 100%):** action and production timers/counts.
-    - **Corn hand-picking:** slim bar above the clump/worker filling over
-      `CORN_HAND_PICK_SECONDS` (`2.5 s`, scaled by irrigation); resets
+    - **Wheat hand-picking:** slim bar above the clump/worker filling over
+      `WHEAT_HAND_PICK_SECONDS` (`2.5 s`, scaled by irrigation); resets
       immediately if the worker walks away.
-    - **Coop laying & kitchen cooking:** above-head fill bars; full bars
-      flash red.
+    - **Coop laying, cow milking & kitchen cooking:** above-head fill bars;
+      full bars flash red.
     - **Pickup truck load capacity:** `loaded / 40` fill bar above the truck bed.
     - **Purchase pads:** bottom-edge strip filling after the `666 ms` dwell.
   - **Countdown bars (100% → 0%):** expiration and departure timers.
@@ -563,17 +634,19 @@ requirement is still met.
       whether to sprint over.
     - **Customer patience:** small drain bar inside or beneath the order bubble
       so impending anger is readable before a customer leaves.
+    - **Marketing campaign:** HUD/pad countdown showing remaining time in the
+      1-day (`60 s`) window.
 - Barn smoke puffs rise from the chimney while the kitchen is cooking.
-- The barn kitchen shelf and each coop hold wooden crates: eggs fill a 2x2 base
+- The barn kitchen shelf and the coop hold wooden crates: eggs fill a 2x2 base
   layer and additional eggs stack upward. The kitchen shows floating `Zzz` when
   cooking is stopped.
 - Order bubbles draw a count plus product pictogram per pending line (raw egg,
-  cooked egg, cornbread, cheese, butter) from `render/actors/order-bubble.ts` instead
-  of product names, so they stay readable in any locale.
+  cooked egg, bread, milk, cheese, butter) from `render/actors/order-bubble.ts`
+  instead of product names, so they stay readable in any locale.
 - Customers show a rotating star while waiting, an **order bubble** above their
   head with the products they want, a spinning coin when served and a red `!`
   when angry.
-- Carried corn cobs (and milk cans) stack on the worker's head like eggs. The
+- Carried wheat sheaves (and milk cans) stack on the worker's head like eggs. The
   worker visibly holds a scythe once purchased.
 - When the follow camera loses sight of the player character behind a building
   (barn, silo, coop, data center, truck, ...), a warm-white outline ring is
@@ -585,8 +658,9 @@ requirement is still met.
   uniform stripe and hat. Carried eggs now balance in a tall stack directly on
   top of the worker's or employee's head instead of sitting in a basket box on
   their body.
-- The HUD shows carried corn/milk, silo stock and a `No corn — hens are not
-  laying` warning; the front-customer badge shows the current order.
+- The HUD shows carried wheat/milk, silo stock, active marketing countdown, and
+  a `No wheat — hens are not laying` warning; the front-customer badge shows the
+  current order.
 - The HUD and overlay drawers use FontAwesome icons from `@maw/ui-lib` for cash,
   loan, queue, carrying, farm sections, upgrades and employees. The icon map
   includes `egg`, `basket`, `sackDollar`, `warehouse`, `store`, `kitchen`,
@@ -597,8 +671,8 @@ requirement is still met.
   a slim progress strip along its bottom edge (no floating billboards or pill
   labels). The strip only progresses after the worker has stopped on the pad
   for 666 ms, then fills faster the longer the worker stays. Locked automation
-  pads are dimmed and marked locked. Locked coop plots are ground outlines with
-  floor text and a progress strip.
+  pads are dimmed and marked locked. Locked barn, bakery and dairy plots are
+  ground outlines with floor text and a progress strip.
 - Sale popups show the wallet/garnish split in compact pills near the customer
   (`LABEL_SCALE = 0.006`, `360×96` canvases) so they no longer cover the stall.
 
@@ -631,17 +705,18 @@ flow and rendering/audio/GLB pipeline.
   farm-save writer). `stores/volume-settings.ts` persists music/SFX levels.
 - `game/` — pure simulation with no React/WebGL imports. `config/` holds
   balance, layout, progression and derived stats; `layout/` holds the 1×1 tile
-  grid, authored tile map and dirt path network; `economy/` holds money/loans
-  and goods stock helpers; `sim/` holds the simulation tick and its subsystems
-  (worker, kitchen, farm, rot, customers, sales, employees, truck, weasels,
-  targeting, collision, pathfinding, day cycle); `persistence.ts` is the save
-  parser; `station-registry.ts`/`stations.ts` define purchase pads and banking.
+  grid, exact off-grid `ColliderBox` definitions, and dirt path network;
+  `economy/` holds money/loans and goods stock helpers; `sim/` holds the
+  simulation tick and its subsystems (worker, kitchen, farm, cows/milk, rot,
+  customers, sales, employees, truck, weasels, chicken pathfinding, collision,
+  day cycle); `persistence.ts` is the save parser;
+  `station-registry.ts`/`stations.ts` define purchase pads and banking.
   Tests cover simulation, pacing (`pacing.test.ts`), map layout
   (`map-layout.test.ts`) and content contracts (`contracts.test.ts`).
 - `render/` — three.js scene and views: `scene.ts` and `sync.ts`; `core/`
   (world, materials, geometry, textures, camera, day/night, layouts, sprites);
   `glb/` (GLB loader, mount swapping, state-driven bindings); `models/`
-  (buildings, corn, datacenter, lamps, truck, ground textures, coop tiers,
+  (buildings, wheat, datacenter, lamps, truck, ground textures, coop tiers,
   upgrade props, stations, figures, fence, environment, showcase pieces);
   `actors/` (customers, employees, chickens, egg flights, floating coins,
   order bubbles, zzz); `showcase/` (model showcase grid); `debug-overlay.ts`.
@@ -711,7 +786,7 @@ music tracks in parallel). See
 
 Typing `youspinmeround` opens `ModelShowcase`
 (`render/showcase/showcase.ts`). It builds one row per model family
-(`SHOWCASE_ROWS`, 14 rows), loads every variant's authored GLB directly,
+(`SHOWCASE_ROWS`, 15 rows), loads every variant's authored GLB directly,
 normalizes it into its cell, draws fixed `Object`/`Lv 1..5` headers and
 per-row pills, and shows exactly three rows at a time. Pure grid and scroll
 math live in `render/showcase/showcase-layout.ts`. `W`/`S`, wheel and touch wheel scroll
@@ -733,13 +808,13 @@ egg stacks, progress bars, smoke, zzz, lid) and binds animated authored nodes
 (lit tower windows, the tower beacon, cows, milk cans, silo cobs, oven glow).
 Every model family is GLB-backed, and TS keeps only runtime scaffolding:
 
-- **GLB-backed:** coops (`coop-l1..l3`), barn (`barn-l1..l3`),
+- **GLB-backed:** coop (`coop-l1..l3`), barn (`barn-l1..l3`),
   `tower-l1..l5`, silo (`silo-l1..l3`), dairy (`dairy-l1..l3`), `bakery`,
   `stand`, `trash`, `worker`, `employee-l1..l5` per role, `harvester`,
-  `customer-l1..l4` by `colorIndex`, `weasel`, `corn`.
+  `customer-l1..l4` by `colorIndex`, `weasel`, `cow`, and `wheat`.
 - **Runtime scaffolding in TS:** chickens, egg stacks, progress bars, smoke
   puffs, zzz, the coop sign sprite, customer marks, the weasel burrow, the
-  worker's carried corn/scythe, and the cornfield.
+  worker's carried wheat/scythe, and the wheat field.
 - A failed GLB load leaves the slot empty (runtime scaffolding still renders)
   instead of drawing a duplicate procedural model. Bump `GLB_MODEL_VERSION` in
   `render/glb/gltf.ts` whenever models are re-exported.
@@ -749,13 +824,13 @@ project lives at `apps/web/assets-src/egg-tower/models.blend` — one Blender
 scene per GLB, named after the output file (`coop-l1`, `worker`, ...), with
 objects stored as `<scene>__<node name>` plus an `egg_tower_node` custom
 property holding the real node name. Edit the scene in Blender and export all
-33 GLBs with `pnpm --filter @maw/web run models:export`, then bump
+35 GLBs with `pnpm --filter @maw/web run models:export`, then bump
 `GLB_MODEL_VERSION` and run `pnpm --filter @maw/web run verify:egg-tower-models`.
 The scripts drive Blender from Node (`scripts/egg-tower-model-export/`); the
 Blender-side Python lives in `scripts/egg-tower-model-export/blender/`.
 
 - `coop-l1..l3`, `barn-l1..l3`, `tower-l1..l5`, `silo-l1..l3`, `dairy-l1..l3`
-- `bakery`, `stand`, `trash`, `weasel`, `corn`, `worker`
+- `bakery`, `stand`, `trash`, `weasel`, `cow`, `wheat`, `worker`
 - `employee-l1..l5`, `harvester`, `customer-l1..l4`
 
 `pnpm --filter @maw/web run models:seed` rebuilds `models.blend` from the GLBs
@@ -765,7 +840,7 @@ names (`figure`, `leftArm`, `lid`, `body`, `tail`, `carry`, `milkCan`, `cow`,
 `ovenGlow`, `skyscraperAntenna-1`, anchor nodes such as
 `eggStack`/`coopSign`/`coopProgress`, `rawEggStack`/`cookedEggStack`/
 `chimneySmoke`/`kitchenFire`/`kitchenProgress`/`kitchenZzz`/`standProgress`
-and the silo `cornModel-*` cobs) and materials (`kitchenFire`, `cornModel`,
+and the silo `wheatModel-*` sheaves) and materials (`kitchenFire`, `wheatModel`,
 `skyscraperGlassLit`).
 Anchor nodes are empty objects the runtime re-parents its dynamic children
 onto; placing them in the GLB keeps those children aligned across variants

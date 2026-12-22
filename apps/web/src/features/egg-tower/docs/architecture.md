@@ -28,7 +28,7 @@ egg-tower/
     stations.ts            station banking/completion, re-exports registry
     test-helpers.ts        shared simulation test fixtures
     config/                balance constants, layout, progression tables, derived stats
-    layout/                1×1 tile grid helpers, authored tile map, dirt path network
+    layout/                1×1 tile grid helpers, authored tile map, off-grid ColliderBoxes, dirt path network
     economy/               money/loans/payroll helpers, generic goods stock helpers
     sim/                   simulation tick and subsystems
       simulation.ts        public stepSimulation entry
@@ -36,7 +36,7 @@ egg-tower/
       create-state.ts      fresh-farm state
       sim-worker.ts        worker movement and interactions
       sim-kitchen.ts       kitchen processing and operating costs
-      sim-farm.ts          coops, cornfield, silo, dairy
+      sim-farm.ts          coop, wheat field, silo, cows/milk, dairy
       sim-rot.ts           egg spoilage
       sim-customers.ts     customer spawn, queue and patience
       sim-sales.ts         selling to customers (worker or stand)
@@ -72,12 +72,14 @@ egg-tower/
 - `stores/egg-tower.ts` is the single source of truth for the farm save
   (`useEggTowerStore`). Components read from it; the 3D scene advances a
   transient snapshot per frame and commits throttled snapshots back.
-- Persistence is Zustand `persist` + `localStorage` under `egg-tower-save-v2`
-  (version 2). Only `parseSavedState` in `game/persistence.ts` reads raw saves;
+- Persistence is Zustand `persist` + `localStorage` under `egg-tower-save-v4`
+  (version 4). Only `parseSavedState` in `game/persistence.ts` reads raw saves;
   the store calls it from `merge` and `migrate`. Invalid saves fall back to
-  `createInitialState()`. The rolling one-hour stat history is sampled from the
-  simulation clock (`game/stats-history.ts`) and packed by the store's
-  `partialize` as a baseline plus per-minute increments.
+  `createInitialState()`. Legacy v2/v3 fields (coops 2–3, `farmhand`, `queue`,
+  `corn*`, the old single `loan`) are normalized during parsing. The rolling
+  one-hour stat history is sampled from the simulation clock
+  (`game/stats-history.ts`) and packed by the store's `partialize` as a
+  baseline plus per-minute increments.
 - `stores/volume-settings.ts` persists music/SFX levels separately under
   `egg-tower-volume-settings-v1`.
 - The simulation is pure and deterministic: `stepSimulation(state, input, dt,
@@ -94,11 +96,15 @@ egg-tower/
 - `render/sync.ts` maps simulation state to scene views each frame (models,
   actors, progress bars, labels). Every model family mounts authored GLBs under
   `public/assets/egg-tower/models/`; TS only supplies runtime scaffolding
-  (actors, egg stacks, progress bars, smoke, sprites, cornfield) and
+  (actors, egg stacks, progress bars, smoke, sprites, wheat field) and
   placeholder slots for authored nodes.
+- Building collision uses exact mesh-aligned `ColliderBox`es (`{ minX, maxX,
+  minZ, maxZ }`) that do not need to align to the 1×1 tile grid.
 - Fullscreen layout: the farm uses `MeshToonMaterial` banded shading, sun
   shadows (`PCFSoftShadowMap`), fog and `ACESFilmicToneMapping`; `day-night.ts`
-  drives sky, sun and ambient colors from `elapsed` with no saved state.
+  drives sky, sun and ambient colors from `elapsed` with no saved state and
+  darkens unlit night areas, while individually purchased lamps light their
+  zones.
 - Ground: `ground-textures.ts` bakes grass and the dirt path union into one
   procedural canvas texture on the single ground mesh, avoiding per-patch
   z-fighting.
@@ -125,11 +131,11 @@ egg-tower/
   `kitchenFire`, `kitchenProgress`, `kitchenZzz`, `standProgress`, `lid`,
   `carry`, `ovenGlow`) and rebinds authored animated nodes (figure rigs
   `figure`/`head`/`leftArm`/`rightArm`/`leftLeg`/`rightLeg`, the lit tower
-  windows and `skyscraperAntenna-1` beacon, cows, milk cans, silo cobs, oven
-  glow) so the runtime animations drive the authored geometry. The TS side
-  only builds runtime scaffolding (chickens, egg stacks, progress bars, smoke
-  puffs, zzz, the sign sprite, customer marks, the weasel burrow, the
-  cornfield) and placeholder slots for authored nodes. A failed load leaves
+  windows and `skyscraperAntenna-1` beacon, cows, milk cans, silo wheat
+  sheaves, oven glow) so the runtime animations drive the authored geometry. The
+  TS side only builds runtime scaffolding (chickens, egg stacks, progress bars,
+  smoke puffs, zzz, the sign sprite, customer marks, the weasel burrow, the
+  wheat field) and placeholder slots for authored nodes. A failed load leaves
   the slot empty.
 - Cache busting: `GLB_MODEL_VERSION` in `render/glb/gltf.ts` is appended to
   every GLB URL; bump it whenever models are re-exported.
@@ -137,10 +143,10 @@ egg-tower/
   Blender scene per GLB (`coop-l1`, `worker`, ...). Objects are stored as
   `<scene>__<node name>` with an `egg_tower_node` property; the export script
   restores the node names, gives the glTF scene a `<name>-scene` label (so
-  three's `GLTFLoader` does not rename the root) and writes the 33 GLBs
+  three's `GLTFLoader` does not rename the root) and writes the 35 GLBs
   (`coop-l1..l3`, `barn-l1..l3`, `tower-l1..l5`, `silo-l1..l3`,
-  `dairy-l1..l3`, `bakery`, `stand`, `trash`, `weasel`, `corn`, `worker`,
-  `employee-l1..l5`, `harvester`, `customer-l1..l4`).
+  `dairy-l1..l3`, `bakery`, `stand`, `trash`, `weasel`, `cow`, `wheat`,
+  `worker`, `employee-l1..l5`, `harvester`, `customer-l1..l4`).
 - Commands (from `apps/web`): `pnpm run models:seed` bootstraps `models.blend`
   from the GLBs on disk; `pnpm run models:export` exports every scene;
   `pnpm run verify:egg-tower-models` checks bounds, base/centering, root node,
@@ -168,7 +174,7 @@ egg-tower/
 ## Model showcase
 
 `ModelShowcase.tsx` (`YOUSPINMEROUND`) mounts `render/showcase/showcase.ts`.
-`showcase-models.ts` lists the 14 model families (`SHOWCASE_ROWS`) and holds
+`showcase-models.ts` lists the 15 model families (`SHOWCASE_ROWS`) and holds
 `fitModelInSlot`; every cell loads its GLB variant directly via
 `getShowcaseVariantName`. `showcase-layout.ts` holds the pure 3-row
 grid/scroll math.
