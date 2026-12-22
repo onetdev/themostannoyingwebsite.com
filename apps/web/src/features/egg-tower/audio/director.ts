@@ -164,6 +164,9 @@ export class SfxDirector {
       this.sink('truck-sale');
       return;
     }
+    if (event.type === 'loan-milestone') {
+      this.sink('achievement-unlock');
+    }
   }
 
   private playStateDeltas(prev: GameState, next: GameState): void {

@@ -96,6 +96,12 @@ export function EggTowerGame() {
   const padModeRef = useRef<'none' | 'dwell' | 'bank'>('none');
   const achievements = useAchievementTracker(storeGame);
 
+  // Persist hydration is skipped at module load so server and first client
+  // renders match; rehydrate after mount and let the store flag readiness.
+  useEffect(() => {
+    void useEggTowerStore.persist.rehydrate();
+  }, []);
+
   // Respect the global sound preference and browser autoplay rules: the audio
   // context stays locked until the first user gesture inside the game.
   useEffect(() => {
@@ -199,20 +205,25 @@ export function EggTowerGame() {
       // The data center ambience is silent until a block is built, then gets
       // louder and slightly higher-pitched with every added level (1–5).
       sfx.syncDataCenterHum(next.dataCenterLevel);
-      // Surface truck arrival and payout announcements to the HUD.
+      // Surface truck and loan milestone announcements to the HUD. Do not
+      // break on the first match: one tick can emit several events and the
+      // last announcement wins.
       for (const event of events) {
         if (event.type === 'truck-arrived') {
           setAnnouncement(t('truck.arrived'));
-          break;
-        }
-        if (event.type === 'truck-sold') {
+        } else if (event.type === 'truck-sold') {
           setAnnouncement(
             t('announcements.truckSold', {
               count: event.count,
               amount: formatCurrency(event.wallet),
             }),
           );
-          break;
+        } else if (event.type === 'loan-milestone') {
+          setAnnouncement(
+            t('announcements.milestone', {
+              name: t(`loan.milestone.${event.milestoneId}` as const),
+            }),
+          );
         }
       }
     },
@@ -478,8 +489,11 @@ export function EggTowerGame() {
               isFullscreen={isFullscreen}
               onToggleFullscreen={toggleFullscreen}
               onToggleSound={() => {
-                setEnableSound(!enableSound);
-                sfx.play('cheat-redpill', enableSound ? 0 : 1);
+                const nextEnableSound = !enableSound;
+                setEnableSound(nextEnableSound);
+                sfx.setMuted(!nextEnableSound);
+                music.setMuted(!nextEnableSound);
+                sfx.play('cheat-redpill', nextEnableSound ? 1 : 0);
               }}
               onReset={() => setIsResetDialogOpen(true)}
               onTakeLoan={handleTakeLoan}

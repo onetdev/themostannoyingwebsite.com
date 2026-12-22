@@ -11,6 +11,7 @@ test('egg tower farm loads, collects coins from the HUD and supports upgrades', 
   await expect(page.getByTestId('egg-tower-page')).toBeVisible();
   await expect(page.getByTestId('egg-tower-game')).toBeVisible();
   await expect(page.locator('canvas')).toBeVisible();
+  await expect(page.getByTestId('egg-tower-loading')).toHaveCount(0);
 
   // Info lives in in-frame overlay drawers instead of an external side panel.
   await expect(page.getByTestId('egg-tower-overlay-rail')).toBeVisible();
