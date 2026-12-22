@@ -16,15 +16,46 @@ function roomFor(fresh: number, rotten: number, capacity: number): number {
   return Math.max(0, capacity - fresh - rotten);
 }
 
+export function hasCookWork(state: GameState, derived: DerivedStats): boolean {
+  return (
+    state.kitchen.raw > 0 &&
+    state.kitchen.cooked + state.kitchen.cookedRotten <
+      derived.kitchenCookedCapacity
+  );
+}
+
+function canMill(state: GameState): boolean {
+  const { kitchen } = state;
+  return (
+    roomFor(kitchen.flour, kitchen.flourRotten, FLOUR_CAPACITY) > 0 &&
+    state.buildings.silo.wheat >= 1
+  );
+}
+
+export function hasMillWork(state: GameState): boolean {
+  return state.buildings.bakery && canMill(state);
+}
+
+function canBake(state: GameState): boolean {
+  const { kitchen } = state;
+  return (
+    kitchen.flour >= 1 &&
+    kitchen.raw >= 1 &&
+    roomFor(kitchen.bread, kitchen.breadRotten, BREAD_CAPACITY) > 0
+  );
+}
+
+export function hasBakeWork(state: GameState): boolean {
+  return state.buildings.bakery && canBake(state);
+}
+
 function runCookedEggs(
   state: GameState,
   derived: DerivedStats,
   dt: number,
 ): void {
   const { kitchen } = state;
-  const hasRoom =
-    kitchen.cooked + kitchen.cookedRotten < derived.kitchenCookedCapacity;
-  if (kitchen.raw <= 0 || !hasRoom) {
+  if (!hasCookWork(state, derived)) {
     kitchen.cookTimer = 0;
     return;
   }
@@ -54,10 +85,7 @@ function runCookedEggs(
 
 function runMill(state: GameState, derived: DerivedStats, dt: number): boolean {
   const { buildings, kitchen } = state;
-  const canMill =
-    buildings.silo.wheat >= 1 &&
-    roomFor(kitchen.flour, kitchen.flourRotten, FLOUR_CAPACITY) > 0;
-  if (!canMill) {
+  if (!canMill(state)) {
     kitchen.millTimer = 0;
     return false;
   }
@@ -79,11 +107,7 @@ function runMill(state: GameState, derived: DerivedStats, dt: number): boolean {
 
 function runBake(state: GameState, derived: DerivedStats, dt: number): boolean {
   const { kitchen } = state;
-  const canBake =
-    kitchen.flour >= 1 &&
-    kitchen.raw >= 1 &&
-    roomFor(kitchen.bread, kitchen.breadRotten, BREAD_CAPACITY) > 0;
-  if (!canBake) {
+  if (!canBake(state)) {
     kitchen.bakeTimer = 0;
     return false;
   }
@@ -136,6 +160,22 @@ function selectDairyRecipe(kitchen: KitchenState): DairyRecipe | null {
     return 'butter';
   }
   return null;
+}
+
+export function hasDairyWork(state: GameState): boolean {
+  return (
+    state.buildings.dairy.built && selectDairyRecipe(state.kitchen) !== null
+  );
+}
+
+export function hasKitchenWork(state: GameState): boolean {
+  const derived = getDerivedStats(state.upgrades);
+  return (
+    hasCookWork(state, derived) ||
+    hasMillWork(state) ||
+    hasBakeWork(state) ||
+    hasDairyWork(state)
+  );
 }
 
 function dairyDuration(recipe: DairyRecipe, derived: DerivedStats): number {

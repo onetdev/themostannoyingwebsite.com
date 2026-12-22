@@ -9,7 +9,6 @@ import {
   getBarnSiloPoint,
   getCoopEggCapacity,
   getDairyCapacity,
-  getDairyGatePoint,
   getDerivedStats,
   getEmployeeCarryCapacity,
   getSiloCapacity,
@@ -25,7 +24,7 @@ import { stepCook } from './employees/cook';
 import { stepHarvester } from './employees/harvester';
 import { stepRunner } from './employees/runner';
 import { stepTrashCollector } from './employees/trash';
-import { stepRot } from './rot';
+import { ageCarriedEggs } from './rot';
 
 export const ARRIVE_DISTANCE = 0.12;
 export const PICKUP_RADIUS = 0.2;
@@ -33,44 +32,12 @@ export const ACTION_PAUSE = 0.25;
 export const WAYPOINT_EPSILON = 0.05;
 const MAX_PATH_STEPS = 8;
 
-export function createEmployees(): Record<AutomationId, EmployeeState> {
-  const create = (id: AutomationId): EmployeeState => {
-    const { home } = AUTOMATION_DEFINITIONS[id];
-    return {
-      id,
-      x: home.x,
-      z: home.z,
-      facing: 0,
-      goal: 'idle',
-      targetCoop: 0,
-      rottenSource: null,
-      path: [],
-      carriedRaw: 0,
-      carriedCooked: 0,
-      carriedRotten: 0,
-      carriedRotTimer: 0,
-      carriedWheat: 0,
-      carriedMilk: 0,
-      carriedSpecialty: [],
-      wheatTarget: -1,
-      timer: 0,
-    };
-  };
+function createEmployeeState(id: AutomationId): EmployeeState {
+  const { home } = AUTOMATION_DEFINITIONS[id];
   return {
-    autoCollector: create('autoCollector'),
-    autoCook: create('autoCook'),
-    marketRunner: create('marketRunner'),
-    autoTrash: create('autoTrash'),
-    harvester: create('harvester'),
-  };
-}
-
-function resetEmployee(employee: EmployeeState): EmployeeState {
-  const definition = AUTOMATION_DEFINITIONS[employee.id];
-  return {
-    ...employee,
-    x: definition.home.x,
-    z: definition.home.z,
+    id,
+    x: home.x,
+    z: home.z,
     facing: 0,
     goal: 'idle',
     targetCoop: 0,
@@ -86,6 +53,20 @@ function resetEmployee(employee: EmployeeState): EmployeeState {
     wheatTarget: -1,
     timer: 0,
   };
+}
+
+export function createEmployees(): Record<AutomationId, EmployeeState> {
+  return {
+    autoCollector: createEmployeeState('autoCollector'),
+    autoCook: createEmployeeState('autoCook'),
+    marketRunner: createEmployeeState('marketRunner'),
+    autoTrash: createEmployeeState('autoTrash'),
+    harvester: createEmployeeState('harvester'),
+  };
+}
+
+function resetEmployee(employee: EmployeeState): EmployeeState {
+  return createEmployeeState(employee.id);
 }
 
 function specialtyCarriedTotal(employee: EmployeeState): number {
@@ -358,31 +339,12 @@ export function fireEmployee(state: GameState, id: AutomationId): GameState {
   };
 }
 
-export function updateEmployeeCarryRot(
+function updateEmployeeCarryRot(
   employee: EmployeeState,
   dt: number,
   rotMultiplier = 1,
 ): number {
-  const result = stepRot(
-    employee.carriedRaw + employee.carriedCooked,
-    employee.carriedRotten,
-    employee.carriedRotTimer,
-    dt * rotMultiplier,
-  );
-  if (result.rotted <= 0) {
-    employee.carriedRotTimer = result.timer;
-    return 0;
-  }
-  let spoil = result.rotted;
-  const rawSpoil = Math.min(employee.carriedRaw, spoil);
-  employee.carriedRaw -= rawSpoil;
-  spoil -= rawSpoil;
-  if (spoil > 0) {
-    employee.carriedCooked = Math.max(0, employee.carriedCooked - spoil);
-  }
-  employee.carriedRotten += result.rotted;
-  employee.carriedRotTimer = result.timer;
-  return result.rotted;
+  return ageCarriedEggs(employee, dt, rotMultiplier);
 }
 
 export function employeeSpeed(state: GameState, id?: AutomationId): number {
@@ -404,10 +366,6 @@ export function standPoint(): Vec2 {
 
 export function siloPoint(): Vec2 {
   return getBarnSiloPoint();
-}
-
-export function dairyPoint(): Vec2 {
-  return getDairyGatePoint();
 }
 
 function activeObstacles(state: GameState) {

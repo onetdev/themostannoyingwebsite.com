@@ -1,6 +1,7 @@
 /**
  * @jest-environment jsdom
  */
+import * as gameModule from '../game';
 import {
   EGG_TOWER_SAVE_KEY,
   EGG_TOWER_SAVE_VERSION,
@@ -8,6 +9,14 @@ import {
 } from '../game';
 import { encodeStatHistory } from '../game/stats-history';
 import { useEggTowerStore } from './egg-tower';
+
+jest.mock('../game', () => {
+  const actual = jest.requireActual('../game') as typeof import('../game');
+  return {
+    ...actual,
+    parseSavedState: jest.fn(actual.parseSavedState),
+  };
+});
 
 type HistorySample = GameState['statsHistory'][number];
 
@@ -171,7 +180,10 @@ describe('Egg Tower save store', () => {
       JSON.stringify({ state: { game: legacyGame }, version: 2 }),
     );
 
+    const parseSavedState = jest.mocked(gameModule.parseSavedState);
+    parseSavedState.mockClear();
     await useEggTowerStore.persist.rehydrate();
+    expect(parseSavedState).toHaveBeenCalledTimes(1);
 
     const loaded = useEggTowerStore.getState().game;
     expect(loaded.version).toBe(EGG_TOWER_SAVE_VERSION);
@@ -185,6 +197,20 @@ describe('Egg Tower save store', () => {
         eggsSold: 4,
       }),
     ]);
+
+    const stored = JSON.parse(
+      window.localStorage.getItem(EGG_TOWER_SAVE_KEY) ?? '{}',
+    ) as {
+      version?: number;
+      state?: { game?: { version?: number; statsHistory?: unknown } };
+    };
+    expect(stored.version).toBe(EGG_TOWER_SAVE_VERSION);
+    expect(stored.state?.game?.version).toBe(EGG_TOWER_SAVE_VERSION);
+    expect(stored.state?.game?.statsHistory).toEqual({
+      from: 0,
+      base: [0, 0, 0, 0, 0, 0, 0, 0],
+      steps: [[12, 10, 6, 4, 0, 0, 0, 0]],
+    });
   });
 
   it('marks the store hydrated when rehydrating without a saved game', async () => {

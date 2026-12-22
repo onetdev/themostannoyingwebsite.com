@@ -156,35 +156,80 @@ function buildWalkableGrid(obstacles: readonly RectObstacle[]): WalkableGrid {
   return { walkable, cols, rows };
 }
 
+interface RingCell {
+  col: number;
+  row: number;
+}
+
+function ringCells(
+  colCenter: number,
+  rowCenter: number,
+  ring: number,
+): RingCell[] {
+  const cells: RingCell[] = [];
+  for (let dRow = -ring; dRow <= ring; dRow += 1) {
+    for (let dCol = -ring; dCol <= ring; dCol += 1) {
+      if (Math.abs(dRow) !== ring && Math.abs(dCol) !== ring) {
+        continue;
+      }
+      cells.push({ col: colCenter + dCol, row: rowCenter + dRow });
+    }
+  }
+  return cells;
+}
+
+function inGridBounds(grid: WalkableGrid, cell: RingCell): boolean {
+  return (
+    cell.col >= 0 &&
+    cell.row >= 0 &&
+    cell.col < grid.cols &&
+    cell.row < grid.rows
+  );
+}
+
+function bestWalkableCellOnRing(
+  grid: WalkableGrid,
+  point: Vec2,
+  center: RingCell,
+  ring: number,
+): { index: number; distance: number } | null {
+  let best: { index: number; distance: number } | null = null;
+  for (const cell of ringCells(center.col, center.row, ring)) {
+    if (!inGridBounds(grid, cell)) {
+      continue;
+    }
+    const index = cell.row * grid.cols + cell.col;
+    if (!grid.walkable[index]) {
+      continue;
+    }
+    const centerPoint = cellCenter(cell.col, cell.row);
+    const distance = Math.hypot(
+      centerPoint.x - point.x,
+      centerPoint.z - point.z,
+    );
+    if (best === null || distance < best.distance) {
+      best = { index, distance };
+    }
+  }
+  return best;
+}
+
 function nearestWalkableCell(grid: WalkableGrid, point: Vec2): number | null {
-  const { cols, rows, walkable } = grid;
   const colCenter = Math.round((point.x - PATH_GRID.minX) / PATH_GRID.step);
   const rowCenter = Math.round((point.z - PATH_GRID.minZ) / PATH_GRID.step);
   let best: number | null = null;
   let bestDist = Infinity;
   const maxRing = 14;
   for (let ring = 0; ring <= maxRing; ring += 1) {
-    for (let dRow = -ring; dRow <= ring; dRow += 1) {
-      for (let dCol = -ring; dCol <= ring; dCol += 1) {
-        if (Math.abs(dRow) !== ring && Math.abs(dCol) !== ring) {
-          continue;
-        }
-        const col = colCenter + dCol;
-        const row = rowCenter + dRow;
-        if (col < 0 || row < 0 || col >= cols || row >= rows) {
-          continue;
-        }
-        const index = row * cols + col;
-        if (!walkable[index]) {
-          continue;
-        }
-        const center = cellCenter(col, row);
-        const dist = Math.hypot(center.x - point.x, center.z - point.z);
-        if (dist < bestDist) {
-          bestDist = dist;
-          best = index;
-        }
-      }
+    const candidate = bestWalkableCellOnRing(
+      grid,
+      point,
+      { col: colCenter, row: rowCenter },
+      ring,
+    );
+    if (candidate !== null && candidate.distance < bestDist) {
+      bestDist = candidate.distance;
+      best = candidate.index;
     }
     if (best !== null && ring > 0) {
       break;

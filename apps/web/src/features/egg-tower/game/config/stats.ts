@@ -1,8 +1,8 @@
 import { tileCenter } from '../layout/grid';
 import {
-  CORN_CLUMP_TILE_COLS,
-  CORN_CLUMP_TILE_ROWS,
   PAD_TILES,
+  WHEAT_CLUMP_TILE_COLS,
+  WHEAT_CLUMP_TILE_ROWS,
 } from '../layout/tile-map';
 import type { GameState, GameStats, UpgradeLevels, Vec2 } from '../types';
 import {
@@ -224,8 +224,8 @@ export function getPickupTruckPrices(upgrades: UpgradeLevels): {
  */
 export function getWheatClumpPositions(): Vec2[] {
   const positions: Vec2[] = [];
-  CORN_CLUMP_TILE_ROWS.forEach((tz) => {
-    CORN_CLUMP_TILE_COLS.forEach((tx) => {
+  WHEAT_CLUMP_TILE_ROWS.forEach((tz) => {
+    WHEAT_CLUMP_TILE_COLS.forEach((tx) => {
       positions.push(tileCenter(tx, tz));
     });
   });

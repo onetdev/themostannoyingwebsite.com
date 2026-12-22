@@ -71,9 +71,8 @@ export const useEggTowerStore = create<EggTowerStoreState>()(
       partialize: (state): PersistedEggTowerState => ({
         game: packGame(state.game),
       }),
-      migrate: (persistedState) => ({
-        game: packGame(parseSavedState(pickPersistedGame(persistedState))),
-      }),
+      // The stored payload is already `{ game }`; parse once in `merge`.
+      migrate: (persistedState) => persistedState as PersistedEggTowerState,
       merge: (persistedState, currentState) => {
         const rawGame = pickPersistedGame(persistedState);
         if (rawGame === undefined) {

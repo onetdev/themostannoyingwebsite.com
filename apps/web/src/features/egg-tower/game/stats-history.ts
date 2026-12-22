@@ -20,20 +20,6 @@ export const STAT_HISTORY_COUNTERS = [
 ] as const;
 export type StatHistoryCounter = (typeof STAT_HISTORY_COUNTERS)[number];
 
-export const EGG_HISTORY_COUNTERS = [
-  'eggsLaid',
-  'eggsCollected',
-  'eggsCooked',
-  'eggsSold',
-] as const satisfies readonly StatHistoryCounter[];
-
-export const MILK_HISTORY_COUNTERS = [
-  'milkProduced',
-  'milkCollected',
-  'milkChurned',
-  'milkSold',
-] as const satisfies readonly StatHistoryCounter[];
-
 export const STAT_HISTORY_TOTALS_LENGTH = STAT_HISTORY_COUNTERS.length;
 export const LEGACY_STAT_HISTORY_TOTALS_LENGTH = 4;
 
@@ -82,10 +68,6 @@ export interface RawStoredStatHistory {
   base: readonly number[];
   steps: readonly (readonly number[])[];
 }
-
-export type StatHistoryProjection = { at: number } & Partial<
-  Record<StatHistoryCounter, number>
->;
 
 function zeroTotals(): StatHistoryTotals {
   return STAT_HISTORY_COUNTERS.map(() => 0) as StatHistoryTotals;
@@ -244,29 +226,4 @@ export function decodeStatHistory(
     );
   }
   return history;
-}
-
-function pickCounters(
-  sample: StatSnapshot,
-  keys: readonly StatHistoryCounter[],
-): Partial<Record<StatHistoryCounter, number>> {
-  const counters: Partial<Record<StatHistoryCounter, number>> = {};
-  for (const key of keys) {
-    counters[key] = sample[key];
-  }
-  return counters;
-}
-
-/**
- * Projects selected cumulative counters from snapshots into chart-ready rows.
- * Pure helper for UI charts (egg and milk series) over the rolling window.
- */
-export function projectStatHistory(
-  history: readonly StatSnapshot[],
-  keys: readonly StatHistoryCounter[] = STAT_HISTORY_COUNTERS,
-): StatHistoryProjection[] {
-  return history.map((sample) => ({
-    at: sample.at,
-    ...pickCounters(sample, keys),
-  }));
 }

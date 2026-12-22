@@ -167,7 +167,7 @@ describe('egg tower one-at-a-time queue + orders', () => {
   });
 });
 
-describe('egg tower buildings, corn and feeding', () => {
+describe('egg tower buildings, wheat and feeding', () => {
   it('offers the barn plot, scythe and silo upgrade from the start and buys the barn', () => {
     const state = createInitialState();
     expect(state.buildings.barnBuilt).toBe(false);
@@ -187,11 +187,11 @@ describe('egg tower buildings, corn and feeding', () => {
     expect(BARN_PLOT_COST).toBeGreaterThan(0);
   });
 
-  it('requires the scythe to cut corn and stacks cobs on the worker', () => {
+  it('requires the scythe to cut wheat and stacks sheaves on the worker', () => {
     const state = withBarn(createInitialState());
     const clump = state.buildings.wheatField[0];
     if (!clump) {
-      throw new Error('expected a corn clump');
+      throw new Error('expected a wheat clump');
     }
     const atClump = place(state, { x: clump.x, z: clump.z });
     const withoutScythe = stepSimulation(atClump, IDLE, MAX_STEP_SECONDS);
@@ -206,7 +206,7 @@ describe('egg tower buildings, corn and feeding', () => {
     expect(cut.buildings.wheatField[0]?.regrowTimer).toBeGreaterThan(0);
   });
 
-  it('deposits corn in the silo and consumes corn as coops lay', () => {
+  it('deposits wheat in the silo and consumes wheat as coops lay', () => {
     const base = withBarn(createInitialState());
     const siloBuilt: GameState = {
       ...base,
@@ -296,10 +296,10 @@ describe('egg tower bakery and dairy', () => {
 });
 
 describe('egg tower hand-picking, harvester and new upgrades', () => {
-  it('hand-picks one corn per hold without a scythe while the scythe stays instant', () => {
+  it('hand-picks one sheaf per hold without a scythe while the scythe stays instant', () => {
     const state = createInitialState();
     const clump = state.buildings.wheatField[0];
-    if (!clump) throw new Error('expected a corn clump');
+    if (!clump) throw new Error('expected a wheat clump');
     const atClump = place(state, { x: clump.x, z: clump.z });
     const early = stepMany(atClump, 1.5);
     expect(early.worker.carriedWheat).toBe(0);
@@ -381,7 +381,7 @@ describe('egg tower hand-picking, harvester and new upgrades', () => {
     expect(idle.employees.harvester.path).toEqual([]);
   });
 
-  it('returns carried corn to the silo when the harvester is fired', () => {
+  it('returns carried wheat to the silo when the harvester is fired', () => {
     const state = createInitialState();
     const loaded: GameState = {
       ...state,

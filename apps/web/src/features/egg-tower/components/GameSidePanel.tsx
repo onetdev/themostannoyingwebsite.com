@@ -5,6 +5,10 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import type { AutomationId, GameState, LoanOfferId } from '../game';
 import {
+  DEFAULT_MUSIC_VOLUME,
+  DEFAULT_SFX_VOLUME,
+} from '../stores/volume-settings';
+import {
   GameInfoPanel,
   OVERLAY_PANELS,
   type OverlayPanelId,
@@ -44,8 +48,8 @@ export function GameSidePanel({
   onRepayLoan,
   onFireEmployee,
   onRefundPad,
-  musicVolume = 0.5,
-  sfxVolume = 0.7,
+  musicVolume = DEFAULT_MUSIC_VOLUME,
+  sfxVolume = DEFAULT_SFX_VOLUME,
   onMusicVolumeChange,
   onSfxVolumeChange,
   onResetVolumes,

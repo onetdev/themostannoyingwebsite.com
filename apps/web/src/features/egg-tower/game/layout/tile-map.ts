@@ -35,7 +35,6 @@ export const GATE_TILE_RECT: TileRect = { tx: 5, tz: 9, tw: 2, td: 1 };
 
 /** 2-tile fence gap south of the truck lane. */
 export const GATE_GAP_TILES = {
-  centerTX: GATE_TILE_RECT.tx + GATE_TILE_RECT.tw / 2,
   halfWidth: GATE_TILE_RECT.tw / 2,
 } as const;
 
@@ -167,9 +166,9 @@ export const AUTO_COLLECTOR_HOME_TILE: TilePoint = { tx: 4, tz: -1 };
 export const AUTO_TRASH_HOME_TILE: TilePoint = { tx: -9, tz: 2 };
 export const KITCHEN_POINT_TILE: TilePoint = { tx: -9, tz: 1 };
 
-/** Corn clumps sit on two tile rows north of the wheat-field track edge. */
-export const CORN_CLUMP_TILE_ROWS: readonly number[] = [-10, -9];
-export const CORN_CLUMP_TILE_COLS: readonly number[] = [
+/** Wheat clumps sit on two tile rows north of the wheat-field track edge. */
+export const WHEAT_CLUMP_TILE_ROWS: readonly number[] = [-10, -9];
+export const WHEAT_CLUMP_TILE_COLS: readonly number[] = [
   -8, -7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8,
 ];
 

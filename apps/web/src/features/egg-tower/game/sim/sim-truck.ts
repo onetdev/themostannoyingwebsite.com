@@ -15,7 +15,8 @@ import {
 } from '../config';
 import { applySaleProceeds, roundCurrency } from '../economy';
 import { nextRandomBetween } from '../rng';
-import type { GameState, SimulationEvent, Vec2 } from '../types';
+import type { GameState, SimulationEvent } from '../types';
+import { moveToward } from './motion';
 
 function scheduleNextArrival(state: GameState): void {
   state.truck.nextArrivalTimer = nextRandomBetween(
@@ -23,28 +24,6 @@ function scheduleNextArrival(state: GameState): void {
     PICKUP_TRUCK_ARRIVAL_INTERVAL_MIN,
     PICKUP_TRUCK_ARRIVAL_INTERVAL_MAX,
   );
-}
-
-function moveToward(
-  truck: GameState['truck'],
-  target: Vec2,
-  dt: number,
-  facing: number,
-): boolean {
-  const deltaX = target.x - truck.x;
-  const deltaZ = target.z - truck.z;
-  const distance = Math.hypot(deltaX, deltaZ);
-  const step = PICKUP_TRUCK_DRIVE_SPEED * dt;
-  if (distance <= step || distance < 0.0001) {
-    truck.x = target.x;
-    truck.z = target.z;
-    truck.facing = facing;
-    return true;
-  }
-  truck.x += (deltaX / distance) * step;
-  truck.z += (deltaZ / distance) * step;
-  truck.facing = facing;
-  return false;
 }
 
 export function getPickupTruckLoad(state: GameState['truck']): number {
@@ -182,7 +161,7 @@ export function updateTruck(
         moveToward(
           truck,
           PICKUP_TRUCK_ARRIVAL_POINT,
-          dt,
+          PICKUP_TRUCK_DRIVE_SPEED * dt,
           PICKUP_TRUCK_PARKED_FACING,
         )
       ) {
@@ -219,7 +198,7 @@ export function updateTruck(
         moveToward(
           truck,
           PICKUP_TRUCK_OFFSCREEN,
-          dt,
+          PICKUP_TRUCK_DRIVE_SPEED * dt,
           PICKUP_TRUCK_PARKED_FACING,
         )
       ) {

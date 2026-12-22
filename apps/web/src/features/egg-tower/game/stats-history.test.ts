@@ -3,11 +3,8 @@ import {
   decodeStatHistory,
   encodeStatHistory,
   LEGACY_STAT_HISTORY_TOTALS_LENGTH,
-  MILK_HISTORY_COUNTERS,
   normalizeStatHistoryTotals,
-  projectStatHistory,
   recordStatHistory,
-  STAT_HISTORY_COUNTERS,
   STAT_HISTORY_MAX_STEPS,
   STAT_HISTORY_SAMPLE_SECONDS,
   STAT_HISTORY_TOTALS_LENGTH,
@@ -224,36 +221,6 @@ describe('egg tower stat history', () => {
     expect(normalizeStatHistoryTotals([0, 0, 0, 0, 0, 0, 0])).toBeNull();
     expect(normalizeStatHistoryTotals([0, 0, 0, -1])).toBeNull();
     expect(normalizeStatHistoryTotals([0, 0, 0, Number.NaN])).toBeNull();
-  });
-
-  it('projects selected counters into chart rows', () => {
-    const history = [
-      snapshot(0),
-      snapshot(60, {
-        eggsLaid: 12,
-        eggsCollected: 10,
-        eggsCooked: 6,
-        eggsSold: 4,
-        milkProduced: 5,
-        milkCollected: 4,
-        milkChurned: 2,
-        milkSold: 1,
-      }),
-    ];
-    expect(projectStatHistory(history, [...MILK_HISTORY_COUNTERS])).toEqual([
-      { at: 0, milkProduced: 0, milkCollected: 0, milkChurned: 0, milkSold: 0 },
-      {
-        at: 60,
-        milkProduced: 5,
-        milkCollected: 4,
-        milkChurned: 2,
-        milkSold: 1,
-      },
-    ]);
-    expect(projectStatHistory(history)[0]).toEqual({
-      at: 0,
-      ...Object.fromEntries(STAT_HISTORY_COUNTERS.map((key) => [key, 0])),
-    });
   });
 
   it('encodes an empty history as an empty baseline', () => {

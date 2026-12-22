@@ -53,6 +53,8 @@ export function advanceSimulation(
     loans: state.loans.map((loan) => ({ ...loan })),
     explosions: state.explosions.map((explosion) => ({ ...explosion })),
     accounting: { ...state.accounting },
+    upgrades: { ...state.upgrades },
+    cheats: { ...state.cheats },
     coops: coopsForState(state.coops),
     lamps: [...state.lamps],
     weasels: state.weasels.map((weasel) => ({ ...weasel })),

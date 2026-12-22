@@ -30,7 +30,6 @@ export interface StationView {
   labelCanvas: ReturnType<typeof createLabelCanvas>;
   sprite: ReturnType<typeof createCanvasSprite>;
   progress: ReturnType<typeof createProgressBar>;
-  lastKind: PurchaseStationKind | null;
 }
 
 export interface StationViews {
@@ -105,7 +104,6 @@ function createStationView(
     labelCanvas,
     sprite,
     progress,
-    lastKind: null,
   };
 }
 
@@ -120,10 +118,7 @@ export function createStationViews(world: FarmWorld): StationViews {
   return { views, world };
 }
 
-const OUTLINE_KINDS: ReadonlySet<PurchaseStationKind> = new Set([
-  'plot',
-  'barn-plot',
-]);
+const OUTLINE_KINDS: ReadonlySet<PurchaseStationKind> = new Set(['barn-plot']);
 
 function isOutlineKind(station: PurchaseStation, state: GameState): boolean {
   if (OUTLINE_KINDS.has(station.kind)) {
@@ -226,7 +221,6 @@ function syncStationView({
     station.width !== undefined && station.depth !== undefined;
   const scale = hasFootprint ? 1 : Math.max(0.72, station.radius / 0.5);
   view.group.scale.set(scale, 1, scale);
-  view.lastKind = station.kind;
   syncPlotOutline(view, station, state);
 
   const label = formatStation(station);

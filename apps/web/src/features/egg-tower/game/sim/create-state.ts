@@ -1,5 +1,4 @@
 import {
-  COOP_PLOT_COSTS,
   createDefaultAutomation,
   createDefaultUpgrades,
   EGG_TOWER_SAVE_VERSION,
@@ -57,7 +56,7 @@ export function createInitialState(): GameState {
       id: coop.id,
       x: coop.x,
       z: coop.z,
-      unlocked: COOP_PLOT_COSTS[index] === 0,
+      unlocked: true,
       hens: index === 0 ? STARTING_HENS : 0,
       eggs: index === 0 ? 1 : 0,
       rotten: 0,

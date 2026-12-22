@@ -21,13 +21,10 @@ export interface WheatFieldView {
   handPick: ProgressBar;
 }
 
-/** @deprecated Legacy name kept for the scene composition import. */
-export type CornfieldView = WheatFieldView;
-
 export interface SiloView {
   root: THREE.Group;
   /** Wheat sheaf stack; bound to the GLB `wheatModel-*` nodes once mounted. */
-  cornStack: THREE.Object3D[];
+  wheatStack: THREE.Object3D[];
 }
 
 export interface DairyView {
@@ -165,9 +162,6 @@ export function createWheatField(world: FarmWorld): WheatFieldView {
   return { clumps, plants, stubble, handPick };
 }
 
-/** @deprecated Legacy alias; scene composition still imports this name. */
-export const createCornfield = createWheatField;
-
 interface PlantSync {
   index: number;
   x: number;
@@ -232,9 +226,6 @@ export function syncWheatField(
   updateWorldBar(view.handPick, handPick.ratio, 'fill', { elapsed });
 }
 
-/** @deprecated Legacy alias kept for older callers. */
-export const syncCornfield = syncWheatField;
-
 export function createSilo(world: FarmWorld): SiloView {
   const root = new THREE.Group();
   root.position.set(FARM_LAYOUT.silo.x, 0, FARM_LAYOUT.silo.z);
@@ -243,21 +234,21 @@ export function createSilo(world: FarmWorld): SiloView {
   // The silo tank, ladder, tiers and wheat pile are authored per level in
   // `silo-l1..l3.glb`. These empty placeholders are replaced by the GLB
   // `wheatModel-*` nodes on mount so `syncSilo` can reveal sheaves by stock.
-  const cornStack: THREE.Object3D[] = [];
+  const wheatStack: THREE.Object3D[] = [];
   for (let index = 0; index < 10; index += 1) {
     const sheaf = new THREE.Object3D();
     sheaf.name = `wheatModel-${index}`;
     sheaf.visible = false;
     root.add(sheaf);
-    cornStack.push(sheaf);
+    wheatStack.push(sheaf);
   }
-  return { root, cornStack };
+  return { root, wheatStack };
 }
 
 export function syncSilo(view: SiloView, built: boolean, wheat: number): void {
   view.root.visible = built;
-  const shown = Math.min(view.cornStack.length, Math.ceil(wheat / 2));
-  view.cornStack.forEach((sheaf, index) => {
+  const shown = Math.min(view.wheatStack.length, Math.ceil(wheat / 2));
+  view.wheatStack.forEach((sheaf, index) => {
     sheaf.visible = built && index < shown;
   });
 }

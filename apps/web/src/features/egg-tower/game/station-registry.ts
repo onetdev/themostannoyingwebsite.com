@@ -42,7 +42,6 @@ import type { GameState, Vec2 } from './types';
 
 export type PurchaseStationKind =
   | 'upgrade'
-  | 'plot'
   | 'coop-hen'
   | 'coop-quota'
   | 'coop-storage'
@@ -156,10 +155,6 @@ export const DATA_CENTER_PAD_RADIUS = 0.5;
 
 export function upgradeStationId(id: UpgradeId): string {
   return `upgrade-${id}`;
-}
-
-export function plotStationId(coopIndex: number): string {
-  return `plot-${coopIndex}`;
 }
 
 export function automationStationId(id: AutomationId): string {

@@ -1,5 +1,6 @@
 'use client';
 
+import { buildNoiseBuffer } from './noise';
 import {
   BANK_PITCHES,
   BANK_TICK_COUNT,
@@ -8,10 +9,8 @@ import {
   DWELL_BUFFER_SECONDS,
   HUM_BASE_HZ,
   HUM_BUFFER_SECONDS,
-  NOISE_SECONDS,
   SFX_EVENTS,
   type SfxBank,
-  type SfxContext,
   type SfxEvent,
   type SfxLoopBuffers,
   SOUNDS,
@@ -20,19 +19,6 @@ import {
 
 /** Number of loops rendered after the event variants (dwell, bank, hum). */
 export const SFX_LOOP_COUNT = 3;
-
-function buildNoiseBuffer(
-  ctx: SfxContext,
-  seconds = NOISE_SECONDS,
-): AudioBuffer {
-  const length = Math.floor(ctx.sampleRate * seconds);
-  const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let index = 0; index < length; index += 1) {
-    data[index] = Math.random() * 2 - 1;
-  }
-  return buffer;
-}
 
 function soundDuration(event: SfxEvent, variant: number): number {
   let maxEnd = 0.05;

@@ -21,7 +21,10 @@ export interface DebugOverlay {
   pathSegments: THREE.Mesh[];
   pathMarkers: THREE.Mesh[];
   padBoxes: ObstacleBox[];
+  /** Four farm-bounds edge meshes (north, south, west, east). */
   rings: THREE.Mesh[];
+  /** Square following the worker's feet position. */
+  workerMarker: THREE.Mesh;
 }
 
 interface ObstacleBox {
@@ -237,9 +240,16 @@ export function createDebugOverlay(world: FarmWorld): DebugOverlay {
     scale: [WORKER_RADIUS * 2, LINE_HEIGHT, WORKER_RADIUS * 2],
   });
   workerMarker.visible = false;
-  rings.push(workerMarker);
 
-  return { group, obstacleFills, pathSegments, pathMarkers, padBoxes, rings };
+  return {
+    group,
+    obstacleFills,
+    pathSegments,
+    pathMarkers,
+    padBoxes,
+    rings,
+    workerMarker,
+  };
 }
 
 function segmentController(segments: readonly THREE.Mesh[]) {
@@ -389,10 +399,7 @@ function drawTargets(
 }
 
 function drawRings(overlay: DebugOverlay, state: GameState): void {
-  const workerMarker = overlay.rings[0];
-  if (!workerMarker) {
-    return;
-  }
+  const { workerMarker } = overlay;
   workerMarker.visible = true;
   workerMarker.position.set(state.worker.x, LINE_Y + 0.02, state.worker.z);
   workerMarker.scale.set(WORKER_RADIUS * 2, LINE_HEIGHT, WORKER_RADIUS * 2);

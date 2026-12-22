@@ -8,10 +8,10 @@ export type SfxEvent =
   | 'egg-rot'
   | 'kitchen-cook'
   | 'trash-dump'
-  // Corn, silo, bakery & dairy
-  | 'corn-cut'
+  // Wheat, silo, bakery & dairy
+  | 'wheat-cut'
   | 'silo-deposit'
-  | 'no-corn-alert'
+  | 'no-wheat-alert'
   | 'bakery-bake'
   | 'milk-collect'
   | 'dairy-churn'
@@ -28,7 +28,6 @@ export type SfxEvent =
   // Buildings, upgrades & staff
   | 'purchase-complete'
   | 'barn-build'
-  | 'coop-unlock'
   | 'silo-unlock'
   | 'scythe-bought'
   | 'bakery-unlock'
@@ -260,7 +259,7 @@ export const SOUNDS: Record<SfxEvent, SoundBuilder> = {
     ]);
     noises(voice, [[0.08, 'bandpass', 2600, 1200, 3.5, 0.14]]);
   },
-  'corn-cut': (voice) => {
+  'wheat-cut': (voice) => {
     const p = jitter(0.92, 1.12);
     noises(voice, [
       [0.14, 'bandpass', 1800 * p, 600 * p, 1.8, 0.16, 0, 0.01],
@@ -282,7 +281,7 @@ export const SOUNDS: Record<SfxEvent, SoundBuilder> = {
     });
     noises(voice, [[0.22, 'bandpass', 900, 1600, 1.5, 0.1, 0.02]]);
   },
-  'no-corn-alert': (voice) => {
+  'no-wheat-alert': (voice) => {
     tones(voice, [
       ['triangle', 240, 210, 0.16, 0.16],
       ['triangle', 185, 165, 0.22, 0.14, 0.14],
@@ -392,7 +391,6 @@ export const SOUNDS: Record<SfxEvent, SoundBuilder> = {
       voice.tone(['sine', frequency, null, 0.65, 0.12, 0.38, 0.08]);
     });
   },
-  'coop-unlock': (voice) => unlockBuilding(voice, 392),
   'silo-unlock': (voice) => unlockBuilding(voice, 329.63),
   'bakery-unlock': (voice) => unlockBuilding(voice, 349.23),
   'dairy-unlock': (voice) => unlockBuilding(voice, 440),

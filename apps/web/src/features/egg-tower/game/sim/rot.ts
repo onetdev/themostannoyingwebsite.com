@@ -37,6 +37,44 @@ export function stepRot(
   return { fresh: nextFresh, rotten: nextRotten, timer: nextTimer, rotted };
 }
 
+export interface CarriedEggs {
+  carriedRaw: number;
+  carriedCooked: number;
+  carriedRotten: number;
+  carriedRotTimer: number;
+}
+
+/**
+ * Ages a carried egg pile: raw eggs spoil first, then cooked, and spoiled eggs
+ * move to the carried rotten count. Returns how many eggs rotted.
+ */
+export function ageCarriedEggs(
+  carry: CarriedEggs,
+  dt: number,
+  rotMultiplier = 1,
+): number {
+  const result = stepRot(
+    carry.carriedRaw + carry.carriedCooked,
+    carry.carriedRotten,
+    carry.carriedRotTimer,
+    dt * rotMultiplier,
+  );
+  if (result.rotted <= 0) {
+    carry.carriedRotTimer = result.timer;
+    return 0;
+  }
+  let spoil = result.rotted;
+  const rawSpoil = Math.min(carry.carriedRaw, spoil);
+  carry.carriedRaw -= rawSpoil;
+  spoil -= rawSpoil;
+  if (spoil > 0) {
+    carry.carriedCooked = Math.max(0, carry.carriedCooked - spoil);
+  }
+  carry.carriedRotten += result.rotted;
+  carry.carriedRotTimer = result.timer;
+  return result.rotted;
+}
+
 export interface StockPair {
   raw: number;
   cooked: number;

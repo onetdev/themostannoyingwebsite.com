@@ -35,7 +35,7 @@ describe('egg tower GLB model loader', () => {
 
   it('loads models from the route public asset folder and caches them', async () => {
     const { scene } = makeGltfScene();
-    mockLoad.mockResolvedValue({ scene, animations: [], parser: {} });
+    mockLoad.mockResolvedValue({ scene, parser: {} });
 
     const first = await loadGltfModel('worker.glb');
     const second = await loadGltfModel('worker.glb');
@@ -50,7 +50,7 @@ describe('egg tower GLB model loader', () => {
 
   it('converts standard GLB materials to toon and enables shadows', async () => {
     const { scene, mesh } = makeGltfScene();
-    mockLoad.mockResolvedValue({ scene, animations: [], parser: {} });
+    mockLoad.mockResolvedValue({ scene, parser: {} });
 
     const model = await loadGltfModel('barn-l1.glb');
     const material = (mesh as THREE.Mesh).material as THREE.Material;
@@ -69,7 +69,7 @@ describe('egg tower GLB model loader', () => {
 
   it('shares cached prototypes across acquired clones and releases them once unused', async () => {
     const { scene } = makeGltfScene();
-    mockLoad.mockResolvedValue({ scene, animations: [], parser: {} });
+    mockLoad.mockResolvedValue({ scene, parser: {} });
 
     const first = await acquireGltfModel('barn-l1.glb');
     const second = await acquireGltfModel('barn-l1.glb');
@@ -93,7 +93,6 @@ describe('egg tower GLB model loader', () => {
     await expect(acquireGltfModel('barn-l1.glb')).rejects.toThrow('offline');
     mockLoad.mockResolvedValue({
       scene: makeGltfScene().scene,
-      animations: [],
       parser: {},
     });
     await expect(acquireGltfModel('barn-l1.glb')).resolves.toBeDefined();

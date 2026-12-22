@@ -67,7 +67,7 @@ describe('SfxDirector', () => {
     ]);
     expect(played).toEqual([
       'silo-deposit',
-      'corn-cut',
+      'wheat-cut',
       'egg-transfer',
       'milk-collect',
       'trash-dump',
@@ -90,7 +90,6 @@ describe('SfxDirector', () => {
       purchase('barn-plot', 'barn-plot'),
       purchase('scythe', 'tool-scythe'),
       purchase('silo', 'silo'),
-      purchase('plot', 'plot-1'),
       purchase('coop-hen', 'coop-0-hen'),
       purchase('automation', 'automation-autoCollector'),
       purchase('data-center', 'data-center'),
@@ -100,7 +99,6 @@ describe('SfxDirector', () => {
       'barn-build',
       'scythe-bought',
       'silo-unlock',
-      'coop-unlock',
       'hen-bought',
       'employee-hired',
       'story-built',
@@ -151,6 +149,6 @@ describe('SfxDirector', () => {
     director.process(fed, fed);
     director.process(fed, empty);
     director.process(empty, empty);
-    expect(played).toEqual(['no-corn-alert']);
+    expect(played).toEqual(['no-wheat-alert']);
   });
 });

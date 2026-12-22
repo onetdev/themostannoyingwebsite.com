@@ -11,6 +11,7 @@
 
 import { renderSfxBank, SFX_EVENTS, sfx } from './engine';
 import { music, renderMusicBuffers } from './music';
+import { SFX_LOOP_COUNT } from './sfx-render';
 
 export interface AudioPreloadProgress {
   stage: 'sfx' | 'music';
@@ -24,8 +25,9 @@ export interface AudioPreloadResult {
 }
 
 export const SFX_VARIANTS = 3;
-export const SFX_PRELOAD_STEPS = SFX_EVENTS.length * SFX_VARIANTS + 3;
-export const AUDIO_PRELOAD_TOTAL = SFX_PRELOAD_STEPS + 3;
+export const SFX_PRELOAD_STEPS =
+  SFX_EVENTS.length * SFX_VARIANTS + SFX_LOOP_COUNT;
+export const AUDIO_PRELOAD_TOTAL = SFX_PRELOAD_STEPS + SFX_LOOP_COUNT;
 const PRELOAD_SAMPLE_RATE = 48_000;
 
 type ProgressListener = (progress: AudioPreloadProgress) => void;

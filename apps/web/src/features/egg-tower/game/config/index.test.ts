@@ -6,7 +6,6 @@ import {
   getAutomationRequirementProgress,
   getCoopEggCapacity,
   getCoopLayInterval,
-  getCoopPlotCost,
   getDairyCost,
   getDerivedStats,
   getHenCapacity,
@@ -30,9 +29,6 @@ describe('egg tower config', () => {
   });
 
   it('has a single starting coop with fixed ladder limits', () => {
-    expect(getCoopPlotCost(0)).toBe(0);
-    expect(getCoopPlotCost(1)).toBeNull();
-    expect(getCoopPlotCost(2)).toBeNull();
     expect(createInitialState().coops).toHaveLength(1);
     expect(getCoopEggCapacity(1)).toBe(6);
     expect(getCoopEggCapacity(2)).toBe(12);

@@ -14,17 +14,17 @@ describe('silo, dairy and bakery runtime views', () => {
   it('reveals silo wheat sheaves by stock and hides everything until built', () => {
     const world = createFarmWorld(null);
     const view = createSilo(world);
-    expect(view.cornStack).toHaveLength(10);
+    expect(view.wheatStack).toHaveLength(10);
     syncSilo(view, false, 20);
     expect(view.root.visible).toBe(false);
-    expect(view.cornStack.every((sheaf) => !sheaf.visible)).toBe(true);
+    expect(view.wheatStack.every((sheaf) => !sheaf.visible)).toBe(true);
 
     syncSilo(view, true, 0);
     expect(view.root.visible).toBe(true);
-    expect(view.cornStack.every((sheaf) => !sheaf.visible)).toBe(true);
+    expect(view.wheatStack.every((sheaf) => !sheaf.visible)).toBe(true);
 
     syncSilo(view, true, 5);
-    expect(view.cornStack.map((sheaf) => sheaf.visible)).toEqual([
+    expect(view.wheatStack.map((sheaf) => sheaf.visible)).toEqual([
       true,
       true,
       true,
@@ -38,7 +38,7 @@ describe('silo, dairy and bakery runtime views', () => {
     ]);
 
     syncSilo(view, true, 100);
-    expect(view.cornStack.every((sheaf) => sheaf.visible)).toBe(true);
+    expect(view.wheatStack.every((sheaf) => sheaf.visible)).toBe(true);
     world.dispose();
   });
 

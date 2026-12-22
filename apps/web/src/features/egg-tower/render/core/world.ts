@@ -20,7 +20,6 @@ export interface FarmWorld {
     box: THREE.BufferGeometry;
     sphere: THREE.BufferGeometry;
     cylinder: THREE.BufferGeometry;
-    pyramid: THREE.BufferGeometry;
     gable: THREE.BufferGeometry;
     ground: THREE.BufferGeometry;
   };
@@ -31,7 +30,6 @@ export type Geometry =
   | FarmWorld['geometries']['box']
   | FarmWorld['geometries']['sphere']
   | FarmWorld['geometries']['cylinder']
-  | FarmWorld['geometries']['pyramid']
   | FarmWorld['geometries']['gable']
   | FarmWorld['geometries']['ground'];
 
@@ -76,7 +74,6 @@ export function createFarmWorld(
     box: createBoxGeometry(),
     sphere: createSphereGeometry(),
     cylinder: createCylinderGeometry(0.5, 0.5, 1, 10),
-    pyramid: createCylinderGeometry(0.02, 0.5, 4, 32),
     gable: createGableGeometry(),
     ground: createGroundGeometry(),
   };

@@ -15,6 +15,7 @@ import {
   cutWheatAtWorker,
   depositMilkAtBarn,
   depositWheatAtSilo,
+  workerCarrySpace,
   workerNearBarn,
 } from './sim-farm';
 import { discardStockRotten } from './sim-rot';
@@ -180,13 +181,7 @@ function collectFromNearbyCoops(
       continue;
     }
 
-    const space =
-      capacity -
-      worker.carriedRaw -
-      worker.carriedCooked -
-      worker.carriedRotten -
-      worker.carriedWheat -
-      worker.carriedMilk;
+    const space = workerCarrySpace(state, capacity);
     if (space <= 0) {
       break;
     }
@@ -240,9 +235,8 @@ function visitKitchen(
     });
   }
 
-  const carrySpace =
-    capacity - worker.carriedRaw - worker.carriedCooked - worker.carriedRotten;
-  const pickup = Math.min(Math.max(0, carrySpace), state.kitchen.cooked);
+  const carrySpace = workerCarrySpace(state, capacity);
+  const pickup = Math.min(carrySpace, state.kitchen.cooked);
   if (pickup > 0) {
     state.kitchen.cooked -= pickup;
     worker.carriedCooked += pickup;

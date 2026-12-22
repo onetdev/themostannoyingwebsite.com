@@ -146,6 +146,8 @@ describe('egg tower simulation', () => {
     );
     expect(next.employees).not.toBe(state.employees);
     expect(next.kitchen).not.toBe(state.kitchen);
+    expect(next.upgrades).not.toBe(state.upgrades);
+    expect(next.cheats).not.toBe(state.cheats);
     expect(next.market.stand).not.toBe(state.market.stand);
     expect(next.truck).not.toBe(state.truck);
     expect(next.marketingRemaining).toBe(state.marketingRemaining);
@@ -380,6 +382,30 @@ describe('egg tower simulation', () => {
 
     expect(next.worker.carriedCooked).toBe(2);
     expect(next.kitchen.cooked).toBe(0);
+  });
+
+  it('counts wheat and milk carry against basket space for cooked egg pickup', () => {
+    const state = withBarn(createInitialState());
+    const derived = getDerivedStats(state.upgrades);
+    const setup: GameState = {
+      ...state,
+      kitchen: { ...state.kitchen, raw: 0, cooked: 2, cookTimer: 0 },
+      worker: {
+        ...state.worker,
+        carriedWheat: derived.capacity - 2,
+        carriedMilk: 1,
+      },
+    };
+    const near = place(setup, {
+      x: FARM_LAYOUT.kitchen.x + 2.4,
+      z: FARM_LAYOUT.kitchen.z,
+    });
+    const next = stepSimulation(near, IDLE_INPUT, MAX_STEP_SECONDS);
+
+    expect(next.worker.carriedCooked).toBe(1);
+    expect(next.kitchen.cooked).toBe(1);
+    expect(next.worker.carriedWheat).toBe(derived.capacity - 2);
+    expect(next.worker.carriedMilk).toBe(1);
   });
 
   it('sells cooked eggs before raw eggs at the stall and garnishes the loan', () => {
@@ -628,6 +654,8 @@ describe('egg tower simulation', () => {
       PURCHASE_DWELL_SECONDS + Math.ceil(cost / 12) + 1,
     );
     expect(next.upgrades.worker).toBe(2);
+    expect(standing.upgrades.worker).toBe(1);
+    expect(next.upgrades).not.toBe(standing.upgrades);
     // Leftover wallet cash can immediately start banking the next level.
     expect(
       next.coins + (next.purchaseBanks['upgrade-worker'] ?? 0),
@@ -637,7 +665,7 @@ describe('egg tower simulation', () => {
   it('has no coop plot stations on a fresh single-coop farm', () => {
     const state = createInitialState();
     const stations = getPurchaseStations(state);
-    expect(stations.some((station) => station.kind === 'plot')).toBe(false);
+    expect(stations.some((station) => station.id === 'plot-0')).toBe(false);
     expect(stations.some((station) => station.id === 'upgrade-queue')).toBe(
       false,
     );

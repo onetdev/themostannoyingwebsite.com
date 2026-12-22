@@ -111,46 +111,36 @@ export function PlotList({ state, onRefundPad }: RefundablePanelProps) {
               aria-hidden
               className="text-muted-foreground size-3.5 shrink-0"
             />
-            {coop.unlocked
-              ? t('plots.active', { number: 1 })
-              : t('plots.locked', { number: 1 })}
+            {t('plots.active', { number: 1 })}
           </span>
           <div className="flex flex-wrap items-center gap-1.5">
-            {coop.unlocked ? (
-              <>
-                <Badge variant="outline">
-                  {t('plots.quota', { level: coop.quotaLevel })}
-                </Badge>
-                <Badge variant="outline">
-                  {t('plots.storage', { level: coop.storageLevel })}
-                </Badge>
-              </>
-            ) : (
-              <Badge variant="outline">{formatCurrency(coop.bank)}</Badge>
-            )}
+            <Badge variant="outline">
+              {t('plots.quota', { level: coop.quotaLevel })}
+            </Badge>
+            <Badge variant="outline">
+              {t('plots.storage', { level: coop.storageLevel })}
+            </Badge>
           </div>
         </div>
-        {coop.unlocked ? (
-          <div className="text-muted-foreground flex flex-wrap gap-x-3 gap-y-1 text-xs">
-            <span>
-              {t('plots.hens', {
-                count: coop.hens,
-                capacity: getHenCapacity(coop.quotaLevel),
-              })}
+        <div className="text-muted-foreground flex flex-wrap gap-x-3 gap-y-1 text-xs">
+          <span>
+            {t('plots.hens', {
+              count: coop.hens,
+              capacity: getHenCapacity(coop.quotaLevel),
+            })}
+          </span>
+          <span>
+            {t('plots.eggs', {
+              count: coop.eggs + coop.rotten,
+              capacity: getCoopEggCapacity(coop.storageLevel),
+            })}
+          </span>
+          {coop.rotten > 0 ? (
+            <span className="text-error">
+              {t('plots.rotten', { count: coop.rotten })}
             </span>
-            <span>
-              {t('plots.eggs', {
-                count: coop.eggs + coop.rotten,
-                capacity: getCoopEggCapacity(coop.storageLevel),
-              })}
-            </span>
-            {coop.rotten > 0 ? (
-              <span className="text-error">
-                {t('plots.rotten', { count: coop.rotten })}
-              </span>
-            ) : null}
-          </div>
-        ) : null}
+          ) : null}
+        </div>
         <BankedPadRefund
           stationId="coop-0-hen"
           bank={henBank}
@@ -166,13 +156,6 @@ export function PlotList({ state, onRefundPad }: RefundablePanelProps) {
           bank={coop.storageBank}
           onRefundPad={onRefundPad}
         />
-        {coop.unlocked ? null : (
-          <BankedPadRefund
-            stationId="plot-0"
-            bank={coop.bank}
-            onRefundPad={onRefundPad}
-          />
-        )}
       </SectionCard>
     </div>
   );

@@ -27,25 +27,6 @@ const MILK_ROWS = [
   { key: 'milkSold', tone: 'bg-success', textTone: 'text-success' },
 ] as const;
 
-type MilkKey = (typeof MILK_ROWS)[number]['key'];
-type MilkStats = Record<MilkKey, number>;
-
-/**
- * Milk counters are part of the v4 stats contract, but stat-history snapshots
- * are still egg-only on this branch until the persistence-v4 merge extends
- * `StatSnapshot`. Reading them defensively keeps the drawer crash-free on
- * egg-only history and lights up automatically once samples carry milk fields.
- */
-function readMilkStats(source: object): MilkStats {
-  const raw = source as Partial<Record<MilkKey, number>>;
-  return {
-    milkProduced: raw.milkProduced ?? 0,
-    milkCollected: raw.milkCollected ?? 0,
-    milkChurned: raw.milkChurned ?? 0,
-    milkSold: raw.milkSold ?? 0,
-  };
-}
-
 export function formatElapsed(seconds: number): string {
   const total = Math.max(0, Math.round(seconds));
   const minutes = Math.floor(total / 60);
@@ -56,24 +37,38 @@ export function formatElapsed(seconds: number): string {
 export function toChartData(history: readonly StatSnapshot[]) {
   return history.map((sample) => ({
     ...sample,
-    ...readMilkStats(sample),
     label: formatElapsed(sample.at),
   }));
 }
 
-export function FunnelBars({ state }: PanelProps) {
+type FunnelRow = {
+  readonly key:
+    | (typeof FUNNEL_ROWS)[number]['key']
+    | (typeof MILK_ROWS)[number]['key'];
+  readonly tone: string;
+};
+
+interface StatFunnelProps {
+  rows: readonly FunnelRow[];
+  valueAt: (key: FunnelRow['key']) => number;
+  testId: string;
+  label: string;
+}
+
+function StatFunnel({ rows, valueAt, testId, label }: StatFunnelProps) {
   const t = useTranslations('eggTower');
-  const peak = Math.max(1, state.stats.eggsLaid);
+  const firstRow = rows[0];
+  const peak = Math.max(1, firstRow ? valueAt(firstRow.key) : 1);
 
   return (
     <div
       className="flex flex-col gap-2"
-      data-testid="egg-tower-progress-funnel"
+      data-testid={testId}
       role="img"
-      aria-label={t('progress.funnelLabel')}
+      aria-label={label}
     >
-      {FUNNEL_ROWS.map(({ key, tone }) => {
-        const value = state.stats[key];
+      {rows.map(({ key, tone }) => {
+        const value = valueAt(key);
         const percent = Math.min(100, (value / peak) * 100);
         return (
           <div key={key} className="flex items-center gap-2">
@@ -96,39 +91,29 @@ export function FunnelBars({ state }: PanelProps) {
   );
 }
 
-export function MilkFunnelBars({ state }: PanelProps) {
+export function FunnelBars({ state }: PanelProps) {
   const t = useTranslations('eggTower');
-  const milk = readMilkStats(state.stats);
-  const peak = Math.max(1, milk.milkProduced);
 
   return (
-    <div
-      className="flex flex-col gap-2"
-      data-testid="egg-tower-progress-milk-funnel"
-      role="img"
-      aria-label={t('progress.milkFunnelLabel')}
-    >
-      {MILK_ROWS.map(({ key, tone }) => {
-        const value = milk[key];
-        const percent = Math.min(100, (value / peak) * 100);
-        return (
-          <div key={key} className="flex items-center gap-2">
-            <span className="text-muted-foreground w-16 shrink-0 truncate text-[11px] sm:w-24 sm:text-xs">
-              {t(`progress.${key}`)}
-            </span>
-            <span className="bg-muted relative h-4 flex-1 overflow-hidden rounded-md">
-              <span
-                className={`${tone} absolute inset-y-0 left-0 rounded-md transition-[width]`}
-                style={{ width: `${percent}%` }}
-              />
-            </span>
-            <span className="w-12 shrink-0 text-right text-xs font-semibold tabular-nums">
-              {value}
-            </span>
-          </div>
-        );
-      })}
-    </div>
+    <StatFunnel
+      rows={FUNNEL_ROWS}
+      valueAt={(key) => state.stats[key]}
+      testId="egg-tower-progress-funnel"
+      label={t('progress.funnelLabel')}
+    />
+  );
+}
+
+export function MilkFunnelBars({ state }: PanelProps) {
+  const t = useTranslations('eggTower');
+
+  return (
+    <StatFunnel
+      rows={MILK_ROWS}
+      valueAt={(key) => state.stats[key]}
+      testId="egg-tower-progress-milk-funnel"
+      label={t('progress.milkFunnelLabel')}
+    />
   );
 }
 
@@ -255,7 +240,6 @@ export function StatTiles({ state }: PanelProps) {
 
 export function MilkStatTiles({ state }: PanelProps) {
   const t = useTranslations('eggTower');
-  const milk = readMilkStats(state.stats);
 
   return (
     <div
@@ -272,11 +256,67 @@ export function MilkStatTiles({ state }: PanelProps) {
             {t(`progress.${key}`)}
           </span>
           <span className={`text-lg font-semibold tabular-nums ${textTone}`}>
-            {milk[key]}
+            {state.stats[key]}
           </span>
         </div>
       ))}
     </div>
+  );
+}
+
+interface HistoryChartProps {
+  config: ChartConfig;
+  keys: readonly string[];
+  data: ReturnType<typeof toChartData>;
+  testId: string;
+  label: string;
+}
+
+function HistoryChart({
+  config,
+  keys,
+  data,
+  testId,
+  label,
+}: HistoryChartProps) {
+  return (
+    <ChartContainer
+      config={config}
+      className="h-[220px] w-full"
+      data-testid={testId}
+      role="img"
+      aria-label={label}
+    >
+      <LineChart data={data} accessibilityLayer>
+        <CartesianGrid vertical={false} />
+        <XAxis
+          dataKey="label"
+          tickLine={false}
+          axisLine={false}
+          tickMargin={8}
+          minTickGap={24}
+        />
+        <YAxis
+          width={36}
+          tickLine={false}
+          axisLine={false}
+          allowDecimals={false}
+        />
+        <ChartTooltip content={<ChartTooltipContent />} />
+        <ChartLegend content={<ChartLegendContent />} />
+        {keys.map((key) => (
+          <Line
+            key={key}
+            dataKey={key}
+            type="monotone"
+            stroke={`var(--color-${key})`}
+            strokeWidth={2}
+            dot={false}
+            isAnimationActive={false}
+          />
+        ))}
+      </LineChart>
+    </ChartContainer>
   );
 }
 
@@ -345,84 +385,24 @@ export function ProgressionChart({
           className="flex flex-col gap-3"
           data-testid="egg-tower-progress-charts"
         >
-          <ChartContainer
+          <HistoryChart
             config={config}
-            className="h-[220px] w-full"
-            data-testid="egg-tower-progress-chart"
-            role="img"
-            aria-label={t('progress.chartLabel')}
-          >
-            <LineChart data={chartData} accessibilityLayer>
-              <CartesianGrid vertical={false} />
-              <XAxis
-                dataKey="label"
-                tickLine={false}
-                axisLine={false}
-                tickMargin={8}
-                minTickGap={24}
-              />
-              <YAxis
-                width={36}
-                tickLine={false}
-                axisLine={false}
-                allowDecimals={false}
-              />
-              <ChartTooltip content={<ChartTooltipContent />} />
-              <ChartLegend content={<ChartLegendContent />} />
-              {FUNNEL_ROWS.map(({ key }) => (
-                <Line
-                  key={key}
-                  dataKey={key}
-                  type="monotone"
-                  stroke={`var(--color-${key})`}
-                  strokeWidth={2}
-                  dot={false}
-                  isAnimationActive={false}
-                />
-              ))}
-            </LineChart>
-          </ChartContainer>
+            keys={FUNNEL_ROWS.map(({ key }) => key)}
+            data={chartData}
+            testId="egg-tower-progress-chart"
+            label={t('progress.chartLabel')}
+          />
           <div className="flex flex-col gap-1">
             <span className="text-xs font-medium">
               {t('progress.milkHistoryTitle')}
             </span>
-            <ChartContainer
+            <HistoryChart
               config={milkConfig}
-              className="h-[220px] w-full"
-              data-testid="egg-tower-progress-milk-chart"
-              role="img"
-              aria-label={t('progress.milkChartLabel')}
-            >
-              <LineChart data={chartData} accessibilityLayer>
-                <CartesianGrid vertical={false} />
-                <XAxis
-                  dataKey="label"
-                  tickLine={false}
-                  axisLine={false}
-                  tickMargin={8}
-                  minTickGap={24}
-                />
-                <YAxis
-                  width={36}
-                  tickLine={false}
-                  axisLine={false}
-                  allowDecimals={false}
-                />
-                <ChartTooltip content={<ChartTooltipContent />} />
-                <ChartLegend content={<ChartLegendContent />} />
-                {MILK_ROWS.map(({ key }) => (
-                  <Line
-                    key={key}
-                    dataKey={key}
-                    type="monotone"
-                    stroke={`var(--color-${key})`}
-                    strokeWidth={2}
-                    dot={false}
-                    isAnimationActive={false}
-                  />
-                ))}
-              </LineChart>
-            </ChartContainer>
+              keys={MILK_ROWS.map(({ key }) => key)}
+              data={chartData}
+              testId="egg-tower-progress-milk-chart"
+              label={t('progress.milkChartLabel')}
+            />
           </div>
         </div>
       ) : null}

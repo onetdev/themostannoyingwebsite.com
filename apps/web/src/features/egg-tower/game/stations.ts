@@ -15,7 +15,6 @@ import {
 import type { AutomationId, UpgradeId } from './config/progression';
 import { roundCurrency } from './economy';
 import {
-  getPurchaseStations,
   getStationAt,
   type PurchaseStation,
   parseCoopStationIndex,
@@ -25,43 +24,71 @@ import type { GameState, SimulationEvent } from './types';
 
 export * from './station-registry';
 
-function getCoopIndexForBank(stationId: string): number {
-  const coopMatch = /^coop-(\d+)-(?:hen|quota|storage)$/.exec(stationId);
-  if (coopMatch) {
-    return Number(coopMatch[1]);
+interface BankSlot {
+  read(): number;
+  write(value: number | null): void;
+}
+
+function resolveBankSlot(state: GameState, stationId: string): BankSlot {
+  if (stationId === 'barn-plot') {
+    return {
+      read: () => state.buildings.barnBank,
+      write: (value) => {
+        state.buildings.barnBank = value ?? 0;
+      },
+    };
   }
-  if (stationId.startsWith('plot-')) {
-    return Number(stationId.replace('plot-', ''));
+  if (stationId === 'silo') {
+    return {
+      read: () => state.buildings.silo.bank,
+      write: (value) => {
+        state.buildings.silo.bank = value ?? 0;
+      },
+    };
   }
-  return -1;
+  if (stationId === 'bakery') {
+    return {
+      read: () => state.buildings.bakeryBank,
+      write: (value) => {
+        state.buildings.bakeryBank = value ?? 0;
+      },
+    };
+  }
+  if (stationId === 'dairy') {
+    return {
+      read: () => state.buildings.dairy.bank,
+      write: (value) => {
+        state.buildings.dairy.bank = value ?? 0;
+      },
+    };
+  }
+  if (stationId.endsWith('-quota') || stationId.endsWith('-storage')) {
+    const index = parseCoopStationIndex(stationId);
+    const field = stationId.endsWith('-quota') ? 'quotaBank' : 'storageBank';
+    return {
+      read: () => state.coops[index]?.[field] ?? 0,
+      write: (value) => {
+        const coop = state.coops[index];
+        if (coop) {
+          coop[field] = value ?? 0;
+        }
+      },
+    };
+  }
+  return {
+    read: () => state.purchaseBanks[stationId] ?? 0,
+    write: (value) => {
+      if (value === null) {
+        delete state.purchaseBanks[stationId];
+      } else {
+        state.purchaseBanks[stationId] = value;
+      }
+    },
+  };
 }
 
 export function getStationBank(state: GameState, stationId: string): number {
-  if (stationId === 'barn-plot') {
-    return state.buildings.barnBank;
-  }
-  if (stationId === 'silo') {
-    return state.buildings.silo.bank;
-  }
-  if (stationId === 'bakery') {
-    return state.buildings.bakeryBank;
-  }
-  if (stationId === 'dairy') {
-    return state.buildings.dairy.bank;
-  }
-  if (stationId.startsWith('plot-')) {
-    const coop = state.coops[getCoopIndexForBank(stationId)];
-    return coop?.bank ?? 0;
-  }
-  if (stationId.endsWith('-quota')) {
-    const coop = state.coops[getCoopIndexForBank(stationId)];
-    return coop?.quotaBank ?? 0;
-  }
-  if (stationId.endsWith('-storage')) {
-    const coop = state.coops[getCoopIndexForBank(stationId)];
-    return coop?.storageBank ?? 0;
-  }
-  return state.purchaseBanks[stationId] ?? 0;
+  return resolveBankSlot(state, stationId).read();
 }
 
 function addToBank(
@@ -69,138 +96,16 @@ function addToBank(
   station: PurchaseStation,
   amount: number,
 ): void {
-  if (station.id === 'barn-plot') {
-    state.buildings.barnBank = roundCurrency(state.buildings.barnBank + amount);
-    return;
-  }
-  if (station.id === 'silo') {
-    state.buildings.silo.bank = roundCurrency(
-      state.buildings.silo.bank + amount,
-    );
-    return;
-  }
-  if (station.id === 'bakery') {
-    state.buildings.bakeryBank = roundCurrency(
-      state.buildings.bakeryBank + amount,
-    );
-    return;
-  }
-  if (station.id === 'dairy') {
-    state.buildings.dairy.bank = roundCurrency(
-      state.buildings.dairy.bank + amount,
-    );
-    return;
-  }
-  if (station.id.startsWith('plot-')) {
-    const coop = state.coops[getCoopIndexForBank(station.id)];
-    if (coop) {
-      coop.bank = roundCurrency(coop.bank + amount);
-    }
-    return;
-  }
-  if (station.kind === 'coop-quota') {
-    const index = parseCoopStationIndex(station.id);
-    const coop = state.coops[index];
-    if (coop) {
-      coop.quotaBank = roundCurrency(coop.quotaBank + amount);
-    }
-    return;
-  }
-  if (station.kind === 'coop-storage') {
-    const index = parseCoopStationIndex(station.id);
-    const coop = state.coops[index];
-    if (coop) {
-      coop.storageBank = roundCurrency(coop.storageBank + amount);
-    }
-    return;
-  }
-  state.purchaseBanks[station.id] = roundCurrency(
-    (state.purchaseBanks[station.id] ?? 0) + amount,
-  );
+  const slot = resolveBankSlot(state, station.id);
+  slot.write(roundCurrency(slot.read() + amount));
 }
 
 function resetStationBank(state: GameState, station: PurchaseStation): void {
-  if (station.id === 'barn-plot') {
-    state.buildings.barnBank = 0;
-    return;
-  }
-  if (station.id === 'silo') {
-    state.buildings.silo.bank = 0;
-    return;
-  }
-  if (station.id === 'bakery') {
-    state.buildings.bakeryBank = 0;
-    return;
-  }
-  if (station.id === 'dairy') {
-    state.buildings.dairy.bank = 0;
-    return;
-  }
-  if (station.id.startsWith('plot-')) {
-    const coop = state.coops[getCoopIndexForBank(station.id)];
-    if (coop) {
-      coop.bank = 0;
-    }
-    return;
-  }
-  if (station.kind === 'coop-quota') {
-    const index = parseCoopStationIndex(station.id);
-    const coop = state.coops[index];
-    if (coop) {
-      coop.quotaBank = 0;
-    }
-    return;
-  }
-  if (station.kind === 'coop-storage') {
-    const index = parseCoopStationIndex(station.id);
-    const coop = state.coops[index];
-    if (coop) {
-      coop.storageBank = 0;
-    }
-    return;
-  }
-  delete state.purchaseBanks[station.id];
+  resetBankById(state, station.id);
 }
 
 function resetBankById(state: GameState, stationId: string): void {
-  if (stationId === 'barn-plot') {
-    state.buildings.barnBank = 0;
-    return;
-  }
-  if (stationId === 'silo') {
-    state.buildings.silo.bank = 0;
-    return;
-  }
-  if (stationId === 'bakery') {
-    state.buildings.bakeryBank = 0;
-    return;
-  }
-  if (stationId === 'dairy') {
-    state.buildings.dairy.bank = 0;
-    return;
-  }
-  if (stationId.startsWith('plot-')) {
-    const coop = state.coops[getCoopIndexForBank(stationId)];
-    if (coop) {
-      coop.bank = 0;
-    }
-    return;
-  }
-  if (stationId.endsWith('-quota')) {
-    const coop = state.coops[getCoopIndexForBank(stationId)];
-    if (coop) {
-      coop.quotaBank = 0;
-    }
-    return;
-  }
-  if (stationId.endsWith('-storage')) {
-    const coop = state.coops[getCoopIndexForBank(stationId)];
-    if (coop) {
-      coop.storageBank = 0;
-    }
-    return;
-  }
-  delete state.purchaseBanks[stationId];
+  resolveBankSlot(state, stationId).write(null);
 }
 
 function bumpCoopLevel(
@@ -324,17 +229,6 @@ function completeStation(state: GameState, station: PurchaseStation): void {
     return;
   }
   if (completeBuildingStation(state, station)) {
-    return;
-  }
-  if (station.kind === 'plot') {
-    const index = Number(station.id.replace('plot-', ''));
-    const coop = state.coops[index];
-    if (coop) {
-      coop.unlocked = true;
-      coop.hens = coop.hens > 0 ? coop.hens : 1;
-      coop.bank = 0;
-      state.stats.upgradesBought += 1;
-    }
     return;
   }
   if (station.kind === 'upgrade') {
@@ -472,42 +366,4 @@ export function refundPurchasePad(
   };
   resetBankById(next, stationId);
   return { state: next, refunded: banked };
-}
-
-export function getBankedStationIds(state: GameState): string[] {
-  const ids = new Set<string>();
-  for (const [id, amount] of Object.entries(state.purchaseBanks)) {
-    if (amount > 0) {
-      ids.add(id);
-    }
-  }
-  if (state.buildings.barnBank > 0) ids.add('barn-plot');
-  if (state.buildings.silo.bank > 0) ids.add('silo');
-  if (state.buildings.bakeryBank > 0) ids.add('bakery');
-  if (state.buildings.dairy.bank > 0) ids.add('dairy');
-  state.coops.forEach((coop, index) => {
-    if (coop.bank > 0) ids.add(`plot-${index}`);
-    if (coop.quotaBank > 0) ids.add(`coop-${index}-quota`);
-    if (coop.storageBank > 0) ids.add(`coop-${index}-storage`);
-  });
-  return [...ids];
-}
-
-export interface BankedStationRefund {
-  id: string;
-  bank: number;
-}
-
-export function getBankedStations(state: GameState): BankedStationRefund[] {
-  const ids = getBankedStationIds(state);
-  const active = new Map(
-    getPurchaseStations(state).map((station) => [station.id, station]),
-  );
-  return ids.map((id) => {
-    const station = active.get(id);
-    return {
-      id,
-      bank: roundCurrency(station?.bank ?? getStationBank(state, id)),
-    };
-  });
 }

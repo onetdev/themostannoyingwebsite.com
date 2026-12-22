@@ -80,7 +80,7 @@ export interface SceneViews {
   silo: SiloView;
   dairy: DairyView;
   bakery: BakeryView;
-  cornfield: WheatFieldView;
+  wheatField: WheatFieldView;
   truck: TruckView;
   lamps: LampsView;
 }
@@ -388,7 +388,7 @@ export function syncSceneViews(
     silo,
     dairy,
     bakery,
-    cornfield,
+    wheatField,
     truck,
     lamps,
     trashBin,
@@ -435,7 +435,7 @@ export function syncSceneViews(
     state.elapsed,
   );
   syncWheatField(
-    cornfield,
+    wheatField,
     state.buildings.wheatField.map((clump) => clump.regrowTimer),
     state.elapsed,
     getWheatHandPickStatus(state),

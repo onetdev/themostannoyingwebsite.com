@@ -755,8 +755,8 @@ music tracks in parallel). See
 - **SFX** (`audio/sfx-definitions.ts`, `sfx-render.ts`, `sfx-runtime.ts`,
   re-exported by `audio/engine.ts`): `renderSfxBank` renders a pool of eight
   `OfflineAudioContext`s × three variants per event plus the pad dwell/bank
-  loops and the data-center hum loop. `EggTowerSfx.preload()` / `setPreloaded()`
-  install the buffers and `play()` replays them through native
+  loops and the data-center hum loop. `preloadAudio()` installs the buffers via
+  `setPreloaded()` and `play()` replays them through native
   `AudioBufferSourceNode`s; a missing buffer falls back to live synthesis.
   `audio/director.ts` maps simulation events and state deltas to sounds with a
   short throttle for ambient cues (plus truck arrive/load/sale/leave). Playback

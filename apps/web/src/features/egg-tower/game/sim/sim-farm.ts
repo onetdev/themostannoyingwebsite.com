@@ -94,17 +94,20 @@ export function updateWheatField(state: GameState, dt: number): void {
   }
 }
 
-function workerWheatSpace(state: GameState): number {
-  const derived = getDerivedStats(state.upgrades);
+/**
+ * Free basket space left on the worker, counting every carried product so
+ * eggs, wheat and milk share one capacity pool.
+ */
+export function workerCarrySpace(state: GameState, capacity?: number): number {
   const worker = state.worker;
-  return (
-    derived.capacity -
-    worker.carriedRaw -
-    worker.carriedCooked -
-    worker.carriedRotten -
-    worker.carriedWheat -
-    worker.carriedMilk
-  );
+  const totalCarried =
+    worker.carriedRaw +
+    worker.carriedCooked +
+    worker.carriedRotten +
+    worker.carriedWheat +
+    worker.carriedMilk;
+  const limit = capacity ?? getDerivedStats(state.upgrades).capacity;
+  return Math.max(0, limit - totalCarried);
 }
 
 function emitWheatHarvest(
@@ -136,7 +139,7 @@ function cutWheatWithScythe(
     if (clump.regrowTimer > 0) {
       continue;
     }
-    const space = workerWheatSpace(state);
+    const space = workerCarrySpace(state);
     if (space <= 0) {
       break;
     }
@@ -184,7 +187,7 @@ function handPickWheatAtWorker(
       nearestDistance = distance;
     }
   });
-  if (nearest < 0 || workerWheatSpace(state) <= 0) {
+  if (nearest < 0 || workerCarrySpace(state) <= 0) {
     worker.handPickTimer = 0;
     worker.handPickTarget = -1;
     return 0;
@@ -205,7 +208,7 @@ function handPickWheatAtWorker(
   }
   const take = Math.min(
     WHEAT_HAND_PICK_YIELD * derived.wheatYield,
-    Math.ceil(workerWheatSpace(state)),
+    Math.ceil(workerCarrySpace(state)),
   );
   if (take <= 0) {
     return 0;
@@ -288,14 +291,7 @@ export function collectMilkAtDairy(
   ) {
     return;
   }
-  const derived = getDerivedStats(state.upgrades);
-  const space =
-    derived.capacity -
-    worker.carriedRaw -
-    worker.carriedCooked -
-    worker.carriedRotten -
-    worker.carriedWheat -
-    worker.carriedMilk;
+  const space = workerCarrySpace(state);
   const take = Math.floor(Math.min(space, dairy.milk));
   if (take <= 0) {
     return;
@@ -330,7 +326,7 @@ export function updateDairy(state: GameState, dt: number): void {
     return;
   }
   const level = Math.min(DAIRY_MAX_LEVEL, Math.max(1, Math.floor(dairy.level)));
-  const capacity = Math.max(MAX_COWS, getDairyCapacity(level));
+  const capacity = getDairyCapacity(level);
   if (dairy.milk >= capacity) {
     dairy.fillTimer = 0;
     return;

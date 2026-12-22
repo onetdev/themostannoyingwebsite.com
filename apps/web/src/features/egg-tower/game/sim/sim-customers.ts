@@ -18,9 +18,9 @@ import type {
   MarketState,
   OrderLine,
   ProductId,
-  Vec2,
 } from '../types';
 import { isNight } from './day-cycle';
+import { moveToward } from './motion';
 
 export interface CreateCustomerOptions {
   id: number;
@@ -59,12 +59,7 @@ export function buildCustomerOrder(
     return [createOrderLine('rawEgg', safeDemand)];
   }
   const hasCooked = products.includes('cookedEgg');
-  const hasRaw = products.includes('rawEgg');
-  const mainEgg: ProductId = hasCooked
-    ? 'cookedEgg'
-    : hasRaw
-      ? 'rawEgg'
-      : 'rawEgg';
+  const mainEgg: ProductId = hasCooked ? 'cookedEgg' : 'rawEgg';
   const specialties = products.filter(
     (product) => product !== 'rawEgg' && product !== 'cookedEgg',
   );
@@ -226,28 +221,6 @@ function updateCustomerSpawns(
   }
 }
 
-function moveToward(
-  customer: CustomerState,
-  target: Vec2,
-  dt: number,
-): boolean {
-  const deltaX = target.x - customer.x;
-  const deltaZ = target.z - customer.z;
-  const distance = Math.hypot(deltaX, deltaZ);
-  const step = CUSTOMER_WALK_SPEED * dt;
-
-  if (distance <= step || distance < 0.0001) {
-    customer.x = target.x;
-    customer.z = target.z;
-    return true;
-  }
-
-  customer.x += (deltaX / distance) * step;
-  customer.z += (deltaZ / distance) * step;
-  customer.facing = Math.atan2(deltaX, deltaZ);
-  return false;
-}
-
 function advanceQueueSlot(
   customer: CustomerState,
   slotIndex: number,
@@ -256,7 +229,7 @@ function advanceQueueSlot(
   const slot = getQueueSlot(slotIndex);
   const distance = Math.hypot(customer.x - slot.x, customer.z - slot.z);
   if (distance > CUSTOMER_ARRIVE_DISTANCE) {
-    const arrived = moveToward(customer, slot, dt);
+    const arrived = moveToward(customer, slot, CUSTOMER_WALK_SPEED * dt);
     if (!arrived) {
       customer.phase = 'walking';
       customer.facing = Math.atan2(slot.x - customer.x, slot.z - customer.z);
@@ -333,7 +306,7 @@ function updateLeavingCustomers(state: GameState, dt: number): void {
     (customer) => customer.phase === 'leaving',
   );
   for (const customer of leaving) {
-    moveToward(customer, CUSTOMER_EXIT, dt);
+    moveToward(customer, CUSTOMER_EXIT, CUSTOMER_WALK_SPEED * dt);
   }
 
   state.market.customers = state.market.customers.filter((customer) => {

@@ -1,33 +1,14 @@
 import { getCoopEggCapacity, getDerivedStats } from '../config';
 import type { CoopState, GameState } from '../types';
-import { stepRot, stepStockPairRot } from './rot';
+import { ageCarriedEggs, stepRot, stepStockPairRot } from './rot';
 
 function updateCarryRot(
   state: GameState,
   dt: number,
   rotMultiplier: number,
 ): void {
-  const worker = state.worker;
-  const result = stepRot(
-    worker.carriedRaw + worker.carriedCooked,
-    worker.carriedRotten,
-    worker.carriedRotTimer,
-    dt * rotMultiplier,
-  );
-  if (result.rotted <= 0) {
-    worker.carriedRotTimer = result.timer;
-    return;
-  }
-  let spoil = result.rotted;
-  const rawSpoil = Math.min(worker.carriedRaw, spoil);
-  worker.carriedRaw -= rawSpoil;
-  spoil -= rawSpoil;
-  if (spoil > 0) {
-    worker.carriedCooked = Math.max(0, worker.carriedCooked - spoil);
-  }
-  worker.carriedRotten += result.rotted;
-  worker.carriedRotTimer = result.timer;
-  state.stats.eggsRotten += result.rotted;
+  const rotted = ageCarriedEggs(state.worker, dt, rotMultiplier);
+  state.stats.eggsRotten += rotted;
 }
 
 function updateCoopRot(

@@ -20,6 +20,8 @@ export interface EmployeeView {
   carried: EggStack;
   /** True for machine roles (harvester) that do not animate a humanoid rig. */
   isMachine?: boolean;
+  /** Material for fresh carried goods when the role carries non-egg stock. */
+  carryMaterial?: THREE.Material;
 }
 
 export interface EmployeeViews {
@@ -76,12 +78,19 @@ function createHarvesterView(world: FarmWorld): EmployeeView {
   });
   carried.items.forEach((item) => {
     item.scale.set(0.25, 0.33, 0.25);
-    // Harvester carries whole corn cobs, so colour every slot with the corn
+    // Harvester carries wheat sheaves, so colour every slot with the wheat
     // tint while keeping the same stack layout as humanoid roles.
     item.material = materials.corn;
   });
   const rig = createFigureRig(group);
-  return { id: 'harvester', group, rig, carried, isMachine: true };
+  return {
+    id: 'harvester',
+    group,
+    rig,
+    carried,
+    isMachine: true,
+    carryMaterial: materials.corn,
+  };
 }
 
 export function createEmployeeViews(world: FarmWorld): EmployeeViews {
@@ -94,6 +103,23 @@ export function createEmployeeViews(world: FarmWorld): EmployeeViews {
       harvester: createHarvesterView(world),
     },
   };
+}
+
+function selectCarriedMaterial(
+  view: EmployeeView,
+  employee: GameState['employees'][AutomationId],
+  index: number,
+  freshCount: number,
+): THREE.Material {
+  if (index >= freshCount) {
+    return view.carried.rottenProgram;
+  }
+  if (view.carryMaterial) {
+    return view.carryMaterial;
+  }
+  return index < employee.carriedCooked
+    ? view.carried.cookedProgram
+    : view.carried.rawProgram;
 }
 
 export function syncEmployees(views: EmployeeViews, state: GameState): void {
@@ -121,22 +147,17 @@ export function syncEmployees(views: EmployeeViews, state: GameState): void {
       employee.carriedRotten +
       employee.carriedWheat +
       employee.carriedMilk;
+    const freshCount =
+      employee.carriedRaw +
+      employee.carriedCooked +
+      (view.carryMaterial ? employee.carriedWheat : 0);
     view.carried.items.forEach((item, index) => {
       item.visible = index < carriedCount;
-      if (index < carriedCount) {
-        const freshCount = employee.carriedRaw + employee.carriedCooked;
-        if (index >= freshCount) {
-          item.material = view.carried.rottenProgram;
-        } else {
-          item.material =
-            index < employee.carriedCooked
-              ? view.carried.cookedProgram
-              : employee.carriedWheat > 0 && index >= employee.carriedCooked
-                ? view.carried.cookedProgram
-                : view.carried.rawProgram;
-        }
-        item.position.set(...getEggSlotPosition('tower', index));
+      if (index >= carriedCount) {
+        return;
       }
+      item.material = selectCarriedMaterial(view, employee, index, freshCount);
+      item.position.set(...getEggSlotPosition('tower', index));
     });
   }
 }

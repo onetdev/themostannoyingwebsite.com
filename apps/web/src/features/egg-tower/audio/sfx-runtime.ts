@@ -1,5 +1,6 @@
 'use client';
 
+import { buildNoiseBuffer } from './noise';
 import {
   buildVoice,
   DWELL_BUFFER_SECONDS,
@@ -10,7 +11,6 @@ import {
   HUM_PITCH_PER_LEVEL,
   jitter,
   MASTER_GAIN,
-  NOISE_SECONDS,
   type SfxBank,
   type SfxContext,
   type SfxEvent,
@@ -18,7 +18,6 @@ import {
   SOUNDS,
   type Voice,
 } from './sfx-definitions';
-import { renderSfxBank } from './sfx-render';
 
 export class EggTowerSfx {
   private ctx: SfxContext | null = null;
@@ -200,20 +199,6 @@ export class EggTowerSfx {
     }
   }
 
-  /**
-   * Renders every SFX recipe + the pad loops into buffers so runtime playback
-   * never synthesizes. Resolves whether preload succeeded.
-   */
-  public async preload(sampleRate = 48_000, variants = 3): Promise<boolean> {
-    try {
-      const { bank, loops } = await renderSfxBank(sampleRate, variants);
-      this.setPreloaded(bank, loops);
-      return true;
-    } catch {
-      return false;
-    }
-  }
-
   public get isArmed(): boolean {
     return this.armed;
   }
@@ -248,16 +233,9 @@ export class EggTowerSfx {
         master.connect(ctx.destination);
       }
 
-      const length = Math.floor(ctx.sampleRate * NOISE_SECONDS);
-      const noiseBuffer = ctx.createBuffer(1, length, ctx.sampleRate);
-      const data = noiseBuffer.getChannelData(0);
-      for (let index = 0; index < length; index += 1) {
-        data[index] = Math.random() * 2 - 1;
-      }
-
       this.ctx = ctx;
       this.master = master;
-      this.noiseBuffer = noiseBuffer;
+      this.noiseBuffer = buildNoiseBuffer(ctx);
     }
     if (this.ctx instanceof AudioContext && this.ctx.state === 'suspended') {
       void this.ctx.resume();

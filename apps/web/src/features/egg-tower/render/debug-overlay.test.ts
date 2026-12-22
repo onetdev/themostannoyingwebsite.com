@@ -1,5 +1,10 @@
+/**
+ * @jest-environment jsdom
+ */
 import { getActiveObstacles, getPurchaseStations } from '../game';
 import { createInitialState } from '../game/sim/create-state';
+import { createFarmWorld } from './core/world';
+import { createDebugOverlay, syncDebugOverlay } from './debug-overlay';
 
 describe('debug overlay data sources', () => {
   it('lists the blocking footprints for the walkable area', () => {
@@ -33,5 +38,32 @@ describe('debug overlay data sources', () => {
     expect(stations.some((station) => station.kind === 'coop-storage')).toBe(
       true,
     );
+  });
+});
+
+describe('debug overlay worker marker', () => {
+  it('moves only the worker marker and leaves the farm bounds edges in place', () => {
+    const world = createFarmWorld(null);
+    const overlay = createDebugOverlay(world);
+    const state = createInitialState();
+    state.cheats.debugPaths = true;
+    state.worker.x = 3.5;
+    state.worker.z = -2.25;
+
+    syncDebugOverlay(overlay, state);
+
+    expect(overlay.workerMarker.visible).toBe(true);
+    expect(overlay.workerMarker.position.x).toBeCloseTo(3.5);
+    expect(overlay.workerMarker.position.z).toBeCloseTo(-2.25);
+    // The four bounds edges keep their original positions; none is dragged to
+    // the worker.
+    expect(overlay.rings).toHaveLength(4);
+    const ringPositions = overlay.rings.map((ring) => [
+      ring.position.x,
+      ring.position.z,
+    ]);
+    expect(ringPositions).not.toContainEqual([3.5, -2.25]);
+    expect(overlay.rings.every((ring) => ring.visible)).toBe(true);
+    world.dispose();
   });
 });

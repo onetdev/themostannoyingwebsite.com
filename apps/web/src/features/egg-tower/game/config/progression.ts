@@ -112,13 +112,6 @@ export const LAMP_POSTS: readonly {
   rotationY: post.rotationY,
 }));
 
-// Single chicken coop: only plot 1 exists and it is unlocked from the start.
-export const COOP_PLOT_COSTS: readonly number[] = [0];
-
-export function getCoopPlotCost(index: number): number | null {
-  return COOP_PLOT_COSTS[index] ?? null;
-}
-
 // Weasels occasionally burrow up under a hen at night, drag it underground and
 // slip back into their hole.
 export const WEASEL_FIRST_INTERVAL = 30;

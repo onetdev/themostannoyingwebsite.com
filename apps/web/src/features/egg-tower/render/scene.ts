@@ -32,9 +32,9 @@ import {
 } from './models/buildings';
 import {
   createBakery,
-  createCornfield,
   createDairy,
   createSilo,
+  createWheatField,
 } from './models/buildings-farm';
 import { createDataCenter } from './models/datacenter';
 import {
@@ -154,7 +154,7 @@ export function createFarmScene(
   const silo = createSilo(world);
   const dairy = createDairy(world);
   const bakery = createBakery(world);
-  const cornfield = createCornfield(world);
+  const wheatField = createWheatField(world);
   const upgradeProps = createUpgradeProps(world);
   const truck = createTruckView(world);
   const lamps = createLamps(world);
@@ -191,7 +191,7 @@ export function createFarmScene(
     silo,
     dairy,
     bakery,
-    cornfield,
+    wheatField,
     truck,
     lamps,
     debugOverlay,

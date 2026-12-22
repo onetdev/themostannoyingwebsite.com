@@ -289,6 +289,16 @@ export function EggTowerGame() {
     setIsWebglFallback(true);
   }, []);
 
+  const commitGame = useCallback(
+    (next: GameState) => {
+      stateRef.current = next;
+      tickStateRef.current = next;
+      setHudState(next);
+      setGame(next);
+    },
+    [setGame],
+  );
+
   const handleTakeLoan = useCallback(
     (offerId: LoanOfferId) => {
       const current = stateRef.current;
@@ -296,10 +306,7 @@ export function EggTowerGame() {
       if (next === current) {
         return;
       }
-      stateRef.current = next;
-      tickStateRef.current = next;
-      setHudState(next);
-      setGame(next);
+      commitGame(next);
       sfx.play('purchase-complete');
       setAnnouncement(
         t('announcements.loanTaken', {
@@ -307,7 +314,7 @@ export function EggTowerGame() {
         }),
       );
     },
-    [setGame, t],
+    [commitGame, t],
   );
 
   const handleRepayLoan = useCallback(
@@ -317,10 +324,7 @@ export function EggTowerGame() {
       if (paid <= 0) {
         return;
       }
-      stateRef.current = next;
-      tickStateRef.current = next;
-      setHudState(next);
-      setGame(next);
+      commitGame(next);
       sfx.play('purchase-complete');
       setAnnouncement(
         t('announcements.loanRepaid', {
@@ -328,7 +332,7 @@ export function EggTowerGame() {
         }),
       );
     },
-    [setGame, t],
+    [commitGame, t],
   );
 
   const handleFireEmployee = useCallback(
@@ -338,10 +342,7 @@ export function EggTowerGame() {
         return;
       }
       const next = fireEmployee(current, id);
-      stateRef.current = next;
-      tickStateRef.current = next;
-      setHudState(next);
-      setGame(next);
+      commitGame(next);
       sfx.play('employee-fired');
       setAnnouncement(
         t('automation.fired', {
@@ -349,7 +350,7 @@ export function EggTowerGame() {
         }),
       );
     },
-    [setGame, t],
+    [commitGame, t],
   );
 
   const handleRefundPad = useCallback(
@@ -359,10 +360,7 @@ export function EggTowerGame() {
       if (refunded <= 0) {
         return;
       }
-      stateRef.current = next;
-      tickStateRef.current = next;
-      setHudState(next);
-      setGame(next);
+      commitGame(next);
       sfx.play('purchase-complete');
       setAnnouncement(
         t('announcements.padRefunded', {
@@ -370,7 +368,7 @@ export function EggTowerGame() {
         }),
       );
     },
-    [setGame, t],
+    [commitGame, t],
   );
 
   const handleCheat = useCallback(
@@ -384,9 +382,7 @@ export function EggTowerGame() {
       }
       // useCheatCode already applied the code to the transient state ref.
       const next = stateRef.current;
-      tickStateRef.current = next;
-      setHudState(next);
-      setGame(next);
+      commitGame(next);
       switch (code) {
         case 'hesoyam':
           sfx.play('cheat-cash');
@@ -433,7 +429,7 @@ export function EggTowerGame() {
           setAnnouncement(t('announcements.cheatMotherload'));
       }
     },
-    [setGame, t],
+    [commitGame, t],
   );
 
   useCheatCode({
@@ -513,8 +509,6 @@ export function EggTowerGame() {
               onToggleSound={() => {
                 const nextEnableSound = !enableSound;
                 setEnableSound(nextEnableSound);
-                sfx.setMuted(!nextEnableSound);
-                music.setMuted(!nextEnableSound);
                 sfx.play('cheat-redpill', nextEnableSound ? 1 : 0);
               }}
               onReset={() => setIsResetDialogOpen(true)}

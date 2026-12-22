@@ -11,7 +11,6 @@ import {
   BARN_POINT_TILE,
   BARN_SILO_POINT_TILE,
   COOP_TILE_RECTS,
-  CORN_CLUMP_TILE_ROWS,
   DAIRY_GATE_TILE,
   FARM_TILE_BOUNDS,
   GATE_GAP_TILES,
@@ -20,6 +19,7 @@ import {
   STAND_POINT_TILE,
   TILE_PLACEMENTS,
   TRASH_POINT_TILE,
+  WHEAT_CLUMP_TILE_ROWS,
   WHEAT_FIELD_ACTION_TILE,
   WORKER_START_TILE,
 } from '../layout/tile-map';
@@ -50,7 +50,6 @@ export function pointAtTile(point: TilePoint): Vec2 {
 const COOP_RECTS = COOP_TILE_RECTS;
 const COOP_WORLD_RECTS = COOP_RECTS.map((rect) => tileRectWorld(rect));
 const POND_RECT = tileRectWorld(TILE_PLACEMENTS.pond);
-const TRUCK_LANE_RECT = tileRectWorld(TILE_PLACEMENTS.truckLane);
 
 /** World-space center of the single coop's 7×6 yard. */
 function coopYardCenter(index: number): Vec2 {
@@ -74,9 +73,6 @@ export const COOP_YARD_ROAM = {
   minZ: -2.6,
   maxZ: 2.7,
 } as const;
-// The fenced coop yard is exactly 7×6 tiles centered on the coop position.
-export const COOP_YARD_X = 3.5;
-export const COOP_YARD_Z = 3;
 
 // Standing on a purchase pad (plot outline or station pad) moves wallet money
 // into that purchase's bank at this dollar-per-second rate.
@@ -145,10 +141,10 @@ export const FARM_LAYOUT = {
     width: GATE_GAP_TILES.halfWidth * 2,
   },
   wheatField: {
-    minZ: tileCenterZ(CORN_CLUMP_TILE_ROWS[0] ?? -12) - TILE_SIZE * 16,
+    minZ: tileCenterZ(WHEAT_CLUMP_TILE_ROWS[0] ?? -12) - TILE_SIZE * 16,
     maxZ:
       tileCenterZ(
-        CORN_CLUMP_TILE_ROWS[CORN_CLUMP_TILE_ROWS.length - 1] ?? -11,
+        WHEAT_CLUMP_TILE_ROWS[WHEAT_CLUMP_TILE_ROWS.length - 1] ?? -11,
       ) + 0.5,
   },
   silo: tileRectCenterWorld(TILE_PLACEMENTS.silo),
@@ -224,15 +220,11 @@ export const TRUCK_BOX_DEPTH = 3;
 
 export const COOP_WORLD_BOUNDS: readonly WorldRect[] = COOP_WORLD_RECTS;
 export const BARN_WORLD_BOUNDS: WorldRect = BARN_COLLIDER;
-export const SILO_WORLD_BOUNDS: WorldRect = SILO_COLLIDER;
 export const BAKERY_WORLD_BOUNDS: WorldRect = BAKERY_COLLIDER;
 export const DAIRY_WORLD_BOUNDS: WorldRect = DAIRY_COLLIDER;
 export const POND_WORLD_BOUNDS: WorldRect = POND_COLLIDER;
 export const STAND_WORLD_BOUNDS: WorldRect = STAND_COLLIDER;
-export const TRASH_WORLD_BOUNDS: WorldRect = TRASH_COLLIDER;
-export const DATA_CENTER_WORLD_BOUNDS: WorldRect = DATA_CENTER_COLLIDER;
 export const TRUCK_PARKED_WORLD_BOUNDS: WorldRect = TRUCK_PARKED_COLLIDER;
-export const TRUCK_LANE_WORLD_BOUNDS: WorldRect = TRUCK_LANE_RECT;
 
 export const QUEUE_SLOTS: readonly Vec2[] = Array.from(
   { length: 7 },

@@ -7,7 +7,6 @@ import {
   type GameState,
   getDairyCapacity,
   getDerivedStats,
-  MAX_COWS,
   MILK_INTERVAL_SECONDS,
 } from '../../game';
 import type { ProgressBarState } from '../core/progress';
@@ -63,7 +62,7 @@ function getDairyCapacityForState(state: GameState): number {
     DAIRY_MAX_LEVEL,
     Math.max(1, Math.floor(dairy.level || 1)),
   );
-  return Math.max(MAX_COWS, getDairyCapacity(level));
+  return getDairyCapacity(level);
 }
 
 /** Dairy cow milking fill: 0→1 over one milk interval; flashes full when full. */

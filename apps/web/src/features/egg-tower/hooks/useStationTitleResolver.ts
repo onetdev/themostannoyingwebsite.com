@@ -23,14 +23,6 @@ export function useStationTitleResolver(): StationTitleResolver {
           lockedLabel,
         };
       }
-      if (station.kind === 'plot') {
-        return {
-          title: t('station.coop', {
-            number: Number(station.id.replace('plot-', '')) + 1,
-          }),
-          lockedLabel,
-        };
-      }
       if (station.kind === 'automation') {
         return {
           title: t(
@@ -60,6 +52,10 @@ export function useStationTitleResolver(): StationTitleResolver {
           return { title: t('station.dairy'), lockedLabel };
         case 'marketing':
           return { title: t('station.marketing'), lockedLabel };
+        case 'lamp':
+          return { title: t('station.lamp'), lockedLabel };
+        case 'cow':
+          return { title: t('station.cow'), lockedLabel };
         default:
           // Newer pad kinds fall back to their station id until localized.
           return { title: station.id, lockedLabel };

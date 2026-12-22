@@ -24,7 +24,6 @@ export const GLB_MODEL_VERSION = '12';
 
 export interface LoadedGltfModel {
   scene: THREE.Group;
-  animations: THREE.AnimationClip[];
   dispose(): void;
 }
 
@@ -155,7 +154,6 @@ function loadEntry(url: string): CacheEntry {
     });
     const model: LoadedGltfModel = {
       scene,
-      animations: gltf.animations ?? [],
       dispose: () => disposeGltfScene(scene),
     };
     entry.settled = model;

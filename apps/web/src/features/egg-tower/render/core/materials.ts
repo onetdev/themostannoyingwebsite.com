@@ -19,7 +19,6 @@ export const COLORS = {
   cornbread: '#c98a3f',
   cornmeal: '#e8d39a',
   milk: '#f4f6f8',
-  cheese: '#f2c64e',
   butter: '#f7e08a',
   cornLeaf: '#6a9a3a',
   chicken: '#f5efe2',
@@ -28,37 +27,20 @@ export const COLORS = {
   egg: '#f7e8cf',
   cookedEgg: '#d9873b',
   rottenEgg: '#7f8f4a',
-  trashBin: '#5a6b5f',
-  trashBinDark: '#3f4d44',
-  trashBinRim: '#8a9a8d',
   explosionCore: '#ffcf5a',
   explosionOuter: '#e8552f',
   worker: '#3f74c7',
-  workerHead: '#f0c9a0',
-  barn: '#b23a2e',
   barnDark: '#8a2a21',
   barnRoof: '#8a929b',
   barnRoofDark: '#6f7780',
   barnTrim: '#f1e8d6',
   barnWindow: '#3b2a24',
-  kitchen: '#d8d4c8',
   silo: '#c8ced4',
   siloBand: '#7f868d',
   hay: '#e3c15b',
-  hayDark: '#c9a53f',
-  barrel: '#8b5a3c',
   smoke: '#e8ecef',
   woodDark: '#6f4a2c',
   kitchenFire: '#f58b2f',
-  marketCounter: '#8b5a3c',
-  marketAwningA: '#d64b4b',
-  marketAwningB: '#f3ead2',
-  customerSkin: '#f0c9a0',
-  customerHair: '#49362b',
-  customerShirt0: '#5f7ecb',
-  customerShirt1: '#c96d8d',
-  customerShirt2: '#3f74c7',
-  customerShirt3: '#cf3f36',
   barBack: '#2f3b2f',
   barFull: '#e23a3a',
   star: '#ffd23f',
@@ -75,33 +57,15 @@ export const COLORS = {
   dataCenterGlass: '#1f6f8c',
   dataCenterGlassLit: '#f4b84a',
   dataCenterDark: '#11151c',
-  workerHair: '#5a3d28',
-  workerShirt: '#4f86d6',
-  workerOveralls: '#2f5f9e',
-  workerShoe: '#4a3424',
-  strawHat: '#e9c46a',
   strawHatBand: '#a8642e',
-  employeeA: '#2f8f6b',
-  employeeB: '#b8557a',
-  employeeC: '#8a63c9',
-  employeeD: '#b98a2f',
-  apron: '#efe6cf',
   weasel: '#8d5a36',
   weaselTail: '#c9a26b',
   weaselPaw: '#5d3d26',
-  crate: '#b07a42',
-  crateDark: '#8a5a2b',
   bakeryWall: '#c9b79c',
   coopPlank: '#c9a26b',
   coopPlankDark: '#8f6a3f',
   coopRoofWood: '#7d5a3b',
-  coopRoofDark: '#5d4129',
-  coopStilt: '#6d4c2f',
   meshWire: '#d9cdb5',
-  chalkboard: '#36453d',
-  chalk: '#f2ead8',
-  awningCream: '#f3e3b8',
-  awningTan: '#c9a26b',
   carRed: '#c9483f',
   carBlue: '#3f6fb5',
   carYellow: '#e0b33b',
@@ -121,9 +85,7 @@ export type ColorKey = keyof typeof COLORS;
 
 export type ToonMaterial = THREE.MeshToonMaterial;
 
-export type Materials = Record<ColorKey, ToonMaterial> & {
-  customerShirts: ToonMaterial[];
-};
+export type Materials = Record<ColorKey, ToonMaterial>;
 
 export interface SharedLighting {
   directional: THREE.DirectionalLight;
@@ -161,15 +123,7 @@ export function createMaterials(): Materials {
   for (const key of Object.keys(COLORS) as ColorKey[]) {
     materials[key] = createToonMaterial(COLORS[key], key);
   }
-  return {
-    ...materials,
-    customerShirts: [
-      materials.customerShirt0,
-      materials.customerShirt1,
-      materials.customerShirt2,
-      materials.customerShirt3,
-    ],
-  };
+  return materials;
 }
 
 /**
@@ -180,7 +134,7 @@ export function applyLighting(
   lighting: SharedLighting,
   dayNight: DayNightLighting,
 ): void {
-  const { lightDirection, sunColor, ambient, sky, fog } = dayNight;
+  const { lightDirection, sunColor, ambient, fog } = dayNight;
   const [sx, sy, sz] = sunColor;
   const [lx, ly, lz] = lightDirection;
   // Night shifts the fill light toward a cool blue so shadows, the ground and
@@ -200,7 +154,6 @@ export function applyLighting(
   lighting.ambient.color.setRGB(sx * 0.8, sy * 0.9, sz);
   lighting.ambient.intensity = 0.22 + ambient * 0.35;
   lighting.fog.color.setRGB(fog[0], fog[1], fog[2]);
-  void sky;
 }
 
 export function applySceneLighting(

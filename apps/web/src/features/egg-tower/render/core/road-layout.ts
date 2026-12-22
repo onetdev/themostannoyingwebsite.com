@@ -1,10 +1,4 @@
-import {
-  CUSTOMER_EXIT,
-  CUSTOMER_SPAWN,
-  FARM_BOUNDS,
-  getQueueSlot,
-  QUEUE_SLOTS,
-} from '../../game';
+import { FARM_BOUNDS } from '../../game';
 
 /**
  * South customer area built from 1×1 tiles: two pavement rows between the
@@ -38,5 +32,3 @@ export function isOnCustomerRoadCorridor(z: number): boolean {
     z <= CUSTOMER_ROAD.z + CUSTOMER_ROAD.depth / 2 + CUSTOMER_ROAD.clearance
   );
 }
-
-export { CUSTOMER_EXIT, CUSTOMER_SPAWN, getQueueSlot, QUEUE_SLOTS };

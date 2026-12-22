@@ -2,7 +2,6 @@ import {
   AUTOMATION_ORDER,
   type AutomationId,
   BREAD_CAPACITY,
-  COOP_PLOT_COSTS,
   COOP_UPGRADE_MAX_LEVEL,
   CUSTOMER_COLOR_COUNT,
   createDefaultAutomation,
@@ -49,7 +48,6 @@ import type {
   CoopState,
   CustomerPhase,
   CustomerState,
-  EmployeeGoal,
   EmployeeState,
   ExplosionState,
   GameState,
@@ -604,57 +602,12 @@ function readTruckLoad(raw: unknown): {
   return { loadRaw: cleanRaw, loadCooked: cleanCooked };
 }
 
-const EMPLOYEE_GOALS: readonly EmployeeGoal[] = [
-  'idle',
-  'collect',
-  'deliver-kitchen',
-  'deliver-stand',
-  'collect-rotten',
-  'deliver-trash',
-  'cut-wheat',
-  'deliver-silo',
-  'collect-milk',
-  'deliver-barn',
-];
-
-function readEmployeeGoal(value: unknown): EmployeeGoal {
-  if (value === 'cut-corn') {
-    return 'cut-wheat';
-  }
-  return EMPLOYEE_GOALS.includes(value as EmployeeGoal)
-    ? (value as EmployeeGoal)
-    : 'idle';
-}
-
 function readEmployee(raw: unknown, fallback: EmployeeState): EmployeeState {
   if (!isRecord(raw)) {
     return fallback;
   }
-  const path: { x: number; z: number }[] = [];
-  if (Array.isArray(raw.path)) {
-    raw.path.forEach((point) => {
-      if (isRecord(point)) {
-        path.push({
-          x: readCoordinate(point.x),
-          z: readCoordinate(point.z),
-        });
-      }
-    });
-  }
   return {
     ...fallback,
-    x: readCoordinate(raw.x),
-    z: readCoordinate(raw.z),
-    facing: readCoordinate(raw.facing),
-    goal: readEmployeeGoal(raw.goal),
-    targetCoop: clampInt(raw.targetCoop, 0, 99),
-    rottenSource:
-      raw.rottenSource === 'coop' ||
-      raw.rottenSource === 'kitchen' ||
-      raw.rottenSource === 'stand'
-        ? raw.rottenSource
-        : null,
-    path: path.slice(0, 32),
     carriedRaw: readNonNegative(raw.carriedRaw),
     carriedCooked: readNonNegative(raw.carriedCooked),
     carriedRotten: readNonNegative(raw.carriedRotten),
@@ -665,8 +618,6 @@ function readEmployee(raw: unknown, fallback: EmployeeState): EmployeeState {
     carriedWheat: readNonNegative(raw.carriedWheat ?? raw.carriedCorn),
     carriedMilk: readNonNegative(raw.carriedMilk),
     carriedSpecialty: readSpecialtyCarry(raw.carriedSpecialty),
-    wheatTarget: clampInt(raw.wheatTarget ?? raw.cornTarget, -1, 999),
-    timer: readNonNegative(raw.timer),
   };
 }
 
@@ -1016,16 +967,11 @@ export function parseSavedState(raw: unknown): GameState {
   const derived = getDerivedStats(upgrades);
   const elapsed = readNonNegative(raw.elapsed);
   const stats = readStats(raw.stats, initial.stats);
-  const restoredCoops = readCoops(raw.coops, initial.coops).map(
-    (coop, index) => {
-      const unlocked = coop.unlocked || COOP_PLOT_COSTS[index] === 0;
-      return {
-        ...coop,
-        unlocked,
-        hens: unlocked ? coop.hens : 0,
-      };
-    },
-  );
+  const restoredCoops = readCoops(raw.coops, initial.coops).map((coop) => ({
+    ...coop,
+    unlocked: true,
+    hens: coop.hens,
+  }));
 
   return {
     ...initial,

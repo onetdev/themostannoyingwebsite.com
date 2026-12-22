@@ -242,11 +242,6 @@ export function createUpgradeProps(world: FarmWorld): UpgradePropsView {
     root.name = `prop-${id}`;
     root.position.set(point.x, 0, point.z);
     root.visible = false;
-    // Mark every descendant as runtime-only so the showcase/export pass does
-    // not strip them and runtime GLB mounts never hide them.
-    root.traverse((object) => {
-      object.userData.eggTowerProp = true;
-    });
     world.scene.add(root);
     props[id] = root;
   }

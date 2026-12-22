@@ -15,6 +15,8 @@ import {
   getPickupTruckLoad,
   getQueueCustomers,
   getSiloCapacity,
+  getStandRottenTotal,
+  getStandTotal,
   getTotalLoanRemaining,
   hasActiveLoan,
   isNight,
@@ -111,23 +113,6 @@ function formatFrontOrder(
       }),
     )
     .join(', ');
-}
-
-function countStandStock(stand: GameState['market']['stand']): number {
-  return (
-    stand.raw +
-    stand.cooked +
-    stand.rawRotten +
-    stand.cookedRotten +
-    stand.bread +
-    stand.milk +
-    stand.cheese +
-    stand.butter +
-    stand.breadRotten +
-    stand.milkRotten +
-    stand.cheeseRotten +
-    stand.butterRotten
-  );
 }
 
 interface HudStatsBarProps {
@@ -239,7 +224,8 @@ export function GameHud({ state }: { state: GameState }) {
   const front = getFrontCustomer(state.market);
   const frontOrder = formatFrontOrder(state, t);
   const queued = getQueueCustomers(state.market.customers).length;
-  const standCount = countStandStock(state.market.stand);
+  const standCount =
+    getStandTotal(state.market.stand) + getStandRottenTotal(state.market.stand);
   const silo = state.buildings.silo;
   const siloCapacity = getSiloCapacity(silo.level);
   const hasLayingHens = state.coops.some(

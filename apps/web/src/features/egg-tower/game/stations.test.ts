@@ -10,7 +10,6 @@ import {
 import { hasActiveLoan, takeLoan } from './economy';
 import { createInitialState } from './sim/create-state';
 import {
-  getBankedStations,
   getPurchaseStations,
   getStationBank,
   refundPurchasePad,
@@ -84,7 +83,6 @@ describe('egg tower station registry', () => {
     const ids = stations.map((station) => station.id);
     expect(ids).not.toContain('upgrade-queue');
     expect(ids).not.toContain('upgrade-marketing');
-    expect(stations.some((station) => station.kind === 'plot')).toBe(false);
     expect(ids).toContain('coop-0-hen');
     expect(ids).toContain('coop-0-quota');
     expect(ids).toContain('coop-0-storage');
@@ -220,9 +218,6 @@ describe('egg tower purchase pad refunds', () => {
       purchaseDwell: { stationId: 'upgrade-worker', elapsed: 1.2 },
     };
     expect(getStationBank(partial, 'upgrade-worker')).toBe(20);
-    expect(getBankedStations(partial)).toEqual([
-      { id: 'upgrade-worker', bank: 20 },
-    ]);
 
     const { state: refunded, refunded: amount } = refundPurchasePad(
       partial,
@@ -232,7 +227,7 @@ describe('egg tower purchase pad refunds', () => {
     expect(refunded.coins).toBe(30);
     expect(refunded.purchaseBanks['upgrade-worker']).toBeUndefined();
     expect(refunded.purchaseDwell).toBeNull();
-    expect(getBankedStations(refunded)).toEqual([]);
+    expect(getStationBank(refunded, 'upgrade-worker')).toBe(0);
     // The original state is untouched (pure copy).
     expect(partial.coins).toBe(10);
     expect(partial.purchaseBanks['upgrade-worker']).toBe(20);

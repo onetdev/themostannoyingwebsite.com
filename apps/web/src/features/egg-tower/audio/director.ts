@@ -7,8 +7,7 @@ const THROTTLE_SECONDS = 0.45;
 
 interface SfxDirectorState {
   lastPlayed: Partial<Record<string, number>>;
-  noCornActive: boolean;
-  gameOver: boolean;
+  noWheatActive: boolean;
 }
 
 type SfxSink = (event: SfxEvent, variant?: number) => void;
@@ -41,8 +40,6 @@ function purchaseSfx(
       return 'bakery-unlock';
     case 'dairy':
       return 'dairy-unlock';
-    case 'plot':
-      return 'coop-unlock';
     case 'coop-hen':
       return 'hen-bought';
     case 'automation':
@@ -75,7 +72,7 @@ function transferSfx(
     return 'truck-load';
   }
   if (event.product === 'wheat') {
-    return 'corn-cut';
+    return 'wheat-cut';
   }
   if (event.product === 'milk') {
     return event.toTarget === 'kitchen' ? 'egg-transfer' : 'milk-collect';
@@ -109,8 +106,7 @@ const STAT_SFX: ReadonlyArray<readonly [keyof GameState['stats'], SfxEvent]> = [
 export class SfxDirector {
   private state: SfxDirectorState = {
     lastPlayed: {},
-    noCornActive: false,
-    gameOver: false,
+    noWheatActive: false,
   };
 
   private readonly sink: SfxSink;
@@ -215,16 +211,15 @@ export class SfxDirector {
     const hasLayingHens = next.coops.some(
       (coop) => coop.unlocked && coop.hens > 0,
     );
-    const noCornNow =
+    const noWheatNow =
       next.buildings.silo.built &&
       next.buildings.silo.wheat <= 0.01 &&
       hasLayingHens;
-    if (noCornNow && !this.state.noCornActive) {
+    if (noWheatNow && !this.state.noWheatActive) {
       // First transition into an empty silo alerts once per episode.
-      this.sink('no-corn-alert');
+      this.sink('no-wheat-alert');
     }
-    this.state.noCornActive = noCornNow;
-    this.state.gameOver = next.gameOver;
+    this.state.noWheatActive = noWheatNow;
   }
 
   /** Feed one simulation tick's events and state snapshots. */
@@ -243,8 +238,7 @@ export class SfxDirector {
   public reset(): void {
     this.state = {
       lastPlayed: {},
-      noCornActive: false,
-      gameOver: false,
+      noWheatActive: false,
     };
   }
 }

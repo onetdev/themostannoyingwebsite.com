@@ -171,10 +171,10 @@ function makeTargets() {
     weasels: { views: [weasel] },
     silo: {
       root: new THREE.Group(),
-      cornStack: Array.from({ length: 10 }, (_, index) => {
-        const cob = new THREE.Object3D();
-        cob.name = `wheatModel-${index}`;
-        return cob;
+      wheatStack: Array.from({ length: 10 }, (_, index) => {
+        const sheaf = new THREE.Object3D();
+        sheaf.name = `wheatModel-${index}`;
+        return sheaf;
       }),
     } as RuntimeGlbTargets['silo'],
     dairy: {
@@ -522,10 +522,10 @@ describe('runtime GLB bindings', () => {
     expect(targets.dataCenter.root.children).toHaveLength(0);
   });
 
-  it('binds silo cobs, dairy cows/cans and bakery oven/smoke to authored nodes', async () => {
+  it('binds silo sheaves, dairy cows/cans and bakery oven/smoke to authored nodes', async () => {
     const { targets } = makeTargets();
     const bindings = createRuntimeGlbBindings(targets);
-    const fallbackCobs = targets.silo.cornStack;
+    const fallbackSheaves = targets.silo.wheatStack;
     const fallbackCans = targets.dairy.milkCans;
     const fallbackOven = targets.bakery.ovenGlow;
 
@@ -533,10 +533,10 @@ describe('runtime GLB bindings', () => {
     await flush();
 
     expect(acquireGltfModel).toHaveBeenCalledWith('silo-l1.glb');
-    expect(targets.silo.cornStack).not.toBe(fallbackCobs);
-    expect(targets.silo.cornStack).toHaveLength(10);
-    expect(targets.silo.cornStack[0]?.name).toBe('wheatModel-0');
-    expect(targets.silo.cornStack[0]?.parent?.name).toBe('silo');
+    expect(targets.silo.wheatStack).not.toBe(fallbackSheaves);
+    expect(targets.silo.wheatStack).toHaveLength(10);
+    expect(targets.silo.wheatStack[0]?.name).toBe('wheatModel-0');
+    expect(targets.silo.wheatStack[0]?.parent?.name).toBe('silo');
 
     expect(acquireGltfModel).toHaveBeenCalledWith('dairy-l2.glb');
     expect(targets.dairy.cows).toHaveLength(2);
@@ -548,7 +548,7 @@ describe('runtime GLB bindings', () => {
     expect(targets.bakery.smoke.anchor.parent?.name).toBe('chimneySmoke');
 
     bindings.dispose();
-    expect(targets.silo.cornStack).toBe(fallbackCobs);
+    expect(targets.silo.wheatStack).toBe(fallbackSheaves);
     expect(targets.dairy.milkCans).toBe(fallbackCans);
     expect(targets.bakery.ovenGlow).toBe(fallbackOven);
   });

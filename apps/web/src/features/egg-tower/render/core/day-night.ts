@@ -11,10 +11,8 @@ export interface DayNightLighting {
   ambient: number;
   sunColor: [number, number, number];
   lightDirection: [number, number, number];
-  /** Fog color (RGB) and distance band for the farm horizon. */
+  /** Fog color (RGB) for the farm horizon. */
   fog: [number, number, number];
-  fogNear: number;
-  fogFar: number;
 }
 
 export { DAY_NIGHT_CYCLE_SECONDS };
@@ -101,7 +99,5 @@ export function getDayNightLighting(
     sunColor,
     lightDirection,
     fog: [sky[0] * 0.94, sky[1] * 0.96, sky[2] * 0.98],
-    fogNear: 32,
-    fogFar: 64,
   };
 }
