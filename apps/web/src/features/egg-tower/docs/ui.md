@@ -1,0 +1,115 @@
+# Egg Tower — UI & feedback
+
+HUD/drawers, progress bars, visual feedback, audio summary and the model
+showcase. Gameplay rules live in [`gameplay.md`](gameplay.md); technical
+render/audio internals in [`architecture.md`](architecture.md).
+
+## HUD and drawers
+
+- All farm info lives inside the game frame. A compact HUD shows cash, loan,
+  queue, carrying (eggs, wheat, milk), silo stock, active marketing countdown
+  and day/night with hover tooltips, plus a `No wheat — hens are not laying`
+  warning. The front-customer badge shows the current order.
+- The HUD shows day/night with a sun/moon icon, phase label, day number and
+  cycle progress, and three dots under the cash badge for the negative-day
+  streak.
+- An icon rail toggles slide-over drawers: loans, farm buildings (coop, cattle,
+  upgrades, lamps, data center), staff, progress and help, a fullscreen toggle
+  (`F` also toggles fullscreen on the game frame) and the reset button (with
+  confirmation dialog; reset creates a fresh farm). There is no external side
+  panel.
+- The frame follows the window aspect ratio clamped between 4:5 (portrait
+  phones) and 16:9 (ultrawide), fitted to content width and visible viewport
+  height below the frame's offset. Browser fullscreen fills the viewport
+  (`h-dvh w-screen`). On this page the public header scrolls with the page (not
+  sticky); while the WebGL scene is mounted the decorative public backdrop and
+  header scroll scrim fade out and unmount (via `runtime:resource-active` /
+  `runtime:resource-inactive` with `{ name: 'egg-tower', allocationPriority:
+  'high' }`).
+- HUD and overlay drawers use FontAwesome icons from `@maw/ui-lib` for cash,
+  loan, queue, carrying, farm sections, upgrades and employees. The icon map
+  includes `egg`, `basket`, `sackDollar`, `warehouse`, `store`, `kitchen`,
+  `truck`, `users`, `peopleLine` and `chartLine` aliases. Sound and reset
+  controls use the same icon set.
+
+## Progress drawer
+
+- Rolling one-hour **egg & milk production chart**: cumulative laid / collected
+  / cooked / sold and milk produced / collected / churned / sold, sampled once
+  per simulated minute.
+- Egg funnel bar chart: laid → collected → cooked → sold, scaled to eggs laid.
+- Egg-fate stacked bar: sold / cooked / spoiled.
+- Milk production stat tiles.
+- Stat tiles for customers served, rotten, trashed and exploded customers.
+
+## Standardized world progress bars
+
+One visual convention (`mode: 'fill' | 'drain'`):
+
+- **Fill-up bars (0% → 100%):** wheat hand-pick (`2.5 s`, scaled by
+  irrigation; resets if the worker walks away); coop laying, cow milking and
+  kitchen cooking above-head bars (full bars flash red); pickup truck load
+  capacity (`loaded / 40`); purchase pads (bottom-edge strip after the `666 ms`
+  dwell).
+- **Countdown bars (100% → 0%):** pickup truck departure timer (over
+  `PICKUP_TRUCK_MAX_WAIT_SECONDS`, green → amber → red in the final 25%);
+  customer patience (inside or beneath the order bubble); marketing campaign
+  (remaining 1-day / `60 s` window); request-truck cooldown (half-day / `30 s`
+  pad countdown).
+
+## Visual feedback
+
+- Egg and milk transfer events animate flying items for pickups/drops.
+- Barn smoke puffs rise from the chimney while the kitchen is cooking.
+- The barn kitchen shelf and coop hold wooden crates: eggs fill a 2×2 base
+  layer and additional eggs stack upward. The kitchen shows floating `Zzz`
+  when cooking is stopped.
+- Order bubbles draw a count plus product pictogram per pending line (raw egg,
+  cooked egg, bread, milk, cheese, butter) instead of product names, so they
+  stay readable in any locale.
+- Customers show a rotating star while waiting, an order bubble above their
+  head with the products they want, a spinning coin when served and a red `!`
+  when angry.
+- Carried wheat sheaves and milk cans stack on the worker's head like eggs. The
+  worker visibly holds a scythe once purchased.
+- When the follow camera loses sight of the worker behind a building, a
+  warm-white outline ring is drawn around the hidden worker's silhouette (and
+  carried stack), disappearing once the worker is visible.
+- Player, employees and customers are simple low-poly humanoids with distinct
+  heads, hair/caps, torsos, swinging arms and legs, and shoes. The worker wears
+  a wide-brim straw hat and blue overalls; employees each have a different
+  uniform stripe and hat. Carried eggs balance in a tall stack on top of the
+  worker's or employee's head.
+- Purchase pads are flat ground squircles with the type and remaining amount
+  printed on the floor and a slim progress strip along the bottom edge. Locked
+  automation pads are dimmed and marked locked. Locked barn, bakery and cattle
+  plots are ground outlines with floor text and a progress strip.
+- Sale popups show the wallet/garnish split in compact pills near the customer
+  (`LABEL_SCALE = 0.006`, `360×96` canvases).
+- The cat visibly walks, sits and runs around the map.
+- The pickup truck gate leaves swing outward; the truck has a cab facing the
+  road and two progress bars above it.
+- Sleep pad appears in the evening; there is no dedicated sleep animation yet.
+
+## Audio (summary)
+
+- No audio assets are shipped. All SFX and music are **rendered once during the
+  loading screen** (`GameLoadingScreen`) and played from in-memory
+  `AudioBuffer`s; a fresh page load re-renders (about 3–6 s total). Details of
+  the SFX bank, Tone.js music and preload pipeline are in
+  [`architecture.md`](architecture.md) §Audio.
+- Sound/music levels are adjustable from the Sound overlay panel and persisted
+  separately from the farm save; the icon rail exposes a mute toggle, and
+  playback stays locked until the first user gesture arms the audio context.
+
+## Model showcase
+
+- Typing `youspinmeround` opens `ModelShowcase` (`render/showcase/showcase.ts`).
+  It builds one row per model family (`SHOWCASE_ROWS`, 15 rows), loads every
+  variant's GLB directly, normalizes it into its cell, draws fixed
+  `Object` / `Lv 1..5` headers and per-row pills, and shows exactly three rows
+  at a time. Pure grid/scroll math lives in
+  `render/showcase/showcase-layout.ts`.
+- `W`/`S`, wheel and touch wheel scroll rows with eased slide-in/out animation
+  while visible models rotate. The command is a viewer helper (`isViewerCommand`)
+  and does not touch the save or mark the player cheated.

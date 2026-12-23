@@ -1,8 +1,10 @@
 # Egg Tower — Architecture
 
-Technical reference for the `egg-tower` feature. Gameplay rules, economy tables
-and map content live in [`../README.md`](../README.md). This document covers how
-the code is organised, how data flows, and the checklists for extending the game.
+Technical reference for the `egg-tower` feature. Gameplay rules live in
+[`gameplay.md`](gameplay.md), map content in [`map.md`](map.md), buildings in
+[`buildings.md`](buildings.md), economy in [`economy.md`](economy.md),
+automation in [`automation.md`](automation.md), save format in
+[`state.md`](state.md), and UI/feedback in [`ui.md`](ui.md).
 
 ## Folder layout
 
@@ -11,8 +13,9 @@ egg-tower/
   index.ts                 public entry (EggTowerPage, EggTowerGame, shared types)
   types.ts                 public feature types (achievement event, i18n shape)
   i18n/en.ts               English UI strings
-  README.md                gameplay, economy and map reference
-  docs/architecture.md     this file
+  README.md                brief overview + doc index
+  docs/                    gameplay, map, buildings, economy, automation, state,
+                           ui, architecture, changelog
   components/              React UI (page, game shell, HUD, drawers, dialogs, showcase)
     overlays/              one file per slide-over drawer panel + shared types
   hooks/                   React hooks (input, fullscreen, cheats, preload, titles, achievements)
@@ -23,7 +26,7 @@ egg-tower/
     types.ts               GameState, events, stock and entity shapes
     cheats.ts              cheat code effects
     rng.ts                 deterministic PRNG
-    persistence.ts         save parser/migrator (parseSavedState)
+    persistence.ts         save parser (`parseSavedState`)
     station-registry.ts    station descriptors, positions and lookup
     stations.ts            station banking/completion, re-exports registry
     test-helpers.ts        shared simulation test fixtures
@@ -36,7 +39,7 @@ egg-tower/
       create-state.ts      fresh-farm state
       sim-worker.ts        worker movement and interactions
       sim-kitchen.ts       kitchen processing and operating costs
-      sim-farm.ts          coop, wheat field, silo, cows/milk, dairy
+      sim-farm.ts          coop, wheat field, silo, cows/milk, cattle area
       sim-rot.ts           egg spoilage
       sim-customers.ts     customer spawn, queue and patience
       sim-sales.ts         selling to customers (worker or stand)
@@ -77,15 +80,13 @@ egg-tower/
 - `stores/egg-tower.ts` is the single source of truth for the farm save
   (`useEggTowerStore`). Components read from it; the 3D scene advances a
   transient snapshot per frame and commits throttled snapshots back.
-- Persistence is Zustand `persist` + `localStorage` under the legacy key
-  `egg-tower-save-v4` (payload version 5). Only `parseSavedState` in
-  `game/persistence.ts` reads raw saves; the store calls it from `merge` and
-  `migrate`. Invalid saves fall back to `createInitialState()`. Legacy v2/v3/v4
-  fields (coops 2–3, `farmhand`, `queue`, `corn*`, the old single `loan`, a
-  pre-built coop) are normalized during parsing, with an unlocked old coop
-  migrating to a built chicken area. The rolling one-hour stat history is
-  sampled from the simulation clock (`game/stats-history.ts`) and packed by the
-  store's `partialize` as a baseline plus per-minute increments.
+- Persistence is Zustand `persist` + `localStorage`; only `parseSavedState` in
+  `game/persistence.ts` reads raw saves, and the store calls it from `merge`
+  and `migrate` on load. Invalid saves fall back to `createInitialState()`. See
+  [`state.md`](state.md) for the payload format.
+- The rolling one-hour stat history is sampled from the simulation clock
+  (`game/stats-history.ts`) and packed by the store's `partialize` as a
+  baseline plus per-minute increments.
 - `stores/volume-settings.ts` persists music/SFX levels separately under
   `egg-tower-volume-settings-v1`.
 - The simulation is pure and deterministic: `stepSimulation(state, input, dt,
@@ -113,7 +114,7 @@ egg-tower/
   zones.
 - Ground: `ground-textures.ts` bakes grass and the dirt path union into one
   procedural canvas texture on the single ground mesh, avoiding per-patch
-  z-fighting.
+  z-fighting. The bake is 4K where the GPU allows and 2K on smaller hardware.
 - Worker occlusion outline (`render/worker-outline.ts`): after the main scene
   render, two depth/stencil passes mark the worker's footprint in the stencil
   buffer and draw inflated back faces with a `GreaterDepth` test where the
@@ -151,13 +152,17 @@ egg-tower/
   restores the node names, gives the glTF scene a `<name>-scene` label (so
   three's `GLTFLoader` does not rename the root) and writes the 34 GLBs
   (`coop-l1..l3`, `barn-l1..l3`, `tower-l1..l5`, `silo-l1..l3`,
-  `dairy-l1..l3`, `bakery`, `stand`, `trash`, `weasel`, `cow`, `wheat`,
-  `worker`, `employee-l1..l5`, `harvester`, `customer-l1..l4`).
+  `dairy-l1..l3` (cattle-area models, current file name), `bakery`, `stand`,
+  `trash`, `weasel`, `cow`, `wheat`, `worker`, `employee-l1..l5`, `harvester`,
+  `customer-l1..l4`).
 - Commands (from `apps/web`): `pnpm run models:seed` bootstraps `models.blend`
   from the GLBs on disk; `pnpm run models:export` exports every scene;
   `pnpm run verify:egg-tower-models` checks bounds, base/centering, root node,
   runtime node names and material names. The scripts embed their Blender
   Python scripts under `scripts/egg-tower-model-export/blender/`.
+- New content added by the current map pass (pier, bushes, cat, feeder, etc.)
+  needs its render/model entries added or mapped to existing GLBs — track in
+  [`changelog.md`](changelog.md).
 
 ## Audio
 
@@ -195,8 +200,7 @@ grid/scroll math.
   per tile.
 - `scripts/egg-tower-map-export.ts` writes `assets/map.svg` with
   `pnpm --filter @maw/web run map:egg-tower` and verifies drift with
-  `pnpm --filter @maw/web run map:egg-tower:check`. The old `build-map.py` is
-  deleted.
+  `pnpm --filter @maw/web run map:egg-tower:check`.
 - `map-document.test.ts` asserts the generated SVG equals the checked-in asset.
 
 ## Testing
@@ -215,7 +219,7 @@ grid/scroll math.
    (`game/config/progression.ts`).
 2. Add a pad tile to `PAD_TILES` in `game/layout/tile-map.ts`; pads do not own
    dirt tiles (employees snap to the nearest authored dirt strip at runtime).
-3. Add the lab title to `en.ts` under `station.upgrades`.
+3. Add the localized title to `en.ts` under `station.upgrades`.
 4. Use the track's derived stat in `getDerivedStats` (`game/config/stats.ts`)
    and in the relevant simulation subsystem.
 5. If the track unlocks a physical prop, add a tile in `UPGRADE_PROP_TILES`
