@@ -51,6 +51,7 @@ export function createInitialState(): GameState {
     nextWeaselId: 1,
     lamps: Array.from({ length: 8 }, () => false),
     marketingRemaining: 0,
+    requestTruckCooldown: 0,
     coops: FARM_LAYOUT.coops.slice(0, 1).map((coop) => ({
       id: coop.id,
       x: coop.x,
@@ -62,10 +63,6 @@ export function createInitialState(): GameState {
       layTimer: 0,
       rotTimer: 0,
       bank: 0,
-      quotaLevel: 1,
-      quotaBank: 0,
-      storageLevel: 1,
-      storageBank: 0,
     })),
     kitchen: {
       raw: 0,
@@ -102,6 +99,7 @@ export function createInitialState(): GameState {
       scythe: false,
       bakery: false,
       bakeryBank: 0,
+      coldCellar: false,
       silo: { built: true, wheat: 0, level: 1, bank: 0 },
       dairy: {
         built: false,
@@ -111,6 +109,16 @@ export function createInitialState(): GameState {
         bank: 0,
         fillTimer: 0,
       },
+      wellBuilt: false,
+      dogHouseBuilt: false,
+      pierBuilt: false,
+      eggStorage1: false,
+      eggStorage2: false,
+      breadStorage1: false,
+      breadStorage2: false,
+      milkStorage1: false,
+      milkStorage2: false,
+      trash: { level: 1, units: 0 },
       wheatField: getWheatClumpPositions().map((point, index) => ({
         id: index,
         x: point.x,

@@ -135,10 +135,6 @@ export interface CoopState {
   layTimer: number;
   rotTimer: number;
   bank: number;
-  quotaLevel: number;
-  quotaBank: number;
-  storageLevel: number;
-  storageBank: number;
 }
 
 export interface KitchenState {
@@ -251,11 +247,20 @@ export interface AutomationState {
   autoCook: boolean;
   marketRunner: boolean;
   autoTrash: boolean;
+  feeder: boolean;
+  cat: boolean;
+  /** The silo-wheat harvester is a machine owned by the `harvester` upgrade track. */
   harvester: boolean;
 }
 
 export type EmployeeId =
-  'autoCollector' | 'autoCook' | 'marketRunner' | 'autoTrash' | 'harvester';
+  | 'autoCollector'
+  | 'autoCook'
+  | 'marketRunner'
+  | 'autoTrash'
+  | 'feeder'
+  | 'cat'
+  | 'harvester';
 export type EmployeeGoal =
   | 'idle'
   | 'collect'
@@ -266,7 +271,14 @@ export type EmployeeGoal =
   | 'cut-wheat'
   | 'deliver-silo'
   | 'collect-milk'
-  | 'deliver-barn';
+  | 'deliver-barn'
+  | 'feeder-chicken'
+  | 'feeder-cattle'
+  | 'load-silo'
+  | 'feeder-deliver'
+  | 'cat-walk'
+  | 'cat-sit'
+  | 'cat-run';
 
 export type RottenSource = 'coop' | 'kitchen' | 'stand';
 
@@ -293,14 +305,12 @@ export interface EmployeeState {
 }
 
 export interface UpgradeLevels {
-  worker: number;
-  market: number;
   kitchen: number;
   coldCellar: number;
-  irrigation: number;
-  guardDog: number;
-  bakery: number;
-  dairy: number;
+  coop: number;
+  silo: number;
+  harvester: number;
+  trash: number;
 }
 
 export interface LoanState {
@@ -341,6 +351,11 @@ export interface DairyState {
   fillTimer: number;
 }
 
+export interface TrashState {
+  level: number;
+  units: number;
+}
+
 export interface BuildingsState {
   chickenArea: boolean;
   chickenBank: number;
@@ -349,8 +364,20 @@ export interface BuildingsState {
   scythe: boolean;
   bakery: boolean;
   bakeryBank: number;
+  coldCellar: boolean;
   silo: SiloState;
+  /** Cattle area (legacy field name `dairy`; models keep the dairy filename). */
   dairy: DairyState;
+  wellBuilt: boolean;
+  dogHouseBuilt: boolean;
+  pierBuilt: boolean;
+  eggStorage1: boolean;
+  eggStorage2: boolean;
+  breadStorage1: boolean;
+  breadStorage2: boolean;
+  milkStorage1: boolean;
+  milkStorage2: boolean;
+  trash: TrashState;
   wheatField: WheatClumpState[];
 }
 
@@ -436,7 +463,7 @@ export interface PickupTruckState {
 import type { StatSnapshot } from './stats-history';
 
 export interface GameState {
-  version: 5;
+  version: 6;
   elapsed: number;
   coins: number;
   gameOver: boolean;
@@ -464,6 +491,8 @@ export interface GameState {
   lamps: boolean[];
   /** Seconds remaining on the active 1-day marketing campaign (0 = inactive). */
   marketingRemaining: number;
+  /** Remaining request-truck cooldown in seconds (0 = ready). */
+  requestTruckCooldown: number;
   weasels: WeaselState[];
   nextWeaselTimer: number;
   nextWeaselId: number;

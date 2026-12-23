@@ -106,7 +106,8 @@ export const COOP_HOUSE_MODEL_OFFSET = {
   z: (COOP_HOUSE_LOCAL_BOX.minZ + COOP_HOUSE_LOCAL_BOX.maxZ) / 2,
 } as const;
 export const PURCHASE_BANK_BASE_RATE = 12;
-export const PURCHASE_BANK_RATE_PER_WORKER_LEVEL = 3;
+/** Retired: the purchase bank rate is flat ($12/s); kept at 0 for compatibility. */
+export const PURCHASE_BANK_RATE_PER_WORKER_LEVEL = 0;
 export const PURCHASE_DWELL_SECONDS = 0.666;
 // Standing on an active pad ramps the top-up rate over time; the ramp now
 // reaches its cap much sooner so upgrades feel snappier.
@@ -164,10 +165,18 @@ export const FARM_LAYOUT = {
   coldCellar: TILE_PLACEMENTS.coldCellar,
   playerSpawn: pointAtTile(PLAYER_SPAWN_TILE),
   silo: tileRectCenterWorld(TILE_PLACEMENTS.silo),
-  dairy: tileRectCenterWorld(TILE_PLACEMENTS.dairy),
+  cattle: tileRectCenterWorld(TILE_PLACEMENTS.cattleArea),
+  /** Legacy alias for the cattle area (dairy models keep their file names). */
+  dairy: tileRectCenterWorld(TILE_PLACEMENTS.cattleArea),
   bakery: tileRectCenterWorld(TILE_PLACEMENTS.bakery),
   dataCenter: tileRectCenterWorld(TILE_PLACEMENTS.datacenter),
   trash: tileRectCenterWorld(TILE_PLACEMENTS.trash),
+  well: tileRectCenterWorld({ tx: -6, tz: 4, tw: 1, td: 1 }),
+  pier: {
+    ...tileRectCenterWorld(TILE_PLACEMENTS.pier),
+    width: TILE_PLACEMENTS.pier.tw,
+    depth: TILE_PLACEMENTS.pier.td,
+  },
 } as const;
 
 function colliderFromCenter(center: Vec2, local: ColliderBox): ColliderBox {
@@ -203,7 +212,11 @@ export const BAKERY_COLLIDER: ColliderBox = colliderFromCenter(
  * (its fence runs the whole perimeter with one player gate), so the collider
  * intentionally covers the tile footprint rather than the inner meshes.
  */
-export const DAIRY_COLLIDER: ColliderBox = tileRectWorld(TILE_PLACEMENTS.dairy);
+export const DAIRY_COLLIDER: ColliderBox = tileRectWorld(
+  TILE_PLACEMENTS.cattleArea,
+);
+/** Cattle-area yard bounds (same rectangle as the legacy dairy collider). */
+export const CATTLE_COLLIDER: ColliderBox = DAIRY_COLLIDER;
 /**
  * Pond water basin: the full 8×6 footprint. The rendered water is an ellipse
  * inscribed in this box, so the corners are conservatively blocked (a little
@@ -276,9 +289,34 @@ export const INTERACTION_RADIUS = {
   market: 2.2,
 } as const;
 
+/**
+ * Map cell ids that differ from the runtime station id. L01 keys `PAD_TILES`
+ * by authored map cell id; runtime keeps the station ids used by state.
+ */
+export const PAD_TILE_STATION_ALIASES: Record<string, string> = {
+  'automation-feeder': 'feeder',
+  'automation-cat': 'cat',
+  'tool-scythe': 'scythe',
+  'upgrade-kitchen': 'upgrade-kitchen',
+  'upgrade-coldCellar': 'upgrade-coldCellar',
+  'upgrade-silo': 'upgrade-silo',
+  'upgrade-harvester': 'upgrade-harvester',
+  'upgrade-trash': 'upgrade-trash',
+  'barn-upgrade': 'upgrade-kitchen',
+  'cellar-capacity': 'upgrade-coldCellar',
+  'silo-capacity': 'upgrade-silo',
+  'silo-harvester': 'upgrade-harvester',
+  'trash-upgrade': 'upgrade-trash',
+};
+
 /** Exact tile center of a purchase pad station, or null if unknown. */
 export function getPadTile(stationId: string): TilePoint | null {
-  return PAD_TILES[stationId] ?? null;
+  const direct = PAD_TILES[stationId];
+  if (direct) {
+    return direct;
+  }
+  const alias = PAD_TILE_STATION_ALIASES[stationId];
+  return alias ? (PAD_TILES[alias] ?? null) : null;
 }
 
 export const STATION_POINTS = {

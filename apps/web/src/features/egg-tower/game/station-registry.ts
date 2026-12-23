@@ -6,15 +6,14 @@ import {
   BARN_PLOT_COST,
   BARN_WORLD_BOUNDS,
   CHICKEN_AREA_COST,
-  COOP_UPGRADE_MAX_LEVEL,
+  COLD_CELLAR_COST,
   COW_PRICE,
   DAIRY_MAX_LEVEL,
   DAIRY_WORLD_BOUNDS,
   DATA_CENTER_MAX_LEVEL,
+  DOG_HOUSE_COST,
   FARM_LAYOUT,
   getAutomationRequirementProgress,
-  getCoopQuotaCost,
-  getCoopStorageCost,
   getDairyCost,
   getDairyPadPosition,
   getDataCenterCost,
@@ -22,18 +21,22 @@ import {
   getPadTile,
   getSiloCost,
   getSiloPadPosition,
+  getStorageTierCost,
   getUpgradeCost,
   getUpgradeMaxLevel,
   HEN_COST,
+  isUpgradeUnlocked,
   LAMP_POSTS,
   LAMP_PRICE,
   MARKETING_COST,
   MAX_COWS,
+  PIER_COST,
+  REQUEST_TRUCK_COST,
   SCYTHE_COST,
   SILO_MAX_LEVEL,
-  UPGRADE_DEFINITIONS,
   UPGRADE_ORDER,
-  type UpgradeId,
+  upgradeStationId,
+  WELL_COST,
 } from './config';
 import { areAllLoansPaidOff } from './economy';
 import { tileCenter, tileRectCenter } from './layout/grid';
@@ -43,19 +46,26 @@ import type { GameState, Vec2 } from './types';
 export type PurchaseStationKind =
   | 'upgrade'
   | 'coop-hen'
-  | 'coop-quota'
-  | 'coop-storage'
+  | 'egg-storage'
+  | 'bread-storage'
+  | 'milk-storage'
   | 'automation'
   | 'data-center'
+  | 'data-center-story'
   | 'barn-plot'
   | 'chicken-area'
   | 'silo'
   | 'scythe'
   | 'bakery'
-  | 'dairy'
+  | 'cold-cellar'
+  | 'cattle-area'
   | 'marketing'
   | 'lamp'
-  | 'cow';
+  | 'cow'
+  | 'well'
+  | 'dog-house'
+  | 'pier'
+  | 'request-truck';
 
 export interface PurchaseStation {
   id: string;
@@ -86,15 +96,33 @@ function getPadPositionOrNull(stationId: string): Vec2 | null {
 }
 
 export const MARKETING_STATION_ID = 'marketing';
-export const DAIRY_COW_STATION_ID = 'dairy-cow';
+export const COW_STATION_ID = 'cow';
+/** Legacy name from the old map (the cow pad now sits at the south-east corner). */
+export const DAIRY_COW_STATION_ID = COW_STATION_ID;
+export const SLEEP_STATION_ID = 'sleep';
+export const PIER_STATION_ID = 'pier';
+/** The well pad keeps its authored map cell id. */
+export const WELL_STATION_ID = 'well-irrigation';
+export const DOG_HOUSE_STATION_ID = 'dog-house';
+export const REQUEST_TRUCK_STATION_ID = 'request-truck';
+export const DATA_CENTER_STATION_ID = 'data-center';
+export const DATACENTER_STORY_STATION_ID = 'datacenter-story';
+export const BARN_STATION_ID = 'barn-plot';
+export const CHICKEN_AREA_STATION_ID = 'chicken-area';
+export const BAKERY_STATION_ID = 'bakery';
+export const COLD_CELLAR_STATION_ID = 'cold-cellar';
+export const CATTLE_AREA_STATION_ID = 'cattle-area';
+export const SCYTHE_STATION_ID = 'scythe';
+export const COOP_UPGRADE_STATION_ID = 'upgrade-coop';
+export const ADD_HEN_STATION_ID = 'add-hen';
 
 export function lampStationId(index: number): string {
   return `lamp-${index}`;
 }
 
-/** Temporary marketing campaign pad (falls back to the old marketing tile). */
+/** Marketing campaign pad at its authored tile. */
 export function getMarketingPadPosition(): Vec2 {
-  return getPadPositionOrNull(MARKETING_STATION_ID) ?? tileCenter(-5, 7);
+  return getPadPositionOrNull(MARKETING_STATION_ID) ?? tileCenter(-10, 21);
 }
 
 /**
@@ -110,79 +138,127 @@ export function getLampPadPosition(index: number): Vec2 {
   return post ? { x: post.x, z: post.z + 0.5 } : { x: 0, z: 0 };
 }
 
-/** Cow purchase pad just outside the dairy pasture, or its authored tile. */
-export function getDairyCowPadPosition(): Vec2 {
-  const authored = getPadPositionOrNull(DAIRY_COW_STATION_ID);
+/** Cow purchase pad at the south-east corner, or its authored tile. */
+export function getCowPadPosition(): Vec2 {
+  const authored = getPadPositionOrNull(COW_STATION_ID);
   if (authored) {
     return authored;
   }
   return {
     x: DAIRY_WORLD_BOUNDS.maxX + 0.5,
-    z: (DAIRY_WORLD_BOUNDS.minZ + DAIRY_WORLD_BOUNDS.maxZ) / 2,
+    z: DAIRY_WORLD_BOUNDS.maxZ + 0.5,
   };
 }
 
-export const PURCHASE_PAD_POSITIONS: Record<string, Vec2> = {
-  ...Object.fromEntries(
-    Object.keys(PAD_TILES).map((stationId) => [
-      stationId,
-      padPosition(stationId),
-    ]),
-  ),
-  'barn-plot': { x: FARM_LAYOUT.kitchen.x, z: FARM_LAYOUT.kitchen.z },
-  'chicken-area': FARM_LAYOUT.coops[0] ?? { x: 9, z: 12 },
-  [MARKETING_STATION_ID]: getMarketingPadPosition(),
-  ...Object.fromEntries(
-    LAMP_POSTS.map((_post, index) => [
-      lampStationId(index),
-      getLampPadPosition(index),
-    ]),
-  ),
-  [DAIRY_COW_STATION_ID]: getDairyCowPadPosition(),
-};
+/** Legacy alias kept for callers that still ask for the dairy cow pad. */
+export function getDairyCowPadPosition(): Vec2 {
+  return getCowPadPosition();
+}
+
+export function getEggStoragePadPosition(tier: 1 | 2): Vec2 {
+  return padPosition(`egg-storage-${tier}`);
+}
+
+export function getBreadStoragePadPosition(tier: 1 | 2): Vec2 {
+  return padPosition(`bread-storage-${tier}`);
+}
+
+export function getMilkStoragePadPosition(tier: 1 | 2): Vec2 {
+  return padPosition(`milk-storage-${tier}`);
+}
+
+export const PURCHASE_PAD_POSITIONS: Record<string, Vec2> = (() => {
+  const positions: Record<string, Vec2> = {};
+  for (const cellId of Object.keys(PAD_TILES)) {
+    positions[cellId] = padPosition(cellId);
+  }
+  // Runtime station ids that differ from the authored map cell ids.
+  for (const stationId of [
+    'automation-autoCollector',
+    'automation-autoCook',
+    'automation-marketRunner',
+    'automation-autoTrash',
+    'automation-feeder',
+    'automation-cat',
+    'tool-scythe',
+    'scythe',
+    'silo-capacity',
+    'barn-upgrade',
+    'upgrade-kitchen',
+    'cellar-capacity',
+    'upgrade-coldCellar',
+    'upgrade-silo',
+    'upgrade-harvester',
+    'upgrade-trash',
+    'upgrade-coop',
+    'silo-harvester',
+    'feeder',
+    'cat',
+  ]) {
+    const position = getPadPositionOrNull(stationId);
+    if (position) {
+      positions[stationId] = position;
+    }
+  }
+  positions['barn-plot'] = {
+    x: FARM_LAYOUT.kitchen.x,
+    z: FARM_LAYOUT.kitchen.z,
+  };
+  positions['chicken-area'] = FARM_LAYOUT.coops[0] ?? { x: 9, z: 12 };
+  positions['cattle-area'] = getDairyPadPosition();
+  positions[MARKETING_STATION_ID] = getMarketingPadPosition();
+  LAMP_POSTS.forEach((_post, index) => {
+    positions[lampStationId(index)] = getLampPadPosition(index);
+  });
+  positions[COW_STATION_ID] = getCowPadPosition();
+  positions[WELL_STATION_ID] = padPosition(WELL_STATION_ID);
+  positions[DOG_HOUSE_STATION_ID] = padPosition(DOG_HOUSE_STATION_ID);
+  positions[PIER_STATION_ID] = {
+    x: FARM_LAYOUT.pier.x,
+    z: FARM_LAYOUT.pier.z,
+  };
+  positions[SLEEP_STATION_ID] = padPosition('sleep');
+  positions[REQUEST_TRUCK_STATION_ID] = padPosition('request-truck');
+  positions[DATACENTER_STORY_STATION_ID] = getDataCenterPadPosition(0);
+  return positions;
+})();
 
 /** Every purchase pad occupies one 1×1 tile, so its interaction radius is 0.5. */
 export const PURCHASE_PAD_RADIUS = 0.5;
 export const COOP_PAD_RADIUS = 0.5;
-export type CoopPadKind = 'hen' | 'quota' | 'storage';
-const COOP_PAD_TILE_OFFSETS: Record<CoopPadKind, { dx: number; dz: number }> = {
-  hen: { dx: 0, dz: 2 },
-  quota: { dx: 0, dz: 1 },
-  storage: { dx: 0, dz: 0 },
-};
+/**
+ * Legacy coop pad descriptor kept minimal for imports; the old coop-hen/quota/
+ * storage pads are replaced by `add-hen`, `upgrade-coop` and the egg storage
+ * pads.
+ */
+export type CoopPadKind = 'hen';
 export const DATA_CENTER_PAD_RADIUS = 0.5;
-
-export function upgradeStationId(id: UpgradeId): string {
-  return `upgrade-${id}`;
-}
+export const PIER_PAD_RADIUS = 2;
 
 export function automationStationId(id: AutomationId): string {
   return `automation-${id}`;
 }
 
-export function coopStationId(coopIndex: number, kind: CoopPadKind): string {
-  return `coop-${coopIndex}-${kind}`;
-}
+export { upgradeStationId };
 
+/** Tile center for the add-hen pad (`coop-0-hen` in the old registry). */
 export function getCoopPadPosition(
-  coop: { x: number; z: number },
-  kind: CoopPadKind,
-  coopIndex = 0,
+  _coop: { x: number; z: number },
+  _kind: CoopPadKind = 'hen',
 ): Vec2 {
-  const tile = PAD_TILES[coopStationId(coopIndex, kind)];
-  if (tile) {
-    return tileCenter(tile.tx, tile.tz);
-  }
-  const offset = COOP_PAD_TILE_OFFSETS[kind];
-  return { x: coop.x - 4 + offset.dx + 0.5, z: coop.z - 2 + offset.dz + 0.5 };
+  return padPosition(ADD_HEN_STATION_ID);
 }
 
-function parseCoopStationIndex(stationId: string): number {
-  const match = /^coop-(\d+)-(hen|quota|storage)$/.exec(stationId);
-  return match ? Number(match[1]) : -1;
+/** Kept for contract tests that iterate coop pads; only the add-hen pad remains. */
+export function coopStationId(_coopIndex: number, _kind: CoopPadKind): string {
+  return ADD_HEN_STATION_ID;
 }
 
-function parseLampStationIndex(stationId: string): number | null {
+export function parseCoopStationIndex(stationId: string): number {
+  return stationId === ADD_HEN_STATION_ID ? 0 : -1;
+}
+
+export function parseLampStationIndex(stationId: string): number | null {
   const match = /^lamp-(\d+)$/.exec(stationId);
   if (!match) {
     return null;
@@ -202,18 +278,7 @@ function getUpgradeStations(state: GameState): PurchaseStation[] {
     if (!position || level >= getUpgradeMaxLevel(id)) {
       continue;
     }
-    // Building-dependent upgrades stay hidden until their prerequisite exists.
-    const requirement = UPGRADE_DEFINITIONS[id];
-    if (requirement.requiresBarn && !state.buildings.barnBuilt) {
-      continue;
-    }
-    if (requirement.requiresBuilding === 'bakery' && !state.buildings.bakery) {
-      continue;
-    }
-    if (
-      requirement.requiresBuilding === 'dairy' &&
-      !state.buildings.dairy.built
-    ) {
+    if (!isUpgradeUnlocked(id, state)) {
       continue;
     }
     stations.push({
@@ -230,82 +295,166 @@ function getUpgradeStations(state: GameState): PurchaseStation[] {
   return stations;
 }
 
+function eggStorageStation(
+  state: GameState,
+  tier: 1 | 2,
+): PurchaseStation | null {
+  if (!state.buildings.chickenArea) {
+    return null;
+  }
+  const owned =
+    tier === 1 ? state.buildings.eggStorage1 : state.buildings.eggStorage2;
+  if (owned) {
+    return null;
+  }
+  const previous = tier === 1 || state.buildings.eggStorage1;
+  if (!previous) {
+    return null;
+  }
+  const id = `egg-storage-${tier}`;
+  const position = getEggStoragePadPosition(tier);
+  return {
+    id,
+    kind: 'egg-storage',
+    x: position.x,
+    z: position.z,
+    radius: PURCHASE_PAD_RADIUS,
+    cost: getStorageTierCost(tier),
+    bank: state.purchaseBanks[id] ?? 0,
+    locked: false,
+  };
+}
+
+function breadStorageStation(
+  state: GameState,
+  tier: 1 | 2,
+): PurchaseStation | null {
+  if (!state.buildings.bakery) {
+    return null;
+  }
+  const owned =
+    tier === 1 ? state.buildings.breadStorage1 : state.buildings.breadStorage2;
+  if (owned) {
+    return null;
+  }
+  if (tier === 2 && !state.buildings.breadStorage1) {
+    return null;
+  }
+  const id = `bread-storage-${tier}`;
+  const position = getBreadStoragePadPosition(tier);
+  return {
+    id,
+    kind: 'bread-storage',
+    x: position.x,
+    z: position.z,
+    radius: PURCHASE_PAD_RADIUS,
+    cost: getStorageTierCost(tier),
+    bank: state.purchaseBanks[id] ?? 0,
+    locked: false,
+  };
+}
+
+function milkStorageStation(
+  state: GameState,
+  tier: 1 | 2,
+): PurchaseStation | null {
+  if (!state.buildings.dairy.built) {
+    return null;
+  }
+  const owned =
+    tier === 1 ? state.buildings.milkStorage1 : state.buildings.milkStorage2;
+  if (owned) {
+    return null;
+  }
+  if (tier === 2 && !state.buildings.milkStorage1) {
+    return null;
+  }
+  const id = `milk-storage-${tier}`;
+  const position = getMilkStoragePadPosition(tier);
+  return {
+    id,
+    kind: 'milk-storage',
+    x: position.x,
+    z: position.z,
+    radius: PURCHASE_PAD_RADIUS,
+    cost: getStorageTierCost(tier),
+    bank: state.purchaseBanks[id] ?? 0,
+    locked: false,
+  };
+}
+
+function getStorageStations(state: GameState): PurchaseStation[] {
+  return [
+    eggStorageStation(state, 1),
+    eggStorageStation(state, 2),
+    breadStorageStation(state, 1),
+    breadStorageStation(state, 2),
+    milkStorageStation(state, 1),
+    milkStorageStation(state, 2),
+  ].filter((station): station is PurchaseStation => station !== null);
+}
+
 function getCoopStations(state: GameState): PurchaseStation[] {
   const stations: PurchaseStation[] = [];
-  state.coops.forEach((coop, index) => {
-    if (!coop.unlocked) {
-      return;
-    }
-    const henPosition = getCoopPadPosition(coop, 'hen', index);
-    if (coop.hens < getHenCapacity(coop.quotaLevel)) {
-      const henId = coopStationId(index, 'hen');
-      stations.push({
-        id: henId,
-        kind: 'coop-hen',
-        x: henPosition.x,
-        z: henPosition.z,
-        radius: COOP_PAD_RADIUS,
-        cost: HEN_COST,
-        bank: state.purchaseBanks[henId] ?? 0,
-        locked: false,
-      });
-    }
-    if (coop.quotaLevel < COOP_UPGRADE_MAX_LEVEL) {
-      const quotaPosition = getCoopPadPosition(coop, 'quota', index);
-      stations.push({
-        id: coopStationId(index, 'quota'),
-        kind: 'coop-quota',
-        x: quotaPosition.x,
-        z: quotaPosition.z,
-        radius: COOP_PAD_RADIUS,
-        cost: getCoopQuotaCost(coop.quotaLevel),
-        bank: coop.quotaBank,
-        locked: false,
-      });
-    }
-    if (coop.storageLevel < COOP_UPGRADE_MAX_LEVEL) {
-      const storagePosition = getCoopPadPosition(coop, 'storage', index);
-      stations.push({
-        id: coopStationId(index, 'storage'),
-        kind: 'coop-storage',
-        x: storagePosition.x,
-        z: storagePosition.z,
-        radius: COOP_PAD_RADIUS,
-        cost: getCoopStorageCost(coop.storageLevel),
-        bank: coop.storageBank,
-        locked: false,
-      });
-    }
-  });
+  const coop = state.coops[0];
+  if (!coop?.unlocked) {
+    return stations;
+  }
+  const coopLevel = state.upgrades.coop;
+  if (coop.hens < getHenCapacity(coopLevel)) {
+    const position = getCoopPadPosition(coop, 'hen');
+    stations.push({
+      id: ADD_HEN_STATION_ID,
+      kind: 'coop-hen',
+      x: position.x,
+      z: position.z,
+      radius: COOP_PAD_RADIUS,
+      cost: HEN_COST,
+      bank: state.purchaseBanks[ADD_HEN_STATION_ID] ?? 0,
+      locked: false,
+    });
+  }
   return stations;
 }
 
-export function getDataCenterPadPosition(level: number): Vec2 {
-  if (level <= 0) {
-    const base = FARM_LAYOUT.dataCenter;
-    return { x: base.x, z: base.z };
-  }
+export function getDataCenterPadPosition(_level: number): Vec2 {
   return tileCenter(DATA_CENTER_NEXT_PAD_TILE.tx, DATA_CENTER_NEXT_PAD_TILE.tz);
 }
 
-function getDataCenterStation(state: GameState): PurchaseStation[] {
-  if (state.dataCenterLevel >= DATA_CENTER_MAX_LEVEL) {
-    return [];
-  }
-  const position = getDataCenterPadPosition(state.dataCenterLevel);
-  return [
-    {
-      id: 'data-center',
+function getDataCenterStations(state: GameState): PurchaseStation[] {
+  const stations: PurchaseStation[] = [];
+  const unlocked = areAllLoansPaidOff(state);
+  if (state.dataCenterLevel < 1) {
+    // Block 1 is bought from the plot pad at the datacenter plot centre.
+    const base = FARM_LAYOUT.dataCenter;
+    stations.push({
+      id: DATA_CENTER_STATION_ID,
       kind: 'data-center',
+      x: base.x,
+      z: base.z,
+      radius: DATA_CENTER_PAD_RADIUS,
+      cost: getDataCenterCost(1),
+      bank: state.purchaseBanks[DATA_CENTER_STATION_ID] ?? 0,
+      locked: !unlocked,
+    });
+  }
+  if (
+    state.dataCenterLevel >= 1 &&
+    state.dataCenterLevel < DATA_CENTER_MAX_LEVEL
+  ) {
+    const position = getDataCenterPadPosition(state.dataCenterLevel);
+    stations.push({
+      id: DATACENTER_STORY_STATION_ID,
+      kind: 'data-center-story',
       x: position.x,
       z: position.z,
       radius: DATA_CENTER_PAD_RADIUS,
       cost: getDataCenterCost(state.dataCenterLevel + 1),
-      bank: state.purchaseBanks['data-center'] ?? 0,
-      // Unlocks once at least one taken loan is fully repaid and none is active.
-      locked: !areAllLoansPaidOff(state),
-    },
-  ];
+      bank: state.purchaseBanks[DATACENTER_STORY_STATION_ID] ?? 0,
+      locked: !unlocked,
+    });
+  }
+  return stations;
 }
 
 interface BuildingStationOptions {
@@ -343,9 +492,9 @@ function getBuildingStations(state: GameState): PurchaseStation[] {
   if (!buildings.chickenArea) {
     stations.push(
       buildingStation({
-        id: 'chicken-area',
+        id: CHICKEN_AREA_STATION_ID,
         kind: 'chicken-area',
-        position: PURCHASE_PAD_POSITIONS['chicken-area'] ?? {
+        position: PURCHASE_PAD_POSITIONS[CHICKEN_AREA_STATION_ID] ?? {
           x: FARM_LAYOUT.coops[0]?.x ?? 9,
           z: FARM_LAYOUT.coops[0]?.z ?? 12,
         },
@@ -362,12 +511,15 @@ function getBuildingStations(state: GameState): PurchaseStation[] {
   if (!buildings.scythe) {
     stations.push(
       buildingStation({
-        id: 'tool-scythe',
+        id: SCYTHE_STATION_ID,
         kind: 'scythe',
-        position: PURCHASE_PAD_POSITIONS['tool-scythe'] ?? { x: -3.5, z: 2.5 },
+        position: PURCHASE_PAD_POSITIONS[SCYTHE_STATION_ID] ?? {
+          x: -3.5,
+          z: 2.5,
+        },
         radius: PURCHASE_PAD_RADIUS,
         cost: SCYTHE_COST,
-        bank: state.purchaseBanks['tool-scythe'] ?? 0,
+        bank: state.purchaseBanks[SCYTHE_STATION_ID] ?? 0,
       }),
     );
   }
@@ -389,7 +541,7 @@ function getBuildingStations(state: GameState): PurchaseStation[] {
         kind: 'silo',
         position: getSiloPadPosition(),
         radius: PURCHASE_PAD_RADIUS,
-        cost: getSiloCost(buildings.silo.level + 1),
+        cost: getSiloCost(buildings.silo.level),
         bank: buildings.silo.bank,
       }),
     );
@@ -397,9 +549,10 @@ function getBuildingStations(state: GameState): PurchaseStation[] {
   if (!buildings.barnBuilt) {
     stations.push(
       buildingStation({
-        id: 'barn-plot',
+        id: BARN_STATION_ID,
         kind: 'barn-plot',
-        position: PURCHASE_PAD_POSITIONS['barn-plot'] ?? FARM_LAYOUT.kitchen,
+        position:
+          PURCHASE_PAD_POSITIONS[BARN_STATION_ID] ?? FARM_LAYOUT.kitchen,
         radius: Math.min(
           (BARN_WORLD_BOUNDS.maxX - BARN_WORLD_BOUNDS.minX) / 2,
           (BARN_WORLD_BOUNDS.maxZ - BARN_WORLD_BOUNDS.minZ) / 2,
@@ -413,41 +566,57 @@ function getBuildingStations(state: GameState): PurchaseStation[] {
     // The rest of the barn branch stays locked until the barn exists.
     return stations;
   }
+  stations.push(...getBarnBranchStations(state));
+  return stations;
+}
+
+function getBarnBranchStations(state: GameState): PurchaseStation[] {
+  const stations: PurchaseStation[] = [];
+  const buildings = state.buildings;
   if (!buildings.bakery) {
     stations.push(
       buildingStation({
-        id: 'bakery',
+        id: BAKERY_STATION_ID,
         kind: 'bakery',
-        position: PURCHASE_PAD_POSITIONS.bakery ?? { x: -2.5, z: -2.5 },
+        position: PURCHASE_PAD_POSITIONS[BAKERY_STATION_ID] ?? {
+          x: 0.5,
+          z: 13,
+        },
         radius: PURCHASE_PAD_RADIUS,
         cost: BAKERY_COST,
         bank: buildings.bakeryBank,
       }),
     );
   }
+  if (!buildings.coldCellar) {
+    stations.push(
+      buildingStation({
+        id: COLD_CELLAR_STATION_ID,
+        kind: 'cold-cellar',
+        position: PURCHASE_PAD_POSITIONS[COLD_CELLAR_STATION_ID] ?? {
+          x: FARM_LAYOUT.coldCellar.tx + 0.5,
+          z: FARM_LAYOUT.coldCellar.tz + 0.5,
+        },
+        radius: PURCHASE_PAD_RADIUS,
+        cost: COLD_CELLAR_COST,
+        bank: state.purchaseBanks[COLD_CELLAR_STATION_ID] ?? 0,
+      }),
+    );
+  }
   if (!buildings.dairy.built) {
     stations.push(
       buildingStation({
-        id: 'dairy',
-        kind: 'dairy',
+        id: CATTLE_AREA_STATION_ID,
+        kind: 'cattle-area',
         position: getDairyPadPosition(),
         radius: PURCHASE_PAD_RADIUS,
         cost: getDairyCost(0),
         bank: buildings.dairy.bank,
       }),
     );
-  } else if (buildings.dairy.level < DAIRY_MAX_LEVEL) {
-    stations.push(
-      buildingStation({
-        id: 'dairy',
-        kind: 'dairy',
-        position: getDairyPadPosition(),
-        radius: PURCHASE_PAD_RADIUS,
-        cost: getDairyCost(buildings.dairy.level),
-        bank: buildings.dairy.bank,
-      }),
-    );
   }
+  // DAIRY_MAX_LEVEL tiers stay in the state for cattle-area GLB models.
+  void DAIRY_MAX_LEVEL;
   return stations;
 }
 
@@ -492,21 +661,90 @@ function getLampStations(state: GameState): PurchaseStation[] {
   return stations;
 }
 
-function getDairyCowStation(state: GameState): PurchaseStation[] {
+function getCowStation(state: GameState): PurchaseStation[] {
   const dairy = state.buildings.dairy;
   if (!dairy.built || dairy.cows >= MAX_COWS) {
     return [];
   }
-  const position = getDairyCowPadPosition();
+  const position = getCowPadPosition();
   return [
     {
-      id: DAIRY_COW_STATION_ID,
+      id: COW_STATION_ID,
       kind: 'cow',
       x: position.x,
       z: position.z,
       radius: PURCHASE_PAD_RADIUS,
       cost: COW_PRICE,
-      bank: state.purchaseBanks[DAIRY_COW_STATION_ID] ?? 0,
+      bank: state.purchaseBanks[COW_STATION_ID] ?? 0,
+      locked: false,
+    },
+  ];
+}
+
+function getOneTimeStations(state: GameState): PurchaseStation[] {
+  const stations: PurchaseStation[] = [];
+  const buildings = state.buildings;
+  if (!buildings.wellBuilt) {
+    stations.push(
+      buildingStation({
+        id: WELL_STATION_ID,
+        kind: 'well',
+        position: PURCHASE_PAD_POSITIONS[WELL_STATION_ID] ?? FARM_LAYOUT.well,
+        radius: PURCHASE_PAD_RADIUS,
+        cost: WELL_COST,
+        bank: state.purchaseBanks[WELL_STATION_ID] ?? 0,
+      }),
+    );
+  }
+  if (!buildings.dogHouseBuilt) {
+    stations.push(
+      buildingStation({
+        id: DOG_HOUSE_STATION_ID,
+        kind: 'dog-house',
+        position: PURCHASE_PAD_POSITIONS[DOG_HOUSE_STATION_ID] ?? {
+          x: -2.5,
+          z: 12.5,
+        },
+        radius: PURCHASE_PAD_RADIUS,
+        cost: DOG_HOUSE_COST,
+        bank: state.purchaseBanks[DOG_HOUSE_STATION_ID] ?? 0,
+      }),
+    );
+  }
+  if (!buildings.pierBuilt) {
+    stations.push(
+      buildingStation({
+        id: PIER_STATION_ID,
+        kind: 'pier',
+        position: PURCHASE_PAD_POSITIONS[PIER_STATION_ID] ?? FARM_LAYOUT.pier,
+        radius: PIER_PAD_RADIUS,
+        cost: PIER_COST,
+        bank: state.purchaseBanks[PIER_STATION_ID] ?? 0,
+        width: FARM_LAYOUT.pier.width,
+        depth: FARM_LAYOUT.pier.depth,
+      }),
+    );
+  }
+  return stations;
+}
+
+function getRequestTruckStation(state: GameState): PurchaseStation[] {
+  if (state.requestTruckCooldown > 0) {
+    return [];
+  }
+  const position = PURCHASE_PAD_POSITIONS[REQUEST_TRUCK_STATION_ID];
+  if (!position) {
+    return [];
+  }
+  return [
+    {
+      id: REQUEST_TRUCK_STATION_ID,
+      kind: 'request-truck',
+      x: position.x,
+      z: position.z,
+      radius: PURCHASE_PAD_RADIUS,
+      cost: REQUEST_TRUCK_COST,
+      bank: state.purchaseBanks[REQUEST_TRUCK_STATION_ID] ?? 0,
       locked: false,
     },
   ];
@@ -549,11 +787,14 @@ export function getPurchaseStations(state: GameState): PurchaseStation[] {
     ...getBuildingStations(state),
     ...getMarketingStation(state),
     ...getLampStations(state),
-    ...getDairyCowStation(state),
+    ...getCowStation(state),
+    ...getOneTimeStations(state),
+    ...getRequestTruckStation(state),
     ...getUpgradeStations(state),
     ...getCoopStations(state),
+    ...getStorageStations(state),
     ...getAutomationStations(state),
-    ...getDataCenterStation(state),
+    ...getDataCenterStations(state),
   ];
 }
 
@@ -589,4 +830,3 @@ export function getStationAt(
   }
   return closest;
 }
-export { parseCoopStationIndex, parseLampStationIndex };

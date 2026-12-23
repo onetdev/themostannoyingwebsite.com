@@ -1,12 +1,11 @@
 import {
-  COOP_UPGRADE_MAX_LEVEL,
-  DAIRY_MAX_LEVEL,
   DATA_CENTER_MAX_LEVEL,
   FARM_LAYOUT,
   getDerivedStats,
   getHenCapacity,
   getPurchaseBankRampMultiplier,
   getUpgradeMaxLevel,
+  HALF_DAY_SECONDS,
   MARKETING_DURATION,
   MAX_COWS,
   PURCHASE_DWELL_SECONDS,
@@ -18,6 +17,7 @@ import { roundCurrency } from './economy';
 import {
   getStationAt,
   type PurchaseStation,
+  type PurchaseStationKind,
   parseCoopStationIndex,
   parseLampStationIndex,
 } from './station-registry';
@@ -63,24 +63,11 @@ function resolveBankSlot(state: GameState, stationId: string): BankSlot {
       },
     };
   }
-  if (stationId === 'dairy') {
+  if (stationId === 'cattle-area') {
     return {
       read: () => state.buildings.dairy.bank,
       write: (value) => {
         state.buildings.dairy.bank = value ?? 0;
-      },
-    };
-  }
-  if (stationId.endsWith('-quota') || stationId.endsWith('-storage')) {
-    const index = parseCoopStationIndex(stationId);
-    const field = stationId.endsWith('-quota') ? 'quotaBank' : 'storageBank';
-    return {
-      read: () => state.coops[index]?.[field] ?? 0,
-      write: (value) => {
-        const coop = state.coops[index];
-        if (coop) {
-          coop[field] = value ?? 0;
-        }
       },
     };
   }
@@ -117,38 +104,16 @@ function resetBankById(state: GameState, stationId: string): void {
   resolveBankSlot(state, stationId).write(null);
 }
 
-function bumpCoopLevel(
-  state: GameState,
-  station: PurchaseStation,
-  field: 'quotaLevel' | 'storageLevel',
-): void {
-  const coop = state.coops[parseCoopStationIndex(station.id)];
-  if (!coop) {
-    return;
-  }
-  coop[field] = Math.min(COOP_UPGRADE_MAX_LEVEL, coop[field] + 1);
-  state.stats.upgradesBought += 1;
-}
-
 function completeCoopStation(
   state: GameState,
   station: PurchaseStation,
 ): boolean {
   if (station.kind === 'coop-hen') {
     const coop = state.coops[parseCoopStationIndex(station.id)];
-    if (coop?.unlocked && coop.hens < getHenCapacity(coop.quotaLevel)) {
+    if (coop?.unlocked && coop.hens < getHenCapacity(state.upgrades.coop)) {
       coop.hens += 1;
     }
-    resetStationBank(state, station);
-    return true;
-  }
-  if (station.kind === 'coop-quota') {
-    bumpCoopLevel(state, station, 'quotaLevel');
-    resetStationBank(state, station);
-    return true;
-  }
-  if (station.kind === 'coop-storage') {
-    bumpCoopLevel(state, station, 'storageLevel');
+    state.stats.upgradesBought += 1;
     resetStationBank(state, station);
     return true;
   }
@@ -204,17 +169,76 @@ function completeBuildingStation(
     state.stats.upgradesBought += 1;
     return true;
   }
-  if (station.kind === 'dairy') {
+  if (station.kind === 'cattle-area') {
     const wasBuilt = state.buildings.dairy.built;
     state.buildings.dairy.built = true;
-    state.buildings.dairy.level = wasBuilt
-      ? Math.min(DAIRY_MAX_LEVEL, state.buildings.dairy.level + 1)
-      : 1;
+    if (!wasBuilt) {
+      // The cattle area plot includes its first cow.
+      state.buildings.dairy.cows = Math.max(1, state.buildings.dairy.cows);
+    }
     state.buildings.dairy.bank = 0;
     state.stats.upgradesBought += 1;
     return true;
   }
-  return false;
+  return completeOneTimeBuilding(state, station);
+}
+
+type OneTimeBuildingFlag =
+  'coldCellar' | 'wellBuilt' | 'dogHouseBuilt' | 'pierBuilt';
+
+const ONE_TIME_BUILDING_BY_KIND: Partial<
+  Record<PurchaseStationKind, OneTimeBuildingFlag>
+> = {
+  'cold-cellar': 'coldCellar',
+  well: 'wellBuilt',
+  'dog-house': 'dogHouseBuilt',
+  pier: 'pierBuilt',
+};
+
+/** One-time structures that only flip a `buildings` flag. */
+function completeOneTimeBuilding(
+  state: GameState,
+  station: PurchaseStation,
+): boolean {
+  const flag = ONE_TIME_BUILDING_BY_KIND[station.kind];
+  if (!flag) {
+    return false;
+  }
+  state.buildings[flag] = true;
+  state.stats.upgradesBought += 1;
+  resetStationBank(state, station);
+  return true;
+}
+
+/** One-time storage-tier purchases (eggs, bread, milk). */
+function completeStorageStation(
+  state: GameState,
+  station: PurchaseStation,
+): boolean {
+  if (station.kind === 'egg-storage') {
+    if (station.id.endsWith('-2')) {
+      state.buildings.eggStorage2 = true;
+    } else {
+      state.buildings.eggStorage1 = true;
+    }
+  } else if (station.kind === 'bread-storage') {
+    if (station.id.endsWith('-2')) {
+      state.buildings.breadStorage2 = true;
+    } else {
+      state.buildings.breadStorage1 = true;
+    }
+  } else if (station.kind === 'milk-storage') {
+    if (station.id.endsWith('-2')) {
+      state.buildings.milkStorage2 = true;
+    } else {
+      state.buildings.milkStorage1 = true;
+    }
+  } else {
+    return false;
+  }
+  state.stats.upgradesBought += 1;
+  resetStationBank(state, station);
+  return true;
 }
 
 function completeCampusStation(
@@ -240,6 +264,15 @@ function completeCampusStation(
     const dairy = state.buildings.dairy;
     if (dairy.built && dairy.cows < MAX_COWS) {
       dairy.cows += 1;
+      state.stats.upgradesBought += 1;
+    }
+    resetStationBank(state, station);
+    return true;
+  }
+  if (station.kind === 'request-truck') {
+    state.requestTruckCooldown = HALF_DAY_SECONDS;
+    if (state.truck.phase === 'away') {
+      state.truck.nextArrivalTimer = 0;
     }
     resetStationBank(state, station);
     return true;
@@ -249,6 +282,9 @@ function completeCampusStation(
 
 function completeStation(state: GameState, station: PurchaseStation): void {
   if (completeCoopStation(state, station)) {
+    return;
+  }
+  if (completeStorageStation(state, station)) {
     return;
   }
   if (completeCampusStation(state, station)) {
@@ -267,7 +303,7 @@ function completeStation(state: GameState, station: PurchaseStation): void {
     resetStationBank(state, station);
     return;
   }
-  if (station.kind === 'data-center') {
+  if (station.kind === 'data-center' || station.kind === 'data-center-story') {
     state.dataCenterLevel = Math.min(
       DATA_CENTER_MAX_LEVEL,
       state.dataCenterLevel + 1,
