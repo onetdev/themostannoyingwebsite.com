@@ -46,7 +46,7 @@ describe('egg-tower content contracts', () => {
     }
   });
 
-  it('gives each coop three distinct pads south of its yard', () => {
+  it('gives the chicken area three distinct pads west of its yard corner', () => {
     const state = createInitialState();
     for (const [index, coop] of state.coops.entries()) {
       const positions = (['hen', 'quota', 'storage'] as const).map((kind) => {
@@ -57,7 +57,9 @@ describe('egg-tower content contracts', () => {
       const keys = new Set(positions.map((p) => `${p.x},${p.z}`));
       expect(keys.size).toBe(3);
       for (const point of positions) {
-        expect(point.z).toBeGreaterThan(coop.z);
+        expect(point.x).toBeLessThan(coop.x);
+        expect(point.z).toBeGreaterThan(coop.z - 3);
+        expect(point.z).toBeLessThan(coop.z + 3);
       }
     }
   });

@@ -5,7 +5,7 @@ import { FARM_BOUNDS } from '../../game';
  * fence and the road, then the two-lane road. Values are world coordinates
  * derived from the tile rows so every seam lies on a tile edge.
  */
-export const PAVEMENT_ROWS = 2;
+export const PAVEMENT_ROWS = 1;
 export const ROAD_ROWS = 2;
 
 export const SIDEWALK_FENCE_Z = FARM_BOUNDS.maxZ;

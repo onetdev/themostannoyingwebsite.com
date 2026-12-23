@@ -1,4 +1,5 @@
 import { WEASEL_FIRST_INTERVAL } from '../config';
+import { withChickenArea } from '../test-helpers';
 import type { GameState } from '../types';
 import { createInitialState } from './create-state';
 import { DAY_NIGHT_CYCLE_SECONDS, NIGHT_START_PHASE } from './day-cycle';
@@ -8,7 +9,7 @@ const NIGHT_ELAPSED = DAY_NIGHT_CYCLE_SECONDS * NIGHT_START_PHASE;
 const DAY_ELAPSED = 1;
 
 function nightState(overrides: Partial<GameState> = {}): GameState {
-  const state = createInitialState();
+  const state = withChickenArea(createInitialState());
   return {
     ...state,
     elapsed: NIGHT_ELAPSED,

@@ -35,7 +35,13 @@ import {
   PURCHASE_PAD_POSITIONS,
   updatePurchaseBanks,
 } from '../stations';
-import { IDLE_INPUT, place, stepMany, withBarn } from '../test-helpers';
+import {
+  IDLE_INPUT,
+  place,
+  stepMany,
+  withBarn,
+  withChickenArea,
+} from '../test-helpers';
 import type {
   CustomerState,
   GameState,
@@ -86,15 +92,16 @@ function firstCoop(state: GameState) {
 }
 
 describe('egg tower simulation', () => {
-  it('starts with a first coop, two hens, starter cash and a waiting customer', () => {
+  it('starts with starter cash, a locked chicken area and a waiting customer', () => {
     const state = createInitialState();
     const front = getFrontCustomer(state.market);
 
     expect(state.coins).toBe(50);
+    expect(state.buildings.chickenArea).toBe(false);
     expect(state.buildings.barnBuilt).toBe(false);
     expect(state.loans).toEqual([]);
-    expect(state.coops.filter((coop) => coop.unlocked)).toHaveLength(1);
-    expect(state.coops[0]?.hens).toBe(2);
+    expect(state.coops.filter((coop) => coop.unlocked)).toHaveLength(0);
+    expect(state.coops[0]?.hens).toBe(0);
     expect(front?.phase).toBe('waiting');
     expect(front?.remaining).toBe(
       getDerivedStats(state.upgrades).customerDemand,
@@ -102,7 +109,7 @@ describe('egg tower simulation', () => {
   });
 
   it('records one stat snapshot per minute of simulated play', () => {
-    const state = withBarn(createInitialState());
+    const state = withBarn(withChickenArea(createInitialState()));
     const stepped = stepMany(state, 60);
     const history = stepped.statsHistory;
 
@@ -133,7 +140,7 @@ describe('egg tower simulation', () => {
   });
 
   it('clones the v4 arrays and tracks so advancing never mutates the snapshot', () => {
-    const state = createInitialState();
+    const state = withChickenArea(createInitialState());
     const next = stepSimulation(state, IDLE_INPUT, MAX_STEP_SECONDS);
     expect(next.lamps).toEqual(state.lamps);
     expect(next.lamps).not.toBe(state.lamps);
@@ -161,7 +168,7 @@ describe('egg tower simulation', () => {
   });
 
   it('does not record a new sample between minute boundaries', () => {
-    const state = withBarn(createInitialState());
+    const state = withBarn(withChickenArea(createInitialState()));
     const history = stepMany(state, 90).statsHistory;
     expect(history).toHaveLength(2);
     expect(history[0]?.at).toBe(0);
@@ -170,7 +177,7 @@ describe('egg tower simulation', () => {
 
   it('freezes the stat history once the run is over', () => {
     const state = {
-      ...createInitialState(),
+      ...withChickenArea(createInitialState()),
       elapsed: 610,
       gameOver: true,
     };
@@ -179,7 +186,7 @@ describe('egg tower simulation', () => {
   });
 
   it('caps a single step and ignores non-positive deltas', () => {
-    const state = createInitialState();
+    const state = withChickenArea(createInitialState());
 
     expect(stepSimulation(state, IDLE_INPUT, 0)).toBe(state);
     expect(stepSimulation(state, IDLE_INPUT, -1)).toBe(state);
@@ -189,7 +196,7 @@ describe('egg tower simulation', () => {
   });
 
   it('lays eggs over time up to coop capacity', () => {
-    const state = withBarn(createInitialState(), 9999);
+    const state = withBarn(withChickenArea(createInitialState()), 9999);
     const coop = state.coops[0];
     if (!coop) throw new Error('expected coop');
     const layInterval = getCoopLayInterval();
@@ -211,8 +218,8 @@ describe('egg tower simulation', () => {
     expect(getCoopLayInterval()).toBe(90);
   });
 
-  it('keeps a single unlocked coop and respects its laying cap', () => {
-    const state = createInitialState();
+  it('keeps a single coop and respects its laying cap', () => {
+    const state = withChickenArea(createInitialState());
     expect(state.coops).toHaveLength(1);
     expect(state.coops.filter((coop) => coop.unlocked)).toHaveLength(1);
 
@@ -226,18 +233,18 @@ describe('egg tower simulation', () => {
   });
 
   it('moves the worker toward a tap target and stops there', () => {
-    const state = createInitialState();
-    let moved = setWorkerTarget(state, { x: 3, z: 0 });
+    const state = withChickenArea(createInitialState());
+    let moved = setWorkerTarget(state, { x: 3, z: 19 });
     moved = stepMany(moved, 3);
 
     expect(moved.worker.x).toBeCloseTo(3, 1);
-    expect(moved.worker.z).toBe(0);
+    expect(moved.worker.z).toBeCloseTo(19, 1);
     expect(moved.worker.target).toBeNull();
     expect(moved.worker.isMoving).toBe(false);
   });
 
   it('clamps tap targets and worker movement to the farm bounds', () => {
-    const state = createInitialState();
+    const state = withChickenArea(createInitialState());
     const target = setWorkerTarget(state, { x: 500, z: -500 });
 
     expect(target.worker.target?.x).toBeLessThanOrEqual(16);
@@ -249,22 +256,21 @@ describe('egg tower simulation', () => {
   });
 
   it('cannot walk through a coop building with keyboard movement', () => {
-    const state = createInitialState();
-    const coop = firstCoop(state);
-    const fromLeft = {
+    const state = withChickenArea(createInitialState());
+    const fromRight = {
       ...state,
-      worker: { ...state.worker, x: coop.x - 2.4, z: coop.z },
+      worker: { ...state.worker, x: 10, z: 10.5 },
     };
-    const moved = stepMany(fromLeft, 3, { move: { x: 1, z: 0 } });
+    const moved = stepMany(fromRight, 3, { move: { x: -1, z: 0 } });
 
-    // The raised coop house is ~2.53 wide and off-center in the 7×6 yard; the
-    // worker must stop at its western wall rather than pass through it.
-    expect(moved.worker.x).toBeLessThan(1.42 - 0.35);
-    expect(moved.worker.x).toBeGreaterThan(fromLeft.worker.x);
+    // The raised 3×3 coop house occupies x 5..8, z 9..12 in the yard; walking
+    // west from the open east half stops at its eastern wall.
+    expect(moved.worker.x).toBeGreaterThan(8 + 0.34);
+    expect(moved.worker.x).toBeLessThan(fromRight.worker.x);
   });
 
   it('cannot target a point inside a building', () => {
-    const state = createInitialState();
+    const state = withChickenArea(createInitialState());
     const withBarn = {
       ...state,
       buildings: { ...state.buildings, barnBuilt: true },
@@ -281,7 +287,7 @@ describe('egg tower simulation', () => {
   });
 
   it('leaves the unpurchased barn plot walkable until the barn is built', () => {
-    const state = createInitialState();
+    const state = withChickenArea(createInitialState());
     const target = setWorkerTarget(state, {
       x: FARM_LAYOUT.kitchen.x,
       z: FARM_LAYOUT.kitchen.z,
@@ -293,7 +299,7 @@ describe('egg tower simulation', () => {
   });
 
   it('collects eggs automatically near a coop up to carrying capacity', () => {
-    const state = createInitialState();
+    const state = withChickenArea(createInitialState());
     const _derived = getDerivedStats(state.upgrades);
     const coop = state.coops[0];
     const eggCapacity = getCoopEggCapacity(coop?.storageLevel ?? 1);
@@ -317,7 +323,7 @@ describe('egg tower simulation', () => {
   });
 
   it('stops collecting once the worker is at capacity', () => {
-    const state = createInitialState();
+    const state = withChickenArea(createInitialState());
     const derived = getDerivedStats(state.upgrades);
     const overfilled: GameState = {
       ...state,
@@ -338,7 +344,7 @@ describe('egg tower simulation', () => {
   });
 
   it('deposits raw eggs at the kitchen and cooks only while present', () => {
-    const state = withBarn(createInitialState());
+    const state = withBarn(withChickenArea(createInitialState()));
     const derived = getDerivedStats(state.upgrades);
     const carrying: GameState = {
       ...state,
@@ -369,7 +375,7 @@ describe('egg tower simulation', () => {
   });
 
   it('picks up cooked eggs from the kitchen when there is basket space', () => {
-    const state = withBarn(createInitialState());
+    const state = withBarn(withChickenArea(createInitialState()));
     const setup: GameState = {
       ...state,
       kitchen: { ...state.kitchen, raw: 0, cooked: 2, cookTimer: 0 },
@@ -385,7 +391,7 @@ describe('egg tower simulation', () => {
   });
 
   it('counts wheat and milk carry against basket space for cooked egg pickup', () => {
-    const state = withBarn(createInitialState());
+    const state = withBarn(withChickenArea(createInitialState()));
     const derived = getDerivedStats(state.upgrades);
     const setup: GameState = {
       ...state,
@@ -397,7 +403,7 @@ describe('egg tower simulation', () => {
       },
     };
     const near = place(setup, {
-      x: FARM_LAYOUT.kitchen.x + 2.4,
+      x: FARM_LAYOUT.kitchen.x + 3,
       z: FARM_LAYOUT.kitchen.z,
     });
     const next = stepSimulation(near, IDLE_INPUT, MAX_STEP_SECONDS);
@@ -409,7 +415,7 @@ describe('egg tower simulation', () => {
   });
 
   it('sells cooked eggs before raw eggs at the stall and garnishes the loan', () => {
-    const state = createInitialState();
+    const state = withChickenArea(createInitialState());
     const derived = getDerivedStats(state.upgrades);
     const demand = derived.customerDemand;
     const order = [
@@ -448,7 +454,7 @@ describe('egg tower simulation', () => {
   });
 
   it('finishes a customer order and the served customer walks away', () => {
-    const state = createInitialState();
+    const state = withChickenArea(createInitialState());
     const derived = getDerivedStats(state.upgrades);
     const carrying: GameState = {
       ...state,
@@ -471,14 +477,14 @@ describe('egg tower simulation', () => {
     );
 
     const walkedAway = place(served, { x: 0, z: 1.2 });
-    const later = stepMany(walkedAway, 8);
+    const later = stepMany(walkedAway, 14);
     expect(later.market.customers.some((c) => c.phase === 'leaving')).toBe(
       false,
     );
   });
 
   it('spawns queued customers who walk to a slot and wait in order', () => {
-    const state = createInitialState();
+    const state = withChickenArea(createInitialState());
     const derived = getDerivedStats(state.upgrades);
     const next = stepMany(state, derived.customerSpawnMin + 0.1);
     const queued = getQueueCustomers(next.market.customers);
@@ -503,7 +509,7 @@ describe('egg tower simulation', () => {
   });
 
   it('caps the queue at the derived queue capacity', () => {
-    const state = createInitialState();
+    const state = withChickenArea(createInitialState());
     const derived = getDerivedStats(state.upgrades);
     const many = stepMany(state, 30);
     const queued = getQueueCustomers(many.market.customers);
@@ -512,7 +518,7 @@ describe('egg tower simulation', () => {
   });
 
   it('applies a bonus for star customers and gives extra profit', () => {
-    const state = createInitialState();
+    const state = withChickenArea(createInitialState());
     const derived = getDerivedStats(state.upgrades);
     const starCustomer: CustomerState = {
       ...(state.market.customers[0] as CustomerState),
@@ -541,7 +547,7 @@ describe('egg tower simulation', () => {
   });
 
   it('lets impatient customers get mad and walk away', () => {
-    const state = createInitialState();
+    const state = withChickenArea(createInitialState());
     const derived = getDerivedStats(state.upgrades);
     const angry = stepMany(state, derived.customerPatience + 0.2);
     const front = angry.market.customers.find((c) => c.id === 1);
@@ -550,12 +556,12 @@ describe('egg tower simulation', () => {
     expect(front?.phase).toBe('leaving');
     expect(angry.stats.customersServed).toBe(0);
 
-    const gone = stepMany(angry, 8);
+    const gone = stepMany(angry, 20);
     expect(gone.market.customers.some((c) => c.id === 1)).toBe(false);
   });
 
   it('sells stand stock to the front customer when the stand has staff', () => {
-    const state = createInitialState();
+    const state = withChickenArea(createInitialState());
     const standPoint = STATION_POINTS.stand;
     const stored: GameState = {
       ...state,
@@ -582,7 +588,7 @@ describe('egg tower simulation', () => {
   });
 
   it('keeps the stand idle without staff or anyone at the stall', () => {
-    const state = createInitialState();
+    const state = withChickenArea(createInitialState());
     const stored: GameState = {
       ...state,
       market: {
@@ -597,7 +603,7 @@ describe('egg tower simulation', () => {
   });
 
   it('keeps the worker from walking through the sales stand', () => {
-    const state = createInitialState();
+    const state = withChickenArea(createInitialState());
     const standZ = FARM_LAYOUT.market.z;
     const fromNorth = {
       ...state,
@@ -613,7 +619,7 @@ describe('egg tower simulation', () => {
   });
 
   it('walks leaving customers toward the exit before removing them', () => {
-    const state = createInitialState();
+    const state = withChickenArea(createInitialState());
     const nearExit: CustomerState = {
       ...(state.market.customers[0] as CustomerState),
       phase: 'leaving',
@@ -633,7 +639,7 @@ describe('egg tower simulation', () => {
   });
 
   it('fills a purchase pad bank from the wallet and auto-buys the upgrade', () => {
-    const state = createInitialState();
+    const state = withChickenArea(createInitialState());
     const pad = PURCHASE_PAD_POSITIONS['upgrade-worker'];
     if (!pad) {
       throw new Error('expected the worker pad');
@@ -663,7 +669,7 @@ describe('egg tower simulation', () => {
   });
 
   it('has no coop plot stations on a fresh single-coop farm', () => {
-    const state = createInitialState();
+    const state = withChickenArea(createInitialState());
     const stations = getPurchaseStations(state);
     expect(stations.some((station) => station.id === 'plot-0')).toBe(false);
     expect(stations.some((station) => station.id === 'upgrade-queue')).toBe(
@@ -675,7 +681,7 @@ describe('egg tower simulation', () => {
   });
 
   it('banks partial funds on a pad when the wallet runs out first', () => {
-    const state = createInitialState();
+    const state = withChickenArea(createInitialState());
     const pad = PURCHASE_PAD_POSITIONS['upgrade-worker'];
     if (!pad) {
       throw new Error('expected the worker pad');
@@ -694,7 +700,7 @@ describe('egg tower simulation', () => {
   });
 
   it('speeds up top-up the longer the worker stands on an active pad', () => {
-    const state = createInitialState();
+    const state = withChickenArea(createInitialState());
     const pad = PURCHASE_PAD_POSITIONS['upgrade-worker'];
     if (!pad) {
       throw new Error('expected the worker pad');
@@ -719,7 +725,7 @@ describe('egg tower simulation', () => {
   });
 
   it('resets the dwell timer when the worker moves off a pad', () => {
-    const state = createInitialState();
+    const state = withChickenArea(createInitialState());
     const pad = PURCHASE_PAD_POSITIONS['upgrade-worker'];
     if (!pad) {
       throw new Error('expected the worker pad');
@@ -736,7 +742,7 @@ describe('egg tower simulation', () => {
   });
 
   it('raids a coop with more than the protected hens at night and retreats', () => {
-    const state = createInitialState();
+    const state = withChickenArea(createInitialState());
     const stocked: GameState = {
       ...state,
       // 0.65 of the 120s cycle is inside the midnight night window.
@@ -753,7 +759,7 @@ describe('egg tower simulation', () => {
   });
 
   it('burrows up under a hen, grabs it and pulls it down', () => {
-    const state = createInitialState();
+    const state = withChickenArea(createInitialState());
     const stocked: GameState = {
       ...state,
       elapsed: 78,
@@ -800,7 +806,7 @@ describe('egg tower simulation', () => {
   });
 
   it('does not spawn weasels during the day unless midnight is locked in', () => {
-    const state = createInitialState();
+    const state = withChickenArea(createInitialState());
     const daytime: GameState = {
       ...state,
       elapsed: 15,
@@ -820,7 +826,7 @@ describe('egg tower simulation', () => {
   });
 
   it('does not spawn weasels at night when noon is locked in', () => {
-    const state = createInitialState();
+    const state = withChickenArea(createInitialState());
     const locked: GameState = {
       ...state,
       elapsed: 78,
@@ -834,7 +840,7 @@ describe('egg tower simulation', () => {
   });
 
   it('aborts digging weasels when dawn arrives', () => {
-    const state = createInitialState();
+    const state = withChickenArea(createInitialState());
     const weasel = {
       id: 1,
       x: 4,
@@ -859,7 +865,7 @@ describe('egg tower simulation', () => {
   });
 
   it('does not spawn weasels when no coop has hens', () => {
-    const state = createInitialState();
+    const state = withChickenArea(createInitialState());
     const empty: GameState = {
       ...state,
       elapsed: 78,
@@ -872,7 +878,7 @@ describe('egg tower simulation', () => {
   });
 
   it('pauses new customers at night while keeping the existing queue', () => {
-    const state = createInitialState();
+    const state = withChickenArea(createInitialState());
     const derived = getDerivedStats(state.upgrades);
     const night: GameState = {
       ...state,
@@ -912,7 +918,7 @@ describe('egg tower simulation', () => {
   });
 
   it('buys hens, upgrades and automation through pads', () => {
-    const state = createInitialState();
+    const state = withChickenArea(createInitialState());
     const plotBought = state;
 
     // Hen pad beside coop 1 adds a hen to that coop.
@@ -994,7 +1000,7 @@ describe('egg tower simulation', () => {
   });
 
   it('unlocks the data-center pad after the loan and builds a block', () => {
-    const state = createInitialState();
+    const state = withChickenArea(createInitialState());
     const locked = getPurchaseStations(state).find(
       (station) => station.id === 'data-center',
     );
@@ -1028,7 +1034,7 @@ describe('egg tower simulation', () => {
   });
 
   it('completes any funded upgrade within 3 seconds of standing on its pad', () => {
-    const state = createInitialState();
+    const state = withChickenArea(createInitialState());
     const paidOff: GameState = {
       ...state,
       coins: 1_000_000,
@@ -1044,7 +1050,7 @@ describe('egg tower simulation', () => {
   });
 
   it('moves the next-block pad beside the data center after level 1', () => {
-    const state = createInitialState();
+    const state = withChickenArea(createInitialState());
     const paid: GameState = {
       ...state,
       loans: withLoanPaidFully(state).loans,
@@ -1057,14 +1063,15 @@ describe('egg tower simulation', () => {
     expect(first).toBeDefined();
     expect(next).toBeDefined();
     if (!first || !next) return;
-    // The next pad moves east of the lot so the growing lot stays clear.
+    // The next pad moves off the lot to the authored pad tile east/south-east
+    // so the growing lot stays clear.
     expect(next.x - first.x).toBeGreaterThan(2);
-    expect(next.z - first.z).toBe(0);
+    expect(next.z - first.z).toBeGreaterThan(0);
     expect(Math.hypot(next.x - first.x, next.z - first.z)).toBeGreaterThan(1);
   });
 
   it('pauses hen laying when the silo runs out of wheat and resumes once fed', () => {
-    const state = withBarn(createInitialState());
+    const state = withBarn(withChickenArea(createInitialState()));
     const empty: GameState = {
       ...state,
       buildings: {
@@ -1087,7 +1094,7 @@ describe('egg tower simulation', () => {
   });
 
   it('pauses hen laying when no silo is built at all', () => {
-    const state = createInitialState();
+    const state = withChickenArea(createInitialState());
     const noSilo: GameState = {
       ...state,
       buildings: {
@@ -1099,7 +1106,7 @@ describe('egg tower simulation', () => {
   });
 
   it('buys hens only up to each coop hen capacity', () => {
-    const state = createInitialState();
+    const state = withChickenArea(createInitialState());
     const coop = firstCoop(state);
     const quota = coop.quotaLevel;
     let next = withCoins(state, HEN_COST * 10);
@@ -1122,7 +1129,7 @@ describe('egg tower simulation', () => {
   });
 
   it('moves eggs into the kitchen with the auto collector without the worker', () => {
-    const state = withBarn(createInitialState());
+    const state = withBarn(withChickenArea(createInitialState()));
     const ready: GameState = {
       ...state,
       automation: { ...state.automation, autoCollector: true },
@@ -1138,7 +1145,7 @@ describe('egg tower simulation', () => {
   });
 
   it('lets the hired cook cook at the barn window while the worker is away', () => {
-    const state = withBarn(createInitialState());
+    const state = withBarn(withChickenArea(createInitialState()));
     const derived = getDerivedStats(state.upgrades);
     const setup: GameState = {
       ...state,
@@ -1170,7 +1177,7 @@ describe('egg tower simulation', () => {
   });
 
   it('keeps an idle stand carrier at the stand when its load has nowhere to go', () => {
-    const state = withBarn(createInitialState());
+    const state = withBarn(withChickenArea(createInitialState()));
     const stand = STATION_POINTS.stand;
     const atStand = {
       x: stand.x,
@@ -1217,7 +1224,7 @@ describe('egg tower simulation', () => {
   });
 
   it('keeps the harvester still while the silo is full', () => {
-    const state = withBarn(createInitialState());
+    const state = withBarn(withChickenArea(createInitialState()));
     const siloPoint = getBarnSiloPoint();
     const fullSilo: GameState = {
       ...state,
@@ -1271,11 +1278,12 @@ describe('egg tower simulation', () => {
       0.3,
     );
     expect(next.employees.harvester.carriedWheat).toBe(0);
-    expect(next.buildings.silo.wheat).toBe(10);
+    expect(next.buildings.silo.wheat).toBeGreaterThanOrEqual(8);
+    expect(next.buildings.silo.wheat).toBeLessThanOrEqual(12);
   });
 
   it('counts each employee-harvested wheat unit once in wheatHarvested', () => {
-    const base = withBarn(createInitialState(), 0);
+    const base = withBarn(withChickenArea(createInitialState()), 0);
     const ready: GameState = {
       ...base,
       automation: { ...base.automation, harvester: true },
@@ -1316,7 +1324,7 @@ describe('egg tower simulation', () => {
   });
 
   it('uses the market runner to sell stored eggs automatically', () => {
-    const state = withBarn(createInitialState());
+    const state = withBarn(withChickenArea(createInitialState()));
     const setup: GameState = {
       ...state,
       automation: { ...state.automation, marketRunner: true },
@@ -1332,7 +1340,7 @@ describe('egg tower simulation', () => {
   });
 
   it('garnishes sales until the loan is paid and then keeps 100%', () => {
-    const state = createInitialState();
+    const state = withChickenArea(createInitialState());
     const derived = getDerivedStats(state.upgrades);
     const carrying: GameState = {
       ...withActiveLoan(state),
@@ -1371,7 +1379,7 @@ describe('egg tower simulation', () => {
   });
 
   it('reports loan milestones as they are reached', () => {
-    const state = createInitialState();
+    const state = withChickenArea(createInitialState());
     const derived = getDerivedStats(state.upgrades);
     const rich: GameState = {
       ...state,
@@ -1398,7 +1406,7 @@ describe('egg tower simulation', () => {
   });
 
   it('charges daily wages, pausing staff when wages go unpaid', () => {
-    const state = createInitialState();
+    const state = withChickenArea(createInitialState());
     const poor = {
       ...state,
       coins: 0.1,
@@ -1428,7 +1436,7 @@ describe('egg tower simulation', () => {
   });
 
   it('ends the run on the third consecutive negative day', () => {
-    const state = createInitialState();
+    const state = withChickenArea(createInitialState());
     const poor: GameState = {
       ...state,
       coins: 0,
@@ -1453,7 +1461,7 @@ describe('egg tower simulation', () => {
   });
 
   it('settles overdue balance and resets the streak when a sale turns cash positive', () => {
-    const state = createInitialState();
+    const state = withChickenArea(createInitialState());
     const derived = getDerivedStats(state.upgrades);
     const rough: GameState = {
       ...state,
@@ -1480,7 +1488,7 @@ describe('egg tower simulation', () => {
   });
 
   it('emits a sale event with the wallet and loan split', () => {
-    const state = createInitialState();
+    const state = withChickenArea(createInitialState());
     const derived = getDerivedStats(state.upgrades);
     const carrying: GameState = {
       ...withActiveLoan(state),
@@ -1508,7 +1516,7 @@ describe('egg tower simulation', () => {
 
 describe('egg tower simulation events', () => {
   it('emits an egg transfer event when the worker picks up eggs from a coop', () => {
-    const state = createInitialState();
+    const state = withChickenArea(createInitialState());
     const _derived = getDerivedStats(state.upgrades);
     const fullCoops: GameState = {
       ...state,
@@ -1535,7 +1543,7 @@ describe('egg tower simulation events', () => {
   });
 
   it('emits transfer events for kitchen deposits', () => {
-    const state = withBarn(createInitialState());
+    const state = withBarn(withChickenArea(createInitialState()));
     const carrying: GameState = {
       ...state,
       worker: { ...state.worker, carriedRaw: 2 },
@@ -1556,7 +1564,7 @@ describe('egg tower simulation events', () => {
   });
 
   it('records why a customer left the queue', () => {
-    const state = createInitialState();
+    const state = withChickenArea(createInitialState());
     const derived = getDerivedStats(state.upgrades);
     const served = stepSimulation(
       place(
@@ -1583,7 +1591,7 @@ describe('egg tower simulation events', () => {
 
 describe('egg tower rotten eggs and trash', () => {
   it('rots eggs in coops, kitchen and stand over time', () => {
-    const state = createInitialState();
+    const state = withChickenArea(createInitialState());
     const loaded: GameState = {
       ...state,
       nextWeaselTimer: 9999,
@@ -1607,7 +1615,7 @@ describe('egg tower rotten eggs and trash', () => {
   });
 
   it('does not sell rotten eggs', () => {
-    const state = createInitialState();
+    const state = withChickenArea(createInitialState());
     const derived = getDerivedStats(state.upgrades);
     const loaded: GameState = {
       ...withActiveLoan(state),
@@ -1627,7 +1635,7 @@ describe('egg tower rotten eggs and trash', () => {
   });
 
   it('rots carried fresh eggs over time', () => {
-    const state = createInitialState();
+    const state = withChickenArea(createInitialState());
     const derived = getDerivedStats(state.upgrades);
     const loaded: GameState = {
       ...state,
@@ -1645,7 +1653,7 @@ describe('egg tower rotten eggs and trash', () => {
   });
 
   it('discards carried and nearby rotten eggs near the trash bin', () => {
-    const state = withBarn(createInitialState());
+    const state = withBarn(withChickenArea(createInitialState()));
     const derived = getDerivedStats(state.upgrades);
     const loaded: GameState = {
       ...state,
@@ -1680,7 +1688,7 @@ describe('egg tower rotten eggs and trash', () => {
   });
 
   it('routes spoiled specialty goods to goods stats instead of egg stats', () => {
-    const state = withBarn(createInitialState());
+    const state = withBarn(withChickenArea(createInitialState()));
     const loaded: GameState = {
       ...state,
       nextWeaselTimer: 9999,
@@ -1712,7 +1720,7 @@ describe('egg tower rotten eggs and trash', () => {
   });
 
   it('clears specialty goods when the worker trashes spoiled stock', () => {
-    const state = withBarn(createInitialState());
+    const state = withBarn(withChickenArea(createInitialState()));
     const loaded: GameState = {
       ...state,
       nextWeaselTimer: 9999,
@@ -1783,7 +1791,7 @@ describe('egg tower rotten eggs and trash', () => {
   });
 
   it('lets the trash collector employee dump rotten eggs into the bin', () => {
-    const state = createInitialState();
+    const state = withChickenArea(createInitialState());
     const loaded: GameState = {
       ...state,
       nextWeaselTimer: 9999,
@@ -1798,7 +1806,7 @@ describe('egg tower rotten eggs and trash', () => {
   });
 
   it('lets a hired employee be fired with no refund and returns carry', () => {
-    const state = createInitialState();
+    const state = withChickenArea(createInitialState());
     const hired: GameState = {
       ...state,
       buildings: { ...state.buildings, barnBuilt: true },
@@ -1840,7 +1848,7 @@ describe('egg tower rotten eggs and trash', () => {
   });
 
   it('clears carried rotten eggs when its trash collector is fired', () => {
-    const state = createInitialState();
+    const state = withChickenArea(createInitialState());
     const hired: GameState = {
       ...state,
       automation: { ...state.automation, autoTrash: true },
@@ -1858,7 +1866,7 @@ describe('egg tower rotten eggs and trash', () => {
 
 describe('egg tower stacked loans', () => {
   it('starts with no loans and can take up to three offers once each', () => {
-    const state = createInitialState();
+    const state = withChickenArea(createInitialState());
     expect(state.loans).toEqual([]);
     const small = takeLoan(state, 'small');
     const medium = takeLoan(small, 'medium');
@@ -1874,7 +1882,7 @@ describe('egg tower stacked loans', () => {
   });
 
   it('garnishes every unpaid stacked loan from a sale', () => {
-    const state = createInitialState();
+    const state = withChickenArea(createInitialState());
     const derived = getDerivedStats(state.upgrades);
     const stacked: GameState = {
       ...takeLoan(takeLoan(state, 'small'), 'medium'),

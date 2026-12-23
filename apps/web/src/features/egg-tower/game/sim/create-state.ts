@@ -16,7 +16,6 @@ import type { GameState } from '../types';
 import { createQueueCustomer } from './sim-customers';
 import { createEmployees } from './sim-employees';
 
-const STARTING_HENS = 2;
 const STARTING_COINS = STARTER_CASH;
 
 export function createInitialState(): GameState {
@@ -56,9 +55,9 @@ export function createInitialState(): GameState {
       id: coop.id,
       x: coop.x,
       z: coop.z,
-      unlocked: true,
-      hens: index === 0 ? STARTING_HENS : 0,
-      eggs: index === 0 ? 1 : 0,
+      unlocked: false,
+      hens: 0,
+      eggs: 0,
       rotten: 0,
       layTimer: 0,
       rotTimer: 0,
@@ -96,6 +95,8 @@ export function createInitialState(): GameState {
       butterRotTimer: 0,
     },
     buildings: {
+      chickenArea: false,
+      chickenBank: 0,
       barnBuilt: false,
       barnBank: 0,
       scythe: false,

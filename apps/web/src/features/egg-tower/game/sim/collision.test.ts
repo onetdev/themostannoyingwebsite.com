@@ -36,7 +36,7 @@ function isInsideObstacle(
 
 describe('egg tower collision', () => {
   it('pushes a point out of the exact coop house box while leaving the yard walkable', () => {
-    const coop = { x: 2.6, z: -3.45, unlocked: true };
+    const coop = { x: 9, z: 12, unlocked: true };
     const obstacles = getActiveObstacles([coop]);
     const [coopObstacle] = obstacles;
     if (!coopObstacle) {
@@ -51,39 +51,45 @@ describe('egg tower collision', () => {
       maxZ: coop.z + COOP_HOUSE_LOCAL_BOX.maxZ,
     });
 
-    const resolved = resolveWorkerPosition({ x: coop.x, z: coop.z }, obstacles);
-    expect(resolved).not.toEqual({ x: coop.x, z: coop.z });
+    const houseCenter = {
+      x: (inside.minX + inside.maxX) / 2,
+      z: (inside.minZ + inside.maxZ) / 2,
+    };
+    const resolved = resolveWorkerPosition(houseCenter, obstacles);
+    expect(resolved).not.toEqual(houseCenter);
     expect(isInsideObstacle(resolved, inside)).toBe(false);
 
-    // Inside the fenced 7×6 yard but outside the raised hen house is walkable.
+    // Inside the fenced 8×6 yard but outside the 3×3 hen house is walkable.
     const yardCorner = {
-      x: coop.x - 3.2,
-      z: coop.z + 2.5,
+      x: coop.x + 2.5,
+      z: coop.z + 1.5,
     };
     expect(resolveWorkerPosition(yardCorner, obstacles)).toEqual(yardCorner);
   });
 
   it('allows standing just outside the worker-clearance edge of the coop house', () => {
-    const coop = { x: 2.6, z: -3.45, unlocked: true };
+    const coop = { x: 9, z: 12, unlocked: true };
     const obstacles = getActiveObstacles([coop]);
     const [coopObstacle] = obstacles;
     if (!coopObstacle) {
       throw new Error('expected a coop obstacle');
     }
-    // Just west of the coop house box plus worker clearance.
+    // Just east of the coop house box, inside the yard and clear of fences.
     const outside = {
-      x: coopObstacle.minX - WORKER_RADIUS - 0.05,
+      x: coopObstacle.maxX + WORKER_RADIUS + 0.05,
       z: (coopObstacle.minZ + coopObstacle.maxZ) / 2,
     };
     expect(resolveWorkerPosition(outside, obstacles)).toEqual(outside);
   });
 
   it('skips locked coops so their footprints do not block movement', () => {
-    const obstacles = getActiveObstacles([{ x: 2.6, z: 5, unlocked: false }]);
+    const obstacles = getActiveObstacles([
+      { x: 9.5, z: 12.5, unlocked: false },
+    ]);
     const coopObstacles = obstacles.filter((obstacle) =>
       obstacle.id.startsWith('coop-'),
     );
-    const point = { x: 2.6, z: 5 };
+    const point = { x: 9.5, z: 12.5 };
 
     expect(coopObstacles).toHaveLength(0);
     expect(resolveWorkerPosition(point, obstacles)).toEqual(point);
@@ -101,7 +107,6 @@ describe('egg tower collision', () => {
     const expected: Record<string, typeof BARN_COLLIDER> = {
       kitchen: BARN_COLLIDER,
       silo: SILO_COLLIDER,
-      dairy: DAIRY_COLLIDER,
       bakery: BAKERY_COLLIDER,
       stand: STAND_COLLIDER,
       trash: TRASH_COLLIDER,
@@ -127,7 +132,6 @@ describe('egg tower collision', () => {
     const expectedWidths: [string, typeof BARN_COLLIDER][] = [
       ['kitchen', BARN_COLLIDER],
       ['silo', SILO_COLLIDER],
-      ['dairy', DAIRY_COLLIDER],
       ['bakery', BAKERY_COLLIDER],
       ['stand', STAND_COLLIDER],
       ['trash', TRASH_COLLIDER],
@@ -151,7 +155,7 @@ describe('egg tower collision', () => {
     expect(TRASH_COLLIDER.maxX - TRASH_COLLIDER.minX).toBeCloseTo(0.836, 2);
     expect(BAKERY_COLLIDER.maxX - BAKERY_COLLIDER.minX).toBeCloseTo(1.72, 2);
     expect(DATA_CENTER_COLLIDER.maxX - DATA_CENTER_COLLIDER.minX).toBeCloseTo(
-      5.14,
+      5,
       2,
     );
   });
@@ -164,7 +168,7 @@ describe('egg tower collision', () => {
     }).map((obstacle) => obstacle.id);
     expect(initial).not.toContain('kitchen');
     expect(initial).not.toContain('silo');
-    expect(initial).not.toContain('dairy');
+    expect(initial.some((id) => id.startsWith('cattle-fence-'))).toBe(false);
     expect(initial).not.toContain('bakery');
     expect(initial).not.toContain('data-center');
 
@@ -181,7 +185,7 @@ describe('egg tower collision', () => {
     }).map((obstacle) => obstacle.id);
     expect(built).toContain('kitchen');
     expect(built).toContain('silo');
-    expect(built).toContain('dairy');
+    expect(built.some((id) => id.startsWith('cattle-fence-'))).toBe(true);
     expect(built).toContain('bakery');
     expect(built).not.toContain('data-center');
     expect(

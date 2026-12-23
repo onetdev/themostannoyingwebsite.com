@@ -16,6 +16,8 @@ function collect() {
   // Start from a farm with wheat so the pre-built silo is not empty.
   const base = createInitialState();
   base.buildings.silo.wheat = 10;
+  base.buildings.chickenArea = true;
+  base.coops[0] = { ...base.coops[0]!, unlocked: true, hens: 2, eggs: 1 };
   return {
     director,
     played,

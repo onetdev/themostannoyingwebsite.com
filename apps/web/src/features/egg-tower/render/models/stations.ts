@@ -118,12 +118,18 @@ export function createStationViews(world: FarmWorld): StationViews {
   return { views, world };
 }
 
-const OUTLINE_KINDS: ReadonlySet<PurchaseStationKind> = new Set(['barn-plot']);
+const OUTLINE_KINDS: ReadonlySet<PurchaseStationKind> = new Set([
+  'barn-plot',
+  'chicken-area',
+]);
 
 function isOutlineKind(station: PurchaseStation, state: GameState): boolean {
   if (OUTLINE_KINDS.has(station.kind)) {
     if (station.kind === 'barn-plot') {
       return !state.buildings.barnBuilt;
+    }
+    if (station.kind === 'chicken-area') {
+      return !state.buildings.chickenArea;
     }
     return true;
   }

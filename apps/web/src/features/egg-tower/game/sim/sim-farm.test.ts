@@ -10,6 +10,7 @@ import {
   WHEAT_HAND_PICK_YIELD,
   WHEAT_PER_CUT,
 } from '../config';
+import { withChickenArea } from '../test-helpers';
 import type { GameState } from '../types';
 import { createInitialState } from './create-state';
 import {
@@ -55,7 +56,7 @@ function withDairy(
 
 describe('updateCoops', () => {
   it('lays eggs and consumes wheat while the silo is fed', () => {
-    const state = withFeed(createInitialState(), 50);
+    const state = withFeed(withChickenArea(createInitialState()), 50);
     updateCoops(state, 46);
     expect(state.stats.eggsLaid).toBeGreaterThan(0);
     expect(state.coops[0]?.eggs).toBeGreaterThan(0);
@@ -63,7 +64,7 @@ describe('updateCoops', () => {
   });
 
   it('lays one egg per hen every 90 seconds while fed', () => {
-    const base = withFeed(createInitialState(), 50);
+    const base = withFeed(withChickenArea(createInitialState()), 50);
     const coop = base.coops[0];
     if (!coop) {
       throw new Error('missing coop');
@@ -90,7 +91,7 @@ describe('updateCoops', () => {
   });
 
   it('pauses laying when the silo is not built', () => {
-    const state = withFeed(createInitialState(), 50);
+    const state = withFeed(withChickenArea(createInitialState()), 50);
     state.buildings.silo = { ...state.buildings.silo, built: false };
     const eggsBefore = state.coops[0]?.eggs ?? 0;
     updateCoops(state, 200);
@@ -99,7 +100,7 @@ describe('updateCoops', () => {
   });
 
   it('does not feed hens whose coop is already full', () => {
-    const state = withFeed(createInitialState(), 50);
+    const state = withFeed(withChickenArea(createInitialState()), 50);
     const coop = state.coops[0];
     if (!coop) {
       throw new Error('missing coop');
@@ -114,7 +115,7 @@ describe('updateCoops', () => {
   });
 
   it('stops laying and feeding when eggs and rotten eggs fill the coop', () => {
-    const state = withFeed(createInitialState(), 50);
+    const state = withFeed(withChickenArea(createInitialState()), 50);
     const coop = state.coops[0];
     if (!coop) {
       throw new Error('missing coop');

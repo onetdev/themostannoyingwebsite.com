@@ -92,25 +92,32 @@ function isStationReachable(
 }
 
 describe('egg tower map layout', () => {
-  it('ships a single coop whose 7×6 yard is walkable around the raised house', () => {
-    const state = createInitialState();
+  it('ships a single chicken area whose 8×6 yard is walkable around the raised house', () => {
+    const base = createInitialState();
+    const state = {
+      ...base,
+      buildings: { ...base.buildings, chickenArea: true },
+      coops: base.coops.map((entry) => ({ ...entry, unlocked: true })),
+    };
     expect(state.coops).toHaveLength(1);
     expect(FARM_LAYOUT.coops).toHaveLength(1);
     expect(COOP_WORLD_BOUNDS).toHaveLength(1);
     const coop = state.coops[0];
     const yard = COOP_WORLD_BOUNDS[0];
     if (!coop || !yard) throw new Error('expected a single coop');
-    expect(yard.maxX - yard.minX).toBe(7);
+    expect(yard.maxX - yard.minX).toBe(8);
     expect(yard.maxZ - yard.minZ).toBe(6);
-    // The expanded yard's corners stay walkable while the raised hen house blocks.
+    // The fenced yard's corners stay walkable while the 3×3 hen house blocks.
     for (const corner of [
-      { x: yard.minX + 0.6, z: yard.maxZ - 0.6 },
+      { x: yard.minX + 4.6, z: yard.minZ + 0.6 },
       { x: yard.maxX - 0.6, z: yard.maxZ - 0.6 },
-      { x: yard.minX + 0.6, z: yard.minZ + 0.6 },
+      { x: yard.minX + 4.6, z: yard.maxZ - 0.6 },
     ]) {
       expect(workerCanOccupy(state, corner)).toBe(true);
     }
-    expect(workerCanOccupy(state, { x: coop.x, z: coop.z })).toBe(false);
+    expect(
+      workerCanOccupy(state, { x: yard.minX + 1.5, z: yard.minZ + 1.5 }),
+    ).toBe(false);
     // The coop's single obstacle uses the exact house box, not the whole yard.
     const coopObstacle = getActiveObstacles(state.coops).find((obstacle) =>
       obstacle.id.startsWith('coop-'),

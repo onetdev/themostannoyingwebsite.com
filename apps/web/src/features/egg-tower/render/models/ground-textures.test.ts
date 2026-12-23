@@ -123,14 +123,14 @@ function createFakeCanvasHost() {
 describe('ground texture layout', () => {
   it('keeps square pixels and stays within the GPU texture limit', () => {
     const layout = getGroundTextureLayout(2048);
-    expect(layout.pixelsPerUnit).toBe(44);
-    expect(layout.width).toBe(GROUND_WIDTH * 44);
-    expect(layout.height).toBe(GROUND_DEPTH * 44);
+    expect(layout.pixelsPerUnit).toBe(32);
+    expect(layout.width).toBe(GROUND_WIDTH * 32);
+    expect(layout.height).toBe(GROUND_DEPTH * 32);
     expect(layout.width).toBeLessThanOrEqual(2048);
     expect(layout.height).toBeLessThanOrEqual(2048);
 
     const larger = getGroundTextureLayout(8192);
-    expect(larger.pixelsPerUnit).toBe(89);
+    expect(larger.pixelsPerUnit).toBe(64);
     expect(larger.width / larger.height).toBeCloseTo(
       GROUND_WIDTH / GROUND_DEPTH,
       1,

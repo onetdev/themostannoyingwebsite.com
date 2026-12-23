@@ -50,7 +50,7 @@ describe('egg tower persistence', () => {
     expect(loaded.coins).toBe(42.5);
     expect(loaded.elapsed).toBe(12.5);
     // World positions are re-seeded for the tile-grid map; progress persists.
-    expect(loaded.worker).toMatchObject({ x: 0.5, z: 1.5, facing: 0.4 });
+    expect(loaded.worker).toMatchObject({ x: 1.5, z: 17.5, facing: 0.4 });
     expect(loaded.upgrades).toEqual(state.upgrades);
     expect(loaded.loans).toEqual(state.loans);
     expect(loaded.accounting).toEqual(state.accounting);
@@ -121,7 +121,7 @@ describe('egg tower persistence', () => {
     ).toBeLessThanOrEqual(6);
     expect(parsed.employees.autoCollector).toMatchObject({
       x: 4.5,
-      z: -0.5,
+      z: 13.5,
       goal: 'idle',
       targetCoop: 0,
       carriedRaw: 2,
@@ -561,7 +561,7 @@ describe('egg tower persistence', () => {
       expect(slot.x).toBeGreaterThanOrEqual(-16);
       expect(slot.x).toBeLessThanOrEqual(16);
       expect(slot.z).toBeGreaterThanOrEqual(-16);
-      expect(slot.z).toBeLessThanOrEqual(11);
+      expect(slot.z).toBeLessThanOrEqual(24);
     }
   });
 
@@ -709,7 +709,7 @@ describe('egg tower persistence', () => {
     ]);
     expect(parsed.marketingRemaining).toBe(37);
     expect(parsed.buildings.dairy.cows).toBe(4);
-    expect(parsed.version).toBe(4);
+    expect(parsed.version).toBe(EGG_TOWER_SAVE_VERSION);
   });
 
   it('migrates a v2 save with coops 2-3, farmhand, corn names and old history to v4', () => {

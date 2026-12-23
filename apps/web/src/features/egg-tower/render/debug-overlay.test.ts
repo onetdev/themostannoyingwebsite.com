@@ -3,19 +3,22 @@
  */
 import type * as THREE from 'three';
 import {
+  createInitialState,
   FARM_BOUNDS,
   getActiveObstacles,
   getPurchaseStations,
   TILE_SIZE,
 } from '../game';
-import { createInitialState } from '../game/sim/create-state';
+import { buyStation } from '../game/test-helpers';
 import { createFarmWorld, GROUND_DEPTH, GROUND_WIDTH } from './core/world';
 import { createDebugOverlay, syncDebugOverlay } from './debug-overlay';
 
 describe('debug overlay data sources', () => {
   it('lists the blocking footprints for the walkable area', () => {
     const state = createInitialState();
-    const obstacles = getActiveObstacles(state.coops, 0, state.buildings);
+    expect(state.coops[0]?.unlocked).toBe(false);
+    const withArea = buyStation(state, 'chicken-area');
+    const obstacles = getActiveObstacles(withArea.coops, 0, withArea.buildings);
     const ids = obstacles.map((obstacle) => obstacle.id);
     expect(ids.some((id) => id.startsWith('coop-'))).toBe(true);
     // The barn plot does not block until the barn is actually built.
@@ -36,7 +39,7 @@ describe('debug overlay data sources', () => {
   });
 
   it('exposes active purchase pads for the overlay', () => {
-    const state = createInitialState();
+    const state = buyStation(createInitialState(), 'chicken-area');
     const stations = getPurchaseStations(state);
     expect(stations.some((station) => station.kind === 'coop-quota')).toBe(
       true,

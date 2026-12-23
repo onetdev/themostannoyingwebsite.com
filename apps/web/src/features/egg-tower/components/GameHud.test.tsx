@@ -11,6 +11,16 @@ jest.mock('next-intl', () => ({
     values ? `${key}:${JSON.stringify(values)}` : key,
 }));
 
+function freshChickenFarm() {
+  const state = createInitialState();
+  return {
+    ...state,
+    coops: state.coops.map((coop, index) =>
+      index === 0 ? { ...coop, unlocked: true, hens: 2, eggs: 1 } : coop,
+    ),
+  };
+}
+
 describe('GameHud v4 farm', () => {
   it('shows carried wheat, silo wheat and the no-wheat feed warning', () => {
     const base = createInitialState();
@@ -34,7 +44,7 @@ describe('GameHud v4 farm', () => {
   });
 
   it('shows the no-wheat warning when hens are laying and the silo is empty', () => {
-    render(<GameHud state={createInitialState()} />);
+    render(<GameHud state={freshChickenFarm()} />);
 
     expect(screen.getByTestId('egg-tower-feed-warning')).toHaveTextContent(
       'hud.unpaidFeed',

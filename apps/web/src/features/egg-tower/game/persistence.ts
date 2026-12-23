@@ -353,7 +353,7 @@ function readCoops(raw: unknown, fallback: CoopState[]): CoopState[] {
     );
     return {
       ...coop,
-      unlocked: saved.unlocked === true || coop.unlocked,
+      unlocked: saved.unlocked === true,
       hens: clampInt(saved.hens, 0, getHenCapacity(quotaLevel)),
       eggs: Math.floor(
         Math.min(readNonNegative(saved.eggs), getCoopEggCapacity(storageLevel)),
@@ -858,6 +858,8 @@ function readBuildings(
     ? clampInt(dairyRaw.level, 1, DAIRY_MAX_LEVEL)
     : 1;
   return {
+    chickenArea: raw.chickenArea === true,
+    chickenBank: roundCurrency(readNonNegative(raw.chickenBank)),
     barnBuilt: raw.barnBuilt === true || legacyKitchen,
     barnBank: roundCurrency(readNonNegative(raw.barnBank)),
     scythe: raw.scythe === true || legacyKitchen,
@@ -943,7 +945,7 @@ function readLamps(raw: unknown, fallback: boolean[]): boolean[] {
 
 // v2 and v3 used the older corn/queue/farmhand save shape; the parser
 // normalizes them to the current v4 state instead of discarding progression.
-const LEGACY_SAVE_VERSIONS: readonly number[] = [2, 3];
+const LEGACY_SAVE_VERSIONS: readonly number[] = [2, 3, 4];
 
 function isSupportedSaveVersion(value: unknown): boolean {
   return (
@@ -967,11 +969,27 @@ export function parseSavedState(raw: unknown): GameState {
   const derived = getDerivedStats(upgrades);
   const elapsed = readNonNegative(raw.elapsed);
   const stats = readStats(raw.stats, initial.stats);
-  const restoredCoops = readCoops(raw.coops, initial.coops).map((coop) => ({
+  const restoredBuildings = readBuildings(
+    raw.buildings,
+    initial,
+    raw.kitchen !== undefined,
+  );
+  const restoredCoops = readCoops(raw.coops, initial.coops);
+  // v4 and older saves had a pre-built coop. Migrate an unlocked coop into a
+  // built chicken area so old farms keep their hens, eggs, levels and banks.
+  const legacyPreBuiltCoop = typeof raw.version === 'number' && raw.version < 5;
+  const migratedChickenArea =
+    restoredBuildings.chickenArea ||
+    restoredCoops.some((coop) => coop.unlocked) ||
+    legacyPreBuiltCoop;
+  const migratedCoops = restoredCoops.map((coop, index) => ({
     ...coop,
-    unlocked: true,
-    hens: coop.hens,
+    unlocked: migratedChickenArea && index === 0,
+    hens: migratedChickenArea && index === 0 ? coop.hens : 0,
   }));
+  const migratedBuildings = migratedChickenArea
+    ? { ...restoredBuildings, chickenArea: true }
+    : restoredBuildings;
 
   return {
     ...initial,
@@ -1014,7 +1032,7 @@ export function parseSavedState(raw: unknown): GameState {
     marketingRemaining: readNonNegative(raw.marketingRemaining),
     stats,
     statsHistory: readStatsHistory(raw.statsHistory, stats, elapsed),
-    coops: restoredCoops,
+    coops: migratedCoops,
     weasels: [],
     nextWeaselTimer:
       raw.nextWeaselTimer === undefined
@@ -1025,7 +1043,7 @@ export function parseSavedState(raw: unknown): GameState {
       clampInt(raw.nextWeaselId, 1, 999999),
     ),
     kitchen: readKitchen(raw.kitchen, derived, initial.kitchen),
-    buildings: readBuildings(raw.buildings, initial, raw.kitchen !== undefined),
+    buildings: migratedBuildings,
     market: isRecord(raw.market)
       ? {
           ...initial.market,

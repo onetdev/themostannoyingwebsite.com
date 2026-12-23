@@ -319,13 +319,7 @@ function visitTrashBin(state: GameState, events: SimulationEvent[]): boolean {
       });
     }
   }
-  if (
-    state.buildings.barnBuilt &&
-    distanceToRect(position, {
-      ...FARM_LAYOUT.kitchen,
-      ...KITCHEN_FOOTPRINT,
-    }) <= TRASH_INTERACTION_RADIUS
-  ) {
+  if (state.buildings.barnBuilt) {
     const trashed = discardStockRotten(state, state.kitchen);
     if (trashed > 0) {
       events.push({

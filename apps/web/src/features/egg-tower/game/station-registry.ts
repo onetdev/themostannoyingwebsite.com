@@ -5,7 +5,7 @@ import {
   BAKERY_COST,
   BARN_PLOT_COST,
   BARN_WORLD_BOUNDS,
-  COOP_PLOT_HALF_DEPTH,
+  CHICKEN_AREA_COST,
   COOP_UPGRADE_MAX_LEVEL,
   COW_PRICE,
   DAIRY_MAX_LEVEL,
@@ -48,6 +48,7 @@ export type PurchaseStationKind =
   | 'automation'
   | 'data-center'
   | 'barn-plot'
+  | 'chicken-area'
   | 'silo'
   | 'scythe'
   | 'bakery'
@@ -129,6 +130,7 @@ export const PURCHASE_PAD_POSITIONS: Record<string, Vec2> = {
     ]),
   ),
   'barn-plot': { x: FARM_LAYOUT.kitchen.x, z: FARM_LAYOUT.kitchen.z },
+  'chicken-area': FARM_LAYOUT.coops[0] ?? { x: 9, z: 12 },
   [MARKETING_STATION_ID]: getMarketingPadPosition(),
   ...Object.fromEntries(
     LAMP_POSTS.map((_post, index) => [
@@ -142,14 +144,14 @@ export const PURCHASE_PAD_POSITIONS: Record<string, Vec2> = {
 /** Every purchase pad occupies one 1×1 tile, so its interaction radius is 0.5. */
 export const PURCHASE_PAD_RADIUS = 0.5;
 export const COOP_PAD_RADIUS = 0.5;
-/** Horizontal spacing between the three coop pads along the yard's south edge. */
-export const COOP_PAD_OFFSET_X = 1;
-export const COOP_PAD_OFFSET_Z = COOP_PLOT_HALF_DEPTH + 0.5;
+/** Horizontal spacing between the three coop pads on the chicken yard's west side. */
+export const COOP_PAD_OFFSET_X = 0;
+export const COOP_PAD_OFFSET_Z = 0;
 export type CoopPadKind = 'hen' | 'quota' | 'storage';
-export const COOP_PAD_OFFSETS_X: Record<CoopPadKind, number> = {
-  hen: -COOP_PAD_OFFSET_X,
-  quota: 0,
-  storage: COOP_PAD_OFFSET_X,
+const COOP_PAD_TILE_OFFSETS: Record<CoopPadKind, { dx: number; dz: number }> = {
+  hen: { dx: 0, dz: 2 },
+  quota: { dx: 0, dz: 1 },
+  storage: { dx: 0, dz: 0 },
 };
 export const DATA_CENTER_PAD_RADIUS = 0.5;
 
@@ -169,12 +171,12 @@ export function getCoopPadPosition(
   coop: { x: number; z: number },
   kind: CoopPadKind,
 ): Vec2 {
-  // Pads sit on the tile row immediately south of the 7×6 yard, centered:
-  // hen left, quota in the middle, storage right.
-  return {
-    x: coop.x + COOP_PAD_OFFSETS_X[kind],
-    z: coop.z + COOP_PAD_OFFSET_Z,
-  };
+  const tile = PAD_TILES[coopStationId(0, kind)];
+  if (tile) {
+    return tileCenter(tile.tx, tile.tz);
+  }
+  const offset = COOP_PAD_TILE_OFFSETS[kind];
+  return { x: coop.x - 4 + offset.dx + 0.5, z: coop.z - 2 + offset.dz + 0.5 };
 }
 
 function parseCoopStationIndex(stationId: string): number {
@@ -340,6 +342,23 @@ function buildingStation(options: BuildingStationOptions): PurchaseStation {
 function getBuildingStations(state: GameState): PurchaseStation[] {
   const stations: PurchaseStation[] = [];
   const buildings = state.buildings;
+  if (!buildings.chickenArea) {
+    stations.push(
+      buildingStation({
+        id: 'chicken-area',
+        kind: 'chicken-area',
+        position: PURCHASE_PAD_POSITIONS['chicken-area'] ?? {
+          x: FARM_LAYOUT.coops[0]?.x ?? 9,
+          z: FARM_LAYOUT.coops[0]?.z ?? 12,
+        },
+        radius: PURCHASE_PAD_RADIUS,
+        cost: CHICKEN_AREA_COST,
+        bank: buildings.chickenBank,
+        width: FARM_LAYOUT.chickenArea.tw,
+        depth: FARM_LAYOUT.chickenArea.td,
+      }),
+    );
+  }
   // Scythe and silo upgrades are offered from the very start: the silo is
   // pre-built at level 1 and the scythe unlocks the wheat loop immediately.
   if (!buildings.scythe) {

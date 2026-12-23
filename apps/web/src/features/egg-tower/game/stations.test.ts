@@ -77,16 +77,22 @@ describe('egg tower automation and loan pads', () => {
 });
 
 describe('egg tower station registry', () => {
-  it('has only the single coop pads and no removed upgrade or plot pads', () => {
+  it('offers the chicken area first, then coop pads after purchase, with no removed pads', () => {
     const state = createInitialState();
-    const stations = getPurchaseStations(state);
-    const ids = stations.map((station) => station.id);
+    const ids = getPurchaseStations(state).map((station) => station.id);
     expect(ids).not.toContain('upgrade-queue');
     expect(ids).not.toContain('upgrade-marketing');
-    expect(ids).toContain('coop-0-hen');
-    expect(ids).toContain('coop-0-quota');
-    expect(ids).toContain('coop-0-storage');
-    expect(ids.some((id) => id.startsWith('coop-1-'))).toBe(false);
+    expect(ids).toContain('chicken-area');
+    expect(ids).not.toContain('coop-0-hen');
+    const built = buyStation(state, 'chicken-area');
+    const builtIds = getPurchaseStations(built).map((station) => station.id);
+    expect(builtIds).not.toContain('chicken-area');
+    expect(builtIds).toContain('coop-0-hen');
+    expect(builtIds).toContain('coop-0-quota');
+    expect(builtIds).toContain('coop-0-storage');
+    expect(builtIds.some((id) => id.startsWith('coop-1-'))).toBe(false);
+    expect(built.coops[0]?.hens).toBe(2);
+    expect(built.coops[0]?.eggs).toBe(1);
   });
 
   it('gates only egg picker and cook behind the barn', () => {

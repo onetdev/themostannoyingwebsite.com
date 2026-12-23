@@ -28,8 +28,10 @@ describe('egg tower config', () => {
     );
   });
 
-  it('has a single starting coop with fixed ladder limits', () => {
+  it('has a single locked coop until the chicken area is bought', () => {
     expect(createInitialState().coops).toHaveLength(1);
+    expect(createInitialState().coops[0]?.unlocked).toBe(false);
+    expect(createInitialState().buildings.chickenArea).toBe(false);
     expect(getCoopEggCapacity(1)).toBe(6);
     expect(getCoopEggCapacity(2)).toBe(12);
     expect(getCoopEggCapacity(3)).toBe(18);

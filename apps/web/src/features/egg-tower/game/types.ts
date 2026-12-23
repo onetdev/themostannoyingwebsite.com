@@ -340,6 +340,8 @@ export interface DairyState {
 }
 
 export interface BuildingsState {
+  chickenArea: boolean;
+  chickenBank: number;
   barnBuilt: boolean;
   barnBank: number;
   scythe: boolean;
@@ -432,7 +434,7 @@ export interface PickupTruckState {
 import type { StatSnapshot } from './stats-history';
 
 export interface GameState {
-  version: 4;
+  version: 5;
   elapsed: number;
   coins: number;
   gameOver: boolean;

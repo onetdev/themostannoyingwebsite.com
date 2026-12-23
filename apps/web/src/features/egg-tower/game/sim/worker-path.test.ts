@@ -46,15 +46,15 @@ function segmentClearsObstacles(
 }
 
 describe('worker click pathfinding', () => {
-  it('routes around the exact off-grid building boxes', () => {
+  it('routes around the tile-aligned building boxes', () => {
     const obstacles = [
       { id: 'barn', ...BARN_WORLD_BOUNDS },
       { id: 'coop', ...COOP_HOUSE_COLLIDER },
       { id: 'stand', ...STAND_WORLD_BOUNDS },
     ];
-    expect(BARN_WORLD_BOUNDS.maxX).not.toBe(Math.ceil(BARN_WORLD_BOUNDS.maxX));
+    expect(BARN_WORLD_BOUNDS.maxX).toBe(Math.ceil(BARN_WORLD_BOUNDS.maxX));
     expect(COOP_HOUSE_COLLIDER.maxX - COOP_HOUSE_COLLIDER.minX).toBeCloseTo(
-      2.53,
+      3,
       2,
     );
     const from = {

@@ -2,6 +2,7 @@ import {
   COOP_UPGRADE_MAX_LEVEL,
   DAIRY_MAX_LEVEL,
   DATA_CENTER_MAX_LEVEL,
+  FARM_LAYOUT,
   getDerivedStats,
   getHenCapacity,
   getPurchaseBankRampMultiplier,
@@ -30,6 +31,14 @@ interface BankSlot {
 }
 
 function resolveBankSlot(state: GameState, stationId: string): BankSlot {
+  if (stationId === 'chicken-area') {
+    return {
+      read: () => state.buildings.chickenBank,
+      write: (value) => {
+        state.buildings.chickenBank = value ?? 0;
+      },
+    };
+  }
   if (stationId === 'barn-plot') {
     return {
       read: () => state.buildings.barnBank,
@@ -150,6 +159,23 @@ function completeBuildingStation(
   state: GameState,
   station: PurchaseStation,
 ): boolean {
+  if (station.kind === 'chicken-area') {
+    state.buildings.chickenArea = true;
+    state.buildings.chickenBank = 0;
+    const coop = state.coops[0];
+    if (coop) {
+      coop.unlocked = true;
+      coop.hens = Math.max(coop.hens, 2);
+      coop.eggs = Math.max(coop.eggs, 1);
+    }
+    state.worker.x = FARM_LAYOUT.playerSpawn.x;
+    state.worker.z = FARM_LAYOUT.playerSpawn.z;
+    state.worker.path = [];
+    state.worker.target = null;
+    state.worker.isMoving = false;
+    state.stats.upgradesBought += 1;
+    return true;
+  }
   if (station.kind === 'barn-plot') {
     state.buildings.barnBuilt = true;
     state.buildings.barnBank = 0;

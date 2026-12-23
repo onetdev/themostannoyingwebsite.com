@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {
+  CHICKEN_GATE_TILE,
   COOP_PLOT_HALF_DEPTH,
   COOP_PLOT_HALF_WIDTH,
   COOP_YARD_ROAM,
@@ -30,8 +31,8 @@ const COOP_FENCE_HEIGHT = 0.48;
 export interface CoopYardLayout {
   halfWidth: number;
   halfDepth: number;
-  gateMinX: number;
-  gateMaxX: number;
+  gateMinZ: number;
+  gateMaxZ: number;
   signX: number;
   signZ: number;
 }
@@ -40,11 +41,15 @@ export interface CoopYardLayout {
 export function getCoopYardLayout(): CoopYardLayout {
   const halfWidth = COOP_PLOT_HALF_WIDTH;
   const halfDepth = COOP_PLOT_HALF_DEPTH;
+  // The 3×3 coop house sits in the north-west corner; its front ramp opens
+  // toward the south onto the west fence gate at tile (4, 13).
+  // Coop center is at tile center (9.5, 12.5), so local z is world z - 12.5.
+  const gateLocalMinZ = CHICKEN_GATE_TILE.tz - 12;
   return {
     halfWidth,
     halfDepth,
-    gateMinX: Math.max(-halfWidth + 0.9, -0.68),
-    gateMaxX: Math.min(halfWidth - 0.9, 0.2),
+    gateMinZ: gateLocalMinZ,
+    gateMaxZ: gateLocalMinZ + 1,
     signX: -halfWidth + 0.75,
     signZ: halfDepth + 0.04,
   };
@@ -96,7 +101,7 @@ function addYardFence(
   layout: CoopYardLayout,
 ): void {
   const { gl, geometries, materials } = world;
-  const { halfWidth, halfDepth, gateMinX, gateMaxX } = layout;
+  const { halfWidth, halfDepth, gateMinZ, gateMaxZ } = layout;
   addYardFenceRun(world, parent, {
     axis: 'x',
     fixed: -halfDepth,
@@ -104,10 +109,10 @@ function addYardFence(
     to: halfWidth,
   });
   addYardFenceRun(world, parent, {
-    axis: 'z',
-    fixed: -halfWidth,
-    from: -halfDepth,
-    to: halfDepth,
+    axis: 'x',
+    fixed: halfDepth,
+    from: -halfWidth,
+    to: halfWidth,
   });
   addYardFenceRun(world, parent, {
     axis: 'z',
@@ -115,18 +120,18 @@ function addYardFence(
     from: -halfDepth,
     to: halfDepth,
   });
-  // Front fence keeps a gate opening in front of the coop ramp.
+  // West fence keeps a 1-tile gate opening beside the coop.
   addYardFenceRun(world, parent, {
-    axis: 'x',
-    fixed: halfDepth,
-    from: -halfWidth,
-    to: gateMinX,
+    axis: 'z',
+    fixed: -halfWidth,
+    from: -halfDepth,
+    to: gateMinZ,
   });
   addYardFenceRun(world, parent, {
-    axis: 'x',
-    fixed: halfDepth,
-    from: gateMaxX,
-    to: halfWidth,
+    axis: 'z',
+    fixed: -halfWidth,
+    from: gateMaxZ,
+    to: halfDepth,
   });
 
   const posts: Array<[number, number]> = [
@@ -134,8 +139,8 @@ function addYardFence(
     [halfWidth, -halfDepth],
     [-halfWidth, halfDepth],
     [halfWidth, halfDepth],
-    [gateMinX, halfDepth],
-    [gateMaxX, halfDepth],
+    [-halfWidth, gateMinZ],
+    [-halfWidth, gateMaxZ],
     [0, -halfDepth],
     [-halfWidth, 0],
     [halfWidth, 0],

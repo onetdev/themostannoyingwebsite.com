@@ -32,12 +32,28 @@ export function place(state: GameState, point: Vec2): GameState {
   };
 }
 
-/** Builds the barn and silo with a small wheat reserve for tests that need them. */
-export function withBarn(state: GameState, wheat = 20): GameState {
+/** Builds the chicken area with an unlocked coop and a small flock. */
+export function withChickenArea(state: GameState, hens = 2): GameState {
   return {
     ...state,
     buildings: {
       ...state.buildings,
+      chickenArea: true,
+    },
+    coops: state.coops.map((coop, index) =>
+      index === 0
+        ? { ...coop, unlocked: true, hens, eggs: coop.eggs > 0 ? coop.eggs : 1 }
+        : coop,
+    ),
+  };
+}
+
+/** Builds the barn and silo with a small wheat reserve for tests that need them. */
+export function withBarn(state: GameState, wheat = 20): GameState {
+  return {
+    ...withChickenArea(state),
+    buildings: {
+      ...withChickenArea(state).buildings,
       barnBuilt: true,
       silo: { ...state.buildings.silo, built: true, wheat },
     },

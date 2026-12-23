@@ -21,6 +21,7 @@ import {
   place,
   stepMany,
   withBarn,
+  withChickenArea,
 } from './test-helpers';
 
 describe('egg tower loan instant repayment', () => {
@@ -451,7 +452,7 @@ describe('egg tower hand-picking, harvester and new upgrades', () => {
   });
 
   it('slows coop rot with the cold cellar upgrade', () => {
-    const state = createInitialState();
+    const state = withChickenArea(createInitialState());
     const withEgg: GameState = {
       ...state,
       nextWeaselTimer: 9999,

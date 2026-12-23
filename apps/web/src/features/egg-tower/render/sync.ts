@@ -112,6 +112,8 @@ function getChickenStates(
 
 interface ChickenSyncContext {
   coopIndex: number;
+  coopX: number;
+  coopZ: number;
   elapsed: number;
   visibleChickens: number;
   raid: { weasel: WeaselState; henIndex: number; dragging: boolean } | null;
@@ -121,7 +123,14 @@ function syncChicken(
   bird: THREE.Group,
   chicken: ChickenWanderState | undefined,
   birdIndex: number,
-  { coopIndex, elapsed, visibleChickens, raid }: ChickenSyncContext,
+  {
+    coopIndex,
+    coopX,
+    coopZ,
+    elapsed,
+    visibleChickens,
+    raid,
+  }: ChickenSyncContext,
 ): void {
   const isGrabbed = raid?.henIndex === birdIndex;
   const visible =
@@ -131,26 +140,33 @@ function syncChicken(
   if (!visible || !chicken) {
     return;
   }
-  // Chickens only walk forward; facing always matches their heading.
-  bird.position.x = chicken.x;
-  bird.position.z = chicken.z;
+  // Chicken navigation bounds are local to the coop yard center; positions
+  // are rendered in world space around the coop.
+  const worldX = coopX + chicken.x;
+  const worldZ = coopZ + chicken.z;
+  bird.position.x = worldX;
+  bird.position.z = worldZ;
   bird.position.y =
     COOP_CHICKEN_Y +
     Math.abs(Math.sin(elapsed * 6 + coopIndex + birdIndex)) * 0.025;
   bird.rotation.y = chicken.heading;
   bird.scale.setScalar(1);
   if (isGrabbed && raid) {
-    applyChickenRaid(bird, chicken, raid.weasel, raid.dragging);
+    applyChickenRaid(bird, chicken, coopX, coopZ, raid.weasel, raid.dragging);
   }
 }
 
 function applyChickenRaid(
   bird: THREE.Group,
   chicken: ChickenWanderState,
+  coopX: number,
+  coopZ: number,
   raid: WeaselState,
   dragging: boolean,
 ): void {
-  const facing = Math.atan2(raid.x - chicken.x, raid.z - chicken.z);
+  const worldX = coopX + chicken.x;
+  const worldZ = coopZ + chicken.z;
+  const facing = Math.atan2(raid.x - worldX, raid.z - worldZ);
   if (raid.phase === 'digging') {
     // Startled little hop in place while the ground rumbles under it.
     bird.position.y += Math.abs(Math.sin(raid.phaseTimer * 18)) * 0.06;
@@ -162,8 +178,8 @@ function applyChickenRaid(
   }
   const pull = Math.min(1, Math.max(0, raid.phaseTimer / WEASEL_GRAB_SECONDS));
   const ease = pull * pull * (3 - 2 * pull);
-  bird.position.x = chicken.x + (raid.x - chicken.x) * ease;
-  bird.position.z = chicken.z + (raid.z - chicken.z) * ease;
+  bird.position.x = worldX + (raid.x - worldX) * ease;
+  bird.position.z = worldZ + (raid.z - worldZ) * ease;
   bird.position.y = COOP_CHICKEN_Y + (-0.35 - COOP_CHICKEN_Y) * ease;
   bird.rotation.y = facing;
   bird.scale.setScalar(1 - 0.4 * ease);
@@ -211,7 +227,7 @@ function syncCoops(
       return;
     }
     const data = state.coops[0];
-    if (!data) {
+    if (!data || !data.unlocked) {
       coop.group.visible = false;
       return;
     }
@@ -266,6 +282,8 @@ function syncCoopBody({
   // burrow: it freezes while the weasel surfaces and is dragged underground.
   const chickenContext: ChickenSyncContext = {
     coopIndex: index,
+    coopX: data.x,
+    coopZ: data.z,
     elapsed: state.elapsed,
     visibleChickens,
     raid: findCoopRaid(state.weasels, index, state),

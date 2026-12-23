@@ -4,7 +4,6 @@ import {
   COOP_HOUSE_LOCAL_BOX,
   type ColliderBox,
   clampWorkerToFarmBounds,
-  DAIRY_COLLIDER,
   DATA_CENTER_COLLIDER,
   POND_COLLIDER,
   SILO_COLLIDER,
@@ -13,6 +12,11 @@ import {
   TRUCK_BOX_DEPTH,
   TRUCK_BOX_WIDTH,
 } from '../config';
+import {
+  CATTLE_YARD_FENCE_RUNS,
+  CHICKEN_YARD_FENCE_RUNS,
+} from '../layout/fences';
+import { type TileWorldRect, tileRectToWorld } from '../layout/grid';
 import type {
   BuildingsState,
   CoopState,
@@ -43,7 +47,7 @@ function obstacleFromCollider(id: string, box: ColliderBox): RectObstacle {
   };
 }
 
-/** Exact hen-house footprint around a coop's yard center. */
+/** Exact 3×3 hen-house footprint relative to the coop's yard center. */
 function getCoopHouseCollider(coop: { x: number; z: number }): ColliderBox {
   return {
     minX: coop.x + COOP_HOUSE_LOCAL_BOX.minX,
@@ -51,6 +55,30 @@ function getCoopHouseCollider(coop: { x: number; z: number }): ColliderBox {
     minZ: coop.z + COOP_HOUSE_LOCAL_BOX.minZ,
     maxZ: coop.z + COOP_HOUSE_LOCAL_BOX.maxZ,
   };
+}
+
+function rectsOverlap(a: TileWorldRect, b: TileWorldRect): boolean {
+  return (
+    a.minX < b.maxX && a.maxX > b.minX && a.minZ < b.maxZ && a.maxZ > b.minZ
+  );
+}
+
+function addFenceObstacles(
+  obstacles: RectObstacle[],
+  prefix: string,
+  runs: readonly { tx: number; tz: number; tw: number; td: number }[],
+  skipOverlaps: TileWorldRect[] = [],
+): void {
+  runs.forEach((run, index) => {
+    const box = tileRectToWorld(run);
+    if (skipOverlaps.some((other) => rectsOverlap(box, other))) {
+      return;
+    }
+    obstacles.push({
+      id: `${prefix}-${index}`,
+      ...box,
+    });
+  });
 }
 
 /**
@@ -93,10 +121,14 @@ export function getActiveObstacles(
     if (coop.unlocked === false) {
       continue;
     }
+    const house = getCoopHouseCollider(coop);
     obstacles.push({
       id: `coop-${coop.x}-${coop.z}`,
-      ...getCoopHouseCollider(coop),
+      ...house,
     });
+    addFenceObstacles(obstacles, 'chicken-fence', CHICKEN_YARD_FENCE_RUNS, [
+      house,
+    ]);
   }
 
   // The barn footprint only blocks movement once the barn is actually built;
@@ -110,7 +142,7 @@ export function getActiveObstacles(
   }
 
   if (buildings?.dairy.built) {
-    obstacles.push(obstacleFromCollider('dairy', DAIRY_COLLIDER));
+    addFenceObstacles(obstacles, 'cattle-fence', CATTLE_YARD_FENCE_RUNS);
   }
 
   if (buildings?.bakery) {

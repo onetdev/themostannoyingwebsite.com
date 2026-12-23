@@ -1,5 +1,10 @@
 import * as THREE from 'three';
-import { FARM_LAYOUT, TILE_SIZE, WILDFLOWER_TILES } from '../../game';
+import {
+  FARM_BOUNDS,
+  FARM_LAYOUT,
+  TILE_SIZE,
+  WILDFLOWER_TILES,
+} from '../../game';
 import { addMesh } from '../core/mesh';
 import {
   CUSTOMER_PAVEMENT,
@@ -30,7 +35,7 @@ function addCustomerRoad(world: FarmWorld) {
   });
   pavement.rotation.x = -Math.PI / 2;
   // Pavement joints sit on the 1×1 tile edges.
-  for (let x = -14; x <= 14; x += TILE_SIZE) {
+  for (let x = FARM_BOUNDS.minX; x <= FARM_BOUNDS.maxX; x += TILE_SIZE) {
     addMesh(gl, {
       parent: scene,
       geometry: geometries.box,
@@ -65,7 +70,7 @@ function addCustomerRoad(world: FarmWorld) {
     scale: [GROUND_WIDTH, 0.1, 0.12],
   });
   // Dashed centre line dividing the two traffic directions.
-  for (let x = -14; x <= 14.5; x += 2) {
+  for (let x = FARM_BOUNDS.minX; x <= FARM_BOUNDS.maxX; x += 2) {
     addMesh(gl, {
       parent: scene,
       geometry: geometries.box,
@@ -103,8 +108,10 @@ function addCustomerRoad(world: FarmWorld) {
 function addWheatField(world: FarmWorld) {
   const { gl, scene, geometries, materials } = world;
   const { wheatField } = FARM_LAYOUT;
-  const minX = -24;
-  const maxX = 24;
+  const fieldRect = wheatField.rect;
+  const minX = fieldRect.tx;
+  const maxX = fieldRect.tx + fieldRect.tw;
+  const centerX = (minX + maxX) / 2;
   const centerZ = (wheatField.minZ + wheatField.maxZ) / 2;
   const depth = wheatField.maxZ - wheatField.minZ;
 
@@ -112,7 +119,7 @@ function addWheatField(world: FarmWorld) {
     parent: scene,
     geometry: geometries.ground,
     program: materials.cornSoil,
-    position: [0, 0.001, centerZ],
+    position: [centerX, 0.001, centerZ],
     scale: [(maxX - minX) / GROUND_WIDTH, depth / GROUND_DEPTH, 1],
     rotationY: 0,
   }).rotation.x = -Math.PI / 2;
@@ -159,7 +166,10 @@ function addForestBoundary(world: FarmWorld, side: 'east' | 'west') {
   const baseX = side === 'west' ? -16.4 : 16.4;
   const direction = side === 'west' ? -1 : 1;
   const rows = 4;
-  const zPositions = [-11.6, -9.0, -6.4, -3.8, -1.2, 1.4, 4.0, 6.6, 9.2, 11.8];
+  const zPositions = Array.from(
+    { length: 15 },
+    (_, index) => FARM_BOUNDS.minZ - 1.6 + index * 2.6,
+  );
   for (let row = 0; row < rows; row += 1) {
     const x = baseX + direction * row * 2.1;
     zPositions.forEach((z, index) => {

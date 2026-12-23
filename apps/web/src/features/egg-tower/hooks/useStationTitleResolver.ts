@@ -42,6 +42,8 @@ export function useStationTitleResolver(): StationTitleResolver {
           return { title: t('station.tower'), lockedLabel };
         case 'barn-plot':
           return { title: t('station.barn'), lockedLabel };
+        case 'chicken-area':
+          return { title: t('station.chickenArea'), lockedLabel };
         case 'silo':
           return { title: t('station.silo'), lockedLabel };
         case 'scythe':

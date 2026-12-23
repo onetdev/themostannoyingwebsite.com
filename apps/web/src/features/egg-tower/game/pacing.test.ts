@@ -10,11 +10,11 @@ import {
 } from '.';
 import { MAX_STEP_SECONDS } from './config';
 import { createInitialState } from './sim/create-state';
-import { IDLE_INPUT, place } from './test-helpers';
+import { IDLE_INPUT, place, withChickenArea } from './test-helpers';
 
 const DT = MAX_STEP_SECONDS;
-const STAND_FRONT = { x: -0.5, z: 9.0 };
-const KITCHEN_FRONT = { x: -9.5, z: -1.5 };
+const STAND_FRONT = { x: -4.5, z: 20.5 };
+const KITCHEN_FRONT = { x: -7.5, z: 13.5 };
 
 const PRIORITY = [
   'coop-0-hen',
@@ -87,7 +87,7 @@ function stepScripted(input: GameState): GameState {
   }
   if (coop && carried < 8) {
     return stepSimulation(
-      place(state, { x: coop.x, z: coop.z + COOP_PLOT_HALF_DEPTH + 0.5 }),
+      place(state, { x: coop.x - 4.5, z: coop.z + 1.5 }),
       IDLE_INPUT,
       DT,
     );
@@ -103,7 +103,7 @@ function runScripted(minutes: number): {
   payoffAt: number | null;
   state: GameState;
 } {
-  const fresh = createInitialState();
+  const fresh = withChickenArea(createInitialState());
   let state: GameState = {
     ...fresh,
     buildings: {

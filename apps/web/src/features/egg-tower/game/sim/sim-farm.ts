@@ -21,7 +21,7 @@ const WHEAT_CUT_RADIUS = 0.75;
 const SILO_DEPOSIT_RADIUS = 1.8;
 const DAIRY_COLLECT_RADIUS = 1.9;
 const BARN_DELIVERY_RADIUS = 2.4;
-const BARN_INTERACTION_RADIUS = 2.8;
+const BARN_INTERACTION_RADIUS = 3.4;
 
 function coopHasEggRoom(coop: CoopState): boolean {
   return coop.eggs + coop.rotten < getCoopEggCapacity(coop.storageLevel);

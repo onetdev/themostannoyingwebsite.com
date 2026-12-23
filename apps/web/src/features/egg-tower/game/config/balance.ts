@@ -1,6 +1,8 @@
 import type { LoanMilestoneId, LoanOfferId } from '../types';
 
-export const EGG_TOWER_SAVE_VERSION = 4 as const;
+export const EGG_TOWER_SAVE_VERSION = 5 as const;
+// Starter farm: the player begins with a fresh yard that has no chicken area yet.
+export const CHICKEN_AREA_COST = 20;
 // Starting wallet: covers the barn plot and the scythe so a debt-free farm
 // can keep the wheat → feed → egg loop running without a loan.
 export const STARTER_CASH = 50;

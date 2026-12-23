@@ -194,7 +194,7 @@ export default {
   },
   buildings: {
     title: 'Farm buildings',
-    coops: 'Chicken coop',
+    coops: 'Chicken area',
     upgrades: 'Barn & farm upgrades',
     marketing: 'Marketing campaign',
     lamps: 'Lamp posts',
@@ -325,6 +325,7 @@ export default {
     storage: 'Storage',
     tower: 'Data center',
     barn: 'Barn',
+    chickenArea: 'Chicken area',
     silo: 'Silo',
     scythe: 'Scythe',
     bakery: 'Bakery',

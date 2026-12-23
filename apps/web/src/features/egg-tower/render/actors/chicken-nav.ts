@@ -22,10 +22,11 @@ export type CoopYardObstacleId = 'hen-house' | 'ramp' | 'nest-boxes' | 'trough';
  * body radius when route-finding and moving.
  */
 export const CHICKEN_YARD_OBSTACLE_LAYOUT = {
-  henHouse: { minU: 0.17, maxU: 0.83, minV: 0, maxV: 0.3 },
-  ramp: { minU: 0.46, maxU: 0.54, minV: 0.3, maxV: 0.48 },
-  nestBoxes: { minU: 0.82, maxU: 0.94, minV: 0.08, maxV: 0.24 },
-  trough: { minU: 0.16, maxU: 0.36, minV: 0.74, maxV: 0.84 },
+  // Bounds are the 8×6 yard interior; the 3×3 house occupies the NW corner.
+  henHouse: { minU: 0, maxU: 0.3947, minV: 0, maxV: 0.5357 },
+  ramp: { minU: 0.08, maxU: 0.2, minV: 0.536, maxV: 0.72 },
+  nestBoxes: { minU: 0.31, maxU: 0.3947, minV: 0.08, maxV: 0.42 },
+  trough: { minU: 0.84, maxU: 0.96, minV: 0.65, maxV: 0.82 },
 } as const;
 
 /** Distance kept inside the yard fence bounds. */

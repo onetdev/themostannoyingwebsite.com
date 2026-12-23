@@ -41,7 +41,7 @@ describe('farm path network', () => {
     }
   });
 
-  it('puts the three coop pads on the south edge of the 7×6 yard and on dirt', () => {
+  it('puts the three coop pads on the west edge of the 8×6 yard and on dirt', () => {
     const state = createInitialState();
     const coop = state.coops[0];
     if (!coop) throw new Error('expected a single coop');
@@ -50,12 +50,11 @@ describe('farm path network', () => {
     );
     expect(new Set(pads.map((pad) => `${pad.x},${pad.z}`)).size).toBe(3);
     for (const pad of pads) {
-      // Centered along the yard's south edge just outside the fenced yard.
-      expect(pad.z).toBeCloseTo(coop.z + 3 + 0.5, 5);
+      expect(pad.x).toBeCloseTo(coop.x - 4.5, 5);
       expect(patchAt(pad)).toBe(true);
     }
-    expect(pads[0]?.x).toBeLessThan(pads[1]?.x ?? 0);
-    expect(pads[1]?.x).toBeLessThan(pads[2]?.x ?? 0);
+    expect(new Set(pads.map((pad) => pad.x)).size).toBe(1);
+    expect(new Set(pads.map((pad) => pad.z)).size).toBe(3);
   });
 
   it('puts every lamp, marketing, dairy-cow and station pad on the dirt network', () => {

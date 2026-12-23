@@ -82,17 +82,14 @@ describe('tile map layout', () => {
     });
   });
 
-  it('keeps a single expanded 7×6 coop yard on the map', () => {
-    expect(COOP_TILE_RECTS).toEqual([TILE_PLACEMENTS.coop1]);
-    expect(Object.keys(TILE_PLACEMENTS)).not.toContain('coop2');
-    expect(Object.keys(TILE_PLACEMENTS)).not.toContain('coop3');
-    expect(TILE_PLACEMENTS.coop1).toMatchObject({ tw: 7, td: 6 });
-    expect(COOP_PLOT_HALF_WIDTH).toBe(3.5);
+  it('keeps a single fenced 8×6 chicken yard on the map', () => {
+    expect(COOP_TILE_RECTS).toEqual([TILE_PLACEMENTS.chickenArea]);
+    expect(TILE_PLACEMENTS.chickenArea).toMatchObject({ tw: 8, td: 6 });
+    expect(COOP_PLOT_HALF_WIDTH).toBe(4);
     expect(COOP_PLOT_HALF_DEPTH).toBe(3);
     expect(COOP_WORLD_BOUNDS).toHaveLength(1);
     const [bounds] = COOP_WORLD_BOUNDS;
-    expect(bounds?.maxX ?? 0).toBeGreaterThanOrEqual(0);
-    expect((bounds?.maxX ?? 0) - (bounds?.minX ?? 0)).toBe(7);
+    expect((bounds?.maxX ?? 0) - (bounds?.minX ?? 0)).toBe(8);
     expect((bounds?.maxZ ?? 0) - (bounds?.minZ ?? 0)).toBe(6);
     expect(FARM_LAYOUT.coops).toHaveLength(1);
     expect(createInitialState().coops).toHaveLength(1);
@@ -111,7 +108,7 @@ describe('tile map layout', () => {
       expect(pad).toBeDefined();
       if (!post || !pad) continue;
       const distance = Math.abs(post.tx - pad.tx) + Math.abs(post.tz - pad.tz);
-      expect(distance).toBe(1);
+      expect(distance).toBe(0);
       expect(TILE_PATH_RECTS).toContainEqual({
         tx: pad.tx,
         tz: pad.tz,
@@ -129,39 +126,42 @@ describe('tile map layout', () => {
     }
   });
 
-  it('defines exact mesh-aligned collider boxes off the tile grid', () => {
+  it('defines tile-aligned collider boxes for the map structures', () => {
     const [coop] = COOP_WORLD_BOUNDS;
     expect(coop).toBeDefined();
     if (!coop) return;
-    expect(COOP_HOUSE_COLLIDER.minX).toBeCloseTo(coop.minX + 2.29, 5);
-    expect(COOP_HOUSE_COLLIDER.maxX).toBeCloseTo(coop.minX + 4.82, 5);
+    expect(COOP_HOUSE_COLLIDER.minX).toBeCloseTo(coop.minX, 5);
     expect(COOP_HOUSE_COLLIDER.maxX - COOP_HOUSE_COLLIDER.minX).toBeCloseTo(
-      2.53,
+      3,
+      2,
+    );
+    expect(COOP_HOUSE_COLLIDER.maxZ - COOP_HOUSE_COLLIDER.minZ).toBeCloseTo(
+      3,
       2,
     );
     // World bounds stay aliases of the exact collider boxes.
     expect(BARN_WORLD_BOUNDS).toEqual(BARN_COLLIDER);
-    expect(BARN_COLLIDER.maxX - BARN_COLLIDER.minX).toBeCloseTo(3.97, 2);
+    expect(BARN_COLLIDER.maxX - BARN_COLLIDER.minX).toBeCloseTo(5, 2);
     expect(BAKERY_WORLD_BOUNDS).toEqual(BAKERY_COLLIDER);
     expect(BAKERY_COLLIDER.maxX - BAKERY_COLLIDER.minX).toBeCloseTo(1.72, 2);
     expect(STAND_COLLIDER.maxX - STAND_COLLIDER.minX).toBeCloseTo(2.726, 2);
     expect(TRASH_COLLIDER.maxZ - TRASH_COLLIDER.minZ).toBeCloseTo(0.88, 2);
     expect(SILO_COLLIDER.maxX - SILO_COLLIDER.minX).toBeCloseTo(1.025, 2);
-    expect(DAIRY_COLLIDER.maxX - DAIRY_COLLIDER.minX).toBeCloseTo(3.9, 2);
-    expect(POND_COLLIDER.maxX - POND_COLLIDER.minX).toBeCloseTo(5, 2);
+    expect(DAIRY_COLLIDER.maxX - DAIRY_COLLIDER.minX).toBeCloseTo(5, 2);
+    expect(POND_COLLIDER.maxX - POND_COLLIDER.minX).toBeCloseTo(8, 2);
     expect(DATA_CENTER_COLLIDER.maxX - DATA_CENTER_COLLIDER.minX).toBeCloseTo(
-      5.14,
+      5,
       2,
     );
   });
 
-  it('keeps the pond at 5×3 tiles and wheat clumps on tile centers', () => {
-    expect(TILE_PLACEMENTS.pond.tw).toBe(5);
-    expect(TILE_PLACEMENTS.pond.td).toBe(3);
-    expect(POND_WORLD_BOUNDS.maxX - POND_WORLD_BOUNDS.minX).toBe(5);
-    expect(POND_WORLD_BOUNDS.maxZ - POND_WORLD_BOUNDS.minZ).toBe(3);
-    expect(FARM_LAYOUT.pond.width).toBe(5);
-    expect(FARM_LAYOUT.pond.depth).toBe(3);
+  it('keeps the pond at 8×6 tiles and wheat clumps on tile centers', () => {
+    expect(TILE_PLACEMENTS.pond.tw).toBe(8);
+    expect(TILE_PLACEMENTS.pond.td).toBe(6);
+    expect(POND_WORLD_BOUNDS.maxX - POND_WORLD_BOUNDS.minX).toBe(8);
+    expect(POND_WORLD_BOUNDS.maxZ - POND_WORLD_BOUNDS.minZ).toBe(6);
+    expect(FARM_LAYOUT.pond.width).toBe(8);
+    expect(FARM_LAYOUT.pond.depth).toBe(6);
     for (const position of getWheatClumpPositions()) {
       expect(Number.isInteger(position.x - 0.5)).toBe(true);
       expect(Number.isInteger(position.z - 0.5)).toBe(true);
@@ -229,9 +229,9 @@ describe('tile map layout', () => {
     expect(ids).not.toContain('farmhand');
   });
 
-  it('is a 28×20 farm and puts the scythe pad beside the silo upgrade pad', () => {
+  it('is a 28×33 farm and puts the scythe pad beside the silo upgrade pad', () => {
     expect(FARM_TILE_BOUNDS.maxTX - FARM_TILE_BOUNDS.minTX).toBe(28);
-    expect(FARM_TILE_BOUNDS.maxTZ - FARM_TILE_BOUNDS.minTZ).toBe(20);
+    expect(FARM_TILE_BOUNDS.maxTZ - FARM_TILE_BOUNDS.minTZ).toBe(33);
     const scythe = PAD_TILES['tool-scythe'];
     const silo = PAD_TILES.silo;
     if (!scythe || !silo) throw new Error('expected scythe and silo pads');
