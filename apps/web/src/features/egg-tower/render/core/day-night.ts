@@ -62,6 +62,20 @@ export function getNightness(
 }
 
 /**
+ * Sun direction for a given daylight amount (0 = midnight, 1 = midday). The sun
+ * swings overhead from east to west through the day and the direction is kept
+ * well above the horizon so the shadow frustum never degenerates.
+ */
+export function getLightDirection(dayAmount: number): [number, number, number] {
+  const sunAngle = (dayAmount - 0.5) * Math.PI;
+  return [
+    Math.sin(sunAngle) * 0.9 + 0.2,
+    Math.max(0.35, Math.cos(sunAngle)),
+    Math.cos(sunAngle * 0.5) * 0.55,
+  ];
+}
+
+/**
  * Pure visual day/night curve derived from elapsed time. 60s of each 120s
  * cycle is daylight; the half-way point is sunset and 90s is midnight.
  */
@@ -86,12 +100,7 @@ export function getDayNightLighting(
 
   // Sun swings overhead from east to west through the day, below the horizon
   // at night so the moonlight comes from the opposite side.
-  const sunAngle = (dayAmount - 0.5) * Math.PI;
-  const lightDirection: [number, number, number] = [
-    Math.sin(sunAngle) * 0.9 + 0.2,
-    Math.max(0.35, Math.cos(sunAngle)),
-    Math.cos(sunAngle * 0.5) * 0.55,
-  ];
+  const lightDirection = getLightDirection(dayAmount);
 
   return {
     sky: [sky[0], sky[1], sky[2], 1],

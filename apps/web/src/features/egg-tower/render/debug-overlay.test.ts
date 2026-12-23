@@ -17,6 +17,7 @@ import {
   DEBUG_GRID_TILE_BOUNDS,
   getGridCellLabels,
   syncDebugOverlay,
+  syncShadowDebugFootprint,
 } from './debug-overlay';
 
 describe('debug overlay data sources', () => {
@@ -241,6 +242,68 @@ describe('debug overlay worker marker', () => {
     ]);
     expect(ringPositions).not.toContainEqual([3.5, -2.25]);
     expect(overlay.rings.every((ring) => ring.visible)).toBe(true);
+    world.dispose();
+  });
+});
+
+describe('debug overlay camera clamp and shadow footprint', () => {
+  it('shows the clamp box only while the overlay is on', () => {
+    const world = createFarmWorld(null);
+    const overlay = createDebugOverlay(world);
+    const state = createInitialState();
+
+    syncDebugOverlay(overlay, state);
+    expect(overlay.cameraClampBox.meshes.every((m) => !m.visible)).toBe(true);
+
+    state.cheats.debugPaths = true;
+    syncDebugOverlay(overlay, state);
+    expect(overlay.cameraClampBox.meshes.every((m) => m.visible)).toBe(true);
+
+    // The box traces the walkable farm bounds (the fence line).
+    const xs = overlay.cameraClampBox.meshes.map((m) => m.position.x);
+    expect(Math.min(...xs)).toBeCloseTo(FARM_TILE_BOUNDS.minTX * TILE_SIZE);
+
+    state.cheats.debugPaths = false;
+    syncDebugOverlay(overlay, state);
+    expect(overlay.cameraClampBox.meshes.every((m) => !m.visible)).toBe(true);
+    world.dispose();
+  });
+
+  it('positions the shadow footprint on the fitted rect and hides it on null', () => {
+    const world = createFarmWorld(null);
+    const overlay = createDebugOverlay(world);
+    const state = createInitialState();
+    state.cheats.debugPaths = true;
+    syncDebugOverlay(overlay, state);
+
+    syncShadowDebugFootprint(overlay, {
+      minX: -10,
+      maxX: 10,
+      minZ: -4,
+      maxZ: 12,
+    });
+    expect(overlay.shadowFootprint.visible).toBe(true);
+    expect(overlay.shadowFootprint.position.x).toBeCloseTo(0);
+    expect(overlay.shadowFootprint.position.z).toBeCloseTo(4);
+    expect(overlay.shadowFootprint.scale.x).toBeCloseTo(20 / GROUND_WIDTH);
+    expect(overlay.shadowFootprint.scale.y).toBeCloseTo(16 / GROUND_DEPTH);
+
+    syncShadowDebugFootprint(overlay, null);
+    expect(overlay.shadowFootprint.visible).toBe(false);
+    world.dispose();
+  });
+
+  it('hides the shadow footprint while the overlay is off', () => {
+    const world = createFarmWorld(null);
+    const overlay = createDebugOverlay(world);
+    syncDebugOverlay(overlay, createInitialState());
+    syncShadowDebugFootprint(overlay, {
+      minX: -1,
+      maxX: 1,
+      minZ: -1,
+      maxZ: 1,
+    });
+    expect(overlay.shadowFootprint.visible).toBe(false);
     world.dispose();
   });
 });

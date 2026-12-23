@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {
+  FARM_BOUNDS,
   FARM_LAYOUT,
   type GameInput,
   type GameState,
@@ -17,11 +18,21 @@ import {
   updateSalePopups,
 } from './actors/floating-coins';
 import { createFollowCamera } from './core/camera';
+import { resolveCameraFocus, toViewOffsets } from './core/camera-fit';
 import { getDayNightLighting, getNightness } from './core/day-night';
 import { applySceneLighting, type SharedLighting } from './core/materials';
 import { addMesh, disposeObject, enableShadows } from './core/mesh';
+import {
+  applyShadowFit,
+  fitShadowCamera,
+  groundRectOfFit,
+} from './core/shadow-camera';
 import { createFarmWorld } from './core/world';
-import { createDebugOverlay, syncDebugOverlay } from './debug-overlay';
+import {
+  createDebugOverlay,
+  syncDebugOverlay,
+  syncShadowDebugFootprint,
+} from './debug-overlay';
 import { createRuntimeGlbBindings } from './glb/glb-bindings';
 import {
   createCoop,
@@ -79,15 +90,10 @@ function createLighting(scene: THREE.Scene): SharedLighting {
   const directional = new THREE.DirectionalLight(0xffffff, 1.4);
   directional.castShadow = true;
   directional.shadow.mapSize.set(2048, 2048);
-  directional.shadow.camera.near = 1;
-  directional.shadow.camera.far = 70;
-  directional.shadow.camera.left = -18;
-  directional.shadow.camera.right = 18;
-  directional.shadow.camera.top = 18;
-  directional.shadow.camera.bottom = -18;
+  // The shadow frustum is fitted to the visible ground every frame by
+  // `applyShadowFit`; only the bias values are static.
   directional.shadow.bias = -0.0008;
   directional.shadow.normalBias = 0.02;
-  directional.target.position.set(0, 0, -2);
   scene.add(directional);
   scene.add(directional.target);
 
@@ -132,6 +138,23 @@ export function createFarmScene(
   const followCamera = createFollowCamera();
   const { camera } = followCamera;
   world.scene.add(camera);
+
+  // The farm is narrower than the viewport on landscape screens, so the camera
+  // keeps the view inside the walkable area wherever the viewport leaves slack.
+  // `resolveCameraFocus` falls back to following the worker on axes where the
+  // view is too wide and blends back whenever the worker would leave the screen.
+  let shadowLightDirection = new THREE.Vector3(
+    ...initialLighting.lightDirection,
+  );
+  followCamera.setFocusResolver((focus, worker) =>
+    resolveCameraFocus({
+      worker,
+      // The view rectangle travels rigidly with the focus, so its offsets from
+      // the current focus describe it for the target focus too.
+      offsets: toViewOffsets(followCamera.groundRect(), focus),
+      area: FARM_BOUNDS,
+    }),
+  );
 
   const environment = createStaticEnvironment(world);
   const coops = FARM_LAYOUT.coops.map((coop, index) =>
@@ -298,6 +321,21 @@ export function createFarmScene(
       applySceneLighting(world.scene, lighting, currentLighting);
       syncDebugOverlay(debugOverlay, next);
       followCamera.follow({ x: next.worker.x, z: next.worker.z }, deltaSeconds);
+      // Refit the sun to what is on screen *after* the camera moved, so the
+      // shadow frustum covers exactly the visible ground plus caster height.
+      shadowLightDirection = shadowLightDirection.set(
+        ...currentLighting.lightDirection,
+      );
+      const shadowFit = fitShadowCamera({
+        view: followCamera.groundRect(),
+        lightDirection: shadowLightDirection,
+        mapSize: lighting.directional.shadow.mapSize.x,
+      });
+      applyShadowFit(lighting.directional, shadowFit, shadowLightDirection);
+      syncShadowDebugFootprint(
+        debugOverlay,
+        next.cheats.debugPaths ? groundRectOfFit(shadowFit) : null,
+      );
       renderer.render(world.scene, camera);
       workerOutline.render(renderer, world.scene, camera);
       return next;
