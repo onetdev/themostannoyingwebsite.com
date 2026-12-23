@@ -494,6 +494,8 @@ export interface GameState {
     debugPaths: boolean;
     /** Locked clock phase from `WHATWEDOINTHESHADOWS` / `ITSHIGHNOON`, if any. */
     timeOverride: TimeOverride;
+    /** Wireframe-only rendering toggled by the `WIRED` cheat. */
+    wireframe: boolean;
     /** Set by any cheat; disqualifies the save from achievement progress. */
     cheated: boolean;
   };

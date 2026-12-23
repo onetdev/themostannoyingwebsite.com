@@ -27,6 +27,7 @@ import {
   fitShadowCamera,
   groundRectOfFit,
 } from './core/shadow-camera';
+import { WireframeToggler } from './core/wireframe';
 import { createFarmWorld } from './core/world';
 import {
   createDebugOverlay,
@@ -189,6 +190,7 @@ export function createFarmScene(
   const lamps = createLamps(world);
   const debugOverlay = createDebugOverlay(world);
   const workerOutline = createWorkerOutline(worker.group);
+  const wireframe = new WireframeToggler(world.scene);
   const runtime = createSceneRuntime();
   const marker = addMesh(renderer, {
     parent: world.scene,
@@ -333,6 +335,7 @@ export function createFarmScene(
       });
       applySceneLighting(world.scene, lighting, currentLighting);
       syncDebugOverlay(debugOverlay, next);
+      wireframe.sync(next.cheats.wireframe);
       followCamera.follow({ x: next.worker.x, z: next.worker.z }, deltaSeconds);
       // Refit the sun to what is on screen *after* the camera moved, so the
       // shadow frustum covers exactly the visible ground plus caster height.

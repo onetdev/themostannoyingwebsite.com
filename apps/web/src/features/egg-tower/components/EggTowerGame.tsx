@@ -408,6 +408,14 @@ export function EggTowerGame() {
               : t('announcements.cheatRedpillOff'),
           );
           break;
+        case 'wired':
+          sfx.play('cheat-redpill', next.cheats.wireframe ? 1 : 0);
+          setAnnouncement(
+            next.cheats.wireframe
+              ? t('announcements.cheatWiredOn')
+              : t('announcements.cheatWiredOff'),
+          );
+          break;
         case 'kaboomerang':
           sfx.play('cheat-kaboomerang');
           setAnnouncement(t('announcements.cheatKaboomerang'));

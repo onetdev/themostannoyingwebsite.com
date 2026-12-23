@@ -5,6 +5,7 @@ import {
   applyMotherloadCheat,
   applyRedpillCheat,
   applyToobigtofailCheat,
+  applyWiredCheat,
   HESOYAM_CHEAT_AMOUNT,
   isViewerCommand,
   MOTHERLOAD_CHEAT_AMOUNT,
@@ -112,6 +113,7 @@ describe('egg tower cheats', () => {
       godMode: false,
       debugPaths: false,
       timeOverride: null,
+      wireframe: false,
       cheated: false,
     });
     const on = applyRedpillCheat(state);
@@ -122,6 +124,16 @@ describe('egg tower cheats', () => {
     expect(off.cheats.cheated).toBe(true);
   });
 
+  it('wired toggles wireframe rendering and marks the save as cheated', () => {
+    const state = createInitialState();
+    const on = applyWiredCheat(state);
+    expect(on.cheats.wireframe).toBe(true);
+    expect(on.cheats.cheated).toBe(true);
+    const off = applyWiredCheat(on);
+    expect(off.cheats.wireframe).toBe(false);
+    expect(off.cheats.cheated).toBe(true);
+  });
+
   it('any cheat permanently marks the save as cheated', () => {
     const state = createInitialState();
     expect(applyMotherloadCheat(state).cheats.cheated).toBe(true);
@@ -129,6 +141,7 @@ describe('egg tower cheats', () => {
     expect(applyIddqdCheat(state).cheats.cheated).toBe(true);
     expect(applyToobigtofailCheat(state).cheats.cheated).toBe(true);
     expect(applyRedpillCheat(state).cheats.cheated).toBe(true);
+    expect(applyWiredCheat(state).cheats.cheated).toBe(true);
   });
 
   it('kaboomerang explodes leaving angry customers only', () => {
@@ -213,6 +226,7 @@ describe('egg tower cheats', () => {
       state.coins + HESOYAM_CHEAT_AMOUNT,
     );
     expect(applyCheatCode(state, 'iddqd').cheats.godMode).toBe(true);
+    expect(applyCheatCode(state, 'wired').cheats.wireframe).toBe(true);
     expect(applyCheatCode(state, 'motherload').coins).toBe(
       state.coins + MOTHERLOAD_CHEAT_AMOUNT,
     );

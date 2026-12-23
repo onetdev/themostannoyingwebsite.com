@@ -10,7 +10,7 @@ export default {
     dayNightHelp:
       'Day and night cycle every 120 seconds. Customers stop arriving at night while the queue stays open; weasels only raid after dark. Nights are dark — buy individual lamp posts so their lit pools keep the farm visible.',
     cheatsHelp:
-      'Cheats: motherload, hesoyam, toobigtofail, iddqd, redpill, kaboomerang, whatwedointheshadows, itshighnoon, youspinmeround. Gameplay cheats disqualify achievements.',
+      'Cheats: motherload, hesoyam, toobigtofail, iddqd, redpill, wired, kaboomerang, whatwedointheshadows, itshighnoon, youspinmeround. Gameplay cheats disqualify achievements.',
     controls:
       'Move with WASD or arrow keys, or tap the ground to walk there. Press F to toggle fullscreen. Walk close to stations to act. Stop on a purchase pad or coop plot for 666 ms to fund its remaining amount; the longer you stay, the faster it fills, and partially funded pads can be refunded from the Buildings drawer. The farm is laid out on a 1×1 tile grid. The silo starts built at level 1 and the scythe pad sits right beside the silo upgrade pad: buy the scythe, cut wheat in the field and deposit it in the pre-built silo so hens keep laying — or hand-pick wheat slowly without one, one sheaf every couple of seconds. Buy the barn plot and bakery to mill flour and bake bread, and build the cattle area so cows produce milk that is churned into cheese and butter. Buy the chicken area plot to build the fenced yard and coop, start a flock of 2 hens and 1 egg, and unlock the coop Egg storage, Upgrade coop and Add hen pads; the player is moved outside the new yard. All 8 lamp posts are individually purchasable and light up the darker nights. Buy the silo-wheat harvester upgrade to bring in every ripe wheat clump automatically. Open the loan drawer to borrow up to three stacked loans; a fully repaid loan unlocks the data center, whose blocks each add a +10% sale bonus (up to 1.5× at 5 blocks) and are built from the plot centre and the datacenter-story pad. A pickup truck periodically backs in through the gate, faces the road while parked, and blocks movement while it is on the farm: carry eggs to it to load a bulk haul for a lower per-egg price, and it drives out once full.',
     mapHint:
@@ -418,6 +418,8 @@ export default {
     cheatToobigtofail: 'Cheat activated: all loans have been erased.',
     cheatRedpillOn: 'Red pill taken: debug overlay shown.',
     cheatRedpillOff: 'Back to the matrix: debug overlay hidden.',
+    cheatWiredOn: 'Wired: rendering edges only.',
+    cheatWiredOff: 'Wired off: faces restored.',
     cheatKaboomerang: 'Kaboomerang! Mad customers exploded.',
     cheatMidnightOn: 'What we do in the shadows: the night is locked in.',
     cheatMidnightOff: 'The night is over — time runs free again.',

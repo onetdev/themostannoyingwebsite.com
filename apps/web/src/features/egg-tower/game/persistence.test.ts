@@ -166,6 +166,19 @@ describe('egg tower persistence', () => {
     expect(parseSavedState(raw).cheats.timeOverride).toBeNull();
   });
 
+  it('restores the wireframe cheat flag and defaults it when absent', () => {
+    const base = createInitialState();
+    const raw = serialized(base) as unknown as Record<string, unknown> & {
+      cheats: Record<string, unknown>;
+    };
+    raw.cheats.wireframe = true;
+    expect(parseSavedState(raw).cheats.wireframe).toBe(true);
+    raw.cheats.wireframe = 'yes';
+    expect(parseSavedState(raw).cheats.wireframe).toBe(false);
+    delete raw.cheats.wireframe;
+    expect(parseSavedState(raw).cheats.wireframe).toBe(false);
+  });
+
   it('sanitizes malformed numbers and upgrade levels', () => {
     const initial = createInitialState();
     const parsed = parseSavedState({

@@ -392,6 +392,28 @@ describe('EggTowerGame', () => {
     expect(latestStateRef?.current.cheats.cheated).toBe(true);
   });
 
+  it('toggles wired wireframe rendering and announces it', async () => {
+    render(<EggTowerGame />);
+    await waitFor(() => expect(latestStateRef).not.toBeNull());
+
+    for (const key of 'wired') fireEvent.keyDown(window, { key });
+    await waitFor(() =>
+      expect(latestStateRef?.current.cheats.wireframe).toBe(true),
+    );
+    expect(screen.getByTestId('egg-tower-announcement')).toHaveTextContent(
+      'announcements.cheatWiredOn',
+    );
+
+    for (const key of 'wired') fireEvent.keyDown(window, { key });
+    await waitFor(() =>
+      expect(latestStateRef?.current.cheats.wireframe).toBe(false),
+    );
+    expect(screen.getByTestId('egg-tower-announcement')).toHaveTextContent(
+      'announcements.cheatWiredOff',
+    );
+    expect(latestStateRef?.current.cheats.cheated).toBe(true);
+  });
+
   it('ignores the cheat while typing in a form field', async () => {
     render(<EggTowerGame />);
     await waitFor(() => expect(latestStateRef).not.toBeNull());
