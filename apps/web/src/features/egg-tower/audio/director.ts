@@ -38,7 +38,7 @@ function purchaseSfx(
       return 'silo-unlock';
     case 'bakery':
       return 'bakery-unlock';
-    case 'dairy':
+    case 'cattle-area':
       return 'dairy-unlock';
     case 'coop-hen':
       return 'hen-bought';
@@ -46,9 +46,21 @@ function purchaseSfx(
       return 'employee-hired';
     case 'data-center':
       return state.dataCenterLevel >= 5 ? 'tower-topped' : 'story-built';
+    case 'well':
+      return 'well-built';
+    case 'pier':
+      return 'barn-build';
+    case 'dog-house':
+      return 'purchase-complete';
+    case 'request-truck':
+      return 'request-truck';
+    case 'egg-storage':
+    case 'bread-storage':
+    case 'milk-storage':
+      return 'purchase-complete';
     case 'upgrade':
-      return event.stationId === 'upgrade-worker'
-        ? 'speed-upgrade'
+      return event.stationId === 'upgrade-trash'
+        ? 'trash-upgrade'
         : 'purchase-complete';
     default:
       return 'purchase-complete';

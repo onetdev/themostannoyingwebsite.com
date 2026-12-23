@@ -95,10 +95,12 @@ describe('SfxDirector', () => {
       purchase('barn-plot', 'barn-plot'),
       purchase('scythe', 'tool-scythe'),
       purchase('silo', 'silo'),
-      purchase('coop-hen', 'coop-0-hen'),
+      purchase('coop-hen', 'add-hen'),
       purchase('automation', 'automation-autoCollector'),
       purchase('data-center', 'data-center'),
-      purchase('upgrade', 'upgrade-worker'),
+      purchase('upgrade', 'upgrade-trash'),
+      purchase('well', 'well-irrigation'),
+      purchase('request-truck', 'request-truck'),
     ]);
     expect(played).toEqual([
       'barn-build',
@@ -107,7 +109,9 @@ describe('SfxDirector', () => {
       'hen-bought',
       'employee-hired',
       'story-built',
-      'speed-upgrade',
+      'trash-upgrade',
+      'well-built',
+      'request-truck',
     ]);
   });
 

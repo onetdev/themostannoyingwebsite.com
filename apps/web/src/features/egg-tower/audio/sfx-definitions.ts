@@ -15,6 +15,12 @@ export type SfxEvent =
   | 'bakery-bake'
   | 'milk-collect'
   | 'dairy-churn'
+  | 'sleep'
+  | 'request-truck'
+  | 'cat-meow'
+  | 'feeder-transfer'
+  | 'well-built'
+  | 'trash-upgrade'
   // Sales & customers
   | 'sale'
   | 'star-sale'
@@ -414,6 +420,51 @@ export const SOUNDS: Record<SfxEvent, SoundBuilder> = {
       ['sine', 659.25, null, 0.2, 0.18, 0.09],
       ['triangle', 783.99, null, 0.26, 0.16, 0.18],
     ]);
+  },
+  sleep: (voice) => {
+    tones(voice, [
+      ['sine', 660, 440, 0.5, 0.14, 0, 0.25],
+      ['sine', 440, 330, 0.6, 0.1, 0.4, 0.3],
+      ['triangle', 220, 165, 0.7, 0.08, 0.6, 0.3],
+    ]);
+    noises(voice, [[0.9, 'lowpass', 900, 300, 1, 0.05, 0.2, 0.4]]);
+  },
+  'request-truck': (voice) => {
+    tones(voice, [
+      ['square', 392, 392, 0.14, 0.09, 0, 0.01],
+      ['square', 392, 392, 0.16, 0.09, 0.2, 0.01],
+    ]);
+    noises(voice, [[0.3, 'lowpass', 900, 400, 1, 0.07, 0.02]]);
+  },
+  'cat-meow': (voice) => {
+    const p = jitter(0.95, 1.1);
+    tones(voice, [
+      ['sawtooth', 620 * p, 900 * p, 0.14, 0.07, 0, 0.03],
+      ['sawtooth', 900 * p, 520 * p, 0.2, 0.06, 0.14, 0.02],
+    ]);
+    noises(voice, [[0.12, 'bandpass', 1400, 800, 3, 0.05, 0.04]]);
+  },
+  'feeder-transfer': (voice) => {
+    noises(voice, [
+      [0.16, 'bandpass', 700, 1500, 2.2, 0.1, 0, 0.05],
+      [0.18, 'bandpass', 900, 1800, 2.0, 0.08, 0.18, 0.05],
+    ]);
+    tones(voice, [['sine', 520, 660, 0.14, 0.1, 0.3]]);
+  },
+  'well-built': (voice) => {
+    noises(voice, [[0.45, 'lowpass', 1400, 400, 1.2, 0.12, 0, 0.06]]);
+    tones(voice, [
+      ['sine', 880, 320, 0.18, 0.14, 0.04],
+      ['sine', 660, 240, 0.22, 0.1, 0.2],
+    ]);
+  },
+  'trash-upgrade': (voice) => {
+    tones(voice, [
+      ['triangle', 240, 120, 0.08, 0.22],
+      ['triangle', 200, 90, 0.1, 0.18, 0.09],
+      ['square', 160, 80, 0.07, 0.1, 0.18],
+    ]);
+    noises(voice, [[0.12, 'bandpass', 2200, 900, 2.4, 0.08, 0.02]]);
   },
   'employee-fired': (voice) => {
     tones(voice, [
