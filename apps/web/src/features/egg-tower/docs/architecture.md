@@ -55,7 +55,8 @@ egg-tower/
     scene.ts               scene composition and tick entry
     sync.ts                syncs scene views from simulation state
     debug-overlay.ts       redpill overlay
-    core/                  world, materials, geometry, textures, camera, layouts, sprites
+    core/                  world, materials, geometry, textures, camera, camera-fit,
+                           shadow-camera, layouts, sprites, day-night
     glb/                   GLB loader, direct mount, state-driven bindings
     models/                runtime scaffolding and procedural prop builders
     actors/                animated actors (customers, employees, chickens, flights, coins, bubbles)
@@ -112,6 +113,25 @@ egg-tower/
   drives sky, sun and ambient colors from `elapsed` with no saved state and
   darkens unlit night areas, while individually purchased lamps light their
   zones.
+- Camera: `core/camera.ts` owns a rigid follow rig (fixed pitch and offset, only
+  translates). It exposes `groundRect()` — the ground rectangle under the
+  viewport — which both the shadow fitter and the clamp consume.
+  `core/camera-fit.ts` clamps the focus per axis so the view stays inside
+  `FARM_BOUNDS` _where the viewport leaves slack_: a 16:9 view is ~38 units wide
+  against a 28-unit farm, so the horizontal axis keeps following while the depth
+  axis clamps. `keepWorkerVisible` then blends the focus back towards the worker
+  whenever the clamp would push it past 85% of the half-viewport, so the player
+  never leaves the screen at any aspect ratio. This intentionally allows a small,
+  bounded amount of decor overscan at the fences.
+- Shadow camera (`core/shadow-camera.ts`): the sun's orthographic frustum used to
+  be a fixed 36×36 box at `target (0, 0, -2)`, smaller than the farm and far
+  smaller than a wide viewport, so anything outside it skipped the shadow lookup
+  entirely and shadows vanished at the map edges. It is now refitted every frame
+  to the visible ground rectangle expanded along the light direction by the
+  tallest caster (`SHADOW_CASTER_HEIGHT`), with the centre snapped to whole
+  shadow texels to stop shimmer while the camera translates. Coverage of on-screen
+  ground is 100% at every worker position, aspect ratio and time of day, at a
+  texel size finer than a whole-map frustum would give.
 - Ground: `ground-textures.ts` bakes grass and the dirt path union into one
   procedural canvas texture on the single ground mesh, avoiding per-patch
   z-fighting. The bake is 4K where the GPU allows and 2K on smaller hardware.

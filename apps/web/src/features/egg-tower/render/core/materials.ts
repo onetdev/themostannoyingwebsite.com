@@ -137,15 +137,16 @@ export function applyLighting(
   lighting: SharedLighting,
   dayNight: DayNightLighting,
 ): void {
-  const { lightDirection, sunColor, ambient, fog } = dayNight;
+  const { sunColor, ambient, fog } = dayNight;
   const [sx, sy, sz] = sunColor;
-  const [lx, ly, lz] = lightDirection;
   // Night shifts the fill light toward a cool blue so shadows, the ground and
   // the sky all read as moonlit rather than just dimmed.
   const night = Math.min(1, Math.max(0, (0.58 - ambient) / 0.28));
   const cool = 1 - night * 0.55;
   lighting.directional.color.setRGB(sx, sy, sz);
-  lighting.directional.position.set(lx * 14, Math.max(4, ly * 16), lz * 14);
+  // The sun's position and shadow frustum are owned by the shadow-camera
+  // fitter (`core/shadow-camera.ts`), which refits them to the visible ground
+  // every frame. Only the colour and intensity live here.
   lighting.directional.intensity = 1.25 * (0.35 + ambient);
   lighting.hemisphere.color.setRGB(sx * 0.95 * cool, sy * 0.97, sz);
   lighting.hemisphere.groundColor.setRGB(

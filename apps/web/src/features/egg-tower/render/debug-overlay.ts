@@ -38,6 +38,10 @@ export interface DebugOverlay {
   rings: THREE.Mesh[];
   /** Square following the worker's feet position. */
   workerMarker: THREE.Mesh;
+  /** Ground rectangle the camera clamp keeps the view inside. */
+  cameraClampBox: ObstacleBox;
+  /** Ground footprint of the fitted sun shadow frustum. */
+  shadowFootprint: THREE.Mesh;
 }
 
 interface ObstacleBox {
@@ -445,6 +449,34 @@ export function createDebugOverlay(world: FarmWorld): DebugOverlay {
   });
   workerMarker.visible = false;
 
+  // Camera clamp bounds and shadow footprint, so the clamp rule and the fitted
+  // shadow frustum can be eyeballed in-game instead of trusted on paper.
+  const cameraClampBox = createBoxOutline(
+    world,
+    group,
+    materials.dataCenterGlassLit,
+  );
+  setBoxOutline(cameraClampBox, FARM_BOUNDS);
+  setBoxOutlineVisible(cameraClampBox, false);
+
+  const shadowFootprintMaterial = new THREE.MeshBasicMaterial({
+    color: 0x7fd4ff,
+    transparent: true,
+    opacity: 0.16,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  shadowFootprintMaterial.userData.eggTowerOwned = true;
+  const shadowFootprint = new THREE.Mesh(
+    geometries.ground,
+    shadowFootprintMaterial,
+  );
+  shadowFootprint.rotation.x = -Math.PI / 2;
+  shadowFootprint.position.set(0, HATCH_Y - 0.005, 0);
+  shadowFootprint.renderOrder = 1;
+  shadowFootprint.visible = false;
+  group.add(shadowFootprint);
+
   return {
     group,
     grid,
@@ -456,6 +488,8 @@ export function createDebugOverlay(world: FarmWorld): DebugOverlay {
     padBoxes,
     rings,
     workerMarker,
+    cameraClampBox,
+    shadowFootprint,
   };
 }
 
@@ -622,6 +656,34 @@ function drawRings(overlay: DebugOverlay, state: GameState): void {
   workerMarker.scale.set(WORKER_RADIUS * 2, LINE_HEIGHT, WORKER_RADIUS * 2);
 }
 
+/**
+ * Draws the fitted shadow frustum footprint. Kept separate from
+ * `syncDebugOverlay` because it needs the light and camera state rather than the
+ * simulation state.
+ */
+export function syncShadowDebugFootprint(
+  overlay: DebugOverlay,
+  rect: { minX: number; maxX: number; minZ: number; maxZ: number } | null,
+): void {
+  const visible = rect !== null && overlay.group.visible;
+  overlay.shadowFootprint.visible = visible;
+  if (!rect) {
+    return;
+  }
+  const width = Math.max(0.02, rect.maxX - rect.minX);
+  const depth = Math.max(0.02, rect.maxZ - rect.minZ);
+  overlay.shadowFootprint.position.set(
+    (rect.minX + rect.maxX) / 2,
+    HATCH_Y - 0.005,
+    (rect.minZ + rect.maxZ) / 2,
+  );
+  overlay.shadowFootprint.scale.set(
+    width / GROUND_WIDTH,
+    depth / GROUND_DEPTH,
+    1,
+  );
+}
+
 export function syncDebugOverlay(
   overlay: DebugOverlay,
   state: GameState,
@@ -629,6 +691,9 @@ export function syncDebugOverlay(
   const enabled = state.cheats.debugPaths && !state.gameOver;
   overlay.group.visible = enabled;
   if (!enabled) {
+    // `group.visible` already hides the children, but the clamp box state is
+    // read back by the shadow sync, so reset it explicitly on the way out.
+    setBoxOutlineVisible(overlay.cameraClampBox, false);
     return;
   }
   overlay.ensureGridLabels();
@@ -641,4 +706,5 @@ export function syncDebugOverlay(
   segments.finish();
   markers.finish();
   drawRings(overlay, state);
+  setBoxOutlineVisible(overlay.cameraClampBox, true);
 }
