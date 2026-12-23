@@ -73,4 +73,15 @@ describe('employee arrival semantics', () => {
     expect(employee.path).toEqual([]);
     expect(isHeadingTo(employee, getTrashPoint())).toBe(false);
   });
+
+  it('does not record a destination when no dirt route exists', () => {
+    const state = createInitialState();
+    const employee = createEmployees().autoCollector;
+    const farOffFarm = { x: 999, z: 999 };
+    setDestination(employee, farOffFarm, state);
+    expect(employee.path).toEqual([]);
+    expect(employee.destination).toBeNull();
+    // An unreachable target must never count as an arrival.
+    expect(hasReached(employee, farOffFarm)).toBe(false);
+  });
 });

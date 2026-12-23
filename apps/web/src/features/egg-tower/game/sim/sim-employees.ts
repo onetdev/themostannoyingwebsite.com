@@ -403,8 +403,13 @@ export function setDestination(
     employee.destination = { x: target.x, z: target.z };
     return;
   }
-  employee.path = planPath({ x: employee.x, z: employee.z }, target, state);
-  employee.destination = { x: target.x, z: target.z };
+  const planned = planPath({ x: employee.x, z: employee.z }, target, state);
+  // Only record a destination when a route exists. Recording one for an
+  // unreachable target would make `hasReached` report an arrival the employee
+  // never made.
+  employee.path = planned;
+  employee.destination =
+    planned.length > 0 ? { x: target.x, z: target.z } : null;
 }
 
 export function idle(employee: EmployeeState): void {
