@@ -78,6 +78,19 @@ describe('GameHud v4 farm', () => {
     expect(screen.queryByTestId('egg-tower-marketing')).toBeNull();
   });
 
+  it('shows the request-truck cooldown badge only while cooling down', () => {
+    const base = createInitialState();
+    const { rerender } = render(
+      <GameHud state={{ ...base, requestTruckCooldown: 17.2 }} />,
+    );
+    expect(screen.getByTestId('egg-tower-request-truck')).toHaveTextContent(
+      'hud.requestTruck:{"seconds":18}',
+    );
+
+    rerender(<GameHud state={{ ...base, requestTruckCooldown: 0 }} />);
+    expect(screen.queryByTestId('egg-tower-request-truck')).toBeNull();
+  });
+
   it('renders fixed derived queue capacity', () => {
     render(<GameHud state={createInitialState()} />);
 

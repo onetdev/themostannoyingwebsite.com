@@ -190,7 +190,7 @@ describe('EggTowerGame', () => {
     const saved: GameState = {
       ...initialState,
       coins: 77,
-      upgrades: { ...initialState.upgrades, worker: 2 },
+      upgrades: { ...initialState.upgrades, harvester: 2 },
       stats: { ...initialState.stats, eggsCollected: 9 },
     };
     useEggTowerStore.setState({ game: saved });
@@ -206,11 +206,14 @@ describe('EggTowerGame', () => {
     render(<EggTowerGame />);
     fireEvent.click(screen.getByTestId('egg-tower-overlay-farm'));
 
-    expect(screen.getByTestId('egg-tower-upgrade-worker')).toBeInTheDocument();
+    expect(screen.getByTestId('egg-tower-upgrade-kitchen')).toBeInTheDocument();
+    expect(
+      screen.getByTestId('egg-tower-upgrade-harvester'),
+    ).toBeInTheDocument();
     expect(screen.getByTestId('egg-tower-plot-0')).toBeInTheDocument();
     expect(screen.getByTestId('egg-tower-skyscraper')).toBeInTheDocument();
     expect(
-      screen.queryByTestId('egg-tower-buy-worker'),
+      screen.queryByTestId('egg-tower-upgrade-worker'),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByTestId('egg-tower-buy-plot-1'),
@@ -584,7 +587,7 @@ describe('EggTowerGame progress panel', () => {
     fireEvent.click(screen.getByTestId('egg-tower-overlay-farm'));
     expect(screen.getByTestId('egg-tower-skyscraper')).toBeInTheDocument();
     expect(screen.getByTestId('egg-tower-plot-0')).toBeInTheDocument();
-    expect(screen.getByTestId('egg-tower-upgrade-worker')).toBeInTheDocument();
+    expect(screen.getByTestId('egg-tower-upgrade-kitchen')).toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId('egg-tower-overlay-progress'));
     expect(screen.getByTestId('egg-tower-progress-funnel')).toBeInTheDocument();

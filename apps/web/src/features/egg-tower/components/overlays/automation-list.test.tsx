@@ -11,22 +11,36 @@ jest.mock('next-intl', () => ({
     values ? `${key}:${JSON.stringify(values)}` : key,
 }));
 
+const HIRED_ROLES = [
+  'autoCollector',
+  'autoCook',
+  'marketRunner',
+  'autoTrash',
+  'feeder',
+  'cat',
+] as const;
+
 describe('AutomationList v4', () => {
-  it('lists five hires and omits the removed farmhand', () => {
+  it('lists the five hires plus the decorative cat and omits the harvester machine', () => {
     render(<AutomationList state={createInitialState()} />);
 
-    for (const id of [
-      'autoCollector',
-      'autoCook',
-      'marketRunner',
-      'autoTrash',
-      'harvester',
-    ]) {
+    for (const id of HIRED_ROLES) {
       expect(
         screen.getByTestId(`egg-tower-automation-${id}`),
       ).toBeInTheDocument();
     }
-    expect(screen.queryByTestId('egg-tower-automation-farmhand')).toBeNull();
+    expect(screen.queryByTestId('egg-tower-automation-harvester')).toBeNull();
+  });
+
+  it('shows the cat as decorative without a wage', () => {
+    render(<AutomationList state={createInitialState()} />);
+
+    expect(
+      screen.getByTestId('egg-tower-automation-cat-decorative'),
+    ).toHaveTextContent('automation.decorative');
+    expect(
+      screen.getByTestId('egg-tower-automation-cat'),
+    ).not.toHaveTextContent('automation.wage');
   });
 
   it('locks barn-gated hires until the barn is built', () => {
@@ -39,7 +53,7 @@ describe('AutomationList v4', () => {
       screen.getByTestId('egg-tower-automation-autoCook-barn-lock'),
     ).toHaveTextContent('automation.requiresBarn');
     expect(
-      screen.queryByTestId('egg-tower-automation-harvester-barn-lock'),
+      screen.queryByTestId('egg-tower-automation-feeder-barn-lock'),
     ).toBeNull();
   });
 
@@ -47,13 +61,13 @@ describe('AutomationList v4', () => {
     const base = createInitialState();
     const state = {
       ...base,
-      purchaseBanks: { 'automation-harvester': 15 },
+      purchaseBanks: { 'automation-feeder': 15 },
     };
     const onRefundPad = jest.fn();
     render(<AutomationList state={state} onRefundPad={onRefundPad} />);
 
-    const refund = screen.getByTestId('egg-tower-refund-automation-harvester');
+    const refund = screen.getByTestId('egg-tower-refund-automation-feeder');
     fireEvent.click(refund);
-    expect(onRefundPad).toHaveBeenCalledWith('automation-harvester');
+    expect(onRefundPad).toHaveBeenCalledWith('automation-feeder');
   });
 });

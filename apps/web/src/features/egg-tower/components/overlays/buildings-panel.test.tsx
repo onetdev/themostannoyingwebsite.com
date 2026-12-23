@@ -16,17 +16,45 @@ function renderPanel(state: GameState, onRefundPad?: (id: string) => void) {
 }
 
 describe('BuildingsPanel v4', () => {
-  it('shows a single coop, no queue/marketing upgrade rows and the data center', () => {
+  it('shows a single coop, the six new upgrade tracks and the data center', () => {
     renderPanel(createInitialState());
 
     expect(screen.getByTestId('egg-tower-plot-0')).toBeInTheDocument();
     expect(screen.queryByTestId('egg-tower-plot-1')).toBeNull();
-    expect(screen.queryByTestId('egg-tower-plot-2')).toBeNull();
     expect(screen.queryByTestId('egg-tower-upgrade-queue')).toBeNull();
     expect(screen.queryByTestId('egg-tower-upgrade-marketing')).toBeNull();
-    expect(screen.getByTestId('egg-tower-upgrade-worker')).toBeInTheDocument();
-    expect(screen.getByTestId('egg-tower-upgrade-dairy')).toBeInTheDocument();
+    for (const id of [
+      'kitchen',
+      'coldCellar',
+      'coop',
+      'silo',
+      'harvester',
+      'trash',
+    ]) {
+      expect(screen.getByTestId(`egg-tower-upgrade-${id}`)).toBeInTheDocument();
+    }
+    expect(screen.queryByTestId('egg-tower-upgrade-worker')).toBeNull();
+    expect(screen.queryByTestId('egg-tower-upgrade-market')).toBeNull();
     expect(screen.getByTestId('egg-tower-skyscraper')).toBeInTheDocument();
+  });
+
+  it('lists the one-time buildings and the trash can', () => {
+    const base = createInitialState();
+    renderPanel({
+      ...base,
+      buildings: { ...base.buildings, barnBuilt: true },
+    });
+
+    expect(screen.getByTestId('egg-tower-cold-cellar')).toBeInTheDocument();
+    expect(screen.getByTestId('egg-tower-well')).toBeInTheDocument();
+    expect(screen.getByTestId('egg-tower-dog-house')).toBeInTheDocument();
+    expect(screen.getByTestId('egg-tower-pier')).toBeInTheDocument();
+    expect(screen.getByTestId('egg-tower-trash-panel')).toHaveTextContent(
+      'buildings.trashLevel:{"level":1}',
+    );
+    expect(screen.getByTestId('egg-tower-trash-panel')).toHaveTextContent(
+      'buildings.trashUnits:{"units":0,"capacity":5}',
+    );
   });
 
   it('shows the marketing campaign section with its countdown', () => {
@@ -51,7 +79,7 @@ describe('BuildingsPanel v4', () => {
     }
   });
 
-  it('shows cows and max cows in the dairy section', () => {
+  it('shows cows and capacity in the cattle-area section', () => {
     const base = createInitialState();
     const state = {
       ...base,
@@ -65,33 +93,54 @@ describe('BuildingsPanel v4', () => {
     expect(screen.getByTestId('egg-tower-cows-panel')).toHaveTextContent(
       'buildings.cows:{"count":2,"max":4}',
     );
+    expect(screen.getByTestId('egg-tower-milk-storage')).toBeInTheDocument();
+  });
+
+  it('does not show the bread storage section before the bakery is built', () => {
+    renderPanel(createInitialState());
+
+    expect(screen.queryByTestId('egg-tower-bread-storage')).toBeNull();
   });
 
   it('renders refund buttons for partially banked pads only when wired', () => {
     const base = createInitialState();
     const state = {
       ...base,
-      purchaseBanks: { 'upgrade-worker': 12, 'lamp-0': 20 },
-      coops: base.coops.map((coop) => ({ ...coop, quotaBank: 8 })),
+      purchaseBanks: {
+        'upgrade-harvester': 12,
+        'lamp-0': 20,
+        'well-irrigation': 15,
+        'egg-storage-1': 9,
+      },
+      buildings: { ...base.buildings, chickenArea: true },
     };
     const onRefundPad = jest.fn();
     const { rerender } = renderPanel(state);
-    expect(screen.queryByTestId('egg-tower-refund-upgrade-worker')).toBeNull();
+    expect(
+      screen.queryByTestId('egg-tower-refund-upgrade-harvester'),
+    ).toBeNull();
 
     rerender(<BuildingsPanel state={state} onRefundPad={onRefundPad} />);
-    const workerRefund = screen.getByTestId('egg-tower-refund-upgrade-worker');
-    expect(workerRefund).toBeInTheDocument();
+    const harvesterRefund = screen.getByTestId(
+      'egg-tower-refund-upgrade-harvester',
+    );
+    expect(harvesterRefund).toBeInTheDocument();
     expect(
-      screen.getByTestId('egg-tower-banked-upgrade-worker'),
+      screen.getByTestId('egg-tower-banked-upgrade-harvester'),
     ).toHaveTextContent('buildings.banked');
     expect(screen.getByTestId('egg-tower-refund-lamp-0')).toBeInTheDocument();
     expect(
-      screen.getByTestId('egg-tower-refund-coop-0-quota'),
+      screen.getByTestId('egg-tower-refund-well-irrigation'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByTestId('egg-tower-refund-egg-storage-1'),
     ).toBeInTheDocument();
 
-    fireEvent.click(workerRefund);
-    expect(onRefundPad).toHaveBeenCalledWith('upgrade-worker');
+    fireEvent.click(harvesterRefund);
+    expect(onRefundPad).toHaveBeenCalledWith('upgrade-harvester');
     fireEvent.click(screen.getByTestId('egg-tower-refund-lamp-0'));
     expect(onRefundPad).toHaveBeenCalledWith('lamp-0');
+    fireEvent.click(screen.getByTestId('egg-tower-refund-well-irrigation'));
+    expect(onRefundPad).toHaveBeenCalledWith('well-irrigation');
   });
 });

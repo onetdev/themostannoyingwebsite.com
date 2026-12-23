@@ -4,7 +4,7 @@ import { Badge, Icon, type IconAliaseKey, Progress } from '@maw/ui-lib';
 import { formatCurrency } from '@maw/utils/formatter';
 import { useTranslations } from 'next-intl';
 import {
-  getCoopEggCapacity,
+  getCoopEggCapacityForBuildings,
   getHenCapacity,
   getUpgradeCost,
   getUpgradeMaxLevel,
@@ -14,14 +14,12 @@ import {
 import { BankedPadRefund, type PanelProps, SectionCard } from './shared';
 
 const UPGRADE_ICONS: Record<UpgradeId, IconAliaseKey> = {
-  worker: 'basket',
-  market: 'store',
   kitchen: 'kitchen',
   coldCellar: 'warehouse',
-  irrigation: 'flask',
-  guardDog: 'heart',
-  bakery: 'fire',
-  dairy: 'mugHot',
+  coop: 'warehouse',
+  silo: 'warehouse',
+  harvester: 'truck',
+  trash: 'trash',
 };
 
 export interface RefundablePanelProps extends PanelProps {
@@ -99,7 +97,8 @@ export function PlotList({ state, onRefundPad }: RefundablePanelProps) {
   if (!coop) {
     return null;
   }
-  const henBank = state.purchaseBanks['coop-0-hen'] ?? 0;
+  const henBank = state.purchaseBanks['add-hen'] ?? 0;
+  const coopLevel = state.upgrades.coop;
 
   return (
     <div className="flex flex-col gap-3">
@@ -115,10 +114,15 @@ export function PlotList({ state, onRefundPad }: RefundablePanelProps) {
           </span>
           <div className="flex flex-wrap items-center gap-1.5">
             <Badge variant="outline">
-              {t('plots.quota', { level: coop.quotaLevel })}
+              {t('plots.coopLevel', { level: coopLevel })}
             </Badge>
             <Badge variant="outline">
-              {t('plots.storage', { level: coop.storageLevel })}
+              {t('plots.storage', {
+                tier:
+                  1 +
+                  Number(state.buildings.eggStorage1) +
+                  Number(state.buildings.eggStorage2),
+              })}
             </Badge>
           </div>
         </div>
@@ -126,13 +130,13 @@ export function PlotList({ state, onRefundPad }: RefundablePanelProps) {
           <span>
             {t('plots.hens', {
               count: coop.hens,
-              capacity: getHenCapacity(coop.quotaLevel),
+              capacity: getHenCapacity(coopLevel),
             })}
           </span>
           <span>
             {t('plots.eggs', {
               count: coop.eggs + coop.rotten,
-              capacity: getCoopEggCapacity(coop.storageLevel),
+              capacity: getCoopEggCapacityForBuildings(state.buildings),
             })}
           </span>
           {coop.rotten > 0 ? (
@@ -142,18 +146,8 @@ export function PlotList({ state, onRefundPad }: RefundablePanelProps) {
           ) : null}
         </div>
         <BankedPadRefund
-          stationId="coop-0-hen"
+          stationId="add-hen"
           bank={henBank}
-          onRefundPad={onRefundPad}
-        />
-        <BankedPadRefund
-          stationId="coop-0-quota"
-          bank={coop.quotaBank}
-          onRefundPad={onRefundPad}
-        />
-        <BankedPadRefund
-          stationId="coop-0-storage"
-          bank={coop.storageBank}
           onRefundPad={onRefundPad}
         />
       </SectionCard>

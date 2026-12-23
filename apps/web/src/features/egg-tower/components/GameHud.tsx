@@ -212,6 +212,45 @@ function MarketingBadge({ secondsRemaining }: { secondsRemaining: number }) {
   );
 }
 
+function RequestTruckCooldownBadge({
+  secondsRemaining,
+}: {
+  secondsRemaining: number;
+}) {
+  const t = useTranslations('eggTower');
+  const seconds = Math.ceil(secondsRemaining);
+
+  return (
+    <Badge
+      variant="outline"
+      className="text-xs"
+      title={t('hud.requestTruckTooltip', { seconds })}
+      data-testid="egg-tower-request-truck"
+    >
+      {t('hud.requestTruck', { seconds })}
+    </Badge>
+  );
+}
+
+function HudCountdownBadges({
+  marketingRemaining,
+  requestTruckCooldown,
+}: {
+  marketingRemaining: number;
+  requestTruckCooldown: number;
+}) {
+  return (
+    <>
+      {marketingRemaining > 0 ? (
+        <MarketingBadge secondsRemaining={marketingRemaining} />
+      ) : null}
+      {requestTruckCooldown > 0 ? (
+        <RequestTruckCooldownBadge secondsRemaining={requestTruckCooldown} />
+      ) : null}
+    </>
+  );
+}
+
 export function GameHud({ state }: { state: GameState }) {
   const t = useTranslations('eggTower');
   const derived = getDerivedStats(state.upgrades);
@@ -235,7 +274,6 @@ export function GameHud({ state }: { state: GameState }) {
   const totalLoanRemaining = getTotalLoanRemaining(state);
   const payroll = getPayrollPerMinute(state);
   const showFeedWarning = hasNoWheat;
-  const showMarketing = state.marketingRemaining > 0;
   const showPayrollWarning = state.accounting.payrollUnpaid && payroll > 0;
   const showTruck = state.truck.phase !== 'away';
   const truckLoad = getPickupTruckLoad(state.truck);
@@ -293,9 +331,10 @@ export function GameHud({ state }: { state: GameState }) {
           </div>
           <DebtBadge state={state} />
           <DayCycleBadge state={state} />
-          {showMarketing ? (
-            <MarketingBadge secondsRemaining={state.marketingRemaining} />
-          ) : null}
+          <HudCountdownBadges
+            marketingRemaining={state.marketingRemaining}
+            requestTruckCooldown={state.requestTruckCooldown}
+          />
         </div>
         <div className="flex flex-wrap gap-2">
           <div

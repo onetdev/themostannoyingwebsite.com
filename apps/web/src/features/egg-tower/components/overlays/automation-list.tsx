@@ -17,6 +17,8 @@ const AUTOMATION_ICONS: Record<AutomationId, IconAliaseKey> = {
   autoCook: 'kitchen',
   marketRunner: 'truck',
   autoTrash: 'trash',
+  feeder: 'basket',
+  cat: 'heart',
   harvester: 'truck',
 };
 
@@ -24,6 +26,9 @@ const BARN_GATED_AUTOMATION: readonly AutomationId[] = [
   'autoCollector',
   'autoCook',
 ];
+
+/** The cat is decorative: no job, no wage, no full-crew contribution. */
+const DECORATIVE_AUTOMATION: readonly AutomationId[] = ['cat'];
 
 interface AutomationRowProps {
   state: GameState;
@@ -45,11 +50,14 @@ export function AutomationRow({
   const stationId = `automation-${id}`;
   const bank = state.purchaseBanks[stationId] ?? 0;
   const label = t(`automation.${id}.label` as const);
-  const requirementLabel = t('automation.requirement', {
-    current: requirement.current,
-    target: requirement.target,
-    stat: t(`progress.${definition.requirement.stat}` as const),
-  });
+  const requirementLabel = definition.requirement
+    ? t('automation.requirement', {
+        current: requirement.current,
+        target: requirement.target,
+        stat: t(`progress.${definition.requirement.stat}` as const),
+      })
+    : null;
+  const isDecorative = DECORATIVE_AUTOMATION.includes(id);
   const needsBarn =
     BARN_GATED_AUTOMATION.includes(id) && !state.buildings.barnBuilt;
   const canHire = requirement.met && !needsBarn;
@@ -77,11 +85,20 @@ export function AutomationRow({
       <p className="text-muted-foreground text-xs">
         {t(`automation.${id}.description` as const)}
       </p>
-      <p className="text-muted-foreground text-xs">
-        {t('automation.wage', {
-          wage: formatCurrency(definition.wagePerMinute),
-        })}
-      </p>
+      {isDecorative ? (
+        <p
+          className="text-muted-foreground text-xs"
+          data-testid={`egg-tower-automation-${id}-decorative`}
+        >
+          {t('automation.decorative')}
+        </p>
+      ) : (
+        <p className="text-muted-foreground text-xs">
+          {t('automation.wage', {
+            wage: formatCurrency(definition.wagePerMinute),
+          })}
+        </p>
+      )}
       {needsBarn ? (
         <p
           className="text-muted-foreground text-xs"
@@ -107,12 +124,16 @@ export function AutomationRow({
         ) : null
       ) : (
         <>
-          <AutomationRequirement
-            bank={bank}
-            cost={definition.cost}
-            requirement={requirement}
-            requirementLabel={requirementLabel}
-          />
+          {isDecorative ? (
+            <AutomationCost bank={bank} cost={definition.cost} />
+          ) : (
+            <AutomationRequirement
+              bank={bank}
+              cost={definition.cost}
+              requirement={requirement}
+              requirementLabel={requirementLabel}
+            />
+          )}
           <BankedPadRefund
             stationId={stationId}
             bank={bank}
@@ -133,7 +154,7 @@ export function AutomationRequirement({
   bank: number;
   cost: number;
   requirement: { current: number; target: number; met: boolean };
-  requirementLabel: string;
+  requirementLabel: string | null;
 }) {
   const t = useTranslations('eggTower');
   return (
@@ -141,9 +162,13 @@ export function AutomationRequirement({
       <Progress
         value={Math.min(requirement.current, requirement.target)}
         max={requirement.target}
-        aria-label={requirementLabel}
+        aria-label={requirementLabel ?? undefined}
       />
-      <span className="text-muted-foreground text-xs">{requirementLabel}</span>
+      {requirementLabel ? (
+        <span className="text-muted-foreground text-xs">
+          {requirementLabel}
+        </span>
+      ) : null}
       {requirement.met ? (
         <Progress
           value={Math.min(bank, cost)}
@@ -153,6 +178,24 @@ export function AutomationRequirement({
           })}
         />
       ) : null}
+    </>
+  );
+}
+
+function AutomationCost({ bank, cost }: { bank: number; cost: number }) {
+  const t = useTranslations('eggTower');
+  return (
+    <>
+      <Progress
+        value={Math.min(bank, cost)}
+        max={cost}
+        aria-label={t('automation.hireCost', {
+          cost: formatCurrency(cost),
+        })}
+      />
+      <span className="text-muted-foreground text-xs">
+        {t('automation.hireCost', { cost: formatCurrency(cost) })}
+      </span>
     </>
   );
 }

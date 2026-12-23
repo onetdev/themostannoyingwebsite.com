@@ -5,6 +5,12 @@ import { useCallback } from 'react';
 import type { PurchaseStation } from '../game';
 import type { StationTitleResolver } from '../render/scene';
 
+/** Storage pads share one title per family ("Egg storage #1/#2", …). */
+function storageTierLabel(stationId: string): string | null {
+  const match = /^(egg|bread|milk)-storage-(\d)$/.exec(stationId);
+  return match ? `${match[1]}-storage` : null;
+}
+
 /**
  * Localizes the floor label of every purchase station. Shared by the HUD and
  * the 3D scene so the station title mapping exists in one place.
@@ -15,6 +21,9 @@ export function useStationTitleResolver(): StationTitleResolver {
   return useCallback<StationTitleResolver>(
     (station: PurchaseStation) => {
       const lockedLabel = t('station.locked');
+      if (station.id === 'sleep') {
+        return { title: t('station.sleep'), lockedLabel };
+      }
       if (station.kind === 'upgrade') {
         return {
           title: t(
@@ -33,33 +42,52 @@ export function useStationTitleResolver(): StationTitleResolver {
       }
       switch (station.kind) {
         case 'coop-hen':
-          return { title: t('station.hen'), lockedLabel };
-        case 'coop-quota':
-          return { title: t('station.quota'), lockedLabel };
-        case 'coop-storage':
-          return { title: t('station.storage'), lockedLabel };
+          return { title: t('station.addHen'), lockedLabel };
+        case 'egg-storage':
+        case 'bread-storage':
+        case 'milk-storage': {
+          const family = storageTierLabel(station.id);
+          return {
+            title: family
+              ? t(`station.storage.${family}` as never)
+              : station.id,
+            lockedLabel,
+          };
+        }
         case 'data-center':
           return { title: t('station.tower'), lockedLabel };
+        case 'data-center-story':
+          return { title: t('station.datacenterStory'), lockedLabel };
         case 'barn-plot':
           return { title: t('station.barn'), lockedLabel };
         case 'chicken-area':
           return { title: t('station.chickenArea'), lockedLabel };
+        case 'cattle-area':
+          return { title: t('station.cattleArea'), lockedLabel };
         case 'silo':
           return { title: t('station.silo'), lockedLabel };
         case 'scythe':
           return { title: t('station.scythe'), lockedLabel };
         case 'bakery':
           return { title: t('station.bakery'), lockedLabel };
-        case 'dairy':
-          return { title: t('station.dairy'), lockedLabel };
+        case 'cold-cellar':
+          return { title: t('station.coldCellar'), lockedLabel };
         case 'marketing':
           return { title: t('station.marketing'), lockedLabel };
         case 'lamp':
           return { title: t('station.lamp'), lockedLabel };
         case 'cow':
           return { title: t('station.cow'), lockedLabel };
+        case 'well':
+          return { title: t('station.well'), lockedLabel };
+        case 'dog-house':
+          return { title: t('station.dogHouse'), lockedLabel };
+        case 'pier':
+          return { title: t('station.pier'), lockedLabel };
+        case 'request-truck':
+          return { title: t('station.requestTruck'), lockedLabel };
         default:
-          // Newer pad kinds fall back to their station id until localized.
+          // Custom station ids (`sleep`, …) fall back to their station id.
           return { title: station.id, lockedLabel };
       }
     },

@@ -31,7 +31,7 @@ describe('useAchievementTracker', () => {
     mockPlay.mockReset();
   });
 
-  it('unlocks full-crew with the four helpers and does not require the harvester', () => {
+  it('unlocks full-crew with the five hired roles and does not require the cat or harvester', () => {
     const initial = createInitialState();
     const { result } = renderHook(() => useAchievementTracker(initial));
 
@@ -42,6 +42,7 @@ describe('useAchievementTracker', () => {
           autoCook: true,
           marketRunner: true,
           autoTrash: true,
+          feeder: true,
         }),
       );
     });
@@ -52,7 +53,7 @@ describe('useAchievementTracker', () => {
     expect(mockPlay).toHaveBeenCalledWith('achievement-unlock');
   });
 
-  it('does not unlock full-crew when only the harvester and three helpers are hired', () => {
+  it('does not unlock full-crew without the caretaker', () => {
     const initial = createInitialState();
     const { result } = renderHook(() => useAchievementTracker(initial));
 
@@ -62,6 +63,8 @@ describe('useAchievementTracker', () => {
           autoCollector: true,
           autoCook: true,
           marketRunner: true,
+          autoTrash: true,
+          cat: true,
           harvester: true,
         }),
       );
