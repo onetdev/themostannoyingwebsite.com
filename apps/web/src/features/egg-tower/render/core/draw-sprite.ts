@@ -1,3 +1,4 @@
+import type { IconDefinition } from '@fortawesome/free-solid-svg-icons';
 import * as THREE from 'three';
 import { SPRITE_POSITIONS, SPRITE_UVS } from './sprite-geometry';
 import type { CanvasSprite } from './textures';
@@ -98,6 +99,8 @@ export interface SquircleLabelOptions {
   lockedLabel?: string;
   banking?: boolean;
   outlineOnly?: boolean;
+  icon?: IconDefinition;
+  surface?: SquircleSurface;
 }
 
 interface TextSpec {
@@ -140,7 +143,7 @@ function drawCenteredText(spec: TextSpec): void {
   ctx.fillText(text, x, y);
 }
 
-interface SquircleSurface {
+export interface SquircleSurface {
   border: string;
   fill: string;
 }
@@ -169,6 +172,35 @@ function drawSquircleSurface(
   ctx.beginPath();
   ctx.roundRect(20, 20, width - 40, height - 40, 156);
   ctx.fill();
+}
+
+const PAD_ICON_CENTER_Y = 106;
+const PAD_ICON_BADGE_RADIUS = 48;
+const PAD_ICON_SIZE = 58;
+
+function drawPadIcon(
+  ctx: CanvasRenderingContext2D,
+  icon: IconDefinition,
+  surface: SquircleSurface,
+  locked: boolean,
+): void {
+  ctx.beginPath();
+  ctx.arc(256, PAD_ICON_CENTER_Y, PAD_ICON_BADGE_RADIUS, 0, Math.PI * 2);
+  ctx.fillStyle = surface.border;
+  ctx.fill();
+
+  const [width, height, , , pathData] = icon.icon;
+  const path = Array.isArray(pathData) ? pathData.join(' ') : pathData;
+  const scale = PAD_ICON_SIZE / Math.max(width, height);
+  ctx.save();
+  ctx.translate(
+    256 - (width * scale) / 2,
+    PAD_ICON_CENTER_Y - (height * scale) / 2,
+  );
+  ctx.scale(scale, scale);
+  ctx.fillStyle = locked ? '#cbd5e1' : '#f8fafc';
+  ctx.fill(new Path2D(path));
+  ctx.restore();
 }
 
 function drawLockedNote(options: {
@@ -207,6 +239,8 @@ export function drawSquircleLabel(
     lockedLabel = 'Locked',
     banking = false,
     outlineOnly = false,
+    icon,
+    surface = squircleSurface(locked, banking),
   } = options;
   const { ctx, canvas } = label;
   clearLabelCanvas(label);
@@ -214,12 +248,10 @@ export function drawSquircleLabel(
   const centerX = width / 2;
 
   if (!outlineOnly) {
-    drawSquircleSurface(
-      ctx,
-      width,
-      canvas.height,
-      squircleSurface(locked, banking),
-    );
+    drawSquircleSurface(ctx, width, canvas.height, surface);
+  }
+  if (icon) {
+    drawPadIcon(ctx, icon, surface, locked);
   }
 
   const stroke = outlineOnly ? 'rgba(38, 31, 20, 0.82)' : undefined;

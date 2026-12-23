@@ -18,6 +18,7 @@ import { addMesh } from '../core/mesh';
 import { createProgressBar, updateProgressBar } from '../core/progress';
 import { createCanvasSprite, refreshCanvasSprite } from '../core/textures';
 import type { FarmWorld } from '../core/world';
+import { PAD_ICONS, resolvePadPalette, resolvePadStyle } from './pad-style';
 import type { StationLabel } from './station-label';
 import {
   createUpgradeProps,
@@ -240,6 +241,11 @@ function syncStationView({
 
   const label = formatStation(station);
   const banking = station.bank > 0;
+  const style = resolvePadStyle(station);
+  const surface = resolvePadPalette(style.tone, {
+    locked: station.locked,
+    banking,
+  });
   refreshCanvasSprite(
     view.sprite,
     () =>
@@ -250,8 +256,10 @@ function syncStationView({
         lockedLabel: label.lockedLabel,
         banking,
         outlineOnly: isPlot,
+        icon: PAD_ICONS[style.icon],
+        surface,
       }),
-    `${label.title}|${label.cost}|${label.lockedLabel ?? ''}|${station.locked}|${banking}|${station.kind}`,
+    `${label.title}|${label.cost}|${label.lockedLabel ?? ''}|${station.locked}|${banking}|${station.kind}|${style.tone}|${style.icon}`,
   );
 
   const ratio = Math.min(1, station.bank / Math.max(station.cost, 0.01));

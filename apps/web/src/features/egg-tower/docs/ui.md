@@ -80,10 +80,16 @@ One visual convention (`mode: 'fill' | 'drain'`):
   a wide-brim straw hat and blue overalls; employees each have a different
   uniform stripe and hat. Carried eggs balance in a tall stack on top of the
   worker's or employee's head.
-- Purchase pads are flat ground squircles with the type and remaining amount
-  printed on the floor and a slim progress strip along the bottom edge. Locked
-  automation pads are dimmed and marked locked. Locked barn, bakery and cattle
-  plots are ground outlines with floor text and a progress strip.
+- Purchase pads are flat ground squircles with a family colour and icon, the
+  type and remaining amount printed on the floor, and a slim progress strip
+  along the bottom edge. Families: blue = upgrades, terracotta = one-time
+  builds/purchases, teal = storage tiers, purple = crew hires, rose = actions
+  (marketing, request truck). The icon is a FontAwesome Solid glyph in a round
+  medallion above the title. Locked pads override the family colour with slate
+  grey and a locked mark; partially funded (banking) pads override it with
+  amber; locked wins over banking. Locked barn, bakery and cattle plots are
+  ground outlines with floor text, a tone-coloured icon medallion and a
+  progress strip.
 - Sale popups show the wallet/garnish split in compact pills near the customer
   (`LABEL_SCALE = 0.006`, `360×96` canvases).
 - The cat visibly walks, sits and runs around the map.
