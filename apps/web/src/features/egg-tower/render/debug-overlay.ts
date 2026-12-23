@@ -3,6 +3,7 @@ import {
   AUTOMATION_ORDER,
   type AutomationId,
   FARM_BOUNDS,
+  FARM_MAP_TILE_EXTENTS,
   type GameState,
   getActiveObstacles,
   getCoopFrontPoint,
@@ -12,6 +13,8 @@ import {
   isEmployeeActive,
   STATION_POINTS,
   TILE_SIZE,
+  tileCenterX,
+  tileCenterZ,
   type Vec2,
   WORKER_RADIUS,
 } from '../game';
@@ -20,8 +23,12 @@ import { type FarmWorld, GROUND_DEPTH, GROUND_WIDTH } from './core/world';
 
 export interface DebugOverlay {
   group: THREE.Group;
-  /** 1×1 tile grid spanning the farm bounds. */
+  /** 1×1 tile grid spanning the full editable map extents. */
   grid: THREE.Mesh;
+  /** Per-cell tile coordinate labels drawn over the grid seam mesh. */
+  gridLabels: THREE.Mesh;
+  /** Lazily builds the coordinate label texture on first redpill activation. */
+  ensureGridLabels: () => void;
   /** Diagonal-strike hatched fills marking unwalkable building footprints. */
   obstacleFills: ObstacleHatch[];
   pathSegments: THREE.Mesh[];
@@ -55,6 +62,59 @@ const HATCH_TILE = 0.36;
 const GRID_Y = 0.03;
 const GRID_TEXTURE_SIZE = 128;
 const GRID_LINE_PIXELS = 2;
+const GRID_LABEL_Y = GRID_Y + 0.005;
+const GRID_LABEL_CELL_PIXELS = 56;
+const GRID_LABEL_FONT_SIZE = 10;
+const GRID_LABEL_OPACITY = 0.75;
+const GRID_LABEL_FONT = `700 ${GRID_LABEL_FONT_SIZE}px system-ui, -apple-system, sans-serif`;
+
+/**
+ * Whole-tile debug grid bounds covering the full editable map (farm plus the
+ * fence perimeter, decor grass, customer pavement and road).
+ */
+export const DEBUG_GRID_TILE_BOUNDS = {
+  minTX: Math.floor(FARM_MAP_TILE_EXTENTS.minTX),
+  maxTX: Math.ceil(FARM_MAP_TILE_EXTENTS.maxTX),
+  minTZ: Math.floor(FARM_MAP_TILE_EXTENTS.minTZ),
+  maxTZ: Math.ceil(FARM_MAP_TILE_EXTENTS.maxTZ),
+} as const;
+
+export interface GridCellLabel {
+  tx: number;
+  tz: number;
+  text: string;
+  /** Zero-based grid column from the map's west edge. */
+  col: number;
+  /** Zero-based grid row from the map's north edge. */
+  row: number;
+  /** World-space cell centre. */
+  x: number;
+  z: number;
+}
+
+/**
+ * Enumerates every 1×1 debug-grid cell with its absolute tile coordinate and
+ * the label text shown by the redpill debug grid.
+ */
+export function getGridCellLabels(
+  bounds: typeof DEBUG_GRID_TILE_BOUNDS = DEBUG_GRID_TILE_BOUNDS,
+): GridCellLabel[] {
+  const labels: GridCellLabel[] = [];
+  for (let tz = bounds.minTZ; tz < bounds.maxTZ; tz += 1) {
+    for (let tx = bounds.minTX; tx < bounds.maxTX; tx += 1) {
+      labels.push({
+        tx,
+        tz,
+        text: `(${tx}, ${tz})`,
+        col: tx - bounds.minTX,
+        row: tz - bounds.minTZ,
+        x: tileCenterX(tx),
+        z: tileCenterZ(tz),
+      });
+    }
+  }
+  return labels;
+}
 
 function createBoxOutline(
   world: FarmWorld,
@@ -200,12 +260,26 @@ function createGridTexture(): THREE.CanvasTexture {
   return texture;
 }
 
+function getDebugGridWorldRect() {
+  const minX = DEBUG_GRID_TILE_BOUNDS.minTX * TILE_SIZE;
+  const maxX = DEBUG_GRID_TILE_BOUNDS.maxTX * TILE_SIZE;
+  const minZ = DEBUG_GRID_TILE_BOUNDS.minTZ * TILE_SIZE;
+  const maxZ = DEBUG_GRID_TILE_BOUNDS.maxTZ * TILE_SIZE;
+  return {
+    minX,
+    maxX,
+    minZ,
+    maxZ,
+    width: maxX - minX,
+    depth: maxZ - minZ,
+    cx: (minX + maxX) / 2,
+    cz: (minZ + maxZ) / 2,
+  };
+}
+
 function createGrid(world: FarmWorld, parent: THREE.Group): THREE.Mesh {
   const { geometries } = world;
-  const width = FARM_BOUNDS.maxX - FARM_BOUNDS.minX;
-  const depth = FARM_BOUNDS.maxZ - FARM_BOUNDS.minZ;
-  const cx = (FARM_BOUNDS.minX + FARM_BOUNDS.maxX) / 2;
-  const cz = (FARM_BOUNDS.minZ + FARM_BOUNDS.maxZ) / 2;
+  const { width, depth, cx, cz } = getDebugGridWorldRect();
   const texture = createGridTexture();
   texture.repeat.set(width / TILE_SIZE, depth / TILE_SIZE);
   const material = new THREE.MeshBasicMaterial({
@@ -215,11 +289,66 @@ function createGrid(world: FarmWorld, parent: THREE.Group): THREE.Mesh {
     toneMapped: false,
   });
   material.userData.eggTowerOwned = true;
-  // Reuse the unit ground plane rotated flat; scale to the farm bounds.
+  // Reuse the unit ground plane rotated flat; scale to the map grid bounds.
   const mesh = new THREE.Mesh(geometries.ground, material);
   mesh.rotation.x = -Math.PI / 2;
   mesh.position.set(cx, GRID_Y, cz);
   mesh.scale.set(width / GROUND_WIDTH, depth / GROUND_DEPTH, 1);
+  parent.add(mesh);
+  return mesh;
+}
+
+/**
+ * One canvas covering the whole map grid, with every cell's tile coordinate
+ * drawn near its centre. The texture is mapped 1:1 onto the plane rather than
+ * repeated, so neighbouring cells keep distinct labels.
+ */
+function createGridLabelTexture(): THREE.CanvasTexture {
+  const cols = DEBUG_GRID_TILE_BOUNDS.maxTX - DEBUG_GRID_TILE_BOUNDS.minTX;
+  const rows = DEBUG_GRID_TILE_BOUNDS.maxTZ - DEBUG_GRID_TILE_BOUNDS.minTZ;
+  const cell = GRID_LABEL_CELL_PIXELS;
+  const canvas = document.createElement('canvas');
+  canvas.width = cols * cell;
+  canvas.height = rows * cell;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.font = GRID_LABEL_FONT;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = 'rgba(18, 22, 18, 0.82)';
+    ctx.fillStyle = 'rgba(244, 240, 230, 0.92)';
+    for (const label of getGridCellLabels()) {
+      const x = (label.col + 0.5) * cell;
+      const y = (label.row + 0.5) * cell;
+      ctx.strokeText(label.text, x, y);
+      ctx.fillText(label.text, x, y);
+    }
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+function createGridLabels(world: FarmWorld, parent: THREE.Group): THREE.Mesh {
+  const { geometries } = world;
+  const { width, depth, cx, cz } = getDebugGridWorldRect();
+  const material = new THREE.MeshBasicMaterial({
+    transparent: true,
+    opacity: GRID_LABEL_OPACITY,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  material.userData.eggTowerOwned = true;
+  // Reuse the unit ground plane rotated flat; scale to the map grid bounds.
+  const mesh = new THREE.Mesh(geometries.ground, material);
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.position.set(cx, GRID_LABEL_Y, cz);
+  mesh.scale.set(width / GROUND_WIDTH, depth / GROUND_DEPTH, 1);
+  mesh.renderOrder = 2;
+  mesh.visible = false;
   parent.add(mesh);
   return mesh;
 }
@@ -231,6 +360,17 @@ export function createDebugOverlay(world: FarmWorld): DebugOverlay {
   world.scene.add(group);
 
   const grid = createGrid(world, group);
+  const gridLabels = createGridLabels(world, group);
+  let gridLabelsBuilt = false;
+  const ensureGridLabels = () => {
+    if (!gridLabelsBuilt) {
+      gridLabelsBuilt = true;
+      const material = gridLabels.material as THREE.MeshBasicMaterial;
+      material.map = createGridLabelTexture();
+      material.needsUpdate = true;
+    }
+    gridLabels.visible = true;
+  };
 
   const obstacleFills: ObstacleHatch[] = [];
   for (let index = 0; index < MAX_OBSTACLE_BOXES; index += 1) {
@@ -308,6 +448,8 @@ export function createDebugOverlay(world: FarmWorld): DebugOverlay {
   return {
     group,
     grid,
+    gridLabels,
+    ensureGridLabels,
     obstacleFills,
     pathSegments,
     pathMarkers,
@@ -489,6 +631,7 @@ export function syncDebugOverlay(
   if (!enabled) {
     return;
   }
+  overlay.ensureGridLabels();
   drawObstacles(overlay, state);
   drawPads(overlay, state);
   const segments = segmentController(overlay.pathSegments);
