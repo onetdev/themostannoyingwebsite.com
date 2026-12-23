@@ -1,4 +1,4 @@
-import { distanceBetween, getDerivedStats } from '../../config';
+import { getDerivedStats } from '../../config';
 import {
   addStandProduct,
   getKitchenProduct,
@@ -17,6 +17,7 @@ import {
   employeeSpace,
   employeeSpeed,
   hasArrived,
+  hasReached,
   idle,
   isHeadingTo,
   kitchenPoint,
@@ -233,7 +234,7 @@ function moveRunnerToSource(
   sourcePoint: Vec2,
   dt: number,
 ): void {
-  if (distanceBetween(employee, sourcePoint) <= PICKUP_RADIUS) {
+  if (hasReached(employee, sourcePoint, PICKUP_RADIUS)) {
     return;
   }
   if (!isHeadingTo(employee, sourcePoint)) {
@@ -328,7 +329,7 @@ export function stepRunner(
   if (!sourcePoint) {
     return;
   }
-  if (distanceBetween(employee, sourcePoint) > PICKUP_RADIUS) {
+  if (!hasReached(employee, sourcePoint, PICKUP_RADIUS)) {
     moveRunnerToSource(state, employee, sourcePoint, dt);
     return;
   }

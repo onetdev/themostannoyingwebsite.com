@@ -32,6 +32,7 @@ import {
   LAMP_TILE_POSTS,
   PAD_TILES,
   TILE_PATH_RECTS,
+  TILE_PATH_SEGMENTS,
   TILE_PLACEMENTS,
 } from './tile-map';
 
@@ -48,6 +49,30 @@ describe('tile map layout', () => {
     }
     for (const rect of TILE_PATH_RECTS) {
       expect(isWholeTileRect(rect)).toBe(true);
+    }
+  });
+
+  it('keeps the authored dirt strips and no pad or gate dirt tiles', () => {
+    expect(TILE_PATH_SEGMENTS.map((segment) => segment.id)).toEqual([
+      'path-north-link',
+      'path-north-stub',
+      'path-north-walk',
+      'path-west-link',
+      'path-west-spur',
+      'path-east-link',
+      'path-central-spine',
+      'path-south-walk',
+      'path-stand-approach',
+    ]);
+    // Only the map's own walkways are dirt: pads snap to them at runtime.
+    expect(TILE_PATH_RECTS).toHaveLength(TILE_PATH_SEGMENTS.length);
+    for (const tile of Object.values(PAD_TILES)) {
+      expect(TILE_PATH_RECTS).not.toContainEqual({
+        tx: tile.tx,
+        tz: tile.tz,
+        tw: 1,
+        td: 1,
+      });
     }
   });
 
@@ -109,20 +134,6 @@ describe('tile map layout', () => {
       if (!post || !pad) continue;
       const distance = Math.abs(post.tx - pad.tx) + Math.abs(post.tz - pad.tz);
       expect(distance).toBe(0);
-      expect(TILE_PATH_RECTS).toContainEqual({
-        tx: pad.tx,
-        tz: pad.tz,
-        tw: 1,
-        td: 1,
-      });
-    }
-    for (const tile of Object.values(PAD_TILES)) {
-      expect(TILE_PATH_RECTS).toContainEqual({
-        tx: tile.tx,
-        tz: tile.tz,
-        tw: 1,
-        td: 1,
-      });
     }
   });
 

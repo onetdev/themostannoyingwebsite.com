@@ -112,42 +112,25 @@ export const PAD_TILES: Record<string, TilePoint> = {
 };
 
 /**
- * Dirt path strips: the authored target-map network plus one dirt tile under
- * every purchase pad and gate so employees can route onto them.
+ * Authored dirt walkways from the target farm map. Only the map's own path
+ * strips live here: pads, gates and work points sit beside or off the dirt and
+ * employee routing snaps to the nearest walkable dirt cell.
  */
-const AUTHORED_TILE_PATH_RECTS: readonly TileRect[] = [
-  // North link, silo stub, middle walkway and both long yard links.
-  { tx: -7, tz: 4, tw: 1, td: 5 },
-  { tx: -1, tz: 8, tw: 1, td: 1 },
-  { tx: -7, tz: 9, tw: 11, td: 1 },
-  { tx: -7, tz: 10, tw: 1, td: 8 },
-  { tx: -8, tz: 13, tw: 1, td: 1 },
-  { tx: 3, tz: 10, tw: 1, td: 8 },
-  // East-west connectors across the middle and south yards; every pad and
-  // gate sits on this dirt network.
-  { tx: -7, tz: 11, tw: 11, td: 1 },
-  { tx: -7, tz: 14, tw: 11, td: 1 },
-  { tx: -7, tz: 15, tw: 1, td: 3 },
-  { tx: 3, tz: 13, tw: 1, td: 5 },
-  { tx: -1, tz: 14, tw: 1, td: 2 },
-  { tx: -7, tz: 18, tw: 11, td: 1 },
-  { tx: -11, tz: 20, tw: 15, td: 1 },
-  { tx: -10, tz: 19, tw: 1, td: 2 },
-  { tx: -7, tz: 19, tw: 1, td: 1 },
-  { tx: -5, tz: 21, tw: 1, td: 1 },
-  { tx: -1, tz: 17, tw: 1, td: 3 },
-];
+export const TILE_PATH_SEGMENTS = [
+  { id: 'path-north-link', tx: -7, tz: 4, tw: 1, td: 5 },
+  { id: 'path-north-stub', tx: -1, tz: 8, tw: 1, td: 1 },
+  { id: 'path-north-walk', tx: -7, tz: 9, tw: 11, td: 1 },
+  { id: 'path-west-link', tx: -7, tz: 10, tw: 1, td: 8 },
+  { id: 'path-west-spur', tx: -8, tz: 13, tw: 1, td: 1 },
+  { id: 'path-east-link', tx: 3, tz: 10, tw: 1, td: 8 },
+  { id: 'path-central-spine', tx: 0, tz: 14, tw: 1, td: 4 },
+  { id: 'path-south-walk', tx: -7, tz: 18, tw: 11, td: 1 },
+  { id: 'path-stand-approach', tx: -5, tz: 19, tw: 1, td: 2 },
+] as const;
 
-function singleTileRect(tile: TilePoint): TileRect {
-  return { tx: tile.tx, tz: tile.tz, tw: 1, td: 1 };
-}
-
-export const TILE_PATH_RECTS: readonly TileRect[] = [
-  ...AUTHORED_TILE_PATH_RECTS,
-  singleTileRect(CHICKEN_GATE_TILE),
-  singleTileRect(CATTLE_GATE_TILE),
-  ...Object.values(PAD_TILES).map(singleTileRect),
-];
+export const TILE_PATH_RECTS: readonly TileRect[] = TILE_PATH_SEGMENTS.map(
+  ({ tx, tz, tw, td }) => ({ tx, tz, tw, td }),
+);
 
 export const DATA_CENTER_NEXT_PAD_TILE: TilePoint = { tx: -8, tz: 9 };
 

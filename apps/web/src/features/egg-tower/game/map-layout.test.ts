@@ -238,7 +238,7 @@ describe('egg tower map layout', () => {
     }
   });
 
-  it('plans dirt-only routes where every simplified segment stays in one patch', () => {
+  it('plans dirt-only routes whose waypoints all lie on authored dirt', () => {
     const state = allBuiltState(1);
     const obstacles = getActiveObstacles(
       state.coops,
@@ -286,14 +286,19 @@ describe('egg tower map layout', () => {
           route: [i, j],
           length: true,
         });
-        let cursor = from;
+        // The planned route only contains walkable dirt cells.
         for (const waypoint of path) {
           expect(isPointOnPath(waypoint, FARM_PATH_PATCHES, 0.02)).toBe(true);
+        }
+        // Every leg between consecutive waypoints stays on dirt and clear.
+        for (let k = 1; k < path.length; k += 1) {
+          const previous = path[k - 1];
+          const waypoint = path[k];
+          if (!previous || !waypoint) continue;
           expect({
             route: [i, j],
-            segment: isInsideSinglePatch(cursor, waypoint),
+            segment: isInsideSinglePatch(previous, waypoint),
           }).toEqual({ route: [i, j], segment: true });
-          cursor = waypoint;
         }
       }
     }

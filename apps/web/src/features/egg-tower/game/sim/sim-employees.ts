@@ -42,6 +42,7 @@ function createEmployeeState(id: AutomationId): EmployeeState {
     goal: 'idle',
     targetCoop: 0,
     rottenSource: null,
+    destination: null,
     path: [],
     carriedRaw: 0,
     carriedCooked: 0,
@@ -399,19 +400,31 @@ export function setDestination(
     Math.hypot(employee.x - target.x, employee.z - target.z) <= ARRIVE_DISTANCE
   ) {
     employee.path = [];
+    employee.destination = { x: target.x, z: target.z };
     return;
   }
   employee.path = planPath({ x: employee.x, z: employee.z }, target, state);
+  employee.destination = { x: target.x, z: target.z };
 }
 
 export function idle(employee: EmployeeState): void {
   // Idle employees stand still: no route home, no wandering.
   employee.goal = 'idle';
   employee.path = [];
+  employee.destination = null;
   employee.timer = ACTION_PAUSE;
 }
 
 export function isHeadingTo(employee: EmployeeState, target: Vec2): boolean {
+  if (
+    employee.destination !== null &&
+    Math.hypot(
+      employee.destination.x - target.x,
+      employee.destination.z - target.z,
+    ) < WAYPOINT_EPSILON
+  ) {
+    return true;
+  }
   const waypoint = employee.path[employee.path.length - 1];
   return (
     waypoint !== undefined &&
@@ -453,6 +466,32 @@ export function moveAlongPath(
 
 export function hasArrived(employee: EmployeeState): boolean {
   return employee.path.length === 0;
+}
+
+/**
+ * True once the employee finished walking its route to `target`, or when it
+ * already stands within `tolerance`. Service points that sit beside the dirt
+ * snap to the nearest dirt cell, so a finished route counts as reached even
+ * when the last reachable dirt cell is a little short of the exact point.
+ */
+export function hasReached(
+  employee: EmployeeState,
+  target: Vec2,
+  tolerance = ARRIVE_DISTANCE,
+): boolean {
+  if (employee.path.length > 0) {
+    return false;
+  }
+  if (Math.hypot(employee.x - target.x, employee.z - target.z) <= tolerance) {
+    return true;
+  }
+  return (
+    employee.destination !== null &&
+    Math.hypot(
+      employee.destination.x - target.x,
+      employee.destination.z - target.z,
+    ) < WAYPOINT_EPSILON
+  );
 }
 
 export function waitForPause(employee: EmployeeState, dt: number): boolean {

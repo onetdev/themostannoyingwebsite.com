@@ -278,6 +278,8 @@ export interface EmployeeState {
   goal: EmployeeGoal;
   targetCoop: number;
   rottenSource: RottenSource | null;
+  /** Target of the current route, or null when the employee is not routed. */
+  destination: Vec2 | null;
   path: Vec2[];
   carriedRaw: number;
   carriedCooked: number;

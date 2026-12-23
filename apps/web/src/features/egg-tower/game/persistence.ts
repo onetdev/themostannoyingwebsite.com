@@ -928,6 +928,7 @@ function seedEmployeesForGrid(
       goal: 'idle',
       targetCoop: 0,
       rottenSource: null,
+      destination: null,
       path: [],
       wheatTarget: -1,
       timer: 0,

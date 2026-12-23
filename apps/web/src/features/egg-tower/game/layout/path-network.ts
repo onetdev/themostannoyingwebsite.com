@@ -31,6 +31,13 @@ export const FARM_PATH_PATCHES: readonly PathPatch[] = TILE_PATH_RECTS.map(
 export const PATH_MARGIN = 0.08;
 
 /**
+ * How far (in path-grid rings) an off-dirt point snaps to the nearest walkable
+ * dirt cell. The farthest authored pad (auto-collector, 4.3 tiles off the south
+ * walk) needs about 18 rings at the 0.25-tile grid step.
+ */
+const MAX_SNAP_RING = 26;
+
+/**
  * True when the point lies on the dirt network. With a positive margin the
  * whole margin-sized cross around the point must stay on dirt, so ramps that
  * cross the shared seam between two adjacent tile patches still count.
@@ -219,20 +226,24 @@ function nearestWalkableCell(grid: WalkableGrid, point: Vec2): number | null {
   const rowCenter = Math.round((point.z - PATH_GRID.minZ) / PATH_GRID.step);
   let best: number | null = null;
   let bestDist = Infinity;
-  const maxRing = 14;
-  for (let ring = 0; ring <= maxRing; ring += 1) {
+  // Walk out ring by ring. Ring cells all sit at least `ring * step` away from
+  // the snap origin, so once that lower bound exceeds the best cell found, no
+  // later ring can improve on it.
+  for (let ring = 0; ring <= MAX_SNAP_RING; ring += 1) {
     const candidate = bestWalkableCellOnRing(
       grid,
       point,
       { col: colCenter, row: rowCenter },
       ring,
     );
-    if (candidate !== null && candidate.distance < bestDist) {
-      bestDist = candidate.distance;
-      best = candidate.index;
-    }
-    if (best !== null && ring > 0) {
-      break;
+    if (candidate !== null) {
+      if (candidate.distance < bestDist) {
+        bestDist = candidate.distance;
+        best = candidate.index;
+      }
+      if ((ring + 1) * PATH_GRID.step > bestDist) {
+        break;
+      }
     }
   }
   return best;
@@ -404,8 +415,13 @@ function simplifyPath(
 }
 
 /**
- * Plans a path that only travels on dirt patches and avoids obstacle
- * footprints. Both endpoints are snapped to the nearest walkable dirt cell.
+ * Plans a dirt-only route between two points.
+ *
+ * The whole traversed route stays on the authored dirt network, which keeps
+ * hired employees on the map's dirt strips. Both endpoints snap to the nearest
+ * walkable dirt cell, so service points that sit beside the dirt (pads, gates,
+ * the coop front) are served from the closest reachable dirt cell instead of
+ * growing extra path strips.
  */
 export function planDirtPath(
   from: Vec2,
@@ -427,21 +443,6 @@ export function planDirtPath(
     const row = Math.floor(index / grid.cols);
     return cellCenter(col, row);
   });
-  const goalCenter = cellCenter(
-    goalIndex % grid.cols,
-    Math.floor(goalIndex / grid.cols),
-  );
-  // Finish exactly on the destination when it is on dirt and reachable.
-  if (
-    isPointOnPath(to, FARM_PATH_PATCHES, 0) &&
-    !inObstacle(to.x, to.z, obstacles)
-  ) {
-    if (lineOfSight(points[points.length - 1] ?? to, to, obstacles)) {
-      points.push({ x: to.x, z: to.z });
-    } else if (Math.hypot(goalCenter.x - to.x, goalCenter.z - to.z) < 0.6) {
-      points.push({ x: to.x, z: to.z });
-    }
-  }
   const simplified = simplifyPath(points, obstacles);
   const first = simplified[0];
   // Drop the starting cell when the employee already stands right on it and

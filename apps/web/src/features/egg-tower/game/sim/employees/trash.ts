@@ -15,12 +15,11 @@ import {
   ACTION_PAUSE,
   employeeCarriedTotal,
   employeeSpeed,
-  hasArrived,
+  hasReached,
   idle,
   isHeadingTo,
   kitchenPoint,
   moveAlongPath,
-  PICKUP_RADIUS,
   setDestination,
   standPoint,
   trashPoint,
@@ -367,7 +366,7 @@ function stepTrashCollecting(
     employee.rottenSource = null;
     return;
   }
-  if (distanceBetween(employee, sourcePoint) > PICKUP_RADIUS) {
+  if (!hasReached(employee, sourcePoint)) {
     if (!isHeadingTo(employee, sourcePoint)) {
       setDestination(employee, sourcePoint, state);
     }
@@ -390,7 +389,7 @@ function stepTrashDelivering(
   events: SimulationEvent[],
 ): void {
   const trash = trashPoint();
-  if (!hasArrived(employee)) {
+  if (!hasReached(employee, trash)) {
     if (!isHeadingTo(employee, trash)) {
       setDestination(employee, trash, state);
     }

@@ -15,6 +15,13 @@ import { getDerivedStats, MAX_STEP_SECONDS } from '../config';
 import { getActiveObstacles } from '../sim/collision';
 import { createInitialState, stepSimulation } from '../sim/simulation';
 import { IDLE_INPUT as IDLE, place, stepMany, withBarn } from '../test-helpers';
+import type { GameState, Vec2 } from '../types';
+import {
+  arePathsConnected,
+  FARM_PATH_PATCHES,
+  isPointOnPath,
+  planDirtPath,
+} from './path-network';
 
 function withBarnBuilt(state: GameState): GameState {
   const barn = withBarn(state, 5);
@@ -28,16 +35,19 @@ function withBarnBuilt(state: GameState): GameState {
   };
 }
 
-import type { GameState, Vec2 } from '../types';
-import {
-  arePathsConnected,
-  FARM_PATH_PATCHES,
-  isPointOnPath,
-  planDirtPath,
-} from './path-network';
+/** Distance from a point to the closest authored dirt rectangle. */
+function distanceToDirt(point: Vec2): number {
+  let best = Number.POSITIVE_INFINITY;
+  for (const patch of FARM_PATH_PATCHES) {
+    const dx = Math.max(Math.abs(point.x - patch.x) - patch.width / 2, 0);
+    const dz = Math.max(Math.abs(point.z - patch.z) - patch.depth / 2, 0);
+    best = Math.min(best, Math.hypot(dx, dz));
+  }
+  return best;
+}
 
 describe('farm dirt path network', () => {
-  it('connects every patch into one network and covers all service points', () => {
+  it('connects every patch into one network and serves every service point from dirt', () => {
     expect(arePathsConnected(FARM_PATH_PATCHES)).toBe(true);
     const points: Vec2[] = [
       STATION_POINTS.kitchen,
@@ -53,7 +63,11 @@ describe('farm dirt path network', () => {
       points.push(AUTOMATION_DEFINITIONS[id].home);
     }
     for (const point of points) {
-      expect(isPointOnPath(point, FARM_PATH_PATCHES, 0)).toBe(true);
+      // Service points sit beside the dirt; a dirt-only route must exist.
+      expect(distanceToDirt(point)).toBeLessThanOrEqual(2.5);
+      expect(
+        planDirtPath(FARM_LAYOUT.playerSpawn, point).length,
+      ).toBeGreaterThan(0);
     }
   });
 
@@ -73,8 +87,14 @@ describe('farm dirt path network', () => {
     for (const [from, to] of routes) {
       const path = planDirtPath(from, to, obstacles);
       expect(path.length).toBeGreaterThan(0);
-      let cursor = from;
+      // Every waypoint, and every leg between waypoints, stays on dirt.
+      let cursor = path[0];
       for (const waypoint of path) {
+        expect(isPointOnPath(waypoint, FARM_PATH_PATCHES, 0.02)).toBe(true);
+        if (!cursor) {
+          cursor = waypoint;
+          continue;
+        }
         const steps = Math.max(
           1,
           Math.ceil(
@@ -102,7 +122,7 @@ describe('farm dirt path network', () => {
     }
   });
 
-  it('keeps hired employees on dirt and stationary when idle', () => {
+  it('keeps hired employees near the dirt network and stationary when idle', () => {
     const fresh = withBarnBuilt(createInitialState());
     const state: GameState = {
       ...fresh,
@@ -122,11 +142,21 @@ describe('farm dirt path network', () => {
     let current = place(state, { x: 0.6, z: 0 });
     const derived = getDerivedStats(current.upgrades);
     expect(derived.employeeSpeed).toBeGreaterThan(0);
+    // Farthest any immediate service point sits from the authored dirt.
+    const maxGap = Math.max(
+      distanceToDirt(getTrashPoint()),
+      distanceToDirt(getCoopFrontPoint(FARM_LAYOUT.coops[0] as Vec2)),
+    );
     for (let tick = 0; tick < 160; tick += 1) {
       current = stepSimulation(current, IDLE, MAX_STEP_SECONDS);
       for (const id of AUTOMATION_ORDER) {
         const employee = current.employees[id];
-        expect(isPointOnPath(employee, FARM_PATH_PATCHES, 0.03)).toBe(true);
+        // Routes only ever touch dirt cells, so an employee is on dirt or on
+        // the short hop between its home and the nearest dirt cell.
+        for (const waypoint of employee.path) {
+          expect(isPointOnPath(waypoint, FARM_PATH_PATCHES, 0.02)).toBe(true);
+        }
+        expect(distanceToDirt(employee)).toBeLessThanOrEqual(maxGap + 0.05);
       }
     }
   });

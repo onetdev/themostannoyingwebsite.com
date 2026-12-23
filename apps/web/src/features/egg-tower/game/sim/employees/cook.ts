@@ -1,8 +1,8 @@
-import { distanceBetween } from '../../config';
 import type { EmployeeState, GameState } from '../../types';
 import {
   ARRIVE_DISTANCE,
   employeeSpeed,
+  hasReached,
   idle,
   isHeadingTo,
   kitchenPoint,
@@ -20,7 +20,7 @@ function cookAtWindow(
     return;
   }
   const kitchen = kitchenPoint();
-  if (distanceBetween(employee, kitchen) > ARRIVE_DISTANCE) {
+  if (!hasReached(employee, kitchen, ARRIVE_DISTANCE)) {
     if (!isHeadingTo(employee, kitchen)) {
       setDestination(employee, kitchen, state);
     }

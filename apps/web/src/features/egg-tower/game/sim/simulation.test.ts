@@ -1805,6 +1805,44 @@ describe('egg tower rotten eggs and trash', () => {
     expect(next.stats.eggsTrashed).toBeGreaterThanOrEqual(2);
   });
 
+  it('reaches the coop front from dirt so rotten coop eggs never deadlock the trash collector', () => {
+    const state = withChickenArea(createInitialState());
+    const coop = state.coops[0];
+    if (!coop) throw new Error('expected a single coop');
+    const front = getCoopFrontPoint(coop);
+    const loaded: GameState = {
+      ...state,
+      nextWeaselTimer: 9999,
+      automation: { ...state.automation, autoTrash: true },
+      coops: state.coops.map((entry, index) =>
+        index === 0 ? { ...entry, eggs: 0, rotten: 2 } : { ...entry },
+      ),
+    };
+    let current = loaded;
+    let pickedUpAtTick = -1;
+    // Step long enough for the collector to walk out, pick up and dump.
+    for (let tick = 0; tick < 400; tick += 1) {
+      current = stepSimulation(current, IDLE_INPUT, MAX_STEP_SECONDS);
+      if (pickedUpAtTick < 0 && current.employees.autoTrash.carriedRotten > 0) {
+        pickedUpAtTick = tick;
+      }
+      if (current.stats.eggsTrashed >= 2) {
+        break;
+      }
+    }
+    // The collector only stands on dirt, so the coop front is served from the
+    // nearest dirt cell instead of the exact point.
+    expect(
+      Math.hypot(
+        current.employees.autoTrash.x - front.x,
+        current.employees.autoTrash.z - front.z,
+      ),
+    ).toBeGreaterThan(0.2);
+    expect(pickedUpAtTick).toBeGreaterThanOrEqual(0);
+    expect(current.coops[0]?.rotten).toBe(0);
+    expect(current.stats.eggsTrashed).toBeGreaterThanOrEqual(2);
+  });
+
   it('lets a hired employee be fired with no refund and returns carry', () => {
     const state = withChickenArea(createInitialState());
     const hired: GameState = {
