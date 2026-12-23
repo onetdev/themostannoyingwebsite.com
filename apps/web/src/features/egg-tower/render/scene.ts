@@ -51,7 +51,6 @@ import {
 import { createStationViews } from './models/stations';
 import { createTraffic, updateTraffic } from './models/traffic';
 import { createTruckView, getGateOpenAmount } from './models/truck';
-import { createUpgradeProps, syncUpgradeProps } from './models/upgrade-props';
 import { createWeaselPool } from './models/weasels';
 import { createSceneRuntime, syncSceneViews } from './sync';
 import { createWorkerOutline } from './worker-outline';
@@ -155,7 +154,6 @@ export function createFarmScene(
   const dairy = createDairy(world);
   const bakery = createBakery(world);
   const wheatField = createWheatField(world);
-  const upgradeProps = createUpgradeProps(world);
   const truck = createTruckView(world);
   const lamps = createLamps(world);
   const debugOverlay = createDebugOverlay(world);
@@ -195,7 +193,6 @@ export function createFarmScene(
     truck,
     lamps,
     debugOverlay,
-    upgradeProps,
   };
   const glbBindings = createRuntimeGlbBindings({
     coops,
@@ -300,7 +297,6 @@ export function createFarmScene(
       );
       applySceneLighting(world.scene, lighting, currentLighting);
       syncDebugOverlay(debugOverlay, next);
-      syncUpgradeProps(upgradeProps, next.upgrades);
       followCamera.follow({ x: next.worker.x, z: next.worker.z }, deltaSeconds);
       renderer.render(world.scene, camera);
       workerOutline.render(renderer, world.scene, camera);

@@ -122,7 +122,7 @@ function makeTargets() {
   } as unknown as Worker;
 
   const employeeViews = Object.fromEntries(
-    [...FULL_CREW_ORDER, 'harvester'].map((id) => {
+    [...FULL_CREW_ORDER, 'cat', 'harvester'].map((id) => {
       const group = new THREE.Group();
       const carried = makeStack([0, 1.96, 0]);
       group.add(carried.parent);
@@ -350,15 +350,15 @@ function makeScene(modelName: string): THREE.Group {
 }
 
 const state = {
-  coops: [{ quotaLevel: 2 }],
-  upgrades: { kitchen: 3 },
+  coops: [{ unlocked: true, hens: 2 }],
+  upgrades: { kitchen: 3, coop: 2 },
   market: { customers: [{ colorIndex: 1 }] },
   automation: Object.fromEntries(
-    [...FULL_CREW_ORDER, 'harvester'].map((id) => [id, true]),
+    [...FULL_CREW_ORDER, 'cat', 'harvester'].map((id) => [id, true]),
   ),
   buildings: {
-    silo: { level: 1 },
-    dairy: { level: 2 },
+    silo: { level: 1, built: true, wheat: 0 },
+    dairy: { level: 2, built: true },
   },
   dataCenterLevel: 3,
 } as unknown as GameState;
@@ -426,7 +426,7 @@ describe('runtime GLB bindings', () => {
 
     bindings.sync({
       ...state,
-      coops: [{ quotaLevel: 1 }],
+      upgrades: { ...state.upgrades, coop: 1 },
     } as GameState);
     await flush();
 
@@ -456,6 +456,15 @@ describe('runtime GLB bindings', () => {
     const collector = targets.employees.views.autoCollector;
     expect(collector.rig.leftArm.name).toBe('leftArm');
     expect(collector.carried.parent.parent?.name).toBe('carry');
+    // The caretaker rides the 5th crew variant; the procedural cat mounts no GLB.
+    const feeder = targets.employees.views.feeder;
+    expect(feeder.rig.leftArm.name).toBe('leftArm');
+    expect(acquireGltfModel).toHaveBeenCalledWith('employee-l5.glb');
+    expect(
+      targets.employees.views.cat.group.children.some(
+        (child) => child.name === 'employee',
+      ),
+    ).toBe(false);
     const harvester = targets.employees.views.harvester;
     expect(harvester.carried.parent.parent?.name).toBe('carry');
 

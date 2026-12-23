@@ -19,6 +19,11 @@ import { createProgressBar, updateProgressBar } from '../core/progress';
 import { createCanvasSprite, refreshCanvasSprite } from '../core/textures';
 import type { FarmWorld } from '../core/world';
 import type { StationLabel } from './station-label';
+import {
+  createUpgradeProps,
+  syncUpgradeProps,
+  type UpgradePropsView,
+} from './upgrade-props';
 
 export type { StationLabel };
 
@@ -35,6 +40,7 @@ export interface StationView {
 export interface StationViews {
   views: StationView[];
   world: FarmWorld;
+  upgradeProps: UpgradePropsView;
 }
 
 const LABEL_SIZE = 512;
@@ -112,10 +118,13 @@ export function createStationViews(world: FarmWorld): StationViews {
   // Cover every authored pad position up front; any additional station returned
   // by getPurchaseStations (marketing, lamp, cow, ...) is created lazily by
   // ensureStationViews() so new station kinds need no renderer changes.
+  // Plot footprints (barn, chicken area, silo, cattle area) outline their rect
+  // until built; 1×1 pads share this same lazy path.
   for (const [id, position] of Object.entries(PURCHASE_PAD_POSITIONS)) {
     views.push(createStationView(world, id, position));
   }
-  return { views, world };
+  const upgradeProps = createUpgradeProps(world);
+  return { views, world, upgradeProps };
 }
 
 const OUTLINE_KINDS: ReadonlySet<PurchaseStationKind> = new Set([
@@ -136,7 +145,7 @@ function isOutlineKind(station: PurchaseStation, state: GameState): boolean {
   if (station.kind === 'silo') {
     return !state.buildings.silo.built;
   }
-  if (station.kind === 'dairy') {
+  if (station.kind === 'cattle-area') {
     return !state.buildings.dairy.built;
   }
   return false;
@@ -270,4 +279,7 @@ export function syncStations(
     }
     syncStationView({ view, station, state, formatStation });
   }
+  // Building/decor props live with the station views so they are synced from
+  // the full state every frame and share one prop set with `scene.ts`.
+  syncUpgradeProps(stations.upgradeProps, state);
 }

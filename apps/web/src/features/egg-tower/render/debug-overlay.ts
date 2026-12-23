@@ -1,12 +1,15 @@
 import * as THREE from 'three';
 import {
   AUTOMATION_ORDER,
+  type AutomationId,
   FARM_BOUNDS,
   type GameState,
   getActiveObstacles,
   getCoopFrontPoint,
+  getDairyGatePoint,
   getPurchaseStations,
   getTrashPoint,
+  isEmployeeActive,
   STATION_POINTS,
   TILE_SIZE,
   type Vec2,
@@ -39,10 +42,11 @@ interface ObstacleHatch {
   texture: THREE.CanvasTexture;
 }
 
-const MAX_OBSTACLE_BOXES = 16;
-const MAX_PATH_SEGMENTS = 32;
-const MAX_PATH_MARKERS = 20;
-const MAX_PAD_BOXES = 48;
+/** Caps enough for the full farm: ~31 colliders and ~22 unlocked pads. */
+const MAX_OBSTACLE_BOXES = 48;
+const MAX_PATH_SEGMENTS = 64;
+const MAX_PATH_MARKERS = 64;
+const MAX_PAD_BOXES = 64;
 const LINE_Y = 0.08;
 const LINE_HEIGHT = 0.025;
 const LINE_THICKNESS = 0.08;
@@ -415,8 +419,11 @@ function drawEmployeePaths(
   markers: ReturnType<typeof markerController>,
 ): void {
   void overlay;
-  for (const id of AUTOMATION_ORDER) {
-    if (!state.automation[id]) {
+  // Hires plus the harvester machine; `isEmployeeActive` gates the machine on
+  // its upgrade track the same way the sim does.
+  const ids: readonly AutomationId[] = [...AUTOMATION_ORDER, 'harvester'];
+  for (const id of ids) {
+    if (!isEmployeeActive(state, id)) {
       continue;
     }
     const employee = state.employees[id];
@@ -450,6 +457,13 @@ function drawTargets(
   markers.set(STATION_POINTS.kitchen, 0.24);
   markers.set(STATION_POINTS.stand, 0.24);
   markers.set(getTrashPoint(), 0.24);
+  // Animal gates the Caretaker delivers to, when the yard exists.
+  if (state.buildings.chickenArea && state.coops[0]) {
+    markers.set(getCoopFrontPoint(state.coops[0]), 0.3);
+  }
+  if (state.buildings.dairy.built) {
+    markers.set(getDairyGatePoint(), 0.3);
+  }
   for (const weasel of state.weasels) {
     markers.set({ x: weasel.x, z: weasel.z }, 0.14);
     const coop = state.coops[weasel.targetCoop];

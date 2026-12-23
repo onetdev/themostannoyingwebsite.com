@@ -234,6 +234,24 @@ describe('ground materials', () => {
       expect(width).toBeCloseTo(first.width * layout.pixelsPerUnit, 5);
       expect(height).toBeCloseTo(first.depth * layout.pixelsPerUnit, 5);
 
+      const trashLink = FARM_PATH_PATCHES.find(
+        (patch) =>
+          patch.x === 3.5 &&
+          patch.z === 20 &&
+          patch.width === 1 &&
+          patch.depth === 4,
+      );
+      expect(trashLink).toBeDefined();
+      if (!trashLink) return;
+      expect(ground.clips[0]?.rects).toContainEqual([
+        (trashLink.x - trashLink.width / 2 + GROUND_WIDTH / 2) *
+          layout.pixelsPerUnit,
+        (trashLink.z - trashLink.depth / 2 + GROUND_DEPTH / 2) *
+          layout.pixelsPerUnit,
+        trashLink.width * layout.pixelsPerUnit,
+        trashLink.depth * layout.pixelsPerUnit,
+      ]);
+
       // The second fill is the dirt pattern covering the whole baked canvas.
       expect(ground.fillRects[1]?.fillStyle).toMatchObject({
         kind: 'pattern',

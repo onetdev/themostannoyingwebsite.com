@@ -350,7 +350,8 @@ export function createDairy(world: FarmWorld): DairyView {
   root.position.set(FARM_LAYOUT.dairy.x, 0, FARM_LAYOUT.dairy.z);
   world.scene.add(root);
   root.visible = false;
-  // The fenced pasture, shed, cows and milk cans are authored in
+  // The fenced cattle-area yard, cows and milk cans (the `dairy` state/building
+  // name is legacy; display copy reads "cattle area") are authored in
   // `dairy-l1..l3.glb`; placeholders are rebound to the GLB nodes on mount.
   const milkCans: THREE.Object3D[] = [];
   for (let index = 0; index < 3; index += 1) {

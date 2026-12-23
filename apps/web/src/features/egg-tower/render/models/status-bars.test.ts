@@ -1,9 +1,9 @@
 import {
   createInitialState,
-  DAIRY_FILL_INTERVAL,
   DAIRY_PRODUCT_CAPACITY,
-  getDairyCapacity,
+  getBreadCapacity,
   getDerivedStats,
+  getMilkStorageCapacity,
   MILK_INTERVAL_SECONDS,
 } from '../../game';
 import {
@@ -39,7 +39,7 @@ describe('world status bar computations', () => {
     ).toBeNull();
   });
 
-  it('fills the dairy milking bar over the milk interval and flashes when full', () => {
+  it('fills the cattle milking bar over the milk interval and flashes when full', () => {
     const base = createInitialState();
     expect(getDairyMilkingStatus(base).state).toBe('idle');
 
@@ -47,6 +47,7 @@ describe('world status bar computations', () => {
       ...base,
       buildings: {
         ...base.buildings,
+        silo: { ...base.buildings.silo, built: true, wheat: 4 },
         dairy: {
           ...base.buildings.dairy,
           built: true,
@@ -68,7 +69,7 @@ describe('world status bar computations', () => {
         ...built.buildings,
         dairy: {
           ...built.buildings.dairy,
-          milk: getDairyCapacity(1),
+          milk: getMilkStorageCapacity(base.buildings),
           fillTimer: 0,
         },
       },
@@ -78,22 +79,30 @@ describe('world status bar computations', () => {
       state: 'full',
     });
 
-    const legacy = {
+    // An empty silo pauses production without resetting fill progress.
+    const unfed = {
       ...built,
       buildings: {
         ...built.buildings,
+        silo: { ...built.buildings.silo, wheat: 0 },
+      },
+    };
+    expect(getDairyMilkingStatus(unfed)).toEqual({ ratio: 0, state: 'idle' });
+
+    // Milk storage tiers raise the full threshold.
+    const tiered = {
+      ...built,
+      buildings: {
+        ...built.buildings,
+        milkStorage1: true,
         dairy: {
           ...built.buildings.dairy,
-          cows: 0,
-          milk: 0,
-          fillTimer: DAIRY_FILL_INTERVAL / 2,
+          milk: getMilkStorageCapacity(base.buildings),
+          fillTimer: 0,
         },
       },
     };
-    expect(getDairyMilkingStatus(legacy)).toEqual({
-      ratio: 0.5,
-      state: 'progress',
-    });
+    expect(getDairyMilkingStatus(tiered)).toEqual({ ratio: 0, state: 'idle' });
   });
 
   it('reports bakery mill and bake bars only while work is possible', () => {
@@ -128,6 +137,18 @@ describe('world status bar computations', () => {
     expect(getProcessingBarStatuses(millFull).mill).toEqual({
       ratio: 1,
       state: 'full',
+    });
+
+    // Bread storage tiers raise the full threshold for the bake bar.
+    const breadTier = getBreadCapacity(base.buildings);
+    const breadFull = {
+      ...baking,
+      buildings: { ...baking.buildings, breadStorage1: true },
+      kitchen: { ...baking.kitchen, bread: breadTier },
+    };
+    expect(getProcessingBarStatuses(breadFull).bake).toEqual({
+      ratio: 0.5,
+      state: 'progress',
     });
   });
 

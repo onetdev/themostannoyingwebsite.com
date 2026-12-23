@@ -34,6 +34,7 @@ export const MODEL_NAMES = [
   'silo-l1',
   'silo-l2',
   'silo-l3',
+  // Cattle-area models keep their original `dairy-*` file names on disk.
   'dairy-l1',
   'dairy-l2',
   'dairy-l3',

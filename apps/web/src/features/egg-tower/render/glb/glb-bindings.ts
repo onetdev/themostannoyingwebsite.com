@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {
+  type AutomationId,
   COOP_UPGRADE_MAX_LEVEL,
   DAIRY_MAX_LEVEL,
   DATA_CENTER_MAX_LEVEL,
@@ -252,10 +253,12 @@ export function createRuntimeGlbBindings(
     }),
   );
 
-  // Employees: one authored variant per role, carried stack stays live.
-  const employeeMounts = new Map<EmployeeView, GlbMount>();
+  // Employees: one authored variant per crew role (`employee-l1..l5` by
+  // FULL_CREW_ORDER index), carried stack stays live. The cat is procedural
+  // and never mounts a GLB, so it is skipped here.
+  const employeeMounts = new Map<AutomationId, GlbMount>();
   for (const id of FULL_CREW_ORDER) {
-    const view = targets.employees.views[id];
+    const view: EmployeeView = targets.employees.views[id];
     const fallback = view.rig;
     const carried = createAnchorAttachment(view.carried.parent, 'carry');
     const mount = track(
@@ -271,11 +274,11 @@ export function createRuntimeGlbBindings(
         },
       }),
     );
-    employeeMounts.set(view, mount);
+    employeeMounts.set(id, mount);
   }
 
   // Harvester machine: a single authored GLB with its carry anchor.
-  const harvesterView = targets.employees.views.harvester;
+  const harvesterView: EmployeeView = targets.employees.views.harvester;
   const harvesterCarried = createAnchorAttachment(
     harvesterView.carried.parent,
     'carry',
@@ -447,7 +450,7 @@ export function createRuntimeGlbBindings(
         const data = state.coops[index];
         coopMounts[index]?.setModel(
           data
-            ? modelName('coop', data.quotaLevel, COOP_UPGRADE_MAX_LEVEL)
+            ? modelName('coop', state.upgrades.coop, COOP_UPGRADE_MAX_LEVEL)
             : null,
         );
       });
@@ -458,10 +461,8 @@ export function createRuntimeGlbBindings(
       trashMount.setModel('trash.glb');
       workerMount.setModel('worker.glb');
 
-      for (const id of FULL_CREW_ORDER) {
-        const view = targets.employees.views[id];
-        const index = FULL_CREW_ORDER.indexOf(id) + 1;
-        employeeMounts.get(view)?.setModel(`employee-l${index}.glb`);
+      for (const [index, id] of FULL_CREW_ORDER.entries()) {
+        employeeMounts.get(id)?.setModel(`employee-l${index + 1}.glb`);
       }
       harvesterMount.setModel('harvester.glb');
 

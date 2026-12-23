@@ -41,12 +41,45 @@ describe('debug overlay data sources', () => {
   it('exposes active purchase pads for the overlay', () => {
     const state = buyStation(createInitialState(), 'chicken-area');
     const stations = getPurchaseStations(state);
-    expect(stations.some((station) => station.kind === 'coop-quota')).toBe(
+    const ids = stations.map((station) => station.id);
+    // The coop branch now sells egg-storage tiers, the coop upgrade and the
+    // add-hen pad instead of the retired quota/storage coop pads.
+    expect(ids).toContain('egg-storage-1');
+    expect(ids).toContain('upgrade-coop');
+    expect(ids).toContain('add-hen');
+    expect(ids).not.toContain('egg-storage-2');
+    expect(stations.some((station) => station.kind === 'egg-storage')).toBe(
       true,
     );
-    expect(stations.some((station) => station.kind === 'coop-storage')).toBe(
-      true,
+    expect(ids.some((id) => /coop-\d+-(quota|storage)/.test(id))).toBe(false);
+  });
+
+  it('draws an outline box for every unlocked purchase station', () => {
+    const world = createFarmWorld(null);
+    const overlay = createDebugOverlay(world);
+    const state = buyStation(createInitialState(), 'chicken-area');
+    state.cheats.debugPaths = true;
+    state.buildings.wellBuilt = true;
+    state.buildings.pierBuilt = true;
+
+    syncDebugOverlay(overlay, state);
+
+    const unlocked = getPurchaseStations(state).filter(
+      (station) => !station.locked,
     );
+    const visibleBoxes = overlay.padBoxes.filter((box) =>
+      box.meshes.every((mesh) => mesh.visible),
+    );
+    expect(visibleBoxes).toHaveLength(unlocked.length);
+    // Boxes are centred on their station, including the wide pier deck.
+    unlocked.forEach((station, index) => {
+      const north = visibleBoxes[index]?.meshes[0];
+      expect(north?.position.x).toBeCloseTo(station.x);
+      expect(north?.position.z).toBeCloseTo(
+        station.z - (station.depth ?? station.radius * 2) / 2,
+      );
+    });
+    world.dispose();
   });
 });
 

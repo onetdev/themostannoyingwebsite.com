@@ -1,7 +1,7 @@
 import type * as THREE from 'three';
 import {
   type GameState,
-  getCoopEggCapacity,
+  getCoopEggCapacityForBuildings,
   getCoopLayInterval,
   getDerivedStats,
   type PurchaseStation,
@@ -309,7 +309,7 @@ function syncCoopProgress(
   data: GameState['coops'][number],
   state: GameState,
 ): void {
-  const eggCapacity = getCoopEggCapacity(data.storageLevel);
+  const eggCapacity = getCoopEggCapacityForBuildings(state.buildings);
   const layInterval = getCoopLayInterval();
   const isFull = data.eggs + data.rotten >= eggCapacity;
   const fed = state.buildings.silo.built && state.buildings.silo.wheat > 0;

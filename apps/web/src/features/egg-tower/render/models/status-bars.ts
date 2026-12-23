@@ -1,12 +1,10 @@
 import {
-  BREAD_CAPACITY,
-  DAIRY_FILL_INTERVAL,
-  DAIRY_MAX_LEVEL,
   DAIRY_PRODUCT_CAPACITY,
   FLOUR_CAPACITY,
   type GameState,
-  getDairyCapacity,
+  getBreadCapacity,
   getDerivedStats,
+  getMilkStorageCapacity,
   MILK_INTERVAL_SECONDS,
 } from '../../game';
 import type { ProgressBarState } from '../core/progress';
@@ -56,16 +54,16 @@ export function getWheatHandPickStatus(
   };
 }
 
+/** Cattle-area milk capacity from the cattle-area flag and milk-storage tiers. */
 function getDairyCapacityForState(state: GameState): number {
-  const dairy = state.buildings.dairy;
-  const level = Math.min(
-    DAIRY_MAX_LEVEL,
-    Math.max(1, Math.floor(dairy.level || 1)),
-  );
-  return getDairyCapacity(level);
+  return getMilkStorageCapacity(state.buildings);
 }
 
-/** Dairy cow milking fill: 0→1 over one milk interval; flashes full when full. */
+/**
+ * Cattle milking fill: 0→1 over one milk interval, flashing full at the milk
+ * storage capacity. Mirrors `updateDairy`: no cows or an empty silo pauses the
+ * bar, and a full pasture holds it at 100%.
+ */
 export function getDairyMilkingStatus(state: GameState): WorldBarStatus {
   const dairy = state.buildings.dairy;
   if (!dairy.built) {
@@ -75,12 +73,15 @@ export function getDairyMilkingStatus(state: GameState): WorldBarStatus {
     return { ratio: 1, state: 'full' };
   }
   const cows = Math.max(0, Math.floor(dairy.cows));
-  // Newer sim advances the timer by `dt * cows` against
-  // `MILK_INTERVAL_SECONDS`; legacy farms without cows use the old fill
-  // interval so the bar still reflects the legacy timer.
-  const interval = cows > 0 ? MILK_INTERVAL_SECONDS : DAIRY_FILL_INTERVAL;
-  const ratio = clamp01(dairy.fillTimer / interval);
-  if (ratio <= 0 && cows <= 0) {
+  if (cows <= 0) {
+    return IDLE;
+  }
+  const silo = state.buildings.silo;
+  if (!silo.built || silo.wheat <= 0) {
+    return IDLE;
+  }
+  const ratio = clamp01(dairy.fillTimer / MILK_INTERVAL_SECONDS);
+  if (ratio <= 0) {
     return IDLE;
   }
   return { ratio, state: 'progress' };
@@ -114,7 +115,10 @@ function getBakeStatus(state: GameState, bakeDuration: number): WorldBarStatus {
     return IDLE;
   }
   const kitchen = state.kitchen;
-  if (kitchen.bread + kitchen.breadRotten >= BREAD_CAPACITY) {
+  if (
+    kitchen.bread + kitchen.breadRotten >=
+    getBreadCapacity(state.buildings)
+  ) {
     return { ratio: 1, state: 'full' };
   }
   if (kitchen.flour < 1 || kitchen.raw < 1) {
