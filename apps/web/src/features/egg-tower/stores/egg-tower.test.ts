@@ -151,33 +151,17 @@ describe('Egg Tower save store', () => {
     expect(useEggTowerStore.getState().game.statsHistory).toEqual(statsHistory);
   });
 
-  it('migrates a legacy v2 save with four-value history on rehydrate', async () => {
+  it('falls back to a fresh farm for a foreign save version on rehydrate', async () => {
     const initial = useEggTowerStore.getState().game;
-    const legacyGame = {
+    const foreignGame = {
       ...initial,
       version: 2,
-      elapsed: 60,
-      stats: {
-        ...initial.stats,
-        eggsLaid: 12,
-        eggsCollected: 10,
-        eggsCooked: 6,
-        eggsSold: 4,
-      },
-      coops: [
-        ...initial.coops,
-        { ...initial.coops[0], id: 'coop-2' },
-        { ...initial.coops[0], id: 'coop-3' },
-      ],
-      statsHistory: {
-        from: 0,
-        base: [0, 0, 0, 0],
-        steps: [[12, 10, 6, 4]],
-      },
+      elapsed: 90,
+      coins: 999,
     };
     window.localStorage.setItem(
       EGG_TOWER_SAVE_KEY,
-      JSON.stringify({ state: { game: legacyGame }, version: 2 }),
+      JSON.stringify({ state: { game: foreignGame }, version: 2 }),
     );
 
     const parseSavedState = jest.mocked(gameModule.parseSavedState);
@@ -187,30 +171,8 @@ describe('Egg Tower save store', () => {
 
     const loaded = useEggTowerStore.getState().game;
     expect(loaded.version).toBe(EGG_TOWER_SAVE_VERSION);
-    expect(loaded.coops).toHaveLength(1);
-    expect(loaded.statsHistory).toEqual([
-      sample(0),
-      sample(60, {
-        eggsLaid: 12,
-        eggsCollected: 10,
-        eggsCooked: 6,
-        eggsSold: 4,
-      }),
-    ]);
-
-    const stored = JSON.parse(
-      window.localStorage.getItem(EGG_TOWER_SAVE_KEY) ?? '{}',
-    ) as {
-      version?: number;
-      state?: { game?: { version?: number; statsHistory?: unknown } };
-    };
-    expect(stored.version).toBe(EGG_TOWER_SAVE_VERSION);
-    expect(stored.state?.game?.version).toBe(EGG_TOWER_SAVE_VERSION);
-    expect(stored.state?.game?.statsHistory).toEqual({
-      from: 0,
-      base: [0, 0, 0, 0, 0, 0, 0, 0],
-      steps: [[12, 10, 6, 4, 0, 0, 0, 0]],
-    });
+    expect(loaded.elapsed).toBe(0);
+    expect(loaded.coins).toBe(initial.coins);
   });
 
   it('marks the store hydrated when rehydrating without a saved game', async () => {

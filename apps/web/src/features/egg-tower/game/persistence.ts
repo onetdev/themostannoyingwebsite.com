@@ -2,7 +2,6 @@ import {
   AUTOMATION_ORDER,
   type AutomationId,
   BREAD_CAPACITY,
-  COOP_UPGRADE_MAX_LEVEL,
   CUSTOMER_COLOR_COUNT,
   createDefaultAutomation,
   createDefaultUpgrades,
@@ -13,19 +12,22 @@ import {
   EGG_TOWER_SAVE_VERSION,
   FARM_LAYOUT,
   FLOUR_CAPACITY,
-  getCoopEggCapacity,
-  getDairyCapacity,
+  getCoopEggCapacityForBuildings,
   getDerivedStats,
   getEmployeeCarryCapacity,
   getHenCapacity,
+  getMilkStorageCapacity,
   getQueueSlot,
   getSiloCapacity,
+  getTrashCapacity,
   getWheatClumpPositions,
+  HALF_DAY_SECONDS,
   LOAN_OFFER_ORDER,
   LOAN_OFFERS,
   MAX_COWS,
   PICKUP_TRUCK_CAPACITY,
   SILO_MAX_LEVEL,
+  TRASH_MAX_LEVEL,
   UPGRADE_DEFINITIONS,
   type UpgradeId,
 } from './config';
@@ -105,13 +107,16 @@ function readUpgrades(raw: unknown): UpgradeLevels {
 }
 
 function readAutomation(raw: unknown): AutomationState {
-  if (!isRecord(raw)) {
-    return createDefaultAutomation();
-  }
   const automation = createDefaultAutomation();
+  if (!isRecord(raw)) {
+    return automation;
+  }
   for (const id of AUTOMATION_ORDER) {
     automation[id] = raw[id] === true;
   }
+  // The harvester machine flag lives beside the hires; it is owned by the
+  // `harvester` upgrade track but can be reset separately (firing the machine).
+  automation.harvester = raw.harvester === true;
   return automation;
 }
 
@@ -144,46 +149,24 @@ function readLoanEntry(raw: unknown): LoanState | null {
   };
 }
 
-function readLoans(rawLoans: unknown, rawLegacyLoan: unknown): LoanState[] {
-  if (Array.isArray(rawLoans)) {
-    const seen = new Set<LoanOfferId>();
-    const loans: LoanState[] = [];
-    for (const entry of rawLoans) {
-      const loan = readLoanEntry(entry);
-      if (!loan || seen.has(loan.id)) {
-        continue;
-      }
-      seen.add(loan.id);
-      loans.push(loan);
-      if (loans.length >= LOAN_OFFER_ORDER.length) {
-        break;
-      }
-    }
-    return loans;
+function readLoans(rawLoans: unknown): LoanState[] {
+  if (!Array.isArray(rawLoans)) {
+    return [];
   }
-  // Version 2 saves used a single mandatory $3,000 barn loan; migrate it into
-  // a taken Medium offer when the save actually has any loan activity.
-  if (isRecord(rawLegacyLoan)) {
-    const remaining = roundCurrency(readNonNegative(rawLegacyLoan.remaining));
-    const paid = roundCurrency(readNonNegative(rawLegacyLoan.paid));
-    const active = remaining > 0 || paid > 0;
-    if (!active) {
-      return [];
+  const seen = new Set<LoanOfferId>();
+  const loans: LoanState[] = [];
+  for (const entry of rawLoans) {
+    const loan = readLoanEntry(entry);
+    if (!loan || seen.has(loan.id)) {
+      continue;
     }
-    const offer = LOAN_OFFERS.medium;
-    const loan: LoanState = {
-      id: 'medium',
-      remaining: Math.min(offer.principal, remaining),
-      paid: Math.min(offer.principal, paid),
-      milestonesReached: clampInt(rawLegacyLoan.milestonesReached, 0, 4),
-    };
-    loan.paid = Math.min(
-      loan.paid,
-      roundCurrency(offer.principal - loan.remaining),
-    );
-    return [loan];
+    seen.add(loan.id);
+    loans.push(loan);
+    if (loans.length >= LOAN_OFFER_ORDER.length) {
+      break;
+    }
   }
-  return [];
+  return loans;
 }
 
 function readExplosions(raw: unknown): ExplosionState[] {
@@ -243,8 +226,8 @@ function readStats(
     goodsRotten: readNonNegative(raw.goodsRotten),
     goodsTrashed: readNonNegative(raw.goodsTrashed),
     customersExploded: readNonNegative(raw.customersExploded),
-    wheatHarvested: readNonNegative(raw.wheatHarvested ?? raw.cornHarvested),
-    breadBaked: readNonNegative(raw.breadBaked ?? raw.cornbreadBaked),
+    wheatHarvested: readNonNegative(raw.wheatHarvested),
+    breadBaked: readNonNegative(raw.breadBaked),
     milkProduced: readNonNegative(raw.milkProduced),
     milkCollected: readNonNegative(raw.milkCollected),
     milkChurned: readNonNegative(raw.milkChurned),
@@ -262,10 +245,9 @@ function readHistoryTotals(raw: unknown): StatHistoryTotals | null {
 }
 
 /**
- * Reads the packed one-hour stat history. A missing history in an older save
+ * Reads the packed one-hour stat history. A missing or malformed history
  * starts a fresh baseline from the saved counters instead of inventing a
- * misleading line back to zero. Any malformed or inconsistent history is
- * discarded the same way.
+ * misleading line back to zero.
  */
 function readStatsHistory(
   raw: unknown,
@@ -323,7 +305,12 @@ function readStatsHistory(
   return history;
 }
 
-function readCoops(raw: unknown, fallback: CoopState[]): CoopState[] {
+function readCoops(
+  raw: unknown,
+  fallback: CoopState[],
+  buildings: GameState['buildings'],
+  coopLevel: number,
+): CoopState[] {
   if (!Array.isArray(raw)) {
     return fallback;
   }
@@ -333,67 +320,25 @@ function readCoops(raw: unknown, fallback: CoopState[]): CoopState[] {
       savedCoops.set(entry.id, entry);
     }
   }
+  const eggCapacity = getCoopEggCapacityForBuildings(buildings);
+  const henCapacity = getHenCapacity(coopLevel);
 
   return fallback.map((coop) => {
     const saved = savedCoops.get(coop.id);
     if (!saved) {
       return coop;
     }
-    // Legacy saves stored a single per-coop speed level; treat it as quota.
-    const quotaLevel = clampInt(
-      saved.quotaLevel ?? saved.speedLevel,
-      1,
-      COOP_UPGRADE_MAX_LEVEL,
-    );
-    const storageLevel = clampInt(
-      saved.storageLevel ?? saved.speedLevel,
-      1,
-      COOP_UPGRADE_MAX_LEVEL,
-    );
     return {
       ...coop,
       unlocked: saved.unlocked === true,
-      hens: clampInt(saved.hens, 0, getHenCapacity(quotaLevel)),
-      eggs: Math.floor(
-        Math.min(readNonNegative(saved.eggs), getCoopEggCapacity(storageLevel)),
-      ),
-      rotten: Math.floor(
-        Math.min(
-          readNonNegative(saved.rotten),
-          getCoopEggCapacity(storageLevel),
-        ),
-      ),
+      hens: clampInt(saved.hens, 0, henCapacity),
+      eggs: Math.floor(Math.min(readNonNegative(saved.eggs), eggCapacity)),
+      rotten: Math.floor(Math.min(readNonNegative(saved.rotten), eggCapacity)),
       rotTimer: Math.min(readNonNegative(saved.rotTimer), EGG_ROT_SECONDS),
       layTimer: readNonNegative(saved.layTimer),
       bank: roundCurrency(readNonNegative(saved.bank)),
-      quotaLevel,
-      quotaBank: roundCurrency(
-        readNonNegative(saved.quotaBank ?? saved.speedBank),
-      ),
-      storageLevel,
-      storageBank: roundCurrency(readNonNegative(saved.storageBank)),
     };
   });
-}
-
-/**
- * Resolves whether a loaded farm keeps a chicken area.
- *
- * Legacy saves (v2–v4) always shipped a pre-built coop, so an old farm keeps
- * its flock regardless of the stored coop flags. A v5 save only has a chicken
- * area when the player bought one (`buildings.chickenArea`/unlocked coop).
- */
-function resolveLegacyChickenArea(
-  buildings: GameState['buildings'],
-  coops: readonly CoopState[],
-  version: unknown,
-): boolean {
-  const legacyPreBuiltCoop = typeof version === 'number' && version < 5;
-  return (
-    buildings.chickenArea ||
-    coops.some((coop) => coop.unlocked) ||
-    legacyPreBuiltCoop
-  );
 }
 
 const MAX_SAVED_CUSTOMERS = 64;
@@ -424,8 +369,8 @@ function readCoordinate(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : 0;
 }
 
-// Only products customers can actually order; legacy saves that name other
-// goods fall back to rawEgg instead of producing an unservable line.
+// Only products customers can actually order; saves that name other goods fall
+// back to rawEgg instead of producing an unservable line.
 const ORDER_PRODUCTS: readonly ProductId[] = [
   'rawEgg',
   'cookedEgg',
@@ -435,22 +380,11 @@ const ORDER_PRODUCTS: readonly ProductId[] = [
   'butter',
 ];
 
-// v2/v3 saves predate the wheat/flour/bread rename; map legacy product ids to
-// their v4 equivalents at the parse boundary.
-const LEGACY_PRODUCT_ALIASES: Record<string, ProductId> = {
-  corn: 'wheat',
-  cornmeal: 'flour',
-  cornbread: 'bread',
-};
-
 function readProductId(raw: unknown): ProductId | null {
   if (typeof raw !== 'string') {
     return null;
   }
-  const aliased = LEGACY_PRODUCT_ALIASES[raw] ?? raw;
-  return ORDER_PRODUCTS.includes(aliased as ProductId)
-    ? (aliased as ProductId)
-    : null;
+  return ORDER_PRODUCTS.includes(raw as ProductId) ? (raw as ProductId) : null;
 }
 
 function readOrder(raw: unknown, demand: number): OrderLine[] {
@@ -549,16 +483,16 @@ function readStand(raw: unknown, initial: GameState): QueueStandState {
       readNonNegative(raw.cookedRotTimer),
       EGG_ROT_SECONDS,
     ),
-    bread: readNonNegative(raw.bread ?? raw.cornbread),
+    bread: readNonNegative(raw.bread),
     milk: readNonNegative(raw.milk),
     cheese: readNonNegative(raw.cheese),
     butter: readNonNegative(raw.butter),
-    breadRotten: readNonNegative(raw.breadRotten ?? raw.cornbreadRotten),
+    breadRotten: readNonNegative(raw.breadRotten),
     milkRotten: readNonNegative(raw.milkRotten),
     cheeseRotten: readNonNegative(raw.cheeseRotten),
     butterRotten: readNonNegative(raw.butterRotten),
     breadRotTimer: Math.min(
-      readNonNegative(raw.breadRotTimer ?? raw.cornbreadRotTimer),
+      readNonNegative(raw.breadRotTimer),
       EGG_ROT_SECONDS,
     ),
     milkRotTimer: Math.min(readNonNegative(raw.milkRotTimer), EGG_ROT_SECONDS),
@@ -634,7 +568,7 @@ function readEmployee(raw: unknown, fallback: EmployeeState): EmployeeState {
       readNonNegative(raw.carriedRotTimer),
       EGG_ROT_SECONDS,
     ),
-    carriedWheat: readNonNegative(raw.carriedWheat ?? raw.carriedCorn),
+    carriedWheat: readNonNegative(raw.carriedWheat),
     carriedMilk: readNonNegative(raw.carriedMilk),
     carriedSpecialty: readSpecialtyCarry(raw.carriedSpecialty),
   };
@@ -651,7 +585,7 @@ function readSpecialtyCarry(
     if (!isRecord(entry)) {
       continue;
     }
-    const product = entry.product === 'cornbread' ? 'bread' : entry.product;
+    const product = entry.product;
     if (
       product !== 'bread' &&
       product !== 'milk' &&
@@ -694,6 +628,12 @@ function clampEmployeeCarry(
   };
 }
 
+/** Employee records: the hired crew plus the harvester machine. */
+const EMPLOYEE_IDS: readonly AutomationId[] = [
+  ...AUTOMATION_ORDER,
+  'harvester',
+];
+
 function readEmployees(
   raw: unknown,
   fallback: Record<AutomationId, EmployeeState>,
@@ -703,7 +643,7 @@ function readEmployees(
     return fallback;
   }
   const employees = {} as Record<AutomationId, EmployeeState>;
-  for (const id of AUTOMATION_ORDER) {
+  for (const id of EMPLOYEE_IDS) {
     employees[id] = clampEmployeeCarry(
       readEmployee(raw[id], fallback[id]),
       getEmployeeCarryCapacity(upgrades, id),
@@ -757,18 +697,12 @@ function readKitchen(
       readNonNegative(raw.cookedRotTimer),
       EGG_ROT_SECONDS,
     ),
-    flour: Math.min(
-      Math.floor(readNonNegative(raw.flour ?? raw.cornmeal)),
-      FLOUR_CAPACITY,
-    ),
+    flour: Math.min(Math.floor(readNonNegative(raw.flour)), FLOUR_CAPACITY),
     flourRotten: Math.min(
-      Math.floor(readNonNegative(raw.flourRotten ?? raw.cornmealRotten)),
+      Math.floor(readNonNegative(raw.flourRotten)),
       FLOUR_CAPACITY,
     ),
-    bread: Math.min(
-      Math.floor(readNonNegative(raw.bread ?? raw.cornbread)),
-      BREAD_CAPACITY,
-    ),
+    bread: Math.min(Math.floor(readNonNegative(raw.bread)), BREAD_CAPACITY),
     milk: Math.min(
       Math.floor(readNonNegative(raw.milk)),
       DAIRY_PRODUCT_CAPACITY,
@@ -786,7 +720,7 @@ function readKitchen(
       DAIRY_PRODUCT_CAPACITY,
     ),
     breadRotten: Math.min(
-      Math.floor(readNonNegative(raw.breadRotten ?? raw.cornbreadRotten)),
+      Math.floor(readNonNegative(raw.breadRotten)),
       BREAD_CAPACITY,
     ),
     cheeseRotten: Math.min(
@@ -801,11 +735,11 @@ function readKitchen(
     churnTimer: readNonNegative(raw.churnTimer),
     millTimer: readNonNegative(raw.millTimer),
     flourRotTimer: Math.min(
-      readNonNegative(raw.flourRotTimer ?? raw.cornmealRotTimer),
+      readNonNegative(raw.flourRotTimer),
       EGG_ROT_SECONDS,
     ),
     breadRotTimer: Math.min(
-      readNonNegative(raw.breadRotTimer ?? raw.cornbreadRotTimer),
+      readNonNegative(raw.breadRotTimer),
       EGG_ROT_SECONDS,
     ),
     milkRotTimer: Math.min(readNonNegative(raw.milkRotTimer), EGG_ROT_SECONDS),
@@ -847,64 +781,63 @@ function readWheatField(raw: unknown): WheatClumpState[] {
 function readBuildings(
   raw: unknown,
   initial: GameState,
-  hadLegacyKitchen: boolean,
+  trashUpgradeLevel: number,
 ): BuildingsState {
-  // Saves from before the barn plot have either no `buildings` object or one
-  // without the barn flags while still carrying a `kitchen` object. Treat
-  // that as a built barn/scythe/silo so existing farms do not regress.
-  const rawIsRecord = isRecord(raw);
-  const rawHasBarnFlag =
-    rawIsRecord &&
-    ('barnBuilt' in raw || 'scythe' in raw || 'bakery' in raw || 'silo' in raw);
-  const legacyKitchen = hadLegacyKitchen && !rawHasBarnFlag;
-  if (!rawIsRecord) {
-    return {
-      ...initial.buildings,
-      barnBuilt: legacyKitchen,
-      scythe: legacyKitchen,
-      silo: { ...initial.buildings.silo, built: true },
-    };
+  if (!isRecord(raw)) {
+    return initial.buildings;
   }
   const siloRaw = isRecord(raw.silo) ? raw.silo : {};
   const dairyRaw = isRecord(raw.dairy) ? raw.dairy : {};
-  // The silo is pre-built at level 1 on modern maps. Normalize legacy saves
-  // whose silo was still unbuilt so existing farms are not blocked by the
-  // starter gating change; a saved level is kept when valid (at least 1).
-  const siloBuilt = true;
+  const trashRaw = isRecord(raw.trash) ? raw.trash : {};
+  const storageFlags = {
+    eggStorage1: raw.eggStorage1 === true,
+    eggStorage2: raw.eggStorage2 === true,
+    breadStorage1: raw.breadStorage1 === true,
+    breadStorage2: raw.breadStorage2 === true,
+    milkStorage1: raw.milkStorage1 === true,
+    milkStorage2: raw.milkStorage2 === true,
+  };
   const siloLevel = clampInt(siloRaw.level, 1, SILO_MAX_LEVEL);
-  const dairyBuilt = dairyRaw.built === true;
-  const dairyLevel = dairyBuilt
-    ? clampInt(dairyRaw.level, 1, DAIRY_MAX_LEVEL)
-    : 1;
+  const trashLevel = clampInt(trashRaw.level, 1, TRASH_MAX_LEVEL);
   return {
     chickenArea: raw.chickenArea === true,
     chickenBank: roundCurrency(readNonNegative(raw.chickenBank)),
-    barnBuilt: raw.barnBuilt === true || legacyKitchen,
+    barnBuilt: raw.barnBuilt === true,
     barnBank: roundCurrency(readNonNegative(raw.barnBank)),
-    scythe: raw.scythe === true || legacyKitchen,
+    scythe: raw.scythe === true,
     bakery: raw.bakery === true,
     bakeryBank: roundCurrency(readNonNegative(raw.bakeryBank)),
+    coldCellar: raw.coldCellar === true,
+    // The silo is pre-built at level 1 on the current map.
     silo: {
-      built: siloBuilt,
+      built: true,
       wheat: Math.min(
-        readNonNegative(siloRaw.wheat ?? siloRaw.corn),
+        readNonNegative(siloRaw.wheat),
         getSiloCapacity(siloLevel),
       ),
       level: siloLevel,
       bank: roundCurrency(readNonNegative(siloRaw.bank)),
     },
     dairy: {
-      built: dairyBuilt,
+      built: dairyRaw.built === true,
       cows: clampInt(dairyRaw.cows, 0, MAX_COWS),
       milk: Math.min(
         readNonNegative(dairyRaw.milk),
-        getDairyCapacity(dairyLevel),
+        getMilkStorageCapacity(storageFlags),
       ),
-      level: dairyLevel,
+      level: clampInt(dairyRaw.level, 1, DAIRY_MAX_LEVEL),
       bank: roundCurrency(readNonNegative(dairyRaw.bank)),
       fillTimer: readNonNegative(dairyRaw.fillTimer),
     },
-    wheatField: readWheatField(raw.wheatField ?? raw.cornfield),
+    wellBuilt: raw.wellBuilt === true,
+    dogHouseBuilt: raw.dogHouseBuilt === true,
+    pierBuilt: raw.pierBuilt === true,
+    ...storageFlags,
+    trash: {
+      level: trashLevel,
+      units: clampInt(trashRaw.units, 0, getTrashCapacity(trashUpgradeLevel)),
+    },
+    wheatField: readWheatField(raw.wheatField),
   };
 }
 
@@ -936,7 +869,7 @@ function seedEmployeesForGrid(
   fallback: Record<AutomationId, EmployeeState>,
 ): Record<AutomationId, EmployeeState> {
   const seeded = {} as Record<AutomationId, EmployeeState>;
-  for (const id of AUTOMATION_ORDER) {
+  for (const id of EMPLOYEE_IDS) {
     const current = saved[id] ?? fallback[id];
     const home = fallback[id];
     seeded[id] = {
@@ -963,26 +896,15 @@ function readLamps(raw: unknown, fallback: boolean[]): boolean[] {
   return fallback.map((_, index) => raw[index] === true);
 }
 
-// v2/v3 used the older corn/queue/farmhand shape and v4 had a pre-built coop;
-// the parser normalizes them to the current v5 state instead of discarding
-// progression.
-const LEGACY_SAVE_VERSIONS: readonly number[] = [2, 3, 4];
-
-function isSupportedSaveVersion(value: unknown): boolean {
-  return (
-    value === EGG_TOWER_SAVE_VERSION ||
-    LEGACY_SAVE_VERSIONS.includes(value as number)
-  );
-}
-
 /**
- * Loads and migrates a saved farm state. Any invalid or missing field falls
- * back to the fresh-state default so a stale or hand-edited save can never
- * break the simulation.
+ * Loads a saved farm state. Only the current fresh v6 shape is accepted;
+ * anything older, malformed or missing falls back to a fresh
+ * `createInitialState()` farm so a stale or hand-edited save can never break
+ * the simulation.
  */
 export function parseSavedState(raw: unknown): GameState {
   const initial = createInitialState();
-  if (!isRecord(raw) || !isSupportedSaveVersion(raw.version)) {
+  if (!isRecord(raw) || raw.version !== EGG_TOWER_SAVE_VERSION) {
     return initial;
   }
 
@@ -990,29 +912,18 @@ export function parseSavedState(raw: unknown): GameState {
   const derived = getDerivedStats(upgrades);
   const elapsed = readNonNegative(raw.elapsed);
   const stats = readStats(raw.stats, initial.stats);
-  const restoredBuildings = readBuildings(
-    raw.buildings,
-    initial,
-    raw.kitchen !== undefined,
-  );
-  const restoredCoops = readCoops(raw.coops, initial.coops);
-  // Migrate legacy coops into a built chicken area so old farms keep their
-  // hens, eggs, levels and banks. A save only counts as having a chicken area
-  // when it actually had a built area or an unlocked coop; a fresh v5 save that
-  // never bought one stays without a flock.
-  const migratedChickenArea = resolveLegacyChickenArea(
-    restoredBuildings,
-    restoredCoops,
-    raw.version,
-  );
-  const migratedCoops = restoredCoops.map((coop, index) => ({
+  const buildings = readBuildings(raw.buildings, initial, upgrades.trash);
+  // The coop only exists once the chicken area was bought; keep the flag the
+  // single source of truth even if the saved coop flags disagree.
+  const coops = readCoops(
+    raw.coops,
+    initial.coops,
+    buildings,
+    upgrades.coop,
+  ).map((coop) => ({
     ...coop,
-    unlocked: migratedChickenArea && index === 0,
-    hens: migratedChickenArea && index === 0 ? coop.hens : 0,
+    unlocked: buildings.chickenArea && coop.unlocked,
   }));
-  const migratedBuildings = migratedChickenArea
-    ? { ...restoredBuildings, chickenArea: true }
-    : restoredBuildings;
 
   return {
     ...initial,
@@ -1026,12 +937,7 @@ export function parseSavedState(raw: unknown): GameState {
     purchaseDwell: null,
     coins: roundCurrency(readFinite(raw.coins)),
     gameOver: raw.gameOver === true,
-    // `skyscraperLevel` is the legacy persisted key for the data-center level.
-    dataCenterLevel: clampInt(
-      raw.dataCenterLevel ?? raw.skyscraperLevel,
-      0,
-      DATA_CENTER_MAX_LEVEL,
-    ),
+    dataCenterLevel: clampInt(raw.dataCenterLevel, 0, DATA_CENTER_MAX_LEVEL),
     cheats: {
       godMode: isRecord(raw.cheats) && raw.cheats.godMode === true,
       debugPaths: isRecord(raw.cheats) && raw.cheats.debugPaths === true,
@@ -1048,14 +954,18 @@ export function parseSavedState(raw: unknown): GameState {
       typeof raw.rngState === 'number' && Number.isFinite(raw.rngState)
         ? raw.rngState >>> 0
         : INITIAL_RNG_SEED,
-    loans: readLoans(raw.loans, raw.loan),
+    loans: readLoans(raw.loans),
     explosions: readExplosions(raw.explosions),
     accounting: readAccounting(raw.accounting),
     lamps: readLamps(raw.lamps, initial.lamps),
     marketingRemaining: readNonNegative(raw.marketingRemaining),
+    requestTruckCooldown: Math.min(
+      readNonNegative(raw.requestTruckCooldown),
+      HALF_DAY_SECONDS,
+    ),
     stats,
     statsHistory: readStatsHistory(raw.statsHistory, stats, elapsed),
-    coops: migratedCoops,
+    coops,
     weasels: [],
     nextWeaselTimer:
       raw.nextWeaselTimer === undefined
@@ -1066,7 +976,7 @@ export function parseSavedState(raw: unknown): GameState {
       clampInt(raw.nextWeaselId, 1, 999999),
     ),
     kitchen: readKitchen(raw.kitchen, derived, initial.kitchen),
-    buildings: migratedBuildings,
+    buildings,
     market: isRecord(raw.market)
       ? {
           ...initial.market,
@@ -1085,8 +995,8 @@ export function parseSavedState(raw: unknown): GameState {
         }
       : initial.market,
     // Transient world coordinates are re-seeded for the tile-grid map so a
-    // legacy save can never place the worker, truck or customers inside new
-    // building footprints. The truck's simulated load is not transient: workers
+    // save can never place the worker, truck or customers inside building
+    // footprints. The truck's simulated load is not transient: workers
     // already spent carrying capacity on it, so keep its raw/cooked split and
     // let the next arrival pay it out.
     truck: {
@@ -1096,8 +1006,8 @@ export function parseSavedState(raw: unknown): GameState {
     worker: isRecord(raw.worker)
       ? {
           ...initial.worker,
-          x: FARM_LAYOUT.workerStart.x,
-          z: FARM_LAYOUT.workerStart.z,
+          x: FARM_LAYOUT.playerSpawn.x,
+          z: FARM_LAYOUT.playerSpawn.z,
           facing: readCoordinate(raw.worker.facing),
           handPickTimer: 0,
           handPickTarget: -1,
@@ -1108,9 +1018,7 @@ export function parseSavedState(raw: unknown): GameState {
             readNonNegative(raw.worker.carriedRotTimer),
             EGG_ROT_SECONDS,
           ),
-          carriedWheat: readNonNegative(
-            raw.worker.carriedWheat ?? raw.worker.carriedCorn,
-          ),
+          carriedWheat: readNonNegative(raw.worker.carriedWheat),
           carriedMilk: readNonNegative(raw.worker.carriedMilk),
         }
       : initial.worker,
