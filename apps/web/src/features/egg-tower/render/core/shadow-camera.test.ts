@@ -218,3 +218,64 @@ describe('applyShadowFit', () => {
     );
   });
 });
+
+describe('shadow frustum stability', () => {
+  it('keeps the frustum size constant for a rigidly translating view', () => {
+    const lightDirection = lightDirectionFor(0.5);
+    const width = VIEW_16_9.maxX - VIEW_16_9.minX;
+    const depth = VIEW_16_9.maxZ - VIEW_16_9.minZ;
+    const base = fitShadowCamera({
+      view: VIEW_16_9,
+      lightDirection,
+      mapSize: MAP_SIZE,
+    });
+    for (let step = 1; step <= 20; step += 1) {
+      const shift = step * 0.01;
+      const fit = fitShadowCamera({
+        view: {
+          minX: VIEW_16_9.minX + shift,
+          maxX: VIEW_16_9.minX + shift + width,
+          minZ: VIEW_16_9.minZ + shift,
+          maxZ: VIEW_16_9.minZ + shift + depth,
+        },
+        lightDirection,
+        mapSize: MAP_SIZE,
+      });
+      // The frustum must not resize while the camera slides, or the shadow
+      // texel grid changes and the image shimmers.
+      expect(fit.halfX).toBeCloseTo(base.halfX, 9);
+    }
+  });
+
+  it('bounds the centre step by the camera travel plus one texel per axis', () => {
+    // Each light-space axis is snapped independently, so it advances by at most
+    // (travel + 1 texel). Two axes combine to give the worst case below. A step
+    // beyond this means the snapping grid itself is unstable frame to frame,
+    // which is what produced visible shimmer.
+    const perStep = 0.05 * Math.SQRT2;
+    const lightDirection = lightDirectionFor(0.5);
+    const base = fitShadowCamera({
+      view: VIEW_16_9,
+      lightDirection,
+      mapSize: MAP_SIZE,
+    });
+    const texel = (base.halfX * 2) / MAP_SIZE;
+    let previous = base;
+    for (let step = 1; step <= 20; step += 1) {
+      const fit = fitShadowCamera({
+        view: {
+          minX: VIEW_16_9.minX + step * 0.05,
+          maxX: VIEW_16_9.maxX + step * 0.05,
+          minZ: VIEW_16_9.minZ + step * 0.05,
+          maxZ: VIEW_16_9.maxZ + step * 0.05,
+        },
+        lightDirection,
+        mapSize: MAP_SIZE,
+      });
+      expect(fit.centre.distanceTo(previous.centre)).toBeLessThanOrEqual(
+        Math.SQRT2 * (perStep + texel),
+      );
+      previous = fit;
+    }
+  });
+});

@@ -30,6 +30,7 @@ describe('clampFocusToArea', () => {
     const area = { minX: -20, maxX: 20, minZ: -20, maxZ: 20 };
     const focus = clampFocusToArea({
       worker: { x: 14, z: 19 },
+      focus: { x: 14, z: 19 },
       offsets,
       area,
     });
@@ -43,21 +44,42 @@ describe('clampFocusToArea', () => {
     const area = { minX: -14, maxX: 14, minZ: -20, maxZ: 20 };
     const focus = clampFocusToArea({
       worker: { x: 13, z: 10 },
+      focus: { x: 12.5, z: 9.5 },
       offsets,
       area,
     });
-    // No horizontal slack: the camera keeps following rather than dropping the
-    // worker off the side of the screen.
-    expect(focus.x).toBe(13);
-    expect(focus.z).toBe(10);
+    // No horizontal slack: the eased focus passes through untouched so the
+    // camera keeps following smoothly instead of snapping to the raw worker.
+    expect(focus.x).toBe(12.5);
+    expect(focus.z).toBe(9.5);
+  });
+
+  it('never snaps a free axis to the raw worker position', () => {
+    // Regression: returning `worker` here discarded the eased focus and made
+    // every worker step land on the camera, which reads as shaking.
+    const offsets = { minX: -30, maxX: 30, minZ: -30, maxZ: 30 };
+    const area = { minX: -14, maxX: 14, minZ: -10, maxZ: 23 };
+    const eased = { x: 0.5, z: 0.5 };
+    const focus = clampFocusToArea({
+      worker: { x: 40, z: 40 },
+      focus: eased,
+      offsets,
+      area,
+    });
+    expect(focus).toEqual(eased);
   });
 
   it('never moves the focus when the worker is already inside', () => {
     const offsets = { minX: -8, maxX: 8, minZ: -5, maxZ: 5 };
     const area = { minX: -20, maxX: 20, minZ: -20, maxZ: 20 };
-    expect(clampFocusToArea({ worker: { x: 2, z: 3 }, offsets, area })).toEqual(
-      { x: 2, z: 3 },
-    );
+    expect(
+      clampFocusToArea({
+        worker: { x: 2, z: 3 },
+        focus: { x: 2, z: 3 },
+        offsets,
+        area,
+      }),
+    ).toEqual({ x: 2, z: 3 });
   });
 });
 
@@ -120,7 +142,12 @@ describe('resolveCameraFocus', () => {
             x: FARM.minX + ((FARM.maxX - FARM.minX) * ix) / 4,
             z: FARM.minZ + ((FARM.maxZ - FARM.minZ) * iz) / 4,
           };
-          const focus = resolveCameraFocus({ worker, offsets, area: FARM });
+          const focus = resolveCameraFocus({
+            worker,
+            focus: worker,
+            offsets,
+            area: FARM,
+          });
           const fraction = workerScreenFraction(worker, focus, offsets);
           const worst = Math.max(Math.abs(fraction.x), Math.abs(fraction.z));
           expect({
@@ -137,7 +164,12 @@ describe('resolveCameraFocus', () => {
     // Portrait: the view is narrow, so horizontal slack exists and is used.
     const offsets = offsetsFor(400, 800);
     const worker = { x: FARM.maxX, z: 8 };
-    const focus = resolveCameraFocus({ worker, offsets, area: FARM });
+    const focus = resolveCameraFocus({
+      worker,
+      focus: worker,
+      offsets,
+      area: FARM,
+    });
     // The camera stops before the fence instead of letting the view run off the
     // east edge. The guard may allow a whisker of overscan to keep the worker
     // on screen (see the next test), so allow a small tolerance here.
@@ -151,7 +183,12 @@ describe('resolveCameraFocus', () => {
     // and bounded by the clamp.
     const offsets = offsetsFor(400, 800);
     const worker = { x: FARM.maxX, z: 8 };
-    const focus = resolveCameraFocus({ worker, offsets, area: FARM });
+    const focus = resolveCameraFocus({
+      worker,
+      focus: worker,
+      offsets,
+      area: FARM,
+    });
     const fraction = workerScreenFraction(worker, focus, offsets);
     expect(Math.abs(fraction.x)).toBeLessThanOrEqual(
       MAX_WORKER_SCREEN_FRACTION + 1e-6,
@@ -163,7 +200,12 @@ describe('resolveCameraFocus', () => {
     // horizontal slack and the camera must keep the worker centred.
     const offsets = offsetsFor(1920, 1080);
     const worker = { x: FARM.maxX - 1, z: 8 };
-    const focus = resolveCameraFocus({ worker, offsets, area: FARM });
+    const focus = resolveCameraFocus({
+      worker,
+      focus: worker,
+      offsets,
+      area: FARM,
+    });
     expect(focus.x).toBeCloseTo(worker.x, 5);
   });
 
@@ -171,7 +213,12 @@ describe('resolveCameraFocus', () => {
     // The view is ~23 deep against 33 of farm depth, so z does have slack.
     const offsets = offsetsFor(1920, 1080);
     const worker = { x: 0, z: FARM.maxZ };
-    const focus = resolveCameraFocus({ worker, offsets, area: FARM });
+    const focus = resolveCameraFocus({
+      worker,
+      focus: worker,
+      offsets,
+      area: FARM,
+    });
     expect(focus.z).toBeLessThan(worker.z);
     expect(focus.z + offsets.maxZ).toBeLessThanOrEqual(FARM.maxZ + 1);
   });

@@ -28,9 +28,15 @@ export interface GroundRect {
 /**
  * Narrows an eased follow focus. `camera` is the follow camera itself, so the
  * resolver can read the current viewport rectangle (`groundRect()`) without the
- * caller passing it in.
+ * caller passing it in. `viewFocus` is the focus that `groundRect()` currently
+ * reflects — measure offsets against *that*, never against `focus`, or the
+ * clamp oscillates at frame rate.
  */
-export type FocusResolver = (focus: Vec2, worker: Vec2) => Vec2;
+export type FocusResolver = (
+  focus: Vec2,
+  worker: Vec2,
+  viewFocus: Vec2,
+) => Vec2;
 
 export interface FollowCamera {
   camera: THREE.PerspectiveCamera;
@@ -113,9 +119,12 @@ export function createFollowCamera(aspect = 1): FollowCamera {
   }
 
   /**
-   * Eases the focus towards `target`, then lets the resolver narrow it. The
-   * resolver runs on the eased focus (not the raw target) so the camera glides
-   * into the clamp instead of snapping at the map edge.
+   * Eases the focus towards `target`, then lets the resolver narrow it.
+   *
+   * The resolver runs against the focus the camera matrix currently reflects
+   * (the previous resolved focus), never the freshly eased one: `groundRect()`
+   * reads the live camera, so mixing it with an unapplied focus mixes two
+   * frames and makes the clamp oscillate at frame rate.
    */
   function moveToward(target: Vec2, deltaSeconds: number) {
     const t = 1 - Math.exp(-FOLLOW_SPEED * Math.max(deltaSeconds, 0));
@@ -123,7 +132,14 @@ export function createFollowCamera(aspect = 1): FollowCamera {
       x: focus.x + (target.x - focus.x) * t,
       z: focus.z + (target.z - focus.z) * t,
     };
-    focus = resolveFocus ? resolveFocus(eased, target) : eased;
+    if (resolveFocus) {
+      // `groundRect()` still reflects the pre-ease focus, so hand the resolver
+      // the frame it actually describes.
+      const viewFocus = { x: focus.x, z: focus.z };
+      focus = resolveFocus(eased, target, viewFocus);
+    } else {
+      focus = eased;
+    }
     apply();
   }
 
@@ -166,9 +182,14 @@ export function createFollowCamera(aspect = 1): FollowCamera {
       apply();
     },
     snapTo(target) {
-      focus = resolveFocus
-        ? resolveFocus({ x: target.x, z: target.z }, target)
-        : { x: target.x, z: target.z };
+      if (resolveFocus) {
+        // Snapping has no eased frame to keep: resolve straight from the target,
+        // then re-apply so `groundRect()` matches the new focus immediately.
+        const from = { x: target.x, z: target.z };
+        focus = resolveFocus(from, target, from);
+      } else {
+        focus = { x: target.x, z: target.z };
+      }
       apply();
     },
     follow(target, deltaSeconds) {

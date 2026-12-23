@@ -153,12 +153,14 @@ export function createFarmScene(
   let shadowLightDirection = new THREE.Vector3(
     ...initialLighting.lightDirection,
   );
-  followCamera.setFocusResolver((focus, worker) =>
+  followCamera.setFocusResolver((focus, worker, viewFocus) =>
     resolveCameraFocus({
       worker,
-      // The view rectangle travels rigidly with the focus, so its offsets from
-      // the current focus describe it for the target focus too.
-      offsets: toViewOffsets(followCamera.groundRect(), focus),
+      focus,
+      // Measure the view against the focus the camera matrix reflects. Using
+      // the freshly eased `focus` here mixes two frames and makes the clamp
+      // oscillate every frame.
+      offsets: toViewOffsets(followCamera.groundRect(), viewFocus),
       area: FARM_BOUNDS,
     }),
   );

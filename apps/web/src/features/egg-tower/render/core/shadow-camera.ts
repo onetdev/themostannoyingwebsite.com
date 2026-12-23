@@ -115,18 +115,24 @@ function fitExtents(
 /**
  * Rounds the frustum up to whole texels and snaps its centre to the texel grid
  * so the sampled shadow map does not shimmer while the camera translates.
+ *
+ * The texel size is derived from the needed span rounded up to a whole world
+ * unit first (`Math.ceil`) and then divided by the map resolution. Using the raw
+ * per-frame span instead would let a sub-unit change in the view rectangle alter
+ * the texel size, so the centre would jump by more than a texel frame to frame.
  */
 function snapToTexels(extents: ReturnType<typeof fitExtents>, mapSize: number) {
   const width = extents.maxRight - extents.minRight;
   const height = extents.maxUp - extents.minUp;
   const longest = Math.max(width, height, 1e-3);
-  const texel = longest / Math.max(1, mapSize);
+  const span = Math.ceil(longest);
+  const texel = span / Math.max(1, mapSize);
   const centreRight = (extents.minRight + extents.maxRight) / 2;
   const centreUp = (extents.minUp + extents.maxUp) / 2;
   const snappedRight = Math.round(centreRight / texel) * texel;
   const snappedUp = Math.round(centreUp / texel) * texel;
   // Pad outwards by a texel so rounding can never clip a caster.
-  const half = Math.ceil(longest / 2 / texel) * texel + texel;
+  const half = Math.ceil(span / 2 / texel) * texel + texel;
   return { snappedRight, snappedUp, half, texel };
 }
 

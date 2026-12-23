@@ -47,6 +47,13 @@ export type ViewOffsets = GroundRect;
 export interface ClampFocusOptions {
   /** Where the worker currently is. */
   worker: Vec2;
+  /**
+   * Where the camera would look if nothing clamped it — already eased towards
+   * the worker by the follow loop. Clamping must narrow *this*, never jump
+   * straight to `worker`: snapping to the raw target on a free axis throws away
+   * the smoothing and makes every worker step land on the camera.
+   */
+  focus: Vec2;
   /** Visible ground rectangle relative to the focus. */
   offsets: ViewOffsets;
   /** Area the view should stay inside where the viewport has slack. */
@@ -86,17 +93,23 @@ function axisSlack(
   return lo > hi ? null : [lo, hi];
 }
 
-/** Focus rectangle that keeps the view inside the area, per axis. */
+/**
+ * Clamps an eased focus so the view stays inside the area.
+ *
+ * On an axis with slack the focus is clamped into the allowed range; on an axis
+ * without slack (the view is wider than the farm) the eased focus passes through
+ * untouched so the camera keeps following smoothly.
+ */
 export function clampFocusToArea({
-  worker,
+  focus,
   offsets,
   area,
 }: ClampFocusOptions): Vec2 {
   const xSlack = axisSlack(offsets.minX, offsets.maxX, area.minX, area.maxX);
   const zSlack = axisSlack(offsets.minZ, offsets.maxZ, area.minZ, area.maxZ);
   return {
-    x: xSlack ? clampAxis(worker.x, xSlack[0], xSlack[1]) : worker.x,
-    z: zSlack ? clampAxis(worker.z, zSlack[0], zSlack[1]) : worker.z,
+    x: xSlack ? clampAxis(focus.x, xSlack[0], xSlack[1]) : focus.x,
+    z: zSlack ? clampAxis(focus.z, zSlack[0], zSlack[1]) : focus.z,
   };
 }
 
