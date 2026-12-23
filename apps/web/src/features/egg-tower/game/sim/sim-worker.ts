@@ -269,8 +269,6 @@ function distanceToRect(
   return Math.hypot(point.x - clampedX, point.z - clampedZ);
 }
 
-const KITCHEN_FOOTPRINT = { halfWidth: 2, halfDepth: 1.5 };
-
 function visitTrashBin(state: GameState, events: SimulationEvent[]): boolean {
   const position: Vec2 = { x: state.worker.x, z: state.worker.z };
   // Measure to the bin's footprint so the large interaction radius feels right.

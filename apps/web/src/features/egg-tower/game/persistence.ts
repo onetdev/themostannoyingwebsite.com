@@ -944,8 +944,9 @@ function readLamps(raw: unknown, fallback: boolean[]): boolean[] {
   return fallback.map((_, index) => raw[index] === true);
 }
 
-// v2 and v3 used the older corn/queue/farmhand save shape; the parser
-// normalizes them to the current v4 state instead of discarding progression.
+// v2/v3 used the older corn/queue/farmhand shape and v4 had a pre-built coop;
+// the parser normalizes them to the current v5 state instead of discarding
+// progression.
 const LEGACY_SAVE_VERSIONS: readonly number[] = [2, 3, 4];
 
 function isSupportedSaveVersion(value: unknown): boolean {

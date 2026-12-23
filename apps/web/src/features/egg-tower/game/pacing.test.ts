@@ -1,5 +1,4 @@
 import {
-  COOP_PLOT_HALF_DEPTH,
   type GameState,
   getPurchaseStations,
   hasActiveLoan,

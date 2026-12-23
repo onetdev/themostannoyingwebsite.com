@@ -363,7 +363,7 @@ export function createDairy(world: FarmWorld): DairyView {
   }
   // The GLB carries two authored cows, so the base slots match its node
   // names. Higher state-driven counts use these procedural placeholder cows
-  // (room for MAX_COWS total) until the final 7×6 pasture GLB ships.
+  // (room for MAX_COWS total) until the final 5×4 pasture GLB ships.
   const cows: THREE.Object3D[] = [];
   for (let index = 0; index < GLB_COW_SLOTS; index += 1) {
     const name = index === 0 ? 'cow' : `cow${String(index).padStart(3, '0')}`;

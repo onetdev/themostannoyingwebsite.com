@@ -67,6 +67,8 @@ export const BUTTER_CHURN_SECONDS = 5;
 export const DAIRY_PRODUCT_CAPACITY = 10;
 export const FLOUR_CAPACITY = 8;
 export const BREAD_CAPACITY = 8;
+// Kept under the v4 storage key so existing farms load and migrate into the
+// current schema version instead of silently disappearing under a new key.
 export const EGG_TOWER_SAVE_KEY = 'egg-tower-save-v4';
 export const EGG_TOWER_MAX_UPGRADE_LEVEL = 5;
 export const KITCHEN_MAX_LEVEL = 3;

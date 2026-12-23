@@ -152,17 +152,27 @@ function syncChicken(
   bird.rotation.y = chicken.heading;
   bird.scale.setScalar(1);
   if (isGrabbed && raid) {
-    applyChickenRaid(bird, chicken, coopX, coopZ, raid.weasel, raid.dragging);
+    applyChickenRaid(bird, {
+      chicken,
+      coopX,
+      coopZ,
+      raid: raid.weasel,
+      dragging: raid.dragging,
+    });
   }
+}
+
+interface ChickenRaidOptions {
+  chicken: ChickenWanderState;
+  coopX: number;
+  coopZ: number;
+  raid: WeaselState;
+  dragging: boolean;
 }
 
 function applyChickenRaid(
   bird: THREE.Group,
-  chicken: ChickenWanderState,
-  coopX: number,
-  coopZ: number,
-  raid: WeaselState,
-  dragging: boolean,
+  { chicken, coopX, coopZ, raid, dragging }: ChickenRaidOptions,
 ): void {
   const worldX = coopX + chicken.x;
   const worldZ = coopZ + chicken.z;
@@ -227,7 +237,7 @@ function syncCoops(
       return;
     }
     const data = state.coops[0];
-    if (!data || !data.unlocked) {
+    if (!data?.unlocked) {
       coop.group.visible = false;
       return;
     }

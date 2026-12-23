@@ -17,7 +17,10 @@ function collect() {
   const base = createInitialState();
   base.buildings.silo.wheat = 10;
   base.buildings.chickenArea = true;
-  base.coops[0] = { ...base.coops[0]!, unlocked: true, hens: 2, eggs: 1 };
+  const coop = base.coops[0];
+  if (coop) {
+    base.coops[0] = { ...coop, unlocked: true, hens: 2, eggs: 1 };
+  }
   return {
     director,
     played,

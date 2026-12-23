@@ -12,7 +12,7 @@ import {
   stepChickenWander,
 } from './chicken-wander';
 
-/** 7×6 expanded yard matching the layout targets; local to coop center. */
+/** 8×6 expanded yard matching the layout targets; local to coop center. */
 const EXPANDED_YARD: ChickenRoamBounds = {
   minX: -3.5 + CHICKEN_FENCE_MARGIN,
   maxX: 3.5 - CHICKEN_FENCE_MARGIN,

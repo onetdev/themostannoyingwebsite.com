@@ -4,11 +4,33 @@ A low-poly 3D egg collector tycoon mounted at `/games/egg-tower`. This README is
 the single source of truth for the game's rules, economy, map, state and
 automation logic.
 
-> **Implementation status:** the v3 → v4 migration described here is complete:
-> single coop, wheat/flour/bread, cows/milk tracking, exact `ColliderBox`
-> collision, individually purchasable lamps with darker nights, 1-day marketing
-> campaign, queue upgrade removed, purchase-pad refunds, flexible orders and
-> the v4 save schema (`egg-tower-save-v4`) are implemented and covered by tests.
+> **Implementation status:** the farm layout, starter economy and map export
+> rework is complete: the runtime farm matches the 28×33 target map, a fresh
+> save starts without a chicken area until its plot is bought, saves migrate to
+> schema v5, and `assets/map.svg` is generated from the runtime tile layout by
+> `pnpm --filter @maw/web run map:egg-tower`.
+
+## Changelog (v4 → current)
+
+- **Target farm map:** the playable farm is now 28×33 tiles
+  (`x ∈ [-14, 14)`, `z ∈ [-10, 23)`), matching the exported map: wheat field
+  across the north, datacenter/barn/dairy on the west, chicken area and pond on
+  the east, stand/truck/trash/pad row on the south. The dirt network is the
+  nine authored map strips only; pads, gates and service points sit beside the
+  dirt and are reached from the nearest reachable dirt cell.
+- **Starter economy:** a fresh farm starts with `$50` cash and **no chicken
+  area**. Buying the chicken area (`$20`) builds and unlocks the fenced 8×6
+  coop yard with its 3×3 hen house, starts a flock of **2 hens and 1 egg**, and
+  unlocks the coop Hen/Quota/Storage pads. The player is teleported outside the
+  newly built yard.
+- **Save schema v5:** saves now carry version 5. v2/v3/v4 saves migrate on
+  load: an unlocked old coop becomes a built chicken area, preserving hens,
+  eggs, quota/storage levels and banks. The localStorage key remains
+  `egg-tower-save-v4` so existing saves still migrate into v5.
+- **TypeScript map exporter:** `assets/build-map.py` is gone. The map SVG is
+  rendered from the runtime tile layout and shared spatial descriptors by
+  `tsx scripts/egg-tower-map-export.ts` (`map:egg-tower` write,
+  `map:egg-tower:check` drift check).
 
 ## Changelog (v3 → v4)
 
@@ -54,9 +76,10 @@ automation logic.
   helper writes to `localStorage` directly. `game/persistence.ts` only provides the
   versioned `parseSavedState` sanitizer/migrator used by the store's
   `merge`/`migrate` hooks.
-- The saved payload is `{ state: { game }, version: 4 }` under
-  `egg-tower-save-v4`. Invalid, old or hand-edited saves fall back to a fresh
-  farm. The rolling stat history is packed as one baseline total plus
+- The saved payload is `{ state: { game }, version: 5 }` under the legacy
+  localStorage key `egg-tower-save-v4`, which is kept so existing saves load and
+  migrate into the current schema. Invalid, old or hand-edited saves fall back
+  to a fresh farm. The rolling stat history is packed as one baseline total plus
   per-minute increments, and older or malformed histories restart from a
   baseline at the saved counters.
 - **Save migration**: progression (wallet, loans, upgrades, automation, stats,
@@ -65,14 +88,16 @@ automation logic.
   RNG state, elapsed, cheats) is preserved, while transient world coordinates
   are re-seeded on load: the worker returns to `workerStart`, the truck resets
   to `away`, customers re-queue at the front slots, weasel raids clear,
-  employees return to their homes idle and `purchaseDwell` clears. Legacy saves
-  with `silo.built = false` normalize to a built level-1 silo, legacy
-  `farmhand` employee entries and coops 2–3 are dropped on load, the removed
-  `queue` upgrade is stripped, and `corn*` keys map to `wheat*` where
-  applicable (`cornmeal`, `cornbread` and `cornHarvested` become `flour`,
-  `bread` and `wheatHarvested`). Legacy saves containing the old single `loan`
-  object are migrated into a taken Medium loan; lamp purchases default to
-  all-unbuilt and the marketing timer to `0`.
+  employees return to their homes idle and `purchaseDwell` clears. v2/v3/v4
+  saves had a pre-built coop: an unlocked old coop migrates into a built chicken
+  area, keeping its hens, eggs, quota/storage levels and banks, and its coop
+  pads unlock with it. Legacy saves with `silo.built = false` normalize to a
+  built level-1 silo, legacy `farmhand` employee entries and coops 2–3 are
+  dropped on load, the removed `queue` upgrade is stripped, and `corn*` keys map
+  to `wheat*` where applicable (`cornmeal`, `cornbread` and `cornHarvested`
+  become `flour`, `bread` and `wheatHarvested`). Legacy saves containing the old
+  single `loan` object are migrated into a taken Medium loan; lamp purchases
+  default to all-unbuilt and the marketing timer to `0`.
 
 ## Map & layout
 
@@ -84,13 +109,18 @@ align strictly to the 1×1 tile grid**—every solid structure defines its own
 exact axis-aligned bounding box (`ColliderBox`, `{ minX, maxX, minZ, maxZ }`)
 matching its visual mesh footprint to prevent noclip.
 
-The playable map is 28×20 tiles: `x ∈ [-14, 14)`, `z ∈ [-10, 10)`, north at the
-top (`-Z`), `+X` east, `+Z` south. The list below describes each zone; the
-authoritative tile placements live in `game/layout/tile-map.ts`.
+The playable map is 28×33 tiles: `x ∈ [-14, 14)`, `z ∈ [-10, 23)`, north at the
+top (`-Z`), `+X` east, `+Z` south. The visible drawing adds decor grass on both
+sides, a 1-tile customer pavement and a 2-tile vehicle road south of the fence,
+and a 4-tile south grass strip (4040×4000 px at 100 px/tile). The list below
+describes each zone; the authoritative tile placements live in
+`game/layout/tile-map.ts`, and `assets/map.svg` is generated from them by
+`pnpm --filter @maw/web run map:egg-tower` (checked with
+`map:egg-tower:check`).
 
-- **North**: a large **wheat field** with a natural boundary (no perimeter
-  fence) that extends past the playable tiles so it fills the screen near the
-  top edge.
+- **North**: a large **wheat field** (28×14 tiles) with a natural boundary (no
+  perimeter fence) that extends past the playable tiles so it fills the screen
+  near the top edge.
 - **East / West**: multi-row forest belts well outside the fence so the screen
   stays covered when the worker stands at either edge.
 - **West**: the classic red barn is a **purchasable plot** at the start of the
@@ -101,13 +131,13 @@ authoritative tile placements live in `game/layout/tile-map.ts`.
   level 1 on its own plot next to the main spine (banded cylinder with ladder)
   and stores harvested wheat sheaves; its 1×1 pad upgrades it to levels 2–3. A
   **bakery** annex (`FARM_LAYOUT.bakery`, stone walls, oven and smoking chimney)
-  sits on the east link of the dirt network, and a **dairy pasture** (fenced
-  grass, **cows** that produce milk, and milk cans) stands on the south-west
-  frontage; both are optional buildings unlocked through their own pads.
+  sits beside the cold cellar, and a **dairy pasture** (fenced 5×4 grass yard
+  with a barn-side door, **cows** that produce milk, and milk cans) stands just
+  south of the barn; both are optional buildings unlocked through their own pads.
 - **Wheat field**: the northern field is made of harvestable wheat clumps on
   two tile rows (`z` tiles -10 and -9, x tiles -8..8, one clump per tile center)
-  on a dirt track along its front. Without a scythe the worker can still
-  **hand-pick** a mature clump by standing beside it for
+  beside the wheat-field action point on the authored dirt. Without a scythe the
+  worker can still **hand-pick** a mature clump by standing beside it for
   `WHEAT_HAND_PICK_SECONDS = 2.5` s (shown with a **fill-up progress bar**
   above the clump/worker that resets if the worker walks away), yielding one
   sheaf before it regrows. Buying the **scythe** (available from the start,
@@ -116,22 +146,24 @@ authoritative tile placements live in `game/layout/tile-map.ts`.
   the clump regrows over time. The wheat field renders as an `InstancedMesh` so
   cutting/regrowing is cheap. The buyable **harvester** delivers wheat into the
   silo too once a scythe and silo exist.
-- **East (single large chicken coop)**: one large coop plot plus an enlarged
-  pond (`FARM_LAYOUT.pond = 5 × 3` tiles) with reeds, lily pads and a duck
-  swimming in circles. The coop has a raised plank hen house on stilts, pitched
-  wooden roof, open hatch, ramp, nest boxes and water trough, inside an
-  **expanded fenced free-walk yard** (`COOP_PLOT_HALF_WIDTH = 3.5`,
-  `COOP_PLOT_HALF_DEPTH = 3`, a 7×6 tile yard) where chickens roam freely using
-  **grid/nav pathfinding** around the hen house, trough, nest boxes, and yard
-  fence. The coop has a `Coop` sign and an egg crate, and **three visual tiers**
-  driven by its Quota level: tier 1 is the base coop, tier 2 adds a second nest
-  box, dormer window and feed barrel, and tier 3 adds a side extension,
-  weathervane and flower boxes. The barn kitchen also has three visual tiers
-  driven by its kitchen level (base barn, side wing with loft window and extra
-  hay, then a grander portico/trim/pennant finish).
-- **South**: perimeter fence, a single sales stand, closed gate, a broad paved
-  customer pavement between the fence and the road wide enough for the whole
-  queue to stand on, and a two-lane customer road with curbs, dashed centre
+- **East (chicken area & single large coop)**: the **chicken area** is an 8×6
+  fenced yard bought from its plot for `$20`. Buying it builds the 3×3 hen
+  house in the yard's north-west corner, starts the flock with **2 hens and 1
+  egg**, unlocks the coop Hen/Quota/Storage pads on the yard's west edge, and
+  teleports the player outside the yard. A fenced pond (`FARM_LAYOUT.pond = 8 × 6`
+  tiles) with reeds, lily pads and a duck sits south of the yard. The coop has a
+  raised plank hen house on stilts, pitched wooden roof, open hatch, ramp, nest
+  boxes and water trough, and chickens roam the yard freely using **grid/nav
+  pathfinding** around the hen house, trough, nest boxes, and yard fence. The
+  coop has a `Coop` sign and an egg crate, and **three visual tiers** driven by
+  its Quota level: tier 1 is the base coop, tier 2 adds a second nest box,
+  dormer window and feed barrel, and tier 3 adds a side extension, weathervane
+  and flower boxes. The barn kitchen also has three visual tiers driven by its
+  kitchen level (base barn, side wing with loft window and extra hay, then a
+  grander portico/trim/pennant finish).
+- **South**: perimeter fence with a 2-tile truck gate and a stand opening, a
+  single sales stand, a closed gate, a 1-tile customer pavement between the
+  fence and the road, and a two-lane customer road with curbs, dashed centre
   line and lane arrows below it. Incoming customers walk in from the left along
   the pavement; departing customers walk out to the right. Roadside trees are
   skipped inside the pavement/road corridor so none grow on or overhang the
@@ -146,22 +178,24 @@ authoritative tile placements live in `game/layout/tile-map.ts`.
   hires (4 classic humanoid helpers + the **harvester** machine), the
   **barn plot**, the **silo upgrade pad** (beside the spine, upgrading the
   pre-built silo to levels 2–3), the **scythe** tool (directly next to the silo
-  upgrade pad), the **bakery** (beside the barn), the **dairy pasture**
-  (south-west frontage), three pads in front of the coop (Hen, Quota and
-  Storage — no laying-speed upgrade), and a post-loan data-center pad. Locked
-  plots (barn, bakery, and dairy) are flat ground outlines instead of 3D
-  buildings so nothing blocks the view; the silo is never locked on a new or
+  upgrade pad), the **bakery** (beside the cold cellar), the **dairy pasture**
+  and **cow** pads (west of the dairy yard), three pads on the west edge of
+  the chicken yard (Hen, Quota and Storage — unlocked with the chicken area),
+  the **chicken area** plot itself, and a post-loan data-center pad. Locked
+  plots (barn, bakery, dairy, chicken area) are flat ground outlines instead of
+  3D buildings so nothing blocks the view; the silo is never locked on a new or
   migrated farm (legacy saves with `silo.built = false` normalize to a built
   level-1 silo on load).
   Buying a new upgrade track adds a small physical prop at its tile (cold
   cellar hatch, irrigation pump/trough, doghouse + dog, billboard, bakery oven,
   dairy churn); the props are render-only.
   The cook hire pad sits beside the kitchen upgrade near the barn and the trash
-  collector pad sits on the central walkway near the trash bin
-  (`FARM_LAYOUT.trash = (-7.5, 3.5)`), a metal bin with a tilted lid and ribs
-  that blocks movement.
+  collector pad sits near the trash bin in the south-east corner
+  (`FARM_LAYOUT.trash`), a metal bin with a tilted lid and ribs that blocks
+  movement.
 - **Fence opening**: the south perimeter fence has an opening at the sales
-  stand as well as at the gate, so customers are not served through rails.
+  stand as well as at the truck gate, so customers are not served through
+  rails. The chicken yard and dairy pasture each have one 1×1 player-only gate.
 - **Data center** (`FARM_LAYOUT.dataCenter` 5×5 lot; state field
   `dataCenterLevel`, legacy `skyscraperLevel` migrated on load; GLB assets
   `tower-l1..l5` with legacy node/material names `skyscraperAntenna-1` and
@@ -214,19 +248,21 @@ authoritative tile placements live in `game/layout/tile-map.ts`.
   of world-anchored patches so paths never z-fight or restart their tiling at
   seams. The bake is 4K where the GPU allows and 2K on smaller hardware.
   Live-only (not embedded in exported GLBs).
-- **Paths**: dirt walkways are whole-tile strips (`TILE_PATH_RECTS`, painted
-  into the baked ground by `render/models/ground-textures.ts`) forming one
-  connected network linking the stand,
-  gate, barn window, the coop front/pads, pond, data-center lot + next-block
-  pad, silo and its pad, dairy and its pad, the wheat-field-front track under
-  every clump, trash point and every employee home. Every 1×1 pad has a dirt
-  tile under it. Employees **only
+- **Paths**: dirt walkways are the nine authored map strips (`TILE_PATH_SEGMENTS` /
+  `TILE_PATH_RECTS`, painted into the baked ground by
+  `render/models/ground-textures.ts`) forming one connected network. Pads,
+  gates and service points sit beside the dirt (including the coop front, trash
+  bin, dairy gate and the south-west pad row) and are served from the nearest
+  reachable dirt cell instead of growing extra path tiles. Employees **only
   walk on dirt**: routes are planned with A* over a dirt-only grid that avoids
   active building collision boxes, simplified with line-of-sight checks that
   keep each segment on the dirt network (crossing shared tile seams is allowed,
-  never cutting across grass). Idle employees stay where they are (no walking home). The `redpill`
-  overlay draws employee paths with joined corner segments; a unit test checks
-  patch connectivity and dirt-only routes.
+  never cutting across grass), with both route endpoints snapped to the nearest
+  reachable dirt cell. A finished route to a snapped service point counts as
+  arrival, so strict-radius roles (trash collector, market runner, cook) do not
+  stall short of it. Idle employees stay where they are (no walking home). The
+  `redpill` overlay draws employee paths with joined corner segments; unit tests
+  check patch connectivity and dirt-only routes.
 
 The camera is a slightly zoomed, top-down follow camera locked to the worker.
 A **day-night cycle** runs every 120 seconds (`DAY_NIGHT_CYCLE_SECONDS`):
@@ -390,14 +426,15 @@ The viewer-only showcase command is exempt.
    trash bin discards the worker's carried rotten eggs and the rotten stock of
    any coop, kitchen or stand within `TRASH_INTERACTION_RADIUS = 2.2` (free, no
    disposal fee).
-6. **Hens, free-roam pathfinding & weasels**: the single large coop has its own
-   **Hen** pad (`$15`), **Quota** pad (`$40` base, `×1.8`/level, 3 levels; max
-   hens `4 → 8 → 12`), and **Storage** pad (`$35` base, `×1.8`/level, 3 levels;
-   eggs `6 → 12 → 18`). There is **no coop laying-speed upgrade**—the laying
-   interval is fixed at **1 egg per 1.5 in-game days (`LAY_INTERVAL_SECONDS = 90`
-   s per hen)** while fed wheat from the silo. Chickens roam the expanded 7×6
-   fenced yard using **pathfinding** to navigate cleanly around the hen house
-   stilts, ramp, nest boxes, trough, and fence. Weasels never eat the last two
+6. **Hens, free-roam pathfinding & weasels**: the 8×6 chicken yard opens three
+   pads on its west edge once the chicken area is built: **Hen** (`$15`),
+   **Quota** (`$40` base, `×1.8`/level, 3 levels; max hens `4 → 8 → 12`), and
+   **Storage** (`$35` base, `×1.8`/level, 3 levels; eggs `6 → 12 → 18`). There
+   is **no coop laying-speed upgrade**—the laying interval is fixed at **1 egg
+   per 1.5 in-game days (`LAY_INTERVAL_SECONDS = 90` s per hen)** while fed
+   wheat from the silo. Chickens roam the 8×6 fenced yard using **pathfinding**
+   to navigate cleanly around the hen house stilts, ramp, nest boxes, trough,
+   and fence; the 1×1 west gate is player-only. Weasels never eat the last two
    hens. Every 25–50 seconds at night (first raid after 30 seconds, max two
    active) a weasel burrows up (`WEASEL_DIG_SECONDS = 1.1`), grabs a hen
    (`WEASEL_GRAB_SECONDS = 0.9`), and retreats (`WEASEL_RETREAT_SECONDS = 0.8`),
@@ -536,11 +573,12 @@ zero, the unpaid flag clears and staff resumes.
 
 ## Wheat, silo, feeding, cows & bread
 
-- **Starter farm**: a new farm starts with **$50** cash, the single large coop
-  unlocked (2 hens), a **pre-built level-1 wheat silo**, the **scythe** pad
-  (`$10`) available from the very start, and **no barn** — the barn plot (`$25`)
-  is a starter purchase. The starter cash covers the barn plot and scythe (`$35`)
-  with a little left over; the silo upgrade (`$27` for level 2) comes from the
+- **Starter farm**: a new farm starts with **$50** cash and **no chicken area**
+  (the `$20` chicken area plot builds the 8×6 yard, coop house and flock of 2
+  hens + 1 egg), a **pre-built level-1 wheat silo**, the **scythe** pad (`$10`)
+  available from the very start, and **no barn** — the barn plot (`$25`) is a
+  starter purchase. The starter cash covers the chicken area and barn plot (or
+  the barn plot and scythe); the silo upgrade (`$27` for level 2) comes from the
   first profits, so the wheat→silo→feed loop is affordable debt-free. The silo
   pad only upgrades the pre-built silo to levels 2–3. All **8 lamp posts** start
   unbuilt on their own pads. The bakery and dairy remain optional later

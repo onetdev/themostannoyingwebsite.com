@@ -20,7 +20,7 @@ import type { FarmWorld } from '../core/world';
 
 /**
  * Runtime-only coop visuals. The tiered coop house is authored in the Blender
- * GLBs; the expanded 7×6 free-walk yard fence, nest boxes, trough and signpost
+ * GLBs; the expanded 8×6 free-walk yard fence, nest boxes, trough and signpost
  * stay procedural so they always match `COOP_PLOT_HALF_WIDTH`,
  * `COOP_PLOT_HALF_DEPTH` and `COOP_YARD_ROAM`.
  */
@@ -302,7 +302,7 @@ const preparedCoopModels = new WeakSet<THREE.Object3D>();
 /**
  * Hides the legacy 4×4 fence baked into the current GLBs so the expanded
  * runtime yard is the only fence, and moves the sign anchor to the new front
- * fence. Newer GLBs authored with the 7×6 yard keep their own fence.
+ * fence. Newer GLBs authored with the 8×6 yard keep their own fence.
  */
 export function prepareCoopModel(body: THREE.Object3D): void {
   for (const child of body.children) {

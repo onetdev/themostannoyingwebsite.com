@@ -85,7 +85,7 @@ export function createCoop(
 
   const body = new THREE.Group();
   group.add(body);
-  // The tiered GLB drives the house, while the expanded 7×6 yard fence,
+  // The tiered GLB drives the house, while the expanded 8×6 yard fence,
   // nest boxes and trough follow the single-coop layout constants.
   createCoopYard(world, body);
 

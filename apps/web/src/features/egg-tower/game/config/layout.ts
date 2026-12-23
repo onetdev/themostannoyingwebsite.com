@@ -168,8 +168,6 @@ function colliderFromCenter(center: Vec2, local: ColliderBox): ColliderBox {
   };
 }
 
-const COOP_HOUSE_CENTER = coopYardCenter(0);
-
 /** Exact collision boxes for every solid structure on the map. */
 export const COOP_HOUSE_COLLIDER: ColliderBox = {
   ...COOP_HOUSE_RECT,

@@ -51,7 +51,7 @@ export function createInitialState(): GameState {
     nextWeaselId: 1,
     lamps: Array.from({ length: 8 }, () => false),
     marketingRemaining: 0,
-    coops: FARM_LAYOUT.coops.slice(0, 1).map((coop, index) => ({
+    coops: FARM_LAYOUT.coops.slice(0, 1).map((coop) => ({
       id: coop.id,
       x: coop.x,
       z: coop.z,

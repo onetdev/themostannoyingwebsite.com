@@ -65,6 +65,11 @@ egg-tower/
     music.ts               Tone.js offline music renderer + buffer player
     preload.ts             loading-screen orchestrator (SFX + music in parallel)
     director.ts            simulation-event → SFX mapping
+  map/                     pure farm map document + SVG renderer
+    map-document.ts        coordinate-derived map cells from game/layout
+    map-svg.ts             100 px/tile SVG renderer used by the exporter
+    map-document.test.ts   layout/source parity tests
+  assets/                  generated map.svg (from scripts/egg-tower-map-export.ts)
 ```
 
 ## State flow
@@ -72,14 +77,15 @@ egg-tower/
 - `stores/egg-tower.ts` is the single source of truth for the farm save
   (`useEggTowerStore`). Components read from it; the 3D scene advances a
   transient snapshot per frame and commits throttled snapshots back.
-- Persistence is Zustand `persist` + `localStorage` under `egg-tower-save-v4`
-  (version 4). Only `parseSavedState` in `game/persistence.ts` reads raw saves;
-  the store calls it from `merge` and `migrate`. Invalid saves fall back to
-  `createInitialState()`. Legacy v2/v3 fields (coops 2–3, `farmhand`, `queue`,
-  `corn*`, the old single `loan`) are normalized during parsing. The rolling
-  one-hour stat history is sampled from the simulation clock
-  (`game/stats-history.ts`) and packed by the store's `partialize` as a
-  baseline plus per-minute increments.
+- Persistence is Zustand `persist` + `localStorage` under the legacy key
+  `egg-tower-save-v4` (payload version 5). Only `parseSavedState` in
+  `game/persistence.ts` reads raw saves; the store calls it from `merge` and
+  `migrate`. Invalid saves fall back to `createInitialState()`. Legacy v2/v3/v4
+  fields (coops 2–3, `farmhand`, `queue`, `corn*`, the old single `loan`, a
+  pre-built coop) are normalized during parsing, with an unlocked old coop
+  migrating to a built chicken area. The rolling one-hour stat history is
+  sampled from the simulation clock (`game/stats-history.ts`) and packed by the
+  store's `partialize` as a baseline plus per-minute increments.
 - `stores/volume-settings.ts` persists music/SFX levels separately under
   `egg-tower-volume-settings-v1`.
 - The simulation is pure and deterministic: `stepSimulation(state, input, dt,
@@ -179,6 +185,20 @@ egg-tower/
 `getShowcaseVariantName`. `showcase-layout.ts` holds the pure 3-row
 grid/scroll math.
 
+## Farm map export
+
+- The tile layout in `game/layout/tile-map.ts` and shared spatial descriptors in
+  `game/layout/spatial.ts` / `game/layout/fences.ts` are the single source of
+  truth for buildings, pads, paths, fences, gates and decor.
+- `src/features/egg-tower/map/map-document.ts` turns those descriptors into a
+  pure cell list (no coordinates of its own); `map-svg.ts` renders it at 100 px
+  per tile.
+- `scripts/egg-tower-map-export.ts` writes `assets/map.svg` with
+  `pnpm --filter @maw/web run map:egg-tower` and verifies drift with
+  `pnpm --filter @maw/web run map:egg-tower:check`. The old `build-map.py` is
+  deleted.
+- `map-document.test.ts` asserts the generated SVG equals the checked-in asset.
+
 ## Testing
 
 - `pnpm --filter @maw/web exec jest src/features/egg-tower` runs the unit
@@ -186,15 +206,15 @@ grid/scroll math.
   (`stepMany`, `place`, `withBarn`, `buyStation`).
 - `game/contracts.test.ts` guards content wiring: every upgrade/automation
   track has a pad tile, pad position and localized title, every showcase row
-  variant has a GLB on disk, and coop pads sit south of their yard.
+  variant has a GLB on disk, and coop pads sit on the west edge of their yard.
 - `pnpm --filter @maw/web run verify:egg-tower-models` validates the GLB files.
 
 ## Checklist: adding a new upgrade track
 
 1. Add the id to `UPGRADE_ORDER` and an entry to `UPGRADE_DEFINITIONS`
    (`game/config/progression.ts`).
-2. Add a pad tile to `PAD_TILES` in `game/layout/tile-map.ts`; tile paths get
-   a dirt tile automatically from `PAD_TILES`.
+2. Add a pad tile to `PAD_TILES` in `game/layout/tile-map.ts`; pads do not own
+   dirt tiles (employees snap to the nearest authored dirt strip at runtime).
 3. Add the lab title to `en.ts` under `station.upgrades`.
 4. Use the track's derived stat in `getDerivedStats` (`game/config/stats.ts`)
    and in the relevant simulation subsystem.
