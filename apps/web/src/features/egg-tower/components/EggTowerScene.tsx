@@ -49,17 +49,24 @@ export function EggTowerScene({
   const t = useTranslations('eggTower');
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const feedLabel = {
+    title: t('pond.feedTitle'),
+    cost: t('pond.feedCost'),
+    lockedLabel: t('pond.feedLocked'),
+  };
   const handlersRef = useRef({
     onPick,
     onFallback,
     resolveStationTitle,
     onSimulationEvents,
+    feedLabel,
   });
   handlersRef.current = {
     onPick,
     onFallback,
     resolveStationTitle,
     onSimulationEvents,
+    feedLabel,
   };
 
   // The scene is created once; station labels resolve through a ref so
@@ -76,6 +83,7 @@ export function EggTowerScene({
       scene = createFarmScene(canvas, {
         resolveStationTitle: (station) =>
           handlersRef.current.resolveStationTitle(station),
+        resolvePondFeedLabel: () => handlersRef.current.feedLabel,
       });
     } catch {
       handlersRef.current.onFallback();

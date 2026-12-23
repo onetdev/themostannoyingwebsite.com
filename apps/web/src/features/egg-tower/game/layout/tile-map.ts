@@ -97,6 +97,9 @@ export const PAD_TILES: Record<string, TilePoint> = {
   'bread-storage-2': { tx: 2, tz: 13 },
   'milk-storage-1': { tx: -8, tz: 17 },
   'milk-storage-2': { tx: -8, tz: 18 },
+  // Pond life and feeding.
+  duck: { tx: -8, tz: 21 },
+  fish: { tx: -8, tz: 22 },
   // Actions and one-time upgrades.
   sleep: { tx: -8, tz: 12 },
   'dog-house': { tx: -3, tz: 12 },
@@ -152,6 +155,8 @@ export const UPGRADE_PROP_TILES = {
 
 export type UpgradePropId = keyof typeof UPGRADE_PROP_TILES;
 
+/** Feed spot at the far (east) end of the pier; paid with 1 carried wheat. */
+export const POND_FEED_TILE: TilePoint = { tx: 7, tz: 18 };
 export const PLAYER_SPAWN_TILE: TilePoint = { tx: 1, tz: 17 };
 export const WORKER_START_TILE: TilePoint = PLAYER_SPAWN_TILE;
 export const HARVESTER_HOME_TILE: TilePoint = { tx: -3, tz: 7 };

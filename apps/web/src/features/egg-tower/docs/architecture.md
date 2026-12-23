@@ -180,7 +180,22 @@ egg-tower/
 - `preload.ts` runs SFX and music in parallel, dedupes concurrent calls and
   broadcasts `{ stage, done, total }` progress to the loading screen.
 - `director.ts` maps simulation events/deltas to SFX with throttling for
-  ambient cues.
+  ambient cues. Pond events add `duck-bought`, `fish-bought` and `fish-feed`
+  (a single recipe with staggered crumb plops matching the visual cadence).
+
+## Pond life
+
+- `render/actors/nav-grid.ts` holds the shared grid A*, reachable-cell
+  collection, line-of-sight simplification and seeded helpers; `chicken-nav.ts`
+  is a coop-yard adapter over it and `pond-nav.ts` is the pond adapter
+  (elliptical water domain, pier deck as an obstacle while built).
+- `render/actors/duck-swim.ts` runs the duck's cruise → decelerate → rest →
+  replan state machine with accel/decel; `fish-school.ts` idles and converges
+  on crumb points; `render/models/pond-life.ts` owns the meshes, crumb arcs,
+  splash-ring pool and the pier-end feed label.
+- Feeding is a simulation proximity action (`game/sim/pond.ts`): standing on
+  the pier-end spot spends one carried wheat after a dwell, sets a cooldown
+  and emits `pond-fed`.
 
 ## Model showcase
 

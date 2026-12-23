@@ -71,7 +71,7 @@ cell. Dirt path tiles are the only walkable dirt.
 | `cold-cellar`  | 19.2, 22, 1 × 2         | COLD CELLAR 1×2 · purchasable building                                                                  |
 | `bakery`       | 20.2, 22, 2 × 2         | BAKERY 2×2 · purchasable building                                                                       |
 | `cattle-area`  | 7.2, 25, 5 × 4          | CATTLE AREA 5×4 · purchasable · requires BARN · walkable yard · player-only gate                        |
-| `pond`         | 25.2, 26, 8 × 6         | POND 8×6 · non-walkable · swimming mallard, reeds on the side                                           |
+| `pond`         | 25.2, 26, 8 × 6         | POND 8×6 · non-walkable · purchasable mallard and fish school, reeds on the side                        |
 | `stand`        | 14.2, 31, 3 × 2         | STAND 3×2 · non-walkable · sales counter                                                                |
 | `trash-can`    | 23.2, 32, 1 × 1         | TRASH CAN 1×1 · building · starts lvl 1 (capacity 5 → 10 → 15)                                          |
 
@@ -108,6 +108,9 @@ levels. “Purchase pad” = floor pad stood on to buy; “employee” = one-tim
 | `cellar-capacity`      | 19.2, 24    | CELLAR CAPACITY · purchasable · lvl 2–3                             |
 | `lamp-6`               | 21.2, 24    | LAMP POST                                                           |
 | `milk-storage-1`       | 12.2, 27    | MILK STORAGE #1 · purchasable · requires CATTLE AREA                |
+| `duck`                 | 12.2, 31    | POND DUCK · purchasable · stocks the pond · one-time                |
+| `fish`                 | 12.2, 32    | POND FISH · purchasable · stocks the pond · one-time                |
+| `pond-feed`            | 27.2, 28    | FEED SPOT · interaction · needs PIER + POND FISH · pays 1 wheat     |
 | `lamp-2`               | 14.2, 27    | LAMP POST                                                           |
 | `baker`                | 19.2, 27    | BAKER · purchase pad · employee · one-time                          |
 | `player-spawn`         | 21.2, 27    | PLAYER SPAWN · start position                                       |

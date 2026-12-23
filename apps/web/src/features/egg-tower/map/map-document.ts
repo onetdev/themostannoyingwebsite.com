@@ -21,6 +21,7 @@ import {
   GATE_TILE_RECT,
   PAD_TILES,
   PLAYER_SPAWN_TILE,
+  POND_FEED_TILE,
   TILE_PATH_SEGMENTS,
   TILE_PLACEMENTS,
 } from '../game/layout/tile-map';
@@ -366,6 +367,16 @@ const PAD_COPY: Record<
     label: 'MARKETING',
     note: 'purchase pad · cooldown · repeatable',
   },
+  duck: {
+    title: 'Pond duck',
+    label: 'POND DUCK',
+    note: 'purchasable · stocks the pond · one-time',
+  },
+  fish: {
+    title: 'Pond fish',
+    label: 'POND FISH',
+    note: 'purchasable · stocks the pond · one-time',
+  },
   'player-spawn': {
     title: 'Player spawn point',
     label: 'PLAYER SPAWN',
@@ -513,6 +524,24 @@ function gateCells(): MapCell[] {
   ];
 }
 
+function pondCells(): MapCell[] {
+  return [
+    {
+      id: 'pond-feed',
+      kind: 'overlay',
+      rect: {
+        tx: POND_FEED_TILE.tx,
+        tz: POND_FEED_TILE.tz,
+        tw: 1,
+        td: 1,
+      },
+      title: 'Pond feed spot 1x1',
+      label: 'FEED SPOT',
+      note: 'interaction · needs PIER + POND FISH · pays 1 wheat',
+    },
+  ];
+}
+
 function padCellId(stationId: string): string {
   const mapped = PAD_MAP_IDS[stationId];
   if (mapped) return mapped;
@@ -566,6 +595,7 @@ export function buildFarmMapDocument(): FarmMapDocument {
       ...pathCells(),
       ...placementCells(),
       ...padCells(),
+      ...pondCells(),
       ...gateCells(),
       ...fenceCells(),
     ],

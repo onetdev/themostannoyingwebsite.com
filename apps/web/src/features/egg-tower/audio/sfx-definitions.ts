@@ -21,6 +21,9 @@ export type SfxEvent =
   | 'feeder-transfer'
   | 'well-built'
   | 'trash-upgrade'
+  | 'duck-bought'
+  | 'fish-bought'
+  | 'fish-feed'
   // Sales & customers
   | 'sale'
   | 'star-sale'
@@ -450,6 +453,72 @@ export const SOUNDS: Record<SfxEvent, SoundBuilder> = {
       [0.18, 'bandpass', 900, 1800, 2.0, 0.08, 0.18, 0.05],
     ]);
     tones(voice, [['sine', 520, 660, 0.14, 0.1, 0.3]]);
+  },
+  'duck-bought': (voice) => {
+    const p = jitter(0.92, 1.12);
+    // Two nasal quacks followed by a small welcome splash.
+    tones(voice, [
+      ['sawtooth', 560 * p, 880 * p, 0.11, 0.1, 0, 0.02],
+      ['sawtooth', 880 * p, 480 * p, 0.17, 0.09, 0.11, 0.02],
+      ['sawtooth', 520 * p, 820 * p, 0.1, 0.09, 0.36, 0.02],
+      ['sawtooth', 820 * p, 460 * p, 0.16, 0.08, 0.46, 0.02],
+    ]);
+    noises(voice, [
+      [0.12, 'bandpass', 1400 * p, 760 * p, 3, 0.09, 0.04],
+      [0.24, 'lowpass', 1500, 500, 1.4, 0.1, 0.62, 0.03],
+    ]);
+  },
+  'fish-bought': (voice) => {
+    // Bubbly rising blips over a soft water wash.
+    noises(voice, [[0.32, 'bandpass', 900, 1800, 1.8, 0.08, 0, 0.05]]);
+    [0, 0.09, 0.18, 0.27].forEach((offset, index) => {
+      const p = jitter(0.95, 1.08);
+      voice.tone([
+        'sine',
+        (520 + index * 140) * p,
+        (760 + index * 160) * p,
+        0.09,
+        0.12,
+        offset + 0.12,
+      ]);
+    });
+  },
+  'fish-feed': (voice) => {
+    // A handful of crumbs hitting water: staggered plops over a low ripple.
+    noises(voice, [[0.9, 'lowpass', 700, 280, 1.1, 0.06, 0.05, 0.12]]);
+    [0, 0.22, 0.42, 0.68].forEach((offset, index) => {
+      const p = jitter(0.9, 1.14);
+      voice.noise([
+        0.1,
+        'bandpass',
+        1200 * p,
+        420 * p,
+        2.4,
+        0.12 - index * 0.015,
+        offset,
+        0.004,
+      ]);
+      voice.tone([
+        'sine',
+        (240 - index * 25) * p,
+        (110 - index * 12) * p,
+        0.11,
+        0.16 - index * 0.02,
+        offset + 0.01,
+      ]);
+    });
+    // Fish nibbling below the surface.
+    [0.36, 0.6, 0.88].forEach((offset, index) => {
+      const p = jitter(0.95, 1.1);
+      voice.tone([
+        'sine',
+        (680 + index * 90) * p,
+        (900 + index * 90) * p,
+        0.07,
+        0.06,
+        offset,
+      ]);
+    });
   },
   'well-built': (voice) => {
     noises(voice, [[0.45, 'lowpass', 1400, 400, 1.2, 0.12, 0, 0.06]]);

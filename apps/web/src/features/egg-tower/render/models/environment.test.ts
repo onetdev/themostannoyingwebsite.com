@@ -65,7 +65,8 @@ describe('static environment ground', () => {
         ),
       ).toBe(false);
     }
-    expect(environment.duck).toBeInstanceOf(THREE.Group);
+    // Pond creatures live in the pond-life view, not the static environment.
+    expect(environment.gate.left).toBeInstanceOf(THREE.Group);
     world.dispose();
   });
 

@@ -294,6 +294,26 @@ describe('egg tower station registry', () => {
     expect(findStation(withPier, 'pier')).toBeUndefined();
   });
 
+  it('adds the pond duck and fish stock stations as one-time purchases', () => {
+    const state = createInitialState();
+    expect(findStation(state, 'duck')).toMatchObject({
+      kind: 'duck',
+      cost: 60,
+    });
+    expect(findStation(state, 'fish')).toMatchObject({
+      kind: 'fish',
+      cost: 70,
+    });
+
+    const withDuck = buyStation(state, 'duck');
+    expect(withDuck.buildings.pondDuck).toBe(true);
+    expect(findStation(withDuck, 'duck')).toBeUndefined();
+
+    const withFish = buyStation(state, 'fish');
+    expect(withFish.buildings.pondFish).toBe(true);
+    expect(findStation(withFish, 'fish')).toBeUndefined();
+  });
+
   it('offers the request-truck pad with a half-day cooldown', () => {
     const state = createInitialState();
     const pad = findStation(state, 'request-truck');

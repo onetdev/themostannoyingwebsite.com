@@ -90,6 +90,10 @@ One visual convention (`mode: 'fill' | 'drain'`):
 - The pickup truck gate leaves swing outward; the truck has a cab facing the
   road and two progress bars above it.
 - Sleep pad appears in the evening; there is no dedicated sleep animation yet.
+- Feeding the pond scatters crumbs from the pier end: each crumb lands with an
+  expanding splash ring, the fish school darts over, and the duck leaves wake
+  ripples while paddling. The feed spot shows a ground label (`Feed fish ·
+  1 wheat`) that turns locked when no wheat is carried or the cooldown runs.
 
 ## Audio (summary)
 

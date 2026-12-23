@@ -383,6 +383,13 @@
       <text x="1170" y="3150.96" class="n" font-size="7">purchase pad ·</text>
       <text x="1170" y="3159.92" class="n" font-size="7">employee · one-time</text>
     </g>
+    <g data-cell-id="duck" class="k-pad">
+      <title>Pond duck</title>
+      <rect x="1220" y="3100" width="100" height="100"/>
+      <text x="1270" y="3141.04" class="h" font-size="8.5">POND DUCK</text>
+      <text x="1270" y="3150.96" class="n" font-size="7">purchasable · stocks</text>
+      <text x="1270" y="3159.92" class="n" font-size="7">the pond · one-time</text>
+    </g>
     <g data-cell-id="seller" class="k-pad">
       <title>Seller</title>
       <rect x="1320" y="3100" width="100" height="100"/>
@@ -410,6 +417,13 @@
       <text x="2470" y="3141.04" class="h" font-size="8.5">TRASHMAN</text>
       <text x="2470" y="3150.96" class="n" font-size="7">purchase pad ·</text>
       <text x="2470" y="3159.92" class="n" font-size="7">employee · one-time</text>
+    </g>
+    <g data-cell-id="fish" class="k-pad">
+      <title>Pond fish</title>
+      <rect x="1220" y="3200" width="100" height="100"/>
+      <text x="1270" y="3241.04" class="h" font-size="8.5">POND FISH</text>
+      <text x="1270" y="3250.96" class="n" font-size="7">purchasable · stocks</text>
+      <text x="1270" y="3259.92" class="n" font-size="7">the pond · one-time</text>
     </g>
     <g data-cell-id="lamp-1" class="k-pad">
       <title>Lamp post 1x1</title>
@@ -464,6 +478,14 @@
       <rect x="2420" y="2800" width="400" height="100"/>
       <text x="2620" y="2844.56" class="h" font-size="10">PIER 4×1</text>
       <text x="2620" y="2856.4" class="n" font-size="8.5">purchasable · walkable only while built</text>
+    </g>
+    <g data-cell-id="pond-feed" class="k-overlay">
+      <title>Pond feed spot 1x1</title>
+      <rect x="2720" y="2800" width="100" height="100"/>
+      <text x="2770" y="2836.56" class="h" font-size="8.5">FEED SPOT</text>
+      <text x="2770" y="2846.48" class="n" font-size="7">interaction · needs</text>
+      <text x="2770" y="2855.44" class="n" font-size="7">PIER + POND FISH ·</text>
+      <text x="2770" y="2864.4" class="n" font-size="7">pays 1 wheat</text>
     </g>
     <g data-cell-id="gate" class="k-overlay">
       <title>Truck gate (off-grid strip)</title>

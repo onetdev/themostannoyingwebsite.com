@@ -12,7 +12,9 @@ import {
   DAIRY_WORLD_BOUNDS,
   DATA_CENTER_MAX_LEVEL,
   DOG_HOUSE_COST,
+  DUCK_COST,
   FARM_LAYOUT,
+  FISH_COST,
   getAutomationRequirementProgress,
   getDairyCost,
   getDairyPadPosition,
@@ -65,6 +67,8 @@ export type PurchaseStationKind =
   | 'well'
   | 'dog-house'
   | 'pier'
+  | 'duck'
+  | 'fish'
   | 'request-truck';
 
 export interface PurchaseStation {
@@ -101,6 +105,8 @@ export const COW_STATION_ID = 'cow';
 export const DAIRY_COW_STATION_ID = COW_STATION_ID;
 export const SLEEP_STATION_ID = 'sleep';
 export const PIER_STATION_ID = 'pier';
+export const DUCK_STATION_ID = 'duck';
+export const FISH_STATION_ID = 'fish';
 /** The well pad keeps its authored map cell id. */
 export const WELL_STATION_ID = 'well-irrigation';
 export const DOG_HOUSE_STATION_ID = 'dog-house';
@@ -722,6 +728,36 @@ function getOneTimeStations(state: GameState): PurchaseStation[] {
         bank: state.purchaseBanks[PIER_STATION_ID] ?? 0,
         width: FARM_LAYOUT.pier.width,
         depth: FARM_LAYOUT.pier.depth,
+      }),
+    );
+  }
+  if (!buildings.pondDuck) {
+    stations.push(
+      buildingStation({
+        id: DUCK_STATION_ID,
+        kind: 'duck',
+        position: PURCHASE_PAD_POSITIONS[DUCK_STATION_ID] ?? {
+          x: 0,
+          z: 0,
+        },
+        radius: PURCHASE_PAD_RADIUS,
+        cost: DUCK_COST,
+        bank: state.purchaseBanks[DUCK_STATION_ID] ?? 0,
+      }),
+    );
+  }
+  if (!buildings.pondFish) {
+    stations.push(
+      buildingStation({
+        id: FISH_STATION_ID,
+        kind: 'fish',
+        position: PURCHASE_PAD_POSITIONS[FISH_STATION_ID] ?? {
+          x: 0,
+          z: 0,
+        },
+        radius: PURCHASE_PAD_RADIUS,
+        cost: FISH_COST,
+        bank: state.purchaseBanks[FISH_STATION_ID] ?? 0,
       }),
     );
   }

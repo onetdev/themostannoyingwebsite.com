@@ -36,6 +36,7 @@ lamp and building cost/tier details live in [`buildings.md`](buildings.md).
 | Marketing campaign                         | Temporary **1-day (`60 s`)** boost; expires after one day                                                                                                  |
 | Request truck                              | `$50`; calls a truck any time; **half-day (`30 s`) cooldown**                                                                                              |
 | Pier                                       | `$90` one-time                                                                                                                                             |
+| Pond duck / Pond fish                      | `$60` / `$70` one-time (feeding costs 1 carried wheat per feed)                                                                                            |
 | Lamp posts (×8)                            | Individually purchasable per post                                                                                                                          |
 | Loan offers                                | Small `$1,000`/`15%`, Medium `$3,000`/`25%`, Large `$7,000`/`30%`                                                                                          |
 | Egg rot time                               | `120 s` (`EGG_ROT_SECONDS`)                                                                                                                                |

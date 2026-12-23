@@ -362,6 +362,30 @@ describe('egg tower persistence', () => {
     expect(parsed.upgrades.coop).toBe(3);
   });
 
+  it('restores the pond stock flags and feeding cooldown with safe defaults', () => {
+    const base = serialized(createInitialState());
+    const parsed = parseSavedState({
+      ...base,
+      pondFeed: { elapsed: 0.4, cooldown: 999 },
+      buildings: {
+        ...base.buildings,
+        pondDuck: true,
+        pondFish: true,
+      },
+    });
+    expect(parsed.buildings.pondDuck).toBe(true);
+    expect(parsed.buildings.pondFish).toBe(true);
+    expect(parsed.pondFeed.elapsed).toBe(0.4);
+    // The cooldown clamps to its configured maximum.
+    expect(parsed.pondFeed.cooldown).toBeLessThanOrEqual(3);
+
+    // Older saves have neither field; both default to "not stocked / ready".
+    const legacy = parseSavedState({ ...base, pondFeed: undefined });
+    expect(legacy.pondFeed).toEqual({ elapsed: 0, cooldown: 0 });
+    expect(legacy.buildings.pondDuck).toBe(false);
+    expect(legacy.buildings.pondFish).toBe(false);
+  });
+
   it('defaults missing v6 buildings fields to the fresh farm values', () => {
     const base = serialized(createInitialState());
     const parsed = parseSavedState({
@@ -373,6 +397,8 @@ describe('egg tower persistence', () => {
     expect(parsed.buildings.wellBuilt).toBe(false);
     expect(parsed.buildings.dogHouseBuilt).toBe(false);
     expect(parsed.buildings.pierBuilt).toBe(false);
+    expect(parsed.buildings.pondDuck).toBe(false);
+    expect(parsed.buildings.pondFish).toBe(false);
     expect(parsed.buildings.eggStorage1).toBe(false);
     expect(parsed.buildings.eggStorage2).toBe(false);
     expect(parsed.buildings.trash).toEqual({ level: 1, units: 0 });

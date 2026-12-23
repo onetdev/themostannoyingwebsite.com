@@ -84,6 +84,10 @@ export function useStationTitleResolver(): StationTitleResolver {
           return { title: t('station.dogHouse'), lockedLabel };
         case 'pier':
           return { title: t('station.pier'), lockedLabel };
+        case 'duck':
+          return { title: t('station.duck'), lockedLabel };
+        case 'fish':
+          return { title: t('station.fish'), lockedLabel };
         case 'request-truck':
           return { title: t('station.requestTruck'), lockedLabel };
         default:

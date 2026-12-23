@@ -6,6 +6,8 @@ import {
   COW_PRICE,
   clampToFarmBounds,
   DOG_HOUSE_COST,
+  DUCK_COST,
+  FISH_COST,
   getAutomationRequirementProgress,
   getCoopEggCapacity,
   getCoopLayInterval,
@@ -133,6 +135,8 @@ describe('egg tower config', () => {
     expect(WELL_COST).toBe(60);
     expect(DOG_HOUSE_COST).toBe(80);
     expect(PIER_COST).toBe(90);
+    expect(DUCK_COST).toBe(60);
+    expect(FISH_COST).toBe(70);
     expect(COW_PRICE).toBe(60);
     expect(REQUEST_TRUCK_COST).toBe(50);
     expect(getStorageTierCost(1)).toBe(35);

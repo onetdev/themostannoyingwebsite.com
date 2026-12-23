@@ -10,6 +10,7 @@ import type {
   SimulationEvent,
 } from '../types';
 import { isEvening, sleepUntilMorning } from './day-cycle';
+import { updatePondFeeding } from './pond';
 import { dismissCustomerQueue, updateCustomers } from './sim-customers';
 import { updateEmployees } from './sim-employees';
 import { updateCoops, updateDairy, updateWheatField } from './sim-farm';
@@ -86,6 +87,7 @@ export function advanceSimulation(
     automation: { ...state.automation },
     employees: employeesForState(state.employees),
     purchaseBanks: { ...state.purchaseBanks },
+    pondFeed: { ...state.pondFeed },
     loans: state.loans.map((loan) => ({ ...loan })),
     explosions: state.explosions.map((explosion) => ({ ...explosion })),
     accounting: { ...state.accounting },
@@ -138,6 +140,7 @@ export function advanceSimulation(
   updateEmployees(next, dt, events);
   const { nearKitchen } = updateWorkerInteractions(next, dt, events);
   updatePurchaseBanks(next, dt, events);
+  updatePondFeeding(next, dt, events);
   updateKitchen(next, dt, nearKitchen);
   applyOperatingCosts(next, dt);
   next.explosions = next.explosions.filter(

@@ -50,6 +50,10 @@ function purchaseSfx(
       return 'well-built';
     case 'pier':
       return 'barn-build';
+    case 'duck':
+      return 'duck-bought';
+    case 'fish':
+      return 'fish-bought';
     case 'dog-house':
       return 'purchase-complete';
     case 'request-truck':
@@ -158,6 +162,10 @@ export class SfxDirector {
     if (event.type === 'weasel-ate') {
       this.sink('weasel-eat');
       this.sink('hen-lost');
+      return;
+    }
+    if (event.type === 'pond-fed') {
+      this.sink('fish-feed');
       return;
     }
     if (event.type === 'truck-arrived') {

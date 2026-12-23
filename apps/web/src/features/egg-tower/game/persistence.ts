@@ -26,6 +26,7 @@ import {
   LOAN_OFFERS,
   MAX_COWS,
   PICKUP_TRUCK_CAPACITY,
+  POND_FEED_COOLDOWN_SECONDS,
   SILO_MAX_LEVEL,
   TRASH_MAX_LEVEL,
   UPGRADE_DEFINITIONS,
@@ -57,6 +58,7 @@ import type {
   LoanOfferId,
   LoanState,
   OrderLine,
+  PondFeedState,
   ProductId,
   QueueStandState,
   UpgradeLevels,
@@ -832,12 +834,27 @@ function readBuildings(
     wellBuilt: raw.wellBuilt === true,
     dogHouseBuilt: raw.dogHouseBuilt === true,
     pierBuilt: raw.pierBuilt === true,
+    pondDuck: raw.pondDuck === true,
+    pondFish: raw.pondFish === true,
     ...storageFlags,
     trash: {
       level: trashLevel,
       units: clampInt(trashRaw.units, 0, getTrashCapacity(trashUpgradeLevel)),
     },
     wheatField: readWheatField(raw.wheatField),
+  };
+}
+
+function readPondFeed(raw: unknown): PondFeedState {
+  if (!isRecord(raw)) {
+    return { elapsed: 0, cooldown: 0 };
+  }
+  return {
+    elapsed: readNonNegative(raw.elapsed),
+    cooldown: Math.min(
+      readNonNegative(raw.cooldown),
+      POND_FEED_COOLDOWN_SECONDS,
+    ),
   };
 }
 
@@ -958,6 +975,7 @@ export function parseSavedState(raw: unknown): GameState {
     explosions: readExplosions(raw.explosions),
     accounting: readAccounting(raw.accounting),
     lamps: readLamps(raw.lamps, initial.lamps),
+    pondFeed: readPondFeed(raw.pondFeed),
     marketingRemaining: readNonNegative(raw.marketingRemaining),
     requestTruckCooldown: Math.min(
       readNonNegative(raw.requestTruckCooldown),

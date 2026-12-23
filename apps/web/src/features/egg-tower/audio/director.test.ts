@@ -101,6 +101,8 @@ describe('SfxDirector', () => {
       purchase('upgrade', 'upgrade-trash'),
       purchase('well', 'well-irrigation'),
       purchase('request-truck', 'request-truck'),
+      purchase('duck', 'duck'),
+      purchase('fish', 'fish'),
     ]);
     expect(played).toEqual([
       'barn-build',
@@ -112,7 +114,17 @@ describe('SfxDirector', () => {
       'trash-upgrade',
       'well-built',
       'request-truck',
+      'duck-bought',
+      'fish-bought',
     ]);
+  });
+
+  it('plays the fish feeding splash on a pond-fed event', () => {
+    const { director, played, base: state } = collect();
+    director.process(state, state, [
+      { type: 'pond-fed', x: 7.5, z: 18.5, count: 6 },
+    ]);
+    expect(played).toEqual(['fish-feed']);
   });
 
   it('plays the milestone chime when a loan milestone is reached', () => {

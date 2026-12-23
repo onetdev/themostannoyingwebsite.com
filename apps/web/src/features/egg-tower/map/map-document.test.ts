@@ -77,6 +77,8 @@ const PAD_CELL_IDS: Record<string, string> = {
   'automation-autoTrash': 'trashman',
   'automation-cat': 'cat',
   marketing: 'marketing',
+  duck: 'duck',
+  fish: 'fish',
 };
 
 describe('farm map document', () => {

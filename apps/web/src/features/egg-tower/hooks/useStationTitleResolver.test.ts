@@ -35,6 +35,8 @@ describe('useStationTitleResolver', () => {
     );
     expect(resolve(station('cow', 'cow')).title).toBe('station.cow');
     expect(resolve(station('pier', 'pier')).title).toBe('station.pier');
+    expect(resolve(station('duck', 'duck')).title).toBe('station.duck');
+    expect(resolve(station('fish', 'fish')).title).toBe('station.fish');
     expect(resolve(station('dog-house', 'dog-house')).title).toBe(
       'station.dogHouse',
     );

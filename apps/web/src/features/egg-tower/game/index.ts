@@ -10,6 +10,7 @@ export * from './persistence';
 export * from './sim/collision';
 export * from './sim/create-state';
 export * from './sim/day-cycle';
+export * from './sim/pond';
 export * from './sim/rot';
 export * from './sim/sim-customers';
 export * from './sim/sim-employees';

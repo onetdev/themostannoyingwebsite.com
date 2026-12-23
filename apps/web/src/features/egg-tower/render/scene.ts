@@ -44,6 +44,11 @@ import {
 import { createExplosionPool } from './models/explosions';
 import { createLamps } from './models/lamps';
 import {
+  createPondLife,
+  type PondFeedLabel,
+  syncPondLife,
+} from './models/pond-life';
+import {
   makeStationFormatter,
   type StationLabel,
   type StationTitleResolver,
@@ -105,6 +110,8 @@ function createLighting(scene: THREE.Scene): SharedLighting {
 
 export interface FarmSceneOptions {
   resolveStationTitle?: StationTitleResolver;
+  /** Localized label drawn on the pier-end feeding spot. */
+  resolvePondFeedLabel?: () => PondFeedLabel;
 }
 
 export function createFarmScene(
@@ -134,6 +141,7 @@ export function createFarmScene(
   world.scene.add(camera);
 
   const environment = createStaticEnvironment(world);
+  const pondLife = createPondLife(world);
   const coops = FARM_LAYOUT.coops.map((coop, index) =>
     createCoop(world, { ...coop, index }),
   );
@@ -290,11 +298,16 @@ export function createFarmScene(
       spawnSalePopups(salePopups, events, next.elapsed, 0);
       updateSalePopups(salePopups, next.elapsed, 0);
       updateTraffic(world, traffic, deltaSeconds);
-      updateStaticEnvironment(
-        environment,
-        next.elapsed,
-        getGateOpenAmount(next),
-      );
+      updateStaticEnvironment(environment, {
+        gateOpen: getGateOpenAmount(next),
+      });
+      syncPondLife(pondLife, {
+        state: next,
+        events,
+        elapsed: next.elapsed,
+        deltaSeconds,
+        feedLabel: options.resolvePondFeedLabel?.(),
+      });
       applySceneLighting(world.scene, lighting, currentLighting);
       syncDebugOverlay(debugOverlay, next);
       followCamera.follow({ x: next.worker.x, z: next.worker.z }, deltaSeconds);

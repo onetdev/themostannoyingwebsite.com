@@ -107,8 +107,18 @@ Coop west column, top to bottom (x = 24.2): egg storage #1 (y 19), egg storage
 | **Marketing**     | (10.2, 31) | One in-game day (`60 s`) | Repeatable campaign: raises star-customer chance and order size for one day, then expires and the pad becomes purchasable again.          |
 | **Request truck** | (19.2, 31) | Half a day (`30 s`)      | $50; calls a pickup truck at any time during gameplay. Repurchasable.                                                                     |
 
-## Piers
+## Pond & pier
 
 - **Pier** — 4×1 overlay at (24.2, 28) off the pond's south-west bank: 1 tile
-  on the bank + 3 tiles over the water. $90; walkable only while built. Purely a walkable extension over the pond;
-  no other effect.
+  on the bank + 3 tiles over the water. $90; walkable only while built. The
+  far (east) end carries the pond feed spot.
+- **Pond duck** — one-time $60 purchase at the pad next to the cat pad
+  (12.2, 31). Stocks the pond with the mallard, which now swims a real
+  water-only route: it accelerates, cruises, pauses, picks a new direction and
+  routes around the pier deck. Decor only.
+- **Pond fish** — one-time $70 purchase at (12.2, 32). Stocks the pond with a
+  small fish school that idles under the surface and converges on crumbs.
+- **Feed spot** — 1×1 interaction at the far pier end (27.2, 28). Requires the
+  pier built and the fish stocked. Stand there with at least one carried wheat:
+  after a 0.9 s dwell one wheat is spent, crumbs are scattered into the pond,
+  and splashes/ripples plus the fish reaction play (2.5 s cooldown).

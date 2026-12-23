@@ -340,76 +340,6 @@ function addLilyPads(world: FarmWorld) {
   }
 }
 
-function addDuck(world: FarmWorld): THREE.Group {
-  const { gl, scene, geometries, materials } = world;
-  const duck = new THREE.Group();
-  scene.add(duck);
-
-  addMesh(gl, {
-    parent: duck,
-    geometry: geometries.sphere,
-    program: materials.duck,
-    position: [0, 0.14, 0],
-    scale: [0.34, 0.24, 0.5],
-  });
-  addMesh(gl, {
-    parent: duck,
-    geometry: geometries.sphere,
-    program: materials.duck,
-    position: [0, 0.32, 0.2],
-    scale: [0.22, 0.22, 0.22],
-  });
-  addMesh(gl, {
-    parent: duck,
-    geometry: geometries.box,
-    program: materials.chickenBeak,
-    position: [0, 0.29, 0.34],
-    scale: [0.11, 0.05, 0.14],
-  });
-  for (const side of [-1, 1]) {
-    addMesh(gl, {
-      parent: duck,
-      geometry: geometries.sphere,
-      program: materials.barnWindow,
-      position: [side * 0.08, 0.35, 0.3],
-      scale: [0.035, 0.035, 0.035],
-    });
-  }
-  // Green head patch and a tiny tail.
-  addMesh(gl, {
-    parent: duck,
-    geometry: geometries.sphere,
-    program: materials.duckHead,
-    position: [0, 0.37, 0.17],
-    scale: [0.2, 0.16, 0.18],
-  });
-  addMesh(gl, {
-    parent: duck,
-    geometry: geometries.box,
-    program: materials.duck,
-    position: [0, 0.17, -0.28],
-    scale: [0.12, 0.1, 0.16],
-  });
-  return duck;
-}
-
-const DUCK_ORBIT_SPEED = 0.55;
-
-function updatePondDuck(duck: THREE.Group, elapsed: number): void {
-  const { pond } = FARM_LAYOUT;
-  // Orbit stays inside the 5×3 pond basin with room for the duck's body.
-  const orbitX = Math.max(0.6, pond.width / 2 - 0.85);
-  const orbitZ = Math.max(0.4, pond.depth / 2 - 0.65);
-  const angle = elapsed * DUCK_ORBIT_SPEED;
-  const x = pond.x + Math.cos(angle) * orbitX;
-  const z = pond.z + Math.sin(angle) * orbitZ;
-  duck.position.set(x, 0.03 + Math.sin(elapsed * 3.2) * 0.015, z);
-  duck.rotation.y = Math.atan2(
-    -Math.sin(angle) * orbitX,
-    Math.cos(angle) * orbitZ,
-  );
-}
-
 export interface GateLeaves {
   left: THREE.Group;
   right: THREE.Group;
@@ -506,7 +436,6 @@ function addWildflowers(world: FarmWorld) {
 }
 
 export interface StaticEnvironment {
-  duck: THREE.Group;
   gate: GateLeaves;
 }
 
@@ -538,16 +467,19 @@ export function createStaticEnvironment(world: FarmWorld): StaticEnvironment {
   createPerimeterFence(world);
   addForestBoundary(world, 'east');
   addForestBoundary(world, 'west');
-  const duck = addDuck(world);
-  return { duck, gate };
+  return { gate };
+}
+
+export interface StaticEnvironmentSyncOptions {
+  /** 0 = closed, 1 = fully open. */
+  gateOpen?: number;
 }
 
 export function updateStaticEnvironment(
   environment: StaticEnvironment,
-  elapsed: number,
-  gateOpen = 0,
+  options: StaticEnvironmentSyncOptions = {},
 ): void {
-  updatePondDuck(environment.duck, elapsed);
+  const gateOpen = options.gateOpen ?? 0;
   // Swing both leaves open around their hinge posts (0 = closed, 1 = open).
   const angle = Math.min(1, Math.max(0, gateOpen)) * 1.35;
   // Leaves swing outward (south) so the open gate clears the parked truck.

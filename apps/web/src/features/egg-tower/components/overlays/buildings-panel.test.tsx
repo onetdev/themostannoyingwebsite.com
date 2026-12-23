@@ -49,6 +49,12 @@ describe('BuildingsPanel v4', () => {
     expect(screen.getByTestId('egg-tower-well')).toBeInTheDocument();
     expect(screen.getByTestId('egg-tower-dog-house')).toBeInTheDocument();
     expect(screen.getByTestId('egg-tower-pier')).toBeInTheDocument();
+    expect(screen.getByTestId('egg-tower-duck')).toHaveTextContent(
+      'buildings.duck',
+    );
+    expect(screen.getByTestId('egg-tower-fish')).toHaveTextContent(
+      'buildings.fish',
+    );
     expect(screen.getByTestId('egg-tower-trash-panel')).toHaveTextContent(
       'buildings.trashLevel:{"level":1}',
     );

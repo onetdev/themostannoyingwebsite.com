@@ -9,6 +9,8 @@ import {
   COW_PRICE,
   DATA_CENTER_MAX_LEVEL,
   DOG_HOUSE_COST,
+  DUCK_COST,
+  FISH_COST,
   getDairyCost,
   getDataCenterCost,
   getStorageTierCost,
@@ -37,6 +39,8 @@ export const CATTLE_AREA_STATION_ID = 'cattle-area';
 export const WELL_STATION_ID = 'well-irrigation';
 export const DOG_HOUSE_STATION_ID = 'dog-house';
 export const PIER_STATION_ID = 'pier';
+export const DUCK_STATION_ID = 'duck';
+export const FISH_STATION_ID = 'fish';
 export const COLD_CELLAR_STATION_ID = 'cold-cellar';
 
 const MARKETING_BANK_IDS = [MARKETING_STATION_ID, 'upgrade-marketing'];
@@ -504,6 +508,34 @@ export function OneTimePanel({ state, onRefundPad }: RefundablePanelProps) {
           cost: formatCurrency(PIER_COST),
         })}
         bank={state.purchaseBanks[PIER_STATION_ID] ?? 0}
+        onRefundPad={onRefundPad}
+      />
+      <OneTimeRow
+        testId="egg-tower-duck"
+        label={t('buildings.duck')}
+        icon="heart"
+        owned={buildings.pondDuck}
+        cost={DUCK_COST}
+        stationId={DUCK_STATION_ID}
+        description={t('buildings.duckDescription')}
+        padLabel={t('buildings.duckPad', {
+          cost: formatCurrency(DUCK_COST),
+        })}
+        bank={state.purchaseBanks[DUCK_STATION_ID] ?? 0}
+        onRefundPad={onRefundPad}
+      />
+      <OneTimeRow
+        testId="egg-tower-fish"
+        label={t('buildings.fish')}
+        icon="heart"
+        owned={buildings.pondFish}
+        cost={FISH_COST}
+        stationId={FISH_STATION_ID}
+        description={t('buildings.fishDescription')}
+        padLabel={t('buildings.fishPad', {
+          cost: formatCurrency(FISH_COST),
+        })}
+        bank={state.purchaseBanks[FISH_STATION_ID] ?? 0}
         onRefundPad={onRefundPad}
       />
       <SectionCard testId="egg-tower-trash-panel">

@@ -19,6 +19,7 @@ import {
   KITCHEN_POINT_TILE,
   PAD_TILES,
   PLAYER_SPAWN_TILE,
+  POND_FEED_TILE,
   STAND_POINT_TILE,
   TILE_PLACEMENTS,
   TRASH_POINT_TILE,
@@ -177,6 +178,7 @@ export const FARM_LAYOUT = {
     width: TILE_PLACEMENTS.pier.tw,
     depth: TILE_PLACEMENTS.pier.td,
   },
+  pondFeed: pointAtTile(POND_FEED_TILE),
 } as const;
 
 function colliderFromCenter(center: Vec2, local: ColliderBox): ColliderBox {

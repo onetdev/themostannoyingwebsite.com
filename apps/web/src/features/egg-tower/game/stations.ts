@@ -184,7 +184,12 @@ function completeBuildingStation(
 }
 
 type OneTimeBuildingFlag =
-  'coldCellar' | 'wellBuilt' | 'dogHouseBuilt' | 'pierBuilt';
+  | 'coldCellar'
+  | 'wellBuilt'
+  | 'dogHouseBuilt'
+  | 'pierBuilt'
+  | 'pondDuck'
+  | 'pondFish';
 
 const ONE_TIME_BUILDING_BY_KIND: Partial<
   Record<PurchaseStationKind, OneTimeBuildingFlag>
@@ -193,6 +198,8 @@ const ONE_TIME_BUILDING_BY_KIND: Partial<
   well: 'wellBuilt',
   'dog-house': 'dogHouseBuilt',
   pier: 'pierBuilt',
+  duck: 'pondDuck',
+  fish: 'pondFish',
 };
 
 /** One-time structures that only flip a `buildings` flag. */

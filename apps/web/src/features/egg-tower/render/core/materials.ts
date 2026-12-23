@@ -79,6 +79,9 @@ export const COLORS = {
   roadArrow: '#dfe4e0',
   duck: '#f4f0e6',
   duckHead: '#2f7d4f',
+  fish: '#e08a3c',
+  fishFin: '#c46b2a',
+  splash: '#eaf7fb',
 } as const;
 
 export type ColorKey = keyof typeof COLORS;

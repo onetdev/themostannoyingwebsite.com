@@ -19,6 +19,13 @@ export const COLD_CELLAR_COST = 70;
 export const WELL_COST = 60;
 export const DOG_HOUSE_COST = 80;
 export const PIER_COST = 90;
+export const DUCK_COST = 60;
+export const FISH_COST = 70;
+/** Pond feeding: one carried wheat per feed, with a dwell and a short cooldown. */
+export const POND_FEED_RADIUS = 1.2;
+export const POND_FEED_DWELL_SECONDS = 0.9;
+export const POND_FEED_COOLDOWN_SECONDS = 2.5;
+export const POND_FEED_CRUMB_COUNT = 6;
 export const REQUEST_TRUCK_COST = 50;
 export const DAIRY_COST = 240;
 export const CATTLE_AREA_COST = DAIRY_COST;

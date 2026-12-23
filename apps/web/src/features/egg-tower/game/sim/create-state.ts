@@ -39,6 +39,7 @@ export function createInitialState(): GameState {
     employees: createEmployees(),
     purchaseBanks: {},
     purchaseDwell: null,
+    pondFeed: { elapsed: 0, cooldown: 0 },
     loans: [],
     explosions: [],
     accounting: {
@@ -112,6 +113,8 @@ export function createInitialState(): GameState {
       wellBuilt: false,
       dogHouseBuilt: false,
       pierBuilt: false,
+      pondDuck: false,
+      pondFish: false,
       eggStorage1: false,
       eggStorage2: false,
       breadStorage1: false,

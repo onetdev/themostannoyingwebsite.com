@@ -113,6 +113,15 @@ export interface PurchaseCompleteEvent {
   kind: import('./stations').PurchaseStationKind;
 }
 
+export interface PondFedEvent {
+  type: 'pond-fed';
+  /** World-space crumb origin at the pier end. */
+  x: number;
+  z: number;
+  /** Number of crumbs scattered into the pond. */
+  count: number;
+}
+
 export type SimulationEvent =
   | EggTransferEvent
   | SaleEvent
@@ -120,6 +129,7 @@ export type SimulationEvent =
   | WeaselAteEvent
   | CustomerExplodedEvent
   | PurchaseCompleteEvent
+  | PondFedEvent
   | TruckSoldEvent
   | TruckArrivedEvent
   | TruckDepartedEvent;
@@ -371,6 +381,10 @@ export interface BuildingsState {
   wellBuilt: boolean;
   dogHouseBuilt: boolean;
   pierBuilt: boolean;
+  /** Pond duck bought; the mallard only swims after purchase. */
+  pondDuck: boolean;
+  /** Pond fish school bought; feeding only has an effect once stocked. */
+  pondFish: boolean;
   eggStorage1: boolean;
   eggStorage2: boolean;
   breadStorage1: boolean;
@@ -437,6 +451,12 @@ export interface PurchaseDwellState {
   elapsed: number;
 }
 
+/** Pond feeding spot: dwell counter while paying with wheat, plus cooldown. */
+export interface PondFeedState {
+  elapsed: number;
+  cooldown: number;
+}
+
 /**
  * Off-schedule egg buyer: a pickup truck drives in through the farm gate,
  * parks at the loading point and the worker can load a mixed (raw or cooked)
@@ -483,6 +503,8 @@ export interface GameState {
   employees: Record<EmployeeId, EmployeeState>;
   purchaseBanks: Record<string, number>;
   purchaseDwell: PurchaseDwellState | null;
+  /** Pond feeding spot state (dwell while paying with wheat, then cooldown). */
+  pondFeed: PondFeedState;
   loans: LoanState[];
   explosions: ExplosionState[];
   accounting: AccountingState;
