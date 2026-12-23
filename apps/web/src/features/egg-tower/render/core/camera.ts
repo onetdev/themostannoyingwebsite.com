@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Vec2 } from '../../game';
+import type { ViewMetrics } from './camera-fit';
 
 const CAMERA_FOV = 42;
 const NEAR = 0.1;
@@ -10,6 +11,8 @@ const ZOOM_HEIGHT = 11.4;
 const ZOOM_DISTANCE = 12.3;
 /** Smallest NDC window `groundRect` accepts, so it never collapses to a point. */
 const MIN_NDC_LIMIT = 0.05;
+/** Floor for the clamp's view half-width, so a degenerate view cannot divide by zero. */
+const MIN_VIEW_HALF_WIDTH = 0.01;
 // Camera pitch pointing at the farm: billboards use the opposite pitch so
 // they stay upright facing the follow camera.
 export const BILLBOARD_PITCH = -Math.atan2(
@@ -26,17 +29,11 @@ export interface GroundRect {
 }
 
 /**
- * Narrows an eased follow focus. `camera` is the follow camera itself, so the
- * resolver can read the current viewport rectangle (`groundRect()`) without the
- * caller passing it in. `viewFocus` is the focus that `groundRect()` currently
- * reflects — measure offsets against *that*, never against `focus`, or the
- * clamp oscillates at frame rate.
+ * Narrows an eased follow focus. The resolver reads the camera's own view
+ * metrics (`viewMetrics()`) rather than being handed a pre-measured rectangle —
+ * that indirection is what previously let two frames get mixed.
  */
-export type FocusResolver = (
-  focus: Vec2,
-  worker: Vec2,
-  viewFocus: Vec2,
-) => Vec2;
+export type FocusResolver = (focus: Vec2, worker: Vec2) => Vec2;
 
 export interface FollowCamera {
   camera: THREE.PerspectiveCamera;
@@ -58,6 +55,15 @@ export interface FollowCamera {
    * moves with the focus and stays the same shape for a given viewport.
    */
   groundRect(ndcLimit?: number): GroundRect;
+  /**
+   * Coverage metrics for the camera clamp: half-width at the bottom (nearest)
+   * screen row, plus the far/near ground offsets on the centre column.
+   *
+   * Measuring the width at the bottom row is deliberate — the perspective
+   * projection makes that the narrowest slice of ground, so a clamp built on it
+   * cannot overscan on the rows nearest the player.
+   */
+  viewMetrics(): ViewMetrics;
 }
 
 function responsiveScale(width: number, height: number): number {
@@ -121,10 +127,8 @@ export function createFollowCamera(aspect = 1): FollowCamera {
   /**
    * Eases the focus towards `target`, then lets the resolver narrow it.
    *
-   * The resolver runs against the focus the camera matrix currently reflects
-   * (the previous resolved focus), never the freshly eased one: `groundRect()`
-   * reads the live camera, so mixing it with an unapplied focus mixes two
-   * frames and makes the clamp oscillate at frame rate.
+   * The resolver reads `viewMetrics()`, which depends only on the viewport size
+   * and the camera pitch — not on the focus — so there is no frame to mix up.
    */
   function moveToward(target: Vec2, deltaSeconds: number) {
     const t = 1 - Math.exp(-FOLLOW_SPEED * Math.max(deltaSeconds, 0));
@@ -132,14 +136,7 @@ export function createFollowCamera(aspect = 1): FollowCamera {
       x: focus.x + (target.x - focus.x) * t,
       z: focus.z + (target.z - focus.z) * t,
     };
-    if (resolveFocus) {
-      // `groundRect()` still reflects the pre-ease focus, so hand the resolver
-      // the frame it actually describes.
-      const viewFocus = { x: focus.x, z: focus.z };
-      focus = resolveFocus(eased, target, viewFocus);
-    } else {
-      focus = eased;
-    }
+    focus = resolveFocus ? resolveFocus(eased, target) : eased;
     apply();
   }
 
@@ -175,6 +172,26 @@ export function createFollowCamera(aspect = 1): FollowCamera {
       }
       return rect;
     },
+    viewMetrics() {
+      // Width at the bottom (nearest) row: the narrowest slice of ground.
+      const bottomLeft = groundPoint(camera, -1, -1);
+      const bottomRight = groundPoint(camera, 1, -1);
+      // Depth on the centre column, which has no horizontal perspective spread.
+      const topCentre = groundPoint(camera, 0, 1);
+      const left = bottomLeft ?? { x: focus.x - 1, z: focus.z };
+      const right = bottomRight ?? { x: focus.x + 1, z: focus.z };
+      const far = topCentre ?? { x: focus.x, z: focus.z - 1 };
+      return {
+        // Symmetric by construction: take the wider side so neither edge clips.
+        halfWidth: Math.max(
+          focus.x - left.x,
+          right.x - focus.x,
+          MIN_VIEW_HALF_WIDTH,
+        ),
+        farZ: far.z - focus.z,
+        nearZ: left.z - focus.z,
+      };
+    },
     resize(width, height) {
       scale = responsiveScale(width, height);
       camera.aspect = width / height;
@@ -182,14 +199,9 @@ export function createFollowCamera(aspect = 1): FollowCamera {
       apply();
     },
     snapTo(target) {
-      if (resolveFocus) {
-        // Snapping has no eased frame to keep: resolve straight from the target,
-        // then re-apply so `groundRect()` matches the new focus immediately.
-        const from = { x: target.x, z: target.z };
-        focus = resolveFocus(from, target, from);
-      } else {
-        focus = { x: target.x, z: target.z };
-      }
+      focus = resolveFocus
+        ? resolveFocus({ x: target.x, z: target.z }, target)
+        : { x: target.x, z: target.z };
       apply();
     },
     follow(target, deltaSeconds) {

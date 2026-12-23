@@ -18,7 +18,7 @@ import {
   updateSalePopups,
 } from './actors/floating-coins';
 import { createFollowCamera } from './core/camera';
-import { resolveCameraFocus, toViewOffsets } from './core/camera-fit';
+import { resolveCameraFocus, resolveViewBounds } from './core/camera-fit';
 import { getDayNightLighting, getNightness } from './core/day-night';
 import { applySceneLighting, type SharedLighting } from './core/materials';
 import { addMesh, disposeObject, enableShadows } from './core/mesh';
@@ -154,15 +154,16 @@ export function createFarmScene(
   let shadowLightDirection = new THREE.Vector3(
     ...initialLighting.lightDirection,
   );
-  followCamera.setFocusResolver((focus, worker, viewFocus) =>
+  // Bounds derive from the farm fence so a resized farm carries the camera with
+  // it. The clamp measures width at the bottom screen row and depth on the
+  // centre column; see `core/camera-fit.ts`.
+  const cameraBounds = resolveViewBounds(FARM_BOUNDS);
+  followCamera.setFocusResolver((focus, worker) =>
     resolveCameraFocus({
       worker,
       focus,
-      // Measure the view against the focus the camera matrix reflects. Using
-      // the freshly eased `focus` here mixes two frames and makes the clamp
-      // oscillate every frame.
-      offsets: toViewOffsets(followCamera.groundRect(), viewFocus),
-      area: FARM_BOUNDS,
+      bounds: cameraBounds,
+      view: followCamera.viewMetrics(),
     }),
   );
 

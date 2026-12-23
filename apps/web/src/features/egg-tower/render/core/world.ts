@@ -2,7 +2,18 @@ import * as THREE from 'three';
 import { createGableGeometry } from './geometry';
 import { createMaterials, type Materials } from './materials';
 
-export const GROUND_WIDTH = 46;
+/**
+ * Ground plane width in world units.
+ *
+ * 76 is a framing number, not a farm measurement: it must stay >= the widest
+ * span the follow camera can see, so the plane never runs out before the view
+ * does. The widest case is an ultrawide viewport at the camera's westmost
+ * focus, where the visible top corners reach x = -37.6 .. 34.6. That span
+ * depends on aspect ratio and camera pitch, so it is not derived from
+ * `FARM_BOUNDS` — widening the farm does not widen the view, and widening the
+ * view does not widen the farm. See the view bounds in `camera-fit.ts`.
+ */
+export const GROUND_WIDTH = 76;
 export const GROUND_DEPTH = 64;
 
 /**

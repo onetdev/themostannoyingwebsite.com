@@ -20,8 +20,16 @@ import { GROUND_DEPTH, GROUND_WIDTH } from '../core/world';
 
 const GRASS_TILE_WORLD = 3.4;
 const PATH_TILE_WORLD = 2.4;
-/** Texture size cap: sharper than 2K when the GPU allows, mobile-safe below. */
-const MAX_GROUND_TEXTURE_SIZE = 4096;
+/**
+ * Texture size cap: sharpest bake the GPU allows, mobile-safe below.
+ *
+ * The bake density is `cap / max(GROUND_WIDTH, GROUND_DEPTH)`. Widening the
+ * ground plane from 46 to 76 units drops that from 32 to 26 px/unit at 2K, so a
+ * 4K cap alone would ship a blurrier ground. 8192 restores the density on GPUs
+ * that report it, while the `Math.min` in `getGroundTextureLayout` keeps weaker
+ * hardware on its own limit.
+ */
+const MAX_GROUND_TEXTURE_SIZE = 8192;
 const BASE_TILE_SIZE = 256;
 
 export interface GroundTextureLayout {

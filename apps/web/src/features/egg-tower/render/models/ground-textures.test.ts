@@ -123,23 +123,27 @@ function createFakeCanvasHost() {
 describe('ground texture layout', () => {
   it('keeps square pixels and stays within the GPU texture limit', () => {
     const layout = getGroundTextureLayout(2048);
-    expect(layout.pixelsPerUnit).toBe(32);
-    expect(layout.width).toBe(GROUND_WIDTH * 32);
-    expect(layout.height).toBe(GROUND_DEPTH * 32);
+    // 2048 / max(GROUND_WIDTH, GROUND_DEPTH) = floor(2048 / 76) = 26.
+    expect(layout.pixelsPerUnit).toBe(26);
+    expect(layout.width).toBe(GROUND_WIDTH * layout.pixelsPerUnit);
+    expect(layout.height).toBe(GROUND_DEPTH * layout.pixelsPerUnit);
     expect(layout.width).toBeLessThanOrEqual(2048);
     expect(layout.height).toBeLessThanOrEqual(2048);
 
     const larger = getGroundTextureLayout(8192);
-    expect(larger.pixelsPerUnit).toBe(64);
+    // 8192 / 76 = 107.8 -> 107 whole pixels per unit.
+    expect(larger.pixelsPerUnit).toBe(107);
     expect(larger.width / larger.height).toBeCloseTo(
       GROUND_WIDTH / GROUND_DEPTH,
       1,
     );
   });
 
-  it('caps the bake at 4K even on larger GPUs', () => {
-    const layout = getGroundTextureLayout(8192);
-    expect(Math.max(layout.width, layout.height)).toBeLessThanOrEqual(4096);
+  it('caps the bake at 8K even on larger GPUs', () => {
+    const layout = getGroundTextureLayout(16384);
+    expect(Math.max(layout.width, layout.height)).toBeLessThanOrEqual(8192);
+    // The cap, not the reported GPU size, decides: a bigger GPU bakes the same.
+    expect(layout).toEqual(getGroundTextureLayout(8192));
   });
 });
 
