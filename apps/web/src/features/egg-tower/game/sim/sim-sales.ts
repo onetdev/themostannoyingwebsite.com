@@ -4,7 +4,11 @@ import {
   QUEUE_STAND,
   STAR_BONUS_MULTIPLIER,
 } from '../config';
-import { applySaleProceeds, roundCurrency } from '../economy';
+import {
+  applySaleProceeds,
+  getProductSalePrice,
+  roundCurrency,
+} from '../economy';
 import {
   getOrderRemaining,
   getStandProduct,
@@ -34,26 +38,6 @@ function finishCustomer(state: GameState, customer: CustomerState): void {
   customer.served = true;
   customer.leaveReason = 'served';
   state.stats.customersServed += 1;
-}
-
-function productPrice(state: GameState, product: ProductId): number {
-  const derived = getDerivedStats(state.upgrades);
-  switch (product) {
-    case 'rawEgg':
-      return derived.rawPrice;
-    case 'cookedEgg':
-      return derived.cookedPrice;
-    case 'bread':
-      return derived.breadPrice;
-    case 'milk':
-      return derived.milkPrice;
-    case 'cheese':
-      return derived.cheesePrice;
-    case 'butter':
-      return derived.butterPrice;
-    default:
-      return 0;
-  }
 }
 
 interface TakeResult {
@@ -314,10 +298,11 @@ export function sellToCustomer({
   customer.remaining = getOrderRemaining(customer.order);
 
   const multiplier = customer.isStar ? STAR_BONUS_MULTIPLIER : 1;
+  const derived = getDerivedStats(state.upgrades);
   const gross = roundCurrency(
     result.sold.reduce(
       (total, entry) =>
-        total + productPrice(state, entry.product) * entry.count,
+        total + getProductSalePrice(derived, entry.product) * entry.count,
       0,
     ) * multiplier,
   );

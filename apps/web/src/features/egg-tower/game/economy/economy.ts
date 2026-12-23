@@ -2,6 +2,7 @@ import {
   AUTOMATION_DEFINITIONS,
   AUTOMATION_ORDER,
   DATA_CENTER_MAX_LEVEL,
+  type DerivedStats,
   LOAN_OFFERS,
   MAX_LOANS,
 } from '../config';
@@ -10,6 +11,7 @@ import type {
   LoanMilestoneId,
   LoanOfferId,
   LoanState,
+  ProductId,
 } from '../types';
 
 /** Each built data-center block adds 10% to every sale, up to 1.5x at level 5. */
@@ -18,6 +20,41 @@ export const DATA_CENTER_PRICE_MULTIPLIER_PER_LEVEL = 0.1;
 export function getDataCenterPriceMultiplier(dataCenterLevel: number): number {
   const clamped = Math.min(Math.max(dataCenterLevel, 0), DATA_CENTER_MAX_LEVEL);
   return 1 + DATA_CENTER_PRICE_MULTIPLIER_PER_LEVEL * clamped;
+}
+
+/**
+ * Sale price for one unit of a product. Prices come from the base-only derived
+ * stats: no market/kitchen/worker level term is applied. Products that cannot
+ * be sold at the stand (wheat, flour) and unknown ids are worth nothing.
+ */
+export function getProductSalePrice(
+  derived: Pick<
+    DerivedStats,
+    | 'rawPrice'
+    | 'cookedPrice'
+    | 'breadPrice'
+    | 'milkPrice'
+    | 'cheesePrice'
+    | 'butterPrice'
+  >,
+  product: ProductId,
+): number {
+  switch (product) {
+    case 'rawEgg':
+      return derived.rawPrice;
+    case 'cookedEgg':
+      return derived.cookedPrice;
+    case 'bread':
+      return derived.breadPrice;
+    case 'milk':
+      return derived.milkPrice;
+    case 'cheese':
+      return derived.cheesePrice;
+    case 'butter':
+      return derived.butterPrice;
+    default:
+      return 0;
+  }
 }
 
 export interface SaleProceeds {
