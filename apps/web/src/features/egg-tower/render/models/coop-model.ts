@@ -9,7 +9,11 @@ import {
   FARM_LAYOUT,
   tileRectToWorld,
 } from '../../game';
-import { BILLBOARD_PITCH } from '../core/camera';
+import {
+  BILLBOARD_ORDER,
+  BILLBOARD_PITCH,
+  BILLBOARD_YAW,
+} from '../core/camera';
 import {
   createLabelCanvas,
   createSpriteMesh,
@@ -389,7 +393,7 @@ export function createCoopSign(
   const sprite = createCanvasSprite(gl, label.canvas);
   const mesh = createSpriteMesh(gl, sprite);
   parent.add(mesh);
-  mesh.rotation.set(BILLBOARD_PITCH, 0, 0);
+  mesh.rotation.set(BILLBOARD_PITCH, BILLBOARD_YAW, 0, BILLBOARD_ORDER);
   mesh.scale.set(256 * 0.0027, 96 * 0.0027, 1);
   mesh.visible = true;
   refreshCanvasSprite(

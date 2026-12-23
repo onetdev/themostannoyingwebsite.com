@@ -17,7 +17,7 @@ import {
   spawnSalePopups,
   updateSalePopups,
 } from './actors/floating-coins';
-import { createFollowCamera } from './core/camera';
+import { BILLBOARD_YAW, createFollowCamera } from './core/camera';
 import { resolveCameraFocus, resolveViewBounds } from './core/camera-fit';
 import { getDayNightLighting, getNightness } from './core/day-night';
 import { applySceneLighting, type SharedLighting } from './core/materials';
@@ -109,7 +109,20 @@ function createLighting(scene: THREE.Scene): SharedLighting {
   const ambient = new THREE.AmbientLight(0xffffff, 0.35);
   scene.add(ambient);
 
-  const fog = new THREE.Fog(0xbfd6e0, 26, 52);
+  // Ortho keeps every visible object at a similar camera-plane depth, so fog is
+  // only a subtle distance cue rather than a depth gradient. Under the 45° yaw at
+  // VIEW_SIZE = 14 the visible ground spans camera-plane depth 31.6..49.4. That
+  // range is aspect-independent: with the camera yawed 45°, horizontal screen
+  // movement runs perpendicular to the view direction, so only the vertical NDC
+  // changes depth. It does move with `responsiveScale()`, but that stays pinned
+  // at its 0.9 floor for any viewport whose longer side is >= 689px, which
+  // covers every real device.
+  //
+  // The band therefore starts just past the play area (49.4) so the farm stays
+  // crisp and only the outlying forest picks up tint.
+  //
+  // Eyeball starting point: not verified in a browser.
+  const fog = new THREE.Fog(0xbfd6e0, 52, 100);
   scene.fog = fog;
 
   return { directional, hemisphere, ambient, fog };
@@ -149,14 +162,15 @@ export function createFarmScene(
 
   // The farm is narrower than the viewport on landscape screens, so the camera
   // keeps the view inside the walkable area wherever the viewport leaves slack.
-  // `resolveCameraFocus` falls back to following the worker on axes where the
-  // view is too wide and blends back whenever the worker would leave the screen.
+  // The orthographic projection covers the same ground everywhere, so the bounds
+  // clamp alone is enough: the worker is always inside the farm, which is inside
+  // the bounds, so no separate visibility guard is needed.
   let shadowLightDirection = new THREE.Vector3(
     ...initialLighting.lightDirection,
   );
   // Bounds derive from the farm fence so a resized farm carries the camera with
-  // it. The clamp measures width at the bottom screen row and depth on the
-  // centre column; see `core/camera-fit.ts`.
+  // it. Width and depth come from the uniform ortho footprint; see
+  // `core/camera-fit.ts`.
   const cameraBounds = resolveViewBounds(FARM_BOUNDS);
   followCamera.setFocusResolver((focus, worker) =>
     resolveCameraFocus({
@@ -323,8 +337,8 @@ export function createFarmScene(
         nightness: getNightness(currentLighting),
       });
       glbBindings.sync(next);
-      spawnSalePopups(salePopups, events, next.elapsed, 0);
-      updateSalePopups(salePopups, next.elapsed, 0);
+      spawnSalePopups(salePopups, events, next.elapsed, BILLBOARD_YAW);
+      updateSalePopups(salePopups, next.elapsed, BILLBOARD_YAW);
       updateTraffic(world, traffic, deltaSeconds);
       updateStaticEnvironment(environment, {
         gateOpen: getGateOpenAmount(next),

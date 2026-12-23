@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import type { GameState } from '../../game';
-import { BILLBOARD_PITCH } from '../core/camera';
+import {
+  BILLBOARD_ORDER,
+  BILLBOARD_PITCH,
+  BILLBOARD_YAW,
+} from '../core/camera';
 import { createLabelCanvas, createSpriteMesh } from '../core/draw-sprite';
 import { addMesh } from '../core/mesh';
 import { createCanvasSprite, refreshCanvasSprite } from '../core/textures';
@@ -114,7 +118,12 @@ export function createCustomerPool(world: FarmWorld): CustomerPool {
     const orderSprite = createCanvasSprite(gl, orderLabel.canvas);
     const orderBubble = createSpriteMesh(gl, orderSprite);
     orderBubble.position.set(0, 2.55, 0);
-    orderBubble.rotation.set(BILLBOARD_PITCH, 0, 0);
+    orderBubble.rotation.set(
+      BILLBOARD_PITCH,
+      BILLBOARD_YAW,
+      0,
+      BILLBOARD_ORDER,
+    );
     orderBubble.visible = false;
     scene.add(orderBubble);
     views.push({
@@ -174,7 +183,12 @@ export function syncCustomers(pool: CustomerPool, state: GameState) {
         2.45 + (index % 2) * 0.42 + Math.sin(state.elapsed * 3 + index) * 0.03,
         customer.z,
       );
-      view.orderBubble.rotation.set(BILLBOARD_PITCH, 0, 0);
+      view.orderBubble.rotation.set(
+        BILLBOARD_PITCH,
+        BILLBOARD_YAW,
+        0,
+        BILLBOARD_ORDER,
+      );
     }
     view.star.visible = customer.isStar && !isLeaving;
     view.star.rotation.y = state.elapsed * 2.4;

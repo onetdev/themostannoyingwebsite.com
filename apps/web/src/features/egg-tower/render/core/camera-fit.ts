@@ -5,58 +5,69 @@ import type { GroundRect } from './camera';
  * Camera focus clamping for the follow camera.
  *
  * The camera is a rigid rig: it only ever translates, never rotates or zooms per
- * frame. That means the ground quad under the viewport has the same *shape* at
- * every focus position, and only its offsets from the focus matter.
+ * frame, and it projects isometrically at a fixed 45° yaw. That has two
+ * consequences:
  *
- * Bounds are authored as margins around the farm fence line (`FARM_BOUNDS`) so
- * they survive a farm resize: growing the farm grows the camera's range with it.
+ * - The ground quad under the viewport is a rhombus of the same *shape* and the
+ *   same *size* at every focus position, so only its offsets from the focus
+ *   matter. The projection is uniform, so there is no "narrowest slice" of ground
+ *   to measure — one extent applies everywhere.
+ * - The worker always stands inside the farm, and the bounds are the farm fence
+ *   plus margins, so a focus clamped into the bounds keeps the worker's feet on
+ *   screen. No visibility guard is needed.
  *
- * ## Where each edge is measured
+ * ## Why the margins are as large as the view
  *
- * The projection is not uniform across the screen. Looking down at a pitch, the
- * bottom (nearest) row of the screen covers the *narrowest* slice of ground and
- * the top (farthest) row the widest — a 16:9 view is ~7.4 units half-width at the
- * bottom but ~19 at the top. So:
+ * The clamp keeps the *view* inside the bounds, which means the focus itself may
+ * only travel within `bounds` shrunk by the view's half-extent. If a margin is
+ * smaller than that half-extent, the permitted focus range stops short of the
+ * fence and the camera can no longer centre on a worker standing there — it
+ * parks at a limit and the worker drifts towards the screen edge. The head then
+ * leaves the frame too, because the head sits above the feet.
  *
- * - **Left/right** are measured at the **bottom screen row**, the tightest slice.
- *   Measuring at the top would let the sides overscan on the rows nearest the
- *   player, which is exactly where it is most visible.
- * - **Top/bottom** are measured on the **vertical centre column**. Depth does not
- *   suffer from the horizontal perspective spread, and the centre column is the
- *   representative slice for it.
+ * So each margin has to be at least the view's half-extent, plus enough to cover
+ * the worker's head. `CAMERA_VIEW_MARGINS` is set from the widest supported
+ * viewport with that head allowance folded in; see its doc comment.
  *
- * ## Visibility guard
- *
- * The bounds alone can push the worker past the screen edge when a margin is
- * tighter than the viewport needs. {@link keepWorkerVisible} then blends the
- * focus back towards the worker just far enough to keep it on screen, so the
- * player is never lost. The guard is the final authority: where it engages, it
- * overrides the authored bound.
+ * Margins are **world-axis** margins, not screen margins: after the yaw, "top"
+ * is world -Z, not up-screen. That is deliberate — the clamp works per world axis
+ * because the bounds are a world-space rectangle.
  */
 
 /**
- * How far past the farm fence the camera's view may reach, per edge.
+ * How far each bound edge extends from the farm fence, per edge, in world units.
  *
- * Positive means "this far outside the fence"; `top` is intentionally *inside*
- * the farm (2 units), so the north edge crops slightly. The visibility guard
- * resolves that to the fence line in practice.
+ * `left`/`bottom` are positive and extend outward along -X/+Z; `top` is measured
+ * along +Z in {@link resolveViewBounds}, so a *negative* top extends the bounds
+ * past the north (-Z) fence.
+ *
+ * These are world-axis margins, not screen margins — after the 45° yaw, `top` is
+ * no longer "up the screen". The head allowance is therefore folded into every
+ * edge rather than only the north one, which is what makes the mechanism
+ * yaw-agnostic.
+ *
+ * Derivation, at `VIEW_SIZE = 14` with the 0.9 responsive scale:
+ *
+ * - The widest supported viewport (2560x1080) views a ground rhombus with
+ *   AABB half-extent ≈ 18.9 world units on both axes. A margin below that would
+ *   stop the focus short of the fence, so the camera could not centre on a
+ *   worker standing there.
+ * - The worker's head sits `workerHeight / tan(pitch)` ≈ 1.86 / 0.7071 ≈ 2.63
+ *   world units beyond the feet along the ground normal's projection, and that
+ *   offset can point along either axis once yawed, so both axes get it.
+ * - 18.9 + 2.63 ≈ 21.6, rounded up to 22 so the invariant holds with slack
+ *   rather than exactly on the boundary.
+ *
+ * Verified by the head-visibility sweep in `camera-stability.test.ts`, which
+ * projects `(x, 1.86, z)` for every fence corner, fence midpoint, the farm centre
+ * and the spawn point across three aspect ratios.
  */
 export const CAMERA_VIEW_MARGINS = {
-  top: 2,
-  bottom: 3,
-  right: 5,
-  left: 8,
+  top: -22,
+  bottom: 22,
+  right: 22,
+  left: 22,
 } as const;
-
-/**
- * Fraction of the half-viewport the worker may reach before the guard pulls the
- * camera back. `1` means the worker may sit exactly on the screen edge but never
- * past it.
- */
-export const MAX_WORKER_SCREEN_FRACTION = 1;
-
-/** Iterations of the blend search in `keepWorkerVisible`; each halves the bracket. */
-const GUARD_ITERATIONS = 8;
 
 /** Axis-aligned rectangle on the ground plane, in world units. */
 export interface FocusArea {
@@ -67,23 +78,26 @@ export interface FocusArea {
 }
 
 /**
- * The viewport's ground coverage, reduced to the three numbers the clamp needs.
+ * The viewport's ground coverage, reduced to the numbers the clamp needs.
  *
- * X is symmetric because it is sampled at the bottom row (see the module docs).
- * Z is asymmetric because of the camera pitch: the near edge is far closer to the
- * focus than the far edge.
+ * After the 45° yaw the visible ground is a rhombus, not a screen-aligned
+ * rectangle, so this reports the **axis-aligned** half-extents of that rhombus
+ * around the focus. Both are symmetric and depend only on the viewport, so the
+ * metrics are focus-independent by construction.
  */
 export interface ViewMetrics {
-  /** Half-width of the visible ground at the bottom (nearest) screen row. */
+  /** Half the AABB X extent of the visible ground rhombus. */
   halfWidth: number;
-  /** Ground offset from the focus to the far (north) screen edge; negative. */
-  farZ: number;
-  /** Ground offset from the focus to the near (south) screen edge; positive. */
-  nearZ: number;
+  /** Half the AABB Z extent of the visible ground rhombus. */
+  halfDepth: number;
 }
 
 export interface ClampFocusOptions {
-  /** Where the worker currently is. */
+  /**
+   * Where the worker currently is. Not read by the clamp — it is kept in the
+   * options so the scene can pass one record straight through, and because the
+   * follow loop reasons about it.
+   */
   worker: Vec2;
   /**
    * Where the camera would look if nothing clamped it — already eased towards
@@ -111,8 +125,8 @@ export function resolveViewBounds(
   return {
     minX: farm.minX - margins.left,
     maxX: farm.maxX + margins.right,
-    // `top` is a margin *into* the farm, so it adds to minZ rather than
-    // subtracting; `bottom` extends past maxZ.
+    // `top` is measured along +Z, so a negative value reaches past the north
+    // (-Z) fence.
     minZ: farm.minZ + margins.top,
     maxZ: farm.maxZ + margins.bottom,
   };
@@ -120,7 +134,9 @@ export function resolveViewBounds(
 
 function clampAxis(value: number, lo: number, hi: number): number {
   // An inverted range means the view is wider than the area; centre it rather
-  // than letting the clamp flap between two impossible limits.
+  // than letting the clamp flap between two impossible limits. This is the only
+  // mechanism that needs to handle "view wider than the farm" — the projection
+  // is uniform, so once the view is centred the whole viewport is covered.
   if (lo > hi) {
     return (lo + hi) / 2;
   }
@@ -137,7 +153,7 @@ export function focusLimits(
 ): { x: [number, number]; z: [number, number] } {
   return {
     x: [bounds.minX + view.halfWidth, bounds.maxX - view.halfWidth],
-    z: [bounds.minZ - view.farZ, bounds.maxZ - view.nearZ],
+    z: [bounds.minZ + view.halfDepth, bounds.maxZ - view.halfDepth],
   };
 }
 
@@ -155,74 +171,14 @@ export function clampFocusToBounds({
 }
 
 /**
- * How far the worker sits from the focus, as a fraction of the half-viewport,
- * per axis. `±1` is the screen edge, `0` is centred.
+ * Clamps the eased focus to the view bounds.
+ *
+ * That is the whole job now: the isometric projection has uniform coverage and a
+ * worker inside the farm is always inside the clamped view, so there is nothing
+ * to blend back towards the worker.
  */
-export function workerScreenFraction(
-  worker: Vec2,
-  focus: Vec2,
-  view: ViewMetrics,
-): { x: number; z: number } {
-  const fraction = (delta: number, back: number, forward: number) => {
-    if (delta < 0) {
-      return back > 1e-6 ? delta / back : -Infinity;
-    }
-    return forward > 1e-6 ? delta / forward : Infinity;
-  };
-  return {
-    // `farZ` is negative, so the northward half-extent is its magnitude.
-    x: fraction(worker.x - focus.x, view.halfWidth, view.halfWidth),
-    z: fraction(worker.z - focus.z, -view.farZ, view.nearZ),
-  };
-}
-
-/**
- * Blends `focus` back towards `worker` just far enough that the worker sits
- * within {@link MAX_WORKER_SCREEN_FRACTION} of the half-viewport. Returns the
- * focus unchanged when the worker is already visible.
- */
-export function keepWorkerVisible(
-  worker: Vec2,
-  focus: Vec2,
-  view: ViewMetrics,
-  maxFraction = MAX_WORKER_SCREEN_FRACTION,
-): Vec2 {
-  const isVisible = (candidate: Vec2) => {
-    const fraction = workerScreenFraction(worker, candidate, view);
-    return (
-      Math.abs(fraction.x) <= maxFraction && Math.abs(fraction.z) <= maxFraction
-    );
-  };
-
-  if (isVisible(focus)) {
-    return focus;
-  }
-
-  // Find the smallest blend towards the worker that restores visibility.
-  // The worker's own position is always visible, so the bracket converges.
-  const blend = (t: number): Vec2 => ({
-    x: focus.x + (worker.x - focus.x) * t,
-    z: focus.z + (worker.z - focus.z) * t,
-  });
-  let lo = 0;
-  let hi = 1;
-  let best = blend(1);
-  for (let step = 0; step < GUARD_ITERATIONS; step += 1) {
-    const t = (lo + hi) / 2;
-    if (isVisible(blend(t))) {
-      hi = t;
-      best = blend(t);
-    } else {
-      lo = t;
-    }
-  }
-  return best;
-}
-
-/** Clamps to the view bounds, then guarantees the worker stays on screen. */
 export function resolveCameraFocus(options: ClampFocusOptions): Vec2 {
-  const clamped = clampFocusToBounds(options);
-  return keepWorkerVisible(options.worker, clamped, options.view);
+  return clampFocusToBounds(options);
 }
 
 /** Convenience: the ground rectangle the camera may show, for the debug overlay. */

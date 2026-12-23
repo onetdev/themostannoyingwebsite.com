@@ -1,18 +1,64 @@
 'use client';
 
 import { type RefObject, useEffect, useRef } from 'react';
-import type { GameInput, GameState } from '../game';
+import type { GameInput, GameState, Vec2 } from '../game';
+import { ISO_YAW } from '../render/core/camera';
 import { isEditableTarget } from '../utils/editable-target';
 
+/**
+ * Raw movement intents in **screen space**: `+x` is right on screen and `+z` is
+ * down on screen, independent of where the camera points.
+ */
+const SCREEN_UP: Vec2 = { x: 0, z: -1 };
+const SCREEN_DOWN: Vec2 = { x: 0, z: 1 };
+const SCREEN_LEFT: Vec2 = { x: -1, z: 0 };
+const SCREEN_RIGHT: Vec2 = { x: 1, z: 0 };
+
+/**
+ * Rotates a screen-space vector into the world plane.
+ *
+ * The rig is yawed by `ISO_YAW` about Y, so world-to-screen is a rotation by
+ * `+ISO_YAW` and screen-to-world is its inverse, a rotation by `-ISO_YAW`:
+ *
+ *   world.x = screen.x * cos(yaw) + screen.z * sin(yaw)
+ *   world.z = screen.z * cos(yaw) - screen.x * sin(yaw)
+ *
+ * At `ISO_YAW = -PI/4` (camera south-west, looking north-east) that yields
+ * `up -> (+0.707, -0.707)`, i.e. north-east on the map reads as up-screen.
+ *
+ * The simulation consumes `input.move` as a **world-space** vector
+ * (`stepKeyboardMove` builds `facing` from it and scales by the world step), so
+ * every key has to arrive here already rotated. With a north-up camera at yaw 0
+ * this rotation is the identity and the mapping degrades to the plain world axes.
+ */
+function screenToWorld(screen: Vec2): Vec2 {
+  const cos = Math.cos(ISO_YAW);
+  const sin = Math.sin(ISO_YAW);
+  return {
+    x: screen.x * cos + screen.z * sin,
+    z: screen.z * cos - screen.x * sin,
+  };
+}
+
+const WORLD_UP = screenToWorld(SCREEN_UP);
+const WORLD_DOWN = screenToWorld(SCREEN_DOWN);
+const WORLD_LEFT = screenToWorld(SCREEN_LEFT);
+const WORLD_RIGHT = screenToWorld(SCREEN_RIGHT);
+
+/**
+ * World-space direction for each movement key. Values are not rounded: the
+ * components are `+-cos`/`+-sin` of the yaw, which are exact enough, and the
+ * simulation normalises `input.move` before stepping.
+ */
 const KEY_TO_DIRECTION: Record<string, { x: number; z: number }> = {
-  w: { x: 0, z: -1 },
-  arrowup: { x: 0, z: -1 },
-  s: { x: 0, z: 1 },
-  arrowdown: { x: 0, z: 1 },
-  a: { x: -1, z: 0 },
-  arrowleft: { x: -1, z: 0 },
-  d: { x: 1, z: 0 },
-  arrowright: { x: 1, z: 0 },
+  w: WORLD_UP,
+  arrowup: WORLD_UP,
+  s: WORLD_DOWN,
+  arrowdown: WORLD_DOWN,
+  a: WORLD_LEFT,
+  arrowleft: WORLD_LEFT,
+  d: WORLD_RIGHT,
+  arrowright: WORLD_RIGHT,
 };
 
 export interface KeyboardMovementOptions {

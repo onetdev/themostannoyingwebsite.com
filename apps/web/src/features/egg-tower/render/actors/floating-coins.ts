@@ -1,7 +1,7 @@
 import { formatCurrency } from '@maw/utils/formatter';
 import * as THREE from 'three';
 import type { SaleEvent, TruckSoldEvent } from '../../game';
-import { BILLBOARD_PITCH } from '../core/camera';
+import { BILLBOARD_ORDER, BILLBOARD_PITCH } from '../core/camera';
 import {
   createLabelCanvas,
   createSpriteMesh,
@@ -136,7 +136,7 @@ function positionPopup(
     popup.root.position.z - 0.2,
   );
   popup.mesh.scale.set(LABEL_WIDTH * scale, LABEL_HEIGHT * scale, 1);
-  popup.mesh.rotation.set(BILLBOARD_PITCH, billboardYaw, 0);
+  popup.mesh.rotation.set(BILLBOARD_PITCH, billboardYaw, 0, BILLBOARD_ORDER);
 }
 
 export function spawnSalePopups(

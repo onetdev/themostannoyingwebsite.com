@@ -15,7 +15,13 @@ import {
   CUSTOMER_ROAD,
   isOnCustomerRoadCorridor,
 } from '../core/road-layout';
-import { type FarmWorld, GROUND_DEPTH, GROUND_WIDTH } from '../core/world';
+import {
+  type FarmWorld,
+  GROUND_DEPTH,
+  GROUND_WIDTH,
+  ISLAND_BAND_MATERIALS,
+  ISLAND_CENTER_Y,
+} from '../core/world';
 import { getWheatModelAssets } from './corn-model';
 import { createPerimeterFence } from './fence';
 import { createGroundMaterial } from './ground-textures';
@@ -23,6 +29,35 @@ import { createGroundMaterial } from './ground-textures';
 const PAVEMENT_BOUNDS = tileRectToWorld(CUSTOMER_PAVEMENT_TILE_RECT);
 const ROAD_BOUNDS = tileRectToWorld(CUSTOMER_ROAD_TILE_RECT);
 const TRUCK_GATE_BOUNDS = tileRectToWorld(TRUCK_GATE_TILE_RECT);
+
+/**
+ * Floating dirt block under the farm, so the map reads as a diorama from the
+ * isometric camera instead of a plane floating in space.
+ *
+ * Three facts constrain the numbers, all of them exported from `core/world`:
+ * - The footprint overshoots the grass plane by `2 * ISLAND_RADIUS + ISLAND_LIP`
+ *   because rounding a box pulls its flat top face inward by the corner radius
+ *   on every side; a smaller footprint would leave the plane's corners hanging
+ *   over nothing.
+ * - The top face sits just below the grass plane (`ISLAND_TOP_Y`), not level
+ *   with it, so the two coplanar surfaces cannot z-fight; the grass still hides
+ *   the seam.
+ * - This is purely visual. The island has no collision: the simulation is
+ *   clamped to `FARM_BOUNDS`, so nothing can walk off the edge of the block.
+ */
+function addIsland(world: FarmWorld) {
+  const { gl, scene, geometries, materials } = world;
+  addMesh(gl, {
+    parent: scene,
+    geometry: geometries.island,
+    // One material per height band, in the geometry's bottom-to-top band order.
+    program: ISLAND_BAND_MATERIALS.map((key) => materials[key]),
+    position: [0, ISLAND_CENTER_Y, 0],
+    scale: [1, 1, 1],
+    castShadow: true,
+    receiveShadow: true,
+  });
+}
 
 function addPavementSurface(world: FarmWorld) {
   const { gl, scene, geometries, materials } = world;
@@ -441,6 +476,8 @@ export interface StaticEnvironment {
 
 export function createStaticEnvironment(world: FarmWorld): StaticEnvironment {
   const { gl, scene, geometries } = world;
+  // The island goes in first so it is created behind and below everything else.
+  addIsland(world);
   // Grass and the dirt path network are baked into one ground texture so the
   // paths cannot z-fight or restart their tiling at patch seams. Keep the
   // material on the world palette so it is disposed with the shared materials.

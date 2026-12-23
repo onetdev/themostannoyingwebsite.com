@@ -1,15 +1,13 @@
 import { createFollowCamera } from './camera';
 import {
+  boundsToRect,
   CAMERA_VIEW_MARGINS,
   clampFocusToBounds,
   type FocusArea,
   focusLimits,
-  keepWorkerVisible,
-  MAX_WORKER_SCREEN_FRACTION,
   resolveCameraFocus,
   resolveViewBounds,
   type ViewMetrics,
-  workerScreenFraction,
 } from './camera-fit';
 
 /** Walkable farm: `FARM_TILE_BOUNDS` (the fence line). */
@@ -18,9 +16,8 @@ const FARM = { minX: -14, maxX: 14, minZ: -10, maxZ: 23 };
 const BOUNDS = resolveViewBounds(FARM);
 
 /**
- * The viewport's ground coverage as the clamp measures it. `viewMetrics()` only
- * depends on the viewport and the camera pitch, so this is stable for every
- * worker position.
+ * The viewport's ground coverage as the clamp measures it. The projection is
+ * uniform and the yaw is fixed, so this depends only on the viewport.
  */
 function viewFor(width: number, height: number): ViewMetrics {
   const follow = createFollowCamera();
@@ -28,24 +25,47 @@ function viewFor(width: number, height: number): ViewMetrics {
   return follow.viewMetrics();
 }
 
-/** Synthetic view used by the pure-clamp tests: 10 wide, 4 north, 6 south. */
-const VIEW = { halfWidth: 10, farZ: -4, nearZ: 6 };
+/** True when the view centred on `focus` covers `point` on both axes. */
+function viewCovers(
+  focus: { x: number; z: number },
+  view: ViewMetrics,
+  point: { x: number; z: number },
+) {
+  return (
+    Math.abs(point.x - focus.x) <= view.halfWidth + 1e-6 &&
+    Math.abs(point.z - focus.z) <= view.halfDepth + 1e-6
+  );
+}
 
 describe('resolveViewBounds', () => {
-  it('adds the top margin into the farm and extends the other three outward', () => {
-    expect(BOUNDS).toEqual({ minX: -22, maxX: 19, minZ: -8, maxZ: 26 });
-    // `top` is a margin INTO the farm, so it moves minZ north (towards zero)
-    // instead of extending past the fence.
-    expect(BOUNDS.minZ).toBe(FARM.minZ + CAMERA_VIEW_MARGINS.top);
+  it('applies one margin per edge around the farm fence', () => {
+    expect(BOUNDS).toEqual({ minX: -36, maxX: 36, minZ: -32, maxZ: 45 });
     expect(BOUNDS.minX).toBe(FARM.minX - CAMERA_VIEW_MARGINS.left);
     expect(BOUNDS.maxX).toBe(FARM.maxX + CAMERA_VIEW_MARGINS.right);
+    expect(BOUNDS.minZ).toBe(FARM.minZ + CAMERA_VIEW_MARGINS.top);
     expect(BOUNDS.maxZ).toBe(FARM.maxZ + CAMERA_VIEW_MARGINS.bottom);
+  });
+
+  it('keeps every margin at least as large as the view half-extent', () => {
+    // The clamp can only slide the focus within `bounds` shrunk by the view's
+    // half-extent. A margin below that would stop the focus short of the fence,
+    // so the camera could not centre on a worker standing there and the worker
+    // (and the head above it) would drift to the screen edge. This is the
+    // invariant the head sweep in `camera-stability.test.ts` relies on.
+    const widest = viewFor(2560, 1080);
+    for (const edge of ['left', 'right', 'bottom'] as const) {
+      expect(CAMERA_VIEW_MARGINS[edge]).toBeGreaterThanOrEqual(
+        widest.halfWidth,
+      );
+    }
+    // `top` is negative (it reaches past the north fence); compare magnitudes.
+    expect(-CAMERA_VIEW_MARGINS.top).toBeGreaterThanOrEqual(widest.halfDepth);
   });
 
   it('carries the margins over to a resized farm', () => {
     const bigger: FocusArea = { minX: -30, maxX: 30, minZ: -20, maxZ: 40 };
     const grown = resolveViewBounds(bigger);
-    expect(grown).toEqual({ minX: -38, maxX: 35, minZ: -18, maxZ: 43 });
+    expect(grown).toEqual({ minX: -52, maxX: 52, minZ: -42, maxZ: 62 });
     // Stated as margins rather than literals: a farm change must not need a
     // camera change.
     expect(bigger.minX - grown.minX).toBe(CAMERA_VIEW_MARGINS.left);
@@ -53,26 +73,33 @@ describe('resolveViewBounds', () => {
     expect(grown.minZ - bigger.minZ).toBe(CAMERA_VIEW_MARGINS.top);
     expect(grown.maxZ - bigger.maxZ).toBe(CAMERA_VIEW_MARGINS.bottom);
   });
+
+  it('treats top as a world-axis margin, not a screen margin', () => {
+    // After the 45 degree yaw there is no "up the screen" world edge to pad, so
+    // every edge carries the same allowance and the head fix works regardless of
+    // which way the rhombus leans.
+    expect(CAMERA_VIEW_MARGINS.left).toBe(CAMERA_VIEW_MARGINS.right);
+    expect(CAMERA_VIEW_MARGINS.bottom).toBe(CAMERA_VIEW_MARGINS.left);
+    expect(-CAMERA_VIEW_MARGINS.top).toBe(CAMERA_VIEW_MARGINS.left);
+  });
 });
 
 describe('focusLimits', () => {
-  it('uses halfWidth on x and treats farZ/nearZ asymmetrically on z', () => {
-    const view = { halfWidth: 7.4, farZ: -17, nearZ: 5.6 };
+  it('subtracts the half-extent from both ends of each axis', () => {
+    const view = { halfWidth: 7.4, halfDepth: 9 };
     const limits = focusLimits(BOUNDS, view);
-    expect(limits.x).toEqual([-14.6, 11.6]);
-    // farZ is negative, so the northward room is its magnitude; nearZ is
-    // subtracted on the south side. The two sides are deliberately unequal.
-    expect(limits.z[0]).toBeCloseTo(9, 10);
-    expect(limits.z[1]).toBeCloseTo(20.4, 10);
-    expect(limits.z[0] - BOUNDS.minZ).toBeCloseTo(Math.abs(view.farZ), 10);
-    expect(BOUNDS.maxZ - limits.z[1]).toBeCloseTo(view.nearZ, 10);
-    expect(Math.abs(view.farZ)).not.toBeCloseTo(view.nearZ, 1);
+    expect(limits.x).toEqual([-28.6, 28.6]);
+    expect(limits.z).toEqual([-23, 36]);
+    // Symmetric on both axes: no near/far asymmetry is left to reason about.
+    expect(limits.x[0]).toBeCloseTo(-limits.x[1], 10);
+    expect(limits.z[0] - BOUNDS.minZ).toBeCloseTo(view.halfDepth, 10);
+    expect(BOUNDS.maxZ - limits.z[1]).toBeCloseTo(view.halfDepth, 10);
   });
 });
 
 describe('clampFocusToBounds', () => {
   it('clamps an axis with slack so the view stays inside the bounds', () => {
-    const view = { halfWidth: 8, farZ: -5, nearZ: 5 };
+    const view = { halfWidth: 8, halfDepth: 5 };
     const bounds = { minX: -20, maxX: 20, minZ: -20, maxZ: 20 };
     const focus = clampFocusToBounds({
       worker: { x: 14, z: 19 },
@@ -80,18 +107,17 @@ describe('clampFocusToBounds', () => {
       bounds,
       view,
     });
-    // Slack is 12 on x and 15 on z, so the focus cannot go further.
     expect(focus.x).toBe(12);
     expect(focus.z).toBe(15);
     expect(focus.x + view.halfWidth).toBe(bounds.maxX);
-    expect(focus.z + view.nearZ).toBe(bounds.maxZ);
+    expect(focus.z + view.halfDepth).toBe(bounds.maxZ);
   });
 
   it('centres an axis whose view is wider than the bounds instead of flapping', () => {
     // A 50-wide view cannot fit a 28-wide area at any focus: the limits invert.
     // The clamp must pick one stable centre rather than alternating between the
     // two impossible edges as the worker jitters.
-    const view = { halfWidth: 25, farZ: -5, nearZ: 5 };
+    const view = { halfWidth: 25, halfDepth: 5 };
     const bounds = { minX: -14, maxX: 14, minZ: -20, maxZ: 20 };
     const limits = focusLimits(bounds, view);
     expect(limits.x[0]).toBeGreaterThan(limits.x[1]);
@@ -116,24 +142,27 @@ describe('clampFocusToBounds', () => {
 
   it('never snaps the eased focus to the raw worker position', () => {
     // Regression: returning `worker` here discarded the eased focus and made
-    // every worker step land on the camera, which reads as shaking.
-    const view = { halfWidth: 5, farZ: -15, nearZ: 5 };
-    const eased = { x: 0.5, z: 0.5 };
+    // every worker step land on the camera, which reads as shaking. The eased z
+    // starts outside the z band so the clamp engages; x stays inside it.
+    const view = { halfWidth: 5, halfDepth: 5 };
+    const bounds = { minX: -10, maxX: 10, minZ: -10, maxZ: 10 };
+    const eased = { x: 0.5, z: 9 };
     const focus = clampFocusToBounds({
       worker: { x: 40, z: 40 },
       focus: eased,
-      bounds: FARM,
+      bounds,
       view,
     });
-    // x had room, so the eased value survives untouched; z clamps to its limit.
-    // Clamping the worker itself would have produced `{ x: 9, z: 18 }`.
+    // x had room, so the eased value survives untouched; z clamps to its limit
+    // (bounds.maxZ - halfDepth = 5) instead of jumping to the worker's 40.
     expect(focus).toEqual({ x: eased.x, z: 5 });
-    expect(focus).not.toEqual({ x: 9, z: 18 });
     expect(focus).not.toEqual({ x: 40, z: 40 });
+    // The clamp narrows the eased value; it does not replace it with the worker.
+    expect(focus.z).toBeLessThan(eased.z);
   });
 
   it('never moves the focus when it already fits', () => {
-    const view = { halfWidth: 8, farZ: -5, nearZ: 5 };
+    const view = { halfWidth: 8, halfDepth: 5 };
     expect(
       clampFocusToBounds({
         worker: { x: 2, z: 3 },
@@ -142,65 +171,6 @@ describe('clampFocusToBounds', () => {
         view,
       }),
     ).toEqual({ x: 2, z: 3 });
-  });
-});
-
-describe('workerScreenFraction', () => {
-  it('reports 0 at the centre and ±1 at the edges with matching signs', () => {
-    const focus = { x: 0, z: 0 };
-    expect(workerScreenFraction({ x: 0, z: 0 }, focus, VIEW)).toEqual({
-      x: 0,
-      z: 0,
-    });
-    expect(workerScreenFraction({ x: 10, z: 6 }, focus, VIEW)).toEqual({
-      x: 1,
-      z: 1,
-    });
-    // The view is asymmetric in z because of the camera pitch, and the negative
-    // side must report a negative fraction, not a mirrored positive one.
-    expect(workerScreenFraction({ x: -10, z: -4 }, focus, VIEW)).toEqual({
-      x: -1,
-      z: -1,
-    });
-  });
-
-  it('treats farZ as negative, so the northward extent is |farZ|', () => {
-    const focus = { x: 0, z: 0 };
-    // Halfway to the north edge (4 units of ground) is -0.5.
-    expect(workerScreenFraction({ x: 0, z: -2 }, focus, VIEW).z).toBeCloseTo(
-      -0.5,
-      10,
-    );
-    // Twice the north extent is -2: |farZ| divides, not the signed farZ.
-    expect(workerScreenFraction({ x: 0, z: -8 }, focus, VIEW).z).toBeCloseTo(
-      -2,
-      10,
-    );
-  });
-});
-
-describe('keepWorkerVisible', () => {
-  it('returns the focus untouched when the worker is on screen', () => {
-    const focus = { x: 0, z: 0 };
-    expect(keepWorkerVisible({ x: 1, z: 1 }, focus, VIEW)).toBe(focus);
-  });
-
-  it('pulls back only as far as needed and never overshoots past the worker', () => {
-    const worker = { x: 14, z: 0 };
-    // 11 units behind a 10-unit back extent: fraction -1.1, i.e. off screen.
-    const focus = { x: 25, z: 0 };
-    const guarded = keepWorkerVisible(worker, focus, VIEW);
-    const fraction = Math.abs(workerScreenFraction(worker, guarded, VIEW).x);
-    expect(fraction).toBeLessThanOrEqual(MAX_WORKER_SCREEN_FRACTION + 1e-6);
-    // It must move towards the worker, never past it.
-    expect(guarded.x).toBeLessThan(focus.x);
-    expect(guarded.x).toBeGreaterThanOrEqual(worker.x);
-    // ...and only just: the worker may sit on the edge, so the focus stops at
-    // worker.x + halfWidth (24) rather than collapsing onto the worker.
-    expect(guarded.x).toBeGreaterThan(worker.x + VIEW.halfWidth - 0.1);
-    expect(guarded.x).toBeLessThanOrEqual(worker.x + VIEW.halfWidth + 1e-6);
-    // The axis that was already visible is left alone.
-    expect(guarded.z).toBe(focus.z);
   });
 });
 
@@ -213,123 +183,100 @@ describe('resolveCameraFocus', () => {
     [400, 800],
   ];
 
-  it('keeps the worker on screen for every viewport and farm position', () => {
+  /** The worst case for framing: the focus still sits on the worker. */
+  function resolveAtWorker(
+    width: number,
+    height: number,
+    worker: { x: number; z: number },
+  ) {
+    const view = viewFor(width, height);
+    return {
+      view,
+      focus: resolveCameraFocus({
+        worker,
+        focus: worker,
+        bounds: BOUNDS,
+        view,
+      }),
+    };
+  }
+
+  it('is exactly the bounds clamp — no visibility blending is left', () => {
+    const view = viewFor(1920, 1080);
+    const worker = { x: 30, z: -30 };
+    const options = { worker, focus: { x: 3, z: 4 }, bounds: BOUNDS, view };
+    expect(resolveCameraFocus(options)).toEqual(clampFocusToBounds(options));
+  });
+
+  it('lets the focus reach every walkable point on every viewport', () => {
+    // With a margin smaller than the view half-extent the focus would be barred
+    // from the fence and the camera could not follow the worker there. This pins
+    // that the whole farm stays reachable.
     for (const [width, height] of screens) {
       const view = viewFor(width, height);
+      const limits = focusLimits(BOUNDS, view);
+      expect({
+        screen: `${width}x${height}`,
+        coversX: limits.x[0] <= FARM.minX && limits.x[1] >= FARM.maxX,
+        coversZ: limits.z[0] <= FARM.minZ && limits.z[1] >= FARM.maxZ,
+      }).toEqual({
+        screen: `${width}x${height}`,
+        coversX: true,
+        coversZ: true,
+      });
+    }
+  });
+
+  it('keeps a worker inside the farm on screen for every viewport and position', () => {
+    for (const [width, height] of screens) {
       for (let ix = 0; ix <= 4; ix += 1) {
         for (let iz = 0; iz <= 4; iz += 1) {
           const worker = {
             x: FARM.minX + ((FARM.maxX - FARM.minX) * ix) / 4,
             z: FARM.minZ + ((FARM.maxZ - FARM.minZ) * iz) / 4,
           };
-          const focus = resolveCameraFocus({
-            worker,
-            focus: worker,
-            bounds: BOUNDS,
-            view,
-          });
-          const fraction = workerScreenFraction(worker, focus, view);
-          const worst = Math.max(Math.abs(fraction.x), Math.abs(fraction.z));
+          const { view, focus } = resolveAtWorker(width, height, worker);
           expect({
             screen: `${width}x${height}`,
             worker,
-            visible: worst <= MAX_WORKER_SCREEN_FRACTION + 1e-6,
+            visible: viewCovers(focus, view, worker),
           }).toEqual({ screen: `${width}x${height}`, worker, visible: true });
         }
       }
     }
   });
 
-  it('keeps the clamped view inside the bounds where the view fits', () => {
-    // 16:9 at 1920 wide: the bottom row spans 14.8 units, leaving horizontal
-    // slack inside the 41-unit bounds, so the clamp engages and the view stops
-    // exactly at the east bound instead of following the worker to the fence.
-    const view = viewFor(1920, 1080);
-    const worker = { x: FARM.maxX, z: 14 };
-    const focus = resolveCameraFocus({
-      worker,
-      focus: worker,
-      bounds: BOUNDS,
-      view,
-    });
-    expect(focus.x).toBeLessThan(worker.x);
-    expect(focus.x + view.halfWidth).toBeCloseTo(BOUNDS.maxX, 9);
-  });
-
-  it('follows the worker all the way to the fence when the view already fits', () => {
-    // Portrait: the bottom row only spans 4.2 units, so there is nothing to
-    // clamp on x and the camera must not add a fake stop before the fence.
-    const view = viewFor(400, 800);
-    const worker = { x: FARM.maxX, z: 14 };
-    const focus = resolveCameraFocus({
-      worker,
-      focus: worker,
-      bounds: BOUNDS,
-      view,
-    });
-    expect(focus.x).toBe(worker.x);
-    expect(focus.x + view.halfWidth).toBeLessThanOrEqual(BOUNDS.maxX);
-  });
-
-  it('never trades the worker for the view: the guard wins at the north fence', () => {
-    // `top` is a margin INTO the farm, so the clamp puts the focus so far south
-    // that a worker standing on the north fence falls off the top of the screen.
-    // Visibility is the hard constraint, so the guard must overscan the bound
-    // and keep the worker on screen.
-    const worker = { x: 0, z: FARM.minZ };
+  it('follows the worker all the way to the corner when the view fits', () => {
+    // The point of the large margins: at these extents the view fits inside the
+    // bounds everywhere, so the clamp must not add a fake stop before the fence.
     for (const [width, height] of screens) {
-      const view = viewFor(width, height);
-      const limit = focusLimits(BOUNDS, view).z[0];
-      const focus = resolveCameraFocus({
-        worker,
+      const worker = { x: FARM.maxX, z: FARM.maxZ };
+      const { focus } = resolveAtWorker(width, height, worker);
+      expect({ screen: `${width}x${height}`, focus }).toEqual({
+        screen: `${width}x${height}`,
         focus: worker,
-        bounds: BOUNDS,
-        view,
       });
-      // The guard pulls the focus north of the clamped limit (towards the worker).
-      expect(focus.z).toBeLessThan(limit);
-      const fraction = workerScreenFraction(worker, focus, view);
-      expect(Math.abs(fraction.z)).toBeLessThanOrEqual(
-        MAX_WORKER_SCREEN_FRACTION + 1e-6,
-      );
     }
   });
 
-  it('clamps the depth axis on a landscape viewport', () => {
-    // The view is ~22.6 deep against 34 of bounds depth, so z does have slack.
-    const view = viewFor(1920, 1080);
-    const worker = { x: 0, z: FARM.maxZ };
-    const focus = resolveCameraFocus({
-      worker,
-      focus: worker,
-      bounds: BOUNDS,
-      view,
-    });
-    expect(focus.z).toBeLessThan(worker.z);
-    expect(focus.z + view.nearZ).toBeCloseTo(BOUNDS.maxZ, 9);
+  it('still clamps a worker outside the map', () => {
+    // The clamp must not become inert: a worker past the fence is pulled back to
+    // the limit instead of dragging the view into the void.
+    const worker = { x: 200, z: -200 };
+    const { view, focus } = resolveAtWorker(1920, 1080, worker);
+    const limits = focusLimits(BOUNDS, view);
+    expect(focus.x).toBe(limits.x[1]);
+    expect(focus.z).toBe(limits.z[0]);
   });
+});
 
-  it('leaves a worker in the middle of the farm untouched', () => {
-    const view = viewFor(1920, 1080);
-    const worker = { x: 5, z: 14 };
-    expect(
-      resolveCameraFocus({ worker, focus: worker, bounds: BOUNDS, view }),
-    ).toEqual(worker);
-  });
-
-  it('keeps the worker visible for a worker standing past the fence', () => {
-    // Nothing is allowed to lose the player, not even a worker outside the map.
-    const view = viewFor(1920, 1080);
-    const worker = { x: 40, z: -40 };
-    const focus = resolveCameraFocus({
-      worker,
-      focus: worker,
-      bounds: BOUNDS,
-      view,
+describe('boundsToRect', () => {
+  it('passes the bounds straight through for the debug overlay', () => {
+    expect(boundsToRect(BOUNDS)).toEqual({
+      minX: BOUNDS.minX,
+      maxX: BOUNDS.maxX,
+      minZ: BOUNDS.minZ,
+      maxZ: BOUNDS.maxZ,
     });
-    const fraction = workerScreenFraction(worker, focus, view);
-    expect(
-      Math.max(Math.abs(fraction.x), Math.abs(fraction.z)),
-    ).toBeLessThanOrEqual(MAX_WORKER_SCREEN_FRACTION + 1e-6);
   });
 });

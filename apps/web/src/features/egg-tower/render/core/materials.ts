@@ -7,6 +7,13 @@ export const COLORS = {
   dirt: '#b9925c',
   water: '#58a7c8',
   waterEdge: '#3f86a8',
+  // Floating dirt island bands, bottom to top: deep base, rock seam, dirt wall,
+  // turf lip. `islandDirt` is deliberately browner than `dirt` so the side wall
+  // reads as its own layer against the grass above it.
+  islandDirtDeep: '#6b4f34',
+  islandRock: '#8a7c68',
+  islandDirt: '#9c7448',
+  islandGrassLip: '#79a64b',
   reedStalk: '#6f8f3c',
   reedHead: '#7b5236',
   lilyPad: '#4d8b3f',
