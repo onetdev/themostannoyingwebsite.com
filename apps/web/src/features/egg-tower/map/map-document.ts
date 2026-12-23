@@ -7,7 +7,8 @@ import {
 } from '../game/layout/fences';
 import type { TileRect } from '../game/layout/grid';
 import {
-  CUSTOMER_PAVEMENT_TILE_RECT,
+  CUSTOMER_PAVEMENT_EAST_TILE_RECT,
+  CUSTOMER_PAVEMENT_WEST_TILE_RECT,
   CUSTOMER_ROAD_TILE_RECT,
   FARM_DECOR_TILE_RECTS,
   FARM_MAP_TILE_EXTENTS,
@@ -47,10 +48,16 @@ export interface MapCell {
   kind: MapCellKind;
   rect: TileRect;
   title: string;
+  /** Bold label (defaults to a humanized title). */
   label?: string;
+  /** Regular-weight rule line below the label. */
   note?: string;
-  /** Free area inside a big cell, used when an overlay covers its middle. */
-  labelAlign?: 'center' | 'north' | 'south';
+  /** Explicit label font size (overrides the box-size heuristic). */
+  fontSize?: number;
+  /** Explicit label centre Z in runtime tile units. */
+  labelZ?: number;
+  /** Explicit label centre X in runtime tile units. */
+  labelX?: number;
 }
 
 export interface FarmMapDocument {
@@ -66,140 +73,330 @@ const PLACEMENT_ORDER = [
   'silo',
   'chickenArea',
   'chickenCoop',
-  'pond',
+  'bushes',
   'barn',
-  'dairy',
-  'bakery',
   'coldCellar',
+  'bakery',
+  'cattleArea',
+  'pond',
+  'pier',
   'stand',
   'trash',
   'truckParked',
 ] as const;
 
+type PlacementKey = (typeof PLACEMENT_ORDER)[number];
+
 const PLACEMENT_COPY: Record<
-  (typeof PLACEMENT_ORDER)[number],
+  PlacementKey,
   {
+    id: string;
     title: string;
     kind: MapCellKind;
+    label?: string;
     note?: string;
-    labelAlign?: MapCell['labelAlign'];
+    fontSize?: number;
   }
 > = {
   wheatField: {
-    title: 'Wheat field',
+    id: 'wheat-field',
+    title: 'Wheat field 28x14',
     kind: 'field',
-    note: 'walkable crop field',
+    label: 'WHEAT FIELD 28x14',
+    note: 'walkable · speed halves for every tile walked inside · at 20% of base speed or less the player runs out of the field',
+    fontSize: 14,
   },
   datacenter: {
-    title: 'Datacenter',
+    id: 'datacenter',
+    title: 'Datacenter 5x5',
     kind: 'building',
-    note: 'purchasable · one block per level',
+    label: 'DATACENTER 5×5',
+    note: 'purchasable building · one block per level',
   },
   silo: {
-    title: 'Silo',
+    id: 'silo',
+    title: 'Silo 2x2',
     kind: 'building',
-    note: 'pre-built · starts at level 1',
+    label: 'SILO 2×2',
+    note: 'pre-built · starts lvl 1',
   },
   chickenArea: {
-    title: 'Chicken area',
+    id: 'chicken-area',
+    title: 'Chicken area 8x6',
     kind: 'building',
-    note: 'purchasable · fenced yard · player-only gate',
-    labelAlign: 'south',
+    label: 'CHICKEN AREA 8×6',
+    note: 'purchasable · walkable yard · player-only gate · player teleports outside when built',
   },
   chickenCoop: {
-    title: 'Chicken coop',
+    id: 'chicken-coop',
+    title: 'Chicken coop 3x3',
     kind: 'overlay',
-    note: 'built with the chicken area',
+    label: 'CHICKEN COOP 3×3',
+    note: 'auto-built with chicken area · non-walkable',
   },
-  pond: {
-    title: 'Pond',
+  bushes: {
+    id: 'bushes',
+    title: 'Bushes 5x1',
     kind: 'building',
-    note: 'non-walkable water',
+    label: 'BUSHES 5×1',
+    note: 'non-walkable',
   },
   barn: {
-    title: 'Barn',
+    id: 'barn',
+    title: 'Barn 5x3',
     kind: 'building',
-    note: 'purchasable · houses the kitchen',
-  },
-  dairy: {
-    title: 'Dairy pasture',
-    kind: 'building',
-    note: 'purchasable · fenced pasture · player-only gate',
-  },
-  bakery: {
-    title: 'Bakery',
-    kind: 'building',
-    note: 'purchasable building',
+    label: 'BARN 5×3',
+    note: 'purchasable building · kitchen',
   },
   coldCellar: {
-    title: 'Cold cellar',
+    id: 'cold-cellar',
+    title: 'Cold cellar 1x2',
     kind: 'building',
+    label: 'COLD CELLAR 1×2',
     note: 'purchasable building',
   },
-  stand: {
-    title: 'Stand',
+  bakery: {
+    id: 'bakery',
+    title: 'Bakery 2x2',
     kind: 'building',
-    note: 'sales counter',
+    label: 'BAKERY 2×2',
+    note: 'purchasable building',
+  },
+  cattleArea: {
+    id: 'cattle-area',
+    title: 'Cattle area 5x4',
+    kind: 'building',
+    label: 'CATTLE AREA 5×4',
+    note: 'purchasable · requires BARN · walkable yard · player-only gate',
+  },
+  pond: {
+    id: 'pond',
+    title: 'Pond 8x6',
+    kind: 'building',
+    label: 'POND 8×6',
+    note: 'non-walkable · swimming mallard, reeds on the side',
+  },
+  pier: {
+    id: 'pier',
+    title: 'Pier 4x1',
+    kind: 'overlay',
+    label: 'PIER 4×1',
+    note: 'purchasable · walkable only while built',
+  },
+  stand: {
+    id: 'stand',
+    title: 'Stand 3x2',
+    kind: 'building',
+    label: 'STAND 3×2',
+    note: 'non-walkable · sales counter',
   },
   trash: {
-    title: 'Trash can',
+    id: 'trash-can',
+    title: 'Trash can 1x1',
     kind: 'building',
-    note: 'walk into it to dispose of rotten goods',
+    label: 'TRASH CAN',
+    note: 'building · starts lvl 1',
   },
   truckParked: {
-    title: 'Truck parking',
+    id: 'truck-parking',
+    title: 'Truck parking spot 2x3',
     kind: 'dynamic',
-    note: 'blocked while the truck is parked',
+    label: 'TRUCK PARKING SPOT 2×3',
+    note: 'non-walkable while occupied · accessed from the road',
   },
 };
 
-/** Text-only pad copy keyed by the authored station id. */
-const PAD_COPY: Record<string, { title: string; note?: string }> = {
-  silo: { title: 'Silo upgrade', note: 'purchasable · levels 2-3' },
-  'tool-scythe': { title: 'Scythe', note: 'purchasable tool' },
-  bakery: { title: 'Bakery', note: 'purchasable building' },
-  dairy: { title: 'Dairy', note: 'purchasable · requires barn' },
-  'dairy-cow': { title: 'Cow', note: 'purchasable · requires dairy' },
-  'upgrade-worker': { title: 'Worker upgrade', note: 'upgrade track' },
-  'upgrade-market': { title: 'Market upgrade', note: 'upgrade track' },
-  'upgrade-kitchen': { title: 'Barn upgrade', note: 'upgrade track' },
-  'upgrade-coldCellar': { title: 'Cellar capacity', note: 'upgrade track' },
-  'upgrade-irrigation': { title: 'Well (irrigation)', note: 'upgrade track' },
-  'upgrade-guardDog': { title: 'Dog house', note: 'upgrade track' },
-  'upgrade-bakery': { title: 'Bread storage', note: 'upgrade track' },
-  'upgrade-dairy': { title: 'Milk storage', note: 'upgrade track' },
-  'automation-autoCollector': { title: 'Collector', note: 'hires an employee' },
-  'automation-autoCook': { title: 'Baker', note: 'hires an employee' },
-  'automation-marketRunner': { title: 'Seller', note: 'hires an employee' },
-  'automation-autoTrash': { title: 'Trashman', note: 'hires an employee' },
-  'automation-harvester': { title: 'Harvester', note: 'hires an employee' },
-  marketing: { title: 'Marketing', note: 'repeatable campaign' },
-  'coop-0-hen': { title: 'Add hen', note: 'requires chicken area' },
-  'coop-0-quota': { title: 'Egg quota', note: 'requires chicken area' },
-  'coop-0-storage': { title: 'Egg storage', note: 'requires chicken area' },
+/**
+ * Runtime station id → target map cell id. Most pads share their id; the
+ * remaining station ids keep their runtime prefix while the map keeps the
+ * compact target cell id.
+ */
+const PAD_MAP_IDS: Record<string, string> = {
+  'tool-scythe': 'scythe',
+  'upgrade-kitchen': 'barn-upgrade',
+  'upgrade-coldCellar': 'cellar-capacity',
+  'upgrade-silo': 'silo-capacity',
+  'upgrade-harvester': 'silo-harvester',
+  'upgrade-trash': 'trash-upgrade',
+  'automation-autoCollector': 'collector',
+  'automation-autoCook': 'baker',
+  'automation-marketRunner': 'seller',
+  'automation-autoTrash': 'trashman',
+  'automation-feeder': 'feeder',
+  'automation-cat': 'cat',
+};
+
+/** Text-only pad copy keyed by the target map cell id. */
+const PAD_COPY: Record<
+  string,
+  { title: string; label: string; note?: string; fontSize?: number }
+> = {
+  'well-irrigation': {
+    title: 'Well (irrigation)',
+    label: 'WELL (IRRIGATION)',
+    note: 'purchasable building · non-walkable',
+  },
+  'silo-harvester': {
+    title: 'Silo-wheat harvester',
+    label: 'SILO-WHEAT HARVESTER',
+    note: 'purchasable · lvl 2–3',
+  },
+  feeder: {
+    title: 'Feeder',
+    label: 'FEEDER',
+    note: 'purchasable · employee · one-time',
+  },
+  scythe: {
+    title: 'Scythe',
+    label: 'SCYTHE',
+    note: 'purchasable tool',
+  },
+  'silo-capacity': {
+    title: 'Silo capacity upgrade',
+    label: 'SILO CAPACITY UPGRADE',
+    note: 'purchasable · lvl 2–3',
+  },
+  'datacenter-story': {
+    title: 'Datacenter story add',
+    label: 'DATACENTER STORY ADD',
+    note: 'purchasable · lvl 2–4',
+  },
+  'egg-storage-1': {
+    title: 'Egg storage #1',
+    label: 'EGG STORAGE #1',
+    note: 'purchasable · requires CHICKEN COOP',
+  },
+  'egg-storage-2': {
+    title: 'Egg storage #2',
+    label: 'EGG STORAGE #2',
+    note: 'purchasable · requires CHICKEN COOP',
+  },
+  'upgrade-coop': {
+    title: 'Upgrade coop',
+    label: 'UPGRADE COOP',
+    note: 'purchasable · lvl 2–3',
+  },
+  'bread-storage-1': {
+    title: 'Bread storage #1',
+    label: 'BREAD STORAGE #1',
+    note: 'purchasable · requires BAKERY',
+  },
+  'bread-storage-2': {
+    title: 'Bread storage #2',
+    label: 'BREAD STORAGE #2',
+    note: 'purchasable · requires BAKERY',
+  },
+  'milk-storage-1': {
+    title: 'Milk storage #1',
+    label: 'MILK STORAGE #1',
+    note: 'purchasable · requires CATTLE AREA',
+  },
+  'milk-storage-2': {
+    title: 'Milk storage #2',
+    label: 'MILK STORAGE #2',
+    note: 'purchasable · requires CATTLE AREA',
+  },
+  sleep: {
+    title: 'Sleep',
+    label: 'SLEEP',
+    note: 'action · skips the night',
+  },
+  'dog-house': {
+    title: 'Dog house',
+    label: 'DOG HOUSE',
+    note: 'purchasable · spawns dog · one-time',
+  },
+  'barn-upgrade': {
+    title: 'Barn upgrade',
+    label: 'BARN UPGRADE',
+    note: 'purchasable · lvl 2–3',
+  },
+  'cellar-capacity': {
+    title: 'Cellar capacity',
+    label: 'CELLAR CAPACITY',
+    note: 'purchasable · lvl 2–3',
+  },
+  'add-hen': {
+    title: 'Add hen',
+    label: 'ADD HEN',
+    note: 'purchasable · requires CHICKEN COOP',
+  },
+  'request-truck': {
+    title: 'Request truck',
+    label: 'REQUEST TRUCK',
+    note: 'purchase pad · cooldown · repurchasable',
+  },
+  'trash-upgrade': {
+    title: 'Trash upgrade',
+    label: 'TRASH UPGRADE',
+    note: 'purchasable · lvl 2–3',
+  },
+  cow: {
+    title: 'Cow',
+    label: 'COW',
+    note: 'purchasable · requires CATTLE AREA',
+  },
+  collector: {
+    title: 'Collector',
+    label: 'COLLECTOR',
+    note: 'purchase pad · employee · one-time',
+  },
+  baker: {
+    title: 'Baker',
+    label: 'BAKER',
+    note: 'purchase pad · employee · one-time',
+  },
+  seller: {
+    title: 'Seller',
+    label: 'SELLER',
+    note: 'purchase pad · employee · one-time',
+  },
+  trashman: {
+    title: 'Trashman',
+    label: 'TRASHMAN',
+    note: 'purchase pad · employee · one-time',
+  },
+  cat: {
+    title: 'Cat',
+    label: 'CAT',
+    note: 'purchase pad · employee · one-time',
+  },
+  marketing: {
+    title: 'Marketing',
+    label: 'MARKETING',
+    note: 'purchase pad · cooldown · repeatable',
+  },
+  'player-spawn': {
+    title: 'Player spawn point',
+    label: 'PLAYER SPAWN',
+    note: 'start position',
+  },
+};
+
+const LAMP_COPY: {
+  title: string;
+  label: string;
+  note: string;
+  fontSize?: number;
+} = {
+  title: 'Lamp post 1x1',
+  label: 'LAMP POST',
+  note: 'purchasable · center 50% blocked when built',
 };
 
 const LAMP_PAD_PREFIX = 'lamp-';
-
-function humanize(id: string): string {
-  return id
-    .replace(/^automation-/, '')
-    .replace(/^coop-0-/, '')
-    .replace(/-/g, ' ')
-    .replace(/\b\w/g, (letter) => letter.toUpperCase());
-}
 
 function placementCells(): MapCell[] {
   return PLACEMENT_ORDER.map((key) => {
     const copy = PLACEMENT_COPY[key];
     return {
-      id: key,
+      id: copy.id,
       kind: copy.kind,
       rect: TILE_PLACEMENTS[key],
       title: copy.title,
-      label: copy.title,
+      label: copy.label ?? copy.title,
       note: copy.note,
-      labelAlign: copy.labelAlign,
+      fontSize: copy.fontSize,
     };
   });
 }
@@ -211,25 +408,39 @@ function terrainCells(): MapCell[] {
       id: rect.id,
       kind: 'terrain' as const,
       rect,
-      title: 'Decor grass',
-      label: 'Grass with trees',
+      title: 'Grass with trees',
+      label: 'GRASS WITH TREES',
       note: 'non-walkable decor',
+      fontSize: 13,
+      // The west decor strip's label sits near the bottom of the strip.
+      ...(rect.id === 'grass-west' ? { labelZ: 21.8 } : {}),
     })),
     {
-      id: 'pavement',
+      id: 'pavement-west',
       kind: 'terrain' as const,
-      rect: CUSTOMER_PAVEMENT_TILE_RECT,
-      title: 'Pavement',
-      label: 'Pavement',
-      note: 'customers only · left → right',
+      rect: CUSTOMER_PAVEMENT_WEST_TILE_RECT,
+      title: 'Pavement (west)',
+      label: 'PAVEMENT',
+      note: 'customers only · strictly left → right · player non-walkable',
+      fontSize: 10,
+    },
+    {
+      id: 'pavement-east',
+      kind: 'terrain' as const,
+      rect: CUSTOMER_PAVEMENT_EAST_TILE_RECT,
+      title: 'Pavement (east)',
+      label: 'PAVEMENT',
+      note: 'customers only · strictly left → right · player non-walkable',
+      fontSize: 10,
     },
     {
       id: 'road',
       kind: 'terrain' as const,
       rect: CUSTOMER_ROAD_TILE_RECT,
-      title: 'Road',
-      label: 'Road (2-way)',
-      note: 'vehicles only',
+      title: 'Road (2-way)',
+      label: 'ROAD - 2-WAY',
+      note: 'vehicles only · non-walkable',
+      fontSize: 13,
     },
   ];
 }
@@ -240,11 +451,13 @@ function pathCells(): MapCell[] {
     kind: 'path',
     rect: { tx: segment.tx, tz: segment.tz, tw: segment.tw, td: segment.td },
     title: 'Dirt path',
-    label: 'Dirt path',
+    label: 'DIRT PATH',
+    fontSize: 11,
   }));
 }
 
 function fenceCells(): MapCell[] {
+  const stripPx = Math.round(FENCE_STRIP_TILES * 100);
   return [
     ...PERIMETER_FENCE_RUNS,
     ...CHICKEN_YARD_FENCE_RUNS,
@@ -253,7 +466,7 @@ function fenceCells(): MapCell[] {
     id: run.id,
     kind: 'fence',
     rect: { tx: run.tx, tz: run.tz, tw: run.tw, td: run.td },
-    title: 'Fence',
+    title: `Fence (non-walkable, ${stripPx} px off-grid strip)`,
   }));
 }
 
@@ -263,59 +476,73 @@ function gateCells(): MapCell[] {
       id: 'crosswalk',
       kind: 'dynamic',
       rect: GATE_TILE_RECT,
-      title: 'Crosswalk',
-      label: 'Crosswalk',
-      note: 'customers + truck',
+      title: 'Crosswalk 2x1',
+      label: 'CROSSWALK 2×1',
+      note: 'customers + truck only · customers wait while truck moves',
     },
     {
-      id: 'truck-gate',
-      kind: 'gate',
+      id: 'gate',
+      kind: 'overlay',
       rect: TRUCK_GATE_TILE_RECT,
-      title: 'Truck gate',
-      note: 'opens while the truck arrives, parks or leaves',
+      title: 'Truck gate (off-grid strip)',
+      label: 'GATE · opens while truck arrives, parks or leaves',
+      fontSize: 6.5,
     },
     {
       id: 'barn-door',
       kind: 'gate',
       rect: BARN_DOOR_RECT,
-      title: 'Barn door',
-      note: 'opening into the dairy pasture',
+      title: 'Barn door opening',
     },
     {
-      id: 'chicken-gate',
+      id: 'gate-chicken',
       kind: 'overlay',
       rect: CHICKEN_GATE_RECT,
-      title: 'Chicken gate',
+      title: 'Chicken area gate 1x1',
+      label: 'GATE 1×1',
       note: 'player only · animals blocked',
     },
     {
-      id: 'cattle-gate',
+      id: 'gate-cattle',
       kind: 'overlay',
       rect: CATTLE_GATE_RECT,
-      title: 'Cattle gate',
+      title: 'Cattle area gate 1x1',
+      label: 'GATE 1×1',
       note: 'player only · animals blocked',
     },
   ];
 }
 
-function padCells(): MapCell[] {
-  return Object.entries(PAD_TILES).map(([id, tile]) => {
-    const copy = PAD_COPY[id];
-    const isLamp = id.startsWith(LAMP_PAD_PREFIX);
-    const title = copy?.title ?? (isLamp ? 'Lamp post' : humanize(id));
-    return {
-      id: `pad-${id}`,
-      kind: 'pad',
-      rect: { tx: tile.tx, tz: tile.tz, tw: 1, td: 1 },
-      title,
-      label: title,
-      note: copy?.note ?? (isLamp ? 'purchasable street lamp' : undefined),
-    };
-  });
+function padCellId(stationId: string): string {
+  const mapped = PAD_MAP_IDS[stationId];
+  if (mapped) return mapped;
+  if (stationId.startsWith(LAMP_PAD_PREFIX)) {
+    const index = Number(stationId.slice(LAMP_PAD_PREFIX.length));
+    return `lamp-${index + 1}`;
+  }
+  return stationId;
 }
 
-function markerCells(): MapCell[] {
+function padCells(): MapCell[] {
+  const pads = Object.entries(PAD_TILES).map(([stationId, tile]) => {
+    const id = padCellId(stationId);
+    const isLamp = stationId.startsWith(LAMP_PAD_PREFIX);
+    const copy = isLamp ? LAMP_COPY : PAD_COPY[id];
+    if (!copy) {
+      throw new Error(`missing map copy for pad cell ${id}`);
+    }
+    return {
+      id,
+      kind: 'pad' as const,
+      rect: { tx: tile.tx, tz: tile.tz, tw: 1, td: 1 },
+      title: copy.title,
+      label: copy.label,
+      note: copy.note,
+      fontSize: copy.fontSize,
+    };
+  });
   return [
+    ...pads,
     {
       id: 'player-spawn',
       kind: 'pad',
@@ -325,8 +552,7 @@ function markerCells(): MapCell[] {
         tw: 1,
         td: 1,
       },
-      title: 'Player spawn',
-      label: 'Spawn',
+      ...PAD_COPY['player-spawn'],
     },
   ];
 }
@@ -340,7 +566,6 @@ export function buildFarmMapDocument(): FarmMapDocument {
       ...pathCells(),
       ...placementCells(),
       ...padCells(),
-      ...markerCells(),
       ...gateCells(),
       ...fenceCells(),
     ],

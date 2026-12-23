@@ -62,6 +62,7 @@ describe('tile map layout', () => {
       'path-east-link',
       'path-central-spine',
       'path-south-walk',
+      'path-trash-link',
       'path-stand-approach',
     ]);
     // Only the map's own walkways are dirt: pads snap to them at runtime.
@@ -122,7 +123,7 @@ describe('tile map layout', () => {
 
   it('registers the marketing, cow and lamp pads without queue/upgrade pads', () => {
     expect(PAD_TILES.marketing).toBeDefined();
-    expect(PAD_TILES['dairy-cow']).toBeDefined();
+    expect(PAD_TILES.cow).toBeDefined();
     expect(PAD_TILES['upgrade-queue']).toBeUndefined();
     expect(PAD_TILES['upgrade-marketing']).toBeUndefined();
     expect(LAMP_TILE_POSTS).toHaveLength(8);
@@ -192,7 +193,7 @@ describe('tile map layout', () => {
   it('offers the scythe pad before the barn and starts with a level-1 silo', () => {
     const state = createInitialState();
     const ids = getPurchaseStations(state).map((station) => station.id);
-    expect(ids).toContain('tool-scythe');
+    expect(ids).toContain('scythe');
     expect(ids).toContain('silo');
     expect(ids).toContain('barn-plot');
     expect(state.buildings.silo.built).toBe(true);
@@ -244,7 +245,7 @@ describe('tile map layout', () => {
     expect(FARM_TILE_BOUNDS.maxTX - FARM_TILE_BOUNDS.minTX).toBe(28);
     expect(FARM_TILE_BOUNDS.maxTZ - FARM_TILE_BOUNDS.minTZ).toBe(33);
     const scythe = PAD_TILES['tool-scythe'];
-    const silo = PAD_TILES.silo;
+    const silo = PAD_TILES['upgrade-silo'];
     if (!scythe || !silo) throw new Error('expected scythe and silo pads');
     const distance =
       Math.abs(scythe.tx - silo.tx) + Math.abs(scythe.tz - silo.tz);
@@ -275,7 +276,7 @@ describe('tile map layout', () => {
     expect(ids).not.toContain('upgrade-queue');
     expect(ids).not.toContain('upgrade-marketing');
     expect(PAD_TILES.marketing).toBeDefined();
-    expect(PAD_TILES['dairy-cow']).toBeDefined();
+    expect(PAD_TILES.cow).toBeDefined();
     for (const key of Object.keys(PAD_TILES)) {
       if (key.startsWith('lamp-')) {
         expect(PAD_TILES[key]).toBeDefined();

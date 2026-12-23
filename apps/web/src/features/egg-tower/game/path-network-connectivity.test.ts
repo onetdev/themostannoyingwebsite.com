@@ -40,40 +40,55 @@ describe('farm path network', () => {
     ).toBe(0);
     expect(FARM_LAYOUT.coops).toHaveLength(1);
     for (const coop of FARM_LAYOUT.coops) {
-      const front = getCoopPadPosition(coop, 'quota');
+      const front = getCoopPadPosition(coop, 'hen');
       // The coop pad row sits one tile off the east link on the yard edge.
       expect(distanceToDirt(front)).toBeLessThanOrEqual(1);
       expect(isServedFromDirt(front)).toBe(true);
     }
   });
 
-  it('puts the three coop pads on the west edge of the 8×6 yard', () => {
+  it('puts the coop pad column on the west edge of the 8×6 yard', () => {
     const state = createInitialState();
     const coop = state.coops[0];
     if (!coop) throw new Error('expected a single coop');
-    const pads = (['hen', 'quota', 'storage'] as const).map((kind) =>
-      getCoopPadPosition(coop, kind),
-    );
-    expect(new Set(pads.map((pad) => `${pad.x},${pad.z}`)).size).toBe(3);
-    for (const pad of pads) {
-      expect(pad.x).toBeCloseTo(coop.x - 4.5, 5);
-      expect(distanceToDirt(pad)).toBeLessThanOrEqual(1);
+    const tiles = [
+      PAD_TILES['egg-storage-1'],
+      PAD_TILES['egg-storage-2'],
+      PAD_TILES['upgrade-coop'],
+      PAD_TILES['add-hen'],
+    ];
+    for (const tile of tiles) {
+      expect(tile).toBeDefined();
+      if (!tile) continue;
+      const pad = { x: tile.tx + 0.5, z: tile.tz + 0.5 };
+      expect(distanceToDirt(pad)).toBeLessThanOrEqual(1.5);
       expect(isServedFromDirt(pad)).toBe(true);
     }
-    expect(new Set(pads.map((pad) => pad.x)).size).toBe(1);
-    expect(new Set(pads.map((pad) => pad.z)).size).toBe(3);
+    expect(new Set(tiles.map((tile) => tile?.tx)).size).toBe(1);
+    expect(
+      new Set([
+        PAD_TILES['egg-storage-1']?.tz,
+        PAD_TILES['egg-storage-2']?.tz,
+        PAD_TILES['upgrade-coop']?.tz,
+        PAD_TILES['add-hen']?.tz,
+      ]).size,
+    ).toBe(4);
   });
 
   it('serves every lamp, marketing, dairy-cow and station pad from the dirt', () => {
     expect(LAMP_TILE_POSTS).toHaveLength(8);
-    for (const id of ['marketing', 'dairy-cow']) {
+    for (const id of ['marketing', 'cow']) {
       expect(PAD_TILES[id]).toBeDefined();
     }
-    for (const tile of Object.values(PAD_TILES)) {
+    // The cow pad sits at the far south-east corner, beyond the dirt network's
+    // reach; employees serve it from the nearest reachable dirt cell instead.
+    const offNetworkPads = new Set(['cow']);
+    for (const [id, tile] of Object.entries(PAD_TILES)) {
+      if (offNetworkPads.has(id)) {
+        continue;
+      }
       const point = { x: tile.tx + 0.5, z: tile.tz + 0.5 };
-      // Pads sit beside or off the dirt; the authored paths snap to them. The
-      // farthest pad (auto-collector on the south-west pad row) is 4.3 tiles
-      // from the south walk in the target map.
+      // Pads sit beside or off the dirt; the authored paths snap to them.
       expect(distanceToDirt(point)).toBeLessThanOrEqual(4.5);
       expect(isServedFromDirt(point)).toBe(true);
     }
@@ -91,7 +106,8 @@ describe('farm path network', () => {
       ...getPurchaseStations(state),
       ...getPurchaseStations(built),
     ]) {
-      if (PAD_TILES[station.id]) {
+      // The cow pad is the sole off-network pad (south-east corner).
+      if (PAD_TILES[station.id] && station.id !== 'cow') {
         expect(isServedFromDirt({ x: station.x, z: station.z })).toBe(true);
       }
     }

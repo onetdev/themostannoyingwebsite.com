@@ -21,11 +21,13 @@ export const TILE_PLACEMENTS = {
   silo: { tx: -2, tz: 6, tw: 2, td: 2 },
   chickenArea: { tx: 5, tz: 9, tw: 8, td: 6 },
   chickenCoop: { tx: 5, tz: 9, tw: 3, td: 3 },
-  pond: { tx: 5, tz: 16, tw: 8, td: 6 },
+  bushes: { tx: -13, tz: 10, tw: 5, td: 1 },
   barn: { tx: -13, tz: 12, tw: 5, td: 3 },
-  dairy: { tx: -13, tz: 15, tw: 5, td: 4 },
-  bakery: { tx: 0, tz: 12, tw: 2, td: 2 },
   coldCellar: { tx: -1, tz: 12, tw: 1, td: 2 },
+  bakery: { tx: 0, tz: 12, tw: 2, td: 2 },
+  cattleArea: { tx: -13, tz: 15, tw: 5, td: 4 },
+  pond: { tx: 5, tz: 16, tw: 8, td: 6 },
+  pier: { tx: 4, tz: 18, tw: 4, td: 1 },
   stand: { tx: -6, tz: 21, tw: 3, td: 2 },
   trash: { tx: 3, tz: 22, tw: 1, td: 1 },
   truckParked: { tx: 0, tz: 20, tw: 2, td: 3 },
@@ -76,38 +78,42 @@ export const LAMP_PAD_TILES: Record<string, TilePoint> = Object.fromEntries(
 );
 
 /**
- * 1×1 purchase pad tiles keyed by station id. Cells that only existed on the
- * old map labels are mapped onto the runtime station they stand for; dropped
- * concepts (cat, feeder, sleep, request truck, pier, duplicate storages) do
- * not get a pad.
+ * 1×1 purchase pad tiles keyed by their map cell id. Lamps keep the runtime
+ * 0-based ids (`lamp-0..lamp-7`) and are numbered 1-based on the map.
  */
 export const PAD_TILES: Record<string, TilePoint> = {
-  // Building / tool pads.
-  silo: { tx: -2, tz: 8 },
+  // Buildings / tools / single-level pads.
+  'well-irrigation': { tx: -6, tz: 4 },
+  'upgrade-harvester': { tx: -3, tz: 7 },
+  'automation-feeder': { tx: 0, tz: 7 },
   'tool-scythe': { tx: -3, tz: 8 },
-  bakery: { tx: 2, tz: 13 },
-  dairy: { tx: -8, tz: 15 },
-  'dairy-cow': { tx: -8, tz: 18 },
-  // Upgrade tracks.
-  'upgrade-worker': { tx: -6, tz: 12 },
-  'upgrade-market': { tx: 2, tz: 17 },
+  'upgrade-silo': { tx: -2, tz: 8 },
+  'datacenter-story': { tx: -8, tz: 9 },
+  // Storage pads.
+  'egg-storage-1': { tx: 4, tz: 9 },
+  'egg-storage-2': { tx: 4, tz: 10 },
+  'upgrade-coop': { tx: 4, tz: 11 },
+  'bread-storage-1': { tx: 2, tz: 12 },
+  'bread-storage-2': { tx: 2, tz: 13 },
+  'milk-storage-1': { tx: -8, tz: 17 },
+  'milk-storage-2': { tx: -8, tz: 18 },
+  // Actions and one-time upgrades.
+  sleep: { tx: -8, tz: 12 },
+  'dog-house': { tx: -3, tz: 12 },
   'upgrade-kitchen': { tx: -8, tz: 14 },
   'upgrade-coldCellar': { tx: -1, tz: 14 },
-  'upgrade-irrigation': { tx: -6, tz: 4 },
-  'upgrade-guardDog': { tx: -3, tz: 12 },
-  'upgrade-bakery': { tx: 2, tz: 12 },
-  'upgrade-dairy': { tx: -8, tz: 17 },
+  'add-hen': { tx: 4, tz: 14 },
+  'request-truck': { tx: -1, tz: 21 },
+  'upgrade-trash': { tx: 3, tz: 21 },
+  cow: { tx: 13, tz: 22 },
   // Automation hires.
   'automation-autoCollector': { tx: -11, tz: 21 },
   'automation-autoCook': { tx: -1, tz: 17 },
   'automation-marketRunner': { tx: -7, tz: 21 },
-  'automation-autoTrash': { tx: 3, tz: 21 },
-  'automation-harvester': { tx: -3, tz: 7 },
-  // Campaign, coop pads and lamps.
+  'automation-autoTrash': { tx: 4, tz: 21 },
+  'automation-cat': { tx: -9, tz: 21 },
+  // Campaign.
   marketing: { tx: -10, tz: 21 },
-  'coop-0-hen': { tx: 4, tz: 11 },
-  'coop-0-quota': { tx: 4, tz: 10 },
-  'coop-0-storage': { tx: 4, tz: 9 },
   ...LAMP_PAD_TILES,
 };
 
@@ -125,6 +131,7 @@ export const TILE_PATH_SEGMENTS = [
   { id: 'path-east-link', tx: 3, tz: 10, tw: 1, td: 8 },
   { id: 'path-central-spine', tx: 0, tz: 14, tw: 1, td: 4 },
   { id: 'path-south-walk', tx: -7, tz: 18, tw: 11, td: 1 },
+  { id: 'path-trash-link', tx: 3, tz: 18, tw: 1, td: 4 },
   { id: 'path-stand-approach', tx: -5, tz: 19, tw: 1, td: 2 },
 ] as const;
 
@@ -161,7 +168,7 @@ export const STAND_POINT_TILE: TilePoint = { tx: -5, tz: 20 };
 /** Path tile beside the chicken gate where hired helpers collect eggs. */
 export const COOP_FRONT_POINT_TILE: TilePoint = { tx: 4, tz: 13 };
 export const AUTO_COLLECTOR_HOME_TILE: TilePoint = COOP_FRONT_POINT_TILE;
-export const AUTO_TRASH_HOME_TILE: TilePoint = { tx: 3, tz: 21 };
+export const AUTO_TRASH_HOME_TILE: TilePoint = { tx: 4, tz: 21 };
 
 /** Wheat clumps sit on two tile rows inside the northern wheat field. */
 export const WHEAT_CLUMP_TILE_ROWS: readonly number[] = [-10, -9];

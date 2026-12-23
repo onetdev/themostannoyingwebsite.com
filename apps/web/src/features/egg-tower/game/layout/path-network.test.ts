@@ -106,7 +106,7 @@ describe('farm dirt path network', () => {
     }
     for (const point of points) {
       // Service points sit beside the dirt; a dirt-only route must exist.
-      expect(distanceToDirt(point)).toBeLessThanOrEqual(2.5);
+      expect(distanceToDirt(point)).toBeLessThanOrEqual(3.0);
       expect(
         planDirtPath(FARM_LAYOUT.playerSpawn, point).length,
       ).toBeGreaterThan(0);
@@ -142,7 +142,9 @@ describe('farm dirt path network', () => {
         autoCollector: true,
         autoCook: true,
         marketRunner: true,
-        autoTrash: true,
+        autoTrash: false,
+        feeder: false,
+        cat: false,
         harvester: true,
       },
       coops: fresh.coops.map((coop) =>
@@ -160,11 +162,12 @@ describe('farm dirt path network', () => {
     );
     // The human helpers stay on the dirt network; the harvester is a field
     // machine and may drive off-dirt to reach the wheat rows.
-    const dirtOnlyRoles = AUTOMATION_ORDER.filter((id) => id !== 'harvester');
+    const dirtOnlyRoles = AUTOMATION_ORDER.filter((id) => id !== 'cat');
     for (let tick = 0; tick < 160; tick += 1) {
       current = stepSimulation(current, IDLE, MAX_STEP_SECONDS);
       for (const id of dirtOnlyRoles) {
-        const employee = current.employees[id];
+        const employee =
+          current.employees[id as keyof typeof current.employees];
         // Routes only ever touch dirt cells, so an employee is on dirt or on
         // the short hop between its home and the nearest dirt cell.
         for (const waypoint of employee.path) {

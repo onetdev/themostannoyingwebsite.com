@@ -51,6 +51,21 @@ export const CUSTOMER_PAVEMENT_TILE_RECT: TileRect = {
   td: PAVEMENT_ROWS,
 };
 
+/** West/east pavement halves split by the 2-tile crosswalk gap. */
+export const CUSTOMER_PAVEMENT_WEST_TILE_RECT: TileRect = {
+  tx: MAP_MIN_TX,
+  tz: FARM_TILE_BOUNDS.maxTZ,
+  tw: GATE_TILE_RECT.tx - MAP_MIN_TX,
+  td: PAVEMENT_ROWS,
+};
+
+export const CUSTOMER_PAVEMENT_EAST_TILE_RECT: TileRect = {
+  tx: GATE_TILE_RECT.tx + GATE_TILE_RECT.tw,
+  tz: FARM_TILE_BOUNDS.maxTZ,
+  tw: MAP_MAX_TX - (GATE_TILE_RECT.tx + GATE_TILE_RECT.tw),
+  td: PAVEMENT_ROWS,
+};
+
 export const CUSTOMER_ROAD_TILE_RECT: TileRect = {
   tx: MAP_MIN_TX,
   tz: FARM_TILE_BOUNDS.maxTZ + PAVEMENT_ROWS,

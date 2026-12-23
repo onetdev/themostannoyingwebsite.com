@@ -13,6 +13,8 @@ import {
 } from '../game/layout/spatial';
 import {
   FARM_TILE_BOUNDS,
+  GATE_TILE_RECT,
+  LAMP_TILE_POSTS,
   PAD_TILES,
   TILE_PATH_SEGMENTS,
   TILE_PLACEMENTS,
@@ -26,6 +28,57 @@ import {
 
 const ASSET_PATH = path.join(__dirname, '..', 'assets', 'map.svg');
 
+/** Target map cell id for each runtime placement key. */
+const PLACEMENT_CELL_IDS: Record<keyof typeof TILE_PLACEMENTS, string> = {
+  wheatField: 'wheat-field',
+  datacenter: 'datacenter',
+  silo: 'silo',
+  chickenArea: 'chicken-area',
+  chickenCoop: 'chicken-coop',
+  bushes: 'bushes',
+  barn: 'barn',
+  coldCellar: 'cold-cellar',
+  bakery: 'bakery',
+  cattleArea: 'cattle-area',
+  pond: 'pond',
+  pier: 'pier',
+  stand: 'stand',
+  trash: 'trash-can',
+  truckParked: 'truck-parking',
+  truckLane: 'truck-parking',
+};
+
+/** Target map cell id for each authored pad key. */
+const PAD_CELL_IDS: Record<string, string> = {
+  'well-irrigation': 'well-irrigation',
+  'upgrade-harvester': 'silo-harvester',
+  'automation-feeder': 'feeder',
+  'tool-scythe': 'scythe',
+  'upgrade-silo': 'silo-capacity',
+  'datacenter-story': 'datacenter-story',
+  'egg-storage-1': 'egg-storage-1',
+  'egg-storage-2': 'egg-storage-2',
+  'upgrade-coop': 'upgrade-coop',
+  'bread-storage-1': 'bread-storage-1',
+  'bread-storage-2': 'bread-storage-2',
+  'milk-storage-1': 'milk-storage-1',
+  'milk-storage-2': 'milk-storage-2',
+  sleep: 'sleep',
+  'dog-house': 'dog-house',
+  'upgrade-kitchen': 'barn-upgrade',
+  'upgrade-coldCellar': 'cellar-capacity',
+  'add-hen': 'add-hen',
+  'request-truck': 'request-truck',
+  'upgrade-trash': 'trash-upgrade',
+  cow: 'cow',
+  'automation-autoCollector': 'collector',
+  'automation-autoCook': 'baker',
+  'automation-marketRunner': 'seller',
+  'automation-autoTrash': 'trashman',
+  'automation-cat': 'cat',
+  marketing: 'marketing',
+};
+
 describe('farm map document', () => {
   it('derives every cell from the runtime tile layout', () => {
     const document = buildFarmMapDocument();
@@ -33,17 +86,21 @@ describe('farm map document', () => {
     expect(document.extents).toEqual(FARM_MAP_TILE_EXTENTS);
 
     // Every authored placement, pad, path segment and fence run is present.
-    for (const id of Object.keys(TILE_PLACEMENTS)) {
-      // The truck parking cell stands in for the runtime-only lane rect.
-      const cellId = id === 'truckLane' ? 'truckParked' : id;
-      expect(ids).toContain(cellId);
+    for (const key of Object.keys(TILE_PLACEMENTS)) {
+      expect(ids).toContain(
+        PLACEMENT_CELL_IDS[key as keyof typeof TILE_PLACEMENTS],
+      );
     }
     for (const segment of TILE_PATH_SEGMENTS) {
       expect(ids).toContain(segment.id);
     }
-    for (const id of Object.keys(PAD_TILES)) {
-      expect(ids).toContain(`pad-${id}`);
+    for (const key of Object.keys(PAD_TILES)) {
+      const expected = key.startsWith('lamp-')
+        ? `lamp-${Number(key.slice(5)) + 1}`
+        : (PAD_CELL_IDS[key] ?? key);
+      expect(ids).toContain(expected);
     }
+    expect(ids).toContain('player-spawn');
     for (const run of [
       ...PERIMETER_FENCE_RUNS,
       ...CHICKEN_YARD_FENCE_RUNS,
@@ -51,16 +108,16 @@ describe('farm map document', () => {
     ]) {
       expect(ids).toContain(run.id);
     }
-    expect(ids).toContain('truck-gate');
+    expect(ids).toContain('gate');
     expect(ids).toContain('barn-door');
   });
 
   it('takes fence, gate and path rectangles straight from the shared tiles', () => {
     const document = buildFarmMapDocument();
     const byId = new Map(document.cells.map((cell) => [cell.id, cell]));
-    expect(byId.get('truck-gate')?.rect).toEqual(TRUCK_GATE_TILE_RECT);
-    expect(byId.get('chicken-gate')?.rect).toEqual(CHICKEN_GATE_RECT);
-    expect(byId.get('cattle-gate')?.rect).toEqual(CATTLE_GATE_RECT);
+    expect(byId.get('gate')?.rect).toEqual(TRUCK_GATE_TILE_RECT);
+    expect(byId.get('gate-chicken')?.rect).toEqual(CHICKEN_GATE_RECT);
+    expect(byId.get('gate-cattle')?.rect).toEqual(CATTLE_GATE_RECT);
     for (const run of PERIMETER_FENCE_RUNS) {
       expect(byId.get(run.id)?.rect).toEqual({
         tx: run.tx,
@@ -97,10 +154,37 @@ describe('farm map document', () => {
     const document = buildFarmMapDocument();
     const ids = new Set(document.cells.map((cell) => cell.id));
     for (const key of Object.keys(TILE_PLACEMENTS)) {
-      // The truck lane shares the parked footprint cell.
-      const id = key === 'truckLane' ? 'truckParked' : key;
+      const id = PLACEMENT_CELL_IDS[key as keyof typeof TILE_PLACEMENTS];
       expect({ key, drawn: ids.has(id) }).toEqual({ key, drawn: true });
     }
+  });
+
+  it('keeps every lamp on its runtime post with 1-based target map ids', () => {
+    const document = buildFarmMapDocument();
+    const byId = new Map(document.cells.map((cell) => [cell.id, cell]));
+    expect(LAMP_TILE_POSTS).toHaveLength(8);
+    LAMP_TILE_POSTS.forEach((post, index) => {
+      const lamp = byId.get(`lamp-${index + 1}`);
+      expect(lamp?.rect).toEqual({
+        tx: post.tx,
+        tz: post.tz,
+        tw: 1,
+        td: 1,
+      });
+      expect(lamp?.label).toBe('LAMP POST');
+      expect(lamp?.note).toBe('purchasable · center 50% blocked when built');
+    });
+  });
+
+  it('splits the pavement around the crosswalk gap', () => {
+    const document = buildFarmMapDocument();
+    const byId = new Map(document.cells.map((cell) => [cell.id, cell]));
+    const west = byId.get('pavement-west');
+    const east = byId.get('pavement-east');
+    expect(byId.has('pavement')).toBe(false);
+    expect(west?.rect).toMatchObject({ tx: -20.2, tz: 23, tw: 20.2, td: 1 });
+    expect(east?.rect).toMatchObject({ tx: 2, tz: 23, tw: 18.2, td: 1 });
+    expect((west?.rect.tx ?? 0) + (west?.rect.tw ?? 0)).toBe(GATE_TILE_RECT.tx);
   });
 });
 
@@ -115,18 +199,28 @@ describe('farm map SVG', () => {
     expect(geometry.originY).toBe(1000);
   });
 
-  it('renders one group per cell with its kind and pixel size', () => {
+  it('renders one group per cell with its kind class', () => {
     const document = buildFarmMapDocument();
     const svg = renderFarmMapSvg(document);
     for (const cell of document.cells) {
       expect(svg).toContain(`data-cell-id="${cell.id}"`);
-      expect(svg).toContain(`data-cell-kind="${cell.kind}"`);
+      expect(svg).toContain(`class="k-${cell.kind}"`);
     }
     // The wheat field is 28×14 tiles → 2800×1400 px.
-    expect(svg).toContain('data-cell-size="2800.00x1400.00"');
+    expect(svg).toContain('<rect x="620" y="0" width="2800" height="1400"/>');
     expect(svg).toContain(
       '<svg xmlns="http://www.w3.org/2000/svg" width="4040" height="4000"',
     );
+  });
+
+  it('restores the target map legend and grid extents', () => {
+    const svg = renderFarmMapSvg();
+    expect(svg).toContain('yard = 28 × 33 tiles');
+    expect(svg).toContain('BOUNDARIES');
+    expect(svg).toContain('CELL RULES');
+    expect(svg).toContain('<line x1="4020" y1="0" x2="4020" y2="3300"');
+    expect(svg).toContain('<line x1="0" y1="3200" x2="4040" y2="3200"');
+    expect(svg).not.toContain('<line x1="0" y1="3300"');
   });
 
   it('matches the checked-in map.svg asset', async () => {

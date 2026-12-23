@@ -8,7 +8,7 @@ import {
 } from './tile-map';
 
 const CHICKEN_YARD = TILE_PLACEMENTS.chickenArea;
-const CATTLE_YARD = TILE_PLACEMENTS.dairy;
+const CATTLE_YARD = TILE_PLACEMENTS.cattleArea;
 const COOP_HOUSE = COOP_HOUSE_TILE_RECT;
 
 /**
@@ -123,7 +123,7 @@ export const CATTLE_GATE_RECT: TileRect = {
 };
 
 export const CHICKEN_YARD_RECT = TILE_PLACEMENTS.chickenArea;
-export const CATTLE_YARD_RECT = TILE_PLACEMENTS.dairy;
+export const CATTLE_YARD_RECT = TILE_PLACEMENTS.cattleArea;
 
 const BARN_DOOR_WIDTH = 0.8;
 const BARN_DOOR_DEPTH = 0.32;

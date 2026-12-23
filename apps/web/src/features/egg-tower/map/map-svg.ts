@@ -10,31 +10,49 @@ import {
 /** Pixels per world tile in the exported drawing. */
 export const MAP_PIXELS_PER_TILE = 100;
 
+/** Vertical grid lines span the farm yard rows (0..3300 px). */
+const FARM_YARD_HEIGHT_PX = 3300;
+
 /** Map kind → fill/stroke style, keyed exactly like the document kinds. */
 const KIND_STYLE: Record<
   MapCellKind,
   {
     fill: string;
     stroke: string;
-    width: number;
+    width: string;
     dash?: string;
     fillOpacity?: number;
   }
 > = {
-  terrain: { fill: '#eaf2ff', stroke: '#9fbbe6', width: 1 },
-  field: { fill: '#f2f8e9', stroke: '#a9cf7f', width: 1 },
-  path: { fill: '#fbf1dc', stroke: '#d3b278', width: 1 },
-  building: { fill: '#dbe7fb', stroke: '#7091d0', width: 1.5 },
-  pad: { fill: '#eee8ff', stroke: '#9b86dd', width: 1 },
-  dynamic: { fill: '#fff0dd', stroke: '#d8985a', width: 1, dash: '6 4' },
-  overlay: { fill: '#e2fbee', stroke: '#4fab7a', width: 1, dash: '4 3' },
+  terrain: { fill: '#eaf2ff', stroke: '#9fbbe6', width: '1.0' },
+  field: { fill: '#f2f8e9', stroke: '#a9cf7f', width: '1.0' },
+  path: { fill: '#fbf1dc', stroke: '#d3b278', width: '1.0' },
+  building: { fill: '#dbe7fb', stroke: '#7091d0', width: '1.5' },
+  pad: { fill: '#eee8ff', stroke: '#9b86dd', width: '1.0' },
+  dynamic: {
+    fill: '#fff0dd',
+    stroke: '#d8985a',
+    width: '1.0',
+    dash: '6 4',
+  },
+  overlay: {
+    fill: '#e2fbee',
+    stroke: '#4fab7a',
+    width: '1.0',
+    dash: '4 3',
+  },
   fence: {
     fill: '#5c6675',
     stroke: '#3f4753',
-    width: 1,
+    width: '1.0',
     fillOpacity: 0.78,
   },
-  gate: { fill: '#fff4d6', stroke: '#c89a3a', width: 1.4, dash: '4 3' },
+  gate: {
+    fill: '#fff4d6',
+    stroke: '#c89a3a',
+    width: '1.4',
+    dash: '4 3',
+  },
 };
 
 /** Paint order: ground first, then props/overlays and boundaries last. */
@@ -75,7 +93,19 @@ export function getMapGeometry(
   };
 }
 
-function cellPixels(cell: MapCell, geometry: MapGeometry) {
+interface PixelBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** Formats a pixel value with at most two decimals, dropping trailing zeros. */
+function formatNumber(value: number): string {
+  return String(Number(value.toFixed(2)));
+}
+
+function cellPixels(cell: MapCell, geometry: MapGeometry): PixelBox {
   const bounds = tileRectToWorld(cell.rect);
   return {
     x: geometry.originX + bounds.minX * geometry.pxPerTile,
@@ -90,79 +120,99 @@ function escapeXml(value: string): string {
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#x27;');
 }
 
-function wrapText(text: string, maxChars: number): string[] {
-  const words = text.split(/\s+/);
+function wrapText(text: string, charsPerLine: number): string[] {
   const lines: string[] = [];
   let current = '';
-  for (const word of words) {
-    const next = current ? `${current} ${word}` : word;
-    if (next.length > maxChars && current) {
-      lines.push(current);
-      current = word;
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    const candidate = current ? `${current} ${word}` : word;
+    if (candidate.length <= charsPerLine) {
+      current = candidate;
     } else {
-      current = next;
+      if (current) {
+        lines.push(current);
+      }
+      current = word;
     }
   }
   if (current) {
     lines.push(current);
   }
-  return lines.length > 0 ? lines : [text];
+  return lines.length > 0 ? lines : [''];
 }
 
-interface LabelOptions {
-  cell: MapCell;
-  box: { x: number; y: number; width: number; height: number };
+function labelFontSize(cell: MapCell, box: PixelBox): number {
+  if (cell.fontSize !== undefined) {
+    return cell.fontSize;
+  }
+  if (box.width <= 100 && box.height <= 100) {
+    return 8.5;
+  }
+  if (box.width <= 200 || box.height <= 100) {
+    return 10;
+  }
+  return 12;
 }
 
-function labelLines(options: LabelOptions): string {
-  const { cell, box } = options;
+interface TextLine {
+  text: string;
+  fontSize: number;
+  isHead: boolean;
+}
+
+function labelLines(cell: MapCell, box: PixelBox): TextLine[] {
   if (!cell.label) {
+    return [];
+  }
+  const base = labelFontSize(cell, box);
+  const parts = cell.note ? [cell.label, cell.note] : [cell.label];
+  const lines: TextLine[] = [];
+  for (const [index, part] of parts.entries()) {
+    const isHead = index === 0;
+    const fontSize = isHead ? base : Math.max(7, base - 1.5);
+    const charsPerLine = Math.max(
+      8,
+      Math.floor((box.width - 10) / (fontSize * 0.57)),
+    );
+    for (const text of wrapText(part, charsPerLine)) {
+      lines.push({ text, fontSize, isHead });
+    }
+  }
+  return lines;
+}
+
+function renderLabel(
+  cell: MapCell,
+  box: PixelBox,
+  geometry: MapGeometry,
+): string {
+  const lines = labelLines(cell, box);
+  if (lines.length === 0) {
     return '';
   }
-  const base =
-    box.width <= 100 && box.height <= 100
-      ? 8.5
-      : box.width <= 200 || box.height <= 100
-        ? 10
-        : 12;
-  const maxChars = Math.max(8, Math.floor((box.width - 10) / (base * 0.57)));
-  const lines = wrapText(cell.label, maxChars);
-  const noteLines = cell.note
-    ? wrapText(
-        cell.note,
-        Math.max(8, Math.floor((box.width - 10) / ((base - 1.5) * 0.57))),
-      )
-    : [];
-  const lineHeight = base * 1.28;
-  const noteHeight = (base - 1.5) * 1.3;
-  const blockHeight = lines.length * lineHeight + noteLines.length * noteHeight;
-  // A covered middle (coop house, truck gate) pushes the label to a free edge.
-  const centerY = box.y + box.height / 2;
-  const anchorY =
-    cell.labelAlign === 'north'
-      ? box.y + lineHeight
-      : cell.labelAlign === 'south'
-        ? box.y + box.height - blockHeight
-        : centerY - blockHeight / 2;
-  const centerX = box.x + box.width / 2;
+  const heights = lines.map((line) => line.fontSize * 1.28);
+  const centerY =
+    cell.labelZ !== undefined
+      ? geometry.originY + cell.labelZ * geometry.pxPerTile
+      : box.y + box.height / 2;
+  const centerX =
+    cell.labelX !== undefined
+      ? geometry.originX + cell.labelX * geometry.pxPerTile
+      : box.x + box.width / 2;
+  let cursor = centerY - heights.reduce((sum, height) => sum + height, 0) / 2;
   const parts: string[] = [];
-  let cursor = anchorY;
-  for (const line of lines) {
+  lines.forEach((line, index) => {
+    const lineHeight = heights[index] ?? line.fontSize * 1.28;
+    const cls = line.isHead ? 'h' : 'n';
     parts.push(
-      `      <text x="${centerX.toFixed(2)}" y="${cursor.toFixed(2)}" class="h" font-size="${base}">${escapeXml(line)}</text>`,
+      `      <text x="${formatNumber(centerX)}" y="${formatNumber(cursor + lineHeight / 2)}" class="${cls}" font-size="${formatNumber(line.fontSize)}">${escapeXml(line.text)}</text>\n`,
     );
     cursor += lineHeight;
-  }
-  for (const line of noteLines) {
-    parts.push(
-      `      <text x="${centerX.toFixed(2)}" y="${cursor.toFixed(2)}" class="n" font-size="${(base - 1.5).toFixed(1)}">${escapeXml(line)}</text>`,
-    );
-    cursor += noteHeight;
-  }
-  return parts.length > 0 ? `${parts.join('\n')}\n` : '';
+  });
+  return parts.join('');
 }
 
 function renderCell(cell: MapCell, geometry: MapGeometry): string {
@@ -172,153 +222,196 @@ function renderCell(cell: MapCell, geometry: MapGeometry): string {
     style.fillOpacity === undefined
       ? ''
       : ` fill-opacity="${style.fillOpacity}"`;
-  const dataSize = `${box.width.toFixed(2)}x${box.height.toFixed(2)}`;
-  const label = labelLines({ cell, box });
-  return [
-    `    <g data-cell-id="${escapeXml(cell.id)}" data-cell-kind="${cell.kind}" data-cell-size="${dataSize}" class="k-${cell.kind}">`,
-    `      <title>${escapeXml(cell.title)}</title>`,
-    `      <rect x="${box.x.toFixed(2)}" y="${box.y.toFixed(2)}" width="${box.width.toFixed(2)}" height="${box.height.toFixed(2)}"${opacity}/>`,
-    label.trimEnd(),
-    '    </g>',
-  ]
-    .filter((line) => line.length > 0)
-    .join('\n');
+  const label = renderLabel(cell, box, geometry);
+  return (
+    `    <g data-cell-id="${escapeXml(cell.id)}" class="k-${cell.kind}">\n` +
+    `      <title>${escapeXml(cell.title)}</title>\n` +
+    `      <rect x="${formatNumber(box.x)}" y="${formatNumber(box.y)}" width="${formatNumber(box.width)}" height="${formatNumber(box.height)}"${opacity}/>\n` +
+    label +
+    '    </g>\n'
+  );
 }
 
-function renderGrid(geometry: MapGeometry, document: FarmMapDocument): string {
+function renderGrid(geometry: MapGeometry): string {
   const lines: string[] = [];
-  const { minTX, maxTX, minTZ, maxTZ } = document.extents;
-  for (let n = Math.ceil(minTX); n <= Math.floor(maxTX); n += 1) {
-    const x = geometry.originX + n * geometry.pxPerTile;
-    const major = n % 5 === 0;
+  // Verticals follow the yard's 20 px offset: x = 20 + 100n, bold at 120 + 500k.
+  for (let x = 20; x < geometry.width; x += geometry.pxPerTile) {
+    const major = (x - 120) % 500 === 0;
     lines.push(
-      `    <line x1="${x}" y1="0" x2="${x}" y2="${geometry.height}" stroke-opacity="${major ? 0.34 : 0.16}" stroke-width="${major ? 0.9 : 0.6}"/>`,
+      `    <line x1="${formatNumber(x)}" y1="0" x2="${formatNumber(x)}" y2="${FARM_YARD_HEIGHT_PX}" stroke-opacity="${major ? 0.34 : 0.16}" stroke-width="${major ? 0.9 : 0.6}"/>\n`,
     );
   }
-  for (let n = Math.ceil(minTZ); n <= Math.floor(maxTZ); n += 1) {
-    const y = geometry.originY + n * geometry.pxPerTile;
+  // Horizontals: y = 100n from the top edge, stopping at the bottom of the yard.
+  for (let n = 1; n < 35; n += 1) {
+    const y = n * geometry.pxPerTile;
+    if (!(y > 0 && y < FARM_YARD_HEIGHT_PX)) continue;
     const major = n % 5 === 0;
     lines.push(
-      `    <line x1="0" y1="${y}" x2="${geometry.width}" y2="${y}" stroke-opacity="${major ? 0.34 : 0.16}" stroke-width="${major ? 0.9 : 0.6}"/>`,
+      `    <line x1="0" y1="${formatNumber(y)}" x2="${formatNumber(geometry.width)}" y2="${formatNumber(y)}" stroke-opacity="${major ? 0.34 : 0.16}" stroke-width="${major ? 0.9 : 0.6}"/>\n`,
     );
   }
-  return lines.join('\n');
+  return lines.join('');
 }
 
-type LegendLineKind = 'head' | 'sub' | 'body';
+type LegendLineKind = 'head' | 'sub' | 'body' | 'gap';
 
-interface LegendLine {
+interface LegendSection {
   text: string;
   kind: LegendLineKind;
 }
 
-const LEGEND_LAYOUT = {
-  x0: 20,
-  y0: 20,
-  width: 620,
-  pad: 14,
-  charWidth: 5.6,
-} as const;
-
-function legendLines(document: FarmMapDocument): LegendLine[] {
+function legendSections(document: FarmMapDocument): LegendSection[] {
   const yard = getFarmYardTiles();
-  const fence = document.fenceStripTiles;
-  const spanX = Math.round(document.extents.maxTX - document.extents.minTX);
-  const spanZ = Math.round(document.extents.maxTZ - document.extents.minTZ);
+  const fencePx = Math.round(document.fenceStripTiles * MAP_PIXELS_PER_TILE);
+  const yardHeightPx = Math.round(yard.depth * MAP_PIXELS_PER_TILE);
   return [
     { text: 'EGG TOWER · MAP KEY', kind: 'head' },
     {
-      text: `1 tile = ${MAP_PIXELS_PER_TILE} px · farm yard = ${yard.width} × ${yard.depth} tiles · drawing spans ${spanX} × ${spanZ} tiles.`,
+      text: `1 tile = ${MAP_PIXELS_PER_TILE} px · yard = ${yard.width} × ${yard.depth} tiles (x 620–3420, y 0–${yardHeightPx}).`,
       kind: 'body',
     },
     {
-      text: 'Every rectangle below is generated from the runtime tile map, so this sheet always matches the simulated farm.',
+      text: 'Unlabelled yard = walkable grass. Each cell states who can enter; “non-walkable” = the player cannot.',
       kind: 'body',
     },
-    { text: 'COLOURS', kind: 'sub' },
+    { text: '', kind: 'gap' },
+    { text: 'COLOUR LEGEND', kind: 'sub' },
     {
-      text: 'blue = terrain / buildings · green = wheat field · sand = dirt path · purple = purchase pad · orange dashed = dynamic.',
-      kind: 'body',
-    },
-    {
-      text: 'green dashed = overlay inside another cell · dark grey = fence · pale dashed = gate. Faint grid = 1 tile; darker lines every 5 tiles.',
-      kind: 'body',
-    },
-    { text: 'RULES', kind: 'sub' },
-    {
-      text: `Fences and the truck gate are ${fence} tile (${fence * MAP_PIXELS_PER_TILE} px) strips drawn off-grid.`,
+      text: 'blue = terrain / buildings · green outline = wheat field · sand = dirt path · purple = purchase pad',
       kind: 'body',
     },
     {
-      text: 'Dirt paths are the only walkable dirt. Purchase pads, gates and service points sit beside the dirt and are served from the nearest reachable dirt cell.',
+      text: 'orange dashed = dynamic (parking, crosswalk) · green dashed = overlay on another cell (coop, pier, gates) · dark grey = fence',
       kind: 'body',
     },
     {
-      text: 'The chicken area and dairy pasture are fenced yards with one player-only gate each; animals never pass a yard gate.',
+      text: 'faint grid = 1 tile (100 px); darker grid lines every 5 tiles. Vertical lines follow the yard offset x = 620 + 100n.',
       kind: 'body',
     },
-    { text: '', kind: 'body' },
+    { text: '', kind: 'gap' },
+    { text: 'BOUNDARIES', kind: 'sub' },
+    {
+      text: `Fences and the truck gate are ${fencePx} px (${document.fenceStripTiles} tile) strips drawn off-grid: side strips sit between decor and yard; bottom strips cover the top ${fencePx} px of the pavement / crosswalk row. They block every actor.`,
+      kind: 'body',
+    },
+    {
+      text: 'Pavement = customers only, strictly left → right. Crosswalk = customers + truck; customers wait while the truck moves. Road = vehicles only.',
+      kind: 'body',
+    },
+    {
+      text: 'Cattle area and chicken area are fenced with one 1×1 gate each (cattle gate at x 1220–1320, y 2600–2700; chicken gate at x 2420–2520, y 2300–2400). A yard gate is walkable for the player only — animals cannot pass it.',
+      kind: 'body',
+    },
+    { text: '', kind: 'gap' },
+    { text: 'CELL RULES', kind: 'sub' },
+    {
+      text: 'Lamp post (1×1): the centre 50% (0.5 × 0.5 tile) becomes non-walkable once built.',
+      kind: 'body',
+    },
+    {
+      text: 'Wheat field (28×14): walkable; speed halves for every tile walked inside; at 20% of base speed or less the player runs out of the field.',
+      kind: 'body',
+    },
+    {
+      text: 'Chicken area: the 3×3 coop is an overlay inside the full 8×6 fenced perimeter; the yard is walkable, its fence is not; the player is teleported outside when the area is built.',
+      kind: 'body',
+    },
+    {
+      text: "Barn door: an 80 px visual opening in the barn-side fence (x 1080–1160, y 2500) where the barn opens onto the cattle area; it does not change walkability — the 1×1 cattle gate is the player's entry.",
+      kind: 'body',
+    },
+    {
+      text: 'Pier: 4×1 overlay — 1 tile on the bank + 3 tiles over the pond; walkable only while built.',
+      kind: 'body',
+    },
+    {
+      text: '“Requires X” = purchasable once X exists.  “lvl N–M” = upgrade track across those levels.  “Purchase pad” = floor pad stood on to buy.  “Employee” = one-time hire.',
+      kind: 'body',
+    },
   ];
 }
 
-/** Flow-wraps the legend lines into y positions and returns the total height. */
-function layoutLegend(lines: readonly LegendLine[]): {
-  placed: { text: string; kind: LegendLineKind; y: number }[];
-  height: number;
-} {
-  const maxChars = Math.floor(
-    (LEGEND_LAYOUT.width - 2 * LEGEND_LAYOUT.pad) / LEGEND_LAYOUT.charWidth,
-  );
-  const placed: { text: string; kind: LegendLineKind; y: number }[] = [];
-  let cursor = LEGEND_LAYOUT.y0 + LEGEND_LAYOUT.pad;
-  for (const line of lines) {
-    if (line.kind !== 'body') {
-      const step = line.kind === 'head' ? 22 : 18;
-      placed.push({ ...line, y: cursor + (line.kind === 'head' ? 10 : 8) });
-      cursor += step;
-      continue;
-    }
-    if (line.text.length === 0) {
-      cursor += 8;
-      continue;
-    }
-    for (const wrapped of wrapText(line.text, maxChars)) {
-      placed.push({ text: wrapped, kind: 'body', y: cursor + 7 });
-      cursor += 14.5;
-    }
+const LEGEND_FONT_SIZE = 10.5;
+const LEGEND_LINE_HEIGHT = 14.5;
+const LEGEND_WIDTH = 560;
+const LEGEND_PAD = 14;
+
+function legendLineHeight(kind: LegendLineKind): number {
+  switch (kind) {
+    case 'gap':
+      return 8;
+    case 'head':
+      return 20;
+    case 'sub':
+      return 18;
+    default:
+      return LEGEND_LINE_HEIGHT;
   }
-  return { placed, height: cursor + LEGEND_LAYOUT.pad - LEGEND_LAYOUT.y0 };
 }
 
-function renderLegendLine(line: {
+interface PlacedLegendLine {
   text: string;
+  fontSize: number;
   kind: LegendLineKind;
-  y: number;
-}): string {
-  const { x0, pad } = LEGEND_LAYOUT;
-  const classes =
-    line.kind === 'head'
-      ? ' class="h l"'
-      : line.kind === 'sub'
-        ? ' class="h l" fill-opacity="0.72"'
-        : ' class="l"';
-  const size = line.kind === 'body' ? 10.5 : 12.5;
-  return `    <text x="${x0 + pad}" y="${line.y.toFixed(1)}"${classes} font-size="${size}">${escapeXml(line.text)}</text>`;
 }
 
-function renderLegend(document: FarmMapDocument): {
-  svg: string;
+function layoutLegend(document: FarmMapDocument): {
+  lines: PlacedLegendLine[];
   height: number;
 } {
-  const { x0, y0, width } = LEGEND_LAYOUT;
-  const { placed, height } = layoutLegend(legendLines(document));
+  const charsPerLine = Math.floor(
+    (LEGEND_WIDTH - 2 * LEGEND_PAD) / (LEGEND_FONT_SIZE * 0.56),
+  );
+  const lines: PlacedLegendLine[] = [];
+  for (const section of legendSections(document)) {
+    if (section.kind === 'body') {
+      for (const text of wrapText(section.text, charsPerLine)) {
+        lines.push({ text, fontSize: LEGEND_FONT_SIZE, kind: 'body' });
+      }
+      continue;
+    }
+    const fontSize =
+      section.kind === 'head' ? 13 : section.kind === 'sub' ? 11.5 : 0;
+    lines.push({ text: section.text, fontSize, kind: section.kind });
+  }
+  const height =
+    lines.reduce((sum, line) => sum + legendLineHeight(line.kind), 0) +
+    2 * LEGEND_PAD;
+  return { lines, height };
+}
+
+function renderLegend(document: FarmMapDocument): string {
+  const x0 = 20;
+  const y0 = 20;
+  const { lines, height } = layoutLegend(document);
   const parts = [
-    '  <g id="legend">',
-    `    <rect x="${x0}" y="${y0}" width="${width}" height="${height.toFixed(0)}" rx="6" fill="#ffffff" fill-opacity="0.92" stroke="#b9c5d6"/>`,
-    ...placed.map(renderLegendLine),
-    '  </g>',
+    '  <g id="legend">\n',
+    `    <rect x="${x0}" y="${y0}" width="${LEGEND_WIDTH}" height="${formatNumber(height)}" rx="6" fill="#ffffff" fill-opacity="0.92" stroke="#b9c5d6"/>\n`,
   ];
-  return { svg: parts.join('\n'), height };
+  let cursor = y0 + LEGEND_PAD;
+  for (const line of lines) {
+    const lineHeight = legendLineHeight(line.kind);
+    if (line.text) {
+      const baseline = cursor + lineHeight / 2;
+      const x = x0 + LEGEND_PAD;
+      if (line.kind === 'head') {
+        parts.push(
+          `    <text x="${x}" y="${formatNumber(baseline)}" class="h l" font-size="${formatNumber(line.fontSize)}">${escapeXml(line.text)}</text>\n`,
+        );
+      } else if (line.kind === 'sub') {
+        parts.push(
+          `    <text x="${x}" y="${formatNumber(baseline)}" class="h l" font-size="${formatNumber(line.fontSize)}" fill-opacity="0.72">${escapeXml(line.text)}</text>\n`,
+        );
+      } else {
+        parts.push(
+          `    <text x="${x}" y="${formatNumber(baseline)}" class="l" font-size="${formatNumber(line.fontSize)}">${escapeXml(line.text)}</text>\n`,
+        );
+      }
+    }
+    cursor += lineHeight;
+  }
+  parts.push('  </g>\n');
+  return parts.join('');
 }
 
 const KIND_CSS = MAP_KIND_ORDER.map((kind) => {
@@ -332,33 +425,40 @@ export function renderFarmMapSvg(
   document: FarmMapDocument = buildFarmMapDocument(),
 ): string {
   const geometry = getMapGeometry(document);
-  const ordered = [...document.cells].sort((a, b) => {
-    const rank =
-      MAP_KIND_ORDER.indexOf(a.kind) - MAP_KIND_ORDER.indexOf(b.kind);
-    if (rank !== 0) return rank;
-    return a.rect.tz - b.rect.tz || a.rect.tx - b.rect.tx;
-  });
-  const body = ordered.map((cell) => renderCell(cell, geometry)).join('\n');
+  const ordered = document.cells
+    .map((cell, index) => ({ cell, index }))
+    .sort((a, b) => {
+      const rank =
+        MAP_KIND_ORDER.indexOf(a.cell.kind) -
+        MAP_KIND_ORDER.indexOf(b.cell.kind);
+      if (rank !== 0) return rank;
+      return (
+        a.cell.rect.tz - b.cell.rect.tz ||
+        a.cell.rect.tx - b.cell.rect.tx ||
+        a.index - b.index
+      );
+    });
+  const body = ordered.map(({ cell }) => renderCell(cell, geometry)).join('');
   const legend = renderLegend(document);
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="${geometry.width}" height="${geometry.height}" viewBox="0 0 ${geometry.width} ${geometry.height}" role="img" aria-labelledby="map-title map-desc">
-  <title id="map-title">Egg Tower farm map</title>
-  <desc id="map-desc">Tile-based layout of the Egg Tower farm, ${MAP_PIXELS_PER_TILE} px per tile. See the legend in the upper-left corner for colours and shared rules.</desc>
-  <style>
-    text { font-family: Helvetica, Arial, sans-serif; fill: #1B1F24; text-anchor: middle; dominant-baseline: central; }
-    text.h { font-weight: 700; }
-    text.n { fill-opacity: 0.8; font-weight: 400; }
-    text.l { text-anchor: start; }
-${KIND_CSS}
-  </style>
-  <rect width="100%" height="100%" fill="#ffffff" />
-  <g id="map">
-${body}
-  </g>
-  <g id="grid" fill="none" stroke="#1B1F24" stroke-width="0.6" stroke-opacity="0.16">
-${renderGrid(geometry, document)}
-  </g>
-${legend.svg}
-</svg>
-`;
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${geometry.width}" height="${geometry.height}" viewBox="0 0 ${geometry.width} ${geometry.height}" role="img" aria-labelledby="map-title map-desc">\n` +
+    '  <title id="map-title">Egg Tower farm map</title>\n' +
+    `  <desc id="map-desc">Tile-based layout of the Egg Tower farm, ${MAP_PIXELS_PER_TILE} px per tile. See the legend in the upper-left corner for colours and shared rules.</desc>\n` +
+    '  <style>\n' +
+    '    text { font-family: Helvetica, Arial, sans-serif; fill: #1B1F24; text-anchor: middle; dominant-baseline: central; }\n' +
+    '    text.h { font-weight: 700; }\n' +
+    '    text.n { fill-opacity: 0.8; font-weight: 400; }\n' +
+    '    text.l { text-anchor: start; }\n' +
+    KIND_CSS +
+    '\n  </style>\n' +
+    '  <rect width="100%" height="100%" fill="#ffffff" />\n' +
+    '  <g id="map">\n' +
+    body +
+    '  </g>\n' +
+    '  <g id="grid" fill="none" stroke="#1B1F24" stroke-width="0.6" stroke-opacity="0.16">\n' +
+    renderGrid(geometry) +
+    '  </g>\n' +
+    legend +
+    '</svg>\n'
+  );
 }
