@@ -9,6 +9,7 @@ export const HESOYAM_CHEAT_AMOUNT = 250_000;
 export const IDDQD_CHEAT_CODE = 'iddqd';
 export const TOOBIGTOFAIL_CHEAT_CODE = 'toobigtofail';
 export const REDPILL_CHEAT_CODE = 'redpill';
+export const WIRED_CHEAT_CODE = 'wired';
 export const KABOOMERANG_CHEAT_CODE = 'kaboomerang';
 export const WHATWEDOINTHESHADOWS_CHEAT_CODE = 'whatwedointheshadows';
 export const ITSHIGHNOON_CHEAT_CODE = 'itshighnoon';
@@ -21,6 +22,7 @@ export type CheatCode =
   | typeof IDDQD_CHEAT_CODE
   | typeof TOOBIGTOFAIL_CHEAT_CODE
   | typeof REDPILL_CHEAT_CODE
+  | typeof WIRED_CHEAT_CODE
   | typeof KABOOMERANG_CHEAT_CODE
   | typeof WHATWEDOINTHESHADOWS_CHEAT_CODE
   | typeof ITSHIGHNOON_CHEAT_CODE
@@ -32,6 +34,7 @@ export const CHEAT_CODES: readonly CheatCode[] = [
   IDDQD_CHEAT_CODE,
   TOOBIGTOFAIL_CHEAT_CODE,
   REDPILL_CHEAT_CODE,
+  WIRED_CHEAT_CODE,
   KABOOMERANG_CHEAT_CODE,
   WHATWEDOINTHESHADOWS_CHEAT_CODE,
   ITSHIGHNOON_CHEAT_CODE,
@@ -92,6 +95,18 @@ export function applyRedpillCheat(state: GameState): GameState {
     cheats: {
       ...state.cheats,
       debugPaths: !state.cheats.debugPaths,
+      cheated: true,
+    },
+  };
+}
+
+/** `WIRED` toggles wireframe rendering: mesh edges only, no filled faces. */
+export function applyWiredCheat(state: GameState): GameState {
+  return {
+    ...state,
+    cheats: {
+      ...state.cheats,
+      wireframe: !state.cheats.wireframe,
       cheated: true,
     },
   };
@@ -188,6 +203,8 @@ export function applyCheatCode(state: GameState, code: CheatCode): GameState {
       return applyToobigtofailCheat(state);
     case REDPILL_CHEAT_CODE:
       return applyRedpillCheat(state);
+    case WIRED_CHEAT_CODE:
+      return applyWiredCheat(state);
     case KABOOMERANG_CHEAT_CODE:
       return applyKaboomerangCheat(state);
     case WHATWEDOINTHESHADOWS_CHEAT_CODE:

@@ -31,6 +31,7 @@ export function createInitialState(): GameState {
       godMode: false,
       debugPaths: false,
       timeOverride: null,
+      wireframe: false,
       cheated: false,
     },
     rngState: INITIAL_RNG_SEED,

@@ -964,6 +964,7 @@ export function parseSavedState(raw: unknown): GameState {
           raw.cheats.timeOverride === 'noon')
           ? raw.cheats.timeOverride
           : null,
+      wireframe: isRecord(raw.cheats) && raw.cheats.wireframe === true,
       cheated: isRecord(raw.cheats) && raw.cheats.cheated === true,
     },
     elapsed,
