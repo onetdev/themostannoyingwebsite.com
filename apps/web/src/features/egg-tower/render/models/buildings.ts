@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { FARM_LAYOUT, QUEUE_STAND } from '../../game';
+import { COOP_HOUSE_MODEL_OFFSET, FARM_LAYOUT, QUEUE_STAND } from '../../game';
 import { createZzzIndicator, type ZzzIndicator } from '../actors/zzz';
 import { addMesh } from '../core/mesh';
 import { createProgressBar, type ProgressBar } from '../core/progress';
@@ -71,8 +71,16 @@ export interface TrashBin {
 
 // Fallback anchors mirror the authored node positions in the GLB; once the
 // model mounts, the runtime children are re-parented onto the real nodes.
-const COOP_CRATE_OFFSET: [number, number, number] = [0.98, 0.077, 1.425];
-const COOP_PROGRESS_OFFSET: [number, number, number] = [0, 2.287, -0.035];
+const COOP_CRATE_OFFSET: [number, number, number] = [
+  0.98 + COOP_HOUSE_MODEL_OFFSET.x,
+  0.077,
+  1.425 + COOP_HOUSE_MODEL_OFFSET.z,
+];
+const COOP_PROGRESS_OFFSET: [number, number, number] = [
+  COOP_HOUSE_MODEL_OFFSET.x,
+  2.287,
+  COOP_HOUSE_MODEL_OFFSET.z,
+];
 
 export function createCoop(
   world: FarmWorld,

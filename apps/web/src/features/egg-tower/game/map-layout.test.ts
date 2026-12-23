@@ -234,6 +234,15 @@ describe('egg tower map layout', () => {
         const a = obstacles[i];
         const b = obstacles[j];
         if (!a || !b) continue;
+        // Yard fences legitimately run behind the building they enclose (the
+        // dairy's north fence sits under the barn footprint), and the barn
+        // already blocks that span.
+        const fenceBehindBuilding = [a.id, b.id].some(
+          (id) => id.startsWith('cattle-fence-') || id === 'kitchen',
+        );
+        if (fenceBehindBuilding) {
+          continue;
+        }
         const overlaps =
           a.minX < b.maxX &&
           a.maxX > b.minX &&

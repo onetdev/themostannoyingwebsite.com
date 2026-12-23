@@ -25,6 +25,7 @@ import { stepHarvester } from './employees/harvester';
 import { stepRunner } from './employees/runner';
 import { stepTrashCollector } from './employees/trash';
 import { ageCarriedEggs } from './rot';
+import { planWorkerPath } from './worker-path';
 
 export const ARRIVE_DISTANCE = 0.12;
 export const PICKUP_RADIUS = 0.2;
@@ -388,6 +389,20 @@ function planPath(from: Vec2, to: Vec2, state: GameState): Vec2[] {
   return [];
 }
 
+/**
+ * Plans a route for the harvester, which is a tracked field machine: unlike
+ * the human helpers it may drive off the dirt network to reach the wheat
+ * rows, routing around the same building/fence obstacles the player avoids.
+ */
+function planHarvesterPath(from: Vec2, to: Vec2, state: GameState): Vec2[] {
+  const obstacles = activeObstacles(state);
+  const dirtRoute = planDirtPath(from, to, obstacles);
+  if (dirtRoute.length > 0) {
+    return dirtRoute;
+  }
+  return planWorkerPath(from, to, obstacles);
+}
+
 export function setDestination(
   employee: EmployeeState,
   target: Vec2,
@@ -403,7 +418,10 @@ export function setDestination(
     employee.destination = { x: target.x, z: target.z };
     return;
   }
-  const planned = planPath({ x: employee.x, z: employee.z }, target, state);
+  const planned =
+    employee.id === 'harvester'
+      ? planHarvesterPath({ x: employee.x, z: employee.z }, target, state)
+      : planPath({ x: employee.x, z: employee.z }, target, state);
   // Only record a destination when a route exists. Recording one for an
   // unreachable target would make `hasReached` report an arrival the employee
   // never made.

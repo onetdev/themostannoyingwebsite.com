@@ -1323,6 +1323,49 @@ describe('egg tower simulation', () => {
     expect(next.stats.wheatHarvested).toBe(harvested);
   });
 
+  it('drives the harvester to a wheat clump before cutting it', () => {
+    const base = withBarn(withChickenArea(createInitialState()), 0);
+    const ready: GameState = {
+      ...base,
+      automation: { ...base.automation, harvester: true },
+      coops: base.coops.map((coop) => ({ ...coop, hens: 0, eggs: 0 })),
+      buildings: {
+        ...base.buildings,
+        scythe: true,
+        silo: { ...base.buildings.silo, built: true, wheat: 0 },
+        wheatField: base.buildings.wheatField.map((clump) => ({
+          ...clump,
+          regrowTimer: 0,
+        })),
+      },
+    };
+    let current: GameState = {
+      ...ready,
+      worker: { ...ready.worker, x: 0.2, z: 0.6 },
+    };
+    let closest = Number.POSITIVE_INFINITY;
+    let cutClump = ready.buildings.wheatField[-1];
+    for (let tick = 0; tick < 400; tick += 1) {
+      current = stepSimulation(current, IDLE_INPUT, MAX_STEP_SECONDS);
+      const harvester = current.employees.harvester;
+      const target = current.buildings.wheatField[harvester.wheatTarget];
+      if (harvester.goal === 'cut-wheat' && target) {
+        cutClump = target;
+        closest = Math.min(
+          closest,
+          Math.hypot(harvester.x - target.x, harvester.z - target.z),
+        );
+      }
+      if (current.stats.wheatHarvested > 0) break;
+    }
+    if (cutClump) {
+      // The harvester must physically reach the clump (well within a tile),
+      // not cut it from across the field.
+      expect(closest).toBeLessThan(1.5);
+    }
+    expect(current.stats.wheatHarvested).toBeGreaterThan(0);
+  });
+
   it('uses the market runner to sell stored eggs automatically', () => {
     const state = withBarn(withChickenArea(createInitialState()));
     const setup: GameState = {

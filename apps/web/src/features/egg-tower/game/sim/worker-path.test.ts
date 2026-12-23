@@ -46,13 +46,17 @@ function segmentClearsObstacles(
 }
 
 describe('worker click pathfinding', () => {
-  it('routes around the tile-aligned building boxes', () => {
+  it('routes around the exact building boxes', () => {
     const obstacles = [
       { id: 'barn', ...BARN_WORLD_BOUNDS },
       { id: 'coop', ...COOP_HOUSE_COLLIDER },
       { id: 'stand', ...STAND_WORLD_BOUNDS },
     ];
-    expect(BARN_WORLD_BOUNDS.maxX).toBe(Math.ceil(BARN_WORLD_BOUNDS.maxX));
+    // Colliders follow the authored meshes, not the tile grid.
+    expect(BARN_WORLD_BOUNDS.maxX - BARN_WORLD_BOUNDS.minX).toBeCloseTo(
+      3.97,
+      2,
+    );
     expect(COOP_HOUSE_COLLIDER.maxX - COOP_HOUSE_COLLIDER.minX).toBeCloseTo(
       3,
       2,

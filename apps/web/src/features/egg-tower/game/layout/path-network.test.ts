@@ -158,9 +158,12 @@ describe('farm dirt path network', () => {
       distanceToDirt(getTrashPoint()),
       distanceToDirt(getCoopFrontPoint(FARM_LAYOUT.coops[0] as Vec2)),
     );
+    // The human helpers stay on the dirt network; the harvester is a field
+    // machine and may drive off-dirt to reach the wheat rows.
+    const dirtOnlyRoles = AUTOMATION_ORDER.filter((id) => id !== 'harvester');
     for (let tick = 0; tick < 160; tick += 1) {
       current = stepSimulation(current, IDLE, MAX_STEP_SECONDS);
-      for (const id of AUTOMATION_ORDER) {
+      for (const id of dirtOnlyRoles) {
         const employee = current.employees[id];
         // Routes only ever touch dirt cells, so an employee is on dirt or on
         // the short hop between its home and the nearest dirt cell.

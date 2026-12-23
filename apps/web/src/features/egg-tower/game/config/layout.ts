@@ -84,9 +84,11 @@ export const COOP_PLOT_HALF_DEPTH = 3;
 export const COOP_HOUSE_WORLD_RECT = COOP_HOUSE_RECT;
 
 /**
- * Exact hen-house footprint local to the coop center (house + egg crate from
- * `coop-l1..l3.glb`), so the worker cannot clip through the raised house
- * while the fenced free-walk yard stays walkable around it.
+ * Exact hen-house footprint local to the coop center (the authored 3×3
+ * `chickenCoop` tile in the yard's north-west corner). This is the single
+ * source for player collision, chicken avoidance and the exported map, so the
+ * +Z/south edge of the house always opens onto the west yard gate at tile
+ * (4, 13).
  */
 export const COOP_HOUSE_LOCAL_BOX: ColliderBox = {
   minX: COOP_HOUSE_RECT.minX - coopYardCenter(0).x,
@@ -94,6 +96,15 @@ export const COOP_HOUSE_LOCAL_BOX: ColliderBox = {
   minZ: COOP_HOUSE_RECT.minZ - coopYardCenter(0).z,
   maxZ: COOP_HOUSE_RECT.maxZ - coopYardCenter(0).z,
 };
+/**
+ * Local offset that moves the authored GLB house (which is modelled around
+ * its own origin) onto the centre of the 3×3 `chickenCoop` tile. Rendering,
+ * collision and the exported map therefore describe the same building.
+ */
+export const COOP_HOUSE_MODEL_OFFSET = {
+  x: (COOP_HOUSE_LOCAL_BOX.minX + COOP_HOUSE_LOCAL_BOX.maxX) / 2,
+  z: (COOP_HOUSE_LOCAL_BOX.minZ + COOP_HOUSE_LOCAL_BOX.maxZ) / 2,
+} as const;
 export const PURCHASE_BANK_BASE_RATE = 12;
 export const PURCHASE_BANK_RATE_PER_WORKER_LEVEL = 3;
 export const PURCHASE_DWELL_SECONDS = 0.666;
@@ -172,8 +183,11 @@ function colliderFromCenter(center: Vec2, local: ColliderBox): ColliderBox {
 export const COOP_HOUSE_COLLIDER: ColliderBox = {
   ...COOP_HOUSE_RECT,
 };
-/** Barn base tier: the full 5×3 building footprint. */
-export const BARN_COLLIDER: ColliderBox = tileRectWorld(TILE_PLACEMENTS.barn);
+/** Barn base tier (`barn-l1.glb`, 3.97×3.74), inset from its 5×3 plot. */
+export const BARN_COLLIDER: ColliderBox = colliderFromCenter(
+  tileRectCenterWorld(TILE_PLACEMENTS.barn),
+  { minX: -1.985, maxX: 1.985, minZ: -1.869, maxZ: 1.869 },
+);
 /** Silo base tier (`silo-l1.glb`, slightly offset mesh). */
 export const SILO_COLLIDER: ColliderBox = colliderFromCenter(
   tileRectCenterWorld(TILE_PLACEMENTS.silo),
@@ -184,9 +198,17 @@ export const BAKERY_COLLIDER: ColliderBox = colliderFromCenter(
   tileRectCenterWorld(TILE_PLACEMENTS.bakery),
   { minX: -0.86, maxX: 0.86, minZ: -0.773, maxZ: 0.772 },
 );
-/** Dairy/cattle pasture fence: the full 5×4 fenced yard footprint. */
+/**
+ * Dairy pasture: the full 5×4 fenced yard footprint. This is an area feature
+ * (its fence runs the whole perimeter with one player gate), so the collider
+ * intentionally covers the tile footprint rather than the inner meshes.
+ */
 export const DAIRY_COLLIDER: ColliderBox = tileRectWorld(TILE_PLACEMENTS.dairy);
-/** Pond water basin: the full 8×6 pond footprint. */
+/**
+ * Pond water basin: the full 8×6 footprint. The rendered water is an ellipse
+ * inscribed in this box, so the corners are conservatively blocked (a little
+ * shore rather than letting the player stand in water).
+ */
 export const POND_COLLIDER: ColliderBox = tileRectWorld(TILE_PLACEMENTS.pond);
 /** Sales stand (`stand.glb`, 2.726×1.46). */
 export const STAND_COLLIDER: ColliderBox = colliderFromCenter(
@@ -198,9 +220,10 @@ export const TRASH_COLLIDER: ColliderBox = colliderFromCenter(
   tileRectCenterWorld(TILE_PLACEMENTS.trash),
   { minX: -0.418, maxX: 0.418, minZ: -0.44, maxZ: 0.44 },
 );
-/** Data-center lot: the full 5×5 tile footprint. */
-export const DATA_CENTER_COLLIDER: ColliderBox = tileRectWorld(
-  TILE_PLACEMENTS.datacenter,
+/** Data-center lot (`tower-l*.glb`, 5.14×5.14), inset from its 5×5 plot. */
+export const DATA_CENTER_COLLIDER: ColliderBox = colliderFromCenter(
+  tileRectCenterWorld(TILE_PLACEMENTS.datacenter),
+  { minX: -2.57, maxX: 2.57, minZ: -2.57, maxZ: 2.57 },
 );
 /** Parked pickup truck footprint (2×3 tiles). */
 export const TRUCK_PARKED_COLLIDER: ColliderBox = tileRectWorld(

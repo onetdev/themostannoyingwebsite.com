@@ -327,7 +327,6 @@ function readCoops(raw: unknown, fallback: CoopState[]): CoopState[] {
   if (!Array.isArray(raw)) {
     return fallback;
   }
-
   const savedCoops = new Map<string, Record<string, unknown>>();
   for (const entry of raw) {
     if (isRecord(entry) && typeof entry.id === 'string') {
@@ -375,6 +374,26 @@ function readCoops(raw: unknown, fallback: CoopState[]): CoopState[] {
       storageBank: roundCurrency(readNonNegative(saved.storageBank)),
     };
   });
+}
+
+/**
+ * Resolves whether a loaded farm keeps a chicken area.
+ *
+ * Legacy saves (v2–v4) always shipped a pre-built coop, so an old farm keeps
+ * its flock regardless of the stored coop flags. A v5 save only has a chicken
+ * area when the player bought one (`buildings.chickenArea`/unlocked coop).
+ */
+function resolveLegacyChickenArea(
+  buildings: GameState['buildings'],
+  coops: readonly CoopState[],
+  version: unknown,
+): boolean {
+  const legacyPreBuiltCoop = typeof version === 'number' && version < 5;
+  return (
+    buildings.chickenArea ||
+    coops.some((coop) => coop.unlocked) ||
+    legacyPreBuiltCoop
+  );
 }
 
 const MAX_SAVED_CUSTOMERS = 64;
@@ -977,13 +996,15 @@ export function parseSavedState(raw: unknown): GameState {
     raw.kitchen !== undefined,
   );
   const restoredCoops = readCoops(raw.coops, initial.coops);
-  // v4 and older saves had a pre-built coop. Migrate an unlocked coop into a
-  // built chicken area so old farms keep their hens, eggs, levels and banks.
-  const legacyPreBuiltCoop = typeof raw.version === 'number' && raw.version < 5;
-  const migratedChickenArea =
-    restoredBuildings.chickenArea ||
-    restoredCoops.some((coop) => coop.unlocked) ||
-    legacyPreBuiltCoop;
+  // Migrate legacy coops into a built chicken area so old farms keep their
+  // hens, eggs, levels and banks. A save only counts as having a chicken area
+  // when it actually had a built area or an unlocked coop; a fresh v5 save that
+  // never bought one stays without a flock.
+  const migratedChickenArea = resolveLegacyChickenArea(
+    restoredBuildings,
+    restoredCoops,
+    raw.version,
+  );
   const migratedCoops = restoredCoops.map((coop, index) => ({
     ...coop,
     unlocked: migratedChickenArea && index === 0,

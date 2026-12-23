@@ -1,3 +1,4 @@
+import { COOP_HOUSE_LOCAL_BOX } from '../../game';
 import type { ChickenRoamBounds, ChickenWaypoint } from './chicken-wander';
 
 export interface ChickenObstacleRect {
@@ -15,15 +16,14 @@ export type CoopYardObstacleId = 'hen-house' | 'ramp' | 'nest-boxes' | 'trough';
  *
  * Coordinates are relative to the yard bounds passed in by `sync.ts`:
  * `u` runs west → east (`minX` → `maxX`), `v` runs north/back → south/front
- * (`minZ` → `maxZ`). The hen house occupies the back strip with stilts, the
- * ramp projects from its hatch, nest boxes sit on its east side, and the
- * water trough sits toward the front-west corner. The fence itself is handled
- * by the inward fence margin, and every obstacle is expanded by the chicken
- * body radius when route-finding and moving.
+ * (`minZ` → `maxZ`). The ramp projects from the house hatch, nest boxes sit on
+ * its east side, and the water trough sits toward the front-west corner. The
+ * hen house itself is taken from the shared `COOP_HOUSE_LOCAL_BOX` so chicken
+ * avoidance matches player collision exactly. The fence itself is handled by
+ * the inward fence margin, and every obstacle is expanded by the chicken body
+ * radius when route-finding and moving.
  */
 export const CHICKEN_YARD_OBSTACLE_LAYOUT = {
-  // Bounds are the 8×6 yard interior; the 3×3 house occupies the NW corner.
-  henHouse: { minU: 0, maxU: 0.3947, minV: 0, maxV: 0.5357 },
   ramp: { minU: 0.08, maxU: 0.2, minV: 0.536, maxV: 0.72 },
   nestBoxes: { minU: 0.31, maxU: 0.3947, minV: 0.08, maxV: 0.42 },
   trough: { minU: 0.84, maxU: 0.96, minV: 0.65, maxV: 0.82 },
@@ -122,7 +122,15 @@ export function deriveCoopYardObstacles(
   }
   const layout = CHICKEN_YARD_OBSTACLE_LAYOUT;
   return [
-    fractionRectToWorld(normalized, 'hen-house', layout.henHouse),
+    // Shared with player collision so chickens and the worker agree on the
+    // hen-house footprint (the authored 3×3 `chickenCoop` tile).
+    {
+      id: 'hen-house',
+      minX: COOP_HOUSE_LOCAL_BOX.minX,
+      maxX: COOP_HOUSE_LOCAL_BOX.maxX,
+      minZ: COOP_HOUSE_LOCAL_BOX.minZ,
+      maxZ: COOP_HOUSE_LOCAL_BOX.maxZ,
+    },
     fractionRectToWorld(normalized, 'ramp', layout.ramp),
     fractionRectToWorld(normalized, 'nest-boxes', layout.nestBoxes),
     fractionRectToWorld(normalized, 'trough', layout.trough),

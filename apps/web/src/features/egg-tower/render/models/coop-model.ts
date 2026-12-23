@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {
   CHICKEN_GATE_TILE,
   CHICKEN_YARD_FENCE_RUNS,
+  COOP_HOUSE_MODEL_OFFSET,
   COOP_PLOT_HALF_DEPTH,
   COOP_PLOT_HALF_WIDTH,
   COOP_YARD_ROAM,
@@ -45,9 +46,10 @@ export function getCoopYardLayout(): CoopYardLayout {
   const halfWidth = COOP_PLOT_HALF_WIDTH;
   const halfDepth = COOP_PLOT_HALF_DEPTH;
   // The 3×3 coop house sits in the north-west corner; its front ramp opens
-  // toward the south onto the west fence gate at tile (4, 13).
-  // Coop center is at tile center (9.5, 12.5), so local z is world z - 12.5.
-  const gateLocalMinZ = CHICKEN_GATE_TILE.tz - 12;
+  // toward the south onto the west fence gate. Local coordinates are relative
+  // to the coop yard center, so the gate tile is converted through that center.
+  const coopCenterZ = FARM_LAYOUT.coops[0]?.z ?? 0;
+  const gateLocalMinZ = CHICKEN_GATE_TILE.tz - coopCenterZ;
   return {
     halfWidth,
     halfDepth,
@@ -294,15 +296,22 @@ function moveCoopSignAnchor(model: THREE.Object3D): void {
     return;
   }
   const layout = getCoopYardLayout();
-  anchor.position.set(layout.signX, COOP_SIGN_Y, layout.signZ);
+  // The model is shifted onto the authored house tile, so undo that shift to
+  // keep the sign on the yard's front fence.
+  anchor.position.set(
+    layout.signX - COOP_HOUSE_MODEL_OFFSET.x,
+    COOP_SIGN_Y,
+    layout.signZ - COOP_HOUSE_MODEL_OFFSET.z,
+  );
 }
 
 const preparedCoopModels = new WeakSet<THREE.Object3D>();
 
 /**
- * Hides the legacy 4×4 fence baked into the current GLBs so the expanded
- * runtime yard is the only fence, and moves the sign anchor to the new front
- * fence. Newer GLBs authored with the 8×6 yard keep their own fence.
+ * Aligns the mounted coop GLB with the runtime layout: offsets the authored
+ * house (modelled around its own origin) onto the 3×3 `chickenCoop` tile so
+ * rendering matches collision and the exported map, hides the legacy fence
+ * baked into older GLBs, and moves the sign anchor to the new front fence.
  */
 export function prepareCoopModel(body: THREE.Object3D): void {
   for (const child of body.children) {
@@ -313,6 +322,8 @@ export function prepareCoopModel(body: THREE.Object3D): void {
     if (!hasLegacyFourByFourFence(child)) {
       continue;
     }
+    child.position.x += COOP_HOUSE_MODEL_OFFSET.x;
+    child.position.z += COOP_HOUSE_MODEL_OFFSET.z;
     child.traverse((object) => {
       const isLegacyRail =
         object.name.startsWith('coopPlankDark') &&

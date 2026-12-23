@@ -6,12 +6,17 @@ import {
   getSiloCapacity,
   WHEAT_PER_CUT,
 } from '../../config';
-import type { EmployeeState, GameState, SimulationEvent } from '../../types';
+import type {
+  EmployeeState,
+  GameState,
+  SimulationEvent,
+  Vec2,
+} from '../../types';
 import {
   ACTION_PAUSE,
   employeeSpace,
   employeeSpeed,
-  hasArrived,
+  hasReached,
   idle,
   moveAlongPath,
   setDestination,
@@ -84,6 +89,17 @@ function harvesterSiloRoom(state: GameState): number {
     0,
     getSiloCapacity(state.buildings.silo.level) - state.buildings.silo.wheat,
   );
+}
+
+/** Route target for the harvester's current goal. */
+function harvesterGoalPoint(state: GameState, employee: EmployeeState): Vec2 {
+  if (employee.goal === 'cut-wheat') {
+    const clump = state.buildings.wheatField[employee.wheatTarget];
+    if (clump) {
+      return { x: clump.x, z: clump.z };
+    }
+  }
+  return siloPoint();
 }
 
 function harvesterAssignGoal(state: GameState, employee: EmployeeState): void {
@@ -190,7 +206,7 @@ function stepHarvesterCore(
   if (employee.goal === 'idle') {
     return;
   }
-  if (!hasArrived(employee)) {
+  if (!hasReached(employee, harvesterGoalPoint(state, employee))) {
     moveAlongPath(employee, employeeSpeed(state, employee.id), dt);
     return;
   }

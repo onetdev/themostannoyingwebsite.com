@@ -11,6 +11,7 @@ import {
   CUSTOMER_ROAD_TILE_RECT,
   FARM_DECOR_TILE_RECTS,
   FARM_MAP_TILE_EXTENTS,
+  FENCE_STRIP_TILES,
   PERIMETER_FENCE_RUNS,
   TRUCK_GATE_TILE_RECT,
 } from '../game/layout/spatial';
@@ -344,7 +345,7 @@ export function buildFarmMapDocument(): FarmMapDocument {
       ...fenceCells(),
     ],
     pathCount: TILE_PATH_SEGMENTS.length,
-    fenceStripTiles: 0.2,
+    fenceStripTiles: FENCE_STRIP_TILES,
   };
 }
 

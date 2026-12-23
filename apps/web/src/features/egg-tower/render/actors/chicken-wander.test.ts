@@ -1,4 +1,4 @@
-import { COOP_YARD_ROAM } from '../../game';
+import { COOP_HOUSE_LOCAL_BOX, COOP_YARD_ROAM } from '../../game';
 import {
   CHICKEN_BODY_RADIUS,
   CHICKEN_FENCE_MARGIN,
@@ -120,7 +120,14 @@ describe('chicken pathfinding wander', () => {
     const ids = obstacles.map((obstacle) => obstacle.id).sort();
     expect(ids).toEqual(['hen-house', 'nest-boxes', 'ramp', 'trough']);
     const henHouse = obstacles.find((obstacle) => obstacle.id === 'hen-house');
-    expect(henHouse?.minZ).toBeCloseTo(EXPANDED_YARD.minZ, 6);
+    // The hen house is the shared authored 3×3 box, not a roam-bound inset.
+    expect(henHouse).toEqual({
+      id: 'hen-house',
+      minX: COOP_HOUSE_LOCAL_BOX.minX,
+      maxX: COOP_HOUSE_LOCAL_BOX.maxX,
+      minZ: COOP_HOUSE_LOCAL_BOX.minZ,
+      maxZ: COOP_HOUSE_LOCAL_BOX.maxZ,
+    });
     expect(obstacles).toHaveLength(4);
     for (const obstacle of obstacles) {
       expect(obstacle.maxX).toBeGreaterThan(obstacle.minX);

@@ -16,7 +16,6 @@ import {
   ACTION_PAUSE,
   employeeSpace,
   employeeSpeed,
-  hasArrived,
   hasReached,
   idle,
   isHeadingTo,
@@ -270,7 +269,7 @@ function runnerDeliverAtStand(
   dt: number,
   events: SimulationEvent[],
 ): void {
-  if (!hasArrived(employee)) {
+  if (!hasReached(employee, standPoint())) {
     moveAlongPath(employee, employeeSpeed(state, employee.id), dt);
     return;
   }

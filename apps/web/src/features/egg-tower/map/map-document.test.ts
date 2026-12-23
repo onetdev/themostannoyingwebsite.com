@@ -92,6 +92,16 @@ describe('farm map document', () => {
     expect(document.extents.minTZ).toBe(FARM_TILE_BOUNDS.minTZ);
     expect(document.extents.maxTZ).toBeGreaterThan(FARM_TILE_BOUNDS.maxTZ);
   });
+
+  it('draws every authored tile placement so none silently drops out', () => {
+    const document = buildFarmMapDocument();
+    const ids = new Set(document.cells.map((cell) => cell.id));
+    for (const key of Object.keys(TILE_PLACEMENTS)) {
+      // The truck lane shares the parked footprint cell.
+      const id = key === 'truckLane' ? 'truckParked' : key;
+      expect({ key, drawn: ids.has(id) }).toEqual({ key, drawn: true });
+    }
+  });
 });
 
 describe('farm map SVG', () => {

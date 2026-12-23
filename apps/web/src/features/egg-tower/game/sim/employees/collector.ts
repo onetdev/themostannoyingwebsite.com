@@ -9,7 +9,7 @@ import {
   ACTION_PAUSE,
   employeeSpace,
   employeeSpeed,
-  hasArrived,
+  hasReached,
   kitchenPoint,
   moveAlongPath,
   setDestination,
@@ -122,7 +122,9 @@ function startCollectorGoal(
 }
 
 const stepCollectorAtCoop: EmployeeStep = (state, employee, dt, events) => {
-  if (!hasArrived(employee)) {
+  const coop = state.coops[employee.targetCoop];
+  const target = coop ? getCoopFrontPoint(coop) : null;
+  if (target && !hasReached(employee, target)) {
     moveAlongPath(employee, employeeSpeed(state, employee.id), dt);
     return;
   }
@@ -134,7 +136,7 @@ const stepCollectorAtCoop: EmployeeStep = (state, employee, dt, events) => {
 };
 
 const stepCollectorDelivering: EmployeeStep = (state, employee, dt, events) => {
-  if (!hasArrived(employee)) {
+  if (!hasReached(employee, kitchenPoint())) {
     moveAlongPath(employee, employeeSpeed(state, employee.id), dt);
     return;
   }

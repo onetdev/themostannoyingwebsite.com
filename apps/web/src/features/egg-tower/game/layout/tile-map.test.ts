@@ -137,7 +137,7 @@ describe('tile map layout', () => {
     }
   });
 
-  it('defines tile-aligned collider boxes for the map structures', () => {
+  it('defines exact collider boxes for the map structures', () => {
     const [coop] = COOP_WORLD_BOUNDS;
     expect(coop).toBeDefined();
     if (!coop) return;
@@ -152,7 +152,7 @@ describe('tile map layout', () => {
     );
     // World bounds stay aliases of the exact collider boxes.
     expect(BARN_WORLD_BOUNDS).toEqual(BARN_COLLIDER);
-    expect(BARN_COLLIDER.maxX - BARN_COLLIDER.minX).toBeCloseTo(5, 2);
+    expect(BARN_COLLIDER.maxX - BARN_COLLIDER.minX).toBeCloseTo(3.97, 2);
     expect(BAKERY_WORLD_BOUNDS).toEqual(BAKERY_COLLIDER);
     expect(BAKERY_COLLIDER.maxX - BAKERY_COLLIDER.minX).toBeCloseTo(1.72, 2);
     expect(STAND_COLLIDER.maxX - STAND_COLLIDER.minX).toBeCloseTo(2.726, 2);
@@ -161,7 +161,7 @@ describe('tile map layout', () => {
     expect(DAIRY_COLLIDER.maxX - DAIRY_COLLIDER.minX).toBeCloseTo(5, 2);
     expect(POND_COLLIDER.maxX - POND_COLLIDER.minX).toBeCloseTo(8, 2);
     expect(DATA_CENTER_COLLIDER.maxX - DATA_CENTER_COLLIDER.minX).toBeCloseTo(
-      5,
+      5.14,
       2,
     );
   });

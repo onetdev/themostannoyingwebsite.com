@@ -154,7 +154,7 @@ describe('egg tower collision', () => {
     expect(TRASH_COLLIDER.maxX - TRASH_COLLIDER.minX).toBeCloseTo(0.836, 2);
     expect(BAKERY_COLLIDER.maxX - BAKERY_COLLIDER.minX).toBeCloseTo(1.72, 2);
     expect(DATA_CENTER_COLLIDER.maxX - DATA_CENTER_COLLIDER.minX).toBeCloseTo(
-      5,
+      5.14,
       2,
     );
   });
@@ -192,6 +192,32 @@ describe('egg tower collision', () => {
         (obstacle) => obstacle.id === 'data-center',
       ),
     ).toBe(true);
+  });
+
+  it('keeps the chicken yard closed except at its gate, even behind the house', () => {
+    const coop = { x: 9, z: 12, unlocked: true };
+    const fences = getActiveObstacles([coop]).filter((obstacle) =>
+      obstacle.id.startsWith('chicken-fence-'),
+    );
+    // The north run is split around the house, not dropped: it stays solid
+    // along the uncovered yard width.
+    const northSegments = fences.filter((obstacle) =>
+      obstacle.id.startsWith('chicken-fence-0'),
+    );
+    expect(northSegments.length).toBeGreaterThan(0);
+    const northWidth = northSegments.reduce(
+      (width, segment) => width + (segment.maxX - segment.minX),
+      0,
+    );
+    expect(northWidth).toBeGreaterThan(4.5);
+    // A point on the north fence outside the house blocks the worker.
+    const northProbe = {
+      x: coop.x + 3.5,
+      z: coop.z - 3 + 0.1,
+    };
+    expect(
+      resolveWorkerPosition(northProbe, getActiveObstacles([coop])),
+    ).not.toEqual(northProbe);
   });
 
   it('keeps the starting position unobstructed', () => {

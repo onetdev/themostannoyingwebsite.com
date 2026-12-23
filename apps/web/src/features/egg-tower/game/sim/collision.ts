@@ -63,20 +63,80 @@ function rectsOverlap(a: TileWorldRect, b: TileWorldRect): boolean {
   );
 }
 
+interface FenceSpan {
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+}
+
+/**
+ * Splits a span around one blocker on a single axis, keeping the parts that do
+ * not overlap.
+ */
+function splitSpanAround(
+  span: FenceSpan,
+  start: number,
+  end: number,
+  axis: 'x' | 'z',
+): FenceSpan[] {
+  const spanStart = axis === 'x' ? span.minX : span.minZ;
+  const spanEnd = axis === 'x' ? span.maxX : span.maxZ;
+  if (end <= spanStart || start >= spanEnd) {
+    return [span];
+  }
+  const parts: FenceSpan[] = [];
+  if (start > spanStart) {
+    parts.push(
+      axis === 'x' ? { ...span, maxX: start } : { ...span, maxZ: start },
+    );
+  }
+  if (end < spanEnd) {
+    parts.push(axis === 'x' ? { ...span, minX: end } : { ...span, minZ: end });
+  }
+  return parts;
+}
+
+/**
+ * Removes the parts of a fence run covered by an obstacle, keeping the rest
+ * solid. A yard fence that runs behind a building must still block along its
+ * uncovered length instead of disappearing entirely.
+ */
+function subtractOverlaps(
+  box: TileWorldRect,
+  blockers: readonly TileWorldRect[],
+): FenceSpan[] {
+  const axis: 'x' | 'z' =
+    box.maxX - box.minX >= box.maxZ - box.minZ ? 'x' : 'z';
+  let spans: FenceSpan[] = [box];
+  for (const blocker of blockers) {
+    if (!rectsOverlap(box, blocker)) {
+      continue;
+    }
+    const start = axis === 'x' ? blocker.minX : blocker.minZ;
+    const end = axis === 'x' ? blocker.maxX : blocker.maxZ;
+    spans = spans.flatMap((span) => splitSpanAround(span, start, end, axis));
+  }
+  return spans.filter(
+    (span) => span.maxX - span.minX > 1e-6 && span.maxZ - span.minZ > 1e-6,
+  );
+}
+
 function addFenceObstacles(
   obstacles: RectObstacle[],
   prefix: string,
   runs: readonly { tx: number; tz: number; tw: number; td: number }[],
-  skipOverlaps: TileWorldRect[] = [],
+  blockers: TileWorldRect[] = [],
 ): void {
   runs.forEach((run, index) => {
     const box = tileRectToWorld(run);
-    if (skipOverlaps.some((other) => rectsOverlap(box, other))) {
-      return;
-    }
-    obstacles.push({
-      id: `${prefix}-${index}`,
-      ...box,
+    const spans = subtractOverlaps(box, blockers);
+    spans.forEach((span, spanIndex) => {
+      const suffix = spans.length > 1 ? `-${spanIndex}` : '';
+      obstacles.push({
+        id: `${prefix}-${index}${suffix}`,
+        ...span,
+      });
     });
   });
 }

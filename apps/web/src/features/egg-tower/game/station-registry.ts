@@ -144,9 +144,6 @@ export const PURCHASE_PAD_POSITIONS: Record<string, Vec2> = {
 /** Every purchase pad occupies one 1×1 tile, so its interaction radius is 0.5. */
 export const PURCHASE_PAD_RADIUS = 0.5;
 export const COOP_PAD_RADIUS = 0.5;
-/** Horizontal spacing between the three coop pads on the chicken yard's west side. */
-export const COOP_PAD_OFFSET_X = 0;
-export const COOP_PAD_OFFSET_Z = 0;
 export type CoopPadKind = 'hen' | 'quota' | 'storage';
 const COOP_PAD_TILE_OFFSETS: Record<CoopPadKind, { dx: number; dz: number }> = {
   hen: { dx: 0, dz: 2 },
@@ -170,8 +167,9 @@ export function coopStationId(coopIndex: number, kind: CoopPadKind): string {
 export function getCoopPadPosition(
   coop: { x: number; z: number },
   kind: CoopPadKind,
+  coopIndex = 0,
 ): Vec2 {
-  const tile = PAD_TILES[coopStationId(0, kind)];
+  const tile = PAD_TILES[coopStationId(coopIndex, kind)];
   if (tile) {
     return tileCenter(tile.tx, tile.tz);
   }
@@ -238,7 +236,7 @@ function getCoopStations(state: GameState): PurchaseStation[] {
     if (!coop.unlocked) {
       return;
     }
-    const henPosition = getCoopPadPosition(coop, 'hen');
+    const henPosition = getCoopPadPosition(coop, 'hen', index);
     if (coop.hens < getHenCapacity(coop.quotaLevel)) {
       const henId = coopStationId(index, 'hen');
       stations.push({
@@ -253,7 +251,7 @@ function getCoopStations(state: GameState): PurchaseStation[] {
       });
     }
     if (coop.quotaLevel < COOP_UPGRADE_MAX_LEVEL) {
-      const quotaPosition = getCoopPadPosition(coop, 'quota');
+      const quotaPosition = getCoopPadPosition(coop, 'quota', index);
       stations.push({
         id: coopStationId(index, 'quota'),
         kind: 'coop-quota',
@@ -266,7 +264,7 @@ function getCoopStations(state: GameState): PurchaseStation[] {
       });
     }
     if (coop.storageLevel < COOP_UPGRADE_MAX_LEVEL) {
-      const storagePosition = getCoopPadPosition(coop, 'storage');
+      const storagePosition = getCoopPadPosition(coop, 'storage', index);
       stations.push({
         id: coopStationId(index, 'storage'),
         kind: 'coop-storage',
