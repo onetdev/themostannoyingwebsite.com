@@ -1,10 +1,11 @@
 import { getDerivedStats, MAX_STEP_SECONDS } from '../config';
 import { place, stepMany, withBarn } from '../test-helpers';
-import type { GameState, ProductId } from '../types';
+import type { CustomerState, GameState, ProductId } from '../types';
 import { createInitialState } from './create-state';
 import {
   buildCustomerOrder,
   createQueueCustomer,
+  dismissCustomerQueue,
   orderProductsForState,
   updateMarketing,
 } from './sim-customers';
@@ -201,5 +202,43 @@ describe('customer patience and partial orders', () => {
     const front = ticked.market.customers[0];
     expect(front?.anger).toBeGreaterThan(0);
     expect(front?.phase).toBe('waiting');
+  });
+});
+
+describe('dismissing the queue', () => {
+  it('clears waiting and walking customers without recording a sale', () => {
+    const state = createInitialState();
+    const derived = getDerivedStats(state.upgrades);
+    const walking = createQueueCustomer({
+      id: 20,
+      colorIndex: 1,
+      isStar: false,
+      derived,
+      phase: 'walking',
+      slotIndex: 1,
+    });
+    const leaving = {
+      ...(state.market.customers[0] as CustomerState),
+      id: 21,
+      phase: 'leaving' as const,
+      leaveReason: 'served' as const,
+    };
+    const loaded: GameState = {
+      ...state,
+      market: {
+        ...state.market,
+        customers: [...state.market.customers, walking, leaving],
+      },
+    };
+    const next: GameState = {
+      ...loaded,
+      market: { ...loaded.market, customers: [...loaded.market.customers] },
+    };
+    const dismissed = dismissCustomerQueue(next);
+    expect(dismissed).toBe(2);
+    expect(next.market.customers).toHaveLength(1);
+    expect(next.market.customers[0]?.id).toBe(21);
+    expect(next.stats.eggsSold).toBe(0);
+    expect(next.stats.customersServed).toBe(0);
   });
 });

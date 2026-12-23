@@ -5,6 +5,8 @@ import {
   type ColliderBox,
   clampWorkerToFarmBounds,
   DATA_CENTER_COLLIDER,
+  FARM_LAYOUT,
+  LAMP_POSTS,
   POND_COLLIDER,
   SILO_COLLIDER,
   STAND_COLLIDER,
@@ -17,6 +19,7 @@ import {
   CHICKEN_YARD_FENCE_RUNS,
 } from '../layout/fences';
 import { type TileWorldRect, tileRectToWorld } from '../layout/grid';
+import { TILE_PLACEMENTS } from '../layout/tile-map';
 import type {
   BuildingsState,
   CoopState,
@@ -32,6 +35,18 @@ export interface RectObstacle extends ColliderBox {
 }
 
 export const WORKER_RADIUS = 0.35;
+
+/** Static 5×1 bush strip between the datacenter and the barn. */
+const BUSHES_COLLIDER: ColliderBox = tileRectToWorld(TILE_PLACEMENTS.bushes);
+/** One-level well building: its 1×1 tile blocks once built. */
+const WELL_COLLIDER: ColliderBox = {
+  minX: FARM_LAYOUT.well.x - 0.5,
+  maxX: FARM_LAYOUT.well.x + 0.5,
+  minZ: FARM_LAYOUT.well.z - 0.5,
+  maxZ: FARM_LAYOUT.well.z + 0.5,
+};
+/** Half-size of the blocked centre of a built lamp post's 1×1 tile. */
+const LAMP_CENTRE_HALF = 0.25;
 
 type CoopFootprintSource =
   | Pick<CoopState, 'x' | 'z' | 'unlocked'>
@@ -61,6 +76,47 @@ function rectsOverlap(a: TileWorldRect, b: TileWorldRect): boolean {
   return (
     a.minX < b.maxX && a.maxX > b.minX && a.minZ < b.maxZ && a.maxZ > b.minZ
   );
+}
+
+/**
+ * Splits a box around a rectangular hole, returning the pieces of the box the
+ * hole does not cover. Used to carve the walkable pier out of the pond water.
+ */
+function subtractRect(
+  box: TileWorldRect,
+  hole: TileWorldRect,
+): TileWorldRect[] {
+  if (!rectsOverlap(box, hole)) {
+    return [box];
+  }
+  const pieces: TileWorldRect[] = [];
+  const holeMinX = Math.max(box.minX, hole.minX);
+  const holeMaxX = Math.min(box.maxX, hole.maxX);
+  const holeMinZ = Math.max(box.minZ, hole.minZ);
+  const holeMaxZ = Math.min(box.maxZ, hole.maxZ);
+  if (holeMinZ > box.minZ) {
+    pieces.push({ ...box, maxZ: holeMinZ });
+  }
+  if (holeMaxZ < box.maxZ) {
+    pieces.push({ ...box, minZ: holeMaxZ });
+  }
+  if (holeMinX > box.minX) {
+    pieces.push({
+      minX: box.minX,
+      maxX: holeMinX,
+      minZ: holeMinZ,
+      maxZ: holeMaxZ,
+    });
+  }
+  if (holeMaxX < box.maxX) {
+    pieces.push({
+      minX: holeMaxX,
+      maxX: box.maxX,
+      minZ: holeMinZ,
+      maxZ: holeMaxZ,
+    });
+  }
+  return pieces;
 }
 
 interface FenceSpan {
@@ -169,11 +225,16 @@ export function getTruckObstacle(
  * movement. Unpurchased plots (barn, bakery, dairy) are flat ground markers and
  * do not block; the harvester employee is never an obstacle.
  */
+// biome-ignore lint/complexity/useMaxParams: signature is shared by collision consumers across lanes
 export function getActiveObstacles(
   coops: readonly CoopFootprintSource[],
   dataCenterLevel = 0,
-  buildings?: Pick<BuildingsState, 'barnBuilt' | 'silo' | 'dairy' | 'bakery'>,
+  buildings?: Pick<
+    BuildingsState,
+    'barnBuilt' | 'silo' | 'dairy' | 'bakery' | 'wellBuilt' | 'pierBuilt'
+  >,
   truck?: Pick<PickupTruckState, 'phase' | 'x' | 'z'>,
+  lamps: readonly boolean[] = [],
 ): RectObstacle[] {
   const obstacles: RectObstacle[] = [];
 
@@ -201,13 +262,22 @@ export function getActiveObstacles(
     obstacles.push(obstacleFromCollider('silo', SILO_COLLIDER));
   }
 
-  if (buildings?.dairy.built) {
+  // The cattle area shares the barn's requirement: its fenced yard only
+  // exists once both the barn and the cattle area are built.
+  if (buildings?.dairy.built && buildings.barnBuilt) {
     addFenceObstacles(obstacles, 'cattle-fence', CATTLE_YARD_FENCE_RUNS);
   }
 
   if (buildings?.bakery) {
     obstacles.push(obstacleFromCollider('bakery', BAKERY_COLLIDER));
   }
+
+  if (buildings?.wellBuilt) {
+    obstacles.push(obstacleFromCollider('well', WELL_COLLIDER));
+  }
+
+  // The bushes are a static 5×1 decor strip between the datacenter and barn.
+  obstacles.push(obstacleFromCollider('bushes', BUSHES_COLLIDER));
 
   // The single sales stand is always present on the farm and blocks movement.
   obstacles.push(obstacleFromCollider('stand', STAND_COLLIDER));
@@ -217,7 +287,33 @@ export function getActiveObstacles(
   }
 
   obstacles.push(obstacleFromCollider('trash', TRASH_COLLIDER));
-  obstacles.push(obstacleFromCollider('pond', POND_COLLIDER));
+
+  // The pond is water. The pier overlays 1 bank tile + 3 pond tiles and is
+  // walkable only while built, so carve it out of the pond footprint then.
+  if (buildings?.pierBuilt) {
+    const pier = tileRectToWorld(TILE_PLACEMENTS.pier);
+    subtractRect(POND_COLLIDER, pier).forEach((piece, index) => {
+      obstacles.push({ id: `pond-${index}`, ...piece });
+    });
+  } else {
+    obstacles.push(obstacleFromCollider('pond', POND_COLLIDER));
+  }
+
+  // Built lamp posts block the centre 50% (0.5×0.5 tile) of their pad tile.
+  if (lamps.length > 0) {
+    LAMP_POSTS.forEach((post, index) => {
+      if (lamps[index] !== true) {
+        return;
+      }
+      obstacles.push({
+        id: `lamp-${index}`,
+        minX: post.x - LAMP_CENTRE_HALF,
+        maxX: post.x + LAMP_CENTRE_HALF,
+        minZ: post.z - LAMP_CENTRE_HALF,
+        maxZ: post.z + LAMP_CENTRE_HALF,
+      });
+    });
+  }
 
   const truckObstacle = truck ? getTruckObstacle(truck) : null;
   if (truckObstacle) {
@@ -296,7 +392,7 @@ export function resolveWorkerPosition(
 
 export function resolveWorkerPositionForState(
   state: Pick<GameState, 'coops' | 'buildings'> &
-    Partial<Pick<GameState, 'dataCenterLevel' | 'truck'>>,
+    Partial<Pick<GameState, 'dataCenterLevel' | 'truck' | 'lamps'>>,
   point: Vec2,
 ): Vec2 {
   return resolveWorkerPosition(
@@ -306,6 +402,7 @@ export function resolveWorkerPositionForState(
       state.dataCenterLevel ?? 0,
       state.buildings,
       state.truck,
+      state.lamps ?? [],
     ),
   );
 }

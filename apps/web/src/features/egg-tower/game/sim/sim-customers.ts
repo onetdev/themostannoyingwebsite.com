@@ -325,6 +325,26 @@ export function updateMarketing(state: GameState, dt: number): void {
   state.marketingRemaining = Math.max(0, state.marketingRemaining - dt);
 }
 
+/**
+ * Dismisses the waiting customer queue (e.g. when the player sleeps through
+ * the night): clears customers still in line without a sale. Customers who
+ * already left (served or angry) walk on unaffected. Returns how many were
+ * dismissed.
+ */
+export function dismissCustomerQueue(state: GameState): number {
+  const remaining: CustomerState[] = [];
+  let dismissed = 0;
+  for (const customer of state.market.customers) {
+    if (isQueued(customer)) {
+      dismissed += 1;
+      continue;
+    }
+    remaining.push(customer);
+  }
+  state.market.customers = remaining;
+  return dismissed;
+}
+
 export function updateCustomers(
   state: GameState,
   dt: number,

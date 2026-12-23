@@ -3,12 +3,14 @@ import { updatePurchaseBanks } from '../stations';
 import { createStatHistory, recordStatHistory } from '../stats-history';
 import type {
   CoopState,
+  EmployeeId,
   EmployeeState,
   GameInput,
   GameState,
   SimulationEvent,
 } from '../types';
-import { updateCustomers } from './sim-customers';
+import { isEvening, sleepUntilMorning } from './day-cycle';
+import { dismissCustomerQueue, updateCustomers } from './sim-customers';
 import { updateEmployees } from './sim-employees';
 import { updateCoops, updateDairy, updateWheatField } from './sim-farm';
 import { applyOperatingCosts, updateKitchen } from './sim-kitchen';
@@ -28,13 +30,47 @@ function employeesForState(
     ...employee,
     path: employee.path.map((point) => ({ ...point })),
   });
-  return {
-    autoCollector: clone(employees.autoCollector),
-    autoCook: clone(employees.autoCook),
-    marketRunner: clone(employees.marketRunner),
-    autoTrash: clone(employees.autoTrash),
-    harvester: clone(employees.harvester),
+  const cloned = {} as Record<EmployeeId, EmployeeState>;
+  for (const [id, employee] of Object.entries(employees) as [
+    EmployeeId,
+    EmployeeState,
+  ][]) {
+    cloned[id] = clone(employee);
+  }
+  return cloned;
+}
+
+/** Request-truck cooldown ticks down every frame, clamped at zero. */
+export function advanceRequestTruckCooldown(
+  state: GameState,
+  dt: number,
+): void {
+  state.requestTruckCooldown = Math.max(0, state.requestTruckCooldown - dt);
+}
+
+/**
+ * Sleep action (exposed for the UI; the pad station itself is bought by a
+ * later lane). Free: available in the evening, advances the clock to the next
+ * morning (phase 0.25) and dismisses the waiting customer queue. Returns the
+ * same state untouched when it is not evening yet.
+ */
+export function sleepThroughNight(state: GameState): GameState {
+  if (state.gameOver || !isEvening(state.elapsed, state.cheats.timeOverride)) {
+    return state;
+  }
+  const next: GameState = {
+    ...state,
+    elapsed: sleepUntilMorning(state.elapsed, state.cheats.timeOverride),
+    market: {
+      ...state.market,
+      customers: state.market.customers.map((customer) => ({
+        ...customer,
+        order: customer.order.map((line) => ({ ...line })),
+      })),
+    },
   };
+  dismissCustomerQueue(next);
+  return next;
 }
 
 export function advanceSimulation(
@@ -91,6 +127,7 @@ export function advanceSimulation(
   }
 
   moveWorker(next, input, dt, derived.moveSpeed);
+  advanceRequestTruckCooldown(next, dt);
   updateCustomers(next, dt, derived);
   updateCoops(next, dt);
   updateWheatField(next, dt);

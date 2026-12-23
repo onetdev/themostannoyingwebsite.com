@@ -13,6 +13,7 @@ export function setWorkerTarget(state: GameState, target: Vec2): GameState {
     state.dataCenterLevel,
     state.buildings,
     state.truck,
+    state.lamps,
   );
   const planned = planWorkerPath(
     { x: state.worker.x, z: state.worker.z },

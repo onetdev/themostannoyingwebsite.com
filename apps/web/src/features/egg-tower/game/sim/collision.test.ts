@@ -5,12 +5,15 @@ import {
   clampWorkerToFarmBounds,
   DATA_CENTER_COLLIDER,
   FARM_BOUNDS,
+  FARM_LAYOUT,
+  LAMP_POSTS,
   POND_COLLIDER,
   SILO_COLLIDER,
   STAND_COLLIDER,
   TRASH_COLLIDER,
   WORKER_FENCE_CLEARANCE,
 } from '../config';
+import { TILE_PLACEMENTS } from '../layout/tile-map';
 import type { Vec2 } from '../types';
 import {
   getActiveObstacles,
@@ -327,5 +330,130 @@ describe('egg tower collision', () => {
     // Points inside the walkable area are untouched.
     const inside = { x: 0.5, z: 1.5 };
     expect(resolveWorkerPositionForState(state, inside)).toEqual(inside);
+  });
+
+  it('blocks the centre 50% of a lamp post tile only once the post is built', () => {
+    const state = createInitialState();
+    const post = LAMP_POSTS[0];
+    if (!post) throw new Error('expected a lamp post');
+    const centre = { x: post.x, z: post.z };
+    const unbuiltLamps = state.lamps.map(() => false);
+    const builtLamps = state.lamps.map((_, index) => index === 0);
+    const unbuilt = getActiveObstacles(
+      state.coops,
+      0,
+      state.buildings,
+      state.truck,
+      unbuiltLamps,
+    );
+    expect(unbuilt.some((obstacle) => obstacle.id === 'lamp-0')).toBe(false);
+
+    const built = getActiveObstacles(
+      state.coops,
+      0,
+      state.buildings,
+      state.truck,
+      builtLamps,
+    );
+    const lamp = built.find((obstacle) => obstacle.id === 'lamp-0');
+    expect(lamp).toBeDefined();
+    if (!lamp) return;
+    // The centre 50% (0.5×0.5 tile) is blocked, not the whole 1×1 tile.
+    expect(lamp.maxX - lamp.minX).toBeCloseTo(0.5, 5);
+    expect(lamp.maxZ - lamp.minZ).toBeCloseTo(0.5, 5);
+    expect((lamp.minX + lamp.maxX) / 2).toBeCloseTo(post.x, 5);
+    expect((lamp.minZ + lamp.maxZ) / 2).toBeCloseTo(post.z, 5);
+    expect(resolveWorkerPosition(centre, [lamp])).not.toEqual(centre);
+    // Just outside the half-tile centre stays walkable.
+    const edge = { x: lamp.maxX + WORKER_RADIUS + 0.05, z: post.z };
+    expect(resolveWorkerPosition(edge, [lamp])).toEqual(edge);
+  });
+
+  it('keeps the pier walkable over the pond only while it is built', () => {
+    const state = createInitialState();
+    const pierCentre = {
+      x: FARM_LAYOUT.pier.x,
+      z: FARM_LAYOUT.pier.z,
+    };
+    // The pier's 4×1 footprint straddles 3 pond tiles, so with it unbuilt that
+    // point sits in the pond water and blocks.
+    const unbuilt = resolveWorkerPositionForState(state, pierCentre);
+    expect(unbuilt).not.toEqual(pierCentre);
+
+    const builtState = {
+      ...state,
+      buildings: { ...state.buildings, pierBuilt: true },
+    };
+    expect(resolveWorkerPositionForState(builtState, pierCentre)).toEqual(
+      pierCentre,
+    );
+    const pier = getActiveObstacles(
+      state.coops,
+      0,
+      builtState.buildings,
+      state.truck,
+    );
+    expect(pier.some((obstacle) => obstacle.id === 'pond')).toBe(false);
+    // The pond water beside the pier still blocks.
+    const pondCentre = { x: FARM_LAYOUT.pond.x, z: FARM_LAYOUT.pond.z };
+    expect(resolveWorkerPositionForState(builtState, pondCentre)).not.toEqual(
+      pondCentre,
+    );
+  });
+
+  it('blocks the static bushes strip between the datacenter and barn', () => {
+    const state = createInitialState();
+    const obstacles = getActiveObstacles(state.coops);
+    const bushes = obstacles.find((obstacle) => obstacle.id === 'bushes');
+    expect(bushes).toBeDefined();
+    const rect = TILE_PLACEMENTS.bushes;
+    expect(bushes?.minX).toBe(rect.tx);
+    expect(bushes?.maxX).toBe(rect.tx + rect.tw);
+    expect(bushes?.minZ).toBe(rect.tz);
+    expect(bushes?.maxZ).toBe(rect.tz + rect.td);
+    const centre = {
+      x: rect.tx + rect.tw / 2,
+      z: rect.tz + rect.td / 2,
+    };
+    expect(resolveWorkerPositionForState(state, centre)).not.toEqual(centre);
+  });
+
+  it('blocks the well once built and keeps the cattle yard behind the barn gate', () => {
+    const state = createInitialState();
+    const wellCentre = { x: FARM_LAYOUT.well.x, z: FARM_LAYOUT.well.z };
+    expect(resolveWorkerPositionForState(state, wellCentre)).toEqual(
+      wellCentre,
+    );
+    const withWell = {
+      ...state,
+      buildings: { ...state.buildings, wellBuilt: true },
+    };
+    expect(
+      getActiveObstacles(state.coops, 0, withWell.buildings).some(
+        (obstacle) => obstacle.id === 'well',
+      ),
+    ).toBe(true);
+    expect(resolveWorkerPositionForState(withWell, wellCentre)).not.toEqual(
+      wellCentre,
+    );
+
+    // The cattle yard fence requires the barn as well as the cattle area.
+    const cattleOnly = getActiveObstacles(state.coops, 0, {
+      ...state.buildings,
+      dairy: { ...state.buildings.dairy, built: true },
+    });
+    expect(cattleOnly.some((id) => id.id.startsWith('cattle-fence-'))).toBe(
+      false,
+    );
+    const withBarnAndCattle = getActiveObstacles(state.coops, 0, {
+      ...state.buildings,
+      barnBuilt: true,
+      dairy: { ...state.buildings.dairy, built: true },
+    });
+    expect(
+      withBarnAndCattle.some((obstacle) =>
+        obstacle.id.startsWith('cattle-fence-'),
+      ),
+    ).toBe(true);
   });
 });
