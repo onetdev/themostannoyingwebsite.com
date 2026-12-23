@@ -7,7 +7,7 @@ import {
   FLOUR_CAPACITY,
   getBarnPoint,
   getBarnSiloPoint,
-  getCoopEggCapacity,
+  getCoopEggCapacityForBuildings,
   getDairyCapacity,
   getDerivedStats,
   getEmployeeCarryCapacity,
@@ -17,11 +17,19 @@ import {
   STATION_POINTS,
 } from '../config';
 import { planDirtPath } from '../layout/path-network';
-import type { EmployeeState, GameState, SimulationEvent, Vec2 } from '../types';
+import type {
+  EmployeeId,
+  EmployeeState,
+  GameState,
+  SimulationEvent,
+  Vec2,
+} from '../types';
 import { getActiveObstacles } from './collision';
+import { stepCat } from './employees/cat';
 import { stepCollector } from './employees/collector';
 import { stepCook } from './employees/cook';
-import { stepHarvester } from './employees/harvester';
+import { stepFeeder } from './employees/feeder';
+import { HARVESTER_MIN_LEVEL, stepHarvester } from './employees/harvester';
 import { stepRunner } from './employees/runner';
 import { stepTrashCollector } from './employees/trash';
 import { ageCarriedEggs } from './rot';
@@ -63,6 +71,8 @@ export function createEmployees(): Record<AutomationId, EmployeeState> {
     autoCook: createEmployeeState('autoCook'),
     marketRunner: createEmployeeState('marketRunner'),
     autoTrash: createEmployeeState('autoTrash'),
+    feeder: createEmployeeState('feeder'),
+    cat: createEmployeeState('cat'),
     harvester: createEmployeeState('harvester'),
   };
 }
@@ -249,6 +259,7 @@ function returnSpecialtyToKitchen(
 
 function returnEggsToCoop(
   coops: GameState['coops'],
+  buildings: GameState['buildings'],
   employee: EmployeeState,
 ): { coops: GameState['coops']; eggsTrashed: number } {
   const total =
@@ -263,7 +274,9 @@ function returnEggsToCoop(
   }
   const room = Math.max(
     0,
-    Math.floor(getCoopEggCapacity(coop.storageLevel) - coop.eggs - coop.rotten),
+    Math.floor(
+      getCoopEggCapacityForBuildings(buildings) - coop.eggs - coop.rotten,
+    ),
   );
   const returned = Math.min(room, total);
   return {
@@ -275,10 +288,29 @@ function returnEggsToCoop(
 }
 
 /**
+ * Roles that hold stock picked out of real farm storage. The Caretaker's
+ * wheat load is symbolic (the silo is never debited), so returning it would
+ * mint wheat; the cat never carries anything at all.
+ */
+const STOCK_CARRYING_ROLES: readonly AutomationId[] = [
+  'autoCollector',
+  'autoCook',
+  'marketRunner',
+  'autoTrash',
+  'harvester',
+];
+
+function carriesRealStock(id: AutomationId): boolean {
+  return STOCK_CARRYING_ROLES.includes(id);
+}
+
+/**
  * Fires a hired employee with no refund. Carried fresh eggs are returned to
  * their nearest source stock (any overflow is discarded), carried wheat/milk
  * goes back to the silo/dairy, carried specialty goods go back to the barn
  * kitchen within its capacities, and carried rotten goods go to the trash.
+ * The harvester machine (upgrade-track owned) returns its real wheat load the
+ * same way; the feeder and cat hold no real stock.
  */
 export function fireEmployee(state: GameState, id: AutomationId): GameState {
   if (!state.automation[id]) {
@@ -290,7 +322,7 @@ export function fireEmployee(state: GameState, id: AutomationId): GameState {
   let nextCoops = state.coops;
   let nextKitchen = state.kitchen;
   let nextBuildings = state.buildings;
-  if (employee) {
+  if (employee && carriesRealStock(id)) {
     eggsTrashed += Math.floor(employee.carriedRotten);
     const wheatResult = returnWheatToSilo(nextBuildings, employee);
     nextBuildings = wheatResult.buildings;
@@ -299,7 +331,7 @@ export function fireEmployee(state: GameState, id: AutomationId): GameState {
     nextBuildings = milkResult.buildings;
     goodsTrashed += milkResult.goodsTrashed;
     if (id === 'autoCollector') {
-      const coopResult = returnEggsToCoop(nextCoops, employee);
+      const coopResult = returnEggsToCoop(nextCoops, nextBuildings, employee);
       nextCoops = coopResult.coops;
       eggsTrashed += coopResult.eggsTrashed;
     } else {
@@ -354,6 +386,28 @@ export function employeeSpeed(state: GameState, id?: AutomationId): number {
   return id === 'harvester' ? base * HARVESTER_SPEED_MULTIPLIER : base;
 }
 
+/**
+ * Every id the simulation steps: the hired roles plus the harvester machine,
+ * which is driven by the `harvester` upgrade track rather than a hire pad.
+ */
+const SIMULATED_EMPLOYEE_ORDER: readonly AutomationId[] = [
+  ...AUTOMATION_ORDER,
+  'harvester',
+];
+
+/**
+ * True when the role is on the farm right now. Hires follow their
+ * `automation` lock; the harvester machine follows its `harvester` upgrade
+ * track level only.
+ */
+export function isEmployeeActive(state: GameState, id: AutomationId): boolean {
+  // The harvester is a machine owned by its upgrade track, never a hire pad.
+  if (id === 'harvester') {
+    return state.upgrades.harvester >= HARVESTER_MIN_LEVEL;
+  }
+  return state.automation[id];
+}
+
 export function kitchenPoint(): Vec2 {
   return getBarnPoint();
 }
@@ -376,6 +430,7 @@ function activeObstacles(state: GameState) {
     state.dataCenterLevel,
     state.buildings,
     state.truck,
+    state.lamps,
   );
 }
 
@@ -403,6 +458,24 @@ function planHarvesterPath(from: Vec2, to: Vec2, state: GameState): Vec2[] {
   return planWorkerPath(from, to, obstacles);
 }
 
+/**
+ * Plans a route over the whole walkable farm. The decorative cat roams the
+ * grass like the player instead of sticking to the dirt strips.
+ */
+function planWalkablePath(from: Vec2, to: Vec2, state: GameState): Vec2[] {
+  return planWorkerPath(from, to, activeObstacles(state));
+}
+
+function planRoute(from: Vec2, to: Vec2, state: GameState, id: EmployeeId) {
+  if (id === 'harvester') {
+    return planHarvesterPath(from, to, state);
+  }
+  if (id === 'cat') {
+    return planWalkablePath(from, to, state);
+  }
+  return planPath(from, to, state);
+}
+
 export function setDestination(
   employee: EmployeeState,
   target: Vec2,
@@ -418,10 +491,12 @@ export function setDestination(
     employee.destination = { x: target.x, z: target.z };
     return;
   }
-  const planned =
-    employee.id === 'harvester'
-      ? planHarvesterPath({ x: employee.x, z: employee.z }, target, state)
-      : planPath({ x: employee.x, z: employee.z }, target, state);
+  const planned = planRoute(
+    { x: employee.x, z: employee.z },
+    target,
+    state,
+    employee.id,
+  );
   // Only record a destination when a route exists. Recording one for an
   // unreachable target would make `hasReached` report an arrival the employee
   // never made.
@@ -545,6 +620,8 @@ const EMPLOYEE_STEPS: Record<AutomationId, EmployeeStep> = {
   autoCook: stepCook,
   marketRunner: stepRunner,
   autoTrash: stepTrashCollector,
+  feeder: stepFeeder,
+  cat: stepCat,
   harvester: stepHarvester,
 };
 
@@ -556,8 +633,8 @@ export function updateEmployees(
   if (state.accounting.payrollUnpaid) {
     return;
   }
-  for (const id of AUTOMATION_ORDER) {
-    if (!state.automation[id]) {
+  for (const id of SIMULATED_EMPLOYEE_ORDER) {
+    if (!isEmployeeActive(state, id)) {
       continue;
     }
     const employee = state.employees[id];

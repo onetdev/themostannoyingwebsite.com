@@ -1,16 +1,21 @@
 import {
   BREAD_CAPACITY,
   DAIRY_PRODUCT_CAPACITY,
+  FARM_BOUNDS,
+  FULL_CREW_ORDER,
   getBarnSiloPoint,
+  getCoopFrontPoint,
+  getDairyGatePoint,
   getDerivedStats,
   getSiloCapacity,
   MAX_STEP_SECONDS,
   STATION_POINTS,
 } from '../config';
+import { getPayrollPerMinute } from '../economy';
 import { getStandTotal } from '../economy/goods';
 import { IDLE_INPUT, place, stepMany, withBarn } from '../test-helpers';
 import type { GameState } from '../types';
-import { fireEmployee } from './sim-employees';
+import { fireEmployee, updateEmployees } from './sim-employees';
 import { createInitialState, stepSimulation } from './simulation';
 
 function quietState(state: GameState): GameState {
@@ -27,7 +32,13 @@ function quietState(state: GameState): GameState {
 
 function kitchenEmployeePositions(
   state: GameState,
-  id: 'autoCook' | 'marketRunner' | 'autoTrash' | 'harvester',
+  id:
+    | 'autoCook'
+    | 'marketRunner'
+    | 'autoTrash'
+    | 'feeder'
+    | 'cat'
+    | 'harvester',
   x: number,
   z: number,
 ): GameState {
@@ -45,6 +56,54 @@ function kitchenEmployeePositions(
       },
     },
   };
+}
+
+/** Steps only the employee lanes (no farm/kitchen/economy ticks). */
+function runEmployeeSteps(
+  state: GameState,
+  seconds: number,
+  dt = 0.05,
+): GameState {
+  const next: GameState = {
+    ...state,
+    employees: Object.fromEntries(
+      Object.entries(state.employees).map(([id, employee]) => [
+        id,
+        { ...employee, path: employee.path.map((point) => ({ ...point })) },
+      ]),
+    ) as GameState['employees'],
+  };
+  const steps = Math.ceil(seconds / dt);
+  for (let index = 0; index < steps; index += 1) {
+    updateEmployees(next, dt, []);
+  }
+  return next;
+}
+
+/** Steps the employee lanes until `predicate` holds (bounded by `maxSeconds`). */
+function stepEmployeesUntil(
+  state: GameState,
+  predicate: (state: GameState) => boolean,
+  maxSeconds = 60,
+  dt = 0.05,
+): GameState {
+  const next: GameState = {
+    ...state,
+    employees: Object.fromEntries(
+      Object.entries(state.employees).map(([id, employee]) => [
+        id,
+        { ...employee, path: employee.path.map((point) => ({ ...point })) },
+      ]),
+    ) as GameState['employees'],
+  };
+  const steps = Math.ceil(maxSeconds / dt);
+  for (let index = 0; index < steps; index += 1) {
+    if (predicate(next)) {
+      break;
+    }
+    updateEmployees(next, dt, []);
+  }
+  return next;
 }
 
 describe('egg tower automation v4 employees', () => {
@@ -307,6 +366,7 @@ describe('egg tower automation v4 employees', () => {
     const ready: GameState = {
       ...base,
       automation: { ...base.automation, harvester: true },
+      upgrades: { ...base.upgrades, harvester: 2 },
       coops: base.coops.map((coop) => ({ ...coop, hens: 0, eggs: 0 })),
       buildings: {
         ...base.buildings,
@@ -327,12 +387,57 @@ describe('egg tower automation v4 employees', () => {
     expect(next.employees.harvester.carriedSpecialty).toEqual([]);
   });
 
+  it('keeps the harvester parked until its upgrade track owns it', () => {
+    const base = quietState(createInitialState());
+    const unowned: GameState = {
+      ...base,
+      automation: { ...base.automation, harvester: true },
+      buildings: {
+        ...base.buildings,
+        silo: { ...base.buildings.silo, built: true, wheat: 0 },
+        wheatField: base.buildings.wheatField.map((clump) => ({
+          ...clump,
+          regrowTimer: 0,
+        })),
+      },
+    };
+    const parked = runEmployeeSteps(
+      kitchenEmployeePositions(
+        unowned,
+        'harvester',
+        getBarnSiloPoint().x,
+        getBarnSiloPoint().z,
+      ),
+      5,
+    );
+    expect(parked.stats.wheatHarvested).toBe(0);
+    expect(parked.employees.harvester.goal).toBe('idle');
+    expect(parked.employees.harvester.carriedWheat).toBe(0);
+
+    // The `harvester` upgrade level, not a hire pad, owns the machine.
+    const owned: GameState = {
+      ...parked,
+      upgrades: { ...parked.upgrades, harvester: 2 },
+      employees: {
+        ...parked.employees,
+        harvester: {
+          ...parked.employees.harvester,
+          goal: 'idle',
+          path: [],
+        },
+      },
+    };
+    const working = runEmployeeSteps(owned, 20);
+    expect(working.stats.wheatHarvested).toBeGreaterThan(0);
+  });
+
   it('soft-separates the harvester instead of hard-colliding', () => {
     const base = quietState(createInitialState());
     const silo = getBarnSiloPoint();
     const ready: GameState = {
       ...base,
       automation: { ...base.automation, harvester: true },
+      upgrades: { ...base.upgrades, harvester: 2 },
       coops: base.coops.map((coop) => ({ ...coop, hens: 0 })),
       buildings: {
         ...base.buildings,
@@ -402,6 +507,7 @@ describe('egg tower automation v4 employees', () => {
     const harvester: GameState = {
       ...base,
       automation: { ...base.automation, harvester: true },
+      upgrades: { ...base.upgrades, harvester: 2 },
       buildings: {
         ...base.buildings,
         silo: {
@@ -448,12 +554,236 @@ describe('egg tower automation v4 employees', () => {
     expect(firedTrash.stats.goodsTrashed).toBe(2);
   });
 
+  it('does not mint silo wheat when the feeder or cat is dismissed', () => {
+    const base = quietState(withBarn(createInitialState()));
+    const ready: GameState = {
+      ...base,
+      automation: { ...base.automation, feeder: true, cat: true },
+      buildings: {
+        ...base.buildings,
+        silo: { ...base.buildings.silo, wheat: 3 },
+      },
+      employees: {
+        ...base.employees,
+        feeder: {
+          ...base.employees.feeder,
+          carriedWheat: 4,
+          carriedRaw: 1,
+        },
+        cat: {
+          ...base.employees.cat,
+          carriedRaw: 1,
+        },
+      },
+    };
+    const fired = fireEmployee(fireEmployee(ready, 'feeder'), 'cat');
+    // The Caretaker's load is symbolic, so it never returns wheat to stock.
+    expect(fired.buildings.silo.wheat).toBe(3);
+    expect(fired.kitchen.raw).toBe(0);
+    expect(fired.employees.feeder.carriedWheat).toBe(0);
+    expect(fired.employees.cat.carriedRaw).toBe(0);
+  });
+
+  it('keeps the caretaker carrying wheat between the silo and both animal gates', () => {
+    const base = quietState(withBarn(createInitialState(), 12));
+    const silo = getBarnSiloPoint();
+    const chickenGate = getCoopFrontPoint(base.coops[0] ?? { x: 0, z: 0 });
+    const cattleGate = getDairyGatePoint();
+    const ready: GameState = {
+      ...base,
+      automation: { ...base.automation, feeder: true },
+      buildings: {
+        ...base.buildings,
+        dairy: { ...base.buildings.dairy, built: true, cows: 1 },
+      },
+      employees: {
+        ...base.employees,
+        feeder: {
+          ...base.employees.feeder,
+          x: silo.x,
+          z: silo.z,
+          goal: 'idle',
+          path: [],
+          timer: 0,
+        },
+      },
+    };
+
+    const loaded = stepEmployeesUntil(
+      ready,
+      (state) => state.employees.feeder.carriedWheat > 0,
+    );
+    expect(loaded.employees.feeder.goal).toBe('feeder-deliver');
+    // Delivery is cosmetic: the silo stock is untouched.
+    expect(loaded.buildings.silo.wheat).toBe(12);
+
+    const atChicken = stepEmployeesUntil(
+      loaded,
+      (state) => state.employees.feeder.goal === 'feeder-chicken',
+    );
+    expect(atChicken.employees.feeder.targetCoop).toBe(0);
+    expect(
+      Math.hypot(
+        atChicken.employees.feeder.x - chickenGate.x,
+        atChicken.employees.feeder.z - chickenGate.z,
+      ),
+    ).toBeLessThan(1);
+
+    const unloaded = stepEmployeesUntil(
+      atChicken,
+      (state) => state.employees.feeder.carriedWheat === 0,
+    );
+    expect(unloaded.employees.feeder.goal).toBe('load-silo');
+    // Loop turns to the other yard after the chicken gate.
+    expect(unloaded.employees.feeder.targetCoop).toBe(1);
+
+    const atCattle = stepEmployeesUntil(
+      unloaded,
+      (state) => state.employees.feeder.goal === 'feeder-cattle',
+    );
+    expect(
+      Math.hypot(
+        atCattle.employees.feeder.x - cattleGate.x,
+        atCattle.employees.feeder.z - cattleGate.z,
+      ),
+    ).toBeLessThan(1);
+    expect(atCattle.buildings.silo.wheat).toBe(12);
+  });
+
+  it('parks the caretaker when no animal yard or silo exists', () => {
+    const base = quietState(createInitialState());
+    const silo = getBarnSiloPoint();
+    const withoutYards: GameState = {
+      ...base,
+      automation: { ...base.automation, feeder: true },
+      employees: {
+        ...base.employees,
+        feeder: {
+          ...base.employees.feeder,
+          x: silo.x,
+          z: silo.z,
+          goal: 'idle',
+          path: [],
+          timer: 0,
+        },
+      },
+    };
+    const parked = runEmployeeSteps(withoutYards, 5);
+    expect(parked.employees.feeder.goal).toBe('idle');
+    expect(parked.employees.feeder.carriedWheat).toBe(0);
+
+    // A built yard without silo wheat is equally idle.
+    const withYard: GameState = {
+      ...quietState(withBarn(createInitialState(), 0)),
+      automation: { ...base.automation, feeder: true },
+      employees: {
+        ...base.employees,
+        feeder: {
+          ...base.employees.feeder,
+          x: silo.x,
+          z: silo.z,
+          goal: 'idle',
+          path: [],
+          timer: 0,
+        },
+      },
+    };
+    const empty = runEmployeeSteps(withYard, 5);
+    expect(empty.employees.feeder.goal).toBe('idle');
+    expect(empty.employees.feeder.carriedWheat).toBe(0);
+  });
+
+  it('costs no payroll for the cat and excludes it from the full crew', () => {
+    const base = createInitialState();
+    expect(
+      getPayrollPerMinute({ automation: { ...base.automation, cat: true } }),
+    ).toBe(0);
+    expect(
+      getPayrollPerMinute({ automation: { ...base.automation, feeder: true } }),
+    ).toBe(4);
+    expect(FULL_CREW_ORDER).toEqual([
+      'autoCollector',
+      'autoCook',
+      'marketRunner',
+      'autoTrash',
+      'feeder',
+    ]);
+  });
+
+  it('roams the cat across walkable grass with deterministic RNG use', () => {
+    const base = quietState(createInitialState());
+    const ready: GameState = {
+      ...base,
+      automation: { ...base.automation, cat: true },
+    };
+
+    const first = runEmployeeSteps(ready, 12);
+    const second = runEmployeeSteps(ready, 12);
+    // Same seed + same inputs = same route, goals and rng progression.
+    expect(second.employees.cat).toEqual(first.employees.cat);
+    expect(second.rngState).toBe(first.rngState);
+    expect(first.rngState).not.toBe(base.rngState);
+
+    const cat = first.employees.cat;
+    expect(['cat-walk', 'cat-run', 'cat-sit']).toContain(cat.goal);
+    expect(cat.carriedRaw).toBe(0);
+    expect(cat.carriedWheat).toBe(0);
+    expect(cat.carriedSpecialty).toEqual([]);
+    expect(first.stats.eggsCollected).toBe(0);
+    expect(first.stats.eggsLaid).toBe(0);
+
+    // It may leave the dirt: the cat roams the whole walkable farm.
+    const roam = runEmployeeSteps(ready, 30);
+    const homeDistance = Math.hypot(
+      roam.employees.cat.x - base.employees.cat.x,
+      roam.employees.cat.z - base.employees.cat.z,
+    );
+    expect(homeDistance).toBeGreaterThan(1);
+    expect(roam.employees.cat.x).toBeGreaterThanOrEqual(FARM_BOUNDS.minX);
+    expect(roam.employees.cat.x).toBeLessThanOrEqual(FARM_BOUNDS.maxX);
+    expect(roam.employees.cat.z).toBeGreaterThanOrEqual(FARM_BOUNDS.minZ);
+    expect(roam.employees.cat.z).toBeLessThanOrEqual(FARM_BOUNDS.maxZ);
+  });
+
+  it('sits the cat down after a walk before wandering on', () => {
+    const base = quietState(createInitialState());
+    const ready: GameState = {
+      ...base,
+      automation: { ...base.automation, cat: true },
+    };
+    const step = runEmployeeSteps(ready, 0.05);
+    const target = step.employees.cat.destination;
+    expect(target).not.toBeNull();
+    // Snapping the cat onto its own goal forces the arrival branch.
+    const arrived: GameState = {
+      ...step,
+      employees: {
+        ...step.employees,
+        cat: {
+          ...step.employees.cat,
+          x: target?.x ?? 0,
+          z: target?.z ?? 0,
+          path: [],
+        },
+      },
+    };
+    const sitting = runEmployeeSteps(arrived, 0.05);
+    expect(sitting.employees.cat.goal).toBe('cat-sit');
+    expect(sitting.employees.cat.timer).toBeGreaterThan(0);
+    expect(sitting.employees.cat.path).toEqual([]);
+
+    const movedOn = runEmployeeSteps(sitting, 6);
+    expect(movedOn.employees.cat.goal).not.toBe('cat-sit');
+  });
+
   it('has no farmhand references in automation and employee state', () => {
     const state = createInitialState();
     expect(Object.keys(state.automation).sort()).toEqual([
       'autoCollector',
       'autoCook',
       'autoTrash',
+      'cat',
+      'feeder',
       'harvester',
       'marketRunner',
     ]);
@@ -461,6 +791,8 @@ describe('egg tower automation v4 employees', () => {
       'autoCollector',
       'autoCook',
       'autoTrash',
+      'cat',
+      'feeder',
       'harvester',
       'marketRunner',
     ]);

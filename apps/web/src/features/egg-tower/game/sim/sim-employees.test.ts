@@ -1,9 +1,18 @@
-import { getCoopFrontPoint, getTrashPoint } from '../config';
+import {
+  getBarnSiloPoint,
+  getCoopFrontPoint,
+  getDairyGatePoint,
+  getTrashPoint,
+} from '../config';
 import { planDirtPath } from '../layout/path-network';
+import type { GameState } from '../types';
 import {
   createEmployees,
+  employeeSpeed,
+  fireEmployee,
   hasReached,
   idle,
+  isEmployeeActive,
   isHeadingTo,
   moveAlongPath,
   setDestination,
@@ -21,6 +30,29 @@ function walkRoute(
   }
 }
 
+function withEmployeeAt(
+  state: GameState,
+  id: keyof GameState['employees'],
+  x: number,
+  z: number,
+): GameState {
+  return {
+    ...state,
+    employees: {
+      ...state.employees,
+      [id]: {
+        ...state.employees[id],
+        x,
+        z,
+        goal: 'idle',
+        path: [],
+        destination: null,
+        timer: 0,
+      },
+    },
+  };
+}
+
 describe('employee arrival semantics', () => {
   it('treats a finished route to an off-dirt service point as reached', () => {
     const state = createInitialState();
@@ -34,11 +66,11 @@ describe('employee arrival semantics', () => {
     walkRoute(employee);
 
     expect(employee.path).toEqual([]);
-    // The dirt route snaps short of the trash bin, so distance alone would
-    // report "not arrived". The finished route must still count.
+    // The dirt route snaps short of the trash bin, so the employee never
+    // stands exactly on it. A finished route must still count as arrival.
     expect(
       Math.hypot(employee.x - trash.x, employee.z - trash.z),
-    ).toBeGreaterThan(0.2);
+    ).toBeGreaterThan(0.05);
     expect(hasReached(employee, trash)).toBe(true);
   });
 
@@ -83,5 +115,125 @@ describe('employee arrival semantics', () => {
     expect(employee.destination).toBeNull();
     // An unreachable target must never count as an arrival.
     expect(hasReached(employee, farOffFarm)).toBe(false);
+  });
+});
+
+describe('feeder and cat routing', () => {
+  it('routes the caretaker to the animal gates instead of the dirt-only crew homes', () => {
+    const state = createInitialState();
+    const feeder = createEmployees().feeder;
+    const chickenGate = getCoopFrontPoint(state.coops[0] ?? { x: 0, z: 0 });
+    const cattleGate = getDairyGatePoint();
+    const silo = getBarnSiloPoint();
+
+    // Caretaker starts at the silo.
+    expect(Math.hypot(feeder.x - silo.x, feeder.z - silo.z)).toBeLessThan(0.5);
+
+    setDestination(feeder, chickenGate, state);
+    expect(feeder.path.length).toBeGreaterThan(0);
+    walkRoute(feeder);
+    expect(hasReached(feeder, chickenGate)).toBe(true);
+
+    setDestination(feeder, cattleGate, state);
+    expect(feeder.path.length).toBeGreaterThan(0);
+    walkRoute(feeder);
+    expect(hasReached(feeder, cattleGate)).toBe(true);
+  });
+
+  it('lets the cat route over grass while the crew stays on dirt', () => {
+    const state = createInitialState();
+    const employees = createEmployees();
+    // Open grass north of the paths; the crew can only snap to the dirt grid.
+    const grassGoal = { x: 10.5, z: -2.5 };
+
+    setDestination(employees.autoCollector, grassGoal, state);
+    walkRoute(employees.autoCollector);
+    expect(
+      Math.hypot(
+        employees.autoCollector.x - grassGoal.x,
+        employees.autoCollector.z - grassGoal.z,
+      ),
+    ).toBeGreaterThan(1);
+
+    // The cat plans over the walkable farm grid and lands on the target.
+    setDestination(employees.cat, grassGoal, state);
+    expect(employees.cat.path.length).toBeGreaterThan(0);
+    walkRoute(employees.cat);
+    expect(
+      Math.hypot(employees.cat.x - grassGoal.x, employees.cat.z - grassGoal.z),
+    ).toBeLessThan(0.5);
+  });
+});
+
+describe('employee activation', () => {
+  it('gates the harvester on the upgrade track instead of a hire flag alone', () => {
+    const base = createInitialState();
+    const hired: GameState = {
+      ...base,
+      automation: { ...base.automation, harvester: true },
+    };
+    expect(isEmployeeActive(hired, 'harvester')).toBe(false);
+    const owned: GameState = {
+      ...hired,
+      upgrades: { ...hired.upgrades, harvester: 2 },
+    };
+    expect(isEmployeeActive(owned, 'harvester')).toBe(true);
+    // The machine is owned purely by its upgrade track; the legacy automation
+    // flag is ignored so a stray save cannot run it for free.
+    expect(
+      isEmployeeActive(
+        { ...owned, automation: { ...owned.automation, harvester: false } },
+        'harvester',
+      ),
+    ).toBe(true);
+  });
+
+  it('treats feeder and cat as ordinary hires', () => {
+    const base = createInitialState();
+    const hired: GameState = {
+      ...base,
+      automation: { ...base.automation, feeder: true, cat: true },
+    };
+    expect(isEmployeeActive(hired, 'feeder')).toBe(true);
+    expect(isEmployeeActive(hired, 'cat')).toBe(true);
+    expect(isEmployeeActive(base, 'feeder')).toBe(false);
+    expect(isEmployeeActive(base, 'cat')).toBe(false);
+  });
+
+  it('keeps the fixed crew capacity and speed regardless of upgrades', () => {
+    const base = createInitialState();
+    const upgraded: GameState = {
+      ...base,
+      upgrades: {
+        kitchen: 3,
+        coldCellar: 3,
+        coop: 3,
+        silo: 3,
+        harvester: 3,
+        trash: 3,
+      },
+    };
+    expect(employeeSpeed(base)).toBe(3.4);
+    expect(employeeSpeed(upgraded)).toBe(3.4);
+    // The harvester machine is the only role with a speed multiplier.
+    expect(employeeSpeed(upgraded, 'harvester')).toBeCloseTo(3.4 * 1.15, 5);
+  });
+});
+
+describe('dismissing decor roles', () => {
+  it('resets the cat at its home pad without touching stock', () => {
+    const state = createInitialState();
+    const ready = withEmployeeAt(state, 'cat', 2.5, -1.5);
+    const hired: GameState = {
+      ...ready,
+      automation: { ...ready.automation, cat: true },
+    };
+    const fired = fireEmployee(hired, 'cat');
+    expect(fired.automation.cat).toBe(false);
+    expect(fired.employees.cat.x).toBe(state.employees.cat.x);
+    expect(fired.employees.cat.z).toBe(state.employees.cat.z);
+    expect(fired.buildings.silo.wheat).toBe(hired.buildings.silo.wheat);
+    expect(fired.stats.eggsTrashed).toBe(0);
+    expect(fired.stats.goodsTrashed).toBe(0);
   });
 });

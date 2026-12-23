@@ -26,6 +26,9 @@ import {
 
 /* ----------------------------- Harvester ----------------------------- */
 
+/** Upgrade-track level that owns the harvester machine (first purchase). */
+export const HARVESTER_MIN_LEVEL = 2;
+
 const SOFT_SEPARATION_RADIUS = 0.55;
 const SOFT_SEPARATION_PUSH = 0.25;
 
@@ -233,6 +236,12 @@ export function stepHarvester(
   dt: number,
   events: SimulationEvent[],
 ): void {
+  // The machine is owned by the `harvester` upgrade track: without a bought
+  // level it neither drives nor harvests, and it never walks home.
+  if (state.upgrades.harvester < HARVESTER_MIN_LEVEL) {
+    idle(employee);
+    return;
+  }
   stepHarvesterCore(state, employee, dt, events);
   softSeparation(state, employee);
 }
