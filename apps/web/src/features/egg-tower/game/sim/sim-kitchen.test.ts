@@ -2,6 +2,7 @@ import {
   BREAD_CAPACITY,
   DAIRY_PRODUCT_CAPACITY,
   FLOUR_CAPACITY,
+  getBreadCapacity,
   getDerivedStats,
 } from '../config';
 import type { GameState } from '../types';
@@ -66,20 +67,19 @@ describe('egg tower kitchen recipes', () => {
     expect(state.stats.breadBaked).toBe(1);
   });
 
-  it('bakes 1 + bakeryBatch bread per bake with the bakery upgrade', () => {
+  it('bakes one bread per bake without batch upgrades (base-only economy)', () => {
     const state = makeKitchenState((s) => {
       withBakery(s);
-      s.upgrades.bakery = 2;
       fillCookedCapacity(s);
       s.kitchen.flour = 2;
       s.kitchen.raw = 2;
     });
     const { bakeDuration } = getDerivedStats(state.upgrades);
     updateKitchen(state, bakeDuration, true);
-    expect(state.kitchen.bread).toBe(2);
-    expect(state.kitchen.flour).toBe(0);
-    expect(state.kitchen.raw).toBe(0);
-    expect(state.stats.breadBaked).toBe(2);
+    expect(state.kitchen.bread).toBe(1);
+    expect(state.kitchen.flour).toBe(1);
+    expect(state.kitchen.raw).toBe(1);
+    expect(state.stats.breadBaked).toBe(1);
   });
 
   it('runs mill and bake timers independently', () => {
@@ -250,6 +250,21 @@ describe('egg tower kitchen recipes', () => {
     expect(bake.kitchen.flour).toBe(1);
     expect(bake.kitchen.raw).toBe(1);
     expect(bake.stats.breadBaked).toBe(1);
+
+    // Bread storage pads raise the bakery's bread capacity.
+    const roomy = makeKitchenState((s) => {
+      withBakery(s);
+      fillCookedCapacity(s);
+      s.buildings.breadStorage1 = true;
+      s.buildings.breadStorage2 = true;
+      s.kitchen.flour = 20;
+      s.kitchen.raw = 20;
+    });
+    for (let i = 0; i < 16; i += 1) {
+      updateKitchen(roomy, 6, true);
+    }
+    expect(roomy.kitchen.bread).toBe(getBreadCapacity(roomy.buildings));
+    expect(roomy.kitchen.bread).toBeGreaterThan(BREAD_CAPACITY);
 
     const cheese = makeKitchenState((s) => {
       withDairy(s);

@@ -1,12 +1,12 @@
 import {
-  DAIRY_MAX_LEVEL,
-  DAIRY_PRODUCT_CAPACITY,
+  type DerivedStats,
   distanceBetween,
   FARM_LAYOUT,
-  getCoopEggCapacity,
+  getCoopEggCapacityForBuildings,
   getCoopLayInterval,
-  getDairyCapacity,
   getDerivedStats,
+  getDerivedStatsForState,
+  getMilkStorageCapacity,
   getSiloCapacity,
   hasBarn,
   MAX_COWS,
@@ -22,16 +22,24 @@ const SILO_DEPOSIT_RADIUS = 1.8;
 const DAIRY_COLLECT_RADIUS = 1.9;
 const BARN_DELIVERY_RADIUS = 2.4;
 const BARN_INTERACTION_RADIUS = 3.4;
+/**
+ * Wheat one cow eats per second while the pasture is producing. Mirrors the
+ * per-hen feed rate: cows, like hens, pause production when the silo is empty.
+ */
+const COW_FEED_PER_SECOND = WHEAT_FEED_PER_HEN_PER_SECOND;
 
-function coopHasEggRoom(coop: CoopState): boolean {
-  return coop.eggs + coop.rotten < getCoopEggCapacity(coop.storageLevel);
+function coopHasEggRoom(
+  coop: CoopState,
+  buildings: GameState['buildings'],
+): boolean {
+  return coop.eggs + coop.rotten < getCoopEggCapacityForBuildings(buildings);
 }
 
 /** Hens that can lay right now (unlocked coop with egg storage room). */
 function layingHenCount(state: GameState): number {
   return state.coops.reduce(
     (total, coop) =>
-      coop.unlocked && coop.hens > 0 && coopHasEggRoom(coop)
+      coop.unlocked && coop.hens > 0 && coopHasEggRoom(coop, state.buildings)
         ? total + coop.hens
         : total,
     0,
@@ -66,7 +74,7 @@ export function updateCoops(state: GameState, dt: number): void {
       continue;
     }
     const layInterval = getCoopLayInterval();
-    const eggCapacity = getCoopEggCapacity(coop.storageLevel);
+    const eggCapacity = getCoopEggCapacityForBuildings(state.buildings);
     coop.layTimer += dt * coop.hens;
     let laid = 0;
     while (
@@ -130,7 +138,7 @@ function emitWheatHarvest(
 /** Scythe harvest: instant cut of every mature clump in reach. */
 function cutWheatWithScythe(
   state: GameState,
-  derived: ReturnType<typeof getDerivedStats>,
+  derived: DerivedStats,
   events: SimulationEvent[],
 ): number {
   let harvested = 0;
@@ -167,7 +175,7 @@ function cutWheatWithScythe(
  */
 function handPickWheatAtWorker(
   state: GameState,
-  derived: ReturnType<typeof getDerivedStats>,
+  derived: DerivedStats,
   dt: number,
   events: SimulationEvent[],
 ): number {
@@ -226,13 +234,27 @@ export function cutWheatAtWorker(
   events: SimulationEvent[],
   dt: number,
 ): number {
-  const derived = getDerivedStats(state.upgrades);
+  const derived = getDerivedStatsForState(state);
   if (state.buildings.scythe) {
     state.worker.handPickTimer = 0;
     state.worker.handPickTarget = -1;
     return cutWheatWithScythe(state, derived, events);
   }
   return handPickWheatAtWorker(state, derived, dt, events);
+}
+
+/**
+ * Silo wheat capacity. The `silo` upgrade track is canonical; the legacy
+ * building station also bumped `buildings.silo.level`, so the larger of the two
+ * wins until both purchase paths settle on one (see shard notes).
+ */
+export function siloWheatCapacity(state: GameState): number {
+  const level = Math.max(
+    1,
+    Math.floor(state.upgrades.silo),
+    Math.floor(state.buildings.silo.level),
+  );
+  return getSiloCapacity(level);
 }
 
 /** Deposits carried wheat into the silo when the worker stands near it. */
@@ -254,7 +276,7 @@ export function depositWheatAtSilo(
   ) {
     return;
   }
-  const capacity = getSiloCapacity(silo.level);
+  const capacity = siloWheatCapacity(state);
   const room = Math.max(0, capacity - silo.wheat);
   const deposit = Math.min(worker.carriedWheat, room);
   if (deposit <= 0) {
@@ -311,8 +333,10 @@ export function collectMilkAtDairy(
 }
 
 /**
- * Advances dairy milk production over time. Each cow contributes one unit of
- * progress every `MILK_INTERVAL_SECONDS`, up to the dairy's capacity.
+ * Advances cattle-area milk production over time. Each cow contributes one
+ * unit of progress every `MILK_INTERVAL_SECONDS`, up to the area's capacity.
+ * Like hens, cows only produce while the silo holds wheat; an empty silo
+ * pauses production without resetting progress.
  */
 export function updateDairy(state: GameState, dt: number): void {
   const dairy = state.buildings.dairy;
@@ -325,12 +349,19 @@ export function updateDairy(state: GameState, dt: number): void {
     dairy.fillTimer = 0;
     return;
   }
-  const level = Math.min(DAIRY_MAX_LEVEL, Math.max(1, Math.floor(dairy.level)));
-  const capacity = getDairyCapacity(level);
+  const capacity = getMilkStorageCapacity(state.buildings);
   if (dairy.milk >= capacity) {
+    // A full pasture does not eat (mirrors full coops not feeding hens).
     dairy.fillTimer = 0;
     return;
   }
+  const silo = state.buildings.silo;
+  if (!silo.built || silo.wheat <= 0) {
+    // Empty silo pauses production without resetting progress.
+    return;
+  }
+  const consumed = Math.min(silo.wheat, cows * COW_FEED_PER_SECOND * dt);
+  silo.wheat = Math.max(0, silo.wheat - consumed);
   dairy.fillTimer += dt * cows;
   const room = capacity - dairy.milk;
   const produced = Math.min(
@@ -366,7 +397,9 @@ export function depositMilkAtBarn(
   }
   const room = Math.max(
     0,
-    DAIRY_PRODUCT_CAPACITY - state.kitchen.milk - state.kitchen.milkRotten,
+    getMilkStorageCapacity(state.buildings) -
+      state.kitchen.milk -
+      state.kitchen.milkRotten,
   );
   const deposit = Math.min(worker.carriedMilk, room);
   if (deposit <= 0) {

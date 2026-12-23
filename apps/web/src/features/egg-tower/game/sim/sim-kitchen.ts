@@ -1,9 +1,9 @@
 import {
-  BREAD_CAPACITY,
   DAIRY_PRODUCT_CAPACITY,
   DAY_SECONDS,
   type DerivedStats,
   FLOUR_CAPACITY,
+  getBreadCapacity,
   getDerivedStats,
   STATION_POINTS,
 } from '../config';
@@ -14,6 +14,16 @@ const MAX_RECIPE_BATCHES = 8;
 
 function roomFor(fresh: number, rotten: number, capacity: number): number {
   return Math.max(0, capacity - fresh - rotten);
+}
+
+/** Bread stock room from the bakery's one-time storage tiers. */
+function breadRoom(state: GameState): number {
+  const { kitchen } = state;
+  return roomFor(
+    kitchen.bread,
+    kitchen.breadRotten,
+    getBreadCapacity(state.buildings),
+  );
 }
 
 export function hasCookWork(state: GameState, derived: DerivedStats): boolean {
@@ -38,11 +48,7 @@ export function hasMillWork(state: GameState): boolean {
 
 function canBake(state: GameState): boolean {
   const { kitchen } = state;
-  return (
-    kitchen.flour >= 1 &&
-    kitchen.raw >= 1 &&
-    roomFor(kitchen.bread, kitchen.breadRotten, BREAD_CAPACITY) > 0
-  );
+  return kitchen.flour >= 1 && kitchen.raw >= 1 && breadRoom(state) > 0;
 }
 
 export function hasBakeWork(state: GameState): boolean {
@@ -118,14 +124,13 @@ function runBake(state: GameState, derived: DerivedStats, dt: number): boolean {
     kitchen.bakeTimer >= derived.bakeDuration &&
     kitchen.flour >= 1 &&
     kitchen.raw >= 1 &&
-    kitchen.bread + kitchen.breadRotten < BREAD_CAPACITY
+    breadRoom(state) > 0
   ) {
-    const room = BREAD_CAPACITY - (kitchen.bread + kitchen.breadRotten);
     const breadMake = Math.min(
       1 + derived.bakeryBatch,
       kitchen.flour,
       kitchen.raw,
-      room,
+      breadRoom(state),
     );
     if (breadMake <= 0) {
       break;

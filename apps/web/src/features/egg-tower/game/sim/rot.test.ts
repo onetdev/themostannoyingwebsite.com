@@ -1,4 +1,4 @@
-import { EGG_ROT_SECONDS, getDerivedStats } from '../config';
+import { EGG_ROT_SECONDS, getDerivedStats, getTrashCapacity } from '../config';
 import { createInitialState } from './create-state';
 import { stepRot, stepStockPairRot } from './rot';
 import { discardStockRotten, updateRottenEggs } from './sim-rot';
@@ -283,8 +283,11 @@ describe('updateRottenEggs carried stock', () => {
 });
 
 describe('discardStockRotten', () => {
-  it('clears every kitchen rotten field and timer with split trash accounting', () => {
+  it('clears every kitchen rotten field the bin has room for, with split trash accounting', () => {
     const state = createInitialState();
+    // A maxed bin (15) swallows this whole pile at once.
+    state.upgrades = { ...state.upgrades, trash: 3 };
+    state.buildings.trash.level = 3;
     state.kitchen = {
       ...state.kitchen,
       raw: 7,
@@ -312,7 +315,9 @@ describe('discardStockRotten', () => {
 
     const trashed = discardStockRotten(state, state.kitchen);
 
-    expect(trashed).toBe(18);
+    // The maxed bin holds 15 of the 18 units: eggs first, then goods.
+    expect(trashed).toBe(15);
+    expect(state.buildings.trash.units).toBe(15);
     expect(state.kitchen.raw).toBe(7);
     expect(state.kitchen.cooked).toBe(8);
     expect(state.kitchen.flour).toBe(2);
@@ -324,24 +329,27 @@ describe('discardStockRotten', () => {
     expect(state.kitchen.cookedRotten).toBe(0);
     expect(state.kitchen.flourRotten).toBe(0);
     expect(state.kitchen.breadRotten).toBe(0);
-    expect(state.kitchen.milkRotten).toBe(0);
+    // The last three spoiled milk units wait for the next empty bin.
+    expect(state.kitchen.milkRotten).toBe(3);
     expect(state.kitchen.cheeseRotten).toBe(0);
     expect(state.kitchen.butterRotten).toBe(0);
     expect(state.kitchen.rawRotTimer).toBe(0);
     expect(state.kitchen.cookedRotTimer).toBe(0);
     expect(state.kitchen.flourRotTimer).toBe(0);
     expect(state.kitchen.breadRotTimer).toBe(0);
-    expect(state.kitchen.milkRotTimer).toBe(0);
+    expect(state.kitchen.milkRotTimer).toBe(13);
     expect(state.kitchen.cheeseRotTimer).toBe(0);
     expect(state.kitchen.butterRotTimer).toBe(0);
     expect(state.stats.eggsTrashed).toBe(3);
-    expect(state.stats.goodsTrashed).toBe(15);
+    expect(state.stats.goodsTrashed).toBe(12);
     expect(state.stats.eggsRotten).toBe(0);
     expect(state.stats.goodsRotten).toBe(0);
   });
 
-  it('clears every stand rotten field and timer with split trash accounting', () => {
+  it('clears every stand rotten field the bin has room for, with split trash accounting', () => {
     const state = createInitialState();
+    state.upgrades = { ...state.upgrades, trash: 3 };
+    state.buildings.trash.level = 3;
     state.market = {
       ...state.market,
       stand: {
@@ -407,5 +415,42 @@ describe('discardStockRotten', () => {
     expect(state.kitchen.breadRotTimer).toBe(30);
     expect(state.stats.eggsTrashed).toBe(0);
     expect(state.stats.goodsTrashed).toBe(0);
+  });
+
+  it('fills the trash bin and leaves the overflow for a later trip', () => {
+    const state = createInitialState();
+    // Base bin capacity is 5 units.
+    const capacity = getTrashCapacity(state.buildings.trash.level);
+    expect(capacity).toBe(5);
+    state.kitchen = {
+      ...state.kitchen,
+      rawRotten: capacity + 2,
+      rawRotTimer: 5,
+    };
+
+    const trashed = discardStockRotten(state, state.kitchen);
+    expect(trashed).toBe(capacity);
+    expect(state.buildings.trash.units).toBe(capacity);
+    expect(state.stats.eggsTrashed).toBe(capacity);
+    expect(state.kitchen.rawRotten).toBe(2);
+
+    // A full bin accepts nothing further until a truck visit empties it.
+    const rejected = discardStockRotten(state, state.kitchen);
+    expect(rejected).toBe(0);
+    expect(state.kitchen.rawRotten).toBe(2);
+    expect(state.buildings.trash.units).toBe(capacity);
+  });
+
+  it('accepts more units after a trash upgrade raises the bin capacity', () => {
+    const state = createInitialState();
+    // The trash pad bumps the upgrade track; capacity follows it.
+    state.upgrades = { ...state.upgrades, trash: 2 };
+    const capacity = getTrashCapacity(2);
+    expect(capacity).toBe(10);
+    state.market.stand.cookedRotten = capacity;
+
+    const trashed = discardStockRotten(state, state.market.stand);
+    expect(trashed).toBe(capacity);
+    expect(state.buildings.trash.units).toBe(capacity);
   });
 });

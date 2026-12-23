@@ -1,4 +1,9 @@
-import { getCoopEggCapacity, getDerivedStats } from '../config';
+import {
+  getCoopEggCapacityForBuildings,
+  getDerivedStats,
+  getDerivedStatsForState,
+  getTrashCapacity,
+} from '../config';
 import type { CoopState, GameState } from '../types';
 import { ageCarriedEggs, stepRot, stepStockPairRot } from './rot';
 
@@ -17,7 +22,7 @@ function updateCoopRot(
   dt: number,
   rotMultiplier: number,
 ): void {
-  const capacity = getCoopEggCapacity(coop.storageLevel);
+  const capacity = getCoopEggCapacityForBuildings(state.buildings);
   const result = stepRot(
     coop.eggs,
     coop.rotten,
@@ -204,31 +209,128 @@ function clearOptionalStockKeys(
   }
 }
 
+/**
+ * Trash bin capacity in trash units. The `trash` upgrade track is canonical
+ * (`upgrades.trash`), with the persisted `buildings.trash.level` as a floor so
+ * both the pad purchase and a saved bin level agree.
+ */
+export function trashCapacity(state: GameState): number {
+  const level = Math.max(
+    1,
+    Math.floor(state.upgrades.trash),
+    Math.floor(state.buildings.trash.level),
+  );
+  return getTrashCapacity(level);
+}
+
+/**
+ * Room left in the trash bin. A full bin rejects disposal until a pickup-truck
+ * visit empties it.
+ */
+export function trashRoom(state: GameState): number {
+  const capacity = trashCapacity(state);
+  return Math.max(0, capacity - Math.floor(state.buildings.trash.units));
+}
+
+/** True when the bin cannot hold another trash unit. */
+export function trashBinFull(state: GameState): boolean {
+  return trashRoom(state) <= 0;
+}
+
+/** Empties the bin (called by pickup-truck visits). */
+export function emptyTrashBin(state: GameState): number {
+  const units = Math.floor(state.buildings.trash.units);
+  state.buildings.trash.units = 0;
+  return units;
+}
+
+/**
+ * Deposits up to `units` rotten items into the bin, returning how many fit.
+ * One unit is one rotten egg or one spoiled specialty good.
+ */
+export function depositTrashUnits(state: GameState, units: number): number {
+  const placed = Math.min(Math.floor(units), trashRoom(state));
+  if (placed <= 0) {
+    return 0;
+  }
+  state.buildings.trash.units += placed;
+  return placed;
+}
+
+/**
+ * Moves rotten stock into the trash bin while it has room. Eggs are emptied
+ * first, then specialty goods; whatever the bin cannot hold stays put for a
+ * later trip (or a truck visit that empties the bin).
+ */
 export function discardStockRotten(
   state: GameState,
   stock: RottableStock,
 ): number {
-  const extra = ROTTEN_PRODUCT_KEYS.reduce(
-    (total, key) => total + Math.floor(stock[key] ?? 0),
-    0,
-  );
-  const trashedEggs = Math.floor(stock.rawRotten + stock.cookedRotten);
-  const trashed = trashedEggs + extra;
-  if (trashed <= 0) {
+  let room = trashRoom(state);
+  if (room <= 0) {
     return 0;
   }
-  stock.rawRotten = 0;
-  stock.cookedRotten = 0;
-  stock.rawRotTimer = 0;
-  stock.cookedRotTimer = 0;
-  clearOptionalStockKeys(stock, ROTTEN_PRODUCT_KEYS);
-  clearOptionalStockKeys(stock, ROT_TIMER_PRODUCT_KEYS);
-  state.stats.eggsTrashed += trashedEggs;
-  state.stats.goodsTrashed += extra;
-  return trashed;
+  let eggsTrashed = 0;
+  let goodsTrashed = 0;
+
+  const takeFrom = (count: number): number => {
+    const take = Math.min(Math.floor(count), room);
+    room -= take;
+    return take;
+  };
+
+  const eggTake = takeFrom(stock.rawRotten) + takeFrom(stock.cookedRotten);
+  if (eggTake > 0) {
+    eggsTrashed = eggTake;
+    // Drain the egg piles the take came from.
+    let remaining = eggTake;
+    const rawTake = Math.min(Math.floor(stock.rawRotten), remaining);
+    stock.rawRotten -= rawTake;
+    remaining -= rawTake;
+    stock.cookedRotten = Math.max(0, stock.cookedRotten - remaining);
+    if (stock.rawRotten <= 0) {
+      stock.rawRotTimer = 0;
+    }
+    if (stock.cookedRotten <= 0) {
+      stock.cookedRotTimer = 0;
+    }
+  }
+
+  for (const key of ROTTEN_PRODUCT_KEYS) {
+    const count = Math.floor(stock[key] ?? 0);
+    if (count <= 0) {
+      continue;
+    }
+    const take = takeFrom(count);
+    if (take <= 0) {
+      break;
+    }
+    stock[key] = count - take;
+    goodsTrashed += take;
+  }
+
+  const total = eggsTrashed + goodsTrashed;
+  if (total <= 0) {
+    return 0;
+  }
+  // Reset rot timers only for piles the trip emptied.
+  clearOptionalStockKeys(
+    stock,
+    ROT_TIMER_PRODUCT_KEYS.filter((timerKey) => {
+      const rottenKey = timerKey.replace(
+        'RotTimer',
+        'Rotten',
+      ) as keyof RottableStock;
+      return (stock[rottenKey] ?? 0) <= 0;
+    }),
+  );
+  depositTrashUnits(state, total);
+  state.stats.eggsTrashed += eggsTrashed;
+  state.stats.goodsTrashed += goodsTrashed;
+  return total;
 }
 export function updateRottenEggs(state: GameState, dt: number): void {
-  const derived = getDerivedStats(state.upgrades);
+  const derived = getDerivedStatsForState(state);
   for (const coop of state.coops) {
     if (!coop.unlocked) {
       continue;

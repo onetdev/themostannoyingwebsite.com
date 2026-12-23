@@ -61,20 +61,20 @@ function arriveTruck(
 }
 
 describe('pickup truck', () => {
-  it('prices truck loads far below walk-up customer prices', () => {
+  it('prices truck loads far below walk-up customer prices (flat, base-only)', () => {
     const state = createInitialState();
     const prices = getPickupTruckPrices(state.upgrades);
     expect(prices.raw).toBeLessThan(3);
     expect(prices.cooked).toBeLessThan(7);
     expect(prices.raw).toBeGreaterThan(0);
     expect(prices.cooked).toBeGreaterThan(prices.raw);
+    // Flat economy: no market/kitchen/worker multipliers bump the payout.
     const upgraded = getPickupTruckPrices({
       ...state.upgrades,
-      market: 5,
       kitchen: 3,
     });
-    expect(upgraded.raw).toBeGreaterThan(prices.raw);
-    expect(upgraded.cooked).toBeGreaterThan(prices.cooked);
+    expect(upgraded.raw).toBe(prices.raw);
+    expect(upgraded.cooked).toBe(prices.cooked);
   });
 
   it('arrives through the gate and parks inside the yard', () => {
@@ -223,6 +223,21 @@ describe('pickup truck', () => {
     const events: SimulationEvent[] = [];
     updateTruck(state, 0.05, events);
     expect(state.truck.phase).toBe('away');
+  });
+
+  it('empties the trash bin on every visit', () => {
+    const events: SimulationEvent[] = [];
+    const base = createInitialState();
+    const withTrash: GameState = {
+      ...base,
+      buildings: {
+        ...base.buildings,
+        trash: { ...base.buildings.trash, units: 4 },
+      },
+    };
+    const arrived = arriveTruck(withTrash, events);
+    expect(events.some((event) => event.type === 'truck-arrived')).toBe(true);
+    expect(arrived.buildings.trash.units).toBe(0);
   });
 
   it('persists the truck state and clamps invalid saved values', () => {

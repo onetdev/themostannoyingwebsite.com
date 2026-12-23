@@ -17,6 +17,7 @@ import { applySaleProceeds, roundCurrency } from '../economy';
 import { nextRandomBetween } from '../rng';
 import type { GameState, SimulationEvent } from '../types';
 import { moveToward } from './motion';
+import { emptyTrashBin } from './sim-rot';
 
 function scheduleNextArrival(state: GameState): void {
   state.truck.nextArrivalTimer = nextRandomBetween(
@@ -167,6 +168,8 @@ export function updateTruck(
       ) {
         truck.phase = 'parked';
         truck.phaseTimer = PICKUP_TRUCK_PARK_SECONDS;
+        // Every truck visit empties the trash bin.
+        emptyTrashBin(state);
         events.push({
           type: 'truck-arrived',
           x: truck.x,
