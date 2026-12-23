@@ -83,7 +83,7 @@ implementation hasn't started yet. Tick items off as work lands.
 - [ ] Pier: walkable only while built; no other effect.
 - [ ] Sleep: free action, evening-only, skips the night and dismisses the
       customer queue.
-- [ ] Request truck: price TBD, half-day (30 s) cooldown, calls a truck at any
+- [ ] Request truck: `$50`, half-day (30 s) cooldown, calls a truck at any
       time during gameplay, repurchasable.
 - [ ] Caretaker employee: carries wheat food between the silo and the animal
       gates (chicken gate 24.2, 23; cattle gate 12.2, 26).
@@ -95,7 +95,7 @@ implementation hasn't started yet. Tick items off as work lands.
 - [ ] Well (irrigation): one-level purchasable non-walkable building.
 - [ ] Freeze removed-track references: prices are base values, purchase bank
       rate `$12/s` flat, no market/kitchen/worker level multipliers on bread,
-      truck prices, kitchen capacity or employee capacity. (See open items.)
+      truck prices, kitchen capacity or employee capacity.
 
 ## To remove
 
@@ -117,60 +117,35 @@ implementation hasn't started yet. Tick items off as work lands.
 - [ ] Old README changelog sections and all doc duplication of rendering/audio/
       GLB prose (single copy in `docs/architecture.md`).
 
-## Open items (decide during implementation)
+## Open items (all locked in `work-log.md` L00 decisions)
 
-### Economy multipliers
+### Decisions (locked)
 
-The global market/kitchen/worker upgrade tracks are gone, but rules still
-mention them:
+- Economy: base-only prices, flat `$12/s` bank, no worker/kitchen/market
+  multipliers anywhere; carry capacity fixed `4`, speed fixed `3.4`, truck
+  margins flat.
+- Costs/wages: Request truck `$50` (30 s cooldown, no-op if truck active),
+  Pier `$90`; Caretaker/`feeder` `$160` + `$4/day`, requires
+  `wheatHarvested >= 12`; Cat `$50`, wage `$0`; Upgrade coop `$40` ×1.8
+  (lvl 2–3) → drives max hens 4 → 8 → 12 + visual tier; Egg storage #1/#2
+  `$35`/`$63` → egg capacity 6 → 12 → 18; Trash upgrade `$65` ×1.8 → capacity
+  5 → 10 → 15; Well `$60` one-level; Dog house `$80` decorative prop; Cow
+  `$60`; cattle area `$240` (includes 1 cow); bakery `$180`; cold cellar `$70`;
+  harvester `$320` ×1.7.
+- Feeding: laying/milking remain automatic from silo wheat; Caretaker is an
+  optional physical delivery route silo → gates.
+- Sleep: pad usable when `phase >= 0.6` (evening); action advances to morning
+  (phase 0.25) and dismisses the waiting queue.
+- Data center: block 1 bought at datacenter plot pad; stories 2–4 via
+  `datacenter-story` pad; locked until loan payoff rule.
+- Weasels: no upgrade-track mitigation; dog house decorative.
+- Cell id `feeder`; full-crew = `autoCollector`, `autoCook`, `marketRunner`,
+  `autoTrash`, `feeder` (harvester machine and cat excluded).
+- Save: drop legacy key/version/migration; new key `egg-tower-save-v6`,
+  version 6.
+- GLB naming: keep `dairy-l1..l3` files as cattle-area models for now.
+- Model/render entries for new cells: buses procedural (bushes, pier, well,
+  dog house, cat); reuse `employee-l1` figure for Caretaker; trail in L08/L09.
+- Map export: update descriptors to match `map-correct.svg` (28 × 33 legend).
 
-- [ ] Bread price (currently `$14` + market level), truck price bonuses
-      (`+$0.50` with market/kitchen levels), kitchen cooking capacity
-      (kitchen level), coop/employee carry capacity (`4+2×(worker−1)`), and the
-      purchase bank rate (`$12/s + $3/s per worker level`). Docs now use base
-      values / flag as open; lock these down before coding prices.
-
-### Costs and wages still TBD
-
-- [ ] Request truck price; Pier price.
-- [ ] Caretaker wage (and requirement, if any); Cat wage (if the cat draws a
-      wage at all).
-- [ ] Upgrade coop cost (doc says `$40 base, ×1.8` — inherited guess) and what
-      its level actually gates: max hens, egg capacity, or only visual tier?
-      Quota is gone, so state where max hens comes from (fixed, or coop level).
-- [ ] Egg storage #1/#2 vs coop level overlap: confirm which pad changes egg
-      capacity (`6 → 12 → 18`) and which changes the visual tier.
-
-### Behaviour definitions
-
-- [ ] **Caretaker vs automatic feeding:** hens currently lay automatically
-      while the silo has wheat. Does the Caretaker carry wheat to the yards
-      only (delivery gate), or is animal feeding blocked until hired? Define
-      the exact route/state.
-- [ ] **Sleep:** which phase counts as “evening” (`NIGHT_START_PHASE`?
-      sunset?), and is the pad hidden/disabled during the day or just
-      unpurchasable?
-- [ ] **Data center block 1 path:** the `datacenter` plot at (7.2, 15) is the
-      building; is block 1 bought by standing on the plot, and are stories
-      2–4 only via `datacenter-story`? Document the exact interaction and
-      whether the pad is locked until loans are repaid.
-- [ ] **Request truck:** price and what happens if a truck is already parked.
-- [ ] **Cell id:** map uses `caretaker` while the target cell id is `feeder`.
-      Pick one id and align `tile-map.ts`, docs and contracts.
-- [ ] **GLB naming:** cattle area uses `dairy-l1..l3` files. Confirm whether
-      to rename files or keep the ids and document why.
-- [ ] **Weasel mitigation:** guard dog / barn upgrade effects on raid
-      intervals — the old 3-level guard-dog and kitchen multiplier tracks are
-      gone; define what (if anything) the one-time dog house and
-      `barn-upgrade` do.
-- [ ] **Achievement list:** finalize `egg-tower-full-crew` roles (proposal:
-      Collector, Baker, Seller, Trashman, Caretaker — harvester machine and cat
-      excluded).
-- [ ] **Map render/model entries** for the new cells (pier, bushes, cat,
-      feeder, well, etc.).
-
-### Map export
-
-- [ ] Update `map-document.ts` / `spatial.ts` / `fences.ts` / `tile-map.ts`
-      descriptors so generated `assets/map.svg` matches `map-correct.svg`
-      (only the 28 × 33 legend correction may differ), then regenerate.
+See `docs/work-log.md` for the executable board and lane ownership.

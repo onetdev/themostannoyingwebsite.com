@@ -23,17 +23,24 @@
 ## Saved payload
 
 - Format: `{ state: { game }, version }` under the current save key (set with
-  the current schema version). This branch starts fresh at that schema; older
-  save keys/versions are not read.
-- Persisted progression: wallet, loans, upgrades, automation, stats, buildings,
-  the single coop level, cows/milk stock, kitchen/stand stock, wheat silo
-  level, individual lamp purchases, active marketing timer, data-center level,
-  RNG state, elapsed, cheats, trash-can level and trash contents.
+  the current schema version). v6 is a fresh schema: only saves written with
+  this exact version are read, and older save keys/versions fall back to a
+  fresh `createInitialState()` farm instead of being migrated.
+- Persisted progression: wallet, loans, upgrades, automation (including the
+  feeder/cat hires and the harvester machine flag), stats, buildings (barn,
+  chicken area, bakery, cold cellar, cattle area, well, dog house, pier,
+  storage pad tiers, trash bin level/units, silo level/wheat), the single
+  coop level, cows/milk stock, kitchen/stand stock, individual lamp
+  purchases, active marketing timer, request-truck cooldown, data-center
+  level, RNG state, elapsed, cheats, trash-can level and trash contents.
+- Invalid or missing fields fall back to fresh-state defaults per field; an
+  invalid or foreign-version save as a whole falls back to a fresh farm, so a
+  stale or hand-edited save can never break the simulation.
 - Transient world coordinates are re-seeded on load: the worker returns to
-  player spawn (`FARM_LAYOUT.playerSpawn`), the truck resets to `away`,
-  customers re-queue at the front slots, weasel raids clear, employees return
-  to their homes idle and `purchaseDwell` clears. `cheats.timeOverride` is
-  persisted.
+  player spawn (`FARM_LAYOUT.playerSpawn`), the truck resets to `away`
+  (keeping any banked bed load), customers re-queue at the front slots,
+  weasel raids clear, employees return to their homes idle and `purchaseDwell`
+  clears. `cheats.timeOverride` is persisted.
 - Reset creates a fresh farm via `createInitialState()`; a saved
   `gameOver: true` state persists and still shows the game-over overlay on
   reload.

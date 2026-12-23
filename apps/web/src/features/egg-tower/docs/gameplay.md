@@ -24,9 +24,9 @@ roles in [`automation.md`](automation.md); HUD/feedback in [`ui.md`](ui.md).
   - The sky, ambient and hemisphere light drop significantly darker so unlit
     areas are dim and **lit lamp posts matter for visibility** (warm additive
     lantern halo and point-light pool fading with `getNightness`).
-  - The **Sleep** pad (12.2, 22) appears in the evening; using it is free,
-    skips the night and dismisses the customer queue. The exact evening phase
-    threshold is an open item in [`changelog.md`](changelog.md).
+  - The **Sleep** pad (12.2, 22) appears in the evening (`phase >= 0.6`); using
+    it is free, skips the night (advances to morning, phase 0.25) and dismisses
+    the customer queue.
 - The HUD shows a sun/moon widget with phase label, day number and cycle
   progress.
 
@@ -54,9 +54,10 @@ roles in [`automation.md`](automation.md); HUD/feedback in [`ui.md`](ui.md).
 2. **Feeding animals:** hens lay only while fed wheat; a full coop does not
    eat. With no silo or an empty silo, laying pauses and the HUD warns
    `No wheat — hens are not laying`. Dairy cows likewise need wheat feed. The
-   **Caretaker** employee carries wheat food between the silo and the animal
-   gates — see [`automation.md`](automation.md) and open items in
-   [`changelog.md`](changelog.md).
+   **Caretaker** employee (`$160`, `$4/day`, requires `wheatHarvested >= 12`)
+   optionally carries wheat food between the silo and the animal gates — see
+   [`automation.md`](automation.md). Laying and milking remain automatic from
+   the silo; the Caretaker adds a visible delivery route.
 3. **Chicken coop:** walking near the coop collects laid eggs into the basket
    up to carry capacity. Each hen lays one egg per fixed `LAY_INTERVAL_SECONDS =
    90` s while fed wheat, capped at coop egg capacity; there is no laying-speed
@@ -153,9 +154,8 @@ roles in [`automation.md`](automation.md); HUD/feedback in [`ui.md`](ui.md).
 - **Weasels:** every 25–50 seconds at night (first raid after 30 s, max two
   active) a weasel burrows up (`WEASEL_DIG_SECONDS = 1.1`), grabs a hen
   (`WEASEL_GRAB_SECONDS = 0.9`) and retreats (`WEASEL_RETREAT_SECONDS = 0.8`),
-  incrementing `chickensLost`. Weasels never eat the last two hens. Guard-dog
-  and upgrade effects on raids are listed in [`buildings.md`](buildings.md) and
-  [`changelog.md`](changelog.md) (open item).
+  incrementing `chickensLost`. Weasels never eat the last two hens. No upgrade
+  track mitigates raids; the dog house is a decorative prop purchase.
 
 ## Cattle & milk
 
@@ -173,12 +173,12 @@ roles in [`automation.md`](automation.md); HUD/feedback in [`ui.md`](ui.md).
   parking spot with the cab facing the road. **The truck is solid** while
   arriving, parked, loading or leaving (`getActiveObstacles`).
 - The **Request truck** pad (19.2, 31) can call a truck at any time during
-  gameplay for a fee (TBD — see [`changelog.md`](changelog.md)), on a half-day
+  gameplay for `$50`, on a half-day
   (`30 s`) cooldown, repurchasable.
 - **Role:** fast bulk-clearing valve when the coop or kitchen is backed up, the
   stand is full, or eggs are about to rot. It trades per-egg margin
-  (`getPickupTruckPrices`: raw `$1.10`, cooked `$1.70`; market/kitchen-level
-  bonuses are an open item) for instant 40-egg liquidation.
+  (`getPickupTruckPrices`: raw `$1.10`, cooked `$1.70`, flat) for instant
+  40-egg liquidation.
 - **Interaction:** after `PICKUP_TRUCK_PARK_SECONDS`, walking within
   `PICKUP_TRUCK_LOAD_RADIUS` loads carried eggs (cooked first) at
   `PICKUP_TRUCK_LOAD_PER_SECOND` until the 40-egg bed is full. A full bed or
@@ -248,8 +248,8 @@ global event bus (`egg-tower:achievement`):
 - `egg-tower-loan-paid` — repay every taken loan (at least one loan must have
   been taken).
 - `egg-tower-tower-topped` — build all 5 data-center blocks.
-- `egg-tower-full-crew` — hire all required hired-role employees (final list
-  pending role-id decisions in [`automation.md`](automation.md)).
+- `egg-tower-full-crew` — hire `autoCollector`, `autoCook`, `marketRunner`,
+  `autoTrash` and `feeder`.
 - `egg-tower-egg-magnate` — sell 500 eggs (progressive).
 - `egg-tower-people-pleaser` — serve 100 customers (progressive).
 

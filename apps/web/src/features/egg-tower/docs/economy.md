@@ -5,47 +5,49 @@ lamp and building cost/tier details live in [`buildings.md`](buildings.md).
 
 ## Price table
 
-| Item                       | Value                                                                                                                      |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Raw egg                    | `$3.00`                                                                                                                    |
-| Cooked egg                 | `$7.00`                                                                                                                    |
-| Bread                      | `$14.00`                                                                                                                   |
-| Milk                       | `$6.00`                                                                                                                    |
-| Cheese                     | `$18.00`                                                                                                                   |
-| Butter                     | `$11.00`                                                                                                                   |
-| Hen                        | `$15.00` (Add hen pad, up to coop quota)                                                                                   |
-| Hen lay interval           | `90 s` per hen (1 egg / 1.5 in-game days; no speed upgrade)                                                                |
-| Egg picker (Collector)     | `$80` hire + `$3.00`/day wage (requires `barn.built`)                                                                      |
-| Baker (Cook)               | `$150` hire + `$4.00`/day wage (requires `barn.built`)                                                                     |
-| Seller (stand carrier)     | `$250` hire + `$3.00`/day wage                                                                                             |
-| Trashman (trash collector) | `$180` hire + `$3.00`/day wage                                                                                             |
-| Caretaker (feeder)         | One-time hire; wage TBD                                                                                                    |
-| Cat                        | One-time hire; wage TBD                                                                                                    |
-| Silo-wheat harvester       | `$320` (machine, lvl 2–3; not an employee)                                                                                 |
-| Cow                        | `$60` (Cattle area; max 4)                                                                                                 |
-| Cattle area                | Requires barn; includes 1 cow                                                                                              |
-| Bakery                     | `$180`                                                                                                                     |
-| Cold cellar                | Purchasable building                                                                                                       |
-| Well (irrigation)          | One level only; purchasable building                                                                                       |
-| Trash capacity             | 5 → 10 → 15 units; lvl 2–3 upgrades                                                                                        |
-| Marketing campaign         | Temporary **1-day (`60 s`)** boost; expires after one day                                                                  |
-| Request truck              | Price TBD; calls a truck any time; **half-day (`30 s`) cooldown**                                                          |
-| Pier                       | Price TBD                                                                                                                  |
-| Lamp posts (×8)            | Individually purchasable per post                                                                                          |
-| Loan offers                | Small `$1,000`/`15%`, Medium `$3,000`/`25%`, Large `$7,000`/`30%`                                                          |
-| Egg rot time               | `120 s` (`EGG_ROT_SECONDS`)                                                                                                |
-| Data center                | 5 blocks after loan payoff, `$3,000` base, `×2` per level (`$93,000` total); `+10%` sale multiplier per block (`1.5×` max) |
-| Pickup truck prices        | Raw `$1.10`, cooked `$1.70`; 40-egg bed, 55–80 s visits                                                                    |
-| Wheat hand-pick bar        | `2.5 s` fill-up bar (scaled by irrigation)                                                                                 |
-| Purchase bank fill rate    | `$12/s` + `$3/s` per worker level, ramping `+0.25/s` to `2.5×`                                                             |
-| Pad activation delay       | `0.666 s` (`PURCHASE_DWELL_SECONDS`)                                                                                       |
-| Max funded purchase time   | `3 s` (`PURCHASE_MAX_COMPLETE_SECONDS`)                                                                                    |
+| Item                                       | Value                                                                                                                                                      |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Raw egg                                    | `$3.00`                                                                                                                                                    |
+| Cooked egg                                 | `$7.00`                                                                                                                                                    |
+| Bread                                      | `$14.00`                                                                                                                                                   |
+| Milk                                       | `$6.00`                                                                                                                                                    |
+| Cheese                                     | `$18.00`                                                                                                                                                   |
+| Butter                                     | `$11.00`                                                                                                                                                   |
+| Hen                                        | `$15.00` (Add hen pad, up to coop quota; coop level raises max hens 4 → 8 → 12)                                                                            |
+| Hen lay interval                           | `90 s` per hen (1 egg / 1.5 in-game days; no speed upgrade)                                                                                                |
+| Coop upgrade                               | `$40` base, `×1.8` per level (lvl 2–3); max hens 4 → 8 → 12, visual tier                                                                                   |
+| Egg storage / Bread storage / Milk storage | `$35` tier 1, `$63` tier 2                                                                                                                                 |
+| Trash upgrade                              | `$65` base, `×1.8` per level (lvl 2–3); capacity 5 → 10 → 15                                                                                               |
+| Well / Dog house                           | `$60` / `$80` one-time                                                                                                                                     |
+| Pier / Request truck                       | `$90` / `$50` one-time (± half-day cooldown)                                                                                                               |
+| Egg picker (Collector)                     | `$80` hire + `$3.00`/day wage (requires `barn.built`)                                                                                                      |
+| Baker (Cook)                               | `$150` hire + `$4.00`/day wage (requires `barn.built`)                                                                                                     |
+| Seller (stand carrier)                     | `$250` hire + `$3.00`/day wage                                                                                                                             |
+| Trashman (trash collector)                 | `$180` hire + `$3.00`/day wage                                                                                                                             |
+| Caretaker (feeder)                         | `$160` hire + `$4.00`/day wage (requires `wheatHarvested >= 12`)                                                                                           |
+| Cat                                        | `$50` one-time; wage `$0`                                                                                                                                  |
+| Silo-wheat harvester                       | `$320` (machine, lvl 2–3; not an employee)                                                                                                                 |
+| Cow                                        | `$60` (Cattle area; max 4)                                                                                                                                 |
+| Cattle area                                | `$240`; requires barn; includes 1 cow                                                                                                                      |
+| Bakery                                     | `$180`                                                                                                                                                     |
+| Cold cellar                                | `$70` purchasable building                                                                                                                                 |
+| Well (irrigation)                          | `$60` one-time; one level only; non-walkable building                                                                                                      |
+| Trash capacity                             | 5 → 10 → 15 units; lvl 2–3 upgrades                                                                                                                        |
+| Marketing campaign                         | Temporary **1-day (`60 s`)** boost; expires after one day                                                                                                  |
+| Request truck                              | `$50`; calls a truck any time; **half-day (`30 s`) cooldown**                                                                                              |
+| Pier                                       | `$90` one-time                                                                                                                                             |
+| Lamp posts (×8)                            | Individually purchasable per post                                                                                                                          |
+| Loan offers                                | Small `$1,000`/`15%`, Medium `$3,000`/`25%`, Large `$7,000`/`30%`                                                                                          |
+| Egg rot time                               | `120 s` (`EGG_ROT_SECONDS`)                                                                                                                                |
+| Data center                                | 5 blocks after loan payoff, `$3,000` base, `×2` per level (`$93,000` total); `+10%` sale multiplier per block (`1.5×` max); stories 2–4 from the story pad |
+| Pickup truck prices                        | Raw `$1.10`, cooked `$1.70`; 40-egg bed, 55–80 s visits; visits empty the trash can                                                                        |
+| Wheat hand-pick bar                        | `2.5 s` fill-up bar (scaled by irrigation)                                                                                                                 |
+| Purchase bank fill rate                    | `$12/s` flat, ramping `+0.25/s` to `2.5×`                                                                                                                  |
+| Pad activation delay                       | `0.666 s` (`PURCHASE_DWELL_SECONDS`)                                                                                                                       |
+| Max funded purchase time                   | `3 s` (`PURCHASE_MAX_COMPLETE_SECONDS`)                                                                                                                    |
 
-> **Open items:** the market/kitchen/worker upgrade tracks were removed with the
-> new map. Prices and the bank rate above now use base values (no market/kitchen
-> multiplier, fixed bank rate). The worker-level term in the bank rate becomes
-> `$12/s` flat, and truck/tier bonuses tied to the removed tracks are pending —
-> see [`changelog.md`](changelog.md).
+> All prices are base-only: no market, kitchen, worker, irrigation or guard-dog
+> multipliers. The purchase bank rate is flat `$12/s`.
 
 ## Purchase banking
 
@@ -55,7 +57,7 @@ lamp and building cost/tier details live in [`buildings.md`](buildings.md).
   before the bank activates; walking off or moving resets the dwell timer and
   pauses banking.
 - Once active, standing on the pad moves wallet money into that purchase's
-  bank at `$12/s` (see open items for the former worker-level term), ramping
+  bank at `$12/s`, ramping
   `+0.25/s` per second of active standing up to `2.5×`. **Any purchase fully
   covered by wallet cash completes within 3 seconds**
   (`PURCHASE_MAX_COMPLETE_SECONDS`).

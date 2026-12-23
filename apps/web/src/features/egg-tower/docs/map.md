@@ -200,13 +200,12 @@ trashcan** — the trash spur approaches it from the north.
   once built.
 - **Wheat field (28×14):** walkable; speed halves for every tile walked inside;
   at 20% of base speed or less the player runs out of the field.
-- **Pier:** 4×1 overlay — 1 tile on the bank + 3 tiles over the pond; walkable
-  only while built.
-- **Sleep:** free action; only appears in the evening (evening phase is an
-  open item, see [`changelog.md`](changelog.md)); skipping the night dismisses
-  the customer queue.
-- **Caretaker:** carries wheat food between the silo and the animal gates
-  (chicken area gate at 24.2, 23; cattle area gate at 12.2, 26).
+- **Pier:** 4×1 overlay — 1 tile on the bank + 3 tiles over the pond; `$90`;
+  walkable only while built.
+- **Sleep:** free action; appears in the evening (`phase >= 0.6`); skipping the
+  night advances to morning (phase 0.25) and dismisses the customer queue.
+- **Caretaker:** `feeder`; carries wheat food between the silo and the animal
+  gates (chicken area gate at 24.2, 23; cattle area gate at 12.2, 26).
 - **Cat:** purely decorative; roams the map with pathfinding — walks, stops to
   sit, sometimes runs.
 - **Trash can:** building, 3 levels, capacity only (5 → 10 → 15 trash units,
