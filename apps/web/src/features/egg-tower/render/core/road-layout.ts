@@ -1,28 +1,38 @@
-import { FARM_BOUNDS } from '../../game';
+import {
+  CUSTOMER_AREA_TILE_ROWS,
+  CUSTOMER_PAVEMENT_TILE_RECT,
+  CUSTOMER_ROAD_TILE_RECT,
+  FARM_MAP_TILE_EXTENTS,
+} from '../../game';
+import { tileRectToWorld } from '../../game/layout/grid';
 
 /**
- * South customer area built from 1×1 tiles: two pavement rows between the
- * fence and the road, then the two-lane road. Values are world coordinates
- * derived from the tile rows so every seam lies on a tile edge.
+ * South customer area: the paved customer row between the fence and the road,
+ * then the two-lane vehicle road. Every value derives from the shared map tile
+ * descriptors so rendering and the exported map cannot drift apart.
  */
-export const PAVEMENT_ROWS = 1;
-export const ROAD_ROWS = 2;
+export const PAVEMENT_ROWS = CUSTOMER_AREA_TILE_ROWS.pavement;
+export const ROAD_ROWS = CUSTOMER_AREA_TILE_ROWS.road;
 
-export const SIDEWALK_FENCE_Z = FARM_BOUNDS.maxZ;
+const PAVEMENT_BOUNDS = tileRectToWorld(CUSTOMER_PAVEMENT_TILE_RECT);
+const ROAD_BOUNDS = tileRectToWorld(CUSTOMER_ROAD_TILE_RECT);
 
-/** Paved customer area between the fence and the road (two tile rows wide). */
+export const SIDEWALK_FENCE_Z = PAVEMENT_BOUNDS.minZ;
+
+/** Paved customer area between the fence and the road (one tile row wide). */
 export const CUSTOMER_PAVEMENT = {
-  startZ: SIDEWALK_FENCE_Z,
-  endZ: SIDEWALK_FENCE_Z + PAVEMENT_ROWS,
+  startZ: PAVEMENT_BOUNDS.minZ,
+  endZ: PAVEMENT_BOUNDS.maxZ,
 } as const;
 
 /** Paved road south of the customer pavement, shared by road and traffic. */
 export const CUSTOMER_ROAD = {
-  z: CUSTOMER_PAVEMENT.endZ + ROAD_ROWS / 2,
-  depth: ROAD_ROWS,
-  laneOffset: ROAD_ROWS / 4,
+  z: (ROAD_BOUNDS.minZ + ROAD_BOUNDS.maxZ) / 2,
+  depth: ROAD_BOUNDS.maxZ - ROAD_BOUNDS.minZ,
+  laneOffset: (ROAD_BOUNDS.maxZ - ROAD_BOUNDS.minZ) / 4,
   clearance: 1.35,
-  carSpawnX: 18.5,
+  /** Cars wrap just past the decorated edge of the drawn map. */
+  carSpawnX: FARM_MAP_TILE_EXTENTS.maxTX - 2,
 } as const;
 
 /** True when a tree at this z would stand on or overhang the paved area. */

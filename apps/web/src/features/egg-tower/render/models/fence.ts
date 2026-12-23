@@ -1,4 +1,10 @@
-import { FARM_BOUNDS, FARM_LAYOUT } from '../../game';
+import {
+  FARM_BOUNDS,
+  FENCE_STRIP_TILES,
+  PERIMETER_FENCE_RUNS,
+  type TileRect,
+  tileRectToWorld,
+} from '../../game';
 import { addMesh } from '../core/mesh';
 import type { FarmWorld } from '../core/world';
 
@@ -15,18 +21,8 @@ export const FENCE_MAX_X = FARM_BOUNDS.maxX;
 export const FENCE_MIN_Z = FARM_BOUNDS.minZ;
 export const FENCE_MAX_Z = FARM_BOUNDS.maxZ;
 
-interface FenceGap {
-  center: number;
-  halfWidth: number;
-}
-
-interface FenceRunOptions {
-  axis: 'x' | 'z';
-  fixed: number;
-  from: number;
-  to: number;
-  gaps?: FenceGap[];
-}
+/** The off-grid fence strip is thinner than a rail; keep rails readable. */
+const RAIL_THICKNESS = Math.max(FENCE_RAIL_THICKNESS, FENCE_STRIP_TILES);
 
 interface FenceSegmentOptions {
   axis: 'x' | 'z';
@@ -39,18 +35,14 @@ function addFenceSegment(world: FarmWorld, options: FenceSegmentOptions) {
   const { gl, scene, geometries, materials } = world;
   const { axis, fixed, from, length } = options;
   const center = from + length / 2;
-  const scaleX = axis === 'x' ? length : FENCE_RAIL_THICKNESS;
-  const scaleZ = axis === 'x' ? FENCE_RAIL_THICKNESS : length;
+  const scaleX = axis === 'x' ? length : RAIL_THICKNESS;
+  const scaleZ = axis === 'x' ? RAIL_THICKNESS : length;
   const position: [number, number, number] =
     axis === 'x'
       ? [center, FENCE_RAIL_HEIGHT, fixed]
       : [fixed, FENCE_RAIL_HEIGHT, center];
 
-  const railScale: [number, number, number] = [
-    scaleX,
-    FENCE_RAIL_THICKNESS,
-    scaleZ,
-  ];
+  const railScale: [number, number, number] = [scaleX, RAIL_THICKNESS, scaleZ];
   addMesh(gl, {
     parent: scene,
     geometry: geometries.box,
@@ -83,79 +75,40 @@ function addFenceSegment(world: FarmWorld, options: FenceSegmentOptions) {
   }
 }
 
-function buildFenceSegments(
-  from: number,
-  to: number,
-  gaps: readonly FenceGap[],
-): Array<[number, number]> {
-  const sorted = [...gaps].sort((a, b) => a.center - b.center);
-  const segments: Array<[number, number]> = [];
-  let cursor = from;
-  for (const gap of sorted) {
-    const gapStart = gap.center - gap.halfWidth;
-    const gapEnd = gap.center + gap.halfWidth;
-    if (gapStart > cursor) {
-      segments.push([cursor, Math.min(gapStart, to)]);
-    }
-    cursor = Math.max(cursor, gapEnd);
-  }
-  if (cursor < to) {
-    segments.push([cursor, to]);
-  }
-  return segments;
-}
-
-function addFenceRun(world: FarmWorld, options: FenceRunOptions) {
-  const { axis, fixed, from, to, gaps = [] } = options;
-  if (to - from <= 0) {
-    return;
-  }
-
-  const segments = buildFenceSegments(from, to, gaps);
-
-  for (const [segmentFrom, segmentTo] of segments) {
-    const segmentLength = segmentTo - segmentFrom;
-    if (segmentLength <= 0.15) {
-      continue;
-    }
+/**
+ * Draws one named fence run. A run is drawn along its long axis at the center
+ * of the shared 0.2-tile strip, so gate gaps and stand openings authored in the
+ * tile data reappear in the render without a second coordinate table.
+ */
+function addFenceRun(
+  world: FarmWorld,
+  run: Pick<TileRect, 'tx' | 'tz' | 'tw' | 'td'>,
+) {
+  const bounds = tileRectToWorld(run);
+  const width = bounds.maxX - bounds.minX;
+  const depth = bounds.maxZ - bounds.minZ;
+  const axis: 'x' | 'z' = width >= depth ? 'x' : 'z';
+  if (axis === 'x') {
     addFenceSegment(world, {
       axis,
-      fixed,
-      from: segmentFrom,
-      length: segmentLength,
+      fixed: (bounds.minZ + bounds.maxZ) / 2,
+      from: bounds.minX,
+      length: width,
     });
+    return;
   }
+  addFenceSegment(world, {
+    axis,
+    fixed: (bounds.minX + bounds.maxX) / 2,
+    from: bounds.minZ,
+    length: depth,
+  });
 }
 
 export function createPerimeterFence(world: FarmWorld) {
-  // South fence leaves openings for the closed 2-tile gate and the sales stand
-  // so customers are not trading through rails.
-  addFenceRun(world, {
-    axis: 'x',
-    fixed: FENCE_MAX_Z,
-    from: FENCE_MIN_X,
-    to: FENCE_MAX_X,
-    gaps: [
-      {
-        center: FARM_LAYOUT.gate.x,
-        halfWidth: FARM_LAYOUT.gate.width / 2,
-      },
-      {
-        center: FARM_LAYOUT.market.x,
-        halfWidth: 2.1,
-      },
-    ],
-  });
-  addFenceRun(world, {
-    axis: 'z',
-    fixed: FENCE_MIN_X,
-    from: FENCE_MIN_Z,
-    to: FENCE_MAX_Z,
-  });
-  addFenceRun(world, {
-    axis: 'z',
-    fixed: FENCE_MAX_X,
-    from: FENCE_MIN_Z,
-    to: FENCE_MAX_Z,
-  });
+  // The south fence leaves openings for the closed 2-tile gate and the sales
+  // stand because `PERIMETER_FENCE_RUNS` splits the strip around them.
+  for (const run of PERIMETER_FENCE_RUNS) {
+    addFenceRun(world, run);
+  }
 }

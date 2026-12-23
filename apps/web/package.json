@@ -11,6 +11,8 @@
     "models:seed": "tsx ./scripts/egg-tower-model-export/seed-blender.ts",
     "models:export": "tsx ./scripts/egg-tower-model-export/export-blender.ts",
     "verify:egg-tower-models": "tsx ./scripts/egg-tower-model-export/verify-models.ts",
+    "map:egg-tower": "tsx ./scripts/egg-tower-map-export.ts",
+    "map:egg-tower:check": "tsx ./scripts/egg-tower-map-export.ts --check",
     "build:devtools-workspace": "tsx ./scripts/build-devtools-workspace.ts",
     "build:locales": "tsx ./scripts/build-locales.ts",
     "build:web-manifest": "tsx ./scripts/build-web-manifest.ts",

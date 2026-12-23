@@ -46,6 +46,48 @@ function distanceToDirt(point: Vec2): number {
   return best;
 }
 
+/** Samples a straight leg and asserts each sample is on dirt and clear. */
+function expectLegOnDirt(
+  from: Vec2,
+  to: Vec2,
+  obstacles: ReturnType<typeof getActiveObstacles>,
+): void {
+  const steps = Math.max(
+    1,
+    Math.ceil(Math.hypot(to.x - from.x, to.z - from.z) / 0.12),
+  );
+  for (let i = 0; i <= steps; i += 1) {
+    const t = i / steps;
+    const sample = {
+      x: from.x + (to.x - from.x) * t,
+      z: from.z + (to.z - from.z) * t,
+    };
+    expect(isPointOnPath(sample, FARM_PATH_PATCHES, 0.02)).toBe(true);
+    for (const obstacle of obstacles) {
+      const inside =
+        sample.x > obstacle.minX &&
+        sample.x < obstacle.maxX &&
+        sample.z > obstacle.minZ &&
+        sample.z < obstacle.maxZ;
+      expect(inside).toBe(false);
+    }
+  }
+}
+
+/** Asserts every waypoint and every leg of a planned route stays on dirt. */
+function expectRouteOnDirt(
+  path: readonly Vec2[],
+  obstacles: ReturnType<typeof getActiveObstacles>,
+): void {
+  for (const [index, waypoint] of path.entries()) {
+    expect(isPointOnPath(waypoint, FARM_PATH_PATCHES, 0.02)).toBe(true);
+    const previous = path[index - 1];
+    if (previous) {
+      expectLegOnDirt(previous, waypoint, obstacles);
+    }
+  }
+}
+
 describe('farm dirt path network', () => {
   it('connects every patch into one network and serves every service point from dirt', () => {
     expect(arePathsConnected(FARM_PATH_PATCHES)).toBe(true);
@@ -87,38 +129,7 @@ describe('farm dirt path network', () => {
     for (const [from, to] of routes) {
       const path = planDirtPath(from, to, obstacles);
       expect(path.length).toBeGreaterThan(0);
-      // Every waypoint, and every leg between waypoints, stays on dirt.
-      let cursor = path[0];
-      for (const waypoint of path) {
-        expect(isPointOnPath(waypoint, FARM_PATH_PATCHES, 0.02)).toBe(true);
-        if (!cursor) {
-          cursor = waypoint;
-          continue;
-        }
-        const steps = Math.max(
-          1,
-          Math.ceil(
-            Math.hypot(waypoint.x - cursor.x, waypoint.z - cursor.z) / 0.12,
-          ),
-        );
-        for (let i = 0; i <= steps; i += 1) {
-          const t = i / steps;
-          const sample = {
-            x: cursor.x + (waypoint.x - cursor.x) * t,
-            z: cursor.z + (waypoint.z - cursor.z) * t,
-          };
-          expect(isPointOnPath(sample, FARM_PATH_PATCHES, 0.02)).toBe(true);
-          for (const obstacle of obstacles) {
-            const inside =
-              sample.x > obstacle.minX &&
-              sample.x < obstacle.maxX &&
-              sample.z > obstacle.minZ &&
-              sample.z < obstacle.maxZ;
-            expect(inside).toBe(false);
-          }
-        }
-        cursor = waypoint;
-      }
+      expectRouteOnDirt(path, obstacles);
     }
   });
 

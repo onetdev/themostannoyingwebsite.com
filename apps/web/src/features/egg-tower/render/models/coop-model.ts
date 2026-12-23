@@ -1,9 +1,12 @@
 import * as THREE from 'three';
 import {
   CHICKEN_GATE_TILE,
+  CHICKEN_YARD_FENCE_RUNS,
   COOP_PLOT_HALF_DEPTH,
   COOP_PLOT_HALF_WIDTH,
   COOP_YARD_ROAM,
+  FARM_LAYOUT,
+  tileRectToWorld,
 } from '../../game';
 import { BILLBOARD_PITCH } from '../core/camera';
 import {
@@ -101,46 +104,34 @@ function addYardFence(
   layout: CoopYardLayout,
 ): void {
   const { gl, geometries, materials } = world;
-  const { halfWidth, halfDepth, gateMinZ, gateMaxZ } = layout;
-  addYardFenceRun(world, parent, {
-    axis: 'x',
-    fixed: -halfDepth,
-    from: -halfWidth,
-    to: halfWidth,
-  });
-  addYardFenceRun(world, parent, {
-    axis: 'x',
-    fixed: halfDepth,
-    from: -halfWidth,
-    to: halfWidth,
-  });
-  addYardFenceRun(world, parent, {
-    axis: 'z',
-    fixed: halfWidth,
-    from: -halfDepth,
-    to: halfDepth,
-  });
-  // West fence keeps a 1-tile gate opening beside the coop.
-  addYardFenceRun(world, parent, {
-    axis: 'z',
-    fixed: -halfWidth,
-    from: -halfDepth,
-    to: gateMinZ,
-  });
-  addYardFenceRun(world, parent, {
-    axis: 'z',
-    fixed: -halfWidth,
-    from: gateMaxZ,
-    to: halfDepth,
-  });
+  const { halfWidth, halfDepth } = layout;
+  // Fence geometry comes from the shared yard fence runs, converted from world
+  // tiles into this coop's local space so rendering and collision agree.
+  const center = FARM_LAYOUT.coops[0] ?? { x: 0, z: 0 };
+  for (const run of CHICKEN_YARD_FENCE_RUNS) {
+    const bounds = tileRectToWorld(run);
+    const minX = bounds.minX - center.x;
+    const maxX = bounds.maxX - center.x;
+    const minZ = bounds.minZ - center.z;
+    const maxZ = bounds.maxZ - center.z;
+    const width = maxX - minX;
+    const depth = maxZ - minZ;
+    const isHorizontal = width >= depth;
+    addYardFenceRun(world, parent, {
+      axis: isHorizontal ? 'x' : 'z',
+      fixed: isHorizontal ? (minZ + maxZ) / 2 : (minX + maxX) / 2,
+      from: isHorizontal ? minX : minZ,
+      to: isHorizontal ? maxX : maxZ,
+    });
+  }
 
   const posts: Array<[number, number]> = [
     [-halfWidth, -halfDepth],
     [halfWidth, -halfDepth],
     [-halfWidth, halfDepth],
     [halfWidth, halfDepth],
-    [-halfWidth, gateMinZ],
-    [-halfWidth, gateMaxZ],
+    [-halfWidth, layout.gateMinZ],
+    [-halfWidth, layout.gateMaxZ],
     [0, -halfDepth],
     [-halfWidth, 0],
     [halfWidth, 0],

@@ -91,6 +91,56 @@ function isStationReachable(
   return false;
 }
 
+/** True when every sampled point of a straight leg is on dirt and clear. */
+function isLegOnDirt(
+  from: Vec2,
+  to: Vec2,
+  obstacles: ReturnType<typeof getActiveObstacles>,
+): boolean {
+  const steps = Math.max(
+    1,
+    Math.ceil(Math.hypot(to.x - from.x, to.z - from.z) / 0.05),
+  );
+  for (let i = 0; i <= steps; i += 1) {
+    const t = i / steps;
+    const x = from.x + (to.x - from.x) * t;
+    const z = from.z + (to.z - from.z) * t;
+    if (!isPointOnPath({ x, z }, FARM_PATH_PATCHES, 0.02)) {
+      return false;
+    }
+    if (
+      obstacles.some(
+        (o) => x > o.minX && x < o.maxX && z > o.minZ && z < o.maxZ,
+      )
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/** Plans one route and asserts its waypoints and legs all stay on dirt. */
+function expectPlannedRouteOnDirt(
+  from: Vec2,
+  to: Vec2,
+  obstacles: ReturnType<typeof getActiveObstacles>,
+  route: [number, number],
+): void {
+  const path = planDirtPath(from, to, obstacles);
+  expect({ route, length: path.length > 0 }).toEqual({ route, length: true });
+  for (const waypoint of path) {
+    expect(isPointOnPath(waypoint, FARM_PATH_PATCHES, 0.02)).toBe(true);
+  }
+  for (const [index, waypoint] of path.entries()) {
+    const previous = path[index - 1];
+    if (!previous) continue;
+    expect({
+      route,
+      segment: isLegOnDirt(previous, waypoint, obstacles),
+    }).toEqual({ route, segment: true });
+  }
+}
+
 describe('egg tower map layout', () => {
   it('ships a single chicken area whose 8×6 yard is walkable around the raised house', () => {
     const base = createInitialState();
@@ -253,53 +303,10 @@ describe('egg tower map layout', () => {
       getTrashPoint(),
       AUTOMATION_DEFINITIONS.harvester.home,
     ];
-    const isInsideSinglePatch = (from: Vec2, to: Vec2) => {
-      const steps = Math.max(
-        1,
-        Math.ceil(Math.hypot(to.x - from.x, to.z - from.z) / 0.05),
-      );
-      // Routes may cross the shared seam between two tile patches, but every
-      // sample must stay on dirt (with a small inset) and clear obstacles.
-      for (let i = 0; i <= steps; i += 1) {
-        const t = i / steps;
-        const x = from.x + (to.x - from.x) * t;
-        const z = from.z + (to.z - from.z) * t;
-        if (!isPointOnPath({ x, z }, FARM_PATH_PATCHES, 0.02)) {
-          return false;
-        }
-        if (
-          obstacles.some(
-            (o) => x > o.minX && x < o.maxX && z > o.minZ && z < o.maxZ,
-          )
-        ) {
-          return false;
-        }
-      }
-      return true;
-    };
-    for (let i = 0; i < points.length; i += 1) {
-      for (let j = i + 1; j < points.length; j += 1) {
-        const from = points[i] as Vec2;
-        const to = points[j] as Vec2;
-        const path = planDirtPath(from, to, obstacles);
-        expect({ route: [i, j], length: path.length > 0 }).toEqual({
-          route: [i, j],
-          length: true,
-        });
-        // The planned route only contains walkable dirt cells.
-        for (const waypoint of path) {
-          expect(isPointOnPath(waypoint, FARM_PATH_PATCHES, 0.02)).toBe(true);
-        }
-        // Every leg between consecutive waypoints stays on dirt and clear.
-        for (let k = 1; k < path.length; k += 1) {
-          const previous = path[k - 1];
-          const waypoint = path[k];
-          if (!previous || !waypoint) continue;
-          expect({
-            route: [i, j],
-            segment: isInsideSinglePatch(previous, waypoint),
-          }).toEqual({ route: [i, j], segment: true });
-        }
+    for (const [i, from] of points.entries()) {
+      for (const [j, to] of points.entries()) {
+        if (j <= i) continue;
+        expectPlannedRouteOnDirt(from, to, obstacles, [i, j]);
       }
     }
   });

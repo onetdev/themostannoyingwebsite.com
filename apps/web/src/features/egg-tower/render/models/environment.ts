@@ -1,8 +1,12 @@
 import * as THREE from 'three';
 import {
+  CUSTOMER_PAVEMENT_TILE_RECT,
+  CUSTOMER_ROAD_TILE_RECT,
   FARM_BOUNDS,
   FARM_LAYOUT,
   TILE_SIZE,
+  TRUCK_GATE_TILE_RECT,
+  tileRectToWorld,
   WILDFLOWER_TILES,
 } from '../../game';
 import { addMesh } from '../core/mesh';
@@ -16,26 +20,36 @@ import { getWheatModelAssets } from './corn-model';
 import { createPerimeterFence } from './fence';
 import { createGroundMaterial } from './ground-textures';
 
-function addCustomerRoad(world: FarmWorld) {
+const PAVEMENT_BOUNDS = tileRectToWorld(CUSTOMER_PAVEMENT_TILE_RECT);
+const ROAD_BOUNDS = tileRectToWorld(CUSTOMER_ROAD_TILE_RECT);
+const TRUCK_GATE_BOUNDS = tileRectToWorld(TRUCK_GATE_TILE_RECT);
+
+function addPavementSurface(world: FarmWorld) {
   const { gl, scene, geometries, materials } = world;
   const { z: roadZ, depth: roadDepth } = CUSTOMER_ROAD;
   const roadNorthEdge = roadZ - roadDepth / 2;
   const roadSouthEdge = roadZ + roadDepth / 2;
-
-  // Broad paved pavement between the fence and the road so the whole queue
-  // can wait on it.
   const pavementDepth = CUSTOMER_PAVEMENT.endZ - CUSTOMER_PAVEMENT.startZ;
   const pavementZ = (CUSTOMER_PAVEMENT.startZ + CUSTOMER_PAVEMENT.endZ) / 2;
+  const pavementWidth = PAVEMENT_BOUNDS.maxX - PAVEMENT_BOUNDS.minX;
+  const pavementCenterX = (PAVEMENT_BOUNDS.minX + PAVEMENT_BOUNDS.maxX) / 2;
+
+  // Paved customer row between the fence and the road, drawn from the shared
+  // map tile rect so it always spans the decorated map edges.
   const pavement = addMesh(gl, {
     parent: scene,
     geometry: geometries.ground,
     program: materials.sidewalk,
-    position: [0, 0.004, pavementZ],
-    scale: [1, pavementDepth / GROUND_DEPTH, 1],
+    position: [pavementCenterX, 0.004, pavementZ],
+    scale: [pavementWidth / GROUND_WIDTH, pavementDepth / GROUND_DEPTH, 1],
   });
   pavement.rotation.x = -Math.PI / 2;
-  // Pavement joints sit on the 1×1 tile edges.
-  for (let x = FARM_BOUNDS.minX; x <= FARM_BOUNDS.maxX; x += TILE_SIZE) {
+  // Pavement joints sit on the 1×1 tile edges across the paved row.
+  for (
+    let x = PAVEMENT_BOUNDS.minX;
+    x <= PAVEMENT_BOUNDS.maxX;
+    x += TILE_SIZE
+  ) {
     addMesh(gl, {
       parent: scene,
       geometry: geometries.box,
@@ -45,12 +59,13 @@ function addCustomerRoad(world: FarmWorld) {
     });
   }
 
+  const roadWidth = ROAD_BOUNDS.maxX - ROAD_BOUNDS.minX;
   const road = addMesh(gl, {
     parent: scene,
     geometry: geometries.ground,
     program: materials.road,
-    position: [0, 0.003, roadZ],
-    scale: [1, roadDepth / GROUND_DEPTH, 1],
+    position: [(ROAD_BOUNDS.minX + ROAD_BOUNDS.maxX) / 2, 0.003, roadZ],
+    scale: [roadWidth / GROUND_WIDTH, roadDepth / GROUND_DEPTH, 1],
   });
   road.rotation.x = -Math.PI / 2;
 
@@ -59,18 +74,22 @@ function addCustomerRoad(world: FarmWorld) {
     parent: scene,
     geometry: geometries.box,
     program: materials.curb,
-    position: [0, 0.05, roadNorthEdge - 0.02],
-    scale: [GROUND_WIDTH, 0.1, 0.1],
+    position: [pavementCenterX, 0.05, roadNorthEdge - 0.02],
+    scale: [pavementWidth, 0.1, 0.1],
   });
   addMesh(gl, {
     parent: scene,
     geometry: geometries.box,
     program: materials.curb,
-    position: [0, 0.05, roadSouthEdge + 0.04],
-    scale: [GROUND_WIDTH, 0.1, 0.12],
+    position: [
+      (ROAD_BOUNDS.minX + ROAD_BOUNDS.maxX) / 2,
+      0.05,
+      roadSouthEdge + 0.04,
+    ],
+    scale: [roadWidth, 0.1, 0.12],
   });
   // Dashed centre line dividing the two traffic directions.
-  for (let x = FARM_BOUNDS.minX; x <= FARM_BOUNDS.maxX; x += 2) {
+  for (let x = ROAD_BOUNDS.minX; x <= ROAD_BOUNDS.maxX; x += 2) {
     addMesh(gl, {
       parent: scene,
       geometry: geometries.box,
@@ -103,6 +122,23 @@ function addCustomerRoad(world: FarmWorld) {
       }
     }
   }
+
+  // The truck gate strip sits on the top edge of the crosswalk cell.
+  addMesh(gl, {
+    parent: scene,
+    geometry: geometries.box,
+    program: materials.gate,
+    position: [
+      (TRUCK_GATE_BOUNDS.minX + TRUCK_GATE_BOUNDS.maxX) / 2,
+      0.06,
+      (TRUCK_GATE_BOUNDS.minZ + TRUCK_GATE_BOUNDS.maxZ) / 2,
+    ],
+    scale: [
+      TRUCK_GATE_BOUNDS.maxX - TRUCK_GATE_BOUNDS.minX,
+      0.12,
+      TRUCK_GATE_BOUNDS.maxZ - TRUCK_GATE_BOUNDS.minZ,
+    ],
+  });
 }
 
 function addWheatField(world: FarmWorld) {
@@ -493,7 +529,7 @@ export function createStaticEnvironment(world: FarmWorld): StaticEnvironment {
   });
   groundMesh.rotation.x = -Math.PI / 2;
 
-  addCustomerRoad(world);
+  addPavementSurface(world);
   addWheatField(world);
   addPond(world);
   const gate = addGate(world);
