@@ -46,20 +46,23 @@ describe('egg-tower content contracts', () => {
     }
   });
 
-  it('gives the chicken area three distinct pads west of its yard corner', () => {
+  it('gives the chicken area its coop pad row on the west edge of the yard', () => {
     const state = createInitialState();
     for (const [index, coop] of state.coops.entries()) {
-      const positions = (['hen', 'quota', 'storage'] as const).map((kind) => {
-        const id = coopStationId(index, kind);
-        expect(id).toBeTruthy();
-        return getCoopPadPosition(coop, kind);
-      });
-      const keys = new Set(positions.map((p) => `${p.x},${p.z}`));
-      expect(keys.size).toBe(3);
-      for (const point of positions) {
-        expect(point.x).toBeLessThan(coop.x);
-        expect(point.z).toBeGreaterThan(coop.z - 3);
-        expect(point.z).toBeLessThan(coop.z + 3);
+      const id = coopStationId(index, 'hen');
+      expect(id).toBeTruthy();
+      const hen = getCoopPadPosition(coop, 'hen');
+      expect(hen.x).toBeLessThan(coop.x);
+      const pads = [
+        PAD_TILES['egg-storage-1'],
+        PAD_TILES['egg-storage-2'],
+        PAD_TILES['upgrade-coop'],
+        PAD_TILES['add-hen'],
+      ];
+      const keys = new Set(pads.map((p) => `${p?.tx},${p?.tz}`));
+      expect(keys.size).toBe(4);
+      for (const tile of pads) {
+        expect(tile).toBeDefined();
       }
     }
   });
@@ -70,7 +73,7 @@ describe('egg-tower content contracts', () => {
     const ids = stationIds(state);
     expect(ids.has('data-center')).toBe(true);
     expect(ids.has('barn-plot')).toBe(true);
-    expect(ids.has('tool-scythe')).toBe(true);
+    expect(ids.has('scythe')).toBe(true);
     expect(ids.has('silo')).toBe(true);
     for (const id of ids) {
       if (id.startsWith('upgrade-')) {
@@ -87,9 +90,9 @@ describe('egg-tower content contracts', () => {
     expect(titles.barn).toBeTruthy();
     expect(titles.scythe).toBeTruthy();
     expect(titles.silo).toBeTruthy();
-    expect(titles.hen).toBeTruthy();
-    expect(titles.quota).toBeTruthy();
-    expect(titles.storage).toBeTruthy();
+    expect(titles.addHen).toBeTruthy();
+    expect(titles.coop).toBeTruthy();
+    expect(titles.storage['egg-storage']).toBeTruthy();
   });
 
   it('lists the expected showcase rows including cow and wheat', () => {

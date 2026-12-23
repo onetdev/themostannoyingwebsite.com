@@ -4,6 +4,7 @@ import {
   fireEmployee,
   type GameState,
   getDerivedStats,
+  getDerivedStatsForState,
   getPurchaseStations,
   getSiloCapacity,
   LOAN_OFFERS,
@@ -13,7 +14,7 @@ import {
   takeLoan,
 } from '.';
 import { FARM_LAYOUT } from './config';
-import { getFrontCustomer } from './sim/sim-customers';
+import { getFrontCustomer, orderProductsForState } from './sim/sim-customers';
 import { createInitialState, stepSimulation } from './sim/simulation';
 import {
   buyStation,
@@ -110,25 +111,22 @@ describe('egg tower one-at-a-time queue + orders', () => {
       ...withBarn(createInitialState()),
       upgrades: {
         ...createInitialState().upgrades,
-        market: 3,
       },
       buildings: {
         ...withBarn(createInitialState()).buildings,
         bakery: true,
         dairy: {
+          ...withBarn(createInitialState()).buildings.dairy,
           built: true,
-          cows: 0,
+          cows: 1,
           milk: 0,
-          level: 1,
-          bank: 0,
-          fillTimer: 0,
         },
+        milkStorage1: true,
       },
     };
-    const customer = stepMany(withSpecialty, 4).market.customers.find(
-      (c) => c.id > 1,
-    );
-    expect(customer?.order.map((line) => line.product)).toEqual(
+    // The order pool follows the farm's buildings; each customer then picks
+    // a subset of lines, so assert the pool rather than one customer's order.
+    expect(orderProductsForState(withSpecialty)).toEqual(
       expect.arrayContaining([
         'cookedEgg',
         'bread',
@@ -137,6 +135,10 @@ describe('egg tower one-at-a-time queue + orders', () => {
         'butter',
       ]),
     );
+    const customer = stepMany(withSpecialty, 4).market.customers.find(
+      (c) => c.id > 1,
+    );
+    expect(customer?.order.length).toBeGreaterThan(0);
   });
 
   it('sells specialty products from the stand for a matching order', () => {
@@ -174,11 +176,9 @@ describe('egg tower buildings, wheat and feeding', () => {
     expect(state.buildings.barnBuilt).toBe(false);
     const stations = getPurchaseStations(state).map((s) => s.id);
     expect(stations).toContain('barn-plot');
-    expect(stations).toContain('tool-scythe');
+    expect(stations).toContain('scythe');
     expect(stations).toContain('silo');
-    expect(stations).toContain('upgrade-kitchen');
-    expect(stations).not.toContain('upgrade-bakery');
-    expect(stations).not.toContain('upgrade-dairy');
+    expect(stations).not.toContain('upgrade-kitchen');
     expect(stations).not.toContain('bakery');
     const bought = buyStation(state, 'barn-plot');
     expect(bought.buildings.barnBuilt).toBe(true);
@@ -342,15 +342,15 @@ describe('egg tower hand-picking, harvester and new upgrades', () => {
       },
     };
     const pad = getPurchaseStations(rich).find(
-      (station) => station.id === 'automation-harvester',
+      (station) => station.id === 'upgrade-harvester',
     );
-    if (!pad) throw new Error('expected harvester pad');
+    if (!pad) throw new Error('expected harvester upgrade pad');
     expect(pad.locked).toBe(false);
     const hired = stepMany(
       place(rich, { x: pad.x, z: pad.z }),
       PURCHASE_DWELL_SECONDS + 6,
     );
-    expect(hired.automation.harvester).toBe(true);
+    expect(hired.upgrades.harvester).toBeGreaterThanOrEqual(2);
     const working: GameState = {
       ...hired,
       worker: { ...hired.worker, x: 0.5, z: 8.5 },
@@ -398,57 +398,62 @@ describe('egg tower hand-picking, harvester and new upgrades', () => {
     expect(fired.buildings.silo.wheat).toBe(5);
   });
 
-  it('unlocks new upgrade pads only when their building exists', () => {
+  it('offers the new upgrade tracks only when their building exists', () => {
     const state = createInitialState();
     const ids = getPurchaseStations(state).map((station) => station.id);
-    expect(ids).toContain('upgrade-coldCellar');
-    expect(ids).toContain('upgrade-irrigation');
-    expect(ids).toContain('upgrade-guardDog');
-    expect(ids).not.toContain('upgrade-bakery');
-    expect(ids).not.toContain('upgrade-dairy');
+    expect(ids).not.toContain('upgrade-coldCellar');
+    expect(ids).not.toContain('upgrade-coop');
+    expect(ids).not.toContain('upgrade-kitchen');
+    expect(ids).not.toContain('upgrade-harvester');
     const built: GameState = {
       ...state,
+      stats: { ...state.stats, wheatHarvested: 20 },
       buildings: {
         ...state.buildings,
         barnBuilt: true,
-        bakery: true,
-        dairy: { ...state.buildings.dairy, built: true },
+        chickenArea: true,
+        coldCellar: true,
       },
+      coops: state.coops.map((coop) => ({ ...coop, unlocked: true })),
     };
     const builtIds = getPurchaseStations(built).map((station) => station.id);
-    expect(builtIds).toContain('upgrade-bakery');
-    expect(builtIds).toContain('upgrade-dairy');
+    expect(builtIds).toContain('upgrade-kitchen');
+    expect(builtIds).toContain('upgrade-coop');
+    expect(builtIds).toContain('upgrade-harvester');
+    expect(builtIds).toContain('upgrade-coldCellar');
   });
 
-  it('scales rot, wheat, weasels and specialty batches from the new upgrades', () => {
+  it('derives base-only stats and applies well/storage/trash bonuses from state', () => {
     const base = getDerivedStats(createInitialState().upgrades);
     const upgraded = getDerivedStats({
       ...createInitialState().upgrades,
       coldCellar: 3,
-      irrigation: 3,
-      guardDog: 3,
-      bakery: 3,
-      dairy: 3,
+      trash: 3,
     });
     expect(upgraded.rotMultiplier).toBeLessThan(base.rotMultiplier);
-    expect(upgraded.wheatRegrowSeconds).toBeLessThan(base.wheatRegrowSeconds);
-    expect(upgraded.wheatYield).toBeGreaterThan(base.wheatYield);
-    expect(upgraded.handPickSeconds).toBeLessThan(base.handPickSeconds);
-    expect(upgraded.weaselIntervalMultiplier).toBeGreaterThan(
+    expect(upgraded.trashCapacity).toBe(15);
+    // Base-only economy: removed tracks no longer move these values.
+    expect(upgraded.wheatRegrowSeconds).toBe(base.wheatRegrowSeconds);
+    expect(upgraded.wheatYield).toBe(base.wheatYield);
+    expect(upgraded.handPickSeconds).toBe(base.handPickSeconds);
+    expect(upgraded.weaselIntervalMultiplier).toBe(
       base.weaselIntervalMultiplier,
     );
-    expect(upgraded.weaselProtectedHens).toBeGreaterThan(
-      base.weaselProtectedHens,
-    );
     expect(upgraded.starChance).toBe(base.starChance);
-    expect(upgraded.marketingStarChanceBonus).toBe(
-      base.marketingStarChanceBonus,
-    );
-    expect(upgraded.marketingOrderBonus).toBe(base.marketingOrderBonus);
-    expect(upgraded.bakeDuration).toBeLessThan(base.bakeDuration);
-    expect(upgraded.cheeseChurnDuration).toBeLessThan(base.cheeseChurnDuration);
-    expect(upgraded.bakeryBatch).toBeGreaterThan(0);
-    expect(upgraded.dairyBatch).toBeGreaterThan(0);
+    const built = getDerivedStatsForState({
+      upgrades: createInitialState().upgrades,
+      buildings: {
+        ...createInitialState().buildings,
+        wellBuilt: true,
+        eggStorage1: true,
+        eggStorage2: true,
+        milkStorage1: true,
+        milkStorage2: true,
+      },
+    });
+    expect(built.wheatRegrowSeconds).toBeLessThan(base.wheatRegrowSeconds);
+    expect(built.wheatYield).toBeGreaterThan(base.wheatYield);
+    expect(built.milkCapacity).toBeGreaterThan(base.milkCapacity);
   });
 
   it('slows coop rot with the cold cellar upgrade', () => {
@@ -473,7 +478,7 @@ describe('egg tower hand-picking, harvester and new upgrades', () => {
     expect(cellar.coops[0]?.rotten).toBeLessThan(plain.coops[0]?.rotten ?? 0);
   });
 
-  it('bakes bread in bigger batches with the bakery upgrade', () => {
+  it('bakes bread from flour and raw eggs once the bakery is built', () => {
     const state = createInitialState();
     const base: GameState = {
       ...state,
@@ -499,15 +504,7 @@ describe('egg tower hand-picking, harvester and new upgrades', () => {
         bread: 0,
       },
     };
-    const plain = stepMany(base, 10);
-    const upgraded = stepMany(
-      {
-        ...base,
-        upgrades: { ...base.upgrades, bakery: 3 },
-      },
-      10,
-    );
-    expect(upgraded.kitchen.bread).toBeGreaterThan(0);
-    expect(upgraded.kitchen.bread).toBeGreaterThan(plain.kitchen.bread);
+    const baked = stepMany(base, 10);
+    expect(baked.kitchen.bread).toBeGreaterThan(0);
   });
 });

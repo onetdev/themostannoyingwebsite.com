@@ -39,6 +39,7 @@ export const SHOWCASE_ROWS: readonly ShowcaseRow[] = [
   { id: 'barn', levels: KITCHEN_MAX_LEVEL },
   { id: 'tower', levels: DATA_CENTER_MAX_LEVEL },
   { id: 'silo', levels: SILO_MAX_LEVEL },
+  // Cattle-area display name; GLB files stay `dairy-l1..l3` (no file rename).
   { id: 'dairy', levels: DAIRY_MAX_LEVEL },
   { id: 'bakery', levels: 1 },
   { id: 'stand', levels: 1 },
