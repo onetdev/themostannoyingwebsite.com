@@ -1,9 +1,9 @@
+import { DAWN, DAY_LENGTH_SECONDS, DUSK } from '../clock';
 import {
   AUTOMATION_DEFINITIONS,
   COOP_CAPACITY_PER_LEVEL,
   CUSTOMER_EXIT,
   DATA_CENTER_MAX_LEVEL,
-  DAY_SECONDS,
   EGG_ROT_SECONDS,
   FARM_LAYOUT,
   getBarnSiloPoint,
@@ -50,11 +50,6 @@ import type {
   MarketState,
   SimulationEvent,
 } from '../types';
-import {
-  DAY_NIGHT_CYCLE_SECONDS,
-  getCyclePhase,
-  MORNING_PHASE,
-} from './day-cycle';
 import { getFrontCustomer, getQueueCustomers } from './sim-customers';
 import { fireEmployee } from './sim-employees';
 import { sleepThroughNight } from './sim-tick';
@@ -749,8 +744,8 @@ describe('egg tower simulation', () => {
     const state = withChickenArea(createInitialState());
     const stocked: GameState = {
       ...state,
-      // 0.65 of the 120s cycle is inside the midnight night window.
-      elapsed: 78,
+      // 0.8 of the day is night (dusk 0.75 to dawn 0.25).
+      timeOfDay: 0.8,
       nextWeaselTimer: 0.1,
       coops: state.coops.map((coop, index) =>
         index === 0 ? { ...coop, hens: 3 } : coop,
@@ -766,7 +761,7 @@ describe('egg tower simulation', () => {
     const state = withChickenArea(createInitialState());
     const stocked: GameState = {
       ...state,
-      elapsed: 78,
+      timeOfDay: 0.8,
       nextWeaselTimer: 0.05,
       coops: state.coops.map((coop, index) =>
         index === 0 ? { ...coop, hens: 4 } : coop,
@@ -813,7 +808,7 @@ describe('egg tower simulation', () => {
     const state = withChickenArea(createInitialState());
     const daytime: GameState = {
       ...state,
-      elapsed: 15,
+      timeOfDay: 0.3,
       nextWeaselTimer: 0.1,
       coops: state.coops.map((coop) => ({ ...coop, hens: 5 })),
     };
@@ -833,7 +828,7 @@ describe('egg tower simulation', () => {
     const state = withChickenArea(createInitialState());
     const locked: GameState = {
       ...state,
-      elapsed: 78,
+      timeOfDay: 0.8,
       nextWeaselTimer: 0.1,
       cheats: { ...state.cheats, timeOverride: 'noon' },
       coops: state.coops.map((coop) => ({ ...coop, hens: 5 })),
@@ -858,7 +853,7 @@ describe('egg tower simulation', () => {
     };
     const dawn: GameState = {
       ...state,
-      elapsed: 113.5,
+      timeOfDay: 0.24,
       weasels: [weasel],
       coops: state.coops.map((coop, index) =>
         index === 0 ? { ...coop, hens: 5 } : coop,
@@ -872,7 +867,7 @@ describe('egg tower simulation', () => {
     const state = withChickenArea(createInitialState());
     const empty: GameState = {
       ...state,
-      elapsed: 78,
+      timeOfDay: 0.8,
       nextWeaselTimer: 0.1,
       coops: state.coops.map((coop) => ({ ...coop, hens: 0 })),
     };
@@ -886,7 +881,7 @@ describe('egg tower simulation', () => {
     const derived = getDerivedStats(state.upgrades);
     const night: GameState = {
       ...state,
-      elapsed: 78,
+      timeOfDay: 0.8,
       market: {
         ...state.market,
         nextCustomerTimer: 0.1,
@@ -1472,12 +1467,12 @@ describe('egg tower simulation', () => {
     expect(getPayrollPerMinute(poor)).toBeGreaterThan(0);
 
     // Wallet cannot cover payroll ($7): payroll is flagged and wages are unpaid.
-    const partial = stepMany({ ...poor, coins: 1 }, DAY_SECONDS + 0.2);
+    const partial = stepMany({ ...poor, coins: 1 }, DAY_LENGTH_SECONDS + 0.2);
     expect(partial.accounting.payrollUnpaid).toBe(true);
     expect(partial.accounting.negativeStreak).toBe(1);
     expect(partial.gameOver).toBe(false);
 
-    const next = stepMany({ ...poor, coins: 0.1 }, DAY_SECONDS + 0.2);
+    const next = stepMany({ ...poor, coins: 0.1 }, DAY_LENGTH_SECONDS + 0.2);
     expect(next.accounting.payrollUnpaid).toBe(true);
 
     const funded = {
@@ -1485,7 +1480,7 @@ describe('egg tower simulation', () => {
       coins: 10,
       kitchen: { ...state.kitchen, raw: 3, cooked: 0, cookTimer: 0 },
     };
-    const charged = stepMany(funded, DAY_SECONDS);
+    const charged = stepMany(funded, DAY_LENGTH_SECONDS);
     expect(charged.accounting.payrollUnpaid).toBe(false);
     expect(charged.accounting.negativeStreak).toBe(0);
     expect(charged.coins).toBeLessThan(10);
@@ -1499,15 +1494,15 @@ describe('egg tower simulation', () => {
       automation: { ...state.automation, autoCook: true },
     };
 
-    const firstDay = stepMany(poor, DAY_SECONDS + 0.2);
+    const firstDay = stepMany(poor, DAY_LENGTH_SECONDS + 0.2);
     expect(firstDay.gameOver).toBe(false);
     expect(firstDay.accounting.negativeStreak).toBe(1);
 
-    const secondDay = stepMany(firstDay, DAY_SECONDS);
+    const secondDay = stepMany(firstDay, DAY_LENGTH_SECONDS);
     expect(secondDay.accounting.negativeStreak).toBe(2);
     expect(secondDay.gameOver).toBe(false);
 
-    const thirdDay = stepMany(secondDay, DAY_SECONDS);
+    const thirdDay = stepMany(secondDay, DAY_LENGTH_SECONDS);
     expect(thirdDay.accounting.negativeStreak).toBe(3);
     expect(thirdDay.gameOver).toBe(true);
 
@@ -1526,7 +1521,6 @@ describe('egg tower simulation', () => {
         ...state.accounting,
         payrollUnpaid: true,
         negativeStreak: 2,
-        timer: 0,
       },
       worker: {
         ...state.worker,
@@ -2013,14 +2007,14 @@ describe('egg tower wheat field speed and sleep', () => {
     const state = withChickenArea(createInitialState());
     const evening: GameState = {
       ...state,
-      elapsed: DAY_NIGHT_CYCLE_SECONDS * 0.6,
+      timeOfDay: 0.8,
     };
     const slept = sleepThroughNight(evening);
-    expect(getCyclePhase(slept.elapsed)).toBeCloseTo(MORNING_PHASE, 6);
-    expect(slept.elapsed).toBeGreaterThan(evening.elapsed);
+    expect(slept.timeOfDay).toBeCloseTo(DAWN, 6);
+    expect(slept.day).toBe(evening.day + 1);
     expect(getQueueCustomers(slept.market.customers)).toHaveLength(0);
 
-    const daytime: GameState = { ...state, elapsed: 10 };
+    const daytime: GameState = { ...state, timeOfDay: 0.5 };
     expect(sleepThroughNight(daytime)).toBe(daytime);
   });
 });

@@ -13,6 +13,7 @@ import type {
   LoanState,
   ProductId,
 } from '../types';
+import { addIncome } from './ledger';
 
 /** Each built data-center block adds 10% to every sale, up to 1.5x at level 5. */
 export const DATA_CENTER_PRICE_MULTIPLIER_PER_LEVEL = 0.1;
@@ -193,6 +194,7 @@ export function applySaleProceeds(
   const wallet = roundCurrency(roundedGross - totalGarnish);
   state.coins = roundCurrency(state.coins + wallet);
   state.stats.coinsEarned += wallet;
+  addIncome(state.accounting, wallet);
   if (state.coins >= 0) {
     state.accounting.negativeStreak = 0;
     state.accounting.payrollUnpaid = false;

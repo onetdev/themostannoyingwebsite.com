@@ -1,3 +1,4 @@
+import { advanceClock, isEvening, sleepToDawn } from '../clock';
 import { getDerivedStats } from '../config';
 import { updatePurchaseBanks } from '../stations';
 import { createStatHistory, recordStatHistory } from '../stats-history';
@@ -9,12 +10,12 @@ import type {
   GameState,
   SimulationEvent,
 } from '../types';
-import { isEvening, sleepUntilMorning } from './day-cycle';
+import { rollOverDay } from './day-rollover';
 import { updatePondFeeding } from './pond';
 import { dismissCustomerQueue, updateCustomers } from './sim-customers';
 import { updateEmployees } from './sim-employees';
 import { updateCoops, updateDairy, updateWheatField } from './sim-farm';
-import { applyOperatingCosts, updateKitchen } from './sim-kitchen';
+import { updateKitchen } from './sim-kitchen';
 import { updateRottenEggs } from './sim-rot';
 import { updateTruck } from './sim-truck';
 import { moveWorker, updateWorkerInteractions } from './sim-worker';
@@ -52,16 +53,24 @@ export function advanceRequestTruckCooldown(
 /**
  * Sleep action (exposed for the UI; the pad station itself is bought by a
  * later lane). Free: available in the evening, advances the clock to the next
- * morning (phase 0.25) and dismisses the waiting customer queue. Returns the
- * same state untouched when it is not evening yet.
+ * dawn (day rollover + wages) and dismisses the waiting customer queue.
+ * Returns the same state untouched when it is not evening yet.
  */
 export function sleepThroughNight(state: GameState): GameState {
-  if (state.gameOver || !isEvening(state.elapsed, state.cheats.timeOverride)) {
+  if (
+    state.gameOver ||
+    !isEvening(state.timeOfDay, state.cheats.timeOverride)
+  ) {
+    return state;
+  }
+  const slept = sleepToDawn(state.timeOfDay, state.cheats.timeOverride);
+  if (slept.dawnsCrossed === 0) {
     return state;
   }
   const next: GameState = {
     ...state,
-    elapsed: sleepUntilMorning(state.elapsed, state.cheats.timeOverride),
+    timeOfDay: slept.timeOfDay,
+    accounting: { ...state.accounting },
     market: {
       ...state.market,
       customers: state.market.customers.map((customer) => ({
@@ -70,6 +79,7 @@ export function sleepThroughNight(state: GameState): GameState {
       })),
     },
   };
+  rollOverDay(next, slept.dawnsCrossed);
   dismissCustomerQueue(next);
   return next;
 }
@@ -81,9 +91,14 @@ export function advanceSimulation(
   events: SimulationEvent[] = [],
 ): GameState {
   const derived = getDerivedStats(state.upgrades);
+  const elapsed = state.gameOver ? state.elapsed : state.elapsed + dt;
+  const clock = state.gameOver
+    ? { timeOfDay: state.timeOfDay, dawnsCrossed: 0 }
+    : advanceClock(state.timeOfDay, dt);
   const next: GameState = {
     ...state,
-    elapsed: state.gameOver ? state.elapsed : state.elapsed + dt,
+    elapsed,
+    timeOfDay: clock.timeOfDay,
     automation: { ...state.automation },
     employees: employeesForState(state.employees),
     purchaseBanks: { ...state.purchaseBanks },
@@ -142,7 +157,7 @@ export function advanceSimulation(
   updatePurchaseBanks(next, dt, events);
   updatePondFeeding(next, dt, events);
   updateKitchen(next, dt, nearKitchen);
-  applyOperatingCosts(next, dt);
+  rollOverDay(next, clock.dawnsCrossed, events);
   next.explosions = next.explosions.filter(
     (explosion) => next.elapsed - explosion.startedAt < 1,
   );

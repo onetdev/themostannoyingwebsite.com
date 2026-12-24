@@ -1,13 +1,11 @@
 import {
   DAIRY_PRODUCT_CAPACITY,
-  DAY_SECONDS,
   type DerivedStats,
   FLOUR_CAPACITY,
   getBreadCapacity,
   getDerivedStats,
   STATION_POINTS,
 } from '../config';
-import { getPayrollPerMinute, roundCurrency } from '../economy';
 import type { GameState, KitchenState } from '../types';
 
 const MAX_RECIPE_BATCHES = 8;
@@ -308,30 +306,4 @@ function updateKitchen(
   kitchenRecipeRuns(state, canCook, dt);
 }
 
-function applyOperatingCosts(state: GameState, dt: number): void {
-  state.accounting.timer += dt;
-  if (state.accounting.timer < DAY_SECONDS) {
-    return;
-  }
-  state.accounting.timer -= DAY_SECONDS;
-
-  // Wages are the only daily cash cost; hens eat wheat from the silo instead.
-  const payroll = roundCurrency(getPayrollPerMinute(state));
-  const payrollUnpaid = state.coins < payroll;
-  state.coins = roundCurrency(state.coins - payroll);
-  if (state.coins < 0) {
-    state.accounting.payrollUnpaid = payrollUnpaid;
-    state.accounting.negativeStreak = Math.min(
-      3,
-      state.accounting.negativeStreak + 1,
-    );
-    if (state.accounting.negativeStreak >= 3 && !state.cheats.godMode) {
-      state.gameOver = true;
-    }
-  } else {
-    state.accounting.negativeStreak = 0;
-    state.accounting.payrollUnpaid = false;
-  }
-}
-
-export { applyOperatingCosts, updateKitchen };
+export { updateKitchen };

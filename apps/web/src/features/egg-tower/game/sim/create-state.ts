@@ -1,3 +1,4 @@
+import { DAWN } from '../clock';
 import {
   createDefaultAutomation,
   createDefaultUpgrades,
@@ -24,6 +25,8 @@ export function createInitialState(): GameState {
   return {
     version: EGG_TOWER_SAVE_VERSION,
     elapsed: 0,
+    timeOfDay: DAWN,
+    day: 1,
     coins: STARTING_COINS,
     gameOver: false,
     dataCenterLevel: 0,
@@ -44,9 +47,10 @@ export function createInitialState(): GameState {
     loans: [],
     explosions: [],
     accounting: {
-      timer: 0,
       payrollUnpaid: false,
       negativeStreak: 0,
+      incomeToday: 0,
+      expenseToday: 0,
     },
     weasels: [],
     nextWeaselTimer: WEASEL_FIRST_INTERVAL,

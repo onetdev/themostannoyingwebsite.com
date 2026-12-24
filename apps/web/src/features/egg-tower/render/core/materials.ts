@@ -95,7 +95,10 @@ export type ColorKey = keyof typeof COLORS;
 
 export type ToonMaterial = THREE.MeshToonMaterial;
 
-export type Materials = Record<ColorKey, ToonMaterial>;
+export type Materials = Record<ColorKey, ToonMaterial> & {
+  /** Atlas-textured merged terrain material (assigned by the environment). */
+  terrain?: ToonMaterial;
+};
 
 export interface SharedLighting {
   directional: THREE.DirectionalLight;
@@ -144,26 +147,28 @@ export function applyLighting(
   lighting: SharedLighting,
   dayNight: DayNightLighting,
 ): void {
-  const { sunColor, ambient, fog } = dayNight;
+  const { sunColor, fog, fillColor } = dayNight;
   const [sx, sy, sz] = sunColor;
-  // Night shifts the fill light toward a cool blue so shadows, the ground and
-  // the sky all read as moonlit rather than just dimmed.
-  const night = Math.min(1, Math.max(0, (0.58 - ambient) / 0.28));
-  const cool = 1 - night * 0.55;
   lighting.directional.color.setRGB(sx, sy, sz);
-  // The sun's position and shadow frustum are owned by the shadow-camera
-  // fitter (`core/shadow-camera.ts`), which refits them to the visible ground
-  // every frame. Only the colour and intensity live here.
-  lighting.directional.intensity = 1.25 * (0.35 + ambient);
-  lighting.hemisphere.color.setRGB(sx * 0.95 * cool, sy * 0.97, sz);
+  // Warm sun during the day; fades to zero through dusk/dawn. `castShadow`
+  // stays permanently enabled on the light and only the shadow intensity
+  // fades so nothing recompiles or pops.
+  lighting.directional.intensity = 2.4 * dayNight.sunIntensity;
+  lighting.directional.shadow.intensity = dayNight.shadowIntensity;
+  lighting.hemisphere.color.setRGB(fillColor[0], fillColor[1], fillColor[2]);
   lighting.hemisphere.groundColor.setRGB(
-    0.32 * cool,
-    0.4 * (1 - night * 0.35),
-    0.28 + night * 0.22,
+    0.32 * fillColor[0],
+    0.4 * fillColor[1],
+    0.28 * fillColor[2],
   );
-  lighting.hemisphere.intensity = 0.55 + ambient * 0.6;
-  lighting.ambient.color.setRGB(sx * 0.8, sy * 0.9, sz);
-  lighting.ambient.intensity = 0.22 + ambient * 0.35;
+  lighting.hemisphere.intensity =
+    (0.55 + dayNight.ambient * 0.6) * dayNight.fillIntensity;
+  lighting.ambient.color.setRGB(
+    fillColor[0] * 0.9,
+    fillColor[1] * 0.92,
+    fillColor[2] * 0.95,
+  );
+  lighting.ambient.intensity = 0.22 + dayNight.ambient * 0.35;
   lighting.fog.color.setRGB(fog[0], fog[1], fog[2]);
 }
 
@@ -174,9 +179,9 @@ export function applySceneLighting(
 ): void {
   applyLighting(lighting, dayNight);
   scene.background = new THREE.Color(
-    dayNight.sky[0],
-    dayNight.sky[1],
-    dayNight.sky[2],
+    dayNight.skyTop[0],
+    dayNight.skyTop[1],
+    dayNight.skyTop[2],
   );
   scene.fog = lighting.fog;
 }

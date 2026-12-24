@@ -1,3 +1,4 @@
+import { DAWN, wrapTimeOfDay } from './clock';
 import {
   AUTOMATION_ORDER,
   type AutomationId,
@@ -193,15 +194,17 @@ function readExplosions(raw: unknown): ExplosionState[] {
 function readAccounting(raw: unknown): AccountingState {
   if (!isRecord(raw)) {
     return {
-      timer: 0,
       payrollUnpaid: false,
       negativeStreak: 0,
+      incomeToday: 0,
+      expenseToday: 0,
     };
   }
   return {
-    timer: readNonNegative(raw.timer),
     payrollUnpaid: raw.payrollUnpaid === true,
     negativeStreak: clampInt(raw.negativeStreak, 0, 3),
+    incomeToday: readNonNegative(raw.incomeToday),
+    expenseToday: readNonNegative(raw.expenseToday),
   };
 }
 
@@ -928,6 +931,11 @@ export function parseSavedState(raw: unknown): GameState {
   const upgrades = readUpgrades(raw.upgrades);
   const derived = getDerivedStats(upgrades);
   const elapsed = readNonNegative(raw.elapsed);
+  const timeOfDay =
+    typeof raw.timeOfDay === 'number' && Number.isFinite(raw.timeOfDay)
+      ? wrapTimeOfDay(raw.timeOfDay)
+      : DAWN;
+  const day = Math.max(1, clampInt(raw.day, 1, 9_999_999));
   const stats = readStats(raw.stats, initial.stats);
   const buildings = readBuildings(raw.buildings, initial, upgrades.trash);
   // The coop only exists once the chicken area was bought; keep the flag the
@@ -968,6 +976,8 @@ export function parseSavedState(raw: unknown): GameState {
       cheated: isRecord(raw.cheats) && raw.cheats.cheated === true,
     },
     elapsed,
+    timeOfDay,
+    day,
     rngState:
       typeof raw.rngState === 'number' && Number.isFinite(raw.rngState)
         ? raw.rngState >>> 0

@@ -1,3 +1,4 @@
+import { isNight } from '../clock';
 import {
   CUSTOMER_ARRIVE_DISTANCE,
   CUSTOMER_COLOR_COUNT,
@@ -19,7 +20,6 @@ import type {
   OrderLine,
   ProductId,
 } from '../types';
-import { isNight } from './day-cycle';
 import { moveToward } from './motion';
 
 export interface CreateCustomerOptions {
@@ -205,7 +205,7 @@ function updateCustomerSpawns(
 ): void {
   const market = state.market;
   // No new customers head out at night; anyone already queued stays put.
-  if (isNight(state.elapsed, state.cheats.timeOverride)) {
+  if (isNight(state.timeOfDay, state.cheats.timeOverride)) {
     market.nextCustomerTimer = Math.min(market.nextCustomerTimer, 0.5);
     return;
   }

@@ -1,6 +1,7 @@
+import { DAY_LENGTH_SECONDS } from '../clock';
 import type { LoanMilestoneId, LoanOfferId } from '../types';
 
-export const EGG_TOWER_SAVE_VERSION = 6 as const;
+export const EGG_TOWER_SAVE_VERSION = 7 as const;
 // Starter farm: the player begins with a fresh yard that has no chicken area yet.
 export const CHICKEN_AREA_COST = 20;
 // Starting wallet: covers the barn plot and the scythe so a debt-free farm
@@ -78,7 +79,7 @@ export const BUTTER_CHURN_SECONDS = 5;
 export const DAIRY_PRODUCT_CAPACITY = 10;
 export const FLOUR_CAPACITY = 8;
 export const BREAD_CAPACITY = 8;
-export const EGG_TOWER_SAVE_KEY = 'egg-tower-save-v6';
+export const EGG_TOWER_SAVE_KEY = 'egg-tower-save-v7';
 export const KITCHEN_MAX_LEVEL = 3;
 export const COOP_UPGRADE_MAX_LEVEL = 3;
 export const CUSTOMER_COLOR_COUNT = 4;
@@ -87,10 +88,8 @@ export const STAR_BONUS_MULTIPLIER = 2;
 export const CUSTOMER_WALK_SPEED = 2.4;
 export const CUSTOMER_ARRIVE_DISTANCE = 0.08;
 
-// One real-world minute is compressed into one in-game day.
-export const DAY_SECONDS = 60;
 /** Half a game day: request-truck cooldown. */
-export const HALF_DAY_SECONDS = DAY_SECONDS / 2;
+export const HALF_DAY_SECONDS = DAY_LENGTH_SECONDS / 2;
 
 /** Base-only economy constants (no market/kitchen/worker multipliers). */
 export const RAW_EGG_PRICE = 3;

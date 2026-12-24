@@ -4,14 +4,14 @@ import { Badge, Icon } from '@maw/ui-lib';
 import { formatCurrency } from '@maw/utils/formatter';
 import { useTranslations } from 'next-intl';
 import {
-  DAY_NIGHT_CYCLE_SECONDS,
+  DAY_LENGTH_SECONDS,
   type GameState,
-  getCyclePhase,
-  getDayNumber,
-  getDayPhase,
+  getDayDisplay,
   getDerivedStats,
+  getEffectiveTimeOfDay,
   getFrontCustomer,
   getPayrollPerMinute,
+  getPhase,
   getPickupTruckLoad,
   getQueueCustomers,
   getSiloCapacity,
@@ -26,14 +26,13 @@ import {
 function DayCycleBadge({ state }: { state: GameState }) {
   const t = useTranslations('eggTower');
   const override = state.cheats.timeOverride;
-  const dayPhase = getDayPhase(state.elapsed, override);
-  const nightNow = isNight(state.elapsed, override);
-  const cycleProgress = Math.round(
-    getCyclePhase(state.elapsed, override) * 100,
-  );
-  const dayNumber = getDayNumber(state.elapsed);
+  const timeOfDay = getEffectiveTimeOfDay(state, override);
+  const dayPhase = getPhase(timeOfDay, override);
+  const nightNow = isNight(timeOfDay, override);
+  const cycleProgress = Math.round(timeOfDay * 100);
+  const dayNumber = getDayDisplay(state.day);
   const cycleSecondsLeft = Math.ceil(
-    DAY_NIGHT_CYCLE_SECONDS * (1 - getCyclePhase(state.elapsed, override)),
+    DAY_LENGTH_SECONDS * Math.max(0, 1 - timeOfDay),
   );
   const cycleTooltip = override
     ? t('hud.dayCycleLocked', {

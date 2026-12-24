@@ -1,18 +1,18 @@
+import { DUSK, NOON } from '../clock';
 import { WEASEL_FIRST_INTERVAL } from '../config';
 import { withChickenArea } from '../test-helpers';
 import type { GameState } from '../types';
 import { createInitialState } from './create-state';
-import { DAY_NIGHT_CYCLE_SECONDS, NIGHT_START_PHASE } from './day-cycle';
 import { updateWeasels } from './weasels';
 
-const NIGHT_ELAPSED = DAY_NIGHT_CYCLE_SECONDS * NIGHT_START_PHASE;
-const DAY_ELAPSED = 1;
+const NIGHT_TIME = DUSK + 0.05;
+const DAY_TIME = NOON;
 
 function nightState(overrides: Partial<GameState> = {}): GameState {
   const state = withChickenArea(createInitialState());
   return {
     ...state,
-    elapsed: NIGHT_ELAPSED,
+    timeOfDay: NIGHT_TIME,
     nextWeaselTimer: 0,
     ...overrides,
   };
@@ -21,7 +21,7 @@ function nightState(overrides: Partial<GameState> = {}): GameState {
 describe('updateWeasels', () => {
   it('does not spawn weasels during the day', () => {
     const state = createInitialState();
-    state.elapsed = DAY_ELAPSED;
+    state.timeOfDay = DAY_TIME;
     state.nextWeaselTimer = 0;
     updateWeasels(state, 1, []);
     expect(state.weasels).toHaveLength(0);
@@ -92,7 +92,7 @@ describe('updateWeasels', () => {
         ate: false,
       },
     ];
-    state.elapsed = DAY_ELAPSED;
+    state.timeOfDay = DAY_TIME;
     updateWeasels(state, 0.1, []);
     const weasel = state.weasels[0];
     if (weasel) {
@@ -104,7 +104,7 @@ describe('updateWeasels', () => {
 
   it('keeps the first raid timer bounded while it is day', () => {
     const state = createInitialState();
-    state.elapsed = DAY_ELAPSED;
+    state.timeOfDay = DAY_TIME;
     state.nextWeaselTimer = WEASEL_FIRST_INTERVAL;
     updateWeasels(state, 1, []);
     expect(state.nextWeaselTimer).toBe(0.5);

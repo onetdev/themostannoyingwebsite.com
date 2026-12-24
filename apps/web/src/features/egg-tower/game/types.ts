@@ -3,8 +3,9 @@ export interface Vec2 {
   z: number;
 }
 
-/** A locked clock phase set by the `WHATWEDOINTHESHADOWS` / `ITSHIGHNOON` cheats. */
-export type TimeOverride = 'midnight' | 'noon' | null;
+import type { TimeOverride } from './clock/clock';
+
+export type { TimeOverride } from './clock/clock';
 
 export interface GameInput {
   move: Vec2;
@@ -122,6 +123,12 @@ export interface PondFedEvent {
   count: number;
 }
 
+export interface DayRolledEvent {
+  type: 'day-rolled';
+  /** The new in-game day number after the rollover. */
+  day: number;
+}
+
 export type SimulationEvent =
   | EggTransferEvent
   | SaleEvent
@@ -132,7 +139,8 @@ export type SimulationEvent =
   | PondFedEvent
   | TruckSoldEvent
   | TruckArrivedEvent
-  | TruckDepartedEvent;
+  | TruckDepartedEvent
+  | DayRolledEvent;
 
 export interface CoopState {
   id: string;
@@ -331,10 +339,14 @@ export interface LoanState {
 }
 
 export interface AccountingState {
-  timer: number;
+  /** True once daily wages were unpaid on the last day rollover. */
   payrollUnpaid: boolean;
   /** Consecutive days ending with a negative wallet (3 ends the run). */
   negativeStreak: number;
+  /** Cash earned since the last dawn rollover (sales, truck hauls). */
+  incomeToday: number;
+  /** Cash paid since the last dawn rollover (includes today's wages). */
+  expenseToday: number;
 }
 
 export interface WheatClumpState {
@@ -483,8 +495,13 @@ export interface PickupTruckState {
 import type { StatSnapshot } from './stats-history';
 
 export interface GameState {
-  version: 6;
+  version: 7;
+  /** Monotonic simulated seconds, used for animations and stat sampling. */
   elapsed: number;
+  /** Normalized day position 0..1 (0 midnight, .25 dawn, .5 noon, .75 dusk). */
+  timeOfDay: number;
+  /** In-game day counter, increments at dawn. */
+  day: number;
   coins: number;
   gameOver: boolean;
   /** Data-center block count (1–5). Persisted under the legacy `skyscraperLevel` key. */

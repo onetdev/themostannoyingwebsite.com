@@ -10,7 +10,7 @@ import {
   isViewerCommand,
   MOTHERLOAD_CHEAT_AMOUNT,
 } from './cheats';
-import { DAY_SECONDS } from './config';
+import { DAY_LENGTH_SECONDS } from './clock';
 import { createInitialState } from './sim/create-state';
 import { stepMany } from './test-helpers';
 
@@ -30,7 +30,7 @@ describe('egg tower cheats', () => {
       ...state,
       coins: -120,
       accounting: {
-        timer: 0,
+        ...state.accounting,
         payrollUnpaid: true,
         negativeStreak: 2,
       },
@@ -73,7 +73,7 @@ describe('egg tower cheats', () => {
 
     let current = god;
     for (let day = 0; day < 4; day += 1) {
-      current = stepMany(current, DAY_SECONDS);
+      current = stepMany(current, DAY_LENGTH_SECONDS);
     }
     expect(current.gameOver).toBe(false);
   });

@@ -1,3 +1,4 @@
+import { isNight } from '../clock';
 import {
   COOP_YARD_ROAM,
   getDerivedStats,
@@ -10,7 +11,6 @@ import {
 } from '../config';
 import { nextRandomBetween, nextRandomValue } from '../rng';
 import type { GameState, SimulationEvent, Vec2, WeaselState } from '../types';
-import { isNight } from './day-cycle';
 
 function scheduleNextWeasel(state: GameState): void {
   const multiplier = getDerivedStats(state.upgrades).weaselIntervalMultiplier;
@@ -85,7 +85,7 @@ function spawnWeasel(state: GameState, coopIndex: number): void {
 }
 
 function updateSpawns(state: GameState, dt: number): void {
-  if (!isNight(state.elapsed, state.cheats.timeOverride)) {
+  if (!isNight(state.timeOfDay, state.cheats.timeOverride)) {
     // Weasels are nocturnal: no new raids during the day. Only a fresh save
     // (no raid spawned yet) keeps the first night's raid soon after dark;
     // afterwards the scheduled timer survives the day untouched so the
@@ -201,7 +201,7 @@ export function updateWeasels(
   events: SimulationEvent[],
 ): void {
   updateSpawns(state, dt);
-  const night = isNight(state.elapsed, state.cheats.timeOverride);
+  const night = isNight(state.timeOfDay, state.cheats.timeOverride);
   if (!night) {
     // Dawn aborts burrow raids still in the digging phase; weasels already
     // grabbing a hen finish the pull and retreat on their own.

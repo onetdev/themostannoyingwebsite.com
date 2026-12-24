@@ -42,10 +42,13 @@ describe('egg tower persistence', () => {
         },
       ],
       accounting: {
-        timer: 7,
         payrollUnpaid: true,
         negativeStreak: 1,
+        incomeToday: 18.5,
+        expenseToday: 7,
       },
+      timeOfDay: 0.6,
+      day: 4,
       stats: {
         ...base.stats,
         eggsCollected: 11,
@@ -58,6 +61,8 @@ describe('egg tower persistence', () => {
 
     expect(loaded.coins).toBe(42.5);
     expect(loaded.elapsed).toBe(12.5);
+    expect(loaded.timeOfDay).toBe(0.6);
+    expect(loaded.day).toBe(4);
     // World positions are re-seeded for the tile-grid map; progress persists.
     expect(loaded.worker).toMatchObject({
       facing: 0.4,

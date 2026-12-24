@@ -194,9 +194,7 @@ export class SfxDirector {
     if (next.weasels.length > prev.weasels.length) {
       this.sink('weasel-alert');
     }
-    const dayRolled =
-      next.elapsed > prev.elapsed &&
-      next.accounting.timer < prev.accounting.timer;
+    const dayRolled = next.day > prev.day;
     if (dayRolled) {
       if (next.accounting.payrollUnpaid && !prev.accounting.payrollUnpaid) {
         this.sink('payroll-unpaid');

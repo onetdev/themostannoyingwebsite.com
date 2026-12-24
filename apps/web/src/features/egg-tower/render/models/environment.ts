@@ -1,126 +1,97 @@
 import * as THREE from 'three';
 import {
-  CUSTOMER_PAVEMENT_TILE_RECT,
+  buildSurfaceMap,
   CUSTOMER_ROAD_TILE_RECT,
   FARM_BOUNDS,
   FARM_LAYOUT,
-  TILE_SIZE,
+  type SurfaceMap,
   TRUCK_GATE_TILE_RECT,
   tileRectToWorld,
   WILDFLOWER_TILES,
 } from '../../game';
 import { addMesh } from '../core/mesh';
-import {
-  CUSTOMER_PAVEMENT,
-  CUSTOMER_ROAD,
-  isOnCustomerRoadCorridor,
-} from '../core/road-layout';
-import {
-  type FarmWorld,
-  GROUND_DEPTH,
-  GROUND_WIDTH,
-  ISLAND_BAND_MATERIALS,
-  ISLAND_CENTER_Y,
-} from '../core/world';
+import { CUSTOMER_ROAD, isOnCustomerRoadCorridor } from '../core/road-layout';
+import type { FarmWorld } from '../core/world';
+import { createAtlasTexture } from '../world/atlas';
+import { createWaterPlane } from '../world/water';
 import { getWheatModelAssets } from './corn-model';
 import { createPerimeterFence } from './fence';
-import { createGroundMaterial } from './ground-textures';
 
-const PAVEMENT_BOUNDS = tileRectToWorld(CUSTOMER_PAVEMENT_TILE_RECT);
-const ROAD_BOUNDS = tileRectToWorld(CUSTOMER_ROAD_TILE_RECT);
 const TRUCK_GATE_BOUNDS = tileRectToWorld(TRUCK_GATE_TILE_RECT);
+const ROAD_BOUNDS = tileRectToWorld(CUSTOMER_ROAD_TILE_RECT);
 
 /**
- * Floating dirt block under the farm, so the map reads as a diorama from the
- * isometric camera instead of a plane floating in space.
- *
- * Three facts constrain the numbers, all of them exported from `core/world`:
- * - The footprint overshoots the grass plane by `2 * ISLAND_RADIUS + ISLAND_LIP`
- *   because rounding a box pulls its flat top face inward by the corner radius
- *   on every side; a smaller footprint would leave the plane's corners hanging
- *   over nothing.
- * - The top face sits just below the grass plane (`ISLAND_TOP_Y`), not level
- *   with it, so the two coplanar surfaces cannot z-fight; the grass still hides
- *   the seam.
- * - This is purely visual. The island has no collision: the simulation is
- *   clamped to `FARM_BOUNDS`, so nothing can walk off the edge of the block.
+ * Island terrain material: one atlas-textured toon material covering the whole
+ * merged terrain mesh. Blends the surface atlas with the shared toon gradient
+ * so the island still reads banded under the sun.
  */
-function addIsland(world: FarmWorld) {
-  const { gl, scene, geometries, materials } = world;
+function createTerrainMaterial(world: FarmWorld): THREE.MeshToonMaterial {
+  const { materials } = world;
+  const base = materials.grass.clone();
+  base.name = 'terrain';
+  base.userData.eggTowerOwned = true;
+  const atlas = createAtlasTexture();
+  if (atlas) {
+    base.map = atlas;
+    base.color = new THREE.Color('#ffffff');
+  }
+  return base;
+}
+
+/** Paints instanced grass tufts on grass cells? Not needed — atlas handles it. */
+
+/**
+ * Adds the merged terrain island (one mesh from the surface matrix) and the
+ * surrounding water plane. Terrain includes grass, dirt, rocky path, sidewalk,
+ * road and pond water cells; buildings/props/actors are overlays on top.
+ */
+function addTerrain(world: FarmWorld, surfaceMap: SurfaceMap) {
+  const { gl, scene, geometries } = world;
+  const terrainMaterial = createTerrainMaterial(world);
+  world.materials.terrain = terrainMaterial;
   addMesh(gl, {
     parent: scene,
     geometry: geometries.island,
-    // One material per height band, in the geometry's bottom-to-top band order.
-    program: ISLAND_BAND_MATERIALS.map((key) => materials[key]),
-    position: [0, ISLAND_CENTER_Y, 0],
+    program: terrainMaterial,
+    position: [0, 0, 0],
     scale: [1, 1, 1],
-    castShadow: true,
+    castShadow: false,
     receiveShadow: true,
   });
+  const water = createWaterPlane(surfaceMap);
+  scene.add(water.mesh);
+  world.extraDisposers?.push(() => {
+    water.mesh.geometry.dispose();
+    water.material.dispose();
+    if (terrainMaterial.map) {
+      terrainMaterial.map.dispose();
+    }
+    terrainMaterial.dispose();
+  });
+  return water;
 }
 
-function addPavementSurface(world: FarmWorld) {
+function addRoadMarkings(world: FarmWorld) {
   const { gl, scene, geometries, materials } = world;
   const { z: roadZ, depth: roadDepth } = CUSTOMER_ROAD;
+  const roadWidth = ROAD_BOUNDS.maxX - ROAD_BOUNDS.minX;
+  const roadCenterX = (ROAD_BOUNDS.minX + ROAD_BOUNDS.maxX) / 2;
   const roadNorthEdge = roadZ - roadDepth / 2;
   const roadSouthEdge = roadZ + roadDepth / 2;
-  const pavementDepth = CUSTOMER_PAVEMENT.endZ - CUSTOMER_PAVEMENT.startZ;
-  const pavementZ = (CUSTOMER_PAVEMENT.startZ + CUSTOMER_PAVEMENT.endZ) / 2;
-  const pavementWidth = PAVEMENT_BOUNDS.maxX - PAVEMENT_BOUNDS.minX;
-  const pavementCenterX = (PAVEMENT_BOUNDS.minX + PAVEMENT_BOUNDS.maxX) / 2;
-
-  // Paved customer row between the fence and the road, drawn from the shared
-  // map tile rect so it always spans the decorated map edges.
-  const pavement = addMesh(gl, {
-    parent: scene,
-    geometry: geometries.ground,
-    program: materials.sidewalk,
-    position: [pavementCenterX, 0.004, pavementZ],
-    scale: [pavementWidth / GROUND_WIDTH, pavementDepth / GROUND_DEPTH, 1],
-  });
-  pavement.rotation.x = -Math.PI / 2;
-  // Pavement joints sit on the 1×1 tile edges across the paved row.
-  for (
-    let x = PAVEMENT_BOUNDS.minX;
-    x <= PAVEMENT_BOUNDS.maxX;
-    x += TILE_SIZE
-  ) {
-    addMesh(gl, {
-      parent: scene,
-      geometry: geometries.box,
-      program: materials.sidewalkJoint,
-      position: [x, 0.012, pavementZ],
-      scale: [0.05, 0.02, pavementDepth],
-    });
-  }
-
-  const roadWidth = ROAD_BOUNDS.maxX - ROAD_BOUNDS.minX;
-  const road = addMesh(gl, {
-    parent: scene,
-    geometry: geometries.ground,
-    program: materials.road,
-    position: [(ROAD_BOUNDS.minX + ROAD_BOUNDS.maxX) / 2, 0.003, roadZ],
-    scale: [roadWidth / GROUND_WIDTH, roadDepth / GROUND_DEPTH, 1],
-  });
-  road.rotation.x = -Math.PI / 2;
 
   // Curbs frame the lane and separate the road from the pavement.
   addMesh(gl, {
     parent: scene,
     geometry: geometries.box,
     program: materials.curb,
-    position: [pavementCenterX, 0.05, roadNorthEdge - 0.02],
-    scale: [pavementWidth, 0.1, 0.1],
+    position: [roadCenterX, 0.05, roadNorthEdge - 0.02],
+    scale: [roadWidth, 0.1, 0.1],
   });
   addMesh(gl, {
     parent: scene,
     geometry: geometries.box,
     program: materials.curb,
-    position: [
-      (ROAD_BOUNDS.minX + ROAD_BOUNDS.maxX) / 2,
-      0.05,
-      roadSouthEdge + 0.04,
-    ],
+    position: [roadCenterX, 0.05, roadSouthEdge + 0.04],
     scale: [roadWidth, 0.1, 0.12],
   });
   // Dashed centre line dividing the two traffic directions.
@@ -191,7 +162,7 @@ function addWheatField(world: FarmWorld) {
     geometry: geometries.ground,
     program: materials.cornSoil,
     position: [centerX, 0.001, centerZ],
-    scale: [(maxX - minX) / GROUND_WIDTH, depth / GROUND_DEPTH, 1],
+    scale: [(maxX - minX) / 76, depth / 64, 1],
     rotationY: 0,
   }).rotation.x = -Math.PI / 2;
 
@@ -281,32 +252,42 @@ function addForestBoundary(world: FarmWorld, side: 'east' | 'west') {
 }
 
 function addPond(world: FarmWorld) {
+  // The pond surface is already painted as `water` cells in the merged terrain
+  // mesh; this adds the bank rim, reeds and lily pads only.
   const { gl, scene, geometries, materials } = world;
   const { pond } = FARM_LAYOUT;
-  // The sphere is rotated a quarter turn around X so its local Y axis becomes
-  // world Z. Scale is applied in the sphere's local space, so the depth goes
-  // on local Y and the thin vertical axis on local Z; otherwise the pond
-  // stands up on edge like a fin.
-  const rim = addMesh(gl, {
+  const inset = 0.16;
+  const halfX = pond.width / 2 + inset;
+  const halfZ = pond.depth / 2 + inset;
+  // Four low rim boxes frame the pond basin just above the water cells.
+  addMesh(gl, {
     parent: scene,
-    geometry: geometries.sphere,
+    geometry: geometries.box,
     program: materials.waterEdge,
-    position: [pond.x, 0.0, pond.z],
-    scale: [pond.width + 0.55, pond.depth + 0.55, 0.09],
-    rotationY: 0,
+    position: [pond.x, 0.01, pond.z - halfZ],
+    scale: [pond.width + inset * 2, 0.06, 0.14],
   });
-  rim.rotation.x = Math.PI / 2;
-
-  const water = addMesh(gl, {
+  addMesh(gl, {
     parent: scene,
-    geometry: geometries.sphere,
-    program: materials.water,
-    position: [pond.x, 0.02, pond.z],
-    scale: [pond.width, pond.depth, 0.09],
-    rotationY: 0,
+    geometry: geometries.box,
+    program: materials.waterEdge,
+    position: [pond.x, 0.01, pond.z + halfZ],
+    scale: [pond.width + inset * 2, 0.06, 0.14],
   });
-  water.rotation.x = Math.PI / 2;
-
+  addMesh(gl, {
+    parent: scene,
+    geometry: geometries.box,
+    program: materials.waterEdge,
+    position: [pond.x - halfX, 0.01, pond.z],
+    scale: [0.14, 0.06, pond.depth + inset * 2],
+  });
+  addMesh(gl, {
+    parent: scene,
+    geometry: geometries.box,
+    program: materials.waterEdge,
+    position: [pond.x + halfX, 0.01, pond.z],
+    scale: [0.14, 0.06, pond.depth + inset * 2],
+  });
   addReeds(world);
   addLilyPads(world);
 }
@@ -475,27 +456,13 @@ export interface StaticEnvironment {
 }
 
 export function createStaticEnvironment(world: FarmWorld): StaticEnvironment {
-  const { gl, scene, geometries } = world;
-  // The island goes in first so it is created behind and below everything else.
-  addIsland(world);
-  // Grass and the dirt path network are baked into one ground texture so the
-  // paths cannot z-fight or restart their tiling at patch seams. Keep the
-  // material on the world palette so it is disposed with the shared materials.
-  const groundMaterial = createGroundMaterial(
-    gl?.capabilities?.maxTextureSize ?? 2048,
-  );
-  world.materials.grass = groundMaterial;
+  // The surface matrix is the single source of truth for terrain; the merged
+  // island mesh, water plane and overlay props all derive from it.
+  const surfaceMap = buildSurfaceMap();
+  const water = addTerrain(world, surfaceMap);
+  world.water = water;
 
-  const groundMesh = addMesh(gl, {
-    parent: scene,
-    geometry: geometries.ground,
-    program: groundMaterial,
-    position: [0, -0.01, 0],
-    scale: [1, 1, 1],
-  });
-  groundMesh.rotation.x = -Math.PI / 2;
-
-  addPavementSurface(world);
+  addRoadMarkings(world);
   addWheatField(world);
   addPond(world);
   const gate = addGate(world);
@@ -504,6 +471,7 @@ export function createStaticEnvironment(world: FarmWorld): StaticEnvironment {
   createPerimeterFence(world);
   addForestBoundary(world, 'east');
   addForestBoundary(world, 'west');
+  world.surfaceMap = surfaceMap;
   return { gate };
 }
 

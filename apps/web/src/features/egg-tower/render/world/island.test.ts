@@ -1,0 +1,121 @@
+import * as THREE from 'three';
+import { buildSurfaceMap, surfaceAt } from '../../game';
+import { ATLAS_COLUMNS, ATLAS_ROWS, detailUV, surfaceUV } from './atlas';
+import {
+  createIslandGeometry,
+  ISLAND_HEIGHT,
+  ISLAND_LIP_DEPTH,
+} from './island';
+
+describe('merged island geometry', () => {
+  const map = buildSurfaceMap();
+  const geometry = createIslandGeometry({ map });
+
+  it('is a single indexed BufferGeometry with position/normal/uv attributes', () => {
+    expect(geometry).toBeInstanceOf(THREE.BufferGeometry);
+    expect(geometry.index).not.toBeNull();
+    expect(geometry.attributes.position).toBeDefined();
+    expect(geometry.attributes.normal).toBeDefined();
+    expect(geometry.attributes.uv).toBeDefined();
+  });
+
+  it('spans only the island cells: 2 units tall (top 0 to bottom -2)', () => {
+    geometry.computeBoundingBox();
+    const box = geometry.boundingBox as THREE.Box3;
+    expect(box.max.y).toBeCloseTo(0, 5);
+    expect(box.min.y).toBeCloseTo(-ISLAND_HEIGHT, 5);
+    // Top faces at y=0 and side walls extend down by the full island height.
+    expect(ISLAND_LIP_DEPTH).toBeLessThan(ISLAND_HEIGHT);
+  });
+
+  it('stays within the sparse map footprint (no geometry over void)', () => {
+    geometry.computeBoundingBox();
+    const box = geometry.boundingBox as THREE.Box3;
+    const bounds = map.bounds;
+    expect(box.min.x).toBeGreaterThanOrEqual(bounds.minTX - 0.001);
+    expect(box.max.x).toBeLessThanOrEqual(bounds.maxTX + 0.001);
+    expect(box.min.z).toBeGreaterThanOrEqual(bounds.minTZ - 0.001);
+    expect(box.max.z).toBeLessThanOrEqual(bounds.maxTZ + 0.001);
+  });
+
+  it('emits one top quad (2 triangles) per occupied cell', () => {
+    const occupied = map.cells.size;
+    const position = geometry.attributes.position as THREE.BufferAttribute;
+    const index = geometry.index as THREE.BufferAttribute;
+    // Top faces are the first 4 vertices of every cell; count how many vertices
+    // have normal pointing straight up and y=0.
+    const normals = geometry.attributes.normal as THREE.BufferAttribute;
+    let topVertices = 0;
+    for (let i = 0; i < position.count; i += 1) {
+      if (normals.getY(i) === 1 && position.getY(i) === 0) {
+        topVertices += 1;
+      }
+    }
+    expect(topVertices).toBe(occupied * 4);
+    // Total triangles > top quads because perimeter cells carry side walls.
+    const triangles = index.count / 3;
+    expect(triangles).toBeGreaterThan(occupied * 2);
+  });
+
+  it('gives perimeter cells side walls down to the island bottom', () => {
+    const position = geometry.attributes.position as THREE.BufferAttribute;
+    const normals = geometry.attributes.normal as THREE.BufferAttribute;
+    let sideVertices = 0;
+    let bottomVertices = 0;
+    for (let i = 0; i < position.count; i += 1) {
+      if (normals.getY(i) === 0) {
+        sideVertices += 1;
+        if (position.getY(i) === -ISLAND_HEIGHT) {
+          bottomVertices += 1;
+        }
+      }
+    }
+    expect(sideVertices).toBeGreaterThan(0);
+    expect(bottomVertices).toBeGreaterThan(0);
+  });
+
+  it('points normals outward for the cardinal walls', () => {
+    // North-facing wall on the top row must have normal (0,0,-1).
+    expect(map.bounds.minTZ).toBeLessThan(0);
+    const normals = geometry.attributes.normal as THREE.BufferAttribute;
+    const count = normals.count;
+    const seen = new Set<string>();
+    for (let i = 0; i < count; i += 1) {
+      const nx = normals.getX(i);
+      const ny = normals.getY(i);
+      const nz = normals.getZ(i);
+      if (ny === 0) {
+        seen.add(`${Math.sign(nx)},${Math.sign(ny)},${Math.sign(nz)}`);
+      }
+    }
+    expect(seen.has('0,0,-1')).toBe(true);
+    expect(seen.has('0,0,1')).toBe(true);
+    expect(seen.has('-1,0,0')).toBe(true);
+    expect(seen.has('1,0,0')).toBe(true);
+  });
+
+  it('maps each surface type to a distinct atlas tile inside [0,1]', () => {
+    const slots = new Set<string>();
+    for (const cell of map.cells.values()) {
+      const uv = surfaceUV(cell);
+      expect(uv.u0).toBeGreaterThanOrEqual(0);
+      expect(uv.u1).toBeLessThanOrEqual(1);
+      expect(uv.v0).toBeGreaterThanOrEqual(0);
+      expect(uv.v1).toBeLessThanOrEqual(1);
+      slots.add(`${uv.u0},${uv.v0}`);
+    }
+    const side = detailUV('side');
+    const lip = detailUV('lip');
+    slots.add(`${side.u0},${side.v0}`);
+    slots.add(`${lip.u0},${lip.v0}`);
+    // Grass, dirt, rocky path, sidewalk, road, water, side, lip = 8 tiles.
+    expect(slots.size).toBe(8);
+    expect(ATLAS_COLUMNS * ATLAS_ROWS).toBeGreaterThanOrEqual(8);
+  });
+
+  it('uses world-aligned cells so (0,0) is grass and the pond is water', () => {
+    expect(surfaceAt(map, 0, 0)).toBe('grass');
+    expect(surfaceAt(map, 5, 16)).toBe('water');
+    geometry.dispose();
+  });
+});

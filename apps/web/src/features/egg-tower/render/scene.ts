@@ -154,7 +154,7 @@ export function createFarmScene(
 
   const world = createFarmWorld(renderer);
   const lighting = createLighting(world.scene);
-  const initialLighting = getDayNightLighting(0);
+  const initialLighting = getDayNightLighting(0.25);
   applySceneLighting(world.scene, lighting, initialLighting);
   const followCamera = createFollowCamera();
   const { camera } = followCamera;
@@ -327,7 +327,7 @@ export function createFarmScene(
       onSimulationEvents?.(events, next);
       processEggTransfers(flights, events, next.elapsed);
       const currentLighting = getDayNightLighting(
-        next.elapsed,
+        next.timeOfDay,
         next.cheats.timeOverride,
       );
       syncSceneViews(views, next, {
