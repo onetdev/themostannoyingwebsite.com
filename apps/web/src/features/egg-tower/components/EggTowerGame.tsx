@@ -74,6 +74,13 @@ export function EggTowerGame() {
     isFailed: isAudioPreloadFailed,
   } = useAudioPreload();
   const isModalOpen = isResetDialogOpen || isShowcaseOpen;
+  const isOverlayOpenRef = useRef(false);
+  const isModalOpenRef = useRef(isModalOpen);
+  isModalOpenRef.current = isModalOpen;
+  const isInputBlocked = useCallback(
+    () => isModalOpenRef.current || isOverlayOpenRef.current,
+    [],
+  );
   const isInteractionEnabled = isAudioPreloaded && !isModalOpen;
   const movementRef = useKeyboardMovement(stateRef, {
     enabled: isInteractionEnabled,
@@ -511,6 +518,7 @@ export function EggTowerGame() {
                   <EggTowerScene
                     stateRef={stateRef}
                     movementRef={movementRef}
+                    isInputBlocked={isInputBlocked}
                     onPick={handlePick}
                     onFallback={handleFallback}
                     resolveStationTitle={resolveStationTitle}
@@ -530,6 +538,9 @@ export function EggTowerGame() {
                   sfx.play('cheat-redpill', nextEnableSound ? 1 : 0);
                 }}
                 onReset={() => setIsResetDialogOpen(true)}
+                onOverlayOpenChange={(isOpen) => {
+                  isOverlayOpenRef.current = isOpen;
+                }}
                 onTakeLoan={handleTakeLoan}
                 onRepayLoan={handleRepayLoan}
                 onFireEmployee={handleFireEmployee}

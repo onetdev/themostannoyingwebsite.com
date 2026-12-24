@@ -19,9 +19,9 @@ Commands & results / Blockers.
 | 0 prep                        | done   | plan + worklog written; WIP stashed; branch `feat/egg-tower-v2`                        |
 | 1 vertical slice — clock      | done   | clock module, day ledger, save v7, lighting palette                                    |
 | 1 vertical slice — world mesh | done   | surface map, atlas, merged island mesh, water plane; old slab + 8K ground bake deleted |
-| 1 vertical slice — sky/sun    | todo   | sky dome shader, stars, sun arc wired                                                  |
-| 1 vertical slice — camera     | todo   | yaw snap, zoom, center follow                                                          |
-| 1 vertical slice — input      | todo   | picker, keys/wheel, overlay blocking                                                   |
+| 1 vertical slice — sky/sun    | done   | sky dome shader + stars, palette sun arc 30°, shadow fade                              |
+| 1 vertical slice — camera     | done   | ortho follow centered, 4 yaw 90° eased snaps, zoom cells clamp, static shadow frustum  |
+| 1 vertical slice — input      | done   | grid picker, Q/E R/F wheel right-drag, overlay blocking, yaw-relative WASD             |
 | 2 nav rollout                 | todo   | unified nav                                                                            |
 | 3 HUD rework                  | todo   | new regions                                                                            |
 | 4 debug                       | todo   | dev menu, redpill from nav                                                             |
@@ -56,7 +56,11 @@ Commands & results / Blockers.
 
 **Next:**
 
-- Phase 1: sky dome shader + stars (E23), then camera yaw/zoom/center (D19–D21 + D22), then input layer (C14–C17, C12, C15).
+- Phase 1 wrap: manual production build + 60/144 Hz FPS sanity check, mark Phase 1 complete.
+- Phase 2: unified `game/nav` (A*, permissions, vehicle conflict), wire worker/employees/chickens/ducks/fish, delete old pathfinders/nav adapters.
+- Phase 3: HUD rework (top-left cash+expense ledger, vertical top-right rail, 3-event feed, canvas day-night wheel + pause/speed, bottom-right six status icons, auto-pause on overlay open).
+- Phase 4: debug (F3 dev menu, REDPILL from nav grid).
+- Phase 5: cleanup + docs rewrite.
 
 **Commands & results:**
 
@@ -70,3 +74,34 @@ Commands & results / Blockers.
 - Phase re-anchored per answer B10; existing phase tests updated to new boundaries (dawn .25, noon .5, dusk .75, midnight 0).
 - Payroll now charges at the dawn rollover (same once-per-120 s cadence, driven by the clock instead of a parallel timer).
 - Day 1 starts at dawn (`timeOfDay = 0.25`).
+
+## 2026-12-25 — session 2 (sky, camera, input)
+
+**Status:** Phase 1 vertical slice complete (pending manual browser FPS check).
+
+**Done:**
+
+- `render/sky/sky-dome.ts`: gradient shader dome + procedural hash stars, driven by `DayNightLighting.skyTop/skyHorizon/starStrength`; wired into `scene.ts` (follows camera, disposed).
+- `render/camera/camera-state.ts`: shared camera yaw + billboard registry (`registerBillboard`, `registerYawFollower`, `setCameraYaw`) with `BASE_CAMERA_YAW = -π/4`.
+- `render/camera/follow-camera.ts` (+test): orthographic follow camera, frame-rate independent decay, 4 discrete yaws with ~0.3 s eased snap, zoom as visible-cell span clamped 6 → island+20%, `groundPoint`/`groundRect`.
+- `render/camera/shadow-frustum.ts` (+test): static frustum sized for whole island + caster height, applied from sun direction each frame.
+- `render/input/picker.ts` (+test): ray→ground→cell, `resolvePick` priority pad → entity → ground → nearest walkable (BFS radius 4), `isCellWalkable`/`isCellBlocked` from live colliders.
+- `render/input/controls.ts`: Q/E + right-drag 90° rotation, R/PageUp & F/PageDown + wheel zoom, gated by `isEnabled` (overlay blocking).
+- `render/scene.ts`: uses v2 camera/shadow/picker/controls/sky; pointer pick runs `resolvePick`; `isInputBlocked` option forwarded from shell.
+- Billboards: coop sign, customer order bubbles, sale popups, and progress bars register with the camera-yaw registry (bars via `registerYawFollower`).
+- `hooks/useKeyboardMovement.ts`: screen-relative keys rotated by live `getCameraYaw()` on each read.
+- Overlay blocking: `GameSidePanel` reports drawer open/close; `EggTowerGame` passes `isInputBlocked` (drawer or modal open) to the scene.
+- Deleted old `render/core/camera.ts`, `camera-fit.ts`, `shadow-camera.ts` and their tests; updated `billboard-facing.test.ts` + `useKeyboardMovement.test.ts`.
+
+**Commands & results:**
+
+- `pnpm --filter @maw/web run check-types` → clean.
+- `pnpm exec jest src/features/egg-tower` → 88 suites, 695 tests passed.
+- Biome on touched files → clean.
+
+**Blockers:** none.
+
+**Open notes:**
+
+- Manual browser FPS check (60/144 Hz, zoom extremes, 8 lamp point lights) not yet run; needs a dev/prod build on `local.themostannoyingwebsite.com`.
+- `EggTowerGame.tsx` Biome complexity warnings are pre-existing and untouched.

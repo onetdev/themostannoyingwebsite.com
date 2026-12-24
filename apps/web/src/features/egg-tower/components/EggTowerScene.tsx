@@ -20,6 +20,8 @@ import {
 export interface EggTowerSceneProps {
   stateRef: RefObject<GameState>;
   movementRef: RefObject<GameInput>;
+  /** True while an HTML overlay/modal is open: blocks canvas input. */
+  isInputBlocked?: () => boolean;
   onPick: (point: Vec2) => void;
   onFallback: () => void;
   resolveStationTitle: StationTitleResolver;
@@ -38,6 +40,7 @@ export interface EggTowerSceneProps {
 export function EggTowerScene({
   stateRef,
   movementRef,
+  isInputBlocked,
   onPick,
   onFallback,
   resolveStationTitle,
@@ -60,6 +63,7 @@ export function EggTowerScene({
     resolveStationTitle,
     onSimulationEvents,
     feedLabel,
+    isInputBlocked,
   });
   handlersRef.current = {
     onPick,
@@ -67,6 +71,7 @@ export function EggTowerScene({
     resolveStationTitle,
     onSimulationEvents,
     feedLabel,
+    isInputBlocked,
   };
 
   // The scene is created once; station labels resolve through a ref so
@@ -84,6 +89,7 @@ export function EggTowerScene({
         resolveStationTitle: (station) =>
           handlersRef.current.resolveStationTitle(station),
         resolvePondFeedLabel: () => handlersRef.current.feedLabel,
+        isInputBlocked: () => handlersRef.current.isInputBlocked?.() === true,
       });
     } catch {
       handlersRef.current.onFallback();

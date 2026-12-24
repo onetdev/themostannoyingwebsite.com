@@ -1,7 +1,7 @@
 import { formatCurrency } from '@maw/utils/formatter';
 import * as THREE from 'three';
 import type { SaleEvent, TruckSoldEvent } from '../../game';
-import { BILLBOARD_ORDER, BILLBOARD_PITCH } from '../core/camera';
+import { registerBillboard } from '../camera/camera-state';
 import {
   createLabelCanvas,
   createSpriteMesh,
@@ -52,6 +52,7 @@ function createWalletPopup(world: FarmWorld): WalletPopup {
   const label = createLabelCanvas(LABEL_WIDTH, LABEL_HEIGHT);
   const sprite = createCanvasSprite(gl, label.canvas);
   const mesh = createSpriteMesh(gl, sprite);
+  registerBillboard(mesh);
   scene.add(mesh);
   const root = new THREE.Group();
   scene.add(root);
@@ -70,6 +71,7 @@ function createGarnishPopup(world: FarmWorld): GarnishPopup {
   const label = createLabelCanvas(LABEL_WIDTH, LABEL_HEIGHT);
   const sprite = createCanvasSprite(gl, label.canvas);
   const mesh = createSpriteMesh(gl, sprite);
+  registerBillboard(mesh);
   scene.add(mesh);
   const root = new THREE.Group();
   scene.add(root);
@@ -136,7 +138,7 @@ function positionPopup(
     popup.root.position.z - 0.2,
   );
   popup.mesh.scale.set(LABEL_WIDTH * scale, LABEL_HEIGHT * scale, 1);
-  popup.mesh.rotation.set(BILLBOARD_PITCH, billboardYaw, 0, BILLBOARD_ORDER);
+  void billboardYaw;
 }
 
 export function spawnSalePopups(

@@ -22,6 +22,8 @@ interface GameOverlaysProps {
   onToggleFullscreen?: () => void;
   onToggleSound?: () => void;
   onReset: () => void;
+  /** Reports drawer open/close so the shell can block canvas input. */
+  onOverlayOpenChange?: (isOpen: boolean) => void;
   onTakeLoan: (offerId: LoanOfferId) => void;
   onRepayLoan: (offerId: LoanOfferId, amount?: number) => void;
   onFireEmployee: (id: AutomationId) => void;
@@ -44,6 +46,7 @@ export function GameSidePanel({
   onToggleFullscreen,
   onToggleSound,
   onReset,
+  onOverlayOpenChange,
   onTakeLoan,
   onRepayLoan,
   onFireEmployee,
@@ -56,6 +59,10 @@ export function GameSidePanel({
 }: GameOverlaysProps) {
   const t = useTranslations('eggTower');
   const [activePanel, setActivePanel] = useState<OverlayPanelId | null>(null);
+
+  useEffect(() => {
+    onOverlayOpenChange?.(activePanel !== null);
+  }, [activePanel, onOverlayOpenChange]);
 
   useEffect(() => {
     if (!activePanel) {

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createInitialState, FARM_LAYOUT } from '../game';
+import { buildSurfaceMap, createInitialState, FARM_LAYOUT } from '../game';
 import {
   createCustomerPool,
   MAX_RENDERED_CUSTOMERS,
@@ -7,10 +7,12 @@ import {
 } from './actors/customers';
 import { createSalePopups, spawnSalePopups } from './actors/floating-coins';
 import {
+  BASE_CAMERA_YAW,
   BILLBOARD_PITCH,
-  BILLBOARD_YAW,
-  createFollowCamera,
-} from './core/camera';
+  getCameraYaw,
+  resetBillboardRegistry,
+} from './camera/camera-state';
+import { createFollowCamera } from './camera/follow-camera';
 import { createFarmWorld } from './core/world';
 import { createCoop } from './models/buildings';
 
@@ -24,7 +26,9 @@ const FACING_TOLERANCE_RAD = 1e-6;
  * counts so a producer that silently stops billboarding fails the count check
  * instead of quietly shrinking the traversal.
  */
-const EXPECTED_BILLBOARDS = 1 + MAX_RENDERED_CUSTOMERS + 2;
+// Every pooled billboard is registered at creation, so all customer bubbles
+// and all popup slots are oriented (not just the active ones).
+const EXPECTED_BILLBOARDS = 1 + MAX_RENDERED_CUSTOMERS + 8 + 8;
 
 /**
  * Headless stand-in for the 2D canvas the label sprites draw into. Node has no
@@ -129,10 +133,10 @@ function buildBillboardScene(): {
     z: 2,
     isStar: false,
   } as const;
-  spawnSalePopups(popups, [sale], 0, BILLBOARD_YAW);
+  spawnSalePopups(popups, [sale], 0, getCameraYaw());
 
   // The real rig, so the facing assertion measures the camera that ships.
-  const follow = createFollowCamera(16 / 9);
+  const follow = createFollowCamera(buildSurfaceMap(), 16 / 9);
   follow.resize(1920, 1080);
   follow.snapTo({ x: 0, z: 0 });
   follow.camera.updateMatrixWorld(true);
@@ -184,11 +188,17 @@ function requireBillboards(root: THREE.Object3D, billboards: THREE.Mesh[]) {
 }
 
 describe('billboard facing under the isometric yaw', () => {
+  beforeEach(() => {
+    resetBillboardRegistry();
+  });
+
   it('publishes a non-zero yaw equal to the camera yaw', () => {
     // Guards the constant itself: reverting it to 0 would face the billboards
     // down the world Z axis while the camera looks in from the south-west.
+    const BILLBOARD_YAW = getCameraYaw();
     expect(BILLBOARD_YAW).not.toBe(0);
-    expect(BILLBOARD_YAW).toBe(-Math.PI / 4);
+    expect(BILLBOARD_YAW).toBeCloseTo(BASE_CAMERA_YAW, 12);
+    expect(BILLBOARD_YAW).toBeCloseTo(-Math.PI / 4, 12);
     // Pitch is the pitch it has always been, so only the yaw has changed.
     expect(BILLBOARD_PITCH).toBeCloseTo(-Math.atan(1 / Math.SQRT2), 12);
   });
@@ -204,7 +214,7 @@ describe('billboard facing under the isometric yaw', () => {
 
       const wrongYaw = billboards
         .filter(
-          (mesh) => Math.abs(mesh.rotation.y - BILLBOARD_YAW) >= TOLERANCE,
+          (mesh) => Math.abs(mesh.rotation.y - getCameraYaw()) >= TOLERANCE,
         )
         .map(label);
       expect(wrongYaw).toEqual([]);

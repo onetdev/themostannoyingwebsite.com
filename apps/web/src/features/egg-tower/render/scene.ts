@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import {
-  FARM_BOUNDS,
+  buildSurfaceMap,
   FARM_LAYOUT,
   type GameInput,
   type GameState,
   MAX_STEP_SECONDS,
   type SimulationEvent,
+  type SurfaceMap,
   stepSimulation,
   type Vec2,
 } from '../game';
@@ -17,16 +18,16 @@ import {
   spawnSalePopups,
   updateSalePopups,
 } from './actors/floating-coins';
-import { BILLBOARD_YAW, createFollowCamera } from './core/camera';
-import { resolveCameraFocus, resolveViewBounds } from './core/camera-fit';
+import { getCameraYaw } from './camera/camera-state';
+import { createFollowCamera } from './camera/follow-camera';
+import {
+  applyShadowLight,
+  computeShadowFrustum,
+  shadowFrustumFootprint,
+} from './camera/shadow-frustum';
 import { getDayNightLighting, getNightness } from './core/day-night';
 import { applySceneLighting, type SharedLighting } from './core/materials';
 import { addMesh, disposeObject, enableShadows } from './core/mesh';
-import {
-  applyShadowFit,
-  fitShadowCamera,
-  groundRectOfFit,
-} from './core/shadow-camera';
 import { WireframeToggler } from './core/wireframe';
 import { createFarmWorld } from './core/world';
 import {
@@ -35,6 +36,8 @@ import {
   syncShadowDebugFootprint,
 } from './debug-overlay';
 import { createRuntimeGlbBindings } from './glb/glb-bindings';
+import { bindCameraControls } from './input/controls';
+import { resolvePick } from './input/picker';
 import {
   createCoop,
   createKitchen,
@@ -69,6 +72,12 @@ import { createStationViews } from './models/stations';
 import { createTraffic, updateTraffic } from './models/traffic';
 import { createTruckView, getGateOpenAmount } from './models/truck';
 import { createWeaselPool } from './models/weasels';
+import {
+  createSkyDome,
+  disposeSkyDome,
+  followSkyDome,
+  updateSkyDome,
+} from './sky/sky-dome';
 import { createSceneRuntime, syncSceneViews } from './sync';
 import { createWorkerOutline } from './worker-outline';
 
@@ -132,6 +141,8 @@ export interface FarmSceneOptions {
   resolveStationTitle?: StationTitleResolver;
   /** Localized label drawn on the pier-end feeding spot. */
   resolvePondFeedLabel?: () => PondFeedLabel;
+  /** True while an HTML overlay/modal is open: blocks canvas input. */
+  isInputBlocked?: () => boolean;
 }
 
 export function createFarmScene(
@@ -156,29 +167,18 @@ export function createFarmScene(
   const lighting = createLighting(world.scene);
   const initialLighting = getDayNightLighting(0.25);
   applySceneLighting(world.scene, lighting, initialLighting);
-  const followCamera = createFollowCamera();
+  const skyDome = createSkyDome();
+  updateSkyDome(skyDome, initialLighting, 0);
+  world.scene.add(skyDome.mesh);
+  const surfaceMap: SurfaceMap = buildSurfaceMap();
+  const followCamera = createFollowCamera(surfaceMap, 16 / 9);
   const { camera } = followCamera;
   world.scene.add(camera);
-
-  // The farm is narrower than the viewport on landscape screens, so the camera
-  // keeps the view inside the walkable area wherever the viewport leaves slack.
-  // The orthographic projection covers the same ground everywhere, so the bounds
-  // clamp alone is enough: the worker is always inside the farm, which is inside
-  // the bounds, so no separate visibility guard is needed.
-  let shadowLightDirection = new THREE.Vector3(
-    ...initialLighting.lightDirection,
-  );
-  // Bounds derive from the farm fence so a resized farm carries the camera with
-  // it. Width and depth come from the uniform ortho footprint; see
-  // `core/camera-fit.ts`.
-  const cameraBounds = resolveViewBounds(FARM_BOUNDS);
-  followCamera.setFocusResolver((focus, worker) =>
-    resolveCameraFocus({
-      worker,
-      focus,
-      bounds: cameraBounds,
-      view: followCamera.viewMetrics(),
-    }),
+  const shadowFrustum = computeShadowFrustum(surfaceMap);
+  applyShadowLight(
+    lighting.directional,
+    shadowFrustum,
+    initialLighting.lightDirection,
   );
 
   const environment = createStaticEnvironment(world);
@@ -259,11 +259,11 @@ export function createFarmScene(
     dataCenter,
   });
 
-  const raycaster = new THREE.Raycaster();
-  const pointer = new THREE.Vector2();
   let width = 1;
   let height = 1;
   let pickHandler: ((point: Vec2) => void) | null = null;
+  const isInputBlocked = () =>
+    options.isInputBlocked?.() === true || pickHandler === null;
 
   followCamera.snapTo(FARM_LAYOUT.workerStart);
 
@@ -282,40 +282,47 @@ export function createFarmScene(
     if (rect.width <= 0 || rect.height <= 0) {
       return null;
     }
-    pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
-    pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+    const ndcX = ((clientX - rect.left) / rect.width) * 2 - 1;
+    const ndcY = -((clientY - rect.top) / rect.height) * 2 + 1;
     camera.updateMatrixWorld();
-    raycaster.setFromCamera(pointer, camera);
-    const { origin, direction } = raycaster.ray;
-    if (Math.abs(direction.y) < 1e-5) {
-      return null;
-    }
-    const distance = -origin.y / direction.y;
-    if (distance <= 0) {
-      return null;
-    }
-    return {
-      x: origin.x + direction.x * distance,
-      z: origin.z + direction.z * distance,
-    };
+    return followCamera.groundPoint(ndcX, ndcY);
   }
 
+  let latestState: GameState | null = null;
   const handlePointerUp = (event: PointerEvent) => {
-    if (event.button !== 0) {
+    if (event.button !== 0 || isInputBlocked()) {
       return;
     }
     const point = screenToGround(event.clientX, event.clientY);
-    if (point) {
-      pickHandler?.(point);
+    if (!point) {
+      return;
     }
+    if (latestState) {
+      // Grid pick resolves pad/entity/ground priority and snaps blocked cells
+      // to the nearest walkable target before walking the worker there.
+      const pick = resolvePick(surfaceMap, latestState, point);
+      if (pick.priority === 'blocked' && pick.point === point) {
+        pickHandler?.(pick.point);
+        return;
+      }
+      pickHandler?.(pick.point);
+      return;
+    }
+    pickHandler?.(point);
   };
   canvas.addEventListener('pointerup', handlePointerUp);
+  const cameraControls = bindCameraControls({
+    canvas,
+    camera: followCamera,
+    isEnabled: () => !isInputBlocked(),
+  });
 
   resize(1, 1);
 
   return {
     tick({ state, input, deltaSeconds, onPick, onSimulationEvents }) {
       pickHandler = onPick;
+      latestState = state;
       let next = state;
       let remaining = deltaSeconds;
       const events: SimulationEvent[] = [];
@@ -337,8 +344,9 @@ export function createFarmScene(
         nightness: getNightness(currentLighting),
       });
       glbBindings.sync(next);
-      spawnSalePopups(salePopups, events, next.elapsed, BILLBOARD_YAW);
-      updateSalePopups(salePopups, next.elapsed, BILLBOARD_YAW);
+      const cameraYaw = getCameraYaw();
+      spawnSalePopups(salePopups, events, next.elapsed, cameraYaw);
+      updateSalePopups(salePopups, next.elapsed, cameraYaw);
       updateTraffic(world, traffic, deltaSeconds);
       updateStaticEnvironment(environment, {
         gateOpen: getGateOpenAmount(next),
@@ -351,23 +359,20 @@ export function createFarmScene(
         feedLabel: options.resolvePondFeedLabel?.(),
       });
       applySceneLighting(world.scene, lighting, currentLighting);
+      updateSkyDome(skyDome, currentLighting, next.elapsed);
+      followSkyDome(skyDome, camera);
       syncDebugOverlay(debugOverlay, next);
       wireframe.sync(next.cheats.wireframe);
+      followCamera.update(deltaSeconds);
       followCamera.follow({ x: next.worker.x, z: next.worker.z }, deltaSeconds);
-      // Refit the sun to what is on screen *after* the camera moved, so the
-      // shadow frustum covers exactly the visible ground plus caster height.
-      shadowLightDirection = shadowLightDirection.set(
-        ...currentLighting.lightDirection,
+      applyShadowLight(
+        lighting.directional,
+        shadowFrustum,
+        currentLighting.lightDirection,
       );
-      const shadowFit = fitShadowCamera({
-        view: followCamera.groundRect(),
-        lightDirection: shadowLightDirection,
-        mapSize: lighting.directional.shadow.mapSize.x,
-      });
-      applyShadowFit(lighting.directional, shadowFit, shadowLightDirection);
       syncShadowDebugFootprint(
         debugOverlay,
-        next.cheats.debugPaths ? groundRectOfFit(shadowFit) : null,
+        next.cheats.debugPaths ? shadowFrustumFootprint(shadowFrustum) : null,
       );
       renderer.render(world.scene, camera);
       workerOutline.render(renderer, world.scene, camera);
@@ -376,6 +381,8 @@ export function createFarmScene(
     resize,
     destroy() {
       canvas.removeEventListener('pointerup', handlePointerUp);
+      cameraControls.dispose();
+      disposeSkyDome(skyDome);
       glbBindings.dispose();
       workerOutline.dispose();
       disposeObject(world.scene);

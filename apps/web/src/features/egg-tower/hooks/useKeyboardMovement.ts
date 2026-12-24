@@ -2,7 +2,7 @@
 
 import { type RefObject, useEffect, useRef } from 'react';
 import type { GameInput, GameState, Vec2 } from '../game';
-import { ISO_YAW } from '../render/core/camera';
+import { getCameraYaw } from '../render/camera/camera-state';
 import { isEditableTarget } from '../utils/editable-target';
 
 /**
@@ -15,50 +15,30 @@ const SCREEN_LEFT: Vec2 = { x: -1, z: 0 };
 const SCREEN_RIGHT: Vec2 = { x: 1, z: 0 };
 
 /**
- * Rotates a screen-space vector into the world plane.
- *
- * The rig is yawed by `ISO_YAW` about Y, so world-to-screen is a rotation by
- * `+ISO_YAW` and screen-to-world is its inverse, a rotation by `-ISO_YAW`:
- *
- *   world.x = screen.x * cos(yaw) + screen.z * sin(yaw)
- *   world.z = screen.z * cos(yaw) - screen.x * sin(yaw)
- *
- * At `ISO_YAW = -PI/4` (camera south-west, looking north-east) that yields
- * `up -> (+0.707, -0.707)`, i.e. north-east on the map reads as up-screen.
- *
- * The simulation consumes `input.move` as a **world-space** vector
- * (`stepKeyboardMove` builds `facing` from it and scales by the world step), so
- * every key has to arrive here already rotated. With a north-up camera at yaw 0
- * this rotation is the identity and the mapping degrades to the plain world axes.
+ * Rotates a screen-space vector into the world plane using the *current*
+ * camera yaw. The simulation consumes `input.move` as a world-space vector, so
+ * keys are rotated every time they are read rather than baked at module load —
+ * a 90° camera snap changes what "up" means immediately.
  */
 function screenToWorld(screen: Vec2): Vec2 {
-  const cos = Math.cos(ISO_YAW);
-  const sin = Math.sin(ISO_YAW);
+  const yaw = getCameraYaw();
+  const cos = Math.cos(yaw);
+  const sin = Math.sin(yaw);
   return {
     x: screen.x * cos + screen.z * sin,
     z: screen.z * cos - screen.x * sin,
   };
 }
 
-const WORLD_UP = screenToWorld(SCREEN_UP);
-const WORLD_DOWN = screenToWorld(SCREEN_DOWN);
-const WORLD_LEFT = screenToWorld(SCREEN_LEFT);
-const WORLD_RIGHT = screenToWorld(SCREEN_RIGHT);
-
-/**
- * World-space direction for each movement key. Values are not rounded: the
- * components are `+-cos`/`+-sin` of the yaw, which are exact enough, and the
- * simulation normalises `input.move` before stepping.
- */
-const KEY_TO_DIRECTION: Record<string, { x: number; z: number }> = {
-  w: WORLD_UP,
-  arrowup: WORLD_UP,
-  s: WORLD_DOWN,
-  arrowdown: WORLD_DOWN,
-  a: WORLD_LEFT,
-  arrowleft: WORLD_LEFT,
-  d: WORLD_RIGHT,
-  arrowright: WORLD_RIGHT,
+const SCREEN_DIRECTIONS: Record<string, Vec2> = {
+  w: SCREEN_UP,
+  arrowup: SCREEN_UP,
+  s: SCREEN_DOWN,
+  arrowdown: SCREEN_DOWN,
+  a: SCREEN_LEFT,
+  arrowleft: SCREEN_LEFT,
+  d: SCREEN_RIGHT,
+  arrowright: SCREEN_RIGHT,
 };
 
 export interface KeyboardMovementOptions {
@@ -76,16 +56,17 @@ export function useKeyboardMovement(
 
   useEffect(() => {
     const updateMovement = () => {
-      let x = 0;
-      let z = 0;
+      let screenX = 0;
+      let screenZ = 0;
       for (const key of keysRef.current) {
-        const direction = KEY_TO_DIRECTION[key];
+        const direction = SCREEN_DIRECTIONS[key];
         if (direction) {
-          x += direction.x;
-          z += direction.z;
+          screenX += direction.x;
+          screenZ += direction.z;
         }
       }
-      movementRef.current = { move: { x, z } };
+      const move = screenToWorld({ x: screenX, z: screenZ });
+      movementRef.current = { move };
     };
 
     const onKeyDown = (event: KeyboardEvent) => {
@@ -99,7 +80,7 @@ export function useKeyboardMovement(
         return;
       }
       const key = event.key.toLowerCase();
-      if (!KEY_TO_DIRECTION[key]) {
+      if (!SCREEN_DIRECTIONS[key]) {
         return;
       }
       event.preventDefault();

@@ -9,7 +9,7 @@ import {
   type GameState,
   type Vec2,
 } from '../game';
-import { ISO_YAW } from '../render/core/camera';
+import { BASE_CAMERA_YAW, getCameraYaw } from '../render/camera/camera-state';
 import { useKeyboardMovement } from './useKeyboardMovement';
 
 /**
@@ -18,14 +18,21 @@ import { useKeyboardMovement } from './useKeyboardMovement';
  * This is the inverse of the rotation the hook applies, written out separately
  * so the test cannot pass by re-deriving the implementation:
  *
- *   world = R(-ISO_YAW) * screen   =>   screen = R(ISO_YAW) * world
+ *   world = R(-yaw) * screen   =>   screen = R(yaw) * world
  *
  * `+x` is right on screen, `+z` is down on screen, so up-screen is `z < 0`.
  */
+
+describe('camera yaw base', () => {
+  it('starts at the isometric diagonal', () => {
+    expect(BASE_CAMERA_YAW).toBeCloseTo(-Math.PI / 4, 12);
+  });
+});
 function toScreen(world: Vec2): Vec2 {
+  const yaw = getCameraYaw();
   return {
-    x: world.x * Math.cos(ISO_YAW) - world.z * Math.sin(ISO_YAW),
-    z: world.x * Math.sin(ISO_YAW) + world.z * Math.cos(ISO_YAW),
+    x: world.x * Math.cos(yaw) - world.z * Math.sin(yaw),
+    z: world.x * Math.sin(yaw) + world.z * Math.cos(yaw),
   };
 }
 

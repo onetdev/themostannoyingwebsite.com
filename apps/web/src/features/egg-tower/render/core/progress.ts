@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { registerYawFollower } from '../camera/camera-state';
 import { createToonGradientMap } from './materials';
 import { addMesh } from './mesh';
 import type { FarmWorld } from './world';
@@ -103,8 +104,10 @@ export function createProgressBar(
   const { gl, geometries, materials } = world;
   const group = new THREE.Group();
   group.position.set(...position);
-  group.rotation.x = BAR_TILT;
   parent.add(group);
+  // Bars tilt toward the camera and follow its yaw like billboards.
+  registerYawFollower(group, BAR_TILT);
+  group.visible = false;
 
   addMesh(gl, {
     parent: group,
