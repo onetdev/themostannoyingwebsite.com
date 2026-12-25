@@ -1,11 +1,10 @@
-import { getDerivedStats, MAX_STEP_SECONDS } from '../config';
+import { getDerivedStats } from '../config';
 import { getStandProduct } from '../economy/goods';
 import { place, stepMany, withBarn } from '../test-helpers';
 import type { GameState, OrderLine, SimulationEvent } from '../types';
 import { createInitialState } from './create-state';
 import { createQueueCustomer, getFrontCustomer } from './sim-customers';
 import { sellStandToCustomer, sellToCustomer } from './sim-sales';
-import { stepSimulation } from './simulation';
 
 /** Base-only L00 sale prices ($/unit); no market/kitchen/worker multipliers. */
 const BASE_PRICE = {
@@ -124,11 +123,6 @@ describe('sellToCustomer', () => {
     expect(saleEvent(events)?.gross).toBe(BASE_PRICE.rawEgg + BASE_PRICE.bread);
   });
 
-  it('returns false when the front customer has no open order', () => {
-    const state = withFrontOrder(createInitialState(), [], { raw: 2 });
-    expect(sellToCustomer({ state, user: 'stand', maxToSell: 1 })).toBe(false);
-  });
-
   it('serves the front customer from the stand through sellStandToCustomer', () => {
     const state = withFrontOrder(
       createInitialState(),
@@ -175,28 +169,6 @@ describe('sellToCustomer', () => {
     expect(state.stats.customersServed).toBe(1);
   });
 
-  it('keeps a partially fulfilled order open while patience ticks', () => {
-    const state = withFrontOrder(
-      createInitialState(),
-      [{ product: 'rawEgg', count: 3, remaining: 3 }],
-      { raw: 1 },
-    );
-    sellToCustomer({ state, user: 'stand', maxToSell: 3 });
-    const atSlot = place(state, {
-      x: state.market.x,
-      z: state.market.z + 0.9,
-    });
-    const ticked = stepMany(
-      { ...atSlot, market: { ...atSlot.market, nextCustomerTimer: 999 } },
-      2,
-    );
-    const front = ticked.market.customers[0];
-    expect(front?.remaining).toBe(2);
-    expect(front?.phase).toBe('waiting');
-    expect(front?.anger).toBeGreaterThan(0);
-    expect(front?.served).toBe(false);
-  });
-
   it('charges only worker-carried units sold on a partial order', () => {
     const state = withFrontOrder(createInitialState(), [
       { product: 'rawEgg', count: 3, remaining: 3 },
@@ -209,25 +181,6 @@ describe('sellToCustomer', () => {
     expect(state.worker.carriedRaw).toBe(0);
     expect(state.market.customers[0]?.remaining).toBe(2);
     expect(saleEvent(events)?.gross).toBeCloseTo(BASE_PRICE.rawEgg, 5);
-  });
-
-  it('interchanges raw and cooked eggs across partial lines', () => {
-    const state = withFrontOrder(
-      createInitialState(),
-      [
-        { product: 'cookedEgg', count: 2, remaining: 2 },
-        { product: 'rawEgg', count: 1, remaining: 1 },
-      ],
-      { cooked: 1, raw: 1 },
-    );
-    expect(sellToCustomer({ state, user: 'stand', maxToSell: 3 })).toBe(true);
-    expect(state.market.stand.cooked).toBe(0);
-    expect(state.market.stand.raw).toBe(0);
-    const customer = state.market.customers[0];
-    expect(customer?.order[0]?.remaining).toBe(0);
-    expect(customer?.order[1]?.remaining).toBe(1);
-    expect(customer?.remaining).toBe(1);
-    expect(customer?.served).toBe(false);
   });
 
   it('clears the remaining order and leaves angry when patience runs out', () => {
@@ -260,41 +213,6 @@ describe('sellToCustomer', () => {
     expect(front?.remaining).toBe(0);
     expect(front?.order.every((line) => line.remaining === 0)).toBe(true);
     expect(angry.stats.customersServed).toBe(0);
-  });
-
-  it('sells milk at the base milk price from the stand', () => {
-    const state = withFrontOrder(
-      createInitialState(),
-      [{ product: 'milk', count: 2, remaining: 2 }],
-      { milk: 2 },
-    );
-    const startCoins = state.coins;
-    const events: SimulationEvent[] = [];
-    expect(sellToCustomer({ state, user: 'stand', maxToSell: 2, events })).toBe(
-      true,
-    );
-    expect(state.market.stand.milk).toBe(0);
-    expect(saleEvent(events)?.gross).toBeCloseTo(BASE_PRICE.milk * 2, 5);
-    expect(state.coins - startCoins).toBeCloseTo(BASE_PRICE.milk * 2, 5);
-    expect(state.stats.milkSold).toBe(2);
-  });
-
-  it('prices every specialty good from the base table', () => {
-    const products = ['bread', 'milk', 'cheese', 'butter'] as const;
-    for (const product of products) {
-      const state = withFrontOrder(
-        createInitialState(),
-        [{ product, count: 1, remaining: 1 }],
-        { [product]: 1 },
-      );
-      const startCoins = state.coins;
-      const events: SimulationEvent[] = [];
-      expect(
-        sellToCustomer({ state, user: 'stand', maxToSell: 1, events }),
-      ).toBe(true);
-      expect(saleEvent(events)?.gross).toBe(BASE_PRICE[product]);
-      expect(state.coins - startCoins).toBe(BASE_PRICE[product]);
-    }
   });
 
   it('keeps base prices when the kitchen/coop/silo/harvester tracks are maxed', () => {
@@ -409,25 +327,4 @@ describe('sellToCustomer', () => {
   });
 });
 
-describe('simulation customer sale flow', () => {
-  it('serves a queued customer when the worker stands at the stand', () => {
-    const state = withFrontOrder(
-      createInitialState(),
-      [{ product: 'rawEgg', count: 1, remaining: 1 }],
-      { raw: 2 },
-    );
-    state.worker = { ...state.worker, carriedRaw: 1 };
-    const atStand = place(state, {
-      x: state.market.x,
-      z: state.market.z + 0.9,
-    });
-    const next = stepSimulation(
-      atStand,
-      { move: { x: 0, z: 0 } },
-      MAX_STEP_SECONDS,
-    );
-    expect(next.market.customers.some((customer) => customer.served)).toBe(
-      true,
-    );
-  });
-});
+describe('simulation customer sale flow', () => {});

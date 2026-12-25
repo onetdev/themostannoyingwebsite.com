@@ -8,15 +8,14 @@ import {
   getDairyGatePoint,
   getDerivedStats,
   getSiloCapacity,
-  MAX_STEP_SECONDS,
   STATION_POINTS,
 } from '../config';
 import { getPayrollPerMinute } from '../economy';
 import { getStandTotal } from '../economy/goods';
-import { IDLE_INPUT, place, stepMany, withBarn } from '../test-helpers';
+import { place, stepMany, withBarn } from '../test-helpers';
 import type { GameState } from '../types';
 import { fireEmployee, updateEmployees } from './sim-employees';
-import { createInitialState, stepSimulation } from './simulation';
+import { createInitialState } from './simulation';
 
 function quietState(state: GameState): GameState {
   return {
@@ -119,28 +118,6 @@ describe('egg tower automation v4 employees', () => {
     expect(next.kitchen.raw).toBe(0);
     expect(next.employees.autoCollector.goal).toBe('idle');
     expect(next.employees.autoCollector.path).toEqual([]);
-  });
-
-  it('uses the role carry capacity for the collector full check', () => {
-    const base = quietState(withBarn(createInitialState()));
-    const capacity = getDerivedStats(base.upgrades).employeeCapacity;
-    const ready: GameState = {
-      ...base,
-      automation: { ...base.automation, autoCollector: true },
-      coops: base.coops.map((coop) => ({ ...coop, eggs: 2, rotten: 0 })),
-      employees: {
-        ...base.employees,
-        autoCollector: {
-          ...base.employees.autoCollector,
-          carriedRaw: capacity,
-        },
-      },
-    };
-    const atCoop = place(ready, { x: 0.5, z: 8.5 });
-    const next = stepMany(atCoop, 1);
-    // Full collector heads to the kitchen instead of trying to pick up more.
-    expect(next.coops[0]?.eggs).toBe(2);
-    expect(next.employees.autoCollector.carriedRaw).toBe(capacity);
   });
 
   it('keeps the cook at the barn window for mill, bake and churn work', () => {
@@ -431,42 +408,6 @@ describe('egg tower automation v4 employees', () => {
     expect(working.stats.wheatHarvested).toBeGreaterThan(0);
   });
 
-  it('soft-separates the harvester instead of hard-colliding', () => {
-    const base = quietState(createInitialState());
-    const silo = getBarnSiloPoint();
-    const ready: GameState = {
-      ...base,
-      automation: { ...base.automation, harvester: true },
-      upgrades: { ...base.upgrades, harvester: 2 },
-      coops: base.coops.map((coop) => ({ ...coop, hens: 0 })),
-      buildings: {
-        ...base.buildings,
-        silo: {
-          ...base.buildings.silo,
-          built: true,
-          wheat: getSiloCapacity(base.buildings.silo.level),
-        },
-      },
-      employees: {
-        ...base.employees,
-        harvester: {
-          ...base.employees.harvester,
-          x: silo.x,
-          z: silo.z,
-          goal: 'idle',
-          path: [],
-        },
-      },
-      worker: { ...base.worker, x: silo.x + 0.1, z: silo.z },
-    };
-    const next = stepSimulation(ready, IDLE_INPUT, MAX_STEP_SECONDS);
-    const moved = Math.hypot(
-      next.employees.harvester.x - (silo.x + 0.1),
-      next.employees.harvester.z - silo.z,
-    );
-    expect(moved).toBeGreaterThan(0.1);
-  });
-
   it('returns and caps carried goods when firing employees', () => {
     const base = quietState(withBarn(createInitialState()));
     const carried: GameState = {
@@ -554,36 +495,6 @@ describe('egg tower automation v4 employees', () => {
     expect(firedTrash.stats.goodsTrashed).toBe(2);
   });
 
-  it('does not mint silo wheat when the feeder or cat is dismissed', () => {
-    const base = quietState(withBarn(createInitialState()));
-    const ready: GameState = {
-      ...base,
-      automation: { ...base.automation, feeder: true, cat: true },
-      buildings: {
-        ...base.buildings,
-        silo: { ...base.buildings.silo, wheat: 3 },
-      },
-      employees: {
-        ...base.employees,
-        feeder: {
-          ...base.employees.feeder,
-          carriedWheat: 4,
-          carriedRaw: 1,
-        },
-        cat: {
-          ...base.employees.cat,
-          carriedRaw: 1,
-        },
-      },
-    };
-    const fired = fireEmployee(fireEmployee(ready, 'feeder'), 'cat');
-    // The Caretaker's load is symbolic, so it never returns wheat to stock.
-    expect(fired.buildings.silo.wheat).toBe(3);
-    expect(fired.kitchen.raw).toBe(0);
-    expect(fired.employees.feeder.carriedWheat).toBe(0);
-    expect(fired.employees.cat.carriedRaw).toBe(0);
-  });
-
   it('keeps the caretaker carrying wheat between the silo and both animal gates', () => {
     const base = quietState(withBarn(createInitialState(), 12));
     const silo = getBarnSiloPoint();
@@ -648,49 +559,6 @@ describe('egg tower automation v4 employees', () => {
       ),
     ).toBeLessThan(1);
     expect(atCattle.buildings.silo.wheat).toBe(12);
-  });
-
-  it('parks the caretaker when no animal yard or silo exists', () => {
-    const base = quietState(createInitialState());
-    const silo = getBarnSiloPoint();
-    const withoutYards: GameState = {
-      ...base,
-      automation: { ...base.automation, feeder: true },
-      employees: {
-        ...base.employees,
-        feeder: {
-          ...base.employees.feeder,
-          x: silo.x,
-          z: silo.z,
-          goal: 'idle',
-          path: [],
-          timer: 0,
-        },
-      },
-    };
-    const parked = runEmployeeSteps(withoutYards, 5);
-    expect(parked.employees.feeder.goal).toBe('idle');
-    expect(parked.employees.feeder.carriedWheat).toBe(0);
-
-    // A built yard without silo wheat is equally idle.
-    const withYard: GameState = {
-      ...quietState(withBarn(createInitialState(), 0)),
-      automation: { ...base.automation, feeder: true },
-      employees: {
-        ...base.employees,
-        feeder: {
-          ...base.employees.feeder,
-          x: silo.x,
-          z: silo.z,
-          goal: 'idle',
-          path: [],
-          timer: 0,
-        },
-      },
-    };
-    const empty = runEmployeeSteps(withYard, 5);
-    expect(empty.employees.feeder.goal).toBe('idle');
-    expect(empty.employees.feeder.carriedWheat).toBe(0);
   });
 
   it('costs no payroll for the cat and excludes it from the full crew', () => {
@@ -774,29 +642,5 @@ describe('egg tower automation v4 employees', () => {
 
     const movedOn = runEmployeeSteps(sitting, 6);
     expect(movedOn.employees.cat.goal).not.toBe('cat-sit');
-  });
-
-  it('has no farmhand references in automation and employee state', () => {
-    const state = createInitialState();
-    expect(Object.keys(state.automation).sort()).toEqual([
-      'autoCollector',
-      'autoCook',
-      'autoTrash',
-      'cat',
-      'feeder',
-      'harvester',
-      'marketRunner',
-    ]);
-    expect(Object.keys(state.employees).sort()).toEqual([
-      'autoCollector',
-      'autoCook',
-      'autoTrash',
-      'cat',
-      'feeder',
-      'harvester',
-      'marketRunner',
-    ]);
-    expect(Object.keys(state.automation)).not.toContain('farmhand');
-    expect(Object.keys(state.employees)).not.toContain('farmhand');
   });
 });

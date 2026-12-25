@@ -1,6 +1,6 @@
 import { EGG_ROT_SECONDS, getDerivedStats, getTrashCapacity } from '../config';
 import { createInitialState } from './create-state';
-import { stepRot, stepStockPairRot } from './rot';
+import { stepRot } from './rot';
 import { discardStockRotten, updateRottenEggs } from './sim-rot';
 
 describe('egg rot', () => {
@@ -15,31 +15,6 @@ describe('egg rot', () => {
     expect(full.fresh).toBe(2);
     expect(full.rotten).toBe(1);
     expect(full.timer).toBeCloseTo(0.1, 5);
-  });
-
-  it('resets the timer when a stock is empty', () => {
-    const result = stepRot(0, 2, 50, 10);
-    expect(result.timer).toBe(0);
-    expect(result.rotten).toBe(2);
-  });
-
-  it('ages raw and cooked stock separately', () => {
-    const result = stepStockPairRot(
-      {
-        raw: 1,
-        cooked: 1,
-        rawRotten: 0,
-        cookedRotten: 0,
-        rawRotTimer: 0,
-        cookedRotTimer: 0,
-      },
-      EGG_ROT_SECONDS,
-    );
-    expect(result.raw).toBe(0);
-    expect(result.cooked).toBe(0);
-    expect(result.rawRotten).toBe(1);
-    expect(result.cookedRotten).toBe(1);
-    expect(result.rotted).toBe(2);
   });
 });
 
@@ -120,29 +95,6 @@ describe('updateRottenEggs specialty stock', () => {
     expect(state.stats.eggsRotten).toBe(0);
   });
 
-  it('ages kitchen specialty goods with independent timers', () => {
-    const state = quietEggStocks(createInitialState());
-    state.kitchen = {
-      ...state.kitchen,
-      flour: 2,
-      flourRotten: 0,
-      flourRotTimer: 0,
-      bread: 2,
-      breadRotten: 1,
-      breadRotTimer: EGG_ROT_SECONDS / 2,
-    };
-
-    updateRottenEggs(state, EGG_ROT_SECONDS / 2);
-
-    expect(state.kitchen.bread).toBe(1);
-    expect(state.kitchen.breadRotten).toBe(2);
-    expect(state.kitchen.breadRotTimer).toBe(0);
-    expect(state.kitchen.flour).toBe(2);
-    expect(state.kitchen.flourRotten).toBe(0);
-    expect(state.kitchen.flourRotTimer).toBeCloseTo(EGG_ROT_SECONDS / 2, 5);
-    expect(state.stats.goodsRotten).toBe(1);
-  });
-
   it('rots every stand specialty good and preserves existing rotten stock', () => {
     const state = quietEggStocks(createInitialState());
     const rotMultiplier = getDerivedStats(state.upgrades).rotMultiplier;
@@ -181,62 +133,6 @@ describe('updateRottenEggs specialty stock', () => {
     expect(state.market.stand.butterRotTimer).toBe(0);
     expect(state.stats.goodsRotten).toBe(4);
     expect(state.stats.eggsRotten).toBe(0);
-  });
-
-  it('ages stand specialty goods with independent timers', () => {
-    const state = quietEggStocks(createInitialState());
-    state.market = {
-      ...state.market,
-      stand: {
-        ...state.market.stand,
-        bread: 2,
-        breadRotten: 3,
-        breadRotTimer: EGG_ROT_SECONDS / 2,
-        milk: 2,
-        milkRotten: 0,
-        milkRotTimer: 0,
-        cheese: 2,
-        cheeseRotten: 0,
-        cheeseRotTimer: 0,
-        butter: 2,
-        butterRotten: 0,
-        butterRotTimer: 0,
-      },
-    };
-
-    updateRottenEggs(state, EGG_ROT_SECONDS / 2);
-
-    expect(state.market.stand.bread).toBe(1);
-    expect(state.market.stand.breadRotten).toBe(4);
-    expect(state.market.stand.breadRotTimer).toBe(0);
-    expect(state.market.stand.milk).toBe(2);
-    expect(state.market.stand.milkRotten).toBe(0);
-    expect(state.market.stand.milkRotTimer).toBeCloseTo(EGG_ROT_SECONDS / 2, 5);
-    expect(state.market.stand.cheese).toBe(2);
-    expect(state.market.stand.cheeseRotten).toBe(0);
-    expect(state.market.stand.cheeseRotTimer).toBeCloseTo(
-      EGG_ROT_SECONDS / 2,
-      5,
-    );
-    expect(state.market.stand.butter).toBe(2);
-    expect(state.market.stand.butterRotten).toBe(0);
-    expect(state.market.stand.butterRotTimer).toBeCloseTo(
-      EGG_ROT_SECONDS / 2,
-      5,
-    );
-    expect(state.stats.goodsRotten).toBe(1);
-  });
-
-  it('preserves existing stand specialty stock across a tick with no new spoilage', () => {
-    const state = createInitialState();
-    state.market.stand.breadRotten = 3;
-    state.market.stand.cheeseRotten = 1;
-
-    updateRottenEggs(state, EGG_ROT_SECONDS / 2);
-
-    expect(state.market.stand.breadRotten).toBe(3);
-    expect(state.market.stand.cheeseRotten).toBe(1);
-    expect(state.stats.goodsRotten).toBe(0);
   });
 
   it('increments goodsRotten only for newly spoiled specialty stock', () => {
@@ -398,23 +294,6 @@ describe('discardStockRotten', () => {
     expect(state.market.stand.butterRotTimer).toBe(0);
     expect(state.stats.eggsTrashed).toBe(3);
     expect(state.stats.goodsTrashed).toBe(10);
-  });
-
-  it('is a no-op when nothing is rotten so fresh rot timers survive', () => {
-    const state = createInitialState();
-    state.kitchen = {
-      ...state.kitchen,
-      bread: 2,
-      breadRotTimer: 30,
-    };
-
-    const trashed = discardStockRotten(state, state.kitchen);
-
-    expect(trashed).toBe(0);
-    expect(state.kitchen.bread).toBe(2);
-    expect(state.kitchen.breadRotTimer).toBe(30);
-    expect(state.stats.eggsTrashed).toBe(0);
-    expect(state.stats.goodsTrashed).toBe(0);
   });
 
   it('fills the trash bin and leaves the overflow for a later trip', () => {

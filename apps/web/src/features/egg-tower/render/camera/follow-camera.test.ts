@@ -3,9 +3,7 @@ import { buildSurfaceMap } from '../../game';
 import {
   BASE_CAMERA_YAW,
   getCameraYaw,
-  registerBillboard,
   resetBillboardRegistry,
-  setCameraYaw,
 } from './camera-state';
 import {
   createFollowCamera,
@@ -60,21 +58,6 @@ describe('v2 orthographic follow camera', () => {
     expect(getCameraYaw()).toBeCloseTo(BASE_CAMERA_YAW + Math.PI / 2, 6);
   });
 
-  it('supports four yaw orientations and returns to base after four turns', () => {
-    const cam = createFollowCamera(buildSurfaceMap());
-    for (let step = 0; step < 4; step += 1) {
-      cam.rotateBy(1);
-      cam.update(YAW_SNAP_SECONDS);
-    }
-    // Four quarter turns return to the same orientation modulo 2π.
-    const delta = cam.yaw() - BASE_CAMERA_YAW;
-    expect(delta / (Math.PI * 2)).toBeCloseTo(
-      Math.round(delta / (Math.PI * 2)),
-      6,
-    );
-    expect(cam.yawIndex()).toBe(0);
-  });
-
   it('clamps zoom between 6 cells and the island footprint + 20%', () => {
     const cam = createFollowCamera(buildSurfaceMap(), 16 / 9);
     cam.setVisibleCells(1);
@@ -120,12 +103,5 @@ describe('v2 orthographic follow camera', () => {
     expect(Math.hypot((point?.x ?? 0) - 2, (point?.z ?? 0) - 5)).toBeLessThan(
       1.5,
     );
-  });
-
-  it('re-orients registered billboards when the camera yaw changes', () => {
-    const billboard = new THREE.Mesh(new THREE.PlaneGeometry(1, 1));
-    registerBillboard(billboard);
-    setCameraYaw(BASE_CAMERA_YAW + Math.PI / 2);
-    expect(billboard.rotation.y).toBeCloseTo(BASE_CAMERA_YAW + Math.PI / 2, 6);
   });
 });

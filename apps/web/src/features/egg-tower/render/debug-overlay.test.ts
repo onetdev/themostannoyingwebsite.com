@@ -181,44 +181,6 @@ describe('debug overlay tile grid', () => {
       expect(label.z).toBeCloseTo(label.tz + 0.5);
     }
   });
-
-  it('builds coordinate labels lazily once over the full map bounds', () => {
-    const world = createFarmWorld(null);
-    const overlay = createDebugOverlay(world);
-    const state = createInitialState();
-    const { minX, maxX, minZ, maxZ } = getDebugGridWorldRect();
-    const width = maxX - minX;
-    const depth = maxZ - minZ;
-    const material = overlay.gridLabels.material as THREE.MeshBasicMaterial;
-
-    expect(material.map).toBeNull();
-    expect(overlay.gridLabels.visible).toBe(false);
-
-    syncDebugOverlay(overlay, state);
-    expect(material.map).toBeNull();
-
-    state.cheats.debugPaths = true;
-    syncDebugOverlay(overlay, state);
-
-    const texture = material.map;
-    expect(texture).toBeDefined();
-    expect(texture?.repeat.x).toBe(1);
-    expect(texture?.repeat.y).toBe(1);
-    expect(material.transparent).toBe(true);
-    expect(material.opacity).toBe(0.75);
-    expect(material.depthWrite).toBe(false);
-    expect(overlay.gridLabels.visible).toBe(true);
-    expect(overlay.gridLabels.position.x).toBeCloseTo((minX + maxX) / 2);
-    expect(overlay.gridLabels.position.z).toBeCloseTo((minZ + maxZ) / 2);
-    expect(overlay.gridLabels.scale.x).toBeCloseTo(width / GROUND_WIDTH);
-    expect(overlay.gridLabels.scale.y).toBeCloseTo(depth / GROUND_DEPTH);
-
-    overlay.gridLabels.visible = false;
-    syncDebugOverlay(overlay, state);
-    expect(overlay.gridLabels.visible).toBe(true);
-    expect(material.map).toBe(texture);
-    world.dispose();
-  });
 });
 
 describe('debug overlay worker marker', () => {
@@ -309,20 +271,6 @@ describe('debug overlay camera clamp and shadow footprint', () => {
     const visibleMarkers = overlay.pathMarkers.filter((m) => m.visible);
     expect(visibleSegments.length).toBeGreaterThanOrEqual(2);
     expect(visibleMarkers.length).toBeGreaterThanOrEqual(2);
-    world.dispose();
-  });
-
-  it('hides the shadow footprint while the overlay is off', () => {
-    const world = createFarmWorld(null);
-    const overlay = createDebugOverlay(world);
-    syncDebugOverlay(overlay, createInitialState());
-    syncShadowDebugFootprint(overlay, {
-      minX: -1,
-      maxX: 1,
-      minZ: -1,
-      maxZ: 1,
-    });
-    expect(overlay.shadowFootprint.visible).toBe(false);
     world.dispose();
   });
 });

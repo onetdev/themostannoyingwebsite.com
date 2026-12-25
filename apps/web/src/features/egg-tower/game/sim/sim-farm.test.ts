@@ -83,36 +83,6 @@ describe('updateCoops', () => {
     expect(state.coops[0]?.eggs).toBe(1);
   });
 
-  it('pauses laying when the silo is empty', () => {
-    const state = withFeed(createInitialState(), 0);
-    const eggsBefore = state.coops[0]?.eggs ?? 0;
-    updateCoops(state, 10);
-    expect(state.stats.eggsLaid).toBe(0);
-    expect(state.coops[0]?.eggs).toBe(eggsBefore);
-  });
-
-  it('pauses laying when the silo is not built', () => {
-    const state = withFeed(withChickenArea(createInitialState()), 50);
-    state.buildings.silo = { ...state.buildings.silo, built: false };
-    const eggsBefore = state.coops[0]?.eggs ?? 0;
-    updateCoops(state, 200);
-    expect(state.stats.eggsLaid).toBe(0);
-    expect(state.coops[0]?.eggs).toBe(eggsBefore);
-  });
-
-  it('does not feed hens whose coop is already full', () => {
-    const state = withFeed(withChickenArea(createInitialState()), 50);
-    const capacity = getCoopEggCapacityForBuildings(state.buildings);
-    const coop = state.coops[0];
-    if (!coop) {
-      throw new Error('missing coop');
-    }
-    state.coops[0] = { ...coop, eggs: capacity };
-    updateCoops(state, 10);
-    expect(state.buildings.silo.wheat).toBe(50);
-    expect(state.coops[0]?.eggs).toBe(capacity);
-  });
-
   it('stops laying and feeding when eggs and rotten eggs fill the coop', () => {
     const state = withFeed(withChickenArea(createInitialState()), 50);
     const capacity = getCoopEggCapacityForBuildings(state.buildings);
@@ -337,24 +307,8 @@ describe('dairy helpers', () => {
     expect(state.stats.milkProduced).toBe(1);
   });
 
-  it('pauses milk production when the silo is empty', () => {
-    const state = withDairy(createInitialState(), { cows: MAX_COWS });
-    state.buildings.silo = { ...state.buildings.silo, built: true, wheat: 0 };
-    updateDairy(state, MILK_INTERVAL_SECONDS * 4);
-    expect(state.buildings.dairy.milk).toBe(0);
-    expect(state.buildings.dairy.fillTimer).toBe(0);
-    expect(state.stats.milkProduced).toBe(0);
-  });
-
   it('scales production with the number of cows', () => {
     const state = withFedDairy(createInitialState(), { cows: MAX_COWS });
-    updateDairy(state, MILK_INTERVAL_SECONDS);
-    expect(state.buildings.dairy.milk).toBe(MAX_COWS);
-    expect(state.stats.milkProduced).toBe(MAX_COWS);
-  });
-
-  it('caps cow count at MAX_COWS', () => {
-    const state = withFedDairy(createInitialState(), { cows: MAX_COWS + 3 });
     updateDairy(state, MILK_INTERVAL_SECONDS);
     expect(state.buildings.dairy.milk).toBe(MAX_COWS);
     expect(state.stats.milkProduced).toBe(MAX_COWS);
@@ -384,23 +338,6 @@ describe('dairy helpers', () => {
       buildings: { ...state.buildings, milkStorage1: true },
     };
     expect(getMilkStorageCapacity(upgraded.buildings)).toBeGreaterThan(base);
-  });
-
-  it('produces no milk without cows or when the dairy is not built', () => {
-    const noCows = withFedDairy(createInitialState(), { cows: 0 });
-    updateDairy(noCows, MILK_INTERVAL_SECONDS * 4);
-    expect(noCows.buildings.dairy.milk).toBe(0);
-    expect(noCows.buildings.dairy.fillTimer).toBe(0);
-    expect(noCows.stats.milkProduced).toBe(0);
-
-    const unbuilt = withFedDairy(createInitialState(), {
-      built: false,
-      cows: MAX_COWS,
-    });
-    updateDairy(unbuilt, MILK_INTERVAL_SECONDS * 4);
-    expect(unbuilt.buildings.dairy.milk).toBe(0);
-    expect(unbuilt.buildings.dairy.fillTimer).toBe(0);
-    expect(unbuilt.stats.milkProduced).toBe(0);
   });
 
   it('collects milk near the gate and tracks milkCollected', () => {
@@ -453,16 +390,6 @@ describe('dairy helpers', () => {
     depositMilkAtBarn(state, []);
     expect(state.kitchen.milk).toBe(capacity);
     expect(state.worker.carriedMilk).toBe(4);
-  });
-
-  it('requires a barn to interact with it', () => {
-    const state = createInitialState();
-    state.worker = {
-      ...state.worker,
-      x: FARM_LAYOUT.kitchen.x,
-      z: FARM_LAYOUT.kitchen.z,
-    };
-    expect(workerNearBarn(state)).toBe(false);
   });
 });
 

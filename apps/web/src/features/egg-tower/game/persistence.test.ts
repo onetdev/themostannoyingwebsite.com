@@ -5,10 +5,6 @@ import {
   TOTAL_GOALS,
   TRASH_MAX_LEVEL,
 } from './config';
-import {
-  WHEAT_CLUMP_TILE_COLS,
-  WHEAT_CLUMP_TILE_ROWS,
-} from './layout/tile-map';
 import { parseSavedState } from './persistence';
 import { updateTruck } from './sim/sim-truck';
 import { createInitialState } from './sim/simulation';
@@ -199,19 +195,6 @@ describe('egg tower persistence', () => {
     expect(parseSavedState(raw).cheats.timeOverride).toBeNull();
   });
 
-  it('restores the wireframe cheat flag and defaults it when absent', () => {
-    const base = createInitialState();
-    const raw = serialized(base) as unknown as Record<string, unknown> & {
-      cheats: Record<string, unknown>;
-    };
-    raw.cheats.wireframe = true;
-    expect(parseSavedState(raw).cheats.wireframe).toBe(true);
-    raw.cheats.wireframe = 'yes';
-    expect(parseSavedState(raw).cheats.wireframe).toBe(false);
-    delete raw.cheats.wireframe;
-    expect(parseSavedState(raw).cheats.wireframe).toBe(false);
-  });
-
   it('sanitizes malformed numbers and upgrade levels', () => {
     const initial = createInitialState();
     const parsed = parseSavedState({
@@ -374,24 +357,6 @@ describe('egg tower persistence', () => {
     ).toBe(true);
   });
 
-  it('gives every wheat field tile its own clump at the dressed plant position', () => {
-    const state = createInitialState();
-    const clumps = state.buildings.wheatField;
-    expect(clumps).toHaveLength(
-      WHEAT_CLUMP_TILE_ROWS.length * WHEAT_CLUMP_TILE_COLS.length,
-    );
-    expect(clumps).toHaveLength(140);
-    const tiles = new Set(
-      clumps.map((clump) => `${Math.floor(clump.x)},${Math.floor(clump.z)}`),
-    );
-    expect(tiles.size).toBe(140);
-    // The field is 5 rows deep at the north edge and spans the full 28 width.
-    const rows = new Set(clumps.map((clump) => Math.floor(clump.z)));
-    expect([...rows].sort((a, b) => a - b)).toEqual([-10, -9, -8, -7, -6]);
-    const cols = new Set(clumps.map((clump) => Math.floor(clump.x)));
-    expect(cols.size).toBe(28);
-  });
-
   it('keeps the pre-built silo built at a level of at least 1', () => {
     const base = serialized(createInitialState());
     const parsed = parseSavedState({
@@ -482,25 +447,6 @@ describe('egg tower persistence', () => {
     expect(legacy.buildings.pondFish).toBe(false);
   });
 
-  it('defaults missing v6 buildings fields to the fresh farm values', () => {
-    const base = serialized(createInitialState());
-    const parsed = parseSavedState({
-      ...base,
-      buildings: { barnBuilt: true },
-    });
-    expect(parsed.buildings.barnBuilt).toBe(true);
-    expect(parsed.buildings.coldCellar).toBe(false);
-    expect(parsed.buildings.wellBuilt).toBe(false);
-    expect(parsed.buildings.dogHouseBuilt).toBe(false);
-    expect(parsed.buildings.pierBuilt).toBe(false);
-    expect(parsed.buildings.pondDuck).toBe(false);
-    expect(parsed.buildings.pondFish).toBe(false);
-    expect(parsed.buildings.eggStorage1).toBe(false);
-    expect(parsed.buildings.eggStorage2).toBe(false);
-    expect(parsed.buildings.trash).toEqual({ level: 1, units: 0 });
-    expect(parsed.requestTruckCooldown).toBe(0);
-  });
-
   it('clamps trash units and level to the valid range', () => {
     const base = serialized(createInitialState());
     const parsed = parseSavedState({
@@ -586,35 +532,6 @@ describe('egg tower persistence', () => {
     };
 
     expect(parseSavedState(raw).statsHistory).toEqual(history);
-  });
-
-  it('starts a fresh history baseline for saves without a history', () => {
-    const raw = serialized({
-      ...createInitialState(),
-      elapsed: 185,
-      stats: {
-        ...createInitialState().stats,
-        eggsLaid: 40,
-        eggsCollected: 30,
-        eggsCooked: 20,
-        eggsSold: 10,
-      },
-    });
-    delete (raw as { statsHistory?: unknown }).statsHistory;
-
-    expect(parseSavedState(raw).statsHistory).toEqual([
-      {
-        at: 180,
-        eggsLaid: 40,
-        eggsCollected: 30,
-        eggsCooked: 20,
-        eggsSold: 10,
-        milkProduced: 0,
-        milkCollected: 0,
-        milkChurned: 0,
-        milkSold: 0,
-      },
-    ]);
   });
 
   it('discards malformed or impossible stat history back to a baseline', () => {

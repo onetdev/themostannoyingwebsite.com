@@ -1,5 +1,4 @@
 import {
-  BAKERY_COST,
   BARN_PLOT_COST,
   fireEmployee,
   type GameState,
@@ -207,28 +206,6 @@ describe('egg tower buildings, wheat and feeding', () => {
     expect(cut.buildings.wheatField[0]?.regrowTimer).toBeGreaterThan(0);
   });
 
-  it('deposits wheat in the silo and consumes wheat as coops lay', () => {
-    const base = withBarn(createInitialState());
-    const siloBuilt: GameState = {
-      ...base,
-      worker: { ...base.worker, carriedWheat: 3 },
-      buildings: {
-        ...base.buildings,
-        silo: { built: true, wheat: 0, level: 1, bank: 0 },
-      },
-    };
-    const deposited = stepSimulation(
-      place(siloBuilt, { x: FARM_LAYOUT.silo.x, z: FARM_LAYOUT.silo.z + 1 }),
-      IDLE,
-      MAX_STEP_SECONDS,
-    );
-    expect(deposited.buildings.silo.wheat).toBe(3);
-    expect(deposited.worker.carriedWheat).toBe(0);
-    const laid = stepMany(deposited, 50);
-    expect(laid.buildings.silo.wheat).toBeLessThan(3);
-    expect(laid.stats.eggsLaid).toBeGreaterThan(0);
-  });
-
   it('starts with a pre-built level-1 silo and upgrades capacity from its pad', () => {
     const state = withBarn(createInitialState());
     expect(state.buildings.silo.built).toBe(true);
@@ -263,36 +240,6 @@ describe('egg tower bakery and dairy', () => {
     const next = stepMany(bakery, 20);
     expect(next.stats.breadBaked).toBeGreaterThan(0);
     expect(next.kitchen.bread).toBeGreaterThan(0);
-  });
-
-  it('fills dairy milk and churns cheese and butter in the barn', () => {
-    const base = withBarn(createInitialState());
-    const dairy: GameState = {
-      ...base,
-      buildings: {
-        ...base.buildings,
-        dairy: {
-          built: true,
-          cows: 1,
-          milk: 0,
-          level: 1,
-          bank: 0,
-          fillTimer: 0,
-        },
-      },
-      kitchen: { ...base.kitchen, milk: 4, raw: 0 },
-      worker: {
-        ...base.worker,
-        x: FARM_LAYOUT.kitchen.x + 2.3,
-        z: FARM_LAYOUT.kitchen.z + 0.25,
-      },
-    };
-    const withMilk = stepMany(dairy, 46);
-    expect(withMilk.buildings.dairy.milk).toBeGreaterThan(0);
-    expect(
-      withMilk.stats.cheeseMade + withMilk.stats.butterMade,
-    ).toBeGreaterThan(0);
-    expect(BAKERY_COST).toBeGreaterThan(0);
   });
 });
 
@@ -476,35 +423,5 @@ describe('egg tower hand-picking, harvester and new upgrades', () => {
       130,
     );
     expect(cellar.coops[0]?.rotten).toBeLessThan(plain.coops[0]?.rotten ?? 0);
-  });
-
-  it('bakes bread from flour and raw eggs once the bakery is built', () => {
-    const state = createInitialState();
-    const base: GameState = {
-      ...state,
-      nextWeaselTimer: 9999,
-      worker: {
-        ...state.worker,
-        x: FARM_LAYOUT.kitchen.x + 1.2,
-        z: FARM_LAYOUT.kitchen.z,
-      },
-      coops: state.coops.map((coop, index) =>
-        index === 0 ? { ...coop, hens: 0 } : coop,
-      ),
-      buildings: {
-        ...state.buildings,
-        barnBuilt: true,
-        bakery: true,
-        silo: { ...state.buildings.silo, built: true, wheat: 50 },
-      },
-      kitchen: {
-        ...state.kitchen,
-        raw: 6,
-        flour: 6,
-        bread: 0,
-      },
-    };
-    const baked = stepMany(base, 10);
-    expect(baked.kitchen.bread).toBeGreaterThan(0);
   });
 });

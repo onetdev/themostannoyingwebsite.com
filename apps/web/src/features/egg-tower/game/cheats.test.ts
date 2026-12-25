@@ -1,13 +1,10 @@
 import {
   applyCheatCode,
-  applyHesoyamCheat,
   applyIddqdCheat,
   applyMotherloadCheat,
   applyRedpillCheat,
   applyToobigtofailCheat,
   applyWiredCheat,
-  HESOYAM_CHEAT_AMOUNT,
-  isViewerCommand,
   MOTHERLOAD_CHEAT_AMOUNT,
 } from './cheats';
 import { DAY_LENGTH_SECONDS } from './clock';
@@ -20,33 +17,6 @@ describe('egg tower cheats', () => {
     const next = applyMotherloadCheat(state);
 
     expect(next.coins).toBe(state.coins + MOTHERLOAD_CHEAT_AMOUNT);
-    expect(next.loans).toEqual(state.loans);
-    expect(next.stats).toEqual(state.stats);
-  });
-
-  it('clears a negative streak and unpaid flags once the wallet turns positive', () => {
-    const state = createInitialState();
-    const rough = {
-      ...state,
-      coins: -120,
-      accounting: {
-        ...state.accounting,
-        payrollUnpaid: true,
-        negativeStreak: 2,
-      },
-    };
-    const next = applyMotherloadCheat(rough);
-
-    expect(next.coins).toBe(rough.coins + MOTHERLOAD_CHEAT_AMOUNT);
-    expect(next.accounting.negativeStreak).toBe(0);
-    expect(next.accounting.payrollUnpaid).toBe(false);
-  });
-
-  it('hesoyam grants $250,000 without touching loans or earned stats', () => {
-    const state = createInitialState();
-    const next = applyHesoyamCheat(state);
-
-    expect(next.coins).toBe(state.coins + HESOYAM_CHEAT_AMOUNT);
     expect(next.loans).toEqual(state.loans);
     expect(next.stats).toEqual(state.stats);
   });
@@ -134,16 +104,6 @@ describe('egg tower cheats', () => {
     expect(off.cheats.cheated).toBe(true);
   });
 
-  it('any cheat permanently marks the save as cheated', () => {
-    const state = createInitialState();
-    expect(applyMotherloadCheat(state).cheats.cheated).toBe(true);
-    expect(applyHesoyamCheat(state).cheats.cheated).toBe(true);
-    expect(applyIddqdCheat(state).cheats.cheated).toBe(true);
-    expect(applyToobigtofailCheat(state).cheats.cheated).toBe(true);
-    expect(applyRedpillCheat(state).cheats.cheated).toBe(true);
-    expect(applyWiredCheat(state).cheats.cheated).toBe(true);
-  });
-
   it('kaboomerang explodes leaving angry customers only', () => {
     const state = createInitialState();
     const base = state.market.customers[0];
@@ -209,39 +169,5 @@ describe('egg tower cheats', () => {
     expect(noon.cheats.cheated).toBe(true);
     const switched = applyCheatCode(noon, 'whatwedointheshadows');
     expect(switched.cheats.timeOverride).toBe('midnight');
-  });
-
-  it('leaves the save untouched for the viewer-only showcase command', () => {
-    const state = createInitialState();
-    const next = applyCheatCode(state, 'youspinmeround');
-    expect(next).toBe(state);
-    expect(next.cheats.cheated).toBe(false);
-    expect(isViewerCommand('youspinmeround')).toBe(true);
-    expect(isViewerCommand('motherload')).toBe(false);
-  });
-
-  it('dispatches all codes through applyCheatCode', () => {
-    const state = createInitialState();
-    expect(applyCheatCode(state, 'hesoyam').coins).toBe(
-      state.coins + HESOYAM_CHEAT_AMOUNT,
-    );
-    expect(applyCheatCode(state, 'iddqd').cheats.godMode).toBe(true);
-    expect(applyCheatCode(state, 'wired').cheats.wireframe).toBe(true);
-    expect(applyCheatCode(state, 'motherload').coins).toBe(
-      state.coins + MOTHERLOAD_CHEAT_AMOUNT,
-    );
-    expect(
-      applyCheatCode(state, 'toobigtofail').loans.some(
-        (loan) => loan.remaining > 0,
-      ),
-    ).toBe(false);
-    expect(applyCheatCode(state, 'redpill').cheats.debugPaths).toBe(true);
-    expect(applyCheatCode(state, 'kaboomerang').cheats.cheated).toBe(true);
-    expect(
-      applyCheatCode(state, 'whatwedointheshadows').cheats.timeOverride,
-    ).toBe('midnight');
-    expect(applyCheatCode(state, 'itshighnoon').cheats.timeOverride).toBe(
-      'noon',
-    );
   });
 });

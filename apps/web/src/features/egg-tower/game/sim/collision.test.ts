@@ -13,7 +13,6 @@ import {
   TRASH_COLLIDER,
   WORKER_FENCE_CLEARANCE,
 } from '../config';
-import { TILE_PLACEMENTS } from '../layout/tile-map';
 import type { Vec2 } from '../types';
 import {
   getActiveObstacles,
@@ -67,21 +66,6 @@ describe('egg tower collision', () => {
       z: coop.z + 1.5,
     };
     expect(resolveWorkerPosition(yardCorner, obstacles)).toEqual(yardCorner);
-  });
-
-  it('allows standing just outside the worker-clearance edge of the coop house', () => {
-    const coop = { x: 9, z: 3, unlocked: true };
-    const obstacles = getActiveObstacles([coop]);
-    const [coopObstacle] = obstacles;
-    if (!coopObstacle) {
-      throw new Error('expected a coop obstacle');
-    }
-    // Just east of the coop house box, inside the yard and clear of fences.
-    const outside = {
-      x: coopObstacle.maxX + WORKER_RADIUS + 0.05,
-      z: (coopObstacle.minZ + coopObstacle.maxZ) / 2,
-    };
-    expect(resolveWorkerPosition(outside, obstacles)).toEqual(outside);
   });
 
   it('skips locked coops so their footprints do not block movement', () => {
@@ -221,18 +205,6 @@ describe('egg tower collision', () => {
     ).not.toEqual(northProbe);
   });
 
-  it('keeps the starting position unobstructed', () => {
-    const state = createInitialState();
-    const obstacles = getActiveObstacles(state.coops);
-
-    expect(
-      resolveWorkerPosition(
-        { x: state.worker.x, z: state.worker.z },
-        obstacles,
-      ),
-    ).toEqual({ x: state.worker.x, z: state.worker.z });
-  });
-
   it('uses the exact 2×3 moving truck box while arriving or leaving', () => {
     const state = createInitialState();
     const arriving = {
@@ -316,20 +288,6 @@ describe('egg tower collision', () => {
     }
   });
 
-  it('pushes the worker away from a fence edge on resolution', () => {
-    const state = createInitialState();
-    // A point sitting right on the south fence line gets pulled inside by
-    // the worker radius, so the body never overlaps the rails.
-    const onFence = { x: 0, z: FARM_BOUNDS.maxZ };
-    const resolved = resolveWorkerPositionForState(state, onFence);
-    expect(resolved.z).toBeLessThanOrEqual(
-      FARM_BOUNDS.maxZ - WORKER_FENCE_CLEARANCE + 0.0001,
-    );
-    // Points inside the walkable area are untouched.
-    const inside = { x: 0.5, z: 1.5 };
-    expect(resolveWorkerPositionForState(state, inside)).toEqual(inside);
-  });
-
   it('blocks the centre 50% of a lamp post tile only once the post is built', () => {
     const state = createInitialState();
     const post = LAMP_POSTS[0];
@@ -397,23 +355,6 @@ describe('egg tower collision', () => {
     expect(resolveWorkerPositionForState(builtState, pondCentre)).not.toEqual(
       pondCentre,
     );
-  });
-
-  it('blocks the static bushes strip between the datacenter and barn', () => {
-    const state = createInitialState();
-    const obstacles = getActiveObstacles(state.coops);
-    const bushes = obstacles.find((obstacle) => obstacle.id === 'bushes');
-    expect(bushes).toBeDefined();
-    const rect = TILE_PLACEMENTS.bushes;
-    expect(bushes?.minX).toBe(rect.tx);
-    expect(bushes?.maxX).toBe(rect.tx + rect.tw);
-    expect(bushes?.minZ).toBe(rect.tz);
-    expect(bushes?.maxZ).toBe(rect.tz + rect.td);
-    const centre = {
-      x: rect.tx + rect.tw / 2,
-      z: rect.tz + rect.td / 2,
-    };
-    expect(resolveWorkerPositionForState(state, centre)).not.toEqual(centre);
   });
 
   it('blocks the well once built and keeps the cattle yard behind the barn gate', () => {

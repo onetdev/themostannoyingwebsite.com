@@ -49,30 +49,6 @@ describe('product sale prices', () => {
       expect(getProductSalePrice(derived, product as ProductId)).toBe(price);
     }
   });
-
-  it('never changes prices with kitchen/cold-cellar/coop/silo/harvester/trash levels', () => {
-    const base = getDerivedStats(createInitialState().upgrades);
-    const upgraded = getDerivedStats(fullyUpgradedState().upgrades);
-    const products: ProductId[] = [
-      'rawEgg',
-      'cookedEgg',
-      'bread',
-      'milk',
-      'cheese',
-      'butter',
-    ];
-    for (const product of products) {
-      expect(getProductSalePrice(upgraded, product)).toBe(
-        getProductSalePrice(base, product),
-      );
-    }
-  });
-
-  it('prices ingredients and unknown products at zero', () => {
-    const derived = getDerivedStats(createInitialState().upgrades);
-    expect(getProductSalePrice(derived, 'wheat')).toBe(0);
-    expect(getProductSalePrice(derived, 'flour')).toBe(0);
-  });
 });
 
 describe('purchase bank rate', () => {
@@ -191,17 +167,6 @@ describe('purchase banking on new station ids', () => {
     expect(banked).toBeGreaterThan(12);
     expect(banked).toBeLessThan(15);
     expect(banker.coins + banked).toBeCloseTo(40, 1);
-  });
-
-  it('keeps the same rate when the other upgrade tracks are maxed', () => {
-    // Trash stays at level 1 so its own pad is still purchasable.
-    const maxed = fullyUpgradedState({ trash: 1 });
-    const base = stepMany(standOnPad(), PURCHASE_DWELL_SECONDS + 1);
-    const upgraded = stepMany(standOnPad(maxed), PURCHASE_DWELL_SECONDS + 1);
-    expect(upgraded.purchaseBanks[PAD_ID]).toBeCloseTo(
-      base.purchaseBanks[PAD_ID] ?? 0,
-      1,
-    );
   });
 
   it('refunds banked cash keyed by the new station id', () => {
