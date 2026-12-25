@@ -37,6 +37,7 @@ export default {
     title: 'Waking up the farm…',
     sfx: 'Synthesizing sounds {done} / {total}',
     music: 'Rendering music {done} / {total}',
+    models: 'Loading models {done} / {total}',
     fallback: 'Audio pre-rendering is unavailable — using live synthesis.',
   },
   showcase: {

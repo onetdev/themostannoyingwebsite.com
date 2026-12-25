@@ -3,7 +3,6 @@
 import { Icon } from '@maw/ui-lib';
 import { useTranslations } from 'next-intl';
 import { type ComponentType, type RefObject, useRef } from 'react';
-import type { AudioPreloadProgress } from '../audio';
 import type {
   AutomationId,
   GameInput,
@@ -13,6 +12,7 @@ import type {
   Vec2,
 } from '../game';
 import { useGameFrameSize } from '../hooks/useGameFrameSize';
+import type { GamePreloadProgress } from '../hooks/useGamePreload';
 import type { StationTitleResolver } from '../render/scene';
 import { DebugFps } from './DebugFps';
 import { DebugMenu } from './DebugMenu';
@@ -29,7 +29,7 @@ export interface GameFrameProps {
   isWebglFallback: boolean;
   isSceneReady: boolean;
   isAudioPreloaded: boolean;
-  audioProgress: AudioPreloadProgress | null;
+  audioProgress: GamePreloadProgress | null;
   isAudioPreloadFailed: boolean;
   hudState: GameState;
   feedEntries: readonly HudFeedEntry[];

@@ -2,27 +2,28 @@
 
 import { Icon } from '@maw/ui-lib';
 import { useTranslations } from 'next-intl';
-import type { AudioPreloadProgress } from '../audio/preload';
-import { AUDIO_PRELOAD_TOTAL } from '../audio/preload';
+import type { GamePreloadProgress } from '../hooks/useGamePreload';
+import { GAME_PRELOAD_TOTAL } from '../hooks/useGamePreload';
 
 interface GameLoadingScreenProps {
-  progress: AudioPreloadProgress | null;
+  progress: GamePreloadProgress | null;
   isFailed?: boolean;
 }
 
-function getProgressPercent(progress: AudioPreloadProgress | null): number {
+function getProgressPercent(progress: GamePreloadProgress | null): number {
   if (!progress || progress.total <= 0) {
-    return 8;
+    return 6;
   }
   return Math.max(
-    8,
+    6,
     Math.min(100, Math.round((progress.done / progress.total) * 100)),
   );
 }
 
 /**
- * Covers the game frame while procedural audio is pre-rendered into buffers,
- * so gameplay starts with every SFX and music loop ready.
+ * Covers the game frame while procedural audio is pre-rendered into buffers
+ * and authored GLB models are fetched, so gameplay starts with every sound
+ * and model ready.
  */
 export function GameLoadingScreen({
   progress,
@@ -33,7 +34,7 @@ export function GameLoadingScreen({
   const percent = getProgressPercent(progress);
   const label = t(`loading.${stage}` as const, {
     done: progress?.done ?? 0,
-    total: progress?.total ?? AUDIO_PRELOAD_TOTAL,
+    total: progress?.total ?? GAME_PRELOAD_TOTAL,
   });
 
   return (

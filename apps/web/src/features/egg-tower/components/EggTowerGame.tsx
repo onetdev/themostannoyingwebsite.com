@@ -28,10 +28,10 @@ import {
   type Vec2,
 } from '../game';
 import { useAchievementTracker } from '../hooks/useAchievementTracker';
-import { useAudioPreload } from '../hooks/useAudioPreload';
 import { useCheatCode } from '../hooks/useCheatCode';
 import { useFullscreen } from '../hooks/useFullscreen';
 import { useFullscreenHotkey } from '../hooks/useFullscreenHotkey';
+import { useGamePreload } from '../hooks/useGamePreload';
 import { useHudSync } from '../hooks/useHudSync';
 import { useKeyboardMovement } from '../hooks/useKeyboardMovement';
 import { useStationTitleResolver } from '../hooks/useStationTitleResolver';
@@ -74,7 +74,7 @@ export function EggTowerGame() {
     progress: audioProgress,
     isPreloaded: isAudioPreloaded,
     isFailed: isAudioPreloadFailed,
-  } = useAudioPreload();
+  } = useGamePreload();
   const isModalOpen = isResetDialogOpen || isShowcaseOpen;
   const isOverlayOpenRef = useRef(false);
   // Auto-pause while any drawer or modal blocks the canvas; restore on close.

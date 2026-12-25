@@ -7,8 +7,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
  * Convention for authored models under `public/assets/egg-tower/models/`:
  * - 1 unit = 1 world unit, +Z is the model's forward direction, origin at the
  *   feet/base of the object.
- * - Files live beside the route's other public assets so they only fetch when
- *   the lazy EggTowerScene mounts and asks for them.
+ * - Files live beside the route's other public assets and are preloaded behind
+ *   the loading screen (`preload.ts`) before the scene mounts.
  * - Every model family mounts its GLB directly; a failed load leaves the slot
  *   empty instead of drawing a duplicate procedural model.
  */
@@ -20,7 +20,7 @@ export const GLB_MODEL_BASE_PATH = '/assets/egg-tower/models';
  * hidden behind already-cached responses. Bump this whenever models are
  * re-exported from `assets-src/egg-tower/models.blend` with `models:export`.
  */
-export const GLB_MODEL_VERSION = '12';
+export const GLB_MODEL_VERSION = '13';
 
 export interface LoadedGltfModel {
   scene: THREE.Group;
