@@ -29,6 +29,7 @@ import {
   PICKUP_TRUCK_CAPACITY,
   POND_FEED_COOLDOWN_SECONDS,
   SILO_MAX_LEVEL,
+  TOTAL_GOALS,
   TRASH_MAX_LEVEL,
   UPGRADE_DEFINITIONS,
   type UpgradeId,
@@ -1010,6 +1011,7 @@ export function parseSavedState(raw: unknown): GameState {
     ),
     stats,
     statsHistory: readStatsHistory(raw.statsHistory, stats, elapsed),
+    goalsCompleted: clampInt(raw.goalsCompleted, 0, TOTAL_GOALS),
     coops,
     weasels: [],
     nextWeaselTimer:

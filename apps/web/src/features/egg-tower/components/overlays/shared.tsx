@@ -7,7 +7,7 @@ import type { ReactNode } from 'react';
 import type { AutomationId, GameState, LoanOfferId } from '../../game';
 
 export type OverlayPanelId =
-  'loan' | 'farm' | 'staff' | 'progress' | 'sound' | 'help';
+  'loan' | 'farm' | 'staff' | 'goals' | 'progress' | 'sound' | 'help';
 
 export interface PanelProps {
   state: GameState;
@@ -30,6 +30,7 @@ export interface GameInfoPanelProps extends PanelProps, SoundPanelProps {
   onRepayLoan?: (offerId: LoanOfferId, amount?: number) => void;
   onFireEmployee?: (id: AutomationId) => void;
   onRefundPad?: (stationId: string) => void;
+  onClaimGoal?: () => void;
 }
 
 export function SectionCard({

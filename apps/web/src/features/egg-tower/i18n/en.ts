@@ -181,6 +181,60 @@ export default {
     close: 'Close',
     timeAuto: 'Auto time',
   },
+  goals: {
+    title: 'Goals',
+    claimedCount: '{claimed} / {total} claimed',
+    progress: '{current} / {target}',
+    reward: '{amount}',
+    rewardBadge: '{amount} reward',
+    claim: 'Claim {amount}',
+    upcoming: 'Up next',
+    allDone: 'All goals claimed — the farm is thriving!',
+    frozenByCheats:
+      'Cheats were used on this farm, so goal rewards are frozen.',
+    items: {
+      'collect-eggs-1': {
+        title: 'Collect 10 eggs',
+        description: 'Pick up 10 eggs from the coop.',
+      },
+      'harvest-wheat-1': {
+        title: 'Harvest 10 wheat',
+        description: 'Cut or hand-pick 10 sheaves of wheat.',
+      },
+      'cook-eggs-1': {
+        title: 'Cook 10 eggs',
+        description: 'Cook 10 raw eggs in the barn kitchen.',
+      },
+      'serve-customers-1': {
+        title: 'Serve 10 customers',
+        description: 'Complete orders for 10 customers.',
+      },
+      'sell-eggs-1': {
+        title: 'Sell 25 eggs',
+        description: 'Sell 25 eggs to customers or the pickup truck.',
+      },
+      'bake-bread-1': {
+        title: 'Bake 5 bread',
+        description: 'Bake 5 loaves in the bakery.',
+      },
+      'collect-milk-1': {
+        title: 'Collect 10 milk',
+        description: 'Collect 10 milk cans from the cattle area.',
+      },
+      'ship-eggs-1': {
+        title: 'Ship 20 eggs by truck',
+        description: 'Load 20 eggs into the pickup truck.',
+      },
+      'make-cheese-1': {
+        title: 'Make 5 cheese',
+        description: 'Churn 5 wheels of cheese in the barn.',
+      },
+      'serve-customers-2': {
+        title: 'Serve 50 customers',
+        description: 'Complete orders for 50 customers.',
+      },
+    },
+  },
   progress: {
     title: 'Stats',
     eggsLaid: 'Eggs laid',
@@ -458,5 +512,6 @@ export default {
     milestone: 'Loan milestone reached: {name}.',
     truckSold: 'Truck hauled {count} eggs for {amount}.',
     padRefunded: 'Pad refunded: {amount} returned to your wallet.',
+    goalClaimed: 'Goal claimed: {title} — {amount} added to your wallet.',
   },
 };

@@ -545,4 +545,6 @@ export interface GameState {
   stats: GameStats;
   /** Rolling one-hour history of the egg-funnel counters, one sample a minute. */
   statsHistory: StatSnapshot[];
+  /** Number of sequential progression goals already claimed. */
+  goalsCompleted: number;
 }

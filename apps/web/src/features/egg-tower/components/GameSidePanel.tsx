@@ -4,6 +4,7 @@ import { Icon } from '@maw/ui-lib';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import type { AutomationId, GameState, LoanOfferId } from '../game';
+import { getGoalStatus } from '../game';
 import {
   DEFAULT_MUSIC_VOLUME,
   DEFAULT_SFX_VOLUME,
@@ -28,6 +29,7 @@ interface GameOverlaysProps {
   onRepayLoan: (offerId: LoanOfferId, amount?: number) => void;
   onFireEmployee: (id: AutomationId) => void;
   onRefundPad?: (stationId: string) => void;
+  onClaimGoal?: () => void;
   musicVolume?: number;
   sfxVolume?: number;
   onMusicVolumeChange?: (volume: number) => void;
@@ -51,6 +53,7 @@ export function GameSidePanel({
   onRepayLoan,
   onFireEmployee,
   onRefundPad,
+  onClaimGoal,
   musicVolume = DEFAULT_MUSIC_VOLUME,
   sfxVolume = DEFAULT_SFX_VOLUME,
   onMusicVolumeChange,
@@ -79,6 +82,7 @@ export function GameSidePanel({
 
   const titleOf = (panel: OverlayPanelId) =>
     overlayPanelTitle(panel, (key) => t(key as never));
+  const hasClaimableGoal = getGoalStatus(state).isClaimable;
 
   return (
     <div className="pointer-events-none absolute inset-0 z-20">
@@ -88,6 +92,7 @@ export function GameSidePanel({
       >
         {OVERLAY_PANELS.map(({ id, icon }) => {
           const isOpen = activePanel === id;
+          const showClaimableDot = id === 'goals' && hasClaimableGoal;
           return (
             <button
               key={id}
@@ -97,11 +102,18 @@ export function GameSidePanel({
               title={titleOf(id)}
               onClick={() => setActivePanel(isOpen ? null : id)}
               data-testid={`egg-tower-overlay-${id}`}
-              className={`bg-background/85 hover:bg-background flex size-8 items-center justify-center rounded-lg border shadow-sm backdrop-blur-sm transition-colors sm:size-9 ${
+              className={`bg-background/85 hover:bg-background relative flex size-8 items-center justify-center rounded-lg border shadow-sm backdrop-blur-sm transition-colors sm:size-9 ${
                 isOpen ? 'border-primary text-primary' : 'text-foreground'
               }`}
             >
               <Icon icon={icon} aria-hidden className="size-4" />
+              {showClaimableDot ? (
+                <span
+                  className="bg-primary absolute top-0.5 right-0.5 size-2 rounded-full"
+                  data-testid="egg-tower-goal-badge"
+                  aria-hidden
+                />
+              ) : null}
             </button>
           );
         })}
@@ -174,6 +186,7 @@ export function GameSidePanel({
               onRepayLoan={onRepayLoan}
               onFireEmployee={onFireEmployee}
               onRefundPad={onRefundPad}
+              onClaimGoal={onClaimGoal}
               musicVolume={musicVolume}
               sfxVolume={sfxVolume}
               onMusicVolumeChange={onMusicVolumeChange}

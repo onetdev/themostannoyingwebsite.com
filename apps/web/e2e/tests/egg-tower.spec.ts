@@ -41,3 +41,17 @@ test('egg tower farm loads, collects coins from the HUD and supports upgrades', 
   await expect(page.getByTestId('egg-tower-progress-history')).toBeVisible();
   await expect(page.getByTestId('egg-tower-progress-fate')).toBeVisible();
 });
+
+test('egg tower goals drawer shows the first goal with a disabled claim button', async ({
+  page,
+}) => {
+  await setupE2eTestState(page);
+  await page.goto('/en/games/egg-tower/');
+
+  await expect(page.getByTestId('egg-tower-overlay-goals')).toBeVisible();
+  await page.getByTestId('egg-tower-overlay-goals').click();
+  await expect(page.getByTestId('egg-tower-goal-collect-eggs-1')).toBeVisible();
+  await expect(page.getByTestId('egg-tower-goal-claim')).toBeDisabled();
+  await page.getByTestId('egg-tower-overlay-close').click();
+  await expect(page.getByTestId('egg-tower-overlay-panel')).toHaveCount(0);
+});

@@ -225,6 +225,7 @@ export function createInitialState(): GameState {
       butterMade: 0,
     },
     statsHistory: createStatHistory(createEmptyStats()),
+    goalsCompleted: 0,
   };
 }
 

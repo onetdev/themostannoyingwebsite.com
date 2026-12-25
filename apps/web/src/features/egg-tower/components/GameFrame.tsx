@@ -52,6 +52,7 @@ export interface GameFrameProps {
   onRepayLoan: (offerId: LoanOfferId, amount?: number) => void;
   onFireEmployee: (id: AutomationId) => void;
   onRefundPad: (stationId: string) => void;
+  onClaimGoal: () => void;
   onMusicVolumeChange: (volume: number) => void;
   onSfxVolumeChange: (volume: number) => void;
   onResetVolumes: () => void;
@@ -90,6 +91,7 @@ export function GameFrame({
   onRepayLoan,
   onFireEmployee,
   onRefundPad,
+  onClaimGoal,
   onMusicVolumeChange,
   onSfxVolumeChange,
   onResetVolumes,
@@ -161,6 +163,7 @@ export function GameFrame({
               onRepayLoan={onRepayLoan}
               onFireEmployee={onFireEmployee}
               onRefundPad={onRefundPad}
+              onClaimGoal={onClaimGoal}
               musicVolume={musicVolume}
               sfxVolume={sfxVolume}
               onMusicVolumeChange={onMusicVolumeChange}

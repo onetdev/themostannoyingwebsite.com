@@ -33,7 +33,8 @@
   coop level, cows/milk stock, kitchen/stand stock, individual lamp
   purchases, active marketing timer, request-truck cooldown, data-center
   level, RNG state, `elapsed`, `timeOfDay`, `day`, the daily ledger
-  (`incomeToday`/`expenseToday`), cheats, trash-can level and trash contents.
+  (`incomeToday`/`expenseToday`), `goalsCompleted` (claimed goal count),
+  cheats, trash-can level and trash contents.
 - Invalid or missing fields fall back to fresh-state defaults per field; an
   invalid or foreign-version save as a whole falls back to a fresh farm, so a
   stale or hand-edited save can never break the simulation.

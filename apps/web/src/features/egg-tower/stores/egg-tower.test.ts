@@ -42,6 +42,27 @@ describe('Egg Tower save store', () => {
     window.localStorage.clear();
   });
 
+  it('round-trips the claimed goal count through localStorage', async () => {
+    const initial = useEggTowerStore.getState().game;
+    const state: GameState = { ...initial, goalsCompleted: 4 };
+    useEggTowerStore.setState({ game: state, hasHydrated: false });
+
+    const persisted = useEggTowerStore.persist.getOptions().partialize?.({
+      ...useEggTowerStore.getState(),
+      game: state,
+    });
+    window.localStorage.setItem(
+      EGG_TOWER_SAVE_KEY,
+      JSON.stringify({
+        state: persisted,
+        version: EGG_TOWER_SAVE_VERSION,
+      }),
+    );
+
+    await useEggTowerStore.persist.rehydrate();
+    expect(useEggTowerStore.getState().game.goalsCompleted).toBe(4);
+  });
+
   it('packs stat history into baseline plus increments in localStorage', () => {
     const initial = useEggTowerStore.getState().game;
     const state: GameState = {

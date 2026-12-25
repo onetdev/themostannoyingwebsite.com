@@ -5,7 +5,7 @@ import {
   getShowcaseVariantName,
   SHOWCASE_ROWS,
 } from '../render/showcase/showcase-models';
-import { AUTOMATION_ORDER, FARM_LAYOUT, UPGRADE_ORDER } from './config';
+import { AUTOMATION_ORDER, FARM_LAYOUT, GOALS, UPGRADE_ORDER } from './config';
 import { PAD_TILES } from './layout/tile-map';
 import { createInitialState } from './sim/create-state';
 import {
@@ -93,6 +93,17 @@ describe('egg-tower content contracts', () => {
     expect(titles.addHen).toBeTruthy();
     expect(titles.coop).toBeTruthy();
     expect(titles.storage['egg-storage']).toBeTruthy();
+  });
+
+  it('has localized title and description for every progression goal', () => {
+    const goals = en.goals.items as Record<
+      string,
+      { title?: string; description?: string } | undefined
+    >;
+    for (const goal of GOALS) {
+      expect(goals[goal.id]?.title).toBeTruthy();
+      expect(goals[goal.id]?.description).toBeTruthy();
+    }
   });
 
   it('lists the expected showcase rows including cow and wheat', () => {

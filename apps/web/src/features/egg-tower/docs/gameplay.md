@@ -270,3 +270,23 @@ global event bus (`egg-tower:achievement`):
 Using any cheat sets `cheats.cheated`, which permanently disqualifies that save
 from emitting achievement progress or unlocks. Already-earned achievements are
 kept.
+
+## Progression goals
+
+`game/config/goals.ts` defines a sequential ladder (`GOALS`) of lifetime-stat
+goals such as "Collect 10 eggs" and "Harvest 10 wheat". Only the first
+unclaimed goal (`GOALS[goalsCompleted]`) is active; progress reads the same
+lifetime `stats` counters the rest of the simulation increments, clamped to the
+goal target.
+
+- **Manual claim:** completing the target unlocks a Claim button in the Goals
+  drawer (`claimGoal` in `game/goals.ts`); nothing is paid automatically.
+- **Reward:** flat cash added to the wallet and to the day's income ledger
+  (`accounting.incomeToday`). Rewards are not sales, so loans never garnish
+  them and `stats.coinsEarned` is not incremented.
+- **Cheats:** once `cheats.cheated` is set, goal rewards freeze permanently for
+  that save — the active goal still shows progress but can no longer be
+  claimed. `gameOver` also blocks claiming.
+- **Order:** claiming pays the active goal and advances `goalsCompleted` by
+  one; the next goal starts counting immediately from its own lifetime stat.
+  Reset creates a fresh ladder (`goalsCompleted = 0`).

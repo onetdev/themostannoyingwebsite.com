@@ -10,10 +10,12 @@ import {
   type AutomationId,
   applyCheatCode,
   type CheatCode,
+  claimGoal,
   createInitialState,
   fireEmployee,
   type GameInput,
   type GameState,
+  getGoalStatus,
   isViewerCommand,
   LOAN_OFFERS,
   type LoanOfferId,
@@ -313,6 +315,23 @@ export function EggTowerGame() {
     [commitGame, t],
   );
 
+  const handleClaimGoal = useCallback(() => {
+    const current = stateRef.current;
+    const { state: next, reward } = claimGoal(current);
+    if (reward <= 0) {
+      return;
+    }
+    const { goal } = getGoalStatus(current);
+    commitGame(next);
+    sfx.play('achievement-unlock');
+    setAnnouncement(
+      t('announcements.goalClaimed', {
+        title: t(`goals.items.${goal.id}.title` as const),
+        amount: formatCurrency(reward),
+      }),
+    );
+  }, [commitGame, t]);
+
   const handleCheat = useCallback(
     (code: CheatCode) => {
       if (isViewerCommand(code)) {
@@ -420,6 +439,7 @@ export function EggTowerGame() {
         onRepayLoan={handleRepayLoan}
         onFireEmployee={handleFireEmployee}
         onRefundPad={handleRefundPad}
+        onClaimGoal={handleClaimGoal}
         onMusicVolumeChange={setMusicVolume}
         onSfxVolumeChange={setSfxVolume}
         onResetVolumes={resetVolumes}

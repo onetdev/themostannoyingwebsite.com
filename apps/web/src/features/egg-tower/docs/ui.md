@@ -13,8 +13,8 @@ component under `components/hud/`:
   value, red only when today's spending outruns today's income — the `isNetBurn`
   ledger); hover tooltips show both income and expense.
 - **Top-right (vertical rail):** overlay triggers — Loans, Buildings, Employees,
-  Stats, Audio, Help — then Fullscreen and Restart (immediate). Fullscreen is
-  also `G`.
+  Goals, Stats, Audio, Help — then Fullscreen and Restart (immediate). Fullscreen
+  is also `G`. The Goals button shows a dot while a goal is claimable.
 - **Bottom-left:** feed of the 3 most recent notable events (purchases, truck
   arrived/sold/departed, weasel raid, loan milestone, customer exploded, day
   rollover). Transient UI ring buffer, not saved.
@@ -38,6 +38,19 @@ component under `components/hud/`:
   includes `egg`, `basket`, `sackDollar`, `warehouse`, `store`, `kitchen`,
   `truck`, `users`, `peopleLine` and `chartLine` aliases. Sound and reset
   controls use the same icon set.
+
+## Goals drawer
+
+The Goals drawer (rail icon `trophy`, `components/overlays/goals-panel.tsx`)
+shows the sequential goal ladder:
+
+- active goal card with title, description, reward badge, `Progress` bar
+  (`current / target`) and a **Claim** button, enabled only when the target is
+  reached and the save is not frozen;
+- claimed count and a small badge on the rail button while a goal is claimable;
+- the next two goals under "Up next";
+- a frozen notice when `cheats.cheated` blocks rewards;
+- an all-done card once every goal is claimed.
 
 ## Progress drawer
 

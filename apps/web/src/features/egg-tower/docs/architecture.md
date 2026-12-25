@@ -25,6 +25,7 @@ egg-tower/
     index.ts               barrel: the only import path other layers need
     types.ts               GameState, events, stock and entity shapes
     cheats.ts              cheat code effects
+    goals.ts               progression goal ladder: status + manual claim
     rng.ts                 deterministic PRNG
     persistence.ts         save parser (`parseSavedState`)
     station-registry.ts    station descriptors, positions and lookup
@@ -33,7 +34,7 @@ egg-tower/
     clock/                 normalized timeOfDay clock, day counter, phases, sleep
     world/                 authored surface matrix (grass/dirt/path_with_rocks/sidewalk/road/water) + base permissions
     nav/                   unified cell nav grid (permissions, A*, nearest walkable, vehicle conflict) + subgrid actor navigator
-    config/                balance constants, layout, progression tables, derived stats
+    config/                balance constants, layout, progression tables, derived stats, goal ladder (`goals.ts`)
     layout/                1×1 tile grid helpers, authored tile map, off-grid ColliderBoxes, dirt path network
     economy/               money/loans/payroll helpers, day ledger, generic goods stock helpers
     sim/                   simulation tick and subsystems

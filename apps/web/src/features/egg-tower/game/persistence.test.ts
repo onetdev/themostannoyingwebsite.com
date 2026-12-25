@@ -2,6 +2,7 @@ import {
   EGG_TOWER_SAVE_VERSION,
   getTrashCapacity,
   HALF_DAY_SECONDS,
+  TOTAL_GOALS,
   TRASH_MAX_LEVEL,
 } from './config';
 import { parseSavedState } from './persistence';
@@ -73,6 +74,29 @@ describe('egg tower persistence', () => {
     expect(loaded.loans).toEqual(state.loans);
     expect(loaded.accounting).toEqual(state.accounting);
     expect(loaded.stats).toEqual(state.stats);
+  });
+
+  it('persists the claimed goal count and defaults missing or invalid values', () => {
+    const base = createInitialState();
+    const claimed = parseSavedState(serialized({ ...base, goalsCompleted: 3 }));
+    expect(claimed.goalsCompleted).toBe(3);
+
+    const raw = serialized(base) as unknown as Record<string, unknown>;
+    delete raw.goalsCompleted;
+    expect(parseSavedState(raw).goalsCompleted).toBe(0);
+
+    expect(
+      parseSavedState(serialized({ ...base, goalsCompleted: 999 }))
+        .goalsCompleted,
+    ).toBe(TOTAL_GOALS);
+    expect(
+      parseSavedState(serialized({ ...base, goalsCompleted: -4 }))
+        .goalsCompleted,
+    ).toBe(0);
+    expect(
+      parseSavedState(serialized({ ...base, goalsCompleted: 'lots' }))
+        .goalsCompleted,
+    ).toBe(0);
   });
 
   it('restores the single coop state, banks, employees and purchase banks', () => {

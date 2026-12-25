@@ -2,6 +2,7 @@ export * from './cheats';
 export * from './clock';
 export * from './config';
 export * from './economy';
+export * from './goals';
 export * from './layout/fences';
 export * from './layout/grid';
 export * from './layout/path-network';

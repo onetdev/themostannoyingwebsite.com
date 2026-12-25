@@ -9,7 +9,7 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react';
-import { createInitialState, type GameState } from '../game';
+import { createInitialState, type GameState, GOALS } from '../game';
 import { useEggTowerStore } from '../stores/egg-tower';
 import { EggTowerGame } from './EggTowerGame';
 
@@ -88,6 +88,34 @@ describe('EggTowerGame', () => {
     expect(screen.getByTestId('egg-tower-announcement')).toHaveTextContent(
       'announcements.loanTaken',
     );
+  });
+
+  it('claims a completed goal from the goals drawer and updates cash', async () => {
+    const first = GOALS[0];
+    if (!first) throw new Error('expected first goal');
+    setStoreGame({
+      stats: { ...initialState.stats, [first.stat]: first.target },
+    });
+    render(<EggTowerGame />);
+    await waitFor(() => expect(latestStateRef).not.toBeNull());
+
+    expect(screen.getByTestId('egg-tower-goal-badge')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('egg-tower-overlay-goals'));
+    fireEvent.click(screen.getByTestId('egg-tower-goal-claim'));
+
+    expect(latestStateRef?.current.goalsCompleted).toBe(1);
+    expect(latestStateRef?.current.coins).toBe(
+      initialState.coins + first.reward,
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId('egg-tower-coins')).toHaveTextContent(
+        `$${(initialState.coins + first.reward).toFixed(2)}`,
+      ),
+    );
+    expect(screen.getByTestId('egg-tower-announcement')).toHaveTextContent(
+      'announcements.goalClaimed',
+    );
+    expect(screen.queryByTestId('egg-tower-goal-badge')).toBeNull();
   });
 
   it('fires an employee from the staff drawer and clears the payroll', async () => {

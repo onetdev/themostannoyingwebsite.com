@@ -3,6 +3,7 @@
 import type { IconAliaseKey } from '@maw/ui-lib';
 import { AutomationList } from './overlays/automation-list';
 import { BuildingsPanel } from './overlays/buildings-panel';
+import { GoalsPanel } from './overlays/goals-panel';
 import { HelpPanel } from './overlays/help-panel';
 import { LoanPanel } from './overlays/loan-panel';
 import { ProgressPanel } from './overlays/progress-panel';
@@ -22,6 +23,7 @@ export const OVERLAY_PANELS: readonly {
   { id: 'loan', icon: 'sackDollar' },
   { id: 'farm', icon: 'warehouse' },
   { id: 'staff', icon: 'users' },
+  { id: 'goals', icon: 'trophy' },
   { id: 'progress', icon: 'chartLine' },
   { id: 'sound', icon: 'volumeHigh' },
   { id: 'help', icon: 'info' },
@@ -31,6 +33,7 @@ const PANEL_TITLES: Record<OverlayPanelId, string> = {
   loan: 'loan.title',
   farm: 'buildings.title',
   staff: 'automation.title',
+  goals: 'goals.title',
   progress: 'progress.title',
   sound: 'game.soundTitle',
   help: 'game.helpTitle',
@@ -43,6 +46,7 @@ export function GameInfoPanel({
   onRepayLoan,
   onFireEmployee,
   onRefundPad,
+  onClaimGoal,
   musicVolume,
   sfxVolume,
   onMusicVolumeChange,
@@ -70,6 +74,8 @@ export function GameInfoPanel({
           onRefundPad={onRefundPad}
         />
       );
+    case 'goals':
+      return <GoalsPanel state={state} onClaimGoal={onClaimGoal} />;
     case 'progress':
       return <ProgressPanel state={state} />;
     case 'sound':
