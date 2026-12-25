@@ -58,13 +58,3 @@ export function disposeObject(root: THREE.Object3D): void {
   });
   root.clear();
 }
-
-/** Enables shadow casting/receiving on an existing subtree. */
-export function enableShadows(root: THREE.Object3D): void {
-  root.traverse((object) => {
-    if (object instanceof THREE.Mesh) {
-      object.castShadow = true;
-      object.receiveShadow = true;
-    }
-  });
-}

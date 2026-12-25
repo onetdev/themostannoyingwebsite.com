@@ -27,7 +27,7 @@ import {
 } from './camera/shadow-frustum';
 import { getDayNightLighting, getNightness } from './core/day-night';
 import { applySceneLighting, type SharedLighting } from './core/materials';
-import { addMesh, disposeObject, enableShadows } from './core/mesh';
+import { addMesh, disposeObject } from './core/mesh';
 import { WireframeToggler } from './core/wireframe';
 import { createFarmWorld } from './core/world';
 import {
@@ -217,10 +217,6 @@ export function createFarmScene(
     position: [0, 0.03, 0],
     scale: [0.55, 0.05, 0.55],
   });
-  enableShadows(world.scene);
-  for (const mesh of flights.flights.map((flight) => flight.mesh)) {
-    mesh.castShadow = true;
-  }
   const formatStation = makeStationFormatter(options.resolveStationTitle);
   const views = {
     coops,

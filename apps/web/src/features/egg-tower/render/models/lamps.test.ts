@@ -48,6 +48,18 @@ describe('lamp posts', () => {
     world.dispose();
   });
 
+  it('never lets the additive halo cast or receive shadows', () => {
+    const world = createFarmWorld(null);
+    const lamps = createLamps(world);
+    for (const post of lamps.posts) {
+      expect(post.halo.castShadow).toBe(false);
+      expect(post.halo.receiveShadow).toBe(false);
+      // The bulb head and the lamp post never cast shadows either.
+      expect(post.head.castShadow).toBe(false);
+    }
+    world.dispose();
+  });
+
   it('only renders and lights individually purchased posts', () => {
     const world = createFarmWorld(null);
     const lamps = createLamps(world);

@@ -49,14 +49,15 @@ export function GameHud({ state, feedEntries = [] }: GameHudProps) {
           <HudEventFeed entries={[...feedEntries]} />
         </div>
 
-        <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 flex-col items-center gap-1.5">
-          <HudPlayControls />
-          <HudDayWheel state={state} />
-        </div>
-
         <div className="absolute right-3 bottom-3">
           <HudStatusIcons state={state} />
         </div>
+      </div>
+      {/* Bottom-centre group sits outside the padded HUD box so the flat edge
+          of the half-circle wheel rests flush against the frame bottom. */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col items-center gap-1.5">
+        <HudPlayControls />
+        <HudDayWheel state={state} />
       </div>
     </>
   );

@@ -332,3 +332,19 @@ Commands & results / Blockers.
 - `pnpm exec jest src/features/egg-tower` → 96 suites, 731 tests passing.
 - Live screenshots verified: SVG half-window wheel (day sun + midnight moon at
   pointer), FPS chip top-right with REDPILL on.
+
+## 2026-12-25 — session 12 (wheel bottom, drop clock, halo shadow)
+
+**Done:**
+
+- `HudDayWheel`: dropped the clock text under the wheel (time stays in the
+  tooltip); the SVG is now cropped to the upper half (`height = SIZE/2`) with a
+  semicircular backing, and the bottom-centre group sits outside the padded HUD
+  box at `bottom-0` so the flat edge rests flush on the frame bottom.
+- Lamp halo shadow bug: `render/scene.ts` called `enableShadows(world.scene)`
+  after building the scene, blanket-forcing `castShadow = true` on every mesh
+  and overriding the halo's (and sprites'/water/pond-life/plants') deliberate
+  `false`. Removed the blanket pass (and `enableShadows` from `render/core/mesh.ts`);
+  builders already default `castShadow = true` where wanted. Lamp halo/head
+  explicitly never cast or receive shadows; added a lamps test.
+- Docs updated (`architecture.md` wheel note, this worklog).

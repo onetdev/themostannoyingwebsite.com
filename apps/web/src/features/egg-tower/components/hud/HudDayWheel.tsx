@@ -15,13 +15,16 @@ import {
 
 /**
  * Bottom-centre day-night wheel, drawn as an inline SVG: a fixed upper-half
- * window over a 24 h dial that rotates via CSS transform. No canvas, no
+ * window over a 24 h dial that rotates via CSS transform. The flat edge of the
+ * half circle sits flush on the bottom edge of the game frame. No canvas, no
  * per-frame redraw — the HUD re-renders at ~8 Hz and the CSS transition glides
  * between angles.
  */
 
 const SIZE = 84;
 const CENTER = SIZE / 2;
+/** Only the upper half of the dial is visible; the SVG crops at the diameter. */
+const HEIGHT = CENTER;
 const RADIUS = 34;
 const RIM_WIDTH = 8;
 
@@ -33,7 +36,7 @@ function dialAngle(timeOfDay: number): number {
 
 /**
  * CSS rotation (degrees) to place the current time at the top pointer. Noon =>
- * 0°, dusk => -90°, midnight => -180°, dawn => +90°.
+ * 0°, dusk => -90°, midnight => 180°, dawn => +90°.
  */
 export function getWheelAngleDegrees(timeOfDay: number): number {
   return (0.5 - timeOfDay) * 360;
@@ -84,6 +87,10 @@ export function HudDayWheel({ state }: HudDayWheelProps) {
   const sunPos = polar(RADIUS - 17, dialAngle(NOON));
   const moonPos = polar(RADIUS - 17, dialAngle(0));
   const pointer = polar(RADIUS + 5, -90);
+  // Semicircular backing: the visible upper half of the dial.
+  const windowRadius = RADIUS + 4;
+  const windowLeft = CENTER - windowRadius;
+  const windowRight = CENTER + windowRadius;
 
   return (
     <div
@@ -96,19 +103,22 @@ export function HudDayWheel({ state }: HudDayWheelProps) {
     >
       <svg
         width={SIZE}
-        height={SIZE}
-        viewBox={`0 0 ${SIZE} ${SIZE}`}
+        height={HEIGHT}
+        viewBox={`0 0 ${SIZE} ${HEIGHT}`}
         aria-hidden
       >
         <defs>
           <clipPath id="egg-wheel-window">
             <path
-              d={`M ${CENTER - RADIUS - 4} ${CENTER} A ${RADIUS + 4} ${RADIUS + 4} 0 0 1 ${CENTER + RADIUS + 4} ${CENTER} Z`}
+              d={`M ${windowLeft} ${CENTER} A ${windowRadius} ${windowRadius} 0 0 1 ${windowRight} ${CENTER} Z`}
             />
           </clipPath>
         </defs>
-        {/* Backing disc so the window reads as a solid dial. */}
-        <circle cx={CENTER} cy={CENTER} r={RADIUS} fill="#141a33" />
+        {/* Semicircular backing so the window reads as a solid dial. */}
+        <path
+          d={`M ${CENTER - RADIUS} ${CENTER} A ${RADIUS} ${RADIUS} 0 0 1 ${CENTER + RADIUS} ${CENTER} Z`}
+          fill="#141a33"
+        />
         <g clipPath="url(#egg-wheel-window)">
           <g
             style={{
@@ -159,9 +169,6 @@ export function HudDayWheel({ state }: HudDayWheelProps) {
           strokeWidth={1}
         />
       </svg>
-      <span className="text-muted-foreground text-[10px] tabular-nums">
-        {formatClock(timeOfDay)}
-      </span>
       <span className="sr-only">{t('hud.dayNumber', { day: dayNumber })}</span>
     </div>
   );

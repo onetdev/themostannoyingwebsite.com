@@ -137,7 +137,9 @@ egg-tower/
 - HUD day-night wheel: `components/hud/HudDayWheel.tsx` is an inline SVG dial
   (four 90° time arcs + sun/moon glyphs) shown through a fixed upper-half
   window and rotated with a CSS `transform: rotate(...)` (no canvas, no
-  per-frame redraw); the top pointer marks the current time.
+  per-frame redraw); the top pointer marks the current time, and the flat edge
+  of the half circle sits flush on the frame bottom. The clock text is not
+  shown (time is in the tooltip).
 - Sky & lighting: `render/sky/sky-dome.ts` draws a one-draw-call gradient dome
   with procedural hash stars; `core/day-night.ts` is the pure palette/sun-arc
   curve (30° tilt off zenith, east→west) that drives the dome, sun, fill and

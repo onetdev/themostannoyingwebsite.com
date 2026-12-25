@@ -98,6 +98,9 @@ export function createLamps(world: FarmWorld): LampsView {
     halo.scale.setScalar(HALO_SIZE);
     halo.visible = false;
     halo.renderOrder = 2;
+    // The additive glow is light, not matter: never cast or receive shadows.
+    halo.castShadow = false;
+    halo.receiveShadow = false;
     root.add(halo);
 
     // Warm point light hanging under the lantern; intensity fades with the
