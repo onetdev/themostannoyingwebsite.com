@@ -10,8 +10,11 @@ test('egg tower farm loads, collects coins from the HUD and supports upgrades', 
 
   await expect(page.getByTestId('egg-tower-page')).toBeVisible();
   await expect(page.getByTestId('egg-tower-game')).toBeVisible();
+  // Audio synthesis and GLB preloading run behind the loading screen.
+  await expect(page.getByTestId('egg-tower-loading')).toHaveCount(0, {
+    timeout: 20_000,
+  });
   await expect(page.locator('canvas')).toBeVisible();
-  await expect(page.getByTestId('egg-tower-loading')).toHaveCount(0);
 
   // Info lives in in-frame overlay drawers instead of an external side panel.
   await expect(page.getByTestId('egg-tower-overlay-rail')).toBeVisible();
@@ -47,6 +50,9 @@ test('egg tower goals drawer shows the first goal with a disabled claim button',
 }) => {
   await setupE2eTestState(page);
   await page.goto('/en/games/egg-tower/');
+  await expect(page.getByTestId('egg-tower-loading')).toHaveCount(0, {
+    timeout: 20_000,
+  });
 
   await expect(page.getByTestId('egg-tower-overlay-goals')).toBeVisible();
   await page.getByTestId('egg-tower-overlay-goals').click();
