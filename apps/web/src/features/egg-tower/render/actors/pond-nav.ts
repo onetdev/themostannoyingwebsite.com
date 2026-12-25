@@ -7,7 +7,7 @@ import {
   type NavRect,
   type NavWorld,
   seededUnit,
-} from './nav-grid';
+} from '../../game/nav/subgrid';
 
 /** Physical body radius used when keeping the duck off the bank and pier. */
 export const DUCK_BODY_RADIUS = 0.26;

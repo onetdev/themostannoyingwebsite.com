@@ -240,6 +240,51 @@ describe('pickup truck', () => {
     expect(arrived.buildings.trash.units).toBe(0);
   });
 
+  it('yields to an employee standing in its path and resumes once clear', () => {
+    const base = createInitialState();
+    const events: SimulationEvent[] = [];
+    const arriving: GameState = {
+      ...base,
+      truck: {
+        ...base.truck,
+        phase: 'arriving',
+        x: PICKUP_TRUCK_ARRIVAL_POINT.x,
+        z: PICKUP_TRUCK_ARRIVAL_POINT.z - 0.5,
+        facing: PICKUP_TRUCK_PARKED_FACING,
+      },
+      employees: {
+        ...base.employees,
+        autoCollector: {
+          ...base.employees.autoCollector,
+          x: PICKUP_TRUCK_ARRIVAL_POINT.x,
+          z: PICKUP_TRUCK_ARRIVAL_POINT.z,
+        },
+      },
+    };
+    updateTruck(arriving, 0.05, events);
+    // The truck barely moved (paused) while the employee blocks the bay.
+    expect(
+      Math.abs(arriving.truck.z - (PICKUP_TRUCK_ARRIVAL_POINT.z - 0.5)),
+    ).toBeLessThan(PICKUP_TRUCK_DRIVE_SPEED * 0.05 + 1e-6);
+
+    // Clear the employee and the truck completes arrival.
+    const cleared: GameState = {
+      ...arriving,
+      employees: {
+        ...arriving.employees,
+        autoCollector: { ...arriving.employees.autoCollector, x: 20, z: -5 },
+      },
+    };
+    const current = cleared;
+    for (let i = 0; i < 200; i += 1) {
+      updateTruck(current, 0.05, events);
+      if (current.truck.phase !== 'arriving') {
+        break;
+      }
+    }
+    expect(current.truck.phase).not.toBe('arriving');
+  });
+
   it('persists the truck state and clamps invalid saved values', () => {
     const base = createInitialState();
     const saved = JSON.parse(

@@ -1,10 +1,10 @@
+import { isNavPointSafe } from '../../game/nav/subgrid';
 import {
   convergeFishOnFeed,
   createFishSchool,
   FISH_COUNT,
   stepFishSchool,
 } from './fish-school';
-import { isNavPointSafe } from './nav-grid';
 import {
   getPondNavWorld,
   isPointInPondWater,

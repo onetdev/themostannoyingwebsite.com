@@ -1,16 +1,17 @@
-import {
-  BARN_WORLD_BOUNDS,
-  COOP_HOUSE_COLLIDER,
-  STAND_WORLD_BOUNDS,
-} from '../config';
+import { BARN_WORLD_BOUNDS } from '../config';
+import { buildNavGrid, NAV_WALK, permissionsAt, planPath } from '../nav';
 import type { GameState, Vec2 } from '../types';
-import { getActiveObstacles, resolveWorkerPositionForState } from './collision';
+import { buildSurfaceMap } from '../world';
+import {
+  getActiveObstacles,
+  resolveWorkerPositionForState,
+  WORKER_RADIUS,
+} from './collision';
 import {
   createInitialState,
   setWorkerTarget,
   stepSimulation,
 } from './simulation';
-import { planWorkerPath } from './worker-path';
 
 const IDLE = { move: { x: 0, z: 0 } };
 const BARN_CENTER = {
@@ -45,39 +46,45 @@ function segmentClearsObstacles(
   return true;
 }
 
+function pathFor(from: Vec2, to: Vec2, state: GameState) {
+  const grid = buildNavGrid(buildSurfaceMap(), state);
+  return planPath(grid, from, to, {
+    mask: NAV_WALK,
+    clearance: WORKER_RADIUS,
+  });
+}
+
 describe('worker click pathfinding', () => {
   it('routes around the exact building boxes', () => {
-    const obstacles = [
-      { id: 'barn', ...BARN_WORLD_BOUNDS },
-      { id: 'coop', ...COOP_HOUSE_COLLIDER },
-      { id: 'stand', ...STAND_WORLD_BOUNDS },
-    ];
-    // Colliders follow the authored meshes, not the tile grid.
-    expect(BARN_WORLD_BOUNDS.maxX - BARN_WORLD_BOUNDS.minX).toBeCloseTo(
-      3.97,
-      2,
-    );
-    expect(COOP_HOUSE_COLLIDER.maxX - COOP_HOUSE_COLLIDER.minX).toBeCloseTo(
-      3,
-      2,
+    const state = createInitialState();
+    const obstacles = getActiveObstacles(
+      state.coops,
+      state.dataCenterLevel,
+      state.buildings,
     );
     const from = {
       x: BARN_WORLD_BOUNDS.minX - 0.8,
-      z: (BARN_WORLD_BOUNDS.minZ + BARN_WORLD_BOUNDS.maxZ) / 2,
+      z: BARN_CENTER.z,
     };
     const to = {
       x: BARN_WORLD_BOUNDS.maxX + 0.8,
-      z: (BARN_WORLD_BOUNDS.minZ + BARN_WORLD_BOUNDS.maxZ) / 2,
+      z: BARN_CENTER.z,
     };
-    const path = planWorkerPath(from, to, obstacles);
+    // Built barn: path must go around the footprint.
+    const builtState: GameState = {
+      ...state,
+      buildings: { ...state.buildings, barnBuilt: true },
+    };
+    const path = pathFor(from, to, builtState)?.path ?? [];
     expect(path.length).toBeGreaterThan(1);
     let previous: Vec2 = from;
     for (const waypoint of path) {
       expect(segmentClearsObstacles(previous, waypoint, obstacles)).toBe(true);
       previous = waypoint;
     }
-    expect(path.at(-1)?.x).toBeCloseTo(to.x, 1);
-    expect(path.at(-1)?.z).toBeCloseTo(to.z, 1);
+    const last = path.at(-1);
+    expect(last?.x).toBeCloseTo(to.x, 1);
+    expect(last?.z).toBeCloseTo(to.z, 1);
   });
 
   it('routes around obstacles instead of walking through them', () => {
@@ -87,10 +94,13 @@ describe('worker click pathfinding', () => {
       state.dataCenterLevel,
       state.buildings,
     );
-    // Direct route from west of the barn plot to east of it crosses the barn.
     const from = { x: BARN_WORLD_BOUNDS.minX - 3.2, z: BARN_CENTER.z };
     const to = { x: BARN_WORLD_BOUNDS.maxX + 1.5, z: BARN_CENTER.z };
-    const path = planWorkerPath(from, to, obstacles);
+    const builtState: GameState = {
+      ...state,
+      buildings: { ...state.buildings, barnBuilt: true },
+    };
+    const path = pathFor(from, to, builtState)?.path ?? [];
     expect(path.length).toBeGreaterThan(1);
     let previous: Vec2 = from;
     for (const waypoint of path) {
@@ -106,6 +116,7 @@ describe('worker click pathfinding', () => {
     const state = createInitialState();
     const start: GameState = {
       ...state,
+      buildings: { ...state.buildings, barnBuilt: true },
       worker: {
         ...state.worker,
         x: BARN_WORLD_BOUNDS.minX - 3.2,
@@ -117,19 +128,12 @@ describe('worker click pathfinding', () => {
     const goal = { x: BARN_WORLD_BOUNDS.maxX + 1.5, z: BARN_CENTER.z };
     const targeted = setWorkerTarget(start, goal);
     expect(targeted.worker.path.length).toBeGreaterThan(1);
-    const obstacles = getActiveObstacles(
-      state.coops,
-      state.dataCenterLevel,
-      state.buildings,
-    );
 
     let current = targeted;
     let previous = { x: current.worker.x, z: current.worker.z };
-    const steps = Math.ceil(12 / 0.05);
+    const steps = Math.ceil(14 / 0.05);
     for (let i = 0; i < steps; i += 1) {
       current = stepSimulation(current, IDLE, 0.05);
-      // The worker's position is clamped outside obstacles at every tick;
-      // because the route skirts them it should never be stopped inside.
       const resolved = resolveWorkerPositionForState(current, {
         x: current.worker.x,
         z: current.worker.z,
@@ -142,7 +146,6 @@ describe('worker click pathfinding', () => {
     expect(previous.z).toBeCloseTo(goal.z, 1);
     expect(current.worker.target).toBeNull();
     expect(current.worker.path).toEqual([]);
-    expect(obstacles.length).toBeGreaterThan(0);
   });
 
   it('clears click paths when keyboard movement takes over', () => {
@@ -159,6 +162,16 @@ describe('worker click pathfinding', () => {
     const targeted = setWorkerTarget(state, { x: 1.5, z: 1.5 });
     expect(targeted.worker.path.length).toBeGreaterThan(0);
     expect(targeted.worker.path.at(-1)).toEqual({ x: 1.5, z: 1.5 });
+  });
+
+  it('keeps every routed waypoint on walkable nav cells', () => {
+    const state = createInitialState();
+    const grid = buildNavGrid(buildSurfaceMap(), state);
+    const targeted = setWorkerTarget(state, { x: 4, z: -4 });
+    for (const waypoint of targeted.worker.path) {
+      const cell = { tx: Math.floor(waypoint.x), tz: Math.floor(waypoint.z) };
+      expect(permissionsAt(grid, cell.tx, cell.tz) & NAV_WALK).toBe(NAV_WALK);
+    }
   });
 
   it('does not click-target inside a parked truck', () => {

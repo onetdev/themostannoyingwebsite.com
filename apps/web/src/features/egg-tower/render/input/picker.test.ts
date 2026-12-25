@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {
+  buildNavGrid,
   buildSurfaceMap,
   createInitialState,
   type GameState,
@@ -46,48 +47,33 @@ describe('grid picker', () => {
     expect(pick.stationId).toBeDefined();
   });
 
-  it('bumps a click on a blocked cell to the nearest walkable cell', () => {
+  it('bumps a click on a far blocked cell stays put when nothing is near', () => {
     const state = createInitialState();
-    // Void cell west of the map bounds -> blocked, nearest within radius 4.
     const pick = resolvePick(map, state, { x: -40, z: 0 });
     expect(pick.priority).toBe('blocked');
-    // No walkable within 4 cells of far-away void, so target stays put.
     expect(pick.point).toEqual({ x: -40, z: 0 });
   });
 
   it('finds the nearest walkable cell within 4 cells of a blocked tile', () => {
     const state = createInitialState();
-    // A built barn cell is blocked; nearest walkable is adjacent.
     const blockedState: GameState = {
       ...state,
       buildings: { ...state.buildings, barnBuilt: true },
     };
+    const grid = buildNavGrid(map, blockedState);
     const blocked = { tx: -10, tz: 13 };
-    expect(isCellWalkable(map, blockedState, blocked.tx, blocked.tz)).toBe(
-      false,
-    );
-    const nearest = nearestWalkableCell({
-      map,
-      state: blockedState,
-      tx: blocked.tx,
-      tz: blocked.tz,
-    });
+    expect(isCellWalkable(grid, blocked.tx, blocked.tz)).toBe(false);
+    const nearest = nearestWalkableCell(grid, blocked);
     expect(nearest).not.toBeNull();
   });
 
-  it('ignores non-walkable water and road cells for ground picks', () => {
+  it('bumps a water click to the nearest walkable cell', () => {
     const state = createInitialState();
-    // Pond cell (5,16) is water -> nearest walkable, not, say, the pond centre.
+    const grid = buildNavGrid(map, state);
     const pick = resolvePick(map, state, { x: 5.5, z: 16.5 });
     expect(pick.priority).toBe('blocked');
-    // Nearest walkable cell is outside the pond.
     expect(
-      isCellWalkable(
-        map,
-        state,
-        Math.floor(pick.point.x),
-        Math.floor(pick.point.z),
-      ),
+      isCellWalkable(grid, Math.floor(pick.point.x), Math.floor(pick.point.z)),
     ).toBe(true);
   });
 });

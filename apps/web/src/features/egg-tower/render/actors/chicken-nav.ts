@@ -1,5 +1,4 @@
 import { COOP_HOUSE_LOCAL_BOX } from '../../game';
-import type { ChickenRoamBounds, ChickenWaypoint } from './chicken-wander';
 import {
   type BuildNavWorldOptions,
   buildNavWorld,
@@ -18,7 +17,8 @@ import {
   planNavRoute,
   seededUnit,
   snapToFreeCell,
-} from './nav-grid';
+} from '../../game/nav/subgrid';
+import type { ChickenRoamBounds, ChickenWaypoint } from './chicken-wander';
 
 export type ChickenObstacleRect = NavObstacleRect;
 export type ChickenNavGrid = NavGrid;

@@ -7,6 +7,7 @@ export * from './layout/grid';
 export * from './layout/path-network';
 export * from './layout/spatial';
 export * from './layout/tile-map';
+export * from './nav';
 export * from './persistence';
 export * from './sim/collision';
 export * from './sim/create-state';

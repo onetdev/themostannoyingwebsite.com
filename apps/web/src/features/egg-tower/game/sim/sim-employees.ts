@@ -17,6 +17,7 @@ import {
   STATION_POINTS,
 } from '../config';
 import { planDirtPath } from '../layout/path-network';
+import { buildNavGrid, NAV_WALK, planPath as planNavPath } from '../nav';
 import type {
   EmployeeId,
   EmployeeState,
@@ -24,7 +25,8 @@ import type {
   SimulationEvent,
   Vec2,
 } from '../types';
-import { getActiveObstacles } from './collision';
+import { buildSurfaceMap } from '../world';
+import { getActiveObstacles, WORKER_RADIUS } from './collision';
 import { stepCat } from './employees/cat';
 import { stepCollector } from './employees/collector';
 import { stepCook } from './employees/cook';
@@ -33,7 +35,6 @@ import { HARVESTER_MIN_LEVEL, stepHarvester } from './employees/harvester';
 import { stepRunner } from './employees/runner';
 import { stepTrashCollector } from './employees/trash';
 import { ageCarriedEggs } from './rot';
-import { planWorkerPath } from './worker-path';
 
 export const ARRIVE_DISTANCE = 0.12;
 export const PICKUP_RADIUS = 0.2;
@@ -434,6 +435,15 @@ function activeObstacles(state: GameState) {
   );
 }
 
+function planWalkableGridPath(from: Vec2, to: Vec2, state: GameState): Vec2[] {
+  const grid = buildNavGrid(buildSurfaceMap(), state);
+  const planned = planNavPath(grid, from, to, {
+    mask: NAV_WALK,
+    clearance: WORKER_RADIUS,
+  });
+  return planned?.path ?? [];
+}
+
 function planPath(from: Vec2, to: Vec2, state: GameState): Vec2[] {
   const planned = planDirtPath(from, to, activeObstacles(state));
   if (planned.length > 0) {
@@ -455,7 +465,7 @@ function planHarvesterPath(from: Vec2, to: Vec2, state: GameState): Vec2[] {
   if (dirtRoute.length > 0) {
     return dirtRoute;
   }
-  return planWorkerPath(from, to, obstacles);
+  return planWalkableGridPath(from, to, state);
 }
 
 /**
@@ -463,7 +473,7 @@ function planHarvesterPath(from: Vec2, to: Vec2, state: GameState): Vec2[] {
  * grass like the player instead of sticking to the dirt strips.
  */
 function planWalkablePath(from: Vec2, to: Vec2, state: GameState): Vec2[] {
-  return planWorkerPath(from, to, activeObstacles(state));
+  return planWalkableGridPath(from, to, state);
 }
 
 function planRoute(from: Vec2, to: Vec2, state: GameState, id: EmployeeId) {

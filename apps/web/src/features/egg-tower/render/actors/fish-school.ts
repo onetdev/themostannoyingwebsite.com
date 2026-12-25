@@ -4,7 +4,7 @@ import {
   isNavPointSafe,
   type NavPoint,
   seededUnit,
-} from './nav-grid';
+} from '../../game/nav/subgrid';
 import { getPondNavWorld } from './pond-nav';
 
 export const FISH_COUNT = 4;

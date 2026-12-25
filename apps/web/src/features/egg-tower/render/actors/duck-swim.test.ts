@@ -1,3 +1,4 @@
+import { isNavPointSafe } from '../../game/nav/subgrid';
 import {
   createDuckSwim,
   DUCK_ACCEL,
@@ -6,7 +7,6 @@ import {
   type DuckSwimState,
   stepDuckSwim,
 } from './duck-swim';
-import { isNavPointSafe } from './nav-grid';
 import {
   getPondNavWorld,
   isPointInPondWater,

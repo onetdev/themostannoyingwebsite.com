@@ -14,18 +14,18 @@ Commands & results / Blockers.
 
 ## Progress board
 
-| Phase                         | Status | Notes                                                                                  |
-| ----------------------------- | ------ | -------------------------------------------------------------------------------------- |
-| 0 prep                        | done   | plan + worklog written; WIP stashed; branch `feat/egg-tower-v2`                        |
-| 1 vertical slice — clock      | done   | clock module, day ledger, save v7, lighting palette                                    |
-| 1 vertical slice — world mesh | done   | surface map, atlas, merged island mesh, water plane; old slab + 8K ground bake deleted |
-| 1 vertical slice — sky/sun    | done   | sky dome shader + stars, palette sun arc 30°, shadow fade                              |
-| 1 vertical slice — camera     | done   | ortho follow centered, 4 yaw 90° eased snaps, zoom cells clamp, static shadow frustum  |
-| 1 vertical slice — input      | done   | grid picker, Q/E R/F wheel right-drag, overlay blocking, yaw-relative WASD             |
-| 2 nav rollout                 | todo   | unified nav                                                                            |
-| 3 HUD rework                  | todo   | new regions                                                                            |
-| 4 debug                       | todo   | dev menu, redpill from nav                                                             |
-| 5 cleanup/docs                | todo   | delete dead code, rewrite docs                                                         |
+| Phase                         | Status | Notes                                                                                                     |
+| ----------------------------- | ------ | --------------------------------------------------------------------------------------------------------- |
+| 0 prep                        | done   | plan + worklog written; WIP stashed; branch `feat/egg-tower-v2`                                           |
+| 1 vertical slice — clock      | done   | clock module, day ledger, save v7, lighting palette                                                       |
+| 1 vertical slice — world mesh | done   | surface map, atlas, merged island mesh, water plane; old slab + 8K ground bake deleted                    |
+| 1 vertical slice — sky/sun    | done   | sky dome shader + stars, palette sun arc 30°, shadow fade                                                 |
+| 1 vertical slice — camera     | done   | ortho follow centered, 4 yaw 90° eased snaps, zoom cells clamp, static shadow frustum                     |
+| 1 vertical slice — input      | done   | grid picker, Q/E R/F wheel right-drag, overlay blocking, yaw-relative WASD                                |
+| 2 nav rollout                 | done   | unified `game/nav` cell grid + subgrid; worker/employees/cat + truck yield wired; old worker-path deleted |
+| 3 HUD rework                  | todo   | new regions                                                                                               |
+| 4 debug                       | todo   | dev menu, redpill from nav                                                                                |
+| 5 cleanup/docs                | todo   | delete dead code, rewrite docs                                                                            |
 
 ## 2026-12-25 — session start
 
@@ -105,3 +105,28 @@ Commands & results / Blockers.
 
 - Manual browser FPS check (60/144 Hz, zoom extremes, 8 lamp point lights) not yet run; needs a dev/prod build on `local.themostannoyingwebsite.com`.
 - `EggTowerGame.tsx` Biome complexity warnings are pre-existing and untouched.
+
+## 2026-12-25 — session 3 (Phase 2 nav rollout)
+
+**Status:** Phase 2 complete.
+
+**Done:**
+
+- `game/nav/nav.ts` (+test): unified cell permission grid (`buildNavGrid` → `NAV_WALK/DRIVE/SWIM` bits from surface + live colliders), 8-way A* with corner-cut prevention and cleanup-aware clearance (`planPath`), nearest matching cell BFS, `segmentClear`, `resolveVehicleConflict` (truck yields / entity pushed to free cell).
+- `game/nav/subgrid.ts`: moved the old `render/actors/nav-grid.ts` fine-grained sub-cell navigator here (coop yard, pond ellipse) so there is one nav home; updated actor imports.
+- `game/sim/targeting.ts` and `game/sim/sim-employees.ts` now plan via `planPath` on the unified grid (`WORKER_RADIUS` clearance); deleted `game/sim/worker-path.ts` and rewrote its test against the nav API.
+- Pickup truck yields while an employee stands ahead of it in the arrival/departure lane (`truckPathOccupied` in `sim-truck.ts`); worker collider resolution still pushes the player out of the truck box. Added a yield/resume test.
+- `render/input/picker.ts` now uses the unified nav grid (`resolvePickOnGrid`, `isCellWalkable`, `nearestWalkable`) instead of duplicating permission logic; picker test rewritten.
+- Note: employees still prefer the authored dirt network (`planDirtPath` in `path-network.ts`) and fall back to nav walkable for cat/harvester — the dirt constraint is a surface rule, not a duplicate pathfinder.
+
+**Commands & results:**
+
+- `pnpm --filter @maw/web run check-types` → clean.
+- `pnpm exec jest src/features/egg-tower` → 89 suites, 702 tests passed.
+- Biome on touched files → clean.
+
+**Next:**
+
+- Phase 3: HUD rework (top-left cash+expense ledger, vertical top-right rail, bottom-left 3-event feed, bottom-centre canvas day-night wheel + pause/speed controls, bottom-right six status icons, auto-pause on overlay open).
+- Phase 4: debug (F3 dev menu, REDPILL from nav grid).
+- Phase 5: cleanup + docs rewrite; manual browser FPS check.

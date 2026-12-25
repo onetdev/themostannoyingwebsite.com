@@ -12,12 +12,39 @@ import {
   PICKUP_TRUCK_OFFSCREEN,
   PICKUP_TRUCK_PARK_SECONDS,
   PICKUP_TRUCK_PARKED_FACING,
+  TRUCK_BOX_DEPTH,
 } from '../config';
 import { applySaleProceeds, roundCurrency } from '../economy';
 import { nextRandomBetween } from '../rng';
-import type { GameState, SimulationEvent } from '../types';
+import type { GameState, SimulationEvent, Vec2 } from '../types';
 import { moveToward } from './motion';
 import { emptyTrashBin } from './sim-rot';
+
+/**
+ * True while a hired employee is standing directly ahead of the moving truck.
+ * The truck yields (pauses) rather than driving through them. The player is
+ * not a yield trigger: the worker's collider resolution pushes them out of the
+ * truck box (and the worker is the loader beside the truck), so yielding to the
+ * player would deadlock the departure.
+ */
+function truckPathOccupied(state: GameState, target: Vec2): boolean {
+  const truck = state.truck;
+  const toTargetX = target.x - truck.x;
+  const toTargetZ = target.z - truck.z;
+  const length = Math.hypot(toTargetX, toTargetZ);
+  if (length < 0.001) {
+    return false;
+  }
+  const dirX = toTargetX / length;
+  const dirZ = toTargetZ / length;
+  // Look one truck-length ahead of the front edge along the travel direction.
+  const lookAhead = TRUCK_BOX_DEPTH / 2 + 0.6;
+  const probeX = truck.x + dirX * lookAhead;
+  const probeZ = truck.z + dirZ * lookAhead;
+  return Object.values(state.employees).some(
+    (employee) => Math.hypot(employee.x - probeX, employee.z - probeZ) < 0.7,
+  );
+}
 
 function scheduleNextArrival(state: GameState): void {
   state.truck.nextArrivalTimer = nextRandomBetween(
@@ -158,6 +185,9 @@ export function updateTruck(
       return;
     }
     case 'arriving': {
+      if (truckPathOccupied(state, PICKUP_TRUCK_ARRIVAL_POINT)) {
+        return;
+      }
       if (
         moveToward(
           truck,
@@ -197,6 +227,9 @@ export function updateTruck(
       return;
     }
     case 'leaving': {
+      if (truckPathOccupied(state, PICKUP_TRUCK_OFFSCREEN)) {
+        return;
+      }
       if (
         moveToward(
           truck,

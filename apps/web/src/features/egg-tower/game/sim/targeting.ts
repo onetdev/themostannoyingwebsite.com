@@ -1,6 +1,7 @@
+import { buildNavGrid, NAV_WALK, planPath } from '../nav';
 import type { GameState, Vec2 } from '../types';
-import { getActiveObstacles, resolveWorkerPositionForState } from './collision';
-import { planWorkerPath } from './worker-path';
+import { buildSurfaceMap } from '../world';
+import { resolveWorkerPositionForState, WORKER_RADIUS } from './collision';
 
 export function setWorkerTarget(state: GameState, target: Vec2): GameState {
   if (!Number.isFinite(target.x) || !Number.isFinite(target.z)) {
@@ -8,17 +9,15 @@ export function setWorkerTarget(state: GameState, target: Vec2): GameState {
   }
 
   const resolved = resolveWorkerPositionForState(state, target);
-  const obstacles = getActiveObstacles(
-    state.coops,
-    state.dataCenterLevel,
-    state.buildings,
-    state.truck,
-    state.lamps,
-  );
-  const planned = planWorkerPath(
+  const grid = buildNavGrid(buildSurfaceMap(), state);
+  const planned = planPath(
+    grid,
     { x: state.worker.x, z: state.worker.z },
     resolved,
-    obstacles,
+    {
+      mask: NAV_WALK,
+      clearance: WORKER_RADIUS,
+    },
   );
   return {
     ...state,
@@ -27,7 +26,7 @@ export function setWorkerTarget(state: GameState, target: Vec2): GameState {
       target: resolved,
       // Fall back to direct steering when pathfinding finds no route so a
       // click still behaves like the old straight-line walk.
-      path: planned.length > 0 ? planned : [resolved],
+      path: planned && planned.path.length > 0 ? planned.path : [resolved],
     },
   };
 }

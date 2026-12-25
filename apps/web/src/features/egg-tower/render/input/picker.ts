@@ -1,11 +1,14 @@
 import type * as THREE from 'three';
 import {
+  buildNavGrid,
   type CellPermissions,
+  cellPermissions,
   type GameState,
-  getActiveObstacles,
-  getBasePermissions,
-  getCoopEggCapacityForBuildings,
   getPurchaseStations,
+  NAV_WALK,
+  type NavGrid,
+  nearestWalkable,
+  permissionsAt,
   type SurfaceMap,
   type Vec2,
   worldToCell,
@@ -13,8 +16,8 @@ import {
 
 /**
  * Grid-math picker: ray -> ground plane -> integer cell -> permission lookup.
- * No mesh raycasting, so picking is pure data lookup against the same surface
- * map and colliders the simulation uses.
+ * No mesh raycasting, so picking is pure data lookup against the same
+ * permission grid the simulation navigation uses.
  */
 export type PickPriority = 'overlay' | 'pad' | 'entity' | 'ground' | 'blocked';
 
@@ -48,106 +51,6 @@ export function groundPointFromRay(
   };
 }
 
-function withinYardBounds(map: SurfaceMap, tx: number, tz: number): boolean {
-  const { minTX, maxTX, minTZ, maxTZ } = map.bounds;
-  return tx >= minTX && tx < maxTX && tz >= minTZ && tz < maxTZ;
-}
-
-/**
- * Whether a cell is currently blocked by dynamic colliders (built buildings,
- * fences, lamps, the parked pickup truck). Mirrors the collider list the
- * simulation uses so picking and movement agree.
- */
-export function isCellBlocked(
-  state: GameState,
-  tx: number,
-  tz: number,
-): boolean {
-  const centreX = tx + 0.5;
-  const centreZ = tz + 0.5;
-  const obstacles = getActiveObstacles(
-    state.coops,
-    state.dataCenterLevel,
-    state.buildings,
-    state.truck,
-    state.lamps,
-  );
-  return obstacles.some(
-    (box) =>
-      centreX >= box.minX &&
-      centreX <= box.maxX &&
-      centreZ >= box.minZ &&
-      centreZ <= box.maxZ,
-  );
-}
-
-/** Effective walk permission for a cell (surface + dynamic colliders). */
-export function isCellWalkable(
-  map: SurfaceMap,
-  state: GameState,
-  tx: number,
-  tz: number,
-): boolean {
-  const permissions = getBasePermissions(map, tx, tz);
-  if (!permissions.walk) {
-    return false;
-  }
-  return !isCellBlocked(state, tx, tz);
-}
-
-const NEIGHBORS_4: readonly [number, number][] = [
-  [1, 0],
-  [-1, 0],
-  [0, 1],
-  [0, -1],
-];
-
-export interface NearestWalkableQuery {
-  map: SurfaceMap;
-  state: GameState;
-  tx: number;
-  tz: number;
-  radius?: number;
-}
-
-/**
- * BFS nearest walkable cell within `radius` cells (Manhattan distance on the
- * 4-neighbourhood). Returns `null` if none is found.
- */
-export function nearestWalkableCell({
-  map,
-  state,
-  tx: startTx,
-  tz: startTz,
-  radius = NEAREST_WALKABLE_RADIUS,
-}: NearestWalkableQuery): { tx: number; tz: number } | null {
-  if (isCellWalkable(map, state, startTx, startTz)) {
-    return { tx: startTx, tz: startTz };
-  }
-  let frontier: [number, number][] = [[startTx, startTz]];
-  const seen = new Set<string>([`${startTx},${startTz}`]);
-  for (let depth = 1; depth <= radius; depth += 1) {
-    const nextFrontier: [number, number][] = [];
-    for (const [tx, tz] of frontier) {
-      for (const [dx, dz] of NEIGHBORS_4) {
-        const nx = tx + dx;
-        const nz = tz + dz;
-        const key = `${nx},${nz}`;
-        if (seen.has(key)) {
-          continue;
-        }
-        seen.add(key);
-        if (isCellWalkable(map, state, nx, nz)) {
-          return { tx: nx, tz: nz };
-        }
-        nextFrontier.push([nx, nz]);
-      }
-    }
-    frontier = nextFrontier;
-  }
-  return null;
-}
-
 /** Loose spatial lookup of entities (actors/buildings) by their tile. */
 export interface EntityTarget {
   id: string;
@@ -157,15 +60,60 @@ export interface EntityTarget {
   radius?: number;
 }
 
-/**
- * Resolves a click priority chain:
- * 1. overlay/modal open -> no pick (handled before calling this),
- * 2. purchase pad tile -> pad,
- * 3. entity (actor/building footprint) -> entity,
- * 4. walkable ground -> ground; blocked -> nearest walkable or blocked.
- */
+/** Effective walk permission for a cell (nav grid = surface + live colliders). */
+export function isCellWalkable(grid: NavGrid, tx: number, tz: number): boolean {
+  return (permissionsAt(grid, tx, tz) & NAV_WALK) === NAV_WALK;
+}
+
+/** Returns permissions for the debug overlay / tests. */
+export function cellPermissionsAt(
+  grid: NavGrid,
+  tx: number,
+  tz: number,
+): CellPermissions {
+  return cellPermissions(grid, tx, tz);
+}
+
+/** BFS nearest walkable cell within `radius` cells (shared with nav). */
+export function nearestWalkableCell(
+  grid: NavGrid,
+  cell: { tx: number; tz: number },
+  radius = NEAREST_WALKABLE_RADIUS,
+): { tx: number; tz: number } | null {
+  return nearestWalkable(grid, { x: cell.tx + 0.5, z: cell.tz + 0.5 }, radius);
+}
+
+function findPadAt(
+  state: GameState,
+  tx: number,
+  tz: number,
+): { id: string } | null {
+  const station = getPurchaseStations(state).find((entry) => {
+    const cell = worldToCell(entry.x, entry.z);
+    return cell.tx === tx && cell.tz === tz;
+  });
+  return station ? { id: station.id } : null;
+}
+
+/** Builds the live nav grid then resolves a pick against it. */
 export function resolvePick(
   map: SurfaceMap,
+  state: GameState,
+  point: Vec2,
+  entities: readonly EntityTarget[] = [],
+): PickResult {
+  const grid = buildNavGrid(map, state);
+  return resolvePickOnGrid(grid, state, point, entities);
+}
+
+/**
+ * Resolves a click priority chain against a prebuilt grid:
+ * 1. purchase pad tile -> pad,
+ * 2. entity (actor/building footprint) -> entity,
+ * 3. walkable ground -> ground; blocked -> nearest walkable or blocked.
+ */
+export function resolvePickOnGrid(
+  grid: NavGrid,
   state: GameState,
   point: Vec2,
   entities: readonly EntityTarget[] = [],
@@ -192,22 +140,14 @@ export function resolvePick(
       point: { x: cell.tx + 0.5, z: cell.tz + 0.5 },
     };
   }
-  if (
-    withinYardBounds(map, cell.tx, cell.tz) &&
-    isCellWalkable(map, state, cell.tx, cell.tz)
-  ) {
+  if (isCellWalkable(grid, cell.tx, cell.tz)) {
     return {
       priority: 'ground',
       cell,
       point: { x: cell.tx + 0.5, z: cell.tz + 0.5 },
     };
   }
-  const nearest = nearestWalkableCell({
-    map,
-    state,
-    tx: cell.tx,
-    tz: cell.tz,
-  });
+  const nearest = nearestWalkableCell(grid, cell);
   if (nearest) {
     return {
       priority: 'blocked',
@@ -217,34 +157,3 @@ export function resolvePick(
   }
   return { priority: 'blocked', cell, point };
 }
-
-function findPadAt(
-  state: GameState,
-  tx: number,
-  tz: number,
-): { id: string } | null {
-  const station = getPurchaseStations(state).find((entry) => {
-    const cell = worldToCell(entry.x, entry.z);
-    return cell.tx === tx && cell.tz === tz;
-  });
-  return station ? { id: station.id } : null;
-}
-
-/** Returns permissions for the debug overlay / tests. */
-export function cellPermissions(
-  map: SurfaceMap,
-  state: GameState,
-  tx: number,
-  tz: number,
-): CellPermissions {
-  const base = getBasePermissions(map, tx, tz);
-  if (!base.walk) {
-    return base;
-  }
-  if (isCellBlocked(state, tx, tz)) {
-    return { ...base, walk: false, blocked: true };
-  }
-  return base;
-}
-
-export { getCoopEggCapacityForBuildings };
