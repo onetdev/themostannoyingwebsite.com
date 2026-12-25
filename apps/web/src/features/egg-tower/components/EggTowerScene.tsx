@@ -16,6 +16,7 @@ import {
   type SceneHandle,
   type StationTitleResolver,
 } from '../render/scene';
+import { useClockControls } from '../stores/clock-controls';
 
 export interface EggTowerSceneProps {
   stateRef: RefObject<GameState>;
@@ -127,11 +128,18 @@ export function EggTowerScene({
         return;
       }
 
-      const deltaSeconds = Math.min(
+      const realDelta = Math.min(
         Math.max((now - lastTime) / 1000, 0),
         MAX_STEP_SECONDS,
       );
       lastTime = now;
+      const clock = useClockControls.getState();
+      if (clock.isPaused || clock.isAutoPaused) {
+        // Paused: skip simulation and animation work; the canvas keeps
+        // rendering the last frame (requestAnimationFrame already scheduled).
+        return;
+      }
+      const deltaSeconds = realDelta * clock.speed;
 
       const next = scene?.tick({
         state: stateRef.current,

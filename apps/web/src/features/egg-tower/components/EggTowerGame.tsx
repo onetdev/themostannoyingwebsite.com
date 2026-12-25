@@ -32,6 +32,7 @@ import { useFullscreen } from '../hooks/useFullscreen';
 import { useGameFrameSize } from '../hooks/useGameFrameSize';
 import { useKeyboardMovement } from '../hooks/useKeyboardMovement';
 import { useStationTitleResolver } from '../hooks/useStationTitleResolver';
+import { useClockControls } from '../stores/clock-controls';
 import { useEggTowerStore } from '../stores/egg-tower';
 import { useEggTowerVolumeStore } from '../stores/volume-settings';
 import { isEditableTarget } from '../utils/editable-target';
@@ -39,6 +40,7 @@ import { DebugFps } from './DebugFps';
 import { GameHud } from './GameHud';
 import { GameLoadingScreen } from './GameLoadingScreen';
 import { GameSidePanel } from './GameSidePanel';
+import { eventToFeedEntry, useEventFeed } from './hud/HudEventFeed';
 import { ModelShowcase } from './ModelShowcase';
 import { ResetFarmDialog } from './ResetFarmDialog';
 
@@ -68,6 +70,7 @@ export function EggTowerGame() {
   const [isResetDialogOpen, setIsResetDialogOpen] = useState(false);
   const [isShowcaseOpen, setIsShowcaseOpen] = useState(false);
   const [announcement, setAnnouncement] = useState('');
+  const { entries: feedEntries, push: pushFeed } = useEventFeed();
   const {
     progress: audioProgress,
     isPreloaded: isAudioPreloaded,
@@ -75,6 +78,12 @@ export function EggTowerGame() {
   } = useAudioPreload();
   const isModalOpen = isResetDialogOpen || isShowcaseOpen;
   const isOverlayOpenRef = useRef(false);
+  // Auto-pause while any drawer or modal blocks the canvas; restore on close.
+  useEffect(() => {
+    useClockControls
+      .getState()
+      .setOverlayOpen(isModalOpen || isOverlayOpenRef.current);
+  }, [isModalOpen]);
   const isModalOpenRef = useRef(isModalOpen);
   isModalOpenRef.current = isModalOpen;
   const isInputBlocked = useCallback(
@@ -165,7 +174,7 @@ export function EggTowerGame() {
       ) {
         return;
       }
-      if (event.key.toLowerCase() !== 'f') {
+      if (event.key.toLowerCase() !== 'g') {
         return;
       }
       if (isEditableTarget(event.target)) {
@@ -217,6 +226,13 @@ export function EggTowerGame() {
       // The data center ambience is silent until a block is built, then gets
       // louder and slightly higher-pitched with every added level (1–5).
       sfx.syncDataCenterHum(next.dataCenterLevel);
+      // Feed the bottom-left event feed (3 most recent notable events).
+      for (const event of events) {
+        const entry = eventToFeedEntry(event);
+        if (entry) {
+          pushFeed(entry);
+        }
+      }
       // Surface truck and loan milestone announcements to the HUD. Do not
       // break on the first match: one tick can emit several events and the
       // last announcement wins.
@@ -239,7 +255,7 @@ export function EggTowerGame() {
         }
       }
     },
-    [t],
+    [t, pushFeed],
   );
 
   // Keep the transient simulation ref in step with store-driven changes
@@ -526,7 +542,7 @@ export function EggTowerGame() {
                   />
                 ) : null}
               </div>
-              <GameHud state={hudState} />
+              <GameHud state={hudState} feedEntries={feedEntries} />
               <GameSidePanel
                 state={hudState}
                 soundEnabled={enableSound}
@@ -540,6 +556,9 @@ export function EggTowerGame() {
                 onReset={() => setIsResetDialogOpen(true)}
                 onOverlayOpenChange={(isOpen) => {
                   isOverlayOpenRef.current = isOpen;
+                  useClockControls
+                    .getState()
+                    .setOverlayOpen(isOpen || isModalOpenRef.current);
                 }}
                 onTakeLoan={handleTakeLoan}
                 onRepayLoan={handleRepayLoan}

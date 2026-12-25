@@ -21,81 +21,107 @@ function freshChickenFarm() {
   };
 }
 
-describe('GameHud v4 farm', () => {
-  it('shows carried wheat, silo wheat and the no-wheat feed warning', () => {
+describe('GameHud v2 regions', () => {
+  it('shows cash and daily expense in the top-left group', () => {
     const base = createInitialState();
     const state = {
       ...base,
-      worker: { ...base.worker, carriedWheat: 3, carriedMilk: 1 },
-      buildings: {
-        ...base.buildings,
-        silo: { ...base.buildings.silo, wheat: 4 },
+      coins: 42.5,
+      accounting: {
+        ...base.accounting,
+        incomeToday: 10,
+        expenseToday: 25,
       },
     };
     render(<GameHud state={state} />);
 
-    expect(screen.getByTestId('egg-tower-carried-wheat')).toHaveTextContent(
-      'hud.wheat',
-    );
-    expect(screen.getByTestId('egg-tower-silo-count')).toHaveTextContent(
-      'hud.silo',
-    );
-    expect(screen.queryByText(/hud\.corn/)).toBeNull();
+    expect(screen.getByTestId('egg-tower-coins')).toHaveTextContent('$42.50');
+    const expense = screen.getByTestId('egg-tower-daily-expense');
+    expect(expense).toHaveTextContent('$25.00');
+    // Expense > income -> red (net burn).
+    expect(expense).toHaveAttribute('data-net-burn', 'true');
   });
 
-  it('shows the no-wheat warning when hens are laying and the silo is empty', () => {
-    render(<GameHud state={freshChickenFarm()} />);
-
-    expect(screen.getByTestId('egg-tower-feed-warning')).toHaveTextContent(
-      'hud.unpaidFeed',
-    );
-  });
-
-  it('hides the feed warning when the silo has wheat', () => {
+  it('does not mark the daily expense red when income covers it', () => {
     const base = createInitialState();
     const state = {
       ...base,
+      accounting: {
+        ...base.accounting,
+        incomeToday: 30,
+        expenseToday: 10,
+      },
+    };
+    render(<GameHud state={state} />);
+    expect(screen.getByTestId('egg-tower-daily-expense')).toHaveAttribute(
+      'data-net-burn',
+      'false',
+    );
+  });
+
+  it('shows the no-wheat status icon when hens are laying and the silo is empty', () => {
+    render(<GameHud state={freshChickenFarm()} />);
+    expect(screen.getByTestId('egg-tower-status-no-wheat')).toBeInTheDocument();
+  });
+
+  it('hides the no-wheat icon when the silo has wheat', () => {
+    const base = createInitialState();
+    const state = {
+      ...base,
+      coops: base.coops.map((coop, index) =>
+        index === 0 ? { ...coop, unlocked: true, hens: 2 } : coop,
+      ),
       buildings: {
         ...base.buildings,
         silo: { ...base.buildings.silo, wheat: 6 },
       },
     };
     render(<GameHud state={state} />);
-
-    expect(screen.queryByTestId('egg-tower-feed-warning')).toBeNull();
+    expect(screen.queryByTestId('egg-tower-status-no-wheat')).toBeNull();
   });
 
-  it('shows the marketing countdown badge only while a campaign is active', () => {
+  it('shows the rubber status icons only while active', () => {
     const base = createInitialState();
     const { rerender } = render(
-      <GameHud state={{ ...base, marketingRemaining: 12.4 }} />,
+      <GameHud
+        state={{
+          ...base,
+          marketingRemaining: 8,
+          truck: { ...base.truck, phase: 'parked' },
+        }}
+      />,
     );
-    expect(screen.getByTestId('egg-tower-marketing')).toHaveTextContent(
-      'hud.marketing:{"seconds":13}',
-    );
+    expect(
+      screen.getByTestId('egg-tower-status-marketing-active'),
+    ).toHaveAttribute('data-flashing', 'true');
+    expect(
+      screen.getByTestId('egg-tower-status-truck-parking'),
+    ).toBeInTheDocument();
 
-    rerender(<GameHud state={{ ...base, marketingRemaining: 0 }} />);
-    expect(screen.queryByTestId('egg-tower-marketing')).toBeNull();
+    rerender(<GameHud state={base} />);
+    expect(screen.queryByTestId('egg-tower-status-icons')).toBeNull();
   });
 
-  it('shows the request-truck cooldown badge only while cooling down', () => {
-    const base = createInitialState();
-    const { rerender } = render(
-      <GameHud state={{ ...base, requestTruckCooldown: 17.2 }} />,
+  it('renders the bottom-left event feed with the most recent entry first', () => {
+    render(
+      <GameHud
+        state={createInitialState()}
+        feedEntries={[
+          { id: 1, key: 'feed.truckArrived' },
+          { id: 2, key: 'feed.truckSold', values: { count: 12 } },
+        ]}
+      />,
     );
-    expect(screen.getByTestId('egg-tower-request-truck')).toHaveTextContent(
-      'hud.requestTruck:{"seconds":18}',
-    );
-
-    rerender(<GameHud state={{ ...base, requestTruckCooldown: 0 }} />);
-    expect(screen.queryByTestId('egg-tower-request-truck')).toBeNull();
+    const entries = screen.getAllByTestId('egg-tower-event-feed-entry');
+    expect(entries).toHaveLength(2);
+    expect(entries[0]).toHaveTextContent('feed.truckSold');
   });
 
-  it('renders fixed derived queue capacity', () => {
+  it('renders the day-night wheel and pause/speed controls at bottom-centre', () => {
     render(<GameHud state={createInitialState()} />);
-
-    expect(screen.getByText(/hud\.queue:/)).toHaveTextContent(
-      'hud.queue:{"count":1,"capacity":3}',
-    );
+    expect(screen.getByTestId('egg-tower-day-wheel')).toBeInTheDocument();
+    expect(screen.getByTestId('egg-tower-play-controls')).toBeInTheDocument();
+    expect(screen.getByTestId('egg-tower-speed-1')).toBeInTheDocument();
+    expect(screen.getByTestId('egg-tower-speed-3')).toBeInTheDocument();
   });
 });

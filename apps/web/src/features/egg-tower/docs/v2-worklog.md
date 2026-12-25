@@ -14,18 +14,18 @@ Commands & results / Blockers.
 
 ## Progress board
 
-| Phase                         | Status | Notes                                                                                                     |
-| ----------------------------- | ------ | --------------------------------------------------------------------------------------------------------- |
-| 0 prep                        | done   | plan + worklog written; WIP stashed; branch `feat/egg-tower-v2`                                           |
-| 1 vertical slice — clock      | done   | clock module, day ledger, save v7, lighting palette                                                       |
-| 1 vertical slice — world mesh | done   | surface map, atlas, merged island mesh, water plane; old slab + 8K ground bake deleted                    |
-| 1 vertical slice — sky/sun    | done   | sky dome shader + stars, palette sun arc 30°, shadow fade                                                 |
-| 1 vertical slice — camera     | done   | ortho follow centered, 4 yaw 90° eased snaps, zoom cells clamp, static shadow frustum                     |
-| 1 vertical slice — input      | done   | grid picker, Q/E R/F wheel right-drag, overlay blocking, yaw-relative WASD                                |
-| 2 nav rollout                 | done   | unified `game/nav` cell grid + subgrid; worker/employees/cat + truck yield wired; old worker-path deleted |
-| 3 HUD rework                  | todo   | new regions                                                                                               |
-| 4 debug                       | todo   | dev menu, redpill from nav                                                                                |
-| 5 cleanup/docs                | todo   | delete dead code, rewrite docs                                                                            |
+| Phase                         | Status | Notes                                                                                                      |
+| ----------------------------- | ------ | ---------------------------------------------------------------------------------------------------------- |
+| 0 prep                        | done   | plan + worklog written; WIP stashed; branch `feat/egg-tower-v2`                                            |
+| 1 vertical slice — clock      | done   | clock module, day ledger, save v7, lighting palette                                                        |
+| 1 vertical slice — world mesh | done   | surface map, atlas, merged island mesh, water plane; old slab + 8K ground bake deleted                     |
+| 1 vertical slice — sky/sun    | done   | sky dome shader + stars, palette sun arc 30°, shadow fade                                                  |
+| 1 vertical slice — camera     | done   | ortho follow centered, 4 yaw 90° eased snaps, zoom cells clamp, static shadow frustum                      |
+| 1 vertical slice — input      | done   | grid picker, Q/E R/F wheel right-drag, overlay blocking, yaw-relative WASD                                 |
+| 2 nav rollout                 | done   | unified `game/nav` cell grid + subgrid; worker/employees/cat + truck yield wired; old worker-path deleted  |
+| 3 HUD rework                  | done   | top-left cash+expense, vertical rail, 3-event feed, canvas wheel + pause/speed, 6 status icons, auto-pause |
+| 4 debug                       | todo   | dev menu, redpill from nav                                                                                 |
+| 5 cleanup/docs                | todo   | delete dead code, rewrite docs                                                                             |
 
 ## 2026-12-25 — session start
 
@@ -125,8 +125,29 @@ Commands & results / Blockers.
 - `pnpm exec jest src/features/egg-tower` → 89 suites, 702 tests passed.
 - Biome on touched files → clean.
 
+**Next at session 3 end:** Phase 3 HUD.
+
+## 2026-12-25 — session 4 (Phase 3 HUD rework)
+
+**Status:** Phase 3 complete.
+
+**Done:**
+
+- `stores/clock-controls.ts` (+test): transient pause + 1x/2x/3x speed + overlay auto-pause (restores prior speed).
+- `EggTowerScene` pump skips sim/animation when paused or auto-paused and multiplies `deltaSeconds` by speed.
+- HUD regions (`components/hud/`): `HudTopLeft` (cash + daily expense, red only on net burn), `HudStatusIcons` (six conditional icons + pure `deriveStatusFlags`), `HudEventFeed` (3-entry transient ring buffer + `eventToFeedEntry`), `HudDayWheel` (canvas radial wheel), `HudPlayControls` (pause + speeds). `GameHud.tsx` rewritten to compose the regions.
+- Top-right rail reordered per spec (`GameInfoOverlays` order unchanged: Loans, Buildings, Employees, Stats, Audio, Help + Fullscreen / Restart buttons); panel titles renamed in i18n (Buildings, Employees, Stats, Audio).
+- Shell wiring: feed pushed from `SimulationEvent`s, overlay auto-pause, modal auto-pause, fullscreen key moved `F` → `G`.
+- i18n keys added under `hud.feed.*`, `hud.status.*`, play-control labels, day-wheel/cash/expense tooltips.
+- Tests: rewrote `GameHud.test.tsx`; added `HudStatusIcons.test.ts`, `HudEventFeed.test.ts`, `clock-controls.test.ts`; updated two `EggTowerGame` cases for the new regions.
+
+**Commands & results:**
+
+- `pnpm --filter @maw/web run check-types` → clean.
+- `pnpm exec jest src/features/egg-tower` → 92 suites, 713 tests passed.
+- Biome on touched files → clean (pre-existing complexity warnings in EggTowerGame/loan-panel untouched).
+
 **Next:**
 
-- Phase 3: HUD rework (top-left cash+expense ledger, vertical top-right rail, bottom-left 3-event feed, bottom-centre canvas day-night wheel + pause/speed controls, bottom-right six status icons, auto-pause on overlay open).
-- Phase 4: debug (F3 dev menu, REDPILL from nav grid).
+- Phase 4: debug (F3 dev menu, REDPILL drawn from the unified nav grid).
 - Phase 5: cleanup + docs rewrite; manual browser FPS check.

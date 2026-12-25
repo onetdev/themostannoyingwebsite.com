@@ -15,7 +15,7 @@ export default {
       'Move with WASD or arrow keys, or tap the ground to walk there. Press F to toggle fullscreen. Walk close to stations to act. Stop on a purchase pad or coop plot for 666 ms to fund its remaining amount; the longer you stay, the faster it fills, and partially funded pads can be refunded from the Buildings drawer. The farm is laid out on a 1×1 tile grid. The silo starts built at level 1 and the scythe pad sits right beside the silo upgrade pad: buy the scythe, cut wheat in the field and deposit it in the pre-built silo so hens keep laying — or hand-pick wheat slowly without one, one sheaf every couple of seconds. Buy the barn plot and bakery to mill flour and bake bread, and build the cattle area so cows produce milk that is churned into cheese and butter. Buy the chicken area plot to build the fenced yard and coop, start a flock of 2 hens and 1 egg, and unlock the coop Egg storage, Upgrade coop and Add hen pads; the player is moved outside the new yard. All 8 lamp posts are individually purchasable and light up the darker nights. Buy the silo-wheat harvester upgrade to bring in every ripe wheat clump automatically. Open the loan drawer to borrow up to three stacked loans; a fully repaid loan unlocks the data center, whose blocks each add a +10% sale bonus (up to 1.5× at 5 blocks) and are built from the plot centre and the datacenter-story pad. A pickup truck periodically backs in through the gate, faces the road while parked, and blocks movement while it is on the farm: carry eggs to it to load a bulk haul for a lower per-egg price, and it drives out once full.',
     mapHint:
       'The chicken area, its Egg storage and Upgrade coop and Add hen pads, individually purchasable lamp posts, hired help and the post-loan data center are bought on the tile-grid farm map: stop on a 1×1 pad for 666 ms and your cash fills its remaining balance automatically, speeding up the longer you stand there. Partially funded pads can be refunded from the Buildings drawer, returning their banked cash to your wallet. There is no queue upgrade — queue capacity, arrivals and patience are fixed — and no upgradable farmhand; the crew is the Collector, Baker, Seller, Trashman and caretaker, plus the optional silo-wheat harvester machine and a decorative cat. New purchases add small physical props once bought: the well speeds wheat regrowth and hand-picking, a dog house adds a decorative dog, a pier extends walkable ground over the pond, a pond duck and pond fish stock the pond (stand at the pier end with wheat to feed the fish and watch them splash), a cold cellar slows rot, a 1-day marketing campaign brings more star customers and bigger orders, and the cattle area with milk, bread and egg storage tiers raise capacity. Eggs go rotten over time: step near the 1×1 trash bin to toss carried or nearby rotten eggs, or hire the Trashman. Flour, bread, milk, cheese and butter also spoil; the trash upgrade and the request-truck pad are bought on the map too.',
-    soundTitle: 'Sound',
+    soundTitle: 'Audio',
     soundHelp:
       'Adjust the background music and sound effects levels independently. The mute button turns all game audio off without changing these levels.',
     musicVolume: 'Music volume',
@@ -66,6 +66,16 @@ export default {
   },
   hud: {
     coins: 'Cash',
+    feed: {
+      purchase: 'Purchased {station}',
+      truckArrived: 'Pickup truck arrived',
+      truckSold: 'Truck hauled {count} eggs',
+      truckDeparted: 'Pickup truck left',
+      weaselAte: 'A weasel raided the coop',
+      loanMilestone: 'Loan milestone reached',
+      customerExploded: 'A customer stormed off',
+      dayRolled: 'Day {day} begins',
+    },
     debt: 'Loan {remaining}',
     noDebt: 'No loan — borrow in the loan drawer',
     paid: 'Paid {paid} of {principal}',
@@ -102,6 +112,20 @@ export default {
     truck: 'Truck {count} / {capacity}',
     debtTooltip: '{count} active loan(s), {remaining} left to repay',
     dayCycleTooltip: 'Day {day} — next cycle in {seconds}s',
+    cashTooltip: 'Cash on hand: {amount}',
+    dailyExpenseTooltip: 'Spent today: {expense} · Earned today: {income}',
+    dayWheelTooltip: 'Day {day} — {time}',
+    pause: 'Pause',
+    resume: 'Resume',
+    speed: 'Game speed {speed}×',
+    status: {
+      'no-wheat': 'No wheat — hens are not laying',
+      'queue-full': 'Customer queue is full',
+      'egg-storage-full': 'Egg storage is full',
+      'truck-parking': 'Truck is parking',
+      'dairy-full': 'Dairy storage is full',
+      'marketing-active': 'Marketing is active',
+    },
     dayCycleLocked: 'Time locked — {phase}',
     queueTooltip: '{count} of {capacity} queue slots in use',
     carryingTooltip:
@@ -155,7 +179,7 @@ export default {
     fps: '{fps} FPS',
   },
   progress: {
-    title: 'Farm progress',
+    title: 'Stats',
     eggsLaid: 'Eggs laid',
     eggsCollected: 'Collected',
     eggsCooked: 'Cooked',
@@ -195,7 +219,7 @@ export default {
     milkStatsTitle: 'Milk production',
   },
   buildings: {
-    title: 'Farm buildings',
+    title: 'Buildings',
     coops: 'Chicken area',
     upgrades: 'Barn & farm upgrades',
     marketing: 'Marketing campaign',
@@ -306,7 +330,7 @@ export default {
     rotten: '{count} rotten',
   },
   automation: {
-    title: 'Hired help',
+    title: 'Employees',
     locked: 'Locked',
     hireCost: 'Stand on the pad to hire for {cost}',
     requirement: 'Need {current} / {target} {stat}',

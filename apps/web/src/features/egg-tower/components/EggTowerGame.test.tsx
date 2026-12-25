@@ -57,15 +57,16 @@ describe('EggTowerGame', () => {
     latestOnPick = null;
   });
 
-  it('renders the HUD with starting cash, no loan and carrying capacity', () => {
+  it('renders the HUD regions with starting cash and the overlay rail', () => {
     render(<EggTowerGame />);
 
     expect(screen.getByTestId('egg-tower-game')).toBeInTheDocument();
     expect(screen.getByTestId('egg-tower-coins')).toHaveTextContent('$50.00');
-    expect(screen.getByTestId('egg-tower-debt')).toHaveTextContent(
-      'hud.noDebt',
-    );
+    expect(screen.getByTestId('egg-tower-daily-expense')).toBeInTheDocument();
+    expect(screen.getByTestId('egg-tower-day-wheel')).toBeInTheDocument();
+    expect(screen.getByTestId('egg-tower-play-controls')).toBeInTheDocument();
     expect(screen.getByTestId('egg-tower-overlay-help')).toBeInTheDocument();
+    expect(screen.getByTestId('egg-tower-overlay-rail')).toBeInTheDocument();
   });
 
   it('takes a loan from the loan drawer and adds the principal to cash', async () => {
@@ -161,29 +162,16 @@ describe('EggTowerGame', () => {
     );
   });
 
-  it('shows three negative-day dots and marks the streak red', () => {
+  it('shows negative cash in the top-left cash readout', () => {
     useEggTowerStore.setState({
       game: {
         ...initialState,
         coins: -12,
-        accounting: { ...initialState.accounting, negativeStreak: 2 },
       },
     });
     render(<EggTowerGame />);
 
     expect(screen.getByTestId('egg-tower-coins')).toHaveTextContent('-$12.00');
-    expect(screen.getByTestId('egg-tower-negative-dot-0')).toHaveAttribute(
-      'data-overdue',
-      'true',
-    );
-    expect(screen.getByTestId('egg-tower-negative-dot-1')).toHaveAttribute(
-      'data-overdue',
-      'true',
-    );
-    expect(screen.getByTestId('egg-tower-negative-dot-2')).toHaveAttribute(
-      'data-overdue',
-      'false',
-    );
   });
 
   it('restores the current game state from the store', async () => {
