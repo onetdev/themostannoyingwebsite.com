@@ -5,12 +5,13 @@ import {
   type SurfaceType,
   surfaceAt,
 } from '../../game';
-import { type AtlasUV, detailUV, surfaceUV } from './atlas';
+import { type AtlasUV, sideUV, surfaceUV } from './atlas';
 
 /**
  * Merged island terrain mesh: one BufferGeometry with a single atlas material.
  * Top faces use per-cell surface UVs; perimeter cells get vertical side walls
- * (a thin turf lip + dirt/rock cross-section) down to `ISLAND_HEIGHT`.
+ * whose lip + cross-section tiles match the cell's own surface type (grass →
+ * rooty soil, road → asphalt over gravel, etc.) down to `ISLAND_HEIGHT`.
  *
  * Built once from the authored surface matrix and never touched per frame.
  */
@@ -214,24 +215,34 @@ function sideWallQuads(
   }
 }
 
-function addSideWall(
-  builder: MeshBuilder,
-  tx: number,
-  tz: number,
-  direction: SideDirection,
-): void {
+interface SideWallInput {
+  builder: MeshBuilder;
+  tx: number;
+  tz: number;
+  direction: SideDirection;
+  surface: SurfaceType;
+}
+
+function addSideWall({
+  builder,
+  tx,
+  tz,
+  direction,
+  surface,
+}: SideWallInput): void {
   const walls = sideWallQuads(tx, tz, direction);
+  const uv = sideUV(surface);
   pushQuad({
     builder,
     corners: walls.top,
     normal: walls.normal,
-    uv: detailUV('lip'),
+    uv: uv.lip,
   });
   pushQuad({
     builder,
     corners: walls.bottom,
     normal: walls.normal,
-    uv: detailUV('side'),
+    uv: uv.base,
   });
 }
 
@@ -266,7 +277,13 @@ export function createIslandGeometry(
     for (const neighbor of NEIGHBORS) {
       const nSurface = surfaceAt(map, tx + neighbor.dx, tz + neighbor.dz);
       if (nSurface === null) {
-        addSideWall(builder, tx, tz, neighbor.direction);
+        addSideWall({
+          builder,
+          tx,
+          tz,
+          direction: neighbor.direction,
+          surface,
+        });
       }
     }
   }

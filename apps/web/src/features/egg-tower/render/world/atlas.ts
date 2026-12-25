@@ -4,47 +4,46 @@ import type { SurfaceType } from '../../game';
 
 /**
  * Procedural texture atlas for the merged island mesh. One small canvas holds
- * a tile per surface type (top faces) plus the dirt/rock cross-section tile
- * used on the perimeter walls. Seeded so the island looks the same every load.
+ * a top tile per surface type plus a per-surface lip and cross-section ("base")
+ * tile for the perimeter walls, so the slab's under-faces match whatever the
+ * cell's surface is (grass → rooty soil, road → asphalt over gravel, etc.).
+ * Seeded so the island looks the same every load.
  *
- * Atlas layout (4 columns × 2 rows, each tile 256 px):
- *   0 grass        1 dirt         2 path_with_rocks   3 sidewalk
- *   4 road         5 water        6 side (dirt/rock)  7 lip (turf band)
+ * Atlas layout (6 columns × 3 rows, each tile 256 px):
+ *   row 0: top tiles     grass, dirt, path_with_rocks, sidewalk, road, water
+ *   row 1: lip tiles     grass, dirt, path_with_rocks, sidewalk, road, water
+ *   row 2: base strata   grass, dirt, path_with_rocks, sidewalk, road, water
  */
 
 export const ATLAS_TILE_SIZE = 256;
-export const ATLAS_COLUMNS = 4;
-export const ATLAS_ROWS = 2;
+export const ATLAS_COLUMNS = 6;
+export const ATLAS_ROWS = 3;
+
+const SURFACES: readonly SurfaceType[] = [
+  'grass',
+  'dirt',
+  'path_with_rocks',
+  'sidewalk',
+  'road',
+  'water',
+];
 
 export type AtlasSlot =
-  | 'grass'
-  | 'dirt'
-  | 'path_with_rocks'
-  | 'sidewalk'
-  | 'road'
-  | 'water'
-  | 'side'
-  | 'lip';
+  SurfaceType | `lip_${SurfaceType}` | `base_${SurfaceType}`;
 
-const SLOT_INDEX: Record<AtlasSlot, number> = {
-  grass: 0,
-  dirt: 1,
-  path_with_rocks: 2,
-  sidewalk: 3,
-  road: 4,
-  water: 5,
-  side: 6,
-  lip: 7,
-};
+function columnOf(surface: SurfaceType): number {
+  return SURFACES.indexOf(surface);
+}
 
-const SURFACE_SLOT: Record<SurfaceType, AtlasSlot> = {
-  grass: 'grass',
-  dirt: 'dirt',
-  path_with_rocks: 'path_with_rocks',
-  sidewalk: 'sidewalk',
-  road: 'road',
-  water: 'water',
-};
+function slotIndex(slot: AtlasSlot): number {
+  if (slot.startsWith('lip_')) {
+    return ATLAS_COLUMNS + columnOf(slot.slice(4) as SurfaceType);
+  }
+  if (slot.startsWith('base_')) {
+    return ATLAS_COLUMNS * 2 + columnOf(slot.slice(5) as SurfaceType);
+  }
+  return columnOf(slot as SurfaceType);
+}
 
 export interface AtlasUV {
   u0: number;
@@ -55,16 +54,19 @@ export interface AtlasUV {
 
 /** Returns the atlas rectangle for a surface top tile. */
 export function surfaceUV(surface: SurfaceType): AtlasUV {
-  return slotUV(SURFACE_SLOT[surface]);
+  return slotUV(surface);
 }
 
-/** Returns the atlas rectangle for the side dirt/rock or lip tile. */
-export function detailUV(slot: 'side' | 'lip'): AtlasUV {
-  return slotUV(slot);
+/** Returns the per-surface wall tiles: a thin lip band and a full strata base. */
+export function sideUV(surface: SurfaceType): { lip: AtlasUV; base: AtlasUV } {
+  return {
+    lip: slotUV(`lip_${surface}`),
+    base: slotUV(`base_${surface}`),
+  };
 }
 
 function slotUV(slot: AtlasSlot): AtlasUV {
-  const index = SLOT_INDEX[slot];
+  const index = slotIndex(slot);
   const col = index % ATLAS_COLUMNS;
   const row = Math.floor(index / ATLAS_COLUMNS);
   // V grows upward in three.js UV space, but canvas rows grow downward, so
@@ -84,6 +86,12 @@ const COLORS = {
   water: '#58a7c8',
   rock: '#8a7c68',
   deepDirt: '#6b4f34',
+  subsoil: '#9c7448',
+  rootSoil: '#7d5a35',
+  gravel: '#a39b8a',
+  asphaltEdge: '#5d6165',
+  concreteEdge: '#c5bfb1',
+  sand: '#c9b98c',
 } as const;
 
 function shade(hex: string, amount: number): string {
@@ -135,24 +143,26 @@ function drawSpeckles(
   ctx.globalAlpha = 1;
 }
 
-function drawGrassTile({
-  ctx,
-  random,
-  originX,
-  originY,
-  size,
-}: TileContext): void {
-  ctx.fillStyle = COLORS.grass;
-  ctx.fillRect(originX, originY, size, size);
-  drawSpeckles(
-    { ctx, random, originX, originY, size },
-    {
-      count: 18,
-      colors: [shade(COLORS.grass, 0.06), shade(COLORS.grass, -0.07)],
-      minRadius: 14,
-      maxRadius: 34,
-    },
-  );
+/** Draws a filled rectangle using tile-relative vertical fractions (0 = top). */
+function band(
+  { ctx, originX, originY, size }: TileContext,
+  color: string,
+  from: number,
+  to: number,
+): void {
+  ctx.fillStyle = color;
+  ctx.fillRect(originX, originY + size * from, size, size * (to - from));
+}
+
+function drawGrassTile(tile: TileContext): void {
+  const { ctx, random, originX, originY, size } = tile;
+  band(tile, COLORS.grass, 0, 1);
+  drawSpeckles(tile, {
+    count: 18,
+    colors: [shade(COLORS.grass, 0.06), shade(COLORS.grass, -0.07)],
+    minRadius: 14,
+    maxRadius: 34,
+  });
   for (let index = 0; index < 90; index += 1) {
     const x = originX + random() * size;
     const y = originY + random() * size;
@@ -168,24 +178,17 @@ function drawGrassTile({
   ctx.globalAlpha = 1;
 }
 
-function drawDirtTile(
-  { ctx, random, originX, originY, size }: TileContext,
-  rocky: boolean,
-): void {
-  ctx.fillStyle = COLORS.dirt;
-  ctx.fillRect(originX, originY, size, size);
-  drawSpeckles(
-    { ctx, random, originX, originY, size },
-    {
-      count: 26,
-      colors: [shade(COLORS.dirt, 0.08), shade(COLORS.dirt, -0.1)],
-      minRadius: 8,
-      maxRadius: 22,
-    },
-  );
+function drawDirtTile(tile: TileContext, rocky: boolean): void {
+  band(tile, COLORS.dirt, 0, 1);
+  drawSpeckles(tile, {
+    count: 26,
+    colors: [shade(COLORS.dirt, 0.08), shade(COLORS.dirt, -0.1)],
+    minRadius: 8,
+    maxRadius: 22,
+  });
   if (rocky) {
-    // Scatter angular stone flecks for the rocky path variant.
     for (let index = 0; index < 16; index += 1) {
+      const { ctx, random, originX, originY, size } = tile;
       const x = originX + random() * size;
       const y = originY + random() * size;
       const r = 8 + random() * 14;
@@ -199,29 +202,19 @@ function drawDirtTile(
       ctx.closePath();
       ctx.fill();
     }
-    ctx.globalAlpha = 1;
+    tile.ctx.globalAlpha = 1;
   }
 }
 
-function drawSidewalkTile({
-  ctx,
-  random,
-  originX,
-  originY,
-  size,
-}: TileContext): void {
-  ctx.fillStyle = COLORS.sidewalk;
-  ctx.fillRect(originX, originY, size, size);
-  drawSpeckles(
-    { ctx, random, originX, originY, size },
-    {
-      count: 30,
-      colors: [shade(COLORS.sidewalk, -0.06), shade(COLORS.sidewalk, 0.08)],
-      minRadius: 2,
-      maxRadius: 5,
-    },
-  );
-  // Tile seams across the slab.
+function drawSidewalkTile(tile: TileContext): void {
+  const { ctx, originX, originY, size } = tile;
+  band(tile, COLORS.sidewalk, 0, 1);
+  drawSpeckles(tile, {
+    count: 30,
+    colors: [shade(COLORS.sidewalk, -0.06), shade(COLORS.sidewalk, 0.08)],
+    minRadius: 2,
+    maxRadius: 5,
+  });
   ctx.strokeStyle = shade(COLORS.sidewalk, -0.2);
   ctx.globalAlpha = 0.7;
   ctx.lineWidth = 3;
@@ -234,36 +227,19 @@ function drawSidewalkTile({
   ctx.globalAlpha = 1;
 }
 
-function drawRoadTile({
-  ctx,
-  random,
-  originX,
-  originY,
-  size,
-}: TileContext): void {
-  ctx.fillStyle = COLORS.road;
-  ctx.fillRect(originX, originY, size, size);
-  drawSpeckles(
-    { ctx, random, originX, originY, size },
-    {
-      count: 40,
-      colors: [shade(COLORS.road, 0.08), shade(COLORS.road, -0.1)],
-      minRadius: 2,
-      maxRadius: 6,
-    },
-  );
+function drawRoadTile(tile: TileContext): void {
+  band(tile, COLORS.road, 0, 1);
+  drawSpeckles(tile, {
+    count: 40,
+    colors: [shade(COLORS.road, 0.08), shade(COLORS.road, -0.1)],
+    minRadius: 2,
+    maxRadius: 6,
+  });
 }
 
-function drawWaterTile({
-  ctx,
-  random,
-  originX,
-  originY,
-  size,
-}: TileContext): void {
-  ctx.fillStyle = COLORS.water;
-  ctx.fillRect(originX, originY, size, size);
-  // Soft ripple bands.
+function drawWaterTile(tile: TileContext): void {
+  const { ctx, random, originX, originY, size } = tile;
+  band(tile, COLORS.water, 0, 1);
   for (let index = 0; index < 12; index += 1) {
     const y = originY + random() * size;
     ctx.strokeStyle =
@@ -285,51 +261,133 @@ function drawWaterTile({
   ctx.globalAlpha = 1;
 }
 
-function drawSideTile({
-  ctx,
-  random,
-  originX,
-  originY,
-  size,
-}: TileContext): void {
-  // Vertical strata: deep dirt base, rock seam, dirt wall top.
-  const rockTop = originY + size * 0.62;
-  const baseTop = originY + size * 0.86;
-  ctx.fillStyle = COLORS.dirt;
-  ctx.fillRect(originX, originY, size, size);
-  drawSpeckles(
-    { ctx, random, originX, originY, size },
-    {
-      count: 30,
-      colors: [shade(COLORS.dirt, -0.12), shade(COLORS.dirt, 0.06)],
-      minRadius: 3,
-      maxRadius: 9,
-    },
-  );
-  ctx.fillStyle = COLORS.rock;
-  ctx.fillRect(originX, rockTop, size, baseTop - rockTop);
-  ctx.fillStyle = COLORS.deepDirt;
-  ctx.fillRect(originX, baseTop, size, originY + size - baseTop);
+/**
+ * Per-surface wall profile: the thin lip band (an edge of the surface material)
+ * and the cross-section below it (the surface's own edge, its substrate, then
+ * the shared rock seam and deep dirt base).
+ */
+interface SideProfile {
+  lip: string;
+  lipFlecks: readonly string[];
+  edge: string;
+  edgeFlecks: readonly string[];
+  /** Fraction of the base tile taken by the surface's own edge layer. */
+  edgeFraction: number;
+  substrate: string;
+  substrateFlecks: readonly string[];
+  /** Fraction of the base tile where the shared rock seam begins. */
+  rockStart: number;
 }
 
-function drawLipTile({
-  ctx,
-  random,
-  originX,
-  originY,
-  size,
-}: TileContext): void {
-  ctx.fillStyle = COLORS.grass;
-  ctx.fillRect(originX, originY, size, size);
-  drawSpeckles(
-    { ctx, random, originX, originY, size },
-    {
-      count: 14,
-      colors: [shade(COLORS.grass, 0.08), shade(COLORS.grass, -0.1)],
-      minRadius: 4,
-      maxRadius: 12,
-    },
-  );
+const SIDE_PROFILES: Record<SurfaceType, SideProfile> = {
+  grass: {
+    lip: COLORS.grass,
+    lipFlecks: [shade(COLORS.grass, 0.1), shade(COLORS.grass, -0.12)],
+    edge: COLORS.rootSoil,
+    edgeFlecks: [shade(COLORS.rootSoil, 0.1), shade(COLORS.rootSoil, -0.12)],
+    edgeFraction: 0.34,
+    substrate: COLORS.subsoil,
+    substrateFlecks: [shade(COLORS.subsoil, 0.08), shade(COLORS.subsoil, -0.1)],
+    rockStart: 0.62,
+  },
+  dirt: {
+    lip: COLORS.dirt,
+    lipFlecks: [shade(COLORS.dirt, 0.08), shade(COLORS.dirt, -0.1)],
+    edge: COLORS.dirt,
+    edgeFlecks: [shade(COLORS.dirt, 0.08), shade(COLORS.dirt, -0.1)],
+    edgeFraction: 0.56,
+    substrate: COLORS.subsoil,
+    substrateFlecks: [shade(COLORS.subsoil, 0.08), shade(COLORS.subsoil, -0.1)],
+    rockStart: 0.62,
+  },
+  path_with_rocks: {
+    lip: COLORS.dirt,
+    lipFlecks: [COLORS.rock, shade(COLORS.rock, 0.12)],
+    edge: shade(COLORS.dirt, -0.06),
+    edgeFlecks: [COLORS.rock, shade(COLORS.dirt, -0.18)],
+    edgeFraction: 0.44,
+    substrate: COLORS.rock,
+    substrateFlecks: [shade(COLORS.rock, 0.12), shade(COLORS.rock, -0.14)],
+    rockStart: 0.62,
+  },
+  sidewalk: {
+    lip: COLORS.sidewalk,
+    lipFlecks: [shade(COLORS.sidewalk, -0.08), shade(COLORS.sidewalk, 0.08)],
+    edge: COLORS.concreteEdge,
+    edgeFlecks: [
+      shade(COLORS.concreteEdge, -0.1),
+      shade(COLORS.concreteEdge, 0.08),
+    ],
+    edgeFraction: 0.2,
+    substrate: COLORS.gravel,
+    substrateFlecks: [shade(COLORS.gravel, 0.1), shade(COLORS.gravel, -0.12)],
+    rockStart: 0.62,
+  },
+  road: {
+    lip: COLORS.asphaltEdge,
+    lipFlecks: [
+      shade(COLORS.asphaltEdge, 0.1),
+      shade(COLORS.asphaltEdge, -0.1),
+    ],
+    edge: COLORS.asphaltEdge,
+    edgeFlecks: [
+      shade(COLORS.asphaltEdge, 0.08),
+      shade(COLORS.asphaltEdge, -0.1),
+    ],
+    edgeFraction: 0.24,
+    substrate: COLORS.gravel,
+    substrateFlecks: [shade(COLORS.gravel, 0.1), shade(COLORS.gravel, -0.12)],
+    rockStart: 0.62,
+  },
+  water: {
+    lip: COLORS.water,
+    lipFlecks: [shade(COLORS.water, 0.12), shade(COLORS.water, -0.1)],
+    edge: COLORS.sand,
+    edgeFlecks: [shade(COLORS.sand, 0.08), shade(COLORS.sand, -0.1)],
+    edgeFraction: 0.3,
+    substrate: COLORS.subsoil,
+    substrateFlecks: [shade(COLORS.subsoil, 0.08), shade(COLORS.subsoil, -0.1)],
+    rockStart: 0.62,
+  },
+};
+
+function drawLipTile(tile: TileContext, surface: SurfaceType): void {
+  const profile = SIDE_PROFILES[surface];
+  band(tile, profile.lip, 0, 1);
+  drawSpeckles(tile, {
+    count: 14,
+    colors: profile.lipFlecks,
+    minRadius: 4,
+    maxRadius: 12,
+  });
+}
+
+function drawBaseTile(tile: TileContext, surface: SurfaceType): void {
+  const profile = SIDE_PROFILES[surface];
+  // Surface's own edge layer at the top, its substrate below, then the shared
+  // rock seam and deep dirt base for every surface.
+  band(tile, profile.edge, 0, profile.edgeFraction);
+  drawSpeckles(tile, {
+    count: 18,
+    colors: profile.edgeFlecks,
+    minRadius: 3,
+    maxRadius: 9,
+  });
+  band(tile, profile.substrate, profile.edgeFraction, profile.rockStart);
+  drawSpeckles(tile, {
+    count: 16,
+    colors: profile.substrateFlecks,
+    minRadius: 3,
+    maxRadius: 10,
+  });
+  band(tile, COLORS.rock, profile.rockStart, 0.86);
+  drawSpeckles(tile, {
+    count: 12,
+    colors: [shade(COLORS.rock, 0.1), shade(COLORS.rock, -0.12)],
+    minRadius: 3,
+    maxRadius: 8,
+  });
+  band(tile, COLORS.deepDirt, 0.86, 1);
 }
 
 /**
@@ -342,26 +400,23 @@ export function createAtlasCanvas(seed = 1337): HTMLCanvasElement | null {
     return null;
   }
   const canvas = document.createElement('canvas');
-  const width = ATLAS_TILE_SIZE * ATLAS_COLUMNS;
-  const height = ATLAS_TILE_SIZE * ATLAS_ROWS;
-  canvas.width = width;
-  canvas.height = height;
+  canvas.width = ATLAS_TILE_SIZE * ATLAS_COLUMNS;
+  canvas.height = ATLAS_TILE_SIZE * ATLAS_ROWS;
   const ctx = canvas.getContext('2d');
   if (!ctx) {
     return null;
   }
   const random = mulberry32(seed);
   const size = ATLAS_TILE_SIZE;
-  const at = (slot: AtlasSlot): [number, number] => {
-    const index = SLOT_INDEX[slot];
-    return [
-      (index % ATLAS_COLUMNS) * size,
-      Math.floor(index / ATLAS_COLUMNS) * size,
-    ];
-  };
   const tileAt = (slot: AtlasSlot): TileContext => {
-    const [originX, originY] = at(slot);
-    return { ctx, random, originX, originY, size };
+    const index = slotIndex(slot);
+    return {
+      ctx,
+      random,
+      originX: (index % ATLAS_COLUMNS) * size,
+      originY: Math.floor(index / ATLAS_COLUMNS) * size,
+      size,
+    };
   };
   drawGrassTile(tileAt('grass'));
   drawDirtTile(tileAt('dirt'), false);
@@ -369,8 +424,10 @@ export function createAtlasCanvas(seed = 1337): HTMLCanvasElement | null {
   drawSidewalkTile(tileAt('sidewalk'));
   drawRoadTile(tileAt('road'));
   drawWaterTile(tileAt('water'));
-  drawSideTile(tileAt('side'));
-  drawLipTile(tileAt('lip'));
+  for (const surface of SURFACES) {
+    drawLipTile(tileAt(`lip_${surface}`), surface);
+    drawBaseTile(tileAt(`base_${surface}`), surface);
+  }
   return canvas;
 }
 

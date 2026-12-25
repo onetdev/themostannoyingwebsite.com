@@ -288,3 +288,21 @@ Commands & results / Blockers.
 - `pnpm exec playwright test e2e/tests/egg-tower.spec.ts` → 1 passed.
 - Biome on touched files → clean (foreground complexity warning resolved by
   splitting the forest grid helpers).
+
+## 2026-12-25 — session 10 (per-surface island walls)
+
+**Status:** island under-faces now match their surface type.
+
+**Done:**
+
+- `render/world/atlas.ts`: atlas expanded to 6×3 = 18 tiles — 6 surface tops,
+  6 per-surface lip bands (`lip_*`), and 6 per-surface cross-section base tiles
+  (`base_*`). Each surface has its own wall profile (grass → turf lip over
+  rooty soil; dirt → packed earth; rocky path → stone-strewn edge; sidewalk →
+  concrete edge over gravel; road → asphalt edge over gravel; water → wet edge
+  over sand), all finishing with the shared rock seam + deep dirt base.
+  Replaced `detailUV` with `sideUV(surface)` returning `{ lip, base }`.
+- `render/world/island.ts`: `addSideWall` takes the cell's own surface type and
+  picks its lip/base UVs, so perimeter walls reflect what sits above them.
+- Tests: `island.test.ts` asserts 18 distinct atlas tiles and that every
+  side-wall vertex UV falls inside a per-surface wall tile.

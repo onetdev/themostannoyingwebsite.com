@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { buildSurfaceMap, surfaceAt } from '../../game';
-import { ATLAS_COLUMNS, ATLAS_ROWS, detailUV, surfaceUV } from './atlas';
+import { ATLAS_COLUMNS, ATLAS_ROWS, sideUV, surfaceUV } from './atlas';
 import {
   createIslandGeometry,
   ISLAND_HEIGHT,
@@ -127,23 +127,59 @@ describe('merged island geometry', () => {
     expect(checked).toBeGreaterThan(0);
   });
 
-  it('maps each surface type to a distinct atlas tile inside [0,1]', () => {
+  it('maps each surface type to a distinct top, lip, and base atlas tile', () => {
     const slots = new Set<string>();
     for (const cell of map.cells.values()) {
       const uv = surfaceUV(cell);
-      expect(uv.u0).toBeGreaterThanOrEqual(0);
-      expect(uv.u1).toBeLessThanOrEqual(1);
-      expect(uv.v0).toBeGreaterThanOrEqual(0);
-      expect(uv.v1).toBeLessThanOrEqual(1);
+      const { lip, base } = sideUV(cell);
+      for (const tile of [uv, lip, base]) {
+        expect(tile.u0).toBeGreaterThanOrEqual(0);
+        expect(tile.u1).toBeLessThanOrEqual(1);
+        expect(tile.v0).toBeGreaterThanOrEqual(0);
+        expect(tile.v1).toBeLessThanOrEqual(1);
+      }
       slots.add(`${uv.u0},${uv.v0}`);
+      slots.add(`${lip.u0},${lip.v0}`);
+      slots.add(`${base.u0},${base.v0}`);
     }
-    const side = detailUV('side');
-    const lip = detailUV('lip');
-    slots.add(`${side.u0},${side.v0}`);
-    slots.add(`${lip.u0},${lip.v0}`);
-    // Grass, dirt, rocky path, sidewalk, road, water, side, lip = 8 tiles.
-    expect(slots.size).toBe(8);
-    expect(ATLAS_COLUMNS * ATLAS_ROWS).toBeGreaterThanOrEqual(8);
+    // 6 surfaces × (top + lip + base) = 18 distinct tiles.
+    expect(slots.size).toBe(18);
+    expect(ATLAS_COLUMNS * ATLAS_ROWS).toBeGreaterThanOrEqual(18);
+  });
+
+  it('picks the wall tiles from the cell own surface type', () => {
+    // A perimeter grass cell must use grass wall tiles, not another surface's.
+    const grass = sideUV('grass');
+    const road = sideUV('road');
+    expect(grass.lip).not.toEqual(road.lip);
+    expect(grass.base).not.toEqual(road.base);
+    expect(grass.base.v0).not.toEqual(surfaceUV('grass').v0);
+    // Every side-wall UV must fall inside one of the per-surface wall tiles
+    // (lip or base) — never a top-face tile or a different surface's wall.
+    const uv = geometry.attributes.uv as THREE.BufferAttribute;
+    const normals = geometry.attributes.normal as THREE.BufferAttribute;
+    const wallTiles = [...new Set(map.cells.values())].flatMap((surface) => {
+      const { lip, base } = sideUV(surface);
+      return [lip, base];
+    });
+    let wallVertices = 0;
+    for (let i = 0; i < normals.count; i += 1) {
+      if (normals.getY(i) !== 0) {
+        continue;
+      }
+      wallVertices += 1;
+      const u = uv.getX(i);
+      const v = uv.getY(i);
+      const inside = wallTiles.some(
+        (tile) =>
+          u >= tile.u0 - 1e-6 &&
+          u <= tile.u1 + 1e-6 &&
+          v >= tile.v0 - 1e-6 &&
+          v <= tile.v1 + 1e-6,
+      );
+      expect(inside).toBe(true);
+    }
+    expect(wallVertices).toBeGreaterThan(0);
   });
 
   it('uses world-aligned cells so (0,0) is grass and the pond is water', () => {

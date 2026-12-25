@@ -141,9 +141,11 @@ egg-tower/
   lights.
 - Terrain: `game/world/surface-map.ts` is a sparse 1×1 cell surface matrix;
   `render/world/island.ts` builds one merged atlas-textured `BufferGeometry` —
-  top quads plus outward-wound perimeter side walls (turf lip + dirt/rock
-  strata) 2 units tall, so the island reads as a floating diorama block.
-  `render/world/atlas.ts` is a small seeded procedural atlas and
+  top quads plus outward-wound perimeter side walls 2 units tall, with the wall
+  tiles picked from the cell's own surface type (grass lip over rooty soil, road
+  asphalt over gravel, etc.), so the island reads as a floating diorama block.
+  `render/world/atlas.ts` is a small seeded procedural atlas (18 tiles: 6
+  surface tops + 6 lips + 6 cross-sections) and
   `render/world/water.ts` is the surrounding water plane, placed at the island's
   base (`-ISLAND_HEIGHT`) so the whole slab wall shows above the waterline. The
   old baked 8K ground texture and rounded island slab were deleted.
