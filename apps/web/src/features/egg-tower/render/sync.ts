@@ -39,11 +39,7 @@ import {
   syncWheatField,
   type WheatFieldView,
 } from './models/buildings-farm';
-import {
-  COOP_CHICKEN_Y,
-  COOP_YARD_ROAM,
-  prepareCoopModel,
-} from './models/coop-model';
+import { COOP_CHICKEN_Y, COOP_YARD_ROAM } from './models/coop-model';
 import { type DataCenterView, syncDataCenter } from './models/datacenter';
 import { updateEggStack } from './models/egg-stack';
 import { type ExplosionPool, syncExplosions } from './models/explosions';
@@ -229,8 +225,7 @@ function syncCoops(
   runtime: SceneRuntime,
   deltaSeconds: number,
 ) {
-  // v4 has a single large coop; extra views (kept for legacy layout arrays)
-  // stay hidden, and there is no locked coop plot anymore.
+  // Single large coop: extra views from the layout array stay hidden.
   coops.forEach((coop, index) => {
     if (index > 0) {
       coop.group.visible = false;
@@ -243,7 +238,6 @@ function syncCoops(
     }
     coop.group.visible = true;
     coop.body.visible = true;
-    prepareCoopModel(coop.body);
     syncCoopBody({
       coop,
       data,

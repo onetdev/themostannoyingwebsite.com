@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import {
   CHICKEN_GATE_TILE,
   CHICKEN_YARD_FENCE_RUNS,
-  COOP_HOUSE_MODEL_OFFSET,
   COOP_PLOT_HALF_DEPTH,
   COOP_PLOT_HALF_WIDTH,
   COOP_YARD_ROAM,
@@ -20,9 +19,10 @@ import { createCanvasSprite, refreshCanvasSprite } from '../core/textures';
 import type { FarmWorld } from '../core/world';
 
 /**
- * Runtime-only coop visuals. The tiered coop house is authored in the Blender
- * GLBs; the expanded 8×6 free-walk yard fence, nest boxes, trough and signpost
- * stay procedural so they always match `COOP_PLOT_HALF_WIDTH`,
+ * Runtime-only coop visuals. The tiered coop house and its sign/egg/progress
+ * anchors are authored in the Blender GLBs (mount offset applied by
+ * `glb-bindings.ts`); the expanded 8×6 free-walk yard fence, nest boxes, trough
+ * and signpost stay procedural so they always match `COOP_PLOT_HALF_WIDTH`,
  * `COOP_PLOT_HALF_DEPTH` and `COOP_YARD_ROAM`.
  */
 export const COOP_CHICKEN_Y = 0.06;
@@ -271,71 +271,6 @@ export function createCoopYard(
   addExpandedTrough(world, yard, layout);
   addSignPost(world, yard, layout);
   return yard;
-}
-
-function hasLegacyFourByFourFence(model: THREE.Object3D): boolean {
-  let wireCount = 0;
-  let maxExtent = 0;
-  model.traverse((object) => {
-    if (!object.name.startsWith('meshWire')) {
-      return;
-    }
-    wireCount += 1;
-    maxExtent = Math.max(
-      maxExtent,
-      Math.abs(object.position.x),
-      Math.abs(object.position.z),
-    );
-  });
-  return wireCount > 0 && maxExtent <= 2.05;
-}
-
-function moveCoopSignAnchor(model: THREE.Object3D): void {
-  const anchor = model.getObjectByName('coopSign');
-  if (!anchor) {
-    return;
-  }
-  const layout = getCoopYardLayout();
-  // The model is shifted onto the authored house tile, so undo that shift to
-  // keep the sign on the yard's front fence.
-  anchor.position.set(
-    layout.signX - COOP_HOUSE_MODEL_OFFSET.x,
-    COOP_SIGN_Y,
-    layout.signZ - COOP_HOUSE_MODEL_OFFSET.z,
-  );
-}
-
-const preparedCoopModels = new WeakSet<THREE.Object3D>();
-
-/**
- * Aligns the mounted coop GLB with the runtime layout: offsets the authored
- * house (modelled around its own origin) onto the 3×3 `chickenCoop` tile so
- * rendering matches collision and the exported map, hides the legacy fence
- * baked into older GLBs, and moves the sign anchor to the new front fence.
- */
-export function prepareCoopModel(body: THREE.Object3D): void {
-  for (const child of body.children) {
-    if (child.userData.eggTowerRuntime || preparedCoopModels.has(child)) {
-      continue;
-    }
-    preparedCoopModels.add(child);
-    if (!hasLegacyFourByFourFence(child)) {
-      continue;
-    }
-    child.position.x += COOP_HOUSE_MODEL_OFFSET.x;
-    child.position.z += COOP_HOUSE_MODEL_OFFSET.z;
-    child.traverse((object) => {
-      const isLegacyRail =
-        object.name.startsWith('coopPlankDark') &&
-        object.position.y < 0.5 &&
-        (Math.abs(object.position.x) >= 1.95 ||
-          Math.abs(object.position.z) >= 1.95);
-      if (object.name.startsWith('meshWire') || isLegacyRail) {
-        object.visible = false;
-      }
-    });
-    moveCoopSignAnchor(child);
-  }
 }
 
 export function createChicken(

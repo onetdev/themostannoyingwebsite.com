@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {
   type AutomationId,
+  COOP_HOUSE_MODEL_OFFSET,
   COOP_UPGRADE_MAX_LEVEL,
   DAIRY_MAX_LEVEL,
   DATA_CENTER_MAX_LEVEL,
@@ -148,8 +149,9 @@ export function createRuntimeGlbBindings(
     return mount;
   };
 
-  // Coops: tiered GLBs carry the whole static yard; runtime chickens wander
-  // over the yard while the sign, egg stack and progress bar ride GLB anchors.
+  // Coops: tiered GLBs carry the authored house and its anchors; the runtime
+  // builds the 8x6 yard procedurally. The house is authored around its own
+  // origin, so shift the mounted model onto the 3x3 chickenCoop tile.
   const coopMounts = targets.coops.map((coop) => {
     const attachments = [
       createAnchorAttachment(coop.sign, 'coopSign'),
@@ -160,7 +162,14 @@ export function createRuntimeGlbBindings(
       createGlbMount({
         root: coop.body,
         hideNodePrefixes: ['chicken'],
-        onMount: (model) => attachAnchors(attachments, model),
+        onMount: (model) => {
+          model.position.set(
+            COOP_HOUSE_MODEL_OFFSET.x,
+            0,
+            COOP_HOUSE_MODEL_OFFSET.z,
+          );
+          attachAnchors(attachments, model);
+        },
         onUnmount: () => restoreAnchors(attachments),
       }),
     );

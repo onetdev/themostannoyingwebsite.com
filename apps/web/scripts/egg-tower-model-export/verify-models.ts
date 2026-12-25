@@ -16,6 +16,8 @@ interface ModelContract {
   nodes?: readonly string[];
   /** Node-name prefixes that must exist. */
   nodePrefixes?: readonly string[];
+  /** Node-name prefixes that must not exist (retired authored geometry). */
+  forbiddenNodePrefixes?: readonly string[];
   /** Material names the runtime hides or relies on. */
   materials?: readonly string[];
 }
@@ -59,14 +61,17 @@ const MODEL_CONTRACTS: Readonly<Record<string, ModelContract>> = {
   'coop-l1': {
     nodes: ['eggStack', 'coopSign', 'coopProgress'],
     nodePrefixes: ['chicken'],
+    forbiddenNodePrefixes: ['meshWire'],
   },
   'coop-l2': {
     nodes: ['eggStack', 'coopSign', 'coopProgress'],
     nodePrefixes: ['chicken'],
+    forbiddenNodePrefixes: ['meshWire'],
   },
   'coop-l3': {
     nodes: ['eggStack', 'coopSign', 'coopProgress'],
     nodePrefixes: ['chicken'],
+    forbiddenNodePrefixes: ['meshWire'],
   },
   'barn-l1': {
     nodes: [
@@ -165,19 +170,13 @@ function collectMaterialNames(root: THREE.Object3D): Set<string> {
   return names;
 }
 
-function checkContract(
+function checkNodes(
   file: string,
-  modelName: string,
-  root: THREE.Object3D,
+  contract: ModelContract,
+  nodeNames: readonly string[],
   issues: string[],
 ): void {
-  const contract = MODEL_CONTRACTS[modelName];
-  if (!contract) {
-    return;
-  }
-  const nodeNames = collectNodeNames(root);
   const nodeSet = new Set(nodeNames);
-  const materialSet = collectMaterialNames(root);
   for (const node of contract.nodes ?? []) {
     if (!nodeSet.has(node)) {
       issues.push(`${file}: missing node "${node}"`);
@@ -188,6 +187,25 @@ function checkContract(
       issues.push(`${file}: missing node prefix "${prefix}"`);
     }
   }
+  for (const prefix of contract.forbiddenNodePrefixes ?? []) {
+    if (nodeNames.some((name) => name.startsWith(prefix))) {
+      issues.push(`${file}: contains retired node prefix "${prefix}"`);
+    }
+  }
+}
+
+function checkContract(
+  file: string,
+  modelName: string,
+  root: THREE.Object3D,
+  issues: string[],
+): void {
+  const contract = MODEL_CONTRACTS[modelName];
+  if (!contract) {
+    return;
+  }
+  checkNodes(file, contract, collectNodeNames(root), issues);
+  const materialSet = collectMaterialNames(root);
   for (const material of contract.materials ?? []) {
     if (!materialSet.has(material)) {
       issues.push(`${file}: missing material "${material}"`);

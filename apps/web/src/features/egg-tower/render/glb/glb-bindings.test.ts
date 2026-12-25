@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { GameState } from '../../game';
-import { FULL_CREW_ORDER } from '../../game';
+import { COOP_HOUSE_MODEL_OFFSET, FULL_CREW_ORDER } from '../../game';
 import type {
   Coop,
   Kitchen,
@@ -393,6 +393,8 @@ describe('runtime GLB bindings', () => {
     expect(coop.eggStack.parent?.parent?.name).toBe('eggStack');
     expect(coop.progress.group.parent?.name).toBe('coopProgress');
     expect(coop.progress.group.position.toArray()).toEqual([0, 0, 0]);
+    expect(coopScene?.position.x).toBeCloseTo(COOP_HOUSE_MODEL_OFFSET.x, 5);
+    expect(coopScene?.position.z).toBeCloseTo(COOP_HOUSE_MODEL_OFFSET.z, 5);
 
     expect(kitchen.fire.name).toBe('kitchenFire');
     expect(kitchen.fire.parent?.name).toBe('barn');
