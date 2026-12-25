@@ -17,8 +17,6 @@ center.
 | [`docs/state.md`](docs/state.md)               | Save format, persistence and transient world fields              |
 | [`docs/ui.md`](docs/ui.md)                     | HUD, drawers, progress bars and visual feedback                  |
 | [`docs/architecture.md`](docs/architecture.md) | Code layout, state flow, rendering, audio, GLB and map export    |
-| [`docs/v2-plan.md`](docs/v2-plan.md)           | World/lighting/core-systems v2 rework plan + locked decisions    |
-| [`docs/v2-worklog.md`](docs/v2-worklog.md)     | v2 implementation history (sessions, decisions, verification)    |
 
 ## Commands
 

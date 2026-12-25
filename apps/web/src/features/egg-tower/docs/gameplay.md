@@ -178,7 +178,7 @@ roles in [`automation.md`](automation.md); HUD/feedback in [`ui.md`](ui.md).
   arriving, parked, loading or leaving (`getActiveObstacles`).
 - The **Request truck** pad (19.2, 31) can call a truck at any time during
   gameplay for `$50`, on a half-day
-  (`30 s`) cooldown, repurchasable.
+  (`120 s`) cooldown, repurchasable.
 - **Role:** fast bulk-clearing valve when the coop or kitchen is backed up, the
   stand is full, or eggs are about to rot. It trades per-egg margin
   (`getPickupTruckPrices`: raw `$1.10`, cooked `$1.70`, flat) for instant

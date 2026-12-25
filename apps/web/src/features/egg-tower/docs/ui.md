@@ -4,10 +4,10 @@ HUD/drawers, progress bars, visual feedback, audio summary and the model
 showcase. Gameplay rules live in [`gameplay.md`](gameplay.md); technical
 render/audio internals in [`architecture.md`](architecture.md).
 
-## HUD regions (v2)
+## HUD regions
 
-The HUD is an HTML overlay split into the five spec regions; each is a small
-component under `components/hud/`:
+The HUD is an HTML overlay split into five regions; each is a small component
+under `components/hud/`:
 
 - **Top-left:** cash (icon + value) and the day's **daily expense** (icon +
   value, red only when today's spending outruns today's income — the `isNetBurn`
@@ -18,13 +18,12 @@ component under `components/hud/`:
 - **Bottom-left:** feed of the 3 most recent notable events (purchases, truck
   arrived/sold/departed, weasel raid, loan milestone, customer exploded, day
   rollover). Transient UI ring buffer, not saved.
-- **Bottom-centre:** canvas radial day-night wheel rotating with `timeOfDay` +
-  pause/play and 1×/2×/3× speed controls. Opening an overlay auto-pauses and
+- **Bottom-centre:** inline SVG radial day-night wheel rotating with `timeOfDay`,
+  plus pause/play and 1×/2×/3× speed controls. Opening an overlay auto-pauses and
   restores the prior speed on close.
 - **Bottom-right:** six conditional status icons, hidden when inactive: no-wheat,
   queue-full, egg-storage-full (red), truck-parking (green), dairy-full (red),
   marketing-active (green, flashes in the final 20%).
-- The game-over overlay is unchanged.
 - The frame follows the window aspect ratio clamped between 4:5 (portrait
   phones) and 16:9 (ultrawide), fitted to content width and visible viewport
   height below the frame's offset. Browser fullscreen fills the viewport
@@ -74,8 +73,8 @@ One visual convention (`mode: 'fill' | 'drain'`):
 - **Countdown bars (100% → 0%):** pickup truck departure timer (over
   `PICKUP_TRUCK_MAX_WAIT_SECONDS`, green → amber → red in the final 25%);
   customer patience (inside or beneath the order bubble); marketing campaign
-  (remaining 1-day / `60 s` window); request-truck cooldown (half-day / `30 s`
-  pad countdown).
+  (remaining `60 s` window); request-truck cooldown (half-day / `120 s` pad
+  countdown).
 
 ## Visual feedback
 
@@ -123,14 +122,13 @@ One visual convention (`mode: 'fill' | 'drain'`):
 
 ## Audio (summary)
 
-- No audio assets are shipped. All SFX and music are **rendered once during the
-  loading screen** (`GameLoadingScreen`) and played from in-memory
-  `AudioBuffer`s; a fresh page load re-renders (about 3–6 s total). Details of
-  the SFX bank, Tone.js music and preload pipeline are in
-  [`architecture.md`](architecture.md) §Audio.
-- Sound/music levels are adjustable from the Sound overlay panel and persisted
-  separately from the farm save; the icon rail exposes a mute toggle, and
-  playback stays locked until the first user gesture arms the audio context.
+- No audio or model assets are bundled into the route chunk. The loading screen
+  pre-renders every SFX and music loop into in-memory `AudioBuffer`s and
+  preloads every authored GLB; a fresh page load repeats the work (about 3–6 s
+  total). Details are in [`architecture.md`](architecture.md) §Audio.
+- Sound/music levels and the mute toggle live in the Sound overlay panel and are
+  persisted separately from the farm save; playback stays locked until the first
+  user gesture arms the audio context.
 
 ## Model showcase
 

@@ -47,7 +47,7 @@ export const MARKETING_DURATION = 60;
 export const MARKETING_STAR_CHANCE_BONUS = 0.12;
 /** Extra customer order size while a marketing campaign is active. */
 export const MARKETING_ORDER_BONUS = 2;
-/** One-time building and tool prices (L00 locked). */
+/** One-time building and tool prices. */
 export const TRASH_BASE_CAPACITY = 5;
 export const TRASH_CAPACITY_PER_LEVEL = 5;
 export const TRASH_MAX_LEVEL = 3;
@@ -62,7 +62,7 @@ export const WHEAT_PER_CUT = 2;
 /** Seconds of standing near a mature clump to hand-pick one sheaf without a scythe. */
 export const WHEAT_HAND_PICK_SECONDS = 2.5;
 export const WHEAT_HAND_PICK_YIELD = 1;
-/** One-level well modifiers (replaces the removed irrigation track). */
+/** One-level well modifiers. */
 export const WELL_WHEAT_YIELD_BONUS = 1;
 export const WELL_REGROW_MULTIPLIER = 0.85;
 export const WELL_HAND_PICK_MULTIPLIER = 0.8;
@@ -165,7 +165,7 @@ export const LOAN_OFFER_ORDER: readonly LoanOfferId[] = [
 export const MAX_LOANS = LOAN_OFFER_ORDER.length;
 
 // Eggs spoil after this many seconds on a coop, kitchen, stand or in a carry
-// (one game day is 60 seconds, so eggs rot after roughly two days).
+// (half of the 240-second in-game day).
 export const EGG_ROT_SECONDS = 120;
 
 // Walking this close to the trash bin discards carried and nearby rotten eggs.

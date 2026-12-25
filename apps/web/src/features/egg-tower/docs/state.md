@@ -8,8 +8,9 @@
   store.
 - Persistence is handled exclusively by Zustand's `persist` middleware using
   `createJSONStorage(() => localStorage)`. No component, scene module or game
-  helper writes to `localStorage` directly. `game/persistence.ts` only provides
-  the `parseSavedState` sanitizer used by the store's `merge` / `migrate` hooks.
+  helper writes to `localStorage` directly. `game/persistence/index.ts` composes
+  the field readers (`readers/{values,state,market,farm}.ts`) behind the
+  `parseSavedState` sanitizer used by the store's `merge` / `migrate` hooks.
 - `stores/volume-settings.ts` persists music/SFX levels separately under
   `egg-tower-volume-settings-v1`.
 - The simulation is pure and deterministic: `stepSimulation(state, input, dt,
@@ -22,10 +23,10 @@
 
 ## Saved payload
 
-- Format: `{ state: { game }, version }` under `egg-tower-save-v7`. v7 is a
-  fresh schema: only saves written with this exact version are read, and older
-  save keys/versions (including v6) fall back to a fresh `createInitialState()`
-  farm instead of being migrated.
+- Format: `{ state: { game }, version }` under `egg-tower-save-v7`, with
+  `EGG_TOWER_SAVE_VERSION = 7`. Only saves written with this exact version are
+  read; any foreign or corrupt payload falls back to a fresh
+  `createInitialState()` farm.
 - Persisted progression: wallet, loans, upgrades, automation (including the
   feeder/cat hires and the harvester machine flag), stats, buildings (barn,
   chicken area, bakery, cold cellar, cattle area, well, dog house, pier,
@@ -36,8 +37,8 @@
   (`incomeToday`/`expenseToday`), `goalsCompleted` (claimed goal count),
   cheats, trash-can level and trash contents.
 - Invalid or missing fields fall back to fresh-state defaults per field; an
-  invalid or foreign-version save as a whole falls back to a fresh farm, so a
-  stale or hand-edited save can never break the simulation.
+  invalid save as a whole falls back to a fresh farm, so a hand-edited save can
+  never break the simulation.
 - Transient world coordinates are re-seeded on load: the worker returns to
   player spawn (`FARM_LAYOUT.playerSpawn`), the truck resets to `away`
   (keeping any banked bed load), customers re-queue at the front slots,
@@ -59,6 +60,7 @@
 - `game/config/progression.ts` holds `UPGRADE_ORDER`, `UPGRADE_DEFINITIONS`,
   `AUTOMATION_ORDER` and `AUTOMATION_DEFINITIONS`.
 - `game/config/stats.ts` derives stats via `getDerivedStats`.
-- `game/station-registry.ts` / `game/stations.ts` define station descriptors,
-  pad positions and lookup; `PURCHASE_PAD_POSITIONS` lives there or in
-  `game/layout`.
+- `game/station-registry.ts` re-exports the station modules: `game/stations/positions.ts`
+  (ids, pad positions, radii), `game/stations/catalog/*` (station generators and
+  `getPurchaseStations`) and `game/stations/lookup.ts` (`getStationAt`,
+  `isPointInStation`). `game/stations.ts` owns purchase banking and completion.

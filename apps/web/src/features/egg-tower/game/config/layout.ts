@@ -112,7 +112,7 @@ export const COOP_HOUSE_MODEL_OFFSET = {
   z: (COOP_HOUSE_LOCAL_BOX.minZ + COOP_HOUSE_LOCAL_BOX.maxZ) / 2,
 } as const;
 export const PURCHASE_BANK_BASE_RATE = 12;
-/** Retired: the purchase bank rate is flat ($12/s); kept at 0 for compatibility. */
+/** Purchase bank rate is flat ($12/s); the per-worker bonus is 0. */
 export const PURCHASE_BANK_RATE_PER_WORKER_LEVEL = 0;
 export const PURCHASE_DWELL_SECONDS = 0.666;
 // Standing on an active pad ramps the top-up rate over time; the ramp now

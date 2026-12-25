@@ -145,11 +145,8 @@ levels. “Purchase pad” = floor pad stood on to buy; “employee” = one-tim
 storage #2 (y 20), upgrade coop (y 21), empty (y 22), gate (y 23), add hen
 (y 24).
 
-Cell-id notes for the map descriptors (target SVG ids in parentheses where
-they differ): `caretaker` keeps the target SVG id `feeder`; `upgrade-coop`
-(y 21), `cow` (33.2, 32) and `trash-upgrade` (23.2, 31) are new cells not
-present in the target SVG. The **datacenter** plot at (7.2, 15) buys block 1;
-`datacenter-block` (12.2, 19) buys strips 2–5.
+The **datacenter** plot at (7.2, 15) buys strip 1; `datacenter-block`
+(12.2, 19) buys strips 2–5.
 
 Dirt and pads are independent layers: `path-trash-link` runs under the
 `trash-upgrade` pad at (23.2, 31). Its 1×4 span (y 28–31) joins
@@ -227,8 +224,8 @@ trashcan** — the trash spur approaches it from the north.
   canopy is decorative and non-walkable.
 - **Pier:** 4×1 overlay — 1 tile on the bank + 3 tiles over the pond; `$90`;
   walkable only while built.
-- **Sleep:** free action; appears in the evening (`phase >= 0.6`); skipping the
-  night advances to morning (phase 0.25) and dismisses the customer queue.
+- **Sleep:** free action; usable from dusk (`timeOfDay >= 0.75`); skipping the
+  night advances to dawn (`timeOfDay = 0.25`) and dismisses the customer queue.
 - **Caretaker:** `feeder`; carries wheat food between the silo and the animal
   gates (chicken area gate at 24.2, 23; cattle area gate at 12.2, 26).
 - **Cat:** purely decorative; roams the map with pathfinding — walks, stops to
@@ -250,6 +247,6 @@ The SVG draws a 560 × 532 legend box in the upper-left corner with:
 2. **Boundaries** — fence/truck-gate 20 px off-grid strips, what they block,
    pavement / crosswalk / road rules, the two yard gates and their coordinates,
    and the barn door note.
-3. **Cell rules** — lamp centre-50%, wheat speed/eject, chicken area
+3. **Cell rules** — lamp centre-50%, wheat 50% movement speed, chicken area
    overlay/teleport, barn door visual-only, pier 4×1, and the
    requires / lvl N–M / purchase pad / employee definitions.
