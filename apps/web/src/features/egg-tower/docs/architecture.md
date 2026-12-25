@@ -56,7 +56,7 @@ egg-tower/
   render/                  three.js scene and model builders
     scene.ts               scene composition and tick entry
     sync.ts                syncs scene views from simulation state
-    debug-overlay.ts       redpill overlay (grid, labels, obstacles, pads, paths, nav layer)
+    debug-overlay.ts       redpill overlay (grid, labels, obstacles, pads, player + employee paths, nav layer)
     camera/                ortho follow camera (yaw snaps, zoom), shared yaw/billboard state, static shadow frustum
     input/                 grid picker (pad/entity/ground/nearest) and camera controls
     sky/                   gradient sky dome + procedural stars
@@ -140,11 +140,18 @@ egg-tower/
   fog. `core/materials.ts` applies it to the real directional/hemisphere/ambient
   lights.
 - Terrain: `game/world/surface-map.ts` is a sparse 1×1 cell surface matrix;
-  `render/world/island.ts` builds one merged atlas-textured `BufferGeometry`
-  (top quads + perimeter side walls down to y=−2), `render/world/atlas.ts` is a
-  small seeded procedural atlas, and `render/world/water.ts` is the surrounding
-  water plane. The old baked 8K ground texture and rounded island slab were
-  deleted.
+  `render/world/island.ts` builds one merged atlas-textured `BufferGeometry` —
+  top quads plus outward-wound perimeter side walls (turf lip + dirt/rock
+  strata) 2 units tall, so the island reads as a floating diorama block.
+  `render/world/atlas.ts` is a small seeded procedural atlas and
+  `render/world/water.ts` is the surrounding water plane, placed at the island's
+  base (`-ISLAND_HEIGHT`) so the whole slab wall shows above the waterline. The
+  old baked 8K ground texture and rounded island slab were deleted.
+- Foliage: the forest belts flanking the farm are `InstancedMesh`es
+  (`render/models/environment.ts`), positioned inside the surface-map footprint
+  so every trunk stands on the island. Crown materials get a shared
+  vertex-shader wind sway (`render/world/wind.ts`, uniforms updated from
+  `elapsed` each frame).
 - Worker occlusion outline (`render/worker-outline.ts`): after the main scene
   render, two depth/stencil passes mark the worker's footprint in the stencil
   buffer and draw inflated back faces with a `GreaterDepth` test where the

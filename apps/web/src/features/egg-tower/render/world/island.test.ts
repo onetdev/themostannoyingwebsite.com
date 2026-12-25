@@ -94,6 +94,39 @@ describe('merged island geometry', () => {
     expect(seen.has('1,0,0')).toBe(true);
   });
 
+  it('winds every triangle so its geometric normal matches the vertex normal', () => {
+    // Catches backface-culled walls: a side wall wound the wrong way renders
+    // its declared normal but is invisible from outside (the slab wall bug).
+    const position = geometry.attributes.position as THREE.BufferAttribute;
+    const normal = geometry.attributes.normal as THREE.BufferAttribute;
+    const index = geometry.index as THREE.BufferAttribute;
+    const a = new THREE.Vector3();
+    const b = new THREE.Vector3();
+    const c = new THREE.Vector3();
+    const face = new THREE.Vector3();
+    const declared = new THREE.Vector3();
+    let checked = 0;
+    for (let i = 0; i < index.count; i += 3) {
+      const ia = index.getX(i);
+      const ib = index.getX(i + 1);
+      const ic = index.getX(i + 2);
+      a.fromBufferAttribute(position, ia);
+      b.fromBufferAttribute(position, ib);
+      c.fromBufferAttribute(position, ic);
+      face.crossVectors(b.clone().sub(a), c.clone().sub(a));
+      if (face.lengthSq() < 1e-9) {
+        continue;
+      }
+      face.normalize();
+      declared.set(normal.getX(ia), normal.getY(ia), normal.getZ(ia));
+      // Every triangle on the island must face the same way as its declared
+      // vertex normal (dot > 0 means front-facing when viewed from outside).
+      expect(face.dot(declared)).toBeGreaterThan(0);
+      checked += 1;
+    }
+    expect(checked).toBeGreaterThan(0);
+  });
+
   it('maps each surface type to a distinct atlas tile inside [0,1]', () => {
     const slots = new Set<string>();
     for (const cell of map.cells.values()) {

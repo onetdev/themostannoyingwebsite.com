@@ -227,8 +227,9 @@ case-insensitively:
 - `redpill` — toggles the debug overlay: nav permission quads from the unified
   grid (green walkable / amber driveable / blue swimmable / red blocked), the
   1×1 tile grid with `(x, z)` labels, building collision boxes with red
-  diagonal hatching, purchase pad boxes, worker footprint, AI target points,
-  employee/weasel pathways and a live FPS readout.
+  diagonal hatching, purchase pad boxes, worker footprint, the player's active
+  click-path, AI target points, employee/weasel pathways and a live FPS
+  readout.
 - `kaboomerang` — instantly explodes every mad customer who already gave up
   waiting and is walking home angry (`phase === 'leaving' &&
   leaveReason === 'angry'`, plus any waiting customer whose anger has reached 1

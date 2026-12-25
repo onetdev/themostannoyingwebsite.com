@@ -1,15 +1,21 @@
 import * as THREE from 'three';
 import type { SurfaceMap } from '../../game';
+import { ISLAND_HEIGHT } from './island';
 
 /**
- * Surrounding water plane below the island top. One large quad at
- * `WATER_LEVEL_Y`; its colour follows the sky palette through the shared fog
- * and scene background, so it reads as a calm sea around the diorama.
+ * Surrounding water plane around the island. One large quad positioned at the
+ * island's base (`-ISLAND_HEIGHT`) so the full 2-unit slab wall is visible
+ * above the waterline — the island reads as a floating diorama block, not a
+ * flat map with a thin lip.
  *
  * Kept separate from the island mesh so the water can drift animate cheaply
  * (a single planar UV offset or shader uniform) without rebuilding terrain.
  */
-export const WATER_LEVEL_Y = -0.4;
+/**
+ * Water sits just below the island's base so the whole 2-unit slab wall shows
+ * and the block reads as floating above the sea.
+ */
+export const WATER_LEVEL_Y = -(ISLAND_HEIGHT + 0.35);
 export const WATER_MARGIN = 80;
 
 export interface WaterPlane {

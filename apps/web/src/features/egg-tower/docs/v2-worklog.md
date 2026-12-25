@@ -252,3 +252,39 @@ Commands & results / Blockers.
 - `pnpm exec jest src/features/egg-tower` → 96 suites, 727 tests passed.
 - Biome on touched files → clean.
 - User confirmed in-game FPS is fine.
+
+## 2026-12-25 — session 9 (e2e verify, island wall fix, housekeeping, docs)
+
+**Status:** e2e verified; island slab wall bug fixed; housekeeping done.
+
+**Done:**
+
+- Fixed the floating island: `render/world/island.ts` side-wall quads were wound
+  backwards (geometric normal opposite the declared outward normal), so every
+  wall was backface-culled and the 2-unit slab was invisible. Reordered corners
+  for all four directions; added a winding regression test in `island.test.ts`
+  (triangle face normal must agree with the declared vertex normal).
+- `render/world/water.ts`: water level moved from `-0.4` (which hid 1.6 of the
+  2-unit wall) to `-(ISLAND_HEIGHT + 0.35)` so the whole slab floats above the
+  sea.
+- `render/models/environment.ts`: forest belts now derive their grid from
+  `surfaceMap.bounds` (trunk rows inset from the rim, stopping before the farm
+  fence) instead of hardcoded coordinates that left trees standing on water;
+  added a test that every trunk lies inside the island footprint.
+- Verified Playwright e2e `e2e/tests/egg-tower.spec.ts` against the dev server at
+  `https://localhost:3000` → 1 passed (16.6s). Screenshots confirmed the slab
+  wall and surrounding water render.
+- Housekeeping: dropped the stale pre-v2 WIP stash (`egg-tower isometric island
+  WIP`); the untracked `systemrefactor` notes file was already gone. Pre-existing
+  Biome complexity warnings left untouched.
+- Docs: `architecture.md` updated for outward-wound island walls, water at the
+  island base, instanced forest + wind sway, and REDPILL player path;
+  `gameplay.md` redpill line updated.
+
+**Commands & results:**
+
+- `pnpm run check-types` → clean.
+- `pnpm exec jest src/features/egg-tower` → 96 suites, 729+ tests passed.
+- `pnpm exec playwright test e2e/tests/egg-tower.spec.ts` → 1 passed.
+- Biome on touched files → clean (foreground complexity warning resolved by
+  splitting the forest grid helpers).

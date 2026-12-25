@@ -130,7 +130,7 @@ interface WallQuadSet {
   bottom: [Vec3Tuple, Vec3Tuple, Vec3Tuple, Vec3Tuple];
 }
 
-/** Builds the two stacked quads (turfs lip + strata wall) for one side. */
+/** Builds the two stacked quads (turf lip + strata wall) for one side. */
 function sideWallQuads(
   tx: number,
   tz: number,
@@ -143,69 +143,72 @@ function sideWallQuads(
   const top = 0;
   const lipBottom = -ISLAND_LIP_DEPTH;
   const bottom = -ISLAND_HEIGHT;
+  // Corners are ordered counter-clockwise when viewed from OUTSIDE the island
+  // so the declared outward normal matches the triangle winding (otherwise the
+  // wall is backface-culled from outside and the slab wall disappears).
   switch (direction) {
     case 'north': // z = z0, faces -Z
       return {
         normal: [0, 0, -1],
         top: [
-          [x1, top, z0],
           [x0, top, z0],
-          [x0, lipBottom, z0],
+          [x1, top, z0],
           [x1, lipBottom, z0],
+          [x0, lipBottom, z0],
         ],
         bottom: [
-          [x1, lipBottom, z0],
           [x0, lipBottom, z0],
-          [x0, bottom, z0],
+          [x1, lipBottom, z0],
           [x1, bottom, z0],
+          [x0, bottom, z0],
         ],
       };
     case 'south': // z = z1, faces +Z
       return {
         normal: [0, 0, 1],
         top: [
-          [x0, top, z1],
           [x1, top, z1],
-          [x1, lipBottom, z1],
+          [x0, top, z1],
           [x0, lipBottom, z1],
+          [x1, lipBottom, z1],
         ],
         bottom: [
-          [x0, lipBottom, z1],
           [x1, lipBottom, z1],
-          [x1, bottom, z1],
+          [x0, lipBottom, z1],
           [x0, bottom, z1],
+          [x1, bottom, z1],
         ],
       };
     case 'west': // x = x0, faces -X
       return {
         normal: [-1, 0, 0],
         top: [
-          [x0, top, z0],
           [x0, top, z1],
-          [x0, lipBottom, z1],
+          [x0, top, z0],
           [x0, lipBottom, z0],
+          [x0, lipBottom, z1],
         ],
         bottom: [
-          [x0, lipBottom, z0],
           [x0, lipBottom, z1],
-          [x0, bottom, z1],
+          [x0, lipBottom, z0],
           [x0, bottom, z0],
+          [x0, bottom, z1],
         ],
       };
     case 'east': // x = x1, faces +X
       return {
         normal: [1, 0, 0],
         top: [
-          [x1, top, z1],
           [x1, top, z0],
-          [x1, lipBottom, z0],
+          [x1, top, z1],
           [x1, lipBottom, z1],
+          [x1, lipBottom, z0],
         ],
         bottom: [
-          [x1, lipBottom, z1],
           [x1, lipBottom, z0],
-          [x1, bottom, z0],
+          [x1, lipBottom, z1],
           [x1, bottom, z1],
+          [x1, bottom, z0],
         ],
       };
   }

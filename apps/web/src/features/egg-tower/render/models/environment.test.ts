@@ -8,6 +8,7 @@ import {
   tileRectToWorld,
 } from '../../game';
 import { createFarmWorld } from '../core/world';
+import { ISLAND_HEIGHT } from '../world/island';
 import { createStaticEnvironment } from './environment';
 
 function meshesMatching(
@@ -54,11 +55,13 @@ describe('static environment terrain', () => {
     world.dispose();
   });
 
-  it('adds a surrounding water plane below the island top', () => {
+  it('floats the island above the water so the full slab wall shows', () => {
     const world = createFarmWorld(null);
     createStaticEnvironment(world);
     expect(world.water).toBeDefined();
-    expect(world.water?.mesh.position.y).toBeLessThan(0);
+    // Water sits at or below the island base (-ISLAND_HEIGHT), not partway up
+    // the wall, so the 2-unit slab is visible.
+    expect(world.water?.mesh.position.y).toBeLessThanOrEqual(-ISLAND_HEIGHT);
     world.dispose();
   });
 
@@ -134,11 +137,44 @@ describe('static environment terrain', () => {
         instanced.push(object);
       }
     });
-    // 3 instanced tree meshes per side (trunk/crown/light crown) + wheat.
-    const treeInstances = instanced.filter(
-      (mesh) => mesh.count === 15 * 4 || mesh.count > 40,
-    );
-    expect(treeInstances.length).toBeGreaterThanOrEqual(6);
+    // Forest belts are instanced (not one mesh per tree); the wheat field is
+    // instanced too, so there are several instanced meshes in total.
+    expect(instanced.length).toBeGreaterThanOrEqual(6);
+    world.dispose();
+  });
+
+  it('keeps every forest trunk on the island footprint', () => {
+    const world = createFarmWorld(null);
+    createStaticEnvironment(world);
+    const map = world.surfaceMap;
+    if (!map) {
+      throw new Error('expected surface map');
+    }
+    const { minTX, maxTX, minTZ, maxTZ } = map.bounds;
+    const matrix = new THREE.Matrix4();
+    const position = new THREE.Vector3();
+    let trunksChecked = 0;
+    world.scene.traverse((object) => {
+      if (!(object instanceof THREE.InstancedMesh)) {
+        return;
+      }
+      // Trunk instances sit at y≈0.55*scale, i.e. low; crowns are high. Check
+      // every instance's XZ against the island bounds — crowns overhang, so
+      // allow the crown radius; trunks must be inside the footprint.
+      for (let i = 0; i < object.count; i += 1) {
+        object.getMatrixAt(i, matrix);
+        position.setFromMatrixPosition(matrix);
+        if (position.y > 1.2) {
+          continue;
+        }
+        trunksChecked += 1;
+        expect(position.x).toBeGreaterThanOrEqual(minTX - 0.01);
+        expect(position.x).toBeLessThanOrEqual(maxTX + 0.01);
+        expect(position.z).toBeGreaterThanOrEqual(minTZ - 0.01);
+        expect(position.z).toBeLessThanOrEqual(maxTZ + 0.01);
+      }
+    });
+    expect(trunksChecked).toBeGreaterThan(0);
     world.dispose();
   });
 

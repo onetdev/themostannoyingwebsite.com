@@ -202,40 +202,112 @@ function addWheatField(world: FarmWorld) {
   scene.add(plantMesh);
 }
 
-/**
- * Instanced forest belts flanking the farm. All trees share three InstancedMesh
- * draw calls (trunk, crown, light crown) instead of ~180 individual meshes, and
- * the crown materials get the wind vertex sway (see `world/wind.ts`).
- */
-function addForestBoundary(world: FarmWorld, side: 'east' | 'west') {
-  const { scene, geometries, materials, wind } = world;
-  const baseX = side === 'west' ? -16.4 : 16.4;
-  const direction = side === 'west' ? -1 : 1;
-  const rows = 4;
-  const zPositions = Array.from(
-    { length: 15 },
-    (_, index) => FARM_BOUNDS.minZ - 1.6 + index * 2.6,
-  );
+/** Outermost trunk centre inset from the island edge, in world units. */
+const FOREST_EDGE_INSET = 1.3;
+/** Row spacing, stepping inward from the outermost row. */
+const FOREST_ROW_STEP = 1.85;
+/** Maximum forest rows per side. */
+const FOREST_MAX_ROWS = 4;
+/** Outward X jitter applied to every second tree in a row. */
+const FOREST_JITTER = 0.7;
+/** Minimum gap kept between a trunk centre and the fence line. */
+const FOREST_FENCE_GAP = 0.5;
+/** Z spacing between trees along a belt. */
+const FOREST_Z_SPACING = 2.6;
 
-  interface TreeInstance {
-    x: number;
-    z: number;
-    scale: number;
+/**
+ * Instanced forest belts dressing the island's east/west decor grass.
+ *
+ * Positions derive from the island footprint (`surfaceMap.bounds`), so every
+ * trunk stands on the slab — the outer row is inset from the rim and rows step
+ * inward toward the farm fence, stopping before they reach it. All trees share
+ * three InstancedMesh draw calls (trunk, crown, light crown) instead of ~180
+ * individual meshes, and the crown materials get the wind vertex sway (see
+ * `world/wind.ts`). Canopy overhang past the rim is accepted; trunk roots stay
+ * planted.
+ */
+interface ForestTree {
+  x: number;
+  z: number;
+  scale: number;
+}
+
+interface ForestGrid {
+  baseX: number;
+  direction: number;
+  rows: number;
+  zStart: number;
+  zEnd: number;
+  zCount: number;
+}
+
+function forestGrid(
+  bounds: SurfaceMap['bounds'],
+  side: 'east' | 'west',
+): ForestGrid {
+  const direction = side === 'west' ? -1 : 1;
+  const edgeX = side === 'west' ? bounds.minTX : bounds.maxTX;
+  const baseX = edgeX - direction * FOREST_EDGE_INSET;
+  const fenceX =
+    side === 'west'
+      ? FARM_BOUNDS.minX - FOREST_FENCE_GAP
+      : FARM_BOUNDS.maxX + FOREST_FENCE_GAP;
+  const zStart = bounds.minTZ + FOREST_EDGE_INSET;
+  const zEnd = bounds.maxTZ - FOREST_EDGE_INSET;
+  return {
+    baseX,
+    direction,
+    rows: Math.max(
+      1,
+      Math.min(
+        FOREST_MAX_ROWS,
+        Math.floor(Math.abs(fenceX - baseX) / FOREST_ROW_STEP) + 1,
+      ),
+    ),
+    zStart,
+    zEnd,
+    zCount: Math.max(1, Math.floor((zEnd - zStart) / FOREST_Z_SPACING) + 1),
+  };
+}
+
+function rowTrees(grid: ForestGrid, row: number): ForestTree[] {
+  const x = grid.baseX - grid.direction * row * FOREST_ROW_STEP;
+  const trees: ForestTree[] = [];
+  for (let index = 0; index < grid.zCount; index += 1) {
+    const z = grid.zStart + index * FOREST_Z_SPACING;
+    const scale = 1.15 + ((index + row) % 3) * 0.25;
+    const jitterX =
+      (index + row) % 2 === 0 ? 0 : grid.direction * FOREST_JITTER;
+    const jitterZ = (index % 2 === 0 ? 0 : 0.6) + row * 0.25;
+    const treeZ = z + jitterZ;
+    if (treeZ > grid.zEnd || isOnCustomerRoadCorridor(treeZ)) {
+      continue;
+    }
+    trees.push({ x: x + jitterX, z: treeZ, scale });
   }
-  const trees: TreeInstance[] = [];
-  for (let row = 0; row < rows; row += 1) {
-    const x = baseX + direction * row * 2.1;
-    zPositions.forEach((z, index) => {
-      const scale = 1.15 + ((index + row) % 3) * 0.25;
-      const jitterX = (index + row) % 2 === 0 ? 0 : direction * 0.7;
-      const jitterZ = (index % 2 === 0 ? 0 : 0.6) + row * 0.25;
-      const treeZ = z + jitterZ;
-      if (isOnCustomerRoadCorridor(treeZ)) {
-        return;
-      }
-      trees.push({ x: x + jitterX, z: treeZ, scale });
-    });
+  return trees;
+}
+
+/** Walks the forest belt grid, keeping every trunk on the island footprint. */
+function collectForestTrees(
+  bounds: SurfaceMap['bounds'],
+  side: 'east' | 'west',
+): ForestTree[] {
+  const grid = forestGrid(bounds, side);
+  const trees: ForestTree[] = [];
+  for (let row = 0; row < grid.rows; row += 1) {
+    trees.push(...rowTrees(grid, row));
   }
+  return trees;
+}
+
+function addForestBoundary(
+  world: FarmWorld,
+  surfaceMap: SurfaceMap,
+  side: 'east' | 'west',
+) {
+  const { scene, geometries, materials, wind } = world;
+  const trees = collectForestTrees(surfaceMap.bounds, side);
 
   const trunkMaterial = materials.treeTrunk;
   const crownMaterial = materials.treeCrown.clone();
@@ -508,8 +580,8 @@ export function createStaticEnvironment(world: FarmWorld): StaticEnvironment {
 
   addWildflowers(world);
   createPerimeterFence(world);
-  addForestBoundary(world, 'east');
-  addForestBoundary(world, 'west');
+  addForestBoundary(world, surfaceMap, 'east');
+  addForestBoundary(world, surfaceMap, 'west');
   world.surfaceMap = surfaceMap;
   return { gate };
 }
