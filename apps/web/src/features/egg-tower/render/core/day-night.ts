@@ -55,12 +55,13 @@ function mixColor(a: ColorRGB, b: ColorRGB, t: number): ColorRGB {
 
 // Palette keyframes around the day.
 const SKY_TOP_DAY: ColorRGB = [0.42, 0.68, 0.92];
-const SKY_TOP_NIGHT: ColorRGB = [0.015, 0.03, 0.09];
+// Linear RGB; kept very dark so sRGB output resolves to a deep navy night sky.
+const SKY_TOP_NIGHT: ColorRGB = [0.003, 0.006, 0.02];
 
 const SKY_HORIZON_DAY: ColorRGB = [0.72, 0.88, 0.98];
 const SKY_HORIZON_DAWN: ColorRGB = [1.0, 0.66, 0.48];
 const SKY_HORIZON_DUSK: ColorRGB = [0.95, 0.5, 0.36];
-const SKY_HORIZON_NIGHT: ColorRGB = [0.05, 0.08, 0.18];
+const SKY_HORIZON_NIGHT: ColorRGB = [0.008, 0.014, 0.038];
 
 const SUN_HIGH: ColorRGB = [1.0, 0.98, 0.92];
 const SUN_LOW: ColorRGB = [1.0, 0.62, 0.36];

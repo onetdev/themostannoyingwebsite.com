@@ -55,6 +55,7 @@ import {
 import { createDataCenter } from './models/datacenter';
 import {
   createStaticEnvironment,
+  updateEnvironmentBackdrop,
   updateStaticEnvironment,
 } from './models/environment';
 import { createExplosionPool } from './models/explosions';
@@ -175,6 +176,10 @@ export function createFarmScene(
   const skyDome = createSkyDome();
   updateSkyDome(skyDome, initialLighting, 0);
   world.scene.add(skyDome.mesh);
+  // The backdrop plane is created by the environment; initialise it with the
+  // starting palette as soon as it exists.
+  const environment = createStaticEnvironment(world);
+  updateEnvironmentBackdrop(world, initialLighting, 0);
   const surfaceMap: SurfaceMap = buildSurfaceMap(islandSeed);
   const followCamera = createFollowCamera(surfaceMap, 16 / 9);
   const { camera } = followCamera;
@@ -186,7 +191,6 @@ export function createFarmScene(
     initialLighting.lightDirection,
   );
 
-  const environment = createStaticEnvironment(world);
   const pondLife = createPondLife(world);
   const coops = FARM_LAYOUT.coops.map((coop, index) =>
     createCoop(world, { ...coop, index }),
@@ -360,6 +364,7 @@ export function createFarmScene(
         feedLabel: options.resolvePondFeedLabel?.(),
       });
       applySceneLighting(world.scene, lighting, currentLighting);
+      updateEnvironmentBackdrop(world, currentLighting, next.elapsed);
       if (world.wind) {
         updateWindUniforms(world.wind, next.elapsed);
       }

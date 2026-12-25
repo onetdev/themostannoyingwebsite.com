@@ -8,8 +8,10 @@ import {
   TRUCK_GATE_TILE_RECT,
   tileRectToWorld,
 } from '../../game';
+import { getDayNightLighting, NOON } from '../core/day-night';
 import { createFarmWorld } from '../core/world';
 import { ISLAND_HEIGHT } from '../world/island';
+import { updateWaterPlane } from '../world/water';
 import { createStaticEnvironment } from './environment';
 
 function meshesMatching(
@@ -185,6 +187,31 @@ describe('static environment terrain', () => {
     const world = createFarmWorld(null);
     expect(() => createStaticEnvironment(world)).not.toThrow();
     expect(world.gl).toBeNull();
+    world.dispose();
+  });
+
+  it('darkens the backdrop at night and keeps it sea-blue at noon', () => {
+    const world = createFarmWorld(null);
+    createStaticEnvironment(world);
+    const water = world.water;
+    if (!water) {
+      throw new Error('expected the water plane');
+    }
+    const night = getDayNightLighting(0);
+    const noon = getDayNightLighting(NOON);
+    updateWaterPlane(water, night, 10);
+    const nightSea = water.uniforms.uColor.value;
+    expect(nightSea.r).toBeLessThan(0.02);
+    expect(nightSea.g).toBeLessThan(0.03);
+    expect(nightSea.b).toBeLessThan(0.06);
+    expect(water.uniforms.uStarStrength.value).toBe(1);
+    expect(water.uniforms.uTime.value).toBe(10);
+
+    updateWaterPlane(water, noon, 20);
+    const daySea = water.uniforms.uColor.value;
+    expect(daySea.b).toBeGreaterThan(daySea.r);
+    expect(daySea.b).toBeGreaterThan(0.2);
+    expect(water.uniforms.uStarStrength.value).toBe(0);
     world.dispose();
   });
 });
