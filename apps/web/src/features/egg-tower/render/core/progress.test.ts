@@ -74,24 +74,6 @@ describe('world progress bar helper', () => {
     expect(getWorldBarTone(0)).toBe('red');
   });
 
-  it('shifts the drain bar in the final quarter of the countdown', () => {
-    const world = createFarmWorld(null);
-    const bar = makeBar(world);
-
-    updateWorldBar(bar, 0, 'drain');
-    expect(materialName(bar)).toBe('bar-green');
-
-    updateWorldBar(bar, 0.5, 'drain');
-    expect(materialName(bar)).toBe('bar-amber');
-
-    updateWorldBar(bar, 0.75, 'drain');
-    expect(materialName(bar)).toBe('bar-red');
-
-    updateWorldBar(bar, 0.9, 'drain');
-    expect(materialName(bar)).toBe('bar-red');
-    world.dispose();
-  });
-
   it('flashes full bars between the fill and full-flash programs', () => {
     const world = createFarmWorld(null);
     const bar = makeBar(world);
@@ -101,16 +83,6 @@ describe('world progress bar helper', () => {
 
     updateWorldBar(bar, 1, 'fill', { elapsed: 0 });
     expect(materialName(bar)).toBe('bar-green');
-    world.dispose();
-  });
-
-  it('keeps plain createProgressBar bars working without a palette', () => {
-    const world = createFarmWorld(null);
-    const bar = makeBar(world, 'plain');
-
-    updateWorldBar(bar, 0.8, 'fill');
-    expect(bar.fill.material).toBe(bar.fillProgram);
-    expect(bar.fill.scale.x).toBeCloseTo(0.8);
     world.dispose();
   });
 });

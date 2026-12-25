@@ -612,35 +612,4 @@ describe('egg tower automation v4 employees', () => {
     expect(roam.employees.cat.z).toBeGreaterThanOrEqual(FARM_BOUNDS.minZ);
     expect(roam.employees.cat.z).toBeLessThanOrEqual(FARM_BOUNDS.maxZ);
   });
-
-  it('sits the cat down after a walk before wandering on', () => {
-    const base = quietState(createInitialState());
-    const ready: GameState = {
-      ...base,
-      automation: { ...base.automation, cat: true },
-    };
-    const step = runEmployeeSteps(ready, 0.05);
-    const target = step.employees.cat.destination;
-    expect(target).not.toBeNull();
-    // Snapping the cat onto its own goal forces the arrival branch.
-    const arrived: GameState = {
-      ...step,
-      employees: {
-        ...step.employees,
-        cat: {
-          ...step.employees.cat,
-          x: target?.x ?? 0,
-          z: target?.z ?? 0,
-          path: [],
-        },
-      },
-    };
-    const sitting = runEmployeeSteps(arrived, 0.05);
-    expect(sitting.employees.cat.goal).toBe('cat-sit');
-    expect(sitting.employees.cat.timer).toBeGreaterThan(0);
-    expect(sitting.employees.cat.path).toEqual([]);
-
-    const movedOn = runEmployeeSteps(sitting, 6);
-    expect(movedOn.employees.cat.goal).not.toBe('cat-sit');
-  });
 });

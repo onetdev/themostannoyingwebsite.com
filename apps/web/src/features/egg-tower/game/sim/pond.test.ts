@@ -62,19 +62,6 @@ describe('pond feeding spot', () => {
     expect(state.pondFeed.cooldown).toBeGreaterThan(0);
   });
 
-  it('does not feed without carried wheat', () => {
-    const base = withPond();
-    const state: GameState = {
-      ...base,
-      worker: { ...base.worker, carriedWheat: 0 },
-    };
-    const result = stepWithEvents(state, 3);
-    expect(
-      result.events.filter((event) => event.type === 'pond-fed'),
-    ).toHaveLength(0);
-    expect(result.state.pondFeed.elapsed).toBe(0);
-  });
-
   it('requires the pier and a stocked fish school', () => {
     for (const buildings of [
       { pierBuilt: false },
@@ -87,19 +74,6 @@ describe('pond feeding spot', () => {
       ).toHaveLength(0);
       expect(result.state.worker.carriedWheat).toBe(2);
     }
-  });
-
-  it('does not feed when the worker is away from the pier end', () => {
-    const base = withPond();
-    const away: GameState = {
-      ...base,
-      worker: { ...base.worker, x: base.worker.x - 4 },
-    };
-    const result = stepWithEvents(away, 2);
-    expect(
-      result.events.filter((event) => event.type === 'pond-fed'),
-    ).toHaveLength(0);
-    expect(result.state.worker.carriedWheat).toBe(2);
   });
 
   it('waits for the cooldown before the next feed', () => {

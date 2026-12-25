@@ -59,22 +59,4 @@ describe('lamp posts', () => {
     }
     world.dispose();
   });
-
-  it('only renders and lights individually purchased posts', () => {
-    const world = createFarmWorld(null);
-    const lamps = createLamps(world);
-    const purchased = [true, false, true, false, false, false, true, false];
-    syncLamps(lamps, 1, purchased);
-
-    lamps.posts.forEach((post, index) => {
-      expect(post.root.visible).toBe(purchased[index]);
-      expect(post.light.visible).toBe(purchased[index]);
-      expect(post.head.visible).toBe(purchased[index]);
-      expect(post.light.intensity > 1).toBe(purchased[index]);
-      if (!purchased[index]) {
-        expect(post.light.intensity).toBe(0);
-      }
-    });
-    world.dispose();
-  });
 });

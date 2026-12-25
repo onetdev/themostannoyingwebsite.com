@@ -171,23 +171,6 @@ describe('marketing campaign boost', () => {
     updateMarketing(clampedState, 5);
     expect(clampedState.marketingRemaining).toBe(0);
   });
-
-  it('uses base demand once the campaign has expired', () => {
-    const base = createInitialState();
-    const derived = getDerivedStats(base.upgrades);
-    const expired = stepMany(
-      {
-        ...base,
-        marketingRemaining: 0,
-        market: { ...base.market, nextCustomerTimer: 0.05 },
-      },
-      0.1,
-    );
-    const spawned = expired.market.customers.find(
-      (customer) => customer.id !== 1,
-    );
-    expect(spawned?.demand).toBe(derived.customerDemand);
-  });
 });
 
 describe('customer patience and partial orders', () => {

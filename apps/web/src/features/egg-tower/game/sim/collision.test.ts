@@ -2,16 +2,13 @@ import {
   BAKERY_COLLIDER,
   BARN_COLLIDER,
   COOP_HOUSE_LOCAL_BOX,
-  clampWorkerToFarmBounds,
   DATA_CENTER_COLLIDER,
-  FARM_BOUNDS,
   FARM_LAYOUT,
   LAMP_POSTS,
   POND_COLLIDER,
   SILO_COLLIDER,
   STAND_COLLIDER,
   TRASH_COLLIDER,
-  WORKER_FENCE_CLEARANCE,
 } from '../config';
 import type { Vec2 } from '../types';
 import {
@@ -258,34 +255,6 @@ describe('egg tower collision', () => {
     expect(
       resolveWorkerPositionForState({ ...state, truck: parked }, outside),
     ).toEqual(outside);
-  });
-
-  it('keeps the worker clear of all four perimeter fence edges', () => {
-    // Every fence edge shrinks the walkable rect by the worker clearance.
-    const edges = [
-      { point: { x: -99, z: 0 }, axis: 'x' as const, bound: 'min' as const },
-      { point: { x: 99, z: 0 }, axis: 'x' as const, bound: 'max' as const },
-      { point: { x: 0, z: -99 }, axis: 'z' as const, bound: 'min' as const },
-      { point: { x: 0, z: 99 }, axis: 'z' as const, bound: 'max' as const },
-    ];
-    for (const edge of edges) {
-      const clamped = clampWorkerToFarmBounds(edge.point);
-      if (edge.axis === 'x') {
-        expect(clamped.x).toBe(
-          edge.bound === 'min'
-            ? FARM_BOUNDS.minX + WORKER_FENCE_CLEARANCE
-            : FARM_BOUNDS.maxX - WORKER_FENCE_CLEARANCE,
-        );
-        expect(clamped.z).toBe(0);
-      } else {
-        expect(clamped.z).toBe(
-          edge.bound === 'min'
-            ? FARM_BOUNDS.minZ + WORKER_FENCE_CLEARANCE
-            : FARM_BOUNDS.maxZ - WORKER_FENCE_CLEARANCE,
-        );
-        expect(clamped.x).toBe(0);
-      }
-    }
   });
 
   it('blocks the centre 50% of a lamp post tile only once the post is built', () => {

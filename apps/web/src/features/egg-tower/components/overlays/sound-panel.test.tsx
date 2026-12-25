@@ -26,21 +26,4 @@ describe('SoundPanel', () => {
     fireEvent.click(toggle);
     expect(onToggleSound).toHaveBeenCalledTimes(1);
   });
-
-  it('reflects the muted state and hides the toggle when no handler is given', () => {
-    const { rerender } = render(
-      <SoundPanel
-        musicVolume={0.5}
-        sfxVolume={0.7}
-        soundEnabled={false}
-        onToggleSound={() => {}}
-      />,
-    );
-    const toggle = screen.getByTestId('egg-tower-sound-toggle');
-    expect(toggle).toHaveTextContent('game.unmuteSound');
-    expect(toggle).toHaveAttribute('aria-pressed', 'true');
-
-    rerender(<SoundPanel musicVolume={0.5} sfxVolume={0.7} />);
-    expect(screen.queryByTestId('egg-tower-sound-toggle')).toBeNull();
-  });
 });

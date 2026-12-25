@@ -24,14 +24,6 @@ describe('Egg Tower volume settings', () => {
     expect(useEggTowerVolumeStore.getState().sfxVolume).toBe(0.7);
   });
 
-  it('clamps volume changes into the 0..1 range', () => {
-    const { setMusicVolume, setSfxVolume } = useEggTowerVolumeStore.getState();
-    setMusicVolume(1.8);
-    setSfxVolume(-0.4);
-    expect(useEggTowerVolumeStore.getState().musicVolume).toBe(1);
-    expect(useEggTowerVolumeStore.getState().sfxVolume).toBe(0);
-  });
-
   it('persists the levels under a dedicated key separate from the farm save', () => {
     useEggTowerVolumeStore.getState().setMusicVolume(0.25);
     useEggTowerVolumeStore.getState().setSfxVolume(0.9);

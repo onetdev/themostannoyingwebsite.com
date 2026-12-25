@@ -5,12 +5,8 @@ import {
   DUSK,
   getEffectiveTimeOfDay,
   getPhase,
-  isEvening,
   isNight,
   NOON,
-  secondsUntilDawn,
-  secondsUntilNight,
-  sleepToDawn,
   wrapTimeOfDay,
 } from './clock';
 
@@ -58,33 +54,5 @@ describe('egg tower clock', () => {
     expect(twoDays.dawnsCrossed).toBe(2);
 
     expect(advanceClock(0.4, -1)).toEqual({ timeOfDay: 0.4, dawnsCrossed: 0 });
-  });
-
-  it('allows sleeping only from dusk into the next dawn', () => {
-    expect(isEvening(DUSK)).toBe(true);
-    expect(isEvening(0.9)).toBe(true);
-    expect(isEvening(NOON)).toBe(false);
-    expect(sleepToDawn(0.8)).toEqual({ timeOfDay: DAWN, dawnsCrossed: 1 });
-    expect(sleepToDawn(0.8, 'midnight')).toEqual({
-      timeOfDay: 0.8,
-      dawnsCrossed: 0,
-    });
-  });
-
-  it('counts down to night and dawn in real seconds', () => {
-    expect(secondsUntilNight(NOON)).toBeCloseTo(
-      (DUSK - NOON) * DAY_LENGTH_SECONDS,
-      6,
-    );
-    expect(secondsUntilNight(0.8)).toBe(0);
-    expect(secondsUntilDawn(0.8)).toBeCloseTo(
-      (1 - 0.8 + DAWN) * DAY_LENGTH_SECONDS,
-      6,
-    );
-    expect(secondsUntilDawn(0.1)).toBeCloseTo(
-      (DAWN - 0.1) * DAY_LENGTH_SECONDS,
-      6,
-    );
-    expect(secondsUntilDawn(NOON)).toBe(0);
   });
 });

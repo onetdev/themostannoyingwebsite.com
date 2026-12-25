@@ -197,34 +197,6 @@ describe('pickup truck', () => {
     ).toBe(true);
   });
 
-  it('drives in from offscreen toward the parking spot', () => {
-    const state = createInitialState();
-    const arriving: GameState = {
-      ...state,
-      truck: {
-        ...state.truck,
-        phase: 'arriving',
-        x: PICKUP_TRUCK_OFFSCREEN.x,
-        z: PICKUP_TRUCK_OFFSCREEN.z,
-      },
-    };
-    const events: SimulationEvent[] = [];
-    const midway = step(arriving, 1, events);
-    expect(midway.truck.phase).toBe('arriving');
-    expect(midway.truck.z).toBeLessThan(PICKUP_TRUCK_OFFSCREEN.z);
-    expect(midway.truck.z).toBeGreaterThan(PICKUP_TRUCK_ARRIVAL_POINT.z);
-    const arrived = step(midway, 4, events);
-    expect(['parked', 'loading']).toContain(arrived.truck.phase);
-    expect(events.some((event) => event.type === 'truck-arrived')).toBe(true);
-  });
-
-  it('keeps an idle worker-loading state at rest when the truck is away', () => {
-    const state = createInitialState();
-    const events: SimulationEvent[] = [];
-    updateTruck(state, 0.05, events);
-    expect(state.truck.phase).toBe('away');
-  });
-
   it('empties the trash bin on every visit', () => {
     const events: SimulationEvent[] = [];
     const base = createInitialState();

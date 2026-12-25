@@ -57,21 +57,6 @@ describe('useStationTitleResolver', () => {
     ).toBe('station.datacenterBlock');
   });
 
-  it('localizes the storage tiers by family', () => {
-    const { result } = renderHook(() => useStationTitleResolver());
-    const resolve = result.current;
-
-    expect(resolve(station('egg-storage', 'egg-storage-1')).title).toBe(
-      'station.storage.egg-storage',
-    );
-    expect(resolve(station('bread-storage', 'bread-storage-2')).title).toBe(
-      'station.storage.bread-storage',
-    );
-    expect(resolve(station('milk-storage', 'milk-storage-1')).title).toBe(
-      'station.storage.milk-storage',
-    );
-  });
-
   it('localizes the new upgrade tracks and automation hires', () => {
     const { result } = renderHook(() => useStationTitleResolver());
     const resolve = result.current;

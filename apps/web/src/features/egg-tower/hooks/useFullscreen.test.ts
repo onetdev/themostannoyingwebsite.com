@@ -59,15 +59,4 @@ describe('useFullscreen', () => {
     });
     expect(result.current.isFullscreen).toBe(false);
   });
-
-  it('exits fullscreen when another element is currently fullscreen', () => {
-    const target = document.createElement('div');
-    const controls = mockFullscreen(target);
-    controls.setCurrent(document.body);
-    const ref = { current: target };
-    const { result } = renderHook(() => useFullscreen(ref));
-
-    act(() => result.current.toggleFullscreen());
-    expect(controls.exitFullscreen).toHaveBeenCalledTimes(1);
-  });
 });

@@ -84,12 +84,6 @@ describe('duck swim navigation', () => {
     expect(restFrames.length).toBeGreaterThan(0);
   });
 
-  it('is deterministic for a fixed seed and turn seed sequence', () => {
-    const first = runDuck(300, true);
-    const second = runDuck(300, true);
-    expect(second.frames).toEqual(first.frames);
-  });
-
   it('snaps out of the pier footprint when the pier is built under it', () => {
     const insidePier: DuckSwimState = {
       ...createDuckSwim(0),

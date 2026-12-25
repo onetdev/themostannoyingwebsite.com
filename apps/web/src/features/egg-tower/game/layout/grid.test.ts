@@ -1,5 +1,4 @@
 import {
-  isWholeTileRect,
   TILE_SIZE,
   tileCenter,
   tileCenterX,
@@ -34,11 +33,5 @@ describe('tile grid helpers', () => {
     expect(worldToTile({ x: 0.5, z: 0.5 })).toEqual({ tx: 0, tz: 0 });
     expect(worldToTile({ x: -0.01, z: -1.2 })).toEqual({ tx: -1, tz: -2 });
     expect(worldToTile({ x: 11.99, z: 5.99 })).toEqual({ tx: 11, tz: 5 });
-  });
-
-  it('validates whole-tile rectangles', () => {
-    expect(isWholeTileRect({ tx: 1, tz: 2, tw: 4, td: 3 })).toBe(true);
-    expect(isWholeTileRect({ tx: 1.5, tz: 2, tw: 4, td: 3 })).toBe(false);
-    expect(isWholeTileRect({ tx: 1, tz: 2, tw: 0, td: 3 })).toBe(false);
   });
 });

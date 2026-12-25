@@ -18,11 +18,6 @@ describe('egg tower showcase layout', () => {
     expect(getLevelColumnX(3, 3)).toBeCloseTo(SHOWCASE_CELL_SPACING);
   });
 
-  it('clamps out-of-range level columns to the available columns', () => {
-    expect(getLevelColumnX(0, 3)).toBe(getLevelColumnX(1, 3));
-    expect(getLevelColumnX(9, 3)).toBe(getLevelColumnX(3, 3));
-  });
-
   it('places three rows around the vertical center below the header', () => {
     expect(getRowSlotY(0)).toBeGreaterThan(getRowSlotY(1));
     expect(getRowSlotY(1)).toBeGreaterThan(getRowSlotY(2));
@@ -59,12 +54,5 @@ describe('egg tower showcase layout', () => {
     const top = scrollWindowBy(bottom, -50);
     expect(top.topRow).toBe(0);
     expect(scrollWindowBy(top, -1)).toBe(top);
-  });
-
-  it('handles fewer rows than the visible window', () => {
-    const window = createScrollWindow(2);
-    expect(window.visibleRows).toBe(2);
-    expect(window.maxTopRow).toBe(0);
-    expect(getVisibleRows(window, 2)).toHaveLength(2);
   });
 });

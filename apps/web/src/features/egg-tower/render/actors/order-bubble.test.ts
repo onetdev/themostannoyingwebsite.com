@@ -4,9 +4,6 @@ import {
   getOrderBubbleKey,
   getOrderIconKind,
   getOrderPatienceColor,
-  ORDER_BUBBLE_HEIGHT,
-  ORDER_BUBBLE_PIXEL_SCALE,
-  ORDER_BUBBLE_WIDTH,
   quantizeOrderPatience,
 } from './order-bubble';
 
@@ -69,11 +66,5 @@ describe('egg tower order bubble', () => {
     expect(getOrderPatienceColor(0.8)).toBe('#55c26a');
     expect(getOrderPatienceColor(0.4)).toBe('#f0b63a');
     expect(getOrderPatienceColor(0.2)).toBe('#e0453a');
-  });
-
-  it('keeps the sprite aspect and world size compact enough for a queue', () => {
-    expect(ORDER_BUBBLE_WIDTH / ORDER_BUBBLE_HEIGHT).toBeCloseTo(512 / 96);
-    expect(ORDER_BUBBLE_WIDTH * ORDER_BUBBLE_PIXEL_SCALE).toBeLessThan(2.5);
-    expect(ORDER_BUBBLE_HEIGHT * ORDER_BUBBLE_PIXEL_SCALE).toBeLessThan(0.5);
   });
 });

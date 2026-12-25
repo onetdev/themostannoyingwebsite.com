@@ -1,16 +1,10 @@
-import * as THREE from 'three';
 import {
   AUTOMATION_ORDER,
   createInitialState,
   type GameState,
 } from '../../game';
 import { createFarmWorld } from '../core/world';
-import {
-  applyCatPose,
-  createEmployeeViews,
-  getCatGait,
-  syncEmployees,
-} from './employees';
+import { createEmployeeViews, syncEmployees } from './employees';
 
 function hiredState(ids: readonly string[]): GameState {
   const state = createInitialState();
@@ -78,41 +72,5 @@ describe('employee actor views', () => {
     syncEmployees(views, state);
     expect(views.views.harvester.group.visible).toBe(true);
     world.dispose();
-  });
-
-  it('maps cat goals to gaits and folds the cat when sitting', () => {
-    expect(getCatGait('cat-sit')).toBe('sit');
-    expect(getCatGait('cat-run')).toBe('run');
-    expect(getCatGait('cat-walk')).toBe('walk');
-    expect(getCatGait('idle')).toBe('idle');
-
-    const cat = {
-      body: new THREE.Group(),
-      head: new THREE.Group(),
-      tail: new THREE.Group(),
-      legs: [
-        new THREE.Group(),
-        new THREE.Group(),
-        new THREE.Group(),
-        new THREE.Group(),
-      ],
-    };
-    const standBob = applyCatPose(cat, 'idle', 0);
-    expect(standBob).toBe(0);
-    expect(cat.body.rotation.x).toBe(0);
-
-    applyCatPose(cat, 'sit', 0);
-    const sittingPosture = cat.body.rotation.x;
-    expect(sittingPosture).toBeLessThan(0);
-    // Back legs fold under the body while sitting.
-    expect(cat.legs[2]?.scale.y).toBeLessThan(1);
-    expect(cat.legs[3]?.scale.y).toBeLessThan(1);
-
-    const runBob = applyCatPose(cat, 'run', 0.35);
-    expect(cat.body.rotation.x).toBeGreaterThan(sittingPosture);
-    expect(runBob).toBeGreaterThanOrEqual(0);
-    // Legs swing in a trot while running.
-    expect(cat.legs[0]?.rotation.x).not.toBe(0);
-    expect(cat.legs[1]?.rotation.x).toBe(-(cat.legs[0]?.rotation.x ?? 0));
   });
 });

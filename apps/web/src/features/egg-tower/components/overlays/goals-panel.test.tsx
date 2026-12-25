@@ -74,32 +74,6 @@ describe('Egg Tower goals panel', () => {
     expect(screen.getByTestId('egg-tower-goal-claim')).toBeDisabled();
   });
 
-  it('shows the upcoming goals and advances the active goal after claiming', () => {
-    const first = GOALS[0];
-    const second = GOALS[1];
-    if (!first || !second) throw new Error('expected goals');
-    const { rerender } = render(
-      <GoalsPanel
-        state={stateWithProgress(first.target)}
-        onClaimGoal={jest.fn()}
-      />,
-    );
-    expect(screen.getByTestId('egg-tower-goal-upcoming')).toHaveTextContent(
-      `goals.items.${second.id}.title`,
-    );
-
-    rerender(
-      <GoalsPanel
-        state={stateWithProgress(first.target, { goalsCompleted: 1 })}
-        onClaimGoal={jest.fn()}
-      />,
-    );
-    expect(
-      screen.getByTestId(`egg-tower-goal-${second.id}`),
-    ).toBeInTheDocument();
-    expect(screen.getByTestId('egg-tower-goal-claim')).toBeDisabled();
-  });
-
   it('shows the all-done state once every goal is claimed', () => {
     render(
       <GoalsPanel

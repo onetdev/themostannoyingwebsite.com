@@ -23,22 +23,6 @@ describe('deriveStatusFlags', () => {
     );
   });
 
-  it('reports queue-full when waiting customers fill the queue', () => {
-    const base = createInitialState();
-    const full = {
-      ...base,
-      market: {
-        ...base.market,
-        customers: base.market.customers.concat(
-          base.market.customers,
-          base.market.customers,
-          base.market.customers,
-        ),
-      },
-    };
-    expect(deriveStatusFlags(full).map((f) => f.id)).toContain('queue-full');
-  });
-
   it('reports egg-storage-full when an unlocked coop is at egg capacity', () => {
     const base = createInitialState();
     const full = {

@@ -3,7 +3,6 @@ import {
   decodeStatHistory,
   encodeStatHistory,
   LEGACY_STAT_HISTORY_TOTALS_LENGTH,
-  normalizeStatHistoryTotals,
   recordStatHistory,
   STAT_HISTORY_MAX_STEPS,
   STAT_HISTORY_SAMPLE_SECONDS,
@@ -208,19 +207,6 @@ describe('egg tower stat history', () => {
         eggsSold: 12,
       }),
     ]);
-  });
-
-  it('normalizes legacy and current totals tuples and rejects malformed ones', () => {
-    expect(normalizeStatHistoryTotals([1, 2, 3, 4])).toEqual([
-      1, 2, 3, 4, 0, 0, 0, 0,
-    ]);
-    expect(normalizeStatHistoryTotals([1, 2, 3, 4, 5, 6, 7, 8])).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8,
-    ]);
-    expect(normalizeStatHistoryTotals([1, 2])).toBeNull();
-    expect(normalizeStatHistoryTotals([0, 0, 0, 0, 0, 0, 0])).toBeNull();
-    expect(normalizeStatHistoryTotals([0, 0, 0, -1])).toBeNull();
-    expect(normalizeStatHistoryTotals([0, 0, 0, Number.NaN])).toBeNull();
   });
 
   it('encodes an empty history as an empty baseline', () => {

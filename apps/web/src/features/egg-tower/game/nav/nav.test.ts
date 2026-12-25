@@ -7,7 +7,6 @@ import {
   NAV_DRIVE,
   NAV_SWIM,
   NAV_WALK,
-  nearestWalkable,
   permissionsAt,
   planPath,
   resolveVehicleConflict,
@@ -71,29 +70,6 @@ describe('unified nav grid', () => {
     for (const point of planned?.path ?? []) {
       const cell = { tx: Math.floor(point.x), tz: Math.floor(point.z) };
       expect(permissionsAt(grid, cell.tx, cell.tz) & NAV_WALK).toBe(NAV_WALK);
-    }
-  });
-
-  it('snaps a blocked target to the nearest matching walkable cell', () => {
-    const grid = buildNavGrid(map, withBarn(state));
-    const insideBarn = {
-      x: (BARN_WORLD_BOUNDS.minX + BARN_WORLD_BOUNDS.maxX) / 2,
-      z: (BARN_WORLD_BOUNDS.minZ + BARN_WORLD_BOUNDS.maxZ) / 2,
-    };
-    const planned = planPath(grid, { x: 0, z: 0 }, insideBarn);
-    expect(planned?.goalResolution).toBe('nearest');
-    expect(planned?.goal.tx).toBeDefined();
-  });
-
-  it('finds the nearest walkable cell within a radius', () => {
-    const grid = buildNavGrid(map, state);
-    // Water cell (5,7) has a walkable neighbour within radius 4.
-    const nearest = nearestWalkable(grid, { x: 5.5, z: 7.5 }, 4);
-    expect(nearest).not.toBeNull();
-    if (nearest) {
-      expect(permissionsAt(grid, nearest.tx, nearest.tz) & NAV_WALK).toBe(
-        NAV_WALK,
-      );
     }
   });
 

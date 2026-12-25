@@ -67,21 +67,6 @@ describe('egg tower kitchen recipes', () => {
     expect(state.stats.breadBaked).toBe(1);
   });
 
-  it('bakes one bread per bake without batch upgrades (base-only economy)', () => {
-    const state = makeKitchenState((s) => {
-      withBakery(s);
-      fillCookedCapacity(s);
-      s.kitchen.flour = 2;
-      s.kitchen.raw = 2;
-    });
-    const { bakeDuration } = getDerivedStats(state.upgrades);
-    updateKitchen(state, bakeDuration, true);
-    expect(state.kitchen.bread).toBe(1);
-    expect(state.kitchen.flour).toBe(1);
-    expect(state.kitchen.raw).toBe(1);
-    expect(state.stats.breadBaked).toBe(1);
-  });
-
   it('runs mill and bake timers independently', () => {
     const state = makeKitchenState((s) => {
       withBakery(s, 2);

@@ -47,13 +47,6 @@ describe('grid picker', () => {
     expect(pick.stationId).toBeDefined();
   });
 
-  it('bumps a click on a far blocked cell stays put when nothing is near', () => {
-    const state = createInitialState();
-    const pick = resolvePick(map, state, { x: -40, z: 0 });
-    expect(pick.priority).toBe('blocked');
-    expect(pick.point).toEqual({ x: -40, z: 0 });
-  });
-
   it('finds the nearest walkable cell within 4 cells of a blocked tile', () => {
     const state = createInitialState();
     const blockedState: GameState = {

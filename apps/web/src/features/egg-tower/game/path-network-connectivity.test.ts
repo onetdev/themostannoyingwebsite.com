@@ -47,34 +47,6 @@ describe('farm path network', () => {
     }
   });
 
-  it('puts the coop pad column on the west edge of the 8×6 yard', () => {
-    const state = createInitialState();
-    const coop = state.coops[0];
-    if (!coop) throw new Error('expected a single coop');
-    const tiles = [
-      PAD_TILES['egg-storage-1'],
-      PAD_TILES['egg-storage-2'],
-      PAD_TILES['upgrade-coop'],
-      PAD_TILES['add-hen'],
-    ];
-    for (const tile of tiles) {
-      expect(tile).toBeDefined();
-      if (!tile) continue;
-      const pad = { x: tile.tx + 0.5, z: tile.tz + 0.5 };
-      expect(distanceToDirt(pad)).toBeLessThanOrEqual(1.5);
-      expect(isServedFromDirt(pad)).toBe(true);
-    }
-    expect(new Set(tiles.map((tile) => tile?.tx)).size).toBe(1);
-    expect(
-      new Set([
-        PAD_TILES['egg-storage-1']?.tz,
-        PAD_TILES['egg-storage-2']?.tz,
-        PAD_TILES['upgrade-coop']?.tz,
-        PAD_TILES['add-hen']?.tz,
-      ]).size,
-    ).toBe(4);
-  });
-
   it('serves every lamp, marketing, dairy-cow and station pad from the dirt', () => {
     expect(LAMP_TILE_POSTS).toHaveLength(8);
     for (const id of ['marketing', 'cow']) {

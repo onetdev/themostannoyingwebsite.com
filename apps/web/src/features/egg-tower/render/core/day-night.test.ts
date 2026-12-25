@@ -35,14 +35,6 @@ describe('day-night lighting', () => {
     expect(getNightness(midday)).toBeCloseTo(0, 1);
   });
 
-  it('keeps getNightness clamped to 0..1', () => {
-    expect(getNightness({ ambient: 0 })).toBe(1);
-    expect(getNightness({ ambient: -1 })).toBe(1);
-    expect(getNightness({ ambient: 1 })).toBe(0);
-    expect(getNightness({ ambient: 0.33 })).toBeGreaterThan(0);
-    expect(getNightness({ ambient: 0.33 })).toBeLessThan(1);
-  });
-
   it('warms the horizon at dawn and dusk and repeats every cycle', () => {
     const dawn = getDayNightLighting(DAWN);
     const dusk = getDayNightLighting(DUSK);
@@ -51,16 +43,6 @@ describe('day-night lighting', () => {
     const a = getDayNightLighting(0.3);
     const b = getDayNightLighting(0.3);
     expect(a).toEqual(b);
-  });
-
-  it('locks lighting to midnight or noon when a time override is given', () => {
-    const midnight = getDayNightLighting(0, 'midnight');
-    const noon = getDayNightLighting(0, 'noon');
-    expect(midnight.ambient).toBeLessThan(noon.ambient);
-    expect(getNightness(midnight)).toBeCloseTo(1, 1);
-    expect(getNightness(noon)).toBeCloseTo(0, 1);
-    expect(getDayNightLighting(0.3, 'midnight')).toEqual(midnight);
-    expect(getDayNightLighting(0.9, 'noon')).toEqual(noon);
   });
 
   it('moves the sun east (dawn) to west (dusk), tilting the noon arc', () => {

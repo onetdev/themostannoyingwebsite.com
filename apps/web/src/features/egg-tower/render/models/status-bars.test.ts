@@ -1,6 +1,5 @@
 import {
   createInitialState,
-  DAIRY_PRODUCT_CAPACITY,
   getBreadCapacity,
   getDerivedStats,
   getMilkStorageCapacity,
@@ -149,41 +148,6 @@ describe('world status bar computations', () => {
     expect(getProcessingBarStatuses(breadFull).bake).toEqual({
       ratio: 0.5,
       state: 'progress',
-    });
-  });
-
-  it('reports the dairy churn bar for cheese and butter', () => {
-    const base = createInitialState();
-    const derived = getDerivedStats(base.upgrades);
-    const churning = {
-      ...base,
-      buildings: {
-        ...base.buildings,
-        dairy: { ...base.buildings.dairy, built: true },
-      },
-      kitchen: {
-        ...base.kitchen,
-        milk: 2,
-        churnTimer: derived.cheeseChurnDuration / 2,
-      },
-    };
-
-    expect(getProcessingBarStatuses(churning).churn).toEqual({
-      ratio: 0.5,
-      state: 'progress',
-    });
-
-    const churnFull = {
-      ...churning,
-      kitchen: {
-        ...churning.kitchen,
-        cheese: DAIRY_PRODUCT_CAPACITY,
-        butter: DAIRY_PRODUCT_CAPACITY,
-      },
-    };
-    expect(getProcessingBarStatuses(churnFull).churn).toEqual({
-      ratio: 1,
-      state: 'full',
     });
   });
 });

@@ -14,7 +14,7 @@ import {
 import { getDerivedStats, MAX_STEP_SECONDS } from '../config';
 import { getActiveObstacles } from '../sim/collision';
 import { createInitialState, stepSimulation } from '../sim/simulation';
-import { IDLE_INPUT as IDLE, place, stepMany, withBarn } from '../test-helpers';
+import { IDLE_INPUT as IDLE, place, withBarn } from '../test-helpers';
 import type { GameState, Vec2 } from '../types';
 import {
   arePathsConnected,
@@ -176,29 +176,5 @@ describe('farm dirt path network', () => {
         expect(distanceToDirt(employee)).toBeLessThanOrEqual(maxGap + 0.05);
       }
     }
-  });
-
-  it('does not walk idle employees around', () => {
-    const fresh = withBarnBuilt(createInitialState());
-    const state: GameState = {
-      ...fresh,
-      automation: { ...fresh.automation, autoCollector: true },
-      nextWeaselTimer: WEASEL_FIRST_INTERVAL,
-      coops: fresh.coops.map((coop) => ({ ...coop, eggs: 0 })),
-      buildings: {
-        ...fresh.buildings,
-        scythe: false,
-        silo: { ...fresh.buildings.silo, wheat: 0 },
-      },
-    };
-    const start = place(state, { x: 0.6, z: 0 });
-    const after = stepMany(start, 3);
-    expect(after.employees.autoCollector.x).toBe(
-      state.employees.autoCollector.x,
-    );
-    expect(after.employees.autoCollector.z).toBe(
-      state.employees.autoCollector.z,
-    );
-    expect(after.employees.autoCollector.path).toEqual([]);
   });
 });

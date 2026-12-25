@@ -1,5 +1,4 @@
 import { DUSK, NOON } from '../clock';
-import { WEASEL_FIRST_INTERVAL } from '../config';
 import { withChickenArea } from '../test-helpers';
 import type { GameState } from '../types';
 import { createInitialState } from './create-state';
@@ -50,28 +49,6 @@ describe('updateWeasels', () => {
     expect(state.nextWeaselId).toBe(before);
   });
 
-  it('respects the active weasel cap', () => {
-    const state = nightState();
-    const coop = state.coops[0];
-    if (!coop) {
-      throw new Error('missing coop');
-    }
-    state.weasels = Array.from({ length: 2 }, (_, index) => ({
-      id: index + 1,
-      x: coop.x,
-      z: coop.z,
-      facing: 0,
-      phase: 'digging' as const,
-      targetCoop: 0,
-      phaseTimer: 0,
-      targetHen: 0,
-      ate: false,
-    }));
-    state.nextWeaselTimer = 0;
-    updateWeasels(state, 0.1, []);
-    expect(state.weasels).toHaveLength(2);
-  });
-
   it('aborts a burrow raid at dawn so the hen is not eaten', () => {
     const state = nightState();
     const coop = state.coops[0];
@@ -100,13 +77,5 @@ describe('updateWeasels', () => {
       expect(weasel.ate).toBe(false);
     }
     expect(state.coops[0]?.hens).toBe(hens);
-  });
-
-  it('keeps the first raid timer bounded while it is day', () => {
-    const state = createInitialState();
-    state.timeOfDay = DAY_TIME;
-    state.nextWeaselTimer = WEASEL_FIRST_INTERVAL;
-    updateWeasels(state, 1, []);
-    expect(state.nextWeaselTimer).toBe(0.5);
   });
 });

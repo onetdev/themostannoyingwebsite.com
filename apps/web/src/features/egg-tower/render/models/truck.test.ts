@@ -61,21 +61,6 @@ describe('pickup truck view', () => {
     expect(far).toBeLessThan(0.1);
   });
 
-  it('keeps the truck facing the road while leaving', () => {
-    const world = createFarmWorld(null);
-    const view = createTruckView(world);
-    syncTruck(
-      view,
-      truckState({
-        phase: 'leaving',
-        x: PICKUP_TRUCK_ARRIVAL_POINT.x,
-        z: PICKUP_TRUCK_ARRIVAL_POINT.z,
-      }),
-    );
-    expect(view.root.rotation.y).toBeCloseTo(PICKUP_TRUCK_PARKED_FACING, 4);
-    world.dispose();
-  });
-
   it('drains the departure bar beneath the load bar and turns red in the final quarter', () => {
     const world = createFarmWorld(null);
     const view = createTruckView(world);

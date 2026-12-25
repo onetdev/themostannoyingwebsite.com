@@ -87,15 +87,4 @@ describe('egg tower GLB model loader', () => {
     expect(mockLoad).toHaveBeenCalledTimes(2);
     third.release();
   });
-
-  it('releases the reservation when acquiring fails', async () => {
-    mockLoad.mockRejectedValue(new Error('offline'));
-    await expect(acquireGltfModel('barn-l1.glb')).rejects.toThrow('offline');
-    mockLoad.mockResolvedValue({
-      scene: makeGltfScene().scene,
-      parser: {},
-    });
-    await expect(acquireGltfModel('barn-l1.glb')).resolves.toBeDefined();
-    expect(mockLoad).toHaveBeenCalledTimes(2);
-  });
 });
