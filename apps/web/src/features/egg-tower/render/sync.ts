@@ -110,7 +110,7 @@ function getChickenStates(
   return next;
 }
 
-interface ChickenSyncContext {
+export interface ChickenSyncContext {
   coopIndex: number;
   coopX: number;
   coopZ: number;
@@ -119,7 +119,7 @@ interface ChickenSyncContext {
   raid: { weasel: WeaselState; henIndex: number; dragging: boolean } | null;
 }
 
-function syncChicken(
+export function syncChicken(
   bird: THREE.Group,
   chicken: ChickenWanderState | undefined,
   birdIndex: number,
@@ -140,12 +140,10 @@ function syncChicken(
   if (!visible || !chicken) {
     return;
   }
-  // Chicken navigation bounds are local to the coop yard center; positions
-  // are rendered in world space around the coop.
-  const worldX = coopX + chicken.x;
-  const worldZ = coopZ + chicken.z;
-  bird.position.x = worldX;
-  bird.position.z = worldZ;
+  // Chickens are mounted under the coop root, so their wander coordinates are
+  // already local to the yard center.
+  bird.position.x = chicken.x;
+  bird.position.z = chicken.z;
   bird.position.y =
     COOP_CHICKEN_Y +
     Math.abs(Math.sin(elapsed * 6 + coopIndex + birdIndex)) * 0.025;
@@ -174,9 +172,11 @@ function applyChickenRaid(
   bird: THREE.Group,
   { chicken, coopX, coopZ, raid, dragging }: ChickenRaidOptions,
 ): void {
-  const worldX = coopX + chicken.x;
-  const worldZ = coopZ + chicken.z;
-  const facing = Math.atan2(raid.x - worldX, raid.z - worldZ);
+  // The weasel lives in world coordinates; the chicken is a child of the coop
+  // root, so convert the burrow point into coop-local space.
+  const raidX = raid.x - coopX;
+  const raidZ = raid.z - coopZ;
+  const facing = Math.atan2(raidX - chicken.x, raidZ - chicken.z);
   if (raid.phase === 'digging') {
     // Startled little hop in place while the ground rumbles under it.
     bird.position.y += Math.abs(Math.sin(raid.phaseTimer * 18)) * 0.06;
@@ -188,8 +188,8 @@ function applyChickenRaid(
   }
   const pull = Math.min(1, Math.max(0, raid.phaseTimer / WEASEL_GRAB_SECONDS));
   const ease = pull * pull * (3 - 2 * pull);
-  bird.position.x = worldX + (raid.x - worldX) * ease;
-  bird.position.z = worldZ + (raid.z - worldZ) * ease;
+  bird.position.x = chicken.x + (raidX - chicken.x) * ease;
+  bird.position.z = chicken.z + (raidZ - chicken.z) * ease;
   bird.position.y = COOP_CHICKEN_Y + (-0.35 - COOP_CHICKEN_Y) * ease;
   bird.rotation.y = facing;
   bird.scale.setScalar(1 - 0.4 * ease);
