@@ -4,20 +4,27 @@ HUD/drawers, progress bars, visual feedback, audio summary and the model
 showcase. Gameplay rules live in [`gameplay.md`](gameplay.md); technical
 render/audio internals in [`architecture.md`](architecture.md).
 
-## HUD and drawers
+## HUD regions (v2)
 
-- All farm info lives inside the game frame. A compact HUD shows cash, loan,
-  queue, carrying (eggs, wheat, milk), silo stock, active marketing countdown
-  and day/night with hover tooltips, plus a `No wheat — hens are not laying`
-  warning. The front-customer badge shows the current order.
-- The HUD shows day/night with a sun/moon icon, phase label, day number and
-  cycle progress, and three dots under the cash badge for the negative-day
-  streak.
-- An icon rail toggles slide-over drawers: loans, farm buildings (coop, cattle,
-  upgrades, lamps, data center), staff, progress and help, a fullscreen toggle
-  (`F` also toggles fullscreen on the game frame) and the reset button (with
-  confirmation dialog; reset creates a fresh farm). There is no external side
-  panel.
+The HUD is an HTML overlay split into the five spec regions; each is a small
+component under `components/hud/`:
+
+- **Top-left:** cash (icon + value) and the day's **daily expense** (icon +
+  value, red only when today's spending outruns today's income — the `isNetBurn`
+  ledger); hover tooltips show both income and expense.
+- **Top-right (vertical rail):** overlay triggers — Loans, Buildings, Employees,
+  Stats, Audio, Help — then Fullscreen and Restart (immediate). Fullscreen is
+  also `G`.
+- **Bottom-left:** feed of the 3 most recent notable events (purchases, truck
+  arrived/sold/departed, weasel raid, loan milestone, customer exploded, day
+  rollover). Transient UI ring buffer, not saved.
+- **Bottom-centre:** canvas radial day-night wheel rotating with `timeOfDay` +
+  pause/play and 1×/2×/3× speed controls. Opening an overlay auto-pauses and
+  restores the prior speed on close.
+- **Bottom-right:** six conditional status icons, hidden when inactive: no-wheat,
+  queue-full, egg-storage-full (red), truck-parking (green), dairy-full (red),
+  marketing-active (green, flashes in the final 20%).
+- The game-over overlay is unchanged.
 - The frame follows the window aspect ratio clamped between 4:5 (portrait
   phones) and 16:9 (ultrawide), fitted to content width and visible viewport
   height below the frame's offset. Browser fullscreen fills the viewport

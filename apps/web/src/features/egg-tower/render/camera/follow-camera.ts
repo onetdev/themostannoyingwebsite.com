@@ -62,8 +62,6 @@ export interface FollowCamera {
   cellsClamp(): CellsClamp;
   /** Ground-plane hit point for an NDC coordinate, or null above horizon. */
   groundPoint(ndcX: number, ndcY: number): Vec2 | null;
-  /** Ground rectangle covered by the viewport (for debug/shadow helpers). */
-  groundRect(): { minX: number; maxX: number; minZ: number; maxZ: number };
 }
 
 function easeOutCubic(t: number): number {
@@ -236,31 +234,6 @@ export function createFollowCamera(
       return { min: MIN_VISIBLE_CELLS, max: maxCells() };
     },
     groundPoint,
-    groundRect() {
-      let minX = Infinity;
-      let maxX = -Infinity;
-      let minZ = Infinity;
-      let maxZ = -Infinity;
-      for (const [sx, sz] of [
-        [-1, -1],
-        [1, -1],
-        [1, 1],
-        [-1, 1],
-      ] as const) {
-        const point = groundPoint(sx, sz);
-        if (!point) {
-          continue;
-        }
-        minX = Math.min(minX, point.x);
-        maxX = Math.max(maxX, point.x);
-        minZ = Math.min(minZ, point.z);
-        maxZ = Math.max(maxZ, point.z);
-      }
-      if (!Number.isFinite(minX)) {
-        return { minX: focus.x, maxX: focus.x, minZ: focus.z, maxZ: focus.z };
-      }
-      return { minX, maxX, minZ, maxZ };
-    },
   };
 }
 

@@ -18,6 +18,8 @@ center.
 | [`docs/ui.md`](docs/ui.md)                     | HUD, drawers, progress bars and visual feedback                  |
 | [`docs/architecture.md`](docs/architecture.md) | Code layout, state flow, rendering, audio, GLB and map export    |
 | [`docs/changelog.md`](docs/changelog.md)       | Working add/remove list for the current map/content pass         |
+| [`docs/v2-plan.md`](docs/v2-plan.md)           | World/lighting/core-systems v2 rework plan + locked decisions    |
+| [`docs/v2-worklog.md`](docs/v2-worklog.md)     | Running v2 implementation worklog (read before resuming)         |
 
 ## Commands
 
@@ -31,7 +33,9 @@ pnpm --filter @maw/web exec jest src/features/egg-tower
 
 ## Controls
 
-- `WASD` / arrow keys: move the worker.
-- Tap / click the ground: walk / pathfind to that point.
-- `F`: toggle fullscreen on the game frame.
+- `WASD` / arrow keys: move the worker (screen-relative to the camera yaw).
+- Click the ground: pathfind to that cell (pad clicks pathfind to the pad).
+- Right-drag or `Q` / `E`: rotate the camera 90°. Scroll or `R`/`F` (and
+  `PageUp`/`PageDown`): zoom.
+- `G`: toggle fullscreen. `F3`: dev menu (WIRED/REDPILL, time override, speed).
 - Walking close to a station performs its interaction automatically.

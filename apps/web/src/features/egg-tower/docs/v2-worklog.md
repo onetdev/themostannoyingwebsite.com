@@ -25,7 +25,7 @@ Commands & results / Blockers.
 | 2 nav rollout                 | done   | unified `game/nav` cell grid + subgrid; worker/employees/cat + truck yield wired; old worker-path deleted  |
 | 3 HUD rework                  | done   | top-left cash+expense, vertical rail, 3-event feed, canvas wheel + pause/speed, 6 status icons, auto-pause |
 | 4 debug                       | done   | F3 dev menu + REDPILL nav permission quads from the unified grid                                           |
-| 5 cleanup/docs                | todo   | delete dead code, rewrite docs                                                                             |
+| 5 cleanup/docs                | done   | dead code removed; docs rewritten; final suite + biome + types green                                       |
 
 ## 2026-12-25 — session start
 
@@ -165,6 +165,35 @@ Commands & results / Blockers.
 - `pnpm exec jest src/features/egg-tower` → 94 suites, 717 tests passed.
 - Biome on touched files → clean (pre-existing EggTowerGame complexity warnings only).
 
-**Next:**
+**Next at session 5 end:** Phase 5 cleanup + docs.
 
-- Phase 5: cleanup + docs rewrite (architecture, map, gameplay, ui, README), final full suite + biome + types, manual browser FPS check at 60/144 Hz.
+## 2026-12-25 — session 6 (Phase 5 cleanup + docs)
+
+**Status:** Phase 5 complete — v2 rework phases 0–5 done.
+
+**Done:**
+
+- Removed unused `groundRect` helper from `render/camera/follow-camera.ts` and
+  the retired island palette colours from `render/core/materials.ts`.
+- Rewrote docs for v2: `architecture.md` (clock/world/nav modules, v2 camera,
+  static shadow frustum, sky/terrain pipeline), `gameplay.md` (120 s clock,
+  0.25/0.5/0.75 phases, night window, controls, cheats), `ui.md` (five HUD
+  regions), `state.md` (save v7 + clock/ledger fields, transient playback),
+  `map.md` (surface matrix), `economy.md` / `buildings.md` (120 s day, 60 s
+  half-day), `README.md` (new controls + plan/worklog links).
+- Biome/type/test sweep across the feature.
+
+**Commands & results:**
+
+- `pnpm --filter @maw/web run check-types` → clean.
+- `pnpm exec jest src/features/egg-tower` → 94 suites, 717 tests passed.
+- `pnpm exec biome check src/features/egg-tower` → 0 errors, 6 pre-existing
+  complexity warnings (EggTowerGame, loan-panel, path-network, persistence).
+
+**Open (not blocking):**
+
+- Manual browser FPS check at 60/144 Hz + zoom extremes with 8 lamp point lights
+  (fallback to additive halos if needed) still to run on
+  `local.themostannoyingwebsite.com`.
+- Untracked `systemrefactor` notes file left in the feature folder (user's
+  original spec notes; can be deleted if not wanted).

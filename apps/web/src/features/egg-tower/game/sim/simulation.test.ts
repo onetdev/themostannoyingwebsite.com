@@ -1,4 +1,4 @@
-import { DAWN, DAY_LENGTH_SECONDS, DUSK } from '../clock';
+import { DAWN, DAY_LENGTH_SECONDS } from '../clock';
 import {
   AUTOMATION_DEFINITIONS,
   COOP_CAPACITY_PER_LEVEL,

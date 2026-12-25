@@ -22,17 +22,18 @@
 
 ## Saved payload
 
-- Format: `{ state: { game }, version }` under the current save key (set with
-  the current schema version). v6 is a fresh schema: only saves written with
-  this exact version are read, and older save keys/versions fall back to a
-  fresh `createInitialState()` farm instead of being migrated.
+- Format: `{ state: { game }, version }` under `egg-tower-save-v7`. v7 is a
+  fresh schema: only saves written with this exact version are read, and older
+  save keys/versions (including v6) fall back to a fresh `createInitialState()`
+  farm instead of being migrated.
 - Persisted progression: wallet, loans, upgrades, automation (including the
   feeder/cat hires and the harvester machine flag), stats, buildings (barn,
   chicken area, bakery, cold cellar, cattle area, well, dog house, pier,
   storage pad tiers, trash bin level/units, silo level/wheat), the single
   coop level, cows/milk stock, kitchen/stand stock, individual lamp
   purchases, active marketing timer, request-truck cooldown, data-center
-  level, RNG state, elapsed, cheats, trash-can level and trash contents.
+  level, RNG state, `elapsed`, `timeOfDay`, `day`, the daily ledger
+  (`incomeToday`/`expenseToday`), cheats, trash-can level and trash contents.
 - Invalid or missing fields fall back to fresh-state defaults per field; an
   invalid or foreign-version save as a whole falls back to a fresh farm, so a
   stale or hand-edited save can never break the simulation.
@@ -44,6 +45,8 @@
 - Reset creates a fresh farm via `createInitialState()`; a saved
   `gameOver: true` state persists and still shows the game-over overlay on
   reload.
+- Playback state (paused, 1×/2×/3× speed, auto-pause) is transient
+  (`stores/clock-controls.ts`) and deliberately not saved.
 
 ## Layout/config descriptors
 

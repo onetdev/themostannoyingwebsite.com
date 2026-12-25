@@ -30,9 +30,12 @@ egg-tower/
     station-registry.ts    station descriptors, positions and lookup
     stations.ts            station banking/completion, re-exports registry
     test-helpers.ts        shared simulation test fixtures
+    clock/                 normalized timeOfDay clock, day counter, phases, sleep
+    world/                 authored surface matrix (grass/dirt/path_with_rocks/sidewalk/road/water) + base permissions
+    nav/                   unified cell nav grid (permissions, A*, nearest walkable, vehicle conflict) + subgrid actor navigator
     config/                balance constants, layout, progression tables, derived stats
     layout/                1×1 tile grid helpers, authored tile map, off-grid ColliderBoxes, dirt path network
-    economy/               money/loans/payroll helpers, generic goods stock helpers
+    economy/               money/loans/payroll helpers, day ledger, generic goods stock helpers
     sim/                   simulation tick and subsystems
       simulation.ts        public stepSimulation entry
       sim-tick.ts          per-tick orchestrator (clones state, delegates)
@@ -46,17 +49,20 @@ egg-tower/
       sim-employees.ts     employee dispatch
       sim-truck.ts         pickup truck lifecycle
       weasels.ts           nocturnal weasel raids
-      targeting.ts         click-to-move target and path planning
+      targeting.ts         click-to-move target and path planning (nav grid)
       collision.ts         obstacles and movement resolution
-      worker-path.ts       grid A* pathfinding
-      day-cycle.ts         day/night clock
+      day-rollover.ts      dawn rollover: day++, ledger reset, wages
       employees/           one route per hired role
   render/                  three.js scene and model builders
     scene.ts               scene composition and tick entry
     sync.ts                syncs scene views from simulation state
-    debug-overlay.ts       redpill overlay
-    core/                  world, materials, geometry, textures, camera, camera-fit,
-                           shadow-camera, layouts, sprites, day-night
+    debug-overlay.ts       redpill overlay (grid, labels, obstacles, pads, paths, nav layer)
+    camera/                ortho follow camera (yaw snaps, zoom), shared yaw/billboard state, static shadow frustum
+    input/                 grid picker (pad/entity/ground/nearest) and camera controls
+    sky/                   gradient sky dome + procedural stars
+    world/                 merged atlas island BufferGeometry, procedural atlas, water plane
+    debug/                 redpill nav permission quad layer
+    core/                  shared materials/geometry, layouts, sprites, day-night palette
     glb/                   GLB loader, direct mount, state-driven bindings
     models/                runtime scaffolding and procedural prop builders
     actors/                animated actors (customers, employees, chickens, flights, coins, bubbles)
@@ -99,8 +105,10 @@ egg-tower/
 ## Rendering
 
 - `components/EggTowerScene.tsx` is the only `next/dynamic` boundary to three.js
-  (`ssr: false`); `render/scene.ts` builds the renderer, lights, fog, camera and
-  world, and exposes the tick loop.
+  (`ssr: false`); `render/scene.ts` builds the renderer, lights, sky dome, fog,
+  v2 follow camera and world, and exposes the tick loop. The scene pump skips the
+  tick while paused/auto-paused and scales `deltaSeconds` by the speed multiplier
+  (`stores/clock-controls.ts`).
 - `render/sync.ts` maps simulation state to scene views each frame (models,
   actors, progress bars, labels). Every model family mounts authored GLBs under
   `public/assets/egg-tower/models/`; TS only supplies runtime scaffolding
@@ -113,28 +121,30 @@ egg-tower/
   drives sky, sun and ambient colors from `elapsed` with no saved state and
   darkens unlit night areas, while individually purchased lamps light their
   zones.
-- Camera: `core/camera.ts` owns a rigid follow rig (fixed pitch and offset, only
-  translates). It exposes `groundRect()` — the ground rectangle under the
-  viewport — which both the shadow fitter and the clamp consume.
-  `core/camera-fit.ts` clamps the focus per axis so the view stays inside
-  `FARM_BOUNDS` _where the viewport leaves slack_: a 16:9 view is ~38 units wide
-  against a 28-unit farm, so the horizontal axis keeps following while the depth
-  axis clamps. `keepWorkerVisible` then blends the focus back towards the worker
-  whenever the clamp would push it past 85% of the half-viewport, so the player
-  never leaves the screen at any aspect ratio. This intentionally allows a small,
-  bounded amount of decor overscan at the fences.
-- Shadow camera (`core/shadow-camera.ts`): the sun's orthographic frustum used to
-  be a fixed 36×36 box at `target (0, 0, -2)`, smaller than the farm and far
-  smaller than a wide viewport, so anything outside it skipped the shadow lookup
-  entirely and shadows vanished at the map edges. It is now refitted every frame
-  to the visible ground rectangle expanded along the light direction by the
-  tallest caster (`SHADOW_CASTER_HEIGHT`), with the centre snapped to whole
-  shadow texels to stop shimmer while the camera translates. Coverage of on-screen
-  ground is 100% at every worker position, aspect ratio and time of day, at a
-  texel size finer than a whole-map frustum would give.
-- Ground: `ground-textures.ts` bakes grass and the dirt path union into one
-  procedural canvas texture on the single ground mesh, avoiding per-patch
-  z-fighting. The bake is 4K where the GPU allows and 2K on smaller hardware.
+- Camera: `render/camera/follow-camera.ts` owns an orthographic rig that always
+  centres on the player with frame-rate-independent exponential glide. It has
+  four discrete yaw orientations (base diagonal −π/4 + 90° steps) switched with
+  an eased ~0.3 s snap, and zoom expressed as the visible horizontal cell span
+  clamped between 6 cells and the island footprint + 20% (`viewHeight` = frustum
+  size; no physical camera distance change). `camera-state.ts` publishes the
+  current yaw to billboards and keyboard movement. The old bounds clamp and
+  camera-fit were deleted.
+- Shadow camera (`render/camera/shadow-frustum.ts`): a static orthographic
+  frustum sized once for the whole island plus the tallest caster, placed along
+  the current sun direction and only resized when the map changes — no per-frame
+  refit. Sun intensity and `shadow.intensity` fade to zero at night while
+  `castShadow` stays enabled.
+- Sky & lighting: `render/sky/sky-dome.ts` draws a one-draw-call gradient dome
+  with procedural hash stars; `core/day-night.ts` is the pure palette/sun-arc
+  curve (30° tilt off zenith, east→west) that drives the dome, sun, fill and
+  fog. `core/materials.ts` applies it to the real directional/hemisphere/ambient
+  lights.
+- Terrain: `game/world/surface-map.ts` is a sparse 1×1 cell surface matrix;
+  `render/world/island.ts` builds one merged atlas-textured `BufferGeometry`
+  (top quads + perimeter side walls down to y=−2), `render/world/atlas.ts` is a
+  small seeded procedural atlas, and `render/world/water.ts` is the surrounding
+  water plane. The old baked 8K ground texture and rounded island slab were
+  deleted.
 - Worker occlusion outline (`render/worker-outline.ts`): after the main scene
   render, two depth/stencil passes mark the worker's footprint in the stencil
   buffer and draw inflated back faces with a `GreaterDepth` test where the
@@ -205,10 +215,12 @@ egg-tower/
 
 ## Pond life
 
-- `render/actors/nav-grid.ts` holds the shared grid A*, reachable-cell
-  collection, line-of-sight simplification and seeded helpers; `chicken-nav.ts`
-  is a coop-yard adapter over it and `pond-nav.ts` is the pond adapter
-  (elliptical water domain, pier deck as an obstacle while built).
+- `game/nav/subgrid.ts` holds the fine-grained sub-cell grid A*, reachable-cell
+  collection, line-of-sight simplification and seeded helpers used by the
+  coop-yard and pond domains (the cell-level `game/nav/nav.ts` handles the main
+  farm: worker, employees, cat, picker, vehicle conflict); `chicken-nav.ts` is a
+  coop-yard adapter and `pond-nav.ts` is the pond adapter (elliptical water
+  domain, pier deck as an obstacle while built).
 - `render/actors/duck-swim.ts` runs the duck's cruise → decelerate → rest →
   replan state machine with accel/decel; `fish-school.ts` idles and converges
   on crumb points; `render/models/pond-life.ts` owns the meshes, crumb arcs,

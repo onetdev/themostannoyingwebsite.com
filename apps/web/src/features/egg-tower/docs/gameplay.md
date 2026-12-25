@@ -7,28 +7,33 @@ roles in [`automation.md`](automation.md); HUD/feedback in [`ui.md`](ui.md).
 
 ## Day / night cycle
 
-- A day-night cycle runs every **120 seconds** (`DAY_NIGHT_CYCLE_SECONDS`):
-  sky color, sun direction, ambient light and a warm dusk tint shift from
-  daytime through sunset to a **deep, dark night** and back, derived from
-  `elapsed` with no saved state (`game/sim/day-cycle.ts`; renderer
-  `day-cycle.ts`). One real-world minute is one in-game day (`DAY_SECONDS =
-  60`).
-- The night window is the **midnight core**, phase `0.6–0.95`
-  (`NIGHT_START_PHASE` / `NIGHT_END_PHASE`). The clock can be pinned to
-  midnight or noon with the `whatwedointheshadows` / `itshighnoon` cheats.
+- The clock is a normalized `timeOfDay` running `0..1` around one **120-second**
+  day (`DAY_LENGTH_SECONDS = 120`): `0.0` midnight, `0.25` dawn, `0.5` noon,
+  `0.75` dusk (`game/clock/clock.ts`). A day starts at dawn; crossing `0.25`
+  increments the integer `day` counter and resets the daily ledger.
+- The same clock drives the sky gradient/sun arc, shadows, ambient fill, the
+  bottom-centre day-night wheel, the daily expense tick and marketing decay.
+  A monotonic `elapsed` (simulated seconds) stays alongside it for animations
+  and stat-history sampling.
+- **Playback:** the game can be paused and run at 1× / 2× / 3× (transient
+  runtime controls, not saved). Opening an overlay auto-pauses and restores the
+  previous speed on close.
+- **Night window:** dusk `0.75` through midnight to dawn `0.25`. The clock can
+  be pinned to midnight or noon with the `whatwedointheshadows` / `itshighnoon`
+  cheats (or the F3 dev menu).
 - **Night effects:**
   - Weasels only raid at night: no new weasels spawn during the day, and any
     weasel still digging its way out retreats at dawn.
   - No new customers arrive at night; customers already in the queue stay in
     line and keep their normal patience.
-  - The sky, ambient and hemisphere light drop significantly darker so unlit
-    areas are dim and **lit lamp posts matter for visibility** (warm additive
-    lantern halo and point-light pool fading with `getNightness`).
-  - The **Sleep** pad (12.2, 22) appears in the evening (`phase >= 0.6`); using
-    it is free, skips the night (advances to morning, phase 0.25) and dismisses
-    the customer queue.
-- The HUD shows a sun/moon widget with phase label, day number and cycle
-  progress.
+  - The sun fades out and shadows fade off (`shadow.intensity` → 0, with
+    `castShadow` staying enabled) as a readable cool-blue moonlight fill takes
+    over; lamp posts remain warm accents and point-light pools.
+  - The **Sleep** pad appears in the evening (`timeOfDay >= DUSK`); using it is
+    free, skips to the next dawn (day rollover + wages) and dismisses the
+    customer queue.
+- The bottom-centre HUD shows the radial day-night wheel; the top-left shows
+  the day's income/expense ledger (red while net-burning).
 
 ## Starter farm
 
@@ -190,11 +195,18 @@ roles in [`automation.md`](automation.md); HUD/feedback in [`ui.md`](ui.md).
 
 ## Controls
 
-- `WASD` / arrow keys: move the worker.
-- Tap / click the ground: walk to that point (A* pathfinds around building
-  collision boxes inside the farm bounds).
-- `F`: toggle fullscreen on the game frame (ignored while typing or in
-  dialogs; `Esc` exits fullscreen natively).
+- `WASD` / arrow keys: move the worker (screen-relative, rotated by the
+  current camera yaw).
+- Tap / click the ground: walk to that cell (grid A* pathfinds around live
+  colliders; clicking a blocked cell bumps to the nearest walkable cell within
+  4 cells). Clicking a purchase pad pathfinds there so arrival starts its
+  dwell.
+- Right-click drag (or `Q` / `E`): rotate the camera by 90° (eased snap).
+- Scroll wheel / `R` / `PageUp` (zoom in) and `F` / `PageDown` (zoom out).
+- `G`: toggle fullscreen on the game frame. `Esc` closes drawers.
+- `F3`: hidden dev menu (WIRED/REDPILL, time override, speed).
+- Opening any drawer or modal blocks canvas input and auto-pauses; closing
+  restores the previous speed.
 - Walking close to a station performs its interaction automatically.
 
 ## Cheat codes
@@ -212,23 +224,24 @@ case-insensitively:
 - `toobigtofail` — erases every taken loan (marks it fully paid and all
   milestones reached) without changing wallet, earnings or stats; the data
   center unlocks as if the loans had been repaid.
-- `redpill` — toggles the debug overlay: walkable farm bounds, the 1×1 tile
-  grid, exact building collision boxes filled with red diagonal hatching,
-  purchase pad boxes, worker footprint, AI/chicken pathfinding target points,
-  employee/weasel pathway lines and a live FPS readout in the canvas corner.
+- `redpill` — toggles the debug overlay: nav permission quads from the unified
+  grid (green walkable / amber driveable / blue swimmable / red blocked), the
+  1×1 tile grid with `(x, z)` labels, building collision boxes with red
+  diagonal hatching, purchase pad boxes, worker footprint, AI target points,
+  employee/weasel pathways and a live FPS readout.
 - `kaboomerang` — instantly explodes every mad customer who already gave up
   waiting and is walking home angry (`phase === 'leaving' &&
   leaveReason === 'angry'`, plus any waiting customer whose anger has reached 1
   before the next tick). Waiting and happily served customers are untouched; no
   reward and no penalty. Spawns a short orange burst and increments
   `stats.customersExploded`.
-- `whatwedointheshadows` — toggles a clock lock at midnight (phase `0.75`):
+- `whatwedointheshadows` — toggles a clock lock at midnight (`timeOfDay 0`):
   lighting, HUD phase, weasel raids and the night customer pause behave as
-  night regardless of `elapsed`, while day numbers and timers keep advancing.
-  Typing it again releases the lock; typing `itshighnoon` switches the lock.
-- `itshighnoon` — toggles a clock lock at noon (phase `0.25`): daylight
-  lighting and normal daytime spawning apply regardless of `elapsed`. The lock
-  persists in `cheats.timeOverride`.
+  night while the clock keeps advancing underneath. Typing it again releases
+  the lock; typing `itshighnoon` switches the lock.
+- `itshighnoon` — toggles a clock lock at noon (`timeOfDay 0.5`): daylight
+  lighting and normal daytime spawning apply. The lock persists in
+  `cheats.timeOverride`.
 - `youspinmeround` — viewer-only command that opens the **Model showcase**
   dialog (`render/showcase/showcase.ts`): every model family spinning in place
   on a grid (`Object | Lv 1..5`). Only three rows are visible at a time;

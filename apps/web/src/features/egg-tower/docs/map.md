@@ -26,6 +26,16 @@ descriptors by `pnpm --filter @maw/web run map:egg-tower` (drift checked by
 
 ## Terrain
 
+The runtime terrain is the authored sparse **surface matrix**
+(`game/world/surface-map.ts`): every integer cell carries one of `grass`,
+`dirt`, `path_with_rocks`, `sidewalk`, `road` or `water` (`null` = void outside
+the island). It is derived from the same shared tile descriptors listed below,
+and is the single source for the merged island mesh, the unified nav grid
+(`game/nav/nav.ts`) and the REDPILL permission overlay. The pond is painted as
+`water` cells; the crosswalk is a `sidewalk` cell that only vehicles may drive
+over. Buildings, props, fences and actors are overlays and are never baked into
+the island mesh.
+
 | Cell            | Tile rect (x, y, w × h) | Label / rule                                                                                                                             |
 | --------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | `grass-west`    | 0, 0, 6.0 × 33.0        | GRASS WITH TREES · non-walkable decor                                                                                                    |
