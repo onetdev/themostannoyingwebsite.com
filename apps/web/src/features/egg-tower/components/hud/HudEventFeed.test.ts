@@ -1,11 +1,12 @@
 jest.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }));
 
+import en from '../../i18n/en';
 import { eventToFeedEntry } from './HudEventFeed';
 
 describe('eventToFeedEntry', () => {
   it('maps notable events to feed entries and ignores the rest', () => {
     expect(eventToFeedEntry({ type: 'truck-arrived', x: 0, z: 0 })).toEqual({
-      key: 'feed.truckArrived',
+      key: 'hud.feed.truckArrived',
     });
     expect(
       eventToFeedEntry({
@@ -17,9 +18,9 @@ describe('eventToFeedEntry', () => {
         x: 0,
         z: 0,
       }),
-    ).toEqual({ key: 'feed.truckSold', values: { count: 4 } });
+    ).toEqual({ key: 'hud.feed.truckSold', values: { count: 4 } });
     expect(eventToFeedEntry({ type: 'day-rolled', day: 3 })).toEqual({
-      key: 'feed.dayRolled',
+      key: 'hud.feed.dayRolled',
       values: { day: 3 },
     });
     expect(
@@ -28,7 +29,7 @@ describe('eventToFeedEntry', () => {
         stationId: 'tool-scythe',
         kind: 'scythe',
       }),
-    ).toEqual({ key: 'feed.purchase', values: { station: 'tool-scythe' } });
+    ).toEqual({ key: 'hud.feed.purchase', values: { station: 'tool-scythe' } });
     expect(
       eventToFeedEntry({
         type: 'egg-transfer',
@@ -39,5 +40,52 @@ describe('eventToFeedEntry', () => {
         cooked: false,
       }),
     ).toBeNull();
+  });
+});
+
+describe('event feed translation keys', () => {
+  function get(path: string): unknown {
+    return path
+      .split('.')
+      .reduce<unknown>(
+        (acc, key) =>
+          acc && typeof acc === 'object'
+            ? (acc as Record<string, unknown>)[key]
+            : undefined,
+        en,
+      );
+  }
+
+  it('resolves every produced feed key in the eggTower bundle', () => {
+    const samples = [
+      { type: 'purchase-complete', stationId: 'x', kind: 'scythe' },
+      { type: 'truck-arrived', x: 0, z: 0 },
+      {
+        type: 'truck-sold',
+        count: 1,
+        gross: 1,
+        wallet: 1,
+        garnish: 0,
+        x: 0,
+        z: 0,
+      },
+      { type: 'truck-departed', x: 0, z: 0 },
+      { type: 'weasel-ate', coopIndex: 0, x: 0, z: 0, hensLeft: 1 },
+      {
+        type: 'loan-milestone',
+        offerId: 'small',
+        milestoneId: 'coopYard',
+        remaining: 1,
+      },
+      { type: 'customer-exploded', id: 1, x: 0, z: 0 },
+      { type: 'day-rolled', day: 2 },
+    ] as const;
+    for (const sample of samples) {
+      const entry = eventToFeedEntry(sample as never);
+      expect(entry).not.toBeNull();
+      if (entry) {
+        expect(typeof get(entry.key)).toBe('string');
+      }
+    }
   });
 });

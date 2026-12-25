@@ -107,8 +107,8 @@ describe('GameHud v2 regions', () => {
       <GameHud
         state={createInitialState()}
         feedEntries={[
-          { id: 1, key: 'feed.truckArrived' },
-          { id: 2, key: 'feed.truckSold', values: { count: 12 } },
+          { id: 1, key: 'hud.feed.truckArrived' },
+          { id: 2, key: 'hud.feed.truckSold', values: { count: 12 } },
         ]}
       />,
     );

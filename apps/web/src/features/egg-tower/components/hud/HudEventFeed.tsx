@@ -8,9 +8,20 @@ import type { SimulationEvent } from '../../game';
  * Transient UI ring buffer of the three most recent notable simulation events.
  * Not persisted; fed from the shell's simulation-event callback.
  */
+/** Literal translation keys owned by the event feed (under the `eggTower` namespace). */
+export type HudFeedKey =
+  | 'hud.feed.purchase'
+  | 'hud.feed.truckArrived'
+  | 'hud.feed.truckSold'
+  | 'hud.feed.truckDeparted'
+  | 'hud.feed.weaselAte'
+  | 'hud.feed.loanMilestone'
+  | 'hud.feed.customerExploded'
+  | 'hud.feed.dayRolled';
+
 export interface HudFeedEntry {
   id: number;
-  key: string;
+  key: HudFeedKey;
   values?: Record<string, string | number>;
 }
 
@@ -43,21 +54,21 @@ export function eventToFeedEntry(
 ): Omit<HudFeedEntry, 'id'> | null {
   switch (event.type) {
     case 'purchase-complete':
-      return { key: 'feed.purchase', values: { station: event.stationId } };
+      return { key: 'hud.feed.purchase', values: { station: event.stationId } };
     case 'truck-arrived':
-      return { key: 'feed.truckArrived' };
+      return { key: 'hud.feed.truckArrived' };
     case 'truck-sold':
-      return { key: 'feed.truckSold', values: { count: event.count } };
+      return { key: 'hud.feed.truckSold', values: { count: event.count } };
     case 'truck-departed':
-      return { key: 'feed.truckDeparted' };
+      return { key: 'hud.feed.truckDeparted' };
     case 'weasel-ate':
-      return { key: 'feed.weaselAte' };
+      return { key: 'hud.feed.weaselAte' };
     case 'loan-milestone':
-      return { key: 'feed.loanMilestone' };
+      return { key: 'hud.feed.loanMilestone' };
     case 'customer-exploded':
-      return { key: 'feed.customerExploded' };
+      return { key: 'hud.feed.customerExploded' };
     case 'day-rolled':
-      return { key: 'feed.dayRolled', values: { day: event.day } };
+      return { key: 'hud.feed.dayRolled', values: { day: event.day } };
     default:
       return null;
   }
