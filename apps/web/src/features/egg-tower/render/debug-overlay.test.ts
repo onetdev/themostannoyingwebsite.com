@@ -293,6 +293,23 @@ describe('debug overlay camera clamp and shadow footprint', () => {
     world.dispose();
   });
 
+  it('draws the player active path when the worker has a click-path', () => {
+    const world = createFarmWorld(null);
+    const overlay = createDebugOverlay(world);
+    const state = createInitialState();
+    state.cheats.debugPaths = true;
+    state.worker.path = [
+      { x: 1.5, z: 2.5 },
+      { x: 2.5, z: 3.5 },
+    ];
+    syncDebugOverlay(overlay, state);
+    const visibleSegments = overlay.pathSegments.filter((m) => m.visible);
+    const visibleMarkers = overlay.pathMarkers.filter((m) => m.visible);
+    expect(visibleSegments.length).toBeGreaterThanOrEqual(2);
+    expect(visibleMarkers.length).toBeGreaterThanOrEqual(2);
+    world.dispose();
+  });
+
   it('hides the shadow footprint while the overlay is off', () => {
     const world = createFarmWorld(null);
     const overlay = createDebugOverlay(world);

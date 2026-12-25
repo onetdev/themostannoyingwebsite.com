@@ -80,6 +80,7 @@ import {
 } from './sky/sky-dome';
 import { createSceneRuntime, syncSceneViews } from './sync';
 import { createWorkerOutline } from './worker-outline';
+import { updateWindUniforms } from './world/wind';
 
 export type { StationLabel, StationTitleResolver };
 
@@ -359,6 +360,9 @@ export function createFarmScene(
         feedLabel: options.resolvePondFeedLabel?.(),
       });
       applySceneLighting(world.scene, lighting, currentLighting);
+      if (world.wind) {
+        updateWindUniforms(world.wind, next.elapsed);
+      }
       updateSkyDome(skyDome, currentLighting, next.elapsed);
       followSkyDome(skyDome, camera);
       syncDebugOverlay(debugOverlay, next);

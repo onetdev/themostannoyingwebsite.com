@@ -14,6 +14,7 @@ import { CUSTOMER_ROAD, isOnCustomerRoadCorridor } from '../core/road-layout';
 import type { FarmWorld } from '../core/world';
 import { createAtlasTexture } from '../world/atlas';
 import { createWaterPlane } from '../world/water';
+import { applyWindSway, createWindUniforms } from '../world/wind';
 import { getWheatModelAssets } from './corn-model';
 import { createPerimeterFence } from './fence';
 
@@ -201,10 +202,13 @@ function addWheatField(world: FarmWorld) {
   scene.add(plantMesh);
 }
 
+/**
+ * Instanced forest belts flanking the farm. All trees share three InstancedMesh
+ * draw calls (trunk, crown, light crown) instead of ~180 individual meshes, and
+ * the crown materials get the wind vertex sway (see `world/wind.ts`).
+ */
 function addForestBoundary(world: FarmWorld, side: 'east' | 'west') {
-  const { gl, scene, geometries, materials } = world;
-  // Multi-row forest belts sit well outside the fence and extend past the
-  // viewport, so the screen stays filled when the worker stands at an edge.
+  const { scene, geometries, materials, wind } = world;
   const baseX = side === 'west' ? -16.4 : 16.4;
   const direction = side === 'west' ? -1 : 1;
   const rows = 4;
@@ -212,6 +216,13 @@ function addForestBoundary(world: FarmWorld, side: 'east' | 'west') {
     { length: 15 },
     (_, index) => FARM_BOUNDS.minZ - 1.6 + index * 2.6,
   );
+
+  interface TreeInstance {
+    x: number;
+    z: number;
+    scale: number;
+  }
+  const trees: TreeInstance[] = [];
   for (let row = 0; row < rows; row += 1) {
     const x = baseX + direction * row * 2.1;
     zPositions.forEach((z, index) => {
@@ -222,32 +233,59 @@ function addForestBoundary(world: FarmWorld, side: 'east' | 'west') {
       if (isOnCustomerRoadCorridor(treeZ)) {
         return;
       }
-      addMesh(gl, {
-        parent: scene,
-        geometry: geometries.cylinder,
-        program: materials.treeTrunk,
-        position: [x + jitterX, 0.55 * scale, treeZ],
-        scale: [0.3 * scale, 1.1 * scale, 0.3 * scale],
-      });
-      addMesh(gl, {
-        parent: scene,
-        geometry: geometries.sphere,
-        program: materials.treeCrown,
-        position: [x + jitterX, 1.55 * scale, treeZ],
-        scale: [1.5 * scale, 1.6 * scale, 1.5 * scale],
-      });
-      addMesh(gl, {
-        parent: scene,
-        geometry: geometries.sphere,
-        program: materials.treeCrownLight,
-        position: [
-          x + jitterX + 0.3 * scale,
-          1.95 * scale,
-          treeZ - 0.2 * scale,
-        ],
-        scale: [scale, 1.1 * scale, scale],
-      });
+      trees.push({ x: x + jitterX, z: treeZ, scale });
     });
+  }
+
+  const trunkMaterial = materials.treeTrunk;
+  const crownMaterial = materials.treeCrown.clone();
+  crownMaterial.userData.eggTowerOwned = true;
+  const crownLightMaterial = materials.treeCrownLight.clone();
+  crownLightMaterial.userData.eggTowerOwned = true;
+  if (wind) {
+    applyWindSway(crownMaterial, wind);
+    applyWindSway(crownLightMaterial, wind);
+  }
+
+  const trunks = new THREE.InstancedMesh(
+    geometries.cylinder,
+    trunkMaterial,
+    trees.length,
+  );
+  const crowns = new THREE.InstancedMesh(
+    geometries.sphere,
+    crownMaterial,
+    trees.length,
+  );
+  const crownLights = new THREE.InstancedMesh(
+    geometries.sphere,
+    crownLightMaterial,
+    trees.length,
+  );
+  const dummy = new THREE.Object3D();
+  trees.forEach((tree, index) => {
+    const { x, z, scale } = tree;
+    dummy.position.set(x, 0.55 * scale, z);
+    dummy.scale.set(0.3 * scale, 1.1 * scale, 0.3 * scale);
+    dummy.updateMatrix();
+    trunks.setMatrixAt(index, dummy.matrix);
+
+    dummy.position.set(x, 1.55 * scale, z);
+    dummy.scale.set(1.5 * scale, 1.6 * scale, 1.5 * scale);
+    dummy.updateMatrix();
+    crowns.setMatrixAt(index, dummy.matrix);
+
+    dummy.position.set(x + 0.3 * scale, 1.95 * scale, z - 0.2 * scale);
+    dummy.scale.set(scale, 1.1 * scale, scale);
+    dummy.updateMatrix();
+    crownLights.setMatrixAt(index, dummy.matrix);
+  });
+  for (const mesh of [trunks, crowns, crownLights]) {
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.frustumCulled = false;
+    scene.add(mesh);
   }
 }
 
@@ -461,6 +499,7 @@ export function createStaticEnvironment(world: FarmWorld): StaticEnvironment {
   const surfaceMap = buildSurfaceMap();
   const water = addTerrain(world, surfaceMap);
   world.water = water;
+  world.wind = world.wind ?? createWindUniforms();
 
   addRoadMarkings(world);
   addWheatField(world);

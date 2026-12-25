@@ -24,6 +24,8 @@ export interface FarmWorld {
   surfaceMap?: import('../../game').SurfaceMap;
   /** Surrounding water plane, if built. */
   water?: import('../world/water').WaterPlane;
+  /** Shared wind uniforms for instanced foliage sway. */
+  wind?: import('../world/wind').WindUniforms;
   /** Free shared geometries/materials/textures owned by this world. */
   dispose: () => void;
   geometries: {

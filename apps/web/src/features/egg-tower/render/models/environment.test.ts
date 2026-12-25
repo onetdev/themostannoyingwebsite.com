@@ -125,6 +125,23 @@ describe('static environment terrain', () => {
     world.dispose();
   });
 
+  it('instances the forest belt instead of one mesh per tree', () => {
+    const world = createFarmWorld(null);
+    createStaticEnvironment(world);
+    const instanced: THREE.InstancedMesh[] = [];
+    world.scene.traverse((object) => {
+      if (object instanceof THREE.InstancedMesh) {
+        instanced.push(object);
+      }
+    });
+    // 3 instanced tree meshes per side (trunk/crown/light crown) + wheat.
+    const treeInstances = instanced.filter(
+      (mesh) => mesh.count === 15 * 4 || mesh.count > 40,
+    );
+    expect(treeInstances.length).toBeGreaterThanOrEqual(6);
+    world.dispose();
+  });
+
   it('builds headless, without a document or WebGL context', () => {
     expect(typeof document).toBe('undefined');
     const world = createFarmWorld(null);

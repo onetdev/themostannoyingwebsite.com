@@ -597,13 +597,41 @@ function drawPads(overlay: DebugOverlay, state: GameState): void {
   });
 }
 
+interface PathDrawControllers {
+  segments: ReturnType<typeof segmentController>;
+  markers: ReturnType<typeof markerController>;
+}
+
+function drawActorPath(
+  origin: Vec2,
+  path: readonly Vec2[],
+  { segments, markers }: PathDrawControllers,
+): void {
+  const points: Vec2[] = [origin, ...path];
+  for (let index = 1; index < points.length; index += 1) {
+    const from = points[index - 1];
+    const to = points[index];
+    if (from && to) {
+      segments.set(from, to);
+    }
+  }
+  for (const waypoint of path) {
+    markers.set(waypoint);
+  }
+}
+
 function drawEmployeePaths(
   overlay: DebugOverlay,
   state: GameState,
-  segments: ReturnType<typeof segmentController>,
-  markers: ReturnType<typeof markerController>,
+  controllers: PathDrawControllers,
 ): void {
   void overlay;
+  // The player's active click-path (target + waypoints from the nav grid).
+  drawActorPath(
+    { x: state.worker.x, z: state.worker.z },
+    state.worker.path,
+    controllers,
+  );
   // Hires plus the harvester machine; `isEmployeeActive` gates the machine on
   // its upgrade track the same way the sim does.
   const ids: readonly AutomationId[] = [...AUTOMATION_ORDER, 'harvester'];
@@ -615,17 +643,7 @@ function drawEmployeePaths(
     if (!employee) {
       continue;
     }
-    const points: Vec2[] = [{ x: employee.x, z: employee.z }, ...employee.path];
-    for (let index = 1; index < points.length; index += 1) {
-      const from = points[index - 1];
-      const to = points[index];
-      if (from && to) {
-        segments.set(from, to);
-      }
-    }
-    for (const waypoint of employee.path) {
-      markers.set(waypoint);
-    }
+    drawActorPath({ x: employee.x, z: employee.z }, employee.path, controllers);
   }
 }
 
@@ -713,7 +731,8 @@ export function syncDebugOverlay(
   drawPads(overlay, state);
   const segments = segmentController(overlay.pathSegments);
   const markers = markerController(overlay.pathMarkers);
-  drawEmployeePaths(overlay, state, segments, markers);
+  const controllers = { segments, markers };
+  drawEmployeePaths(overlay, state, controllers);
   drawTargets(state, markers);
   segments.finish();
   markers.finish();

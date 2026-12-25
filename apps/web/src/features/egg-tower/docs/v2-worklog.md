@@ -227,3 +227,28 @@ Commands & results / Blockers.
   (all routes compiled, including `/[locale]/games/egg-tower`).
 
 **Next:** manual browser FPS check at 60/144 Hz + zoom extremes (still open).
+
+## 2026-12-25 — session 8 (wind sway + REDPILL player path)
+
+**Status:** remaining v2 plan items finished; user confirmed FPS is fine.
+
+**Done:**
+
+- `render/world/wind.ts` (+test): shared wind uniforms + `applyWindSway` vertex
+  shader injection (height-weight sway, per-instance phase from
+  `instanceMatrix`, `customProgramCacheKey`), driven from `next.elapsed` in
+  `render/scene.ts`.
+- `render/models/environment.ts`: forest belts now 3 `InstancedMesh`es per side
+  (trunk/crown/light crown) instead of ~180 individual meshes, crowns get the
+  wind sway.
+- `render/debug-overlay.ts`: REDPILL now also draws the player's active
+  click-path (segments + waypoints) alongside employees.
+- Tests: `wind.test.ts`; forest instancing case in `environment.test.ts`;
+  player-path case in `debug-overlay.test.ts`.
+
+**Commands & results:**
+
+- `pnpm --filter @maw/web run check-types` → clean.
+- `pnpm exec jest src/features/egg-tower` → 96 suites, 727 tests passed.
+- Biome on touched files → clean.
+- User confirmed in-game FPS is fine.
