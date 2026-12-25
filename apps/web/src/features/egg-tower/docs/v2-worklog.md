@@ -24,7 +24,7 @@ Commands & results / Blockers.
 | 1 vertical slice — input      | done   | grid picker, Q/E R/F wheel right-drag, overlay blocking, yaw-relative WASD                                 |
 | 2 nav rollout                 | done   | unified `game/nav` cell grid + subgrid; worker/employees/cat + truck yield wired; old worker-path deleted  |
 | 3 HUD rework                  | done   | top-left cash+expense, vertical rail, 3-event feed, canvas wheel + pause/speed, 6 status icons, auto-pause |
-| 4 debug                       | todo   | dev menu, redpill from nav                                                                                 |
+| 4 debug                       | done   | F3 dev menu + REDPILL nav permission quads from the unified grid                                           |
 | 5 cleanup/docs                | todo   | delete dead code, rewrite docs                                                                             |
 
 ## 2026-12-25 — session start
@@ -147,7 +147,24 @@ Commands & results / Blockers.
 - `pnpm exec jest src/features/egg-tower` → 92 suites, 713 tests passed.
 - Biome on touched files → clean (pre-existing complexity warnings in EggTowerGame/loan-panel untouched).
 
+**Next at session 4 end:** Phase 4 debug.
+
+## 2026-12-25 — session 5 (Phase 4 debug modes)
+
+**Status:** Phase 4 complete.
+
+**Done:**
+
+- `render/debug/redpill-nav.ts` (+test): instanced permission quad layer from the unified nav grid — green walkable, amber driveable, blue swimmable, red blocked; rebuilt only when the permission signature changes. Wired into `render/debug-overlay.ts` (`navLayer`, synced with `redpill`).
+- `components/DebugMenu.tsx` (+test): hidden `F3` developer menu with WIRED/REDPILL toggles, noon/midnight/auto time override, and 1×/2×/3× speed; wired into `EggTowerGame` via `applyCheatCode` + direct time-override state patch.
+- `debug.menuTitle` / `debug.close` / `debug.timeAuto` i18n keys added.
+
+**Commands & results:**
+
+- `pnpm --filter @maw/web run check-types` → clean.
+- `pnpm exec jest src/features/egg-tower` → 94 suites, 717 tests passed.
+- Biome on touched files → clean (pre-existing EggTowerGame complexity warnings only).
+
 **Next:**
 
-- Phase 4: debug (F3 dev menu, REDPILL drawn from the unified nav grid).
-- Phase 5: cleanup + docs rewrite; manual browser FPS check.
+- Phase 5: cleanup + docs rewrite (architecture, map, gameplay, ui, README), final full suite + biome + types, manual browser FPS check at 60/144 Hz.

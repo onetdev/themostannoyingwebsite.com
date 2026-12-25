@@ -9,6 +9,7 @@ import { useUserPreferencesStore } from '@/stores';
 import { music, SfxDirector, sfx } from '../audio';
 import {
   type AutomationId,
+  applyCheatCode,
   type CheatCode,
   createInitialState,
   fireEmployee,
@@ -37,6 +38,7 @@ import { useEggTowerStore } from '../stores/egg-tower';
 import { useEggTowerVolumeStore } from '../stores/volume-settings';
 import { isEditableTarget } from '../utils/editable-target';
 import { DebugFps } from './DebugFps';
+import { DebugMenu } from './DebugMenu';
 import { GameHud } from './GameHud';
 import { GameLoadingScreen } from './GameLoadingScreen';
 import { GameSidePanel } from './GameSidePanel';
@@ -473,6 +475,31 @@ export function EggTowerGame() {
     enabled: isInteractionEnabled,
   });
 
+  const handleToggleWired = useCallback(() => {
+    const next = applyCheatCode(stateRef.current, 'wired');
+    stateRef.current = next;
+    commitGame(next);
+  }, [commitGame]);
+
+  const handleToggleRedpill = useCallback(() => {
+    const next = applyCheatCode(stateRef.current, 'redpill');
+    stateRef.current = next;
+    commitGame(next);
+  }, [commitGame]);
+
+  const handleSetTimeOverride = useCallback(
+    (value: GameState['cheats']['timeOverride']) => {
+      const current = stateRef.current;
+      const next: GameState = {
+        ...current,
+        cheats: { ...current.cheats, timeOverride: value, cheated: true },
+      };
+      stateRef.current = next;
+      commitGame(next);
+    },
+    [commitGame],
+  );
+
   const handleReset = useCallback(() => {
     padModeRef.current = 'none';
     sfx.stopLoops();
@@ -571,6 +598,12 @@ export function EggTowerGame() {
                 onResetVolumes={resetVolumes}
               />
               {hudState.cheats.debugPaths ? <DebugFps /> : null}
+              <DebugMenu
+                state={hudState}
+                onToggleWired={handleToggleWired}
+                onToggleRedpill={handleToggleRedpill}
+                onSetTimeOverride={handleSetTimeOverride}
+              />
               {!isAudioPreloaded ? (
                 <GameLoadingScreen
                   progress={audioProgress}

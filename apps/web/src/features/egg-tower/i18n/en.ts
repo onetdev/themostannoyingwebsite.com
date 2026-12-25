@@ -177,6 +177,9 @@ export default {
   },
   debug: {
     fps: '{fps} FPS',
+    menuTitle: 'Dev menu',
+    close: 'Close',
+    timeAuto: 'Auto time',
   },
   progress: {
     title: 'Stats',

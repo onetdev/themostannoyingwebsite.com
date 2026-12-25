@@ -20,6 +20,10 @@ import {
 } from '../game';
 import { addMesh } from './core/mesh';
 import { type FarmWorld, GROUND_DEPTH, GROUND_WIDTH } from './core/world';
+import {
+  createRedpillNavLayer,
+  type RedpillNavLayer,
+} from './debug/redpill-nav';
 
 export interface DebugOverlay {
   group: THREE.Group;
@@ -42,6 +46,8 @@ export interface DebugOverlay {
   cameraClampBox: ObstacleBox;
   /** Ground footprint of the fitted sun shadow frustum. */
   shadowFootprint: THREE.Mesh;
+  /** Nav permission quads (walk/drive/swim/blocked) from the unified nav grid. */
+  navLayer: RedpillNavLayer;
 }
 
 interface ObstacleBox {
@@ -477,6 +483,8 @@ export function createDebugOverlay(world: FarmWorld): DebugOverlay {
   shadowFootprint.visible = false;
   group.add(shadowFootprint);
 
+  const navLayer = createRedpillNavLayer(group, 5000);
+
   return {
     group,
     grid,
@@ -490,6 +498,7 @@ export function createDebugOverlay(world: FarmWorld): DebugOverlay {
     workerMarker,
     cameraClampBox,
     shadowFootprint,
+    navLayer,
   };
 }
 
@@ -694,9 +703,12 @@ export function syncDebugOverlay(
     // `group.visible` already hides the children, but the clamp box state is
     // read back by the shadow sync, so reset it explicitly on the way out.
     setBoxOutlineVisible(overlay.cameraClampBox, false);
+    overlay.navLayer.mesh.visible = false;
     return;
   }
   overlay.ensureGridLabels();
+  overlay.navLayer.mesh.visible = true;
+  overlay.navLayer.rebuild(state);
   drawObstacles(overlay, state);
   drawPads(overlay, state);
   const segments = segmentController(overlay.pathSegments);
