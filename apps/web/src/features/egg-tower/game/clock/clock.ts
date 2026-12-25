@@ -8,7 +8,7 @@
  */
 
 /** Real seconds for one full in-game day (dawn -> next dawn). */
-export const DAY_LENGTH_SECONDS = 120;
+export const DAY_LENGTH_SECONDS = 240;
 
 export const MIDNIGHT = 0;
 export const DAWN = 0.25;

@@ -101,11 +101,11 @@ Coop west column, top to bottom (x = 24.2): egg storage #1 (y 19), egg storage
 
 ## Actions and repeatable pads
 
-| Pad               | Map tile   | Cooldown            | Effect                                                                                                                                    |
-| ----------------- | ---------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| **Sleep**         | (12.2, 22) | —                   | Free action. Appears in the evening (`phase >= 0.6`). Skips the night (advances to morning, phase 0.25) and dismisses the customer queue. |
-| **Marketing**     | (10.2, 31) | `60 s` campaign     | Repeatable campaign: raises star-customer chance and order size for 60 s, then expires and the pad becomes purchasable again.             |
-| **Request truck** | (19.2, 31) | Half a day (`60 s`) | $50; calls a pickup truck at any time during gameplay. Repurchasable.                                                                     |
+| Pad               | Map tile   | Cooldown             | Effect                                                                                                                                    |
+| ----------------- | ---------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| **Sleep**         | (12.2, 22) | —                    | Free action. Appears in the evening (`phase >= 0.6`). Skips the night (advances to morning, phase 0.25) and dismisses the customer queue. |
+| **Marketing**     | (10.2, 31) | `60 s` campaign      | Repeatable campaign: raises star-customer chance and order size for 60 s, then expires and the pad becomes purchasable again.             |
+| **Request truck** | (19.2, 31) | Half a day (`120 s`) | $50; calls a pickup truck at any time during gameplay. Repurchasable.                                                                     |
 
 ## Pond & pier
 

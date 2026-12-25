@@ -7,8 +7,8 @@ roles in [`automation.md`](automation.md); HUD/feedback in [`ui.md`](ui.md).
 
 ## Day / night cycle
 
-- The clock is a normalized `timeOfDay` running `0..1` around one **120-second**
-  day (`DAY_LENGTH_SECONDS = 120`): `0.0` midnight, `0.25` dawn, `0.5` noon,
+- The clock is a normalized `timeOfDay` running `0..1` around one **240-second**
+  day (`DAY_LENGTH_SECONDS = 240`): `0.0` midnight, `0.25` dawn, `0.5` noon,
   `0.75` dusk (`game/clock/clock.ts`). A day starts at dawn; crossing `0.25`
   increments the integer `day` counter and resets the daily ledger.
 - The same clock drives the sky gradient/sun arc, shadows, ambient fill, the

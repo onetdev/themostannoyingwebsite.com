@@ -42,7 +42,7 @@ export function DebugFps() {
 
   return (
     <div
-      className="pointer-events-none absolute bottom-2 left-2 rounded bg-black/70 px-1.5 py-0.5 font-mono text-[10px] text-lime-300"
+      className="pointer-events-none absolute top-3 right-3 rounded bg-black/70 px-1.5 py-0.5 font-mono text-[10px] text-lime-300"
       data-testid="egg-tower-debug-fps"
     >
       {t('debug.fps', { fps })}

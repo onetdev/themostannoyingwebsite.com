@@ -306,3 +306,29 @@ Commands & results / Blockers.
   picks its lip/base UVs, so perimeter walls reflect what sits above them.
 - Tests: `island.test.ts` asserts 18 distinct atlas tiles and that every
   side-wall vertex UV falls inside a per-surface wall tile.
+
+## 2026-12-25 — session 11 (wheel SVG, slower day, FPS position)
+
+**Done:**
+
+- `DAY_LENGTH_SECONDS` 120 → **240** (4 min/day, ~60 s per quarter). Ripple:
+  payroll/dawn rollover every 240 s, `HALF_DAY_SECONDS` = 120 s request-truck
+  cooldown, night window/day pacing; marketing stays a fixed 60 s timer, egg
+  rot 120 s. Updated `dayNightHelp` i18n + economy/buildings/gameplay docs.
+- `HudDayWheel` rewritten from canvas to **inline SVG**: a fixed upper-half
+  window (`clipPath`) over a 24 h dial (four 90° arcs + sun/moon glyphs kept
+  upright via counter-rotation) rotated by CSS `transform: rotate(...)` with a
+  140 ms transition; exported pure `getWheelAngleDegrees`. Added
+  `HudDayWheel.test.tsx` (noon 0°, dusk -90°, midnight 180°, dawn 90°, dial
+  rotation + counter-rotation).
+- `DebugFps` moved from bottom-left to **top-right** (`top-3 right-3`, above the
+  overlay rail).
+- Fixed a clock-dependent test that raced the dawn rollover (`simulation.test.ts`
+  now steps `DAY_LENGTH_SECONDS + 0.2`).
+
+**Commands & results:**
+
+- `pnpm run check-types` → clean.
+- `pnpm exec jest src/features/egg-tower` → 96 suites, 731 tests passing.
+- Live screenshots verified: SVG half-window wheel (day sun + midnight moon at
+  pointer), FPS chip top-right with REDPILL on.

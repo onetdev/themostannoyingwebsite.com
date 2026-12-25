@@ -1,6 +1,6 @@
 # Egg Tower — Economy
 
-One in-game day is **120 seconds** (`DAY_LENGTH_SECONDS = 120`, dawn → next dawn). Coop, cattle,
+One in-game day is **240 seconds** (`DAY_LENGTH_SECONDS = 240`, dawn → next dawn). Coop, cattle,
 lamp and building cost/tier details live in [`buildings.md`](buildings.md).
 
 ## Price table
@@ -34,7 +34,7 @@ lamp and building cost/tier details live in [`buildings.md`](buildings.md).
 | Well (irrigation)                          | `$60` one-time; one level only; non-walkable building                                                                                                      |
 | Trash capacity                             | 5 → 10 → 15 units; lvl 2–3 upgrades                                                                                                                        |
 | Marketing campaign                         | Temporary **1-day (`60 s`)** boost; expires after 60 s                                                                                                     |
-| Request truck                              | `$50`; calls a truck any time; **half-day (`60 s`) cooldown**                                                                                              |
+| Request truck                              | `$50`; calls a truck any time; **half-day (`120 s`) cooldown**                                                                                             |
 | Pier                                       | `$90` one-time                                                                                                                                             |
 | Pond duck / Pond fish                      | `$60` / `$70` one-time (feeding costs 1 carried wheat per feed)                                                                                            |
 | Lamp posts (×8)                            | Individually purchasable per post                                                                                                                          |
@@ -68,7 +68,7 @@ lamp and building cost/tier details live in [`buildings.md`](buildings.md).
 
 ## Daily costs & negative balance
 
-At every dawn rollover (every 120 seconds of game time) the game charges the previous day's wages: the sum of
+At every dawn rollover (every 240 seconds of game time) the game charges the previous day's wages: the sum of
 wage rates for all hired employees.
 
 That charge is **unconditional** — the wallet may go negative to cover it

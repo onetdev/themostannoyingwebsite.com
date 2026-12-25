@@ -1480,7 +1480,7 @@ describe('egg tower simulation', () => {
       coins: 10,
       kitchen: { ...state.kitchen, raw: 3, cooked: 0, cookTimer: 0 },
     };
-    const charged = stepMany(funded, DAY_LENGTH_SECONDS);
+    const charged = stepMany(funded, DAY_LENGTH_SECONDS + 0.2);
     expect(charged.accounting.payrollUnpaid).toBe(false);
     expect(charged.accounting.negativeStreak).toBe(0);
     expect(charged.coins).toBeLessThan(10);

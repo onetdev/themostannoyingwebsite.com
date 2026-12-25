@@ -8,7 +8,7 @@ export default {
     closeOverlay: 'Close',
     canvasLabel: '3D egg farm',
     dayNightHelp:
-      'Day and night cycle every 120 seconds. Customers stop arriving at night while the queue stays open; weasels only raid after dark. Nights are dark — buy individual lamp posts so their lit pools keep the farm visible.',
+      'Day and night cycle every 240 seconds. Customers stop arriving at night while the queue stays open; weasels only raid after dark. Nights are dark — buy individual lamp posts so their lit pools keep the farm visible.',
     cheatsHelp:
       'Cheats: motherload, hesoyam, toobigtofail, iddqd, redpill, wired, kaboomerang, whatwedointheshadows, itshighnoon, youspinmeround. Gameplay cheats disqualify achievements.',
     controls:
