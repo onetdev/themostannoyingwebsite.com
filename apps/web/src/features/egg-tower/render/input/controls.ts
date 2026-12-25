@@ -21,10 +21,36 @@ export interface CameraControls {
   dispose(): void;
 }
 
-/** Wheel delta to zoom factor; positive delta zooms out. */
-const WHEEL_ZOOM_STEP = 1.0015;
+/**
+ * Exponential wheel zoom sensitivity per normalised pixel of `deltaY`.
+ * A 100 px mouse notch (one line-based notch) changes the zoom target by
+ * exp(100 * 0.0006) ≈ 1.062, i.e. about 6% — gentle enough to read while
+ * still converging in a few ticks.
+ */
+const WHEEL_ZOOM_SENSITIVITY = 0.0006;
+/** Clamp per event so page-scroll / momentum spikes cannot jump the zoom. */
+const WHEEL_DELTA_CLAMP = 240;
+/** Keyboard zoom step per key press (smoothed in the camera). */
+const KEY_ZOOM_STEP = 1.07;
 /** Right-drag pixels per 90° rotation step. */
 const DRAG_ROTATE_THRESHOLD = 60;
+
+/**
+ * Converts a raw wheel event delta to a multiplicative zoom factor for the
+ * visible cell span. Normalises `deltaMode` (line/page) to pixels, clamps the
+ * magnitude, and applies a gentle exponential curve: positive delta zooms out.
+ */
+export function wheelZoomFactor(deltaY: number, deltaMode = 0): number {
+  const unit = deltaMode === 1 ? 16 : deltaMode === 2 ? 400 : 1;
+  const raw = Math.max(
+    -WHEEL_DELTA_CLAMP,
+    Math.min(WHEEL_DELTA_CLAMP, deltaY * unit),
+  );
+  if (!Number.isFinite(raw) || raw === 0) {
+    return 1;
+  }
+  return Math.exp(raw * WHEEL_ZOOM_SENSITIVITY);
+}
 
 const ZOOM_IN_KEYS = new Set(['r', 'pageup']);
 const ZOOM_OUT_KEYS = new Set(['f', 'pagedown']);
@@ -80,7 +106,7 @@ export function bindCameraControls({
       return;
     }
     event.preventDefault();
-    camera.zoomBy(event.deltaY * WHEEL_ZOOM_STEP);
+    camera.zoomBy(wheelZoomFactor(event.deltaY, event.deltaMode));
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -96,10 +122,10 @@ export function bindCameraControls({
       camera.rotateBy(1);
     } else if (ZOOM_IN_KEYS.has(key)) {
       event.preventDefault();
-      camera.zoomBy(0.9);
+      camera.zoomBy(1 / KEY_ZOOM_STEP);
     } else if (ZOOM_OUT_KEYS.has(key)) {
       event.preventDefault();
-      camera.zoomBy(1.1);
+      camera.zoomBy(KEY_ZOOM_STEP);
     }
   };
 

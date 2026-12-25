@@ -30,6 +30,8 @@ export const DEFAULT_VISIBLE_CELLS = 14;
 export const MIN_VISIBLE_CELLS = 6;
 /** Yaw snap duration in seconds. */
 export const YAW_SNAP_SECONDS = 0.3;
+/** Smoothing rate for wheel/keyboard zoom (1/s): higher = snappier. */
+const ZOOM_SMOOTH_SPEED = 9;
 
 export interface CellsClamp {
   min: number;
@@ -53,11 +55,14 @@ export interface FollowCamera {
   yaw(): number;
   /** Current yaw quarter index 0..3 (0 = base diagonal). */
   yawIndex(): number;
-  /** Sets the visible horizontal cell span, clamped. */
+  /** Sets the visible horizontal cell span, clamped and snapped instantly. */
   setVisibleCells(cells: number): void;
-  /** Multiplies the visible cell span by a factor, clamped (wheel zoom). */
+  /** Multiplies the *target* visible cell span by a factor (smoothed zoom). */
   zoomBy(factor: number): void;
+  /** Current (possibly still easing) visible horizontal cell span. */
   visibleCells(): number;
+  /** Target visible cell span the zoom is easing toward. */
+  zoomTargetCells(): number;
   /** Target cell span bounds derived from the map footprint and aspect. */
   cellsClamp(): CellsClamp;
   /** Ground-plane hit point for an NDC coordinate, or null above horizon. */
@@ -101,6 +106,9 @@ export function createFollowCamera(
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, NEAR, FAR);
   let viewAspect = aspect;
   let visibleCells = DEFAULT_VISIBLE_CELLS;
+  // Zoom eases toward this target so wheel/key zoom feels smooth; it always
+  // stays within the same clamp as `visibleCells`.
+  let zoomTarget = DEFAULT_VISIBLE_CELLS;
   let focus: Vec2 = { x: 0, z: 0 };
   let yaw = BASE_CAMERA_YAW;
   let yawIndex = 0;
@@ -166,6 +174,21 @@ export function createFollowCamera(
     apply();
   }
 
+  /** Frame-rate independent exponential easing of the zoom toward its target. */
+  function updateZoom(deltaSeconds: number) {
+    const dt = Math.max(deltaSeconds, 0);
+    if (Math.abs(zoomTarget - visibleCells) <= 1e-4) {
+      if (visibleCells !== zoomTarget) {
+        visibleCells = zoomTarget;
+        apply();
+      }
+      return;
+    }
+    const t = 1 - Math.exp(-ZOOM_SMOOTH_SPEED * dt);
+    visibleCells += (zoomTarget - visibleCells) * t;
+    apply();
+  }
+
   function groundPoint(ndcX: number, ndcY: number): Vec2 | null {
     scratchNear.set(ndcX, ndcY, -1).unproject(camera);
     scratchFar.set(ndcX, ndcY, 1).unproject(camera);
@@ -187,6 +210,7 @@ export function createFollowCamera(
     resize(width: number, height: number) {
       viewAspect = width / Math.max(1, height);
       visibleCells = clampCells(visibleCells);
+      zoomTarget = clampCells(zoomTarget);
       apply();
     },
     snapTo(target: Vec2) {
@@ -212,6 +236,7 @@ export function createFollowCamera(
     },
     update(deltaSeconds: number) {
       updateYawSnap(deltaSeconds);
+      updateZoom(deltaSeconds);
     },
     yaw() {
       return yaw;
@@ -221,14 +246,17 @@ export function createFollowCamera(
     },
     setVisibleCells(cells: number) {
       visibleCells = clampCells(cells);
+      zoomTarget = visibleCells;
       apply();
     },
     zoomBy(factor: number) {
-      visibleCells = clampCells(visibleCells * factor);
-      apply();
+      zoomTarget = clampCells(zoomTarget * factor);
     },
     visibleCells() {
       return visibleCells;
+    },
+    zoomTargetCells() {
+      return zoomTarget;
     },
     cellsClamp() {
       return { min: MIN_VISIBLE_CELLS, max: maxCells() };

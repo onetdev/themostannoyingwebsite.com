@@ -84,7 +84,28 @@ describe('v2 orthographic follow camera', () => {
     expect(cam.visibleCells()).toBe(clamp.max);
     expect(clamp.max).toBeGreaterThan(DEFAULT_VISIBLE_CELLS);
     cam.zoomBy(0.5);
+    // Zoom is smoothed: the target clamps immediately, the visible span eases.
+    expect(cam.zoomTargetCells()).toBe(clamp.max * 0.5);
+    cam.update(1);
     expect(cam.visibleCells()).toBeLessThan(clamp.max);
+  });
+
+  it('eases zoom toward its target smoothly instead of jumping', () => {
+    const cam = createFollowCamera(buildSurfaceMap(), 16 / 9);
+    const start = cam.visibleCells();
+    cam.zoomBy(0.5);
+    expect(cam.visibleCells()).toBe(start);
+    expect(cam.zoomTargetCells()).toBe(start * 0.5);
+    // One small frame moves only part of the way (smoothing).
+    cam.update(1 / 60);
+    const afterOneFrame = cam.visibleCells();
+    expect(afterOneFrame).toBeLessThan(start);
+    expect(afterOneFrame).toBeGreaterThan(start * 0.5);
+    // Several frames converge on the target.
+    for (let i = 0; i < 120; i += 1) {
+      cam.update(1 / 60);
+    }
+    expect(cam.visibleCells()).toBeCloseTo(start * 0.5, 3);
   });
 
   it('unprojects the screen centre onto the ground under the focus', () => {

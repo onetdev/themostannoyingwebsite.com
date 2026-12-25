@@ -197,3 +197,28 @@ Commands & results / Blockers.
   `local.themostannoyingwebsite.com`.
 - Untracked `systemrefactor` notes file left in the feature folder (user's
   original spec notes; can be deleted if not wanted).
+
+## 2026-12-25 — session 7 (zoom feel)
+
+**Status:** scroll zoom smoothed and made less aggressive.
+
+**Done:**
+
+- `render/camera/follow-camera.ts`: zoom now eases toward a clamped target
+  (`zoomTarget`) at a frame-rate independent rate (`ZOOM_SMOOTH_SPEED = 9`),
+  advanced each frame in `update()`. Added `zoomTargetCells()`; `zoomBy()`
+  changes the target (no longer snaps), `setVisibleCells()` still snaps.
+- `render/input/controls.ts`: wheel input normalised across `deltaMode`
+  (pixel/line/page), clamped to ±240 px per event, and converted with a gentle
+  exponential factor (`wheelZoomFactor`, ~6% per 100 px notch vs ~16% before).
+  Keyboard zoom step 0.9/1.1 → 1.07 (also smoothed).
+- Tests: added `zoomTargetCells` + zoom-easing coverage in
+  `follow-camera.test.ts`; new `controls.test.ts` for `wheelZoomFactor`.
+
+**Commands & results:**
+
+- `pnpm --filter @maw/web run check-types` → clean.
+- `pnpm exec jest src/features/egg-tower` → 95 suites, 722 tests passed.
+- Biome on touched files → clean.
+
+**Next:** manual browser FPS check at 60/144 Hz + zoom extremes (still open).
