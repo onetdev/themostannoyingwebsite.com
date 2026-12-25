@@ -221,4 +221,9 @@ Commands & results / Blockers.
 - `pnpm exec jest src/features/egg-tower` → 95 suites, 722 tests passed.
 - Biome on touched files → clean.
 
+**Commands & results (continued):**
+
+- Production build `ALLOW_LOCALES_FALLBACK=true pnpm run build` → succeeded
+  (all routes compiled, including `/[locale]/games/egg-tower`).
+
 **Next:** manual browser FPS check at 60/144 Hz + zoom extremes (still open).
