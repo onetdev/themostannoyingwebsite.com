@@ -130,25 +130,6 @@ export function GameSidePanel({
             />
           </button>
         ) : null}
-        {onToggleSound ? (
-          <button
-            type="button"
-            aria-label={
-              soundEnabled ? t('game.muteSound') : t('game.unmuteSound')
-            }
-            aria-pressed={!soundEnabled}
-            title={soundEnabled ? t('game.muteSound') : t('game.unmuteSound')}
-            onClick={onToggleSound}
-            data-testid="egg-tower-sound-toggle"
-            className="bg-background/85 hover:bg-background flex size-8 items-center justify-center rounded-lg border shadow-sm backdrop-blur-sm sm:size-9"
-          >
-            <Icon
-              icon={soundEnabled ? 'volumeHigh' : 'volumeMute'}
-              aria-hidden
-              className="size-4"
-            />
-          </button>
-        ) : null}
         <button
           type="button"
           aria-label={t('game.restart')}
@@ -198,6 +179,8 @@ export function GameSidePanel({
               onMusicVolumeChange={onMusicVolumeChange}
               onSfxVolumeChange={onSfxVolumeChange}
               onResetVolumes={onResetVolumes}
+              soundEnabled={soundEnabled}
+              onToggleSound={onToggleSound}
             />
           </div>
         </div>

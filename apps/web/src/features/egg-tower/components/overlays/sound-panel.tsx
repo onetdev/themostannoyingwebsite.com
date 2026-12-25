@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, Slider } from '@maw/ui-lib';
+import { Button, Icon, Slider } from '@maw/ui-lib';
 import { useTranslations } from 'next-intl';
 import type { SoundPanelProps } from './shared';
 
@@ -45,6 +45,8 @@ export function SoundPanel({
   onMusicVolumeChange,
   onSfxVolumeChange,
   onResetVolumes,
+  soundEnabled = true,
+  onToggleSound,
 }: SoundPanelProps) {
   const t = useTranslations('eggTower');
   return (
@@ -53,6 +55,24 @@ export function SoundPanel({
       data-testid="egg-tower-sound-panel"
     >
       <p className="text-muted-foreground">{t('game.soundHelp')}</p>
+      {onToggleSound ? (
+        <Button
+          type="button"
+          variant={soundEnabled ? 'outline' : 'default'}
+          size="sm"
+          className="w-fit"
+          aria-pressed={!soundEnabled}
+          onClick={onToggleSound}
+          data-testid="egg-tower-sound-toggle"
+        >
+          <Icon
+            icon={soundEnabled ? 'volumeHigh' : 'volumeMute'}
+            aria-hidden
+            className="size-3.5"
+          />
+          {soundEnabled ? t('game.muteSound') : t('game.unmuteSound')}
+        </Button>
+      ) : null}
       <VolumeSlider
         label={t('game.musicVolume')}
         value={musicVolume}

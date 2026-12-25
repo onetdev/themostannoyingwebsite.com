@@ -19,6 +19,9 @@ export interface SoundPanelProps {
   onMusicVolumeChange?: (volume: number) => void;
   onSfxVolumeChange?: (volume: number) => void;
   onResetVolumes?: () => void;
+  /** Global audio on/off (same flag as the site sound preference). */
+  soundEnabled?: boolean;
+  onToggleSound?: () => void;
 }
 
 export interface GameInfoPanelProps extends PanelProps, SoundPanelProps {

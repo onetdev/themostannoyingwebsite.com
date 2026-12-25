@@ -48,6 +48,8 @@ export function GameInfoPanel({
   onMusicVolumeChange,
   onSfxVolumeChange,
   onResetVolumes,
+  soundEnabled,
+  onToggleSound,
 }: GameInfoPanelProps) {
   switch (panel) {
     case 'loan':
@@ -78,6 +80,8 @@ export function GameInfoPanel({
           onMusicVolumeChange={onMusicVolumeChange}
           onSfxVolumeChange={onSfxVolumeChange}
           onResetVolumes={onResetVolumes}
+          soundEnabled={soundEnabled}
+          onToggleSound={onToggleSound}
         />
       );
     case 'help':

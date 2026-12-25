@@ -369,3 +369,13 @@ Commands & results / Blockers.
     `hooks/useHudSync.ts`, and the rendered frame into `components/GameFrame.tsx`.
 - Added tests for the new pure helpers (`cheat-feedback`, `event-announcements`,
   `pad-sfx`).
+
+## 2026-12-25 — session 14 (mute toggle into audio drawer)
+
+**Done:**
+
+- Removed the standalone mute button from the top-right overlay rail; the
+  mute/unmute toggle now lives inside the Audio drawer (`SoundPanel`, driven by
+  the existing `soundEnabled` / `onToggleSound` props). Threaded the props
+  through `GameInfoPanel` / `GameSidePanel` and extended `SoundPanelProps`.
+- Added `sound-panel.test.tsx` (toggle visibility, muted state, handler call).
