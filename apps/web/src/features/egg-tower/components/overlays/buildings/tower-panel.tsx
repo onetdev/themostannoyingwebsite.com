@@ -1,0 +1,56 @@
+'use client';
+
+import { Badge, Progress } from '@maw/ui-lib';
+import { formatCurrency } from '@maw/utils/formatter';
+import { useTranslations } from 'next-intl';
+import {
+  areAllLoansPaidOff,
+  DATA_CENTER_MAX_LEVEL,
+  getDataCenterCost,
+} from '../../../game';
+import { BankedPadRefund } from '../shared';
+import type { RefundablePanelProps } from '../upgrade-list';
+
+export function TowerPanel({ state, onRefundPad }: RefundablePanelProps) {
+  const t = useTranslations('eggTower');
+  const isMaxed = state.dataCenterLevel >= DATA_CENTER_MAX_LEVEL;
+  const isLocked = !areAllLoansPaidOff(state);
+  const nextCost = getDataCenterCost(state.dataCenterLevel + 1);
+  const stationId = 'data-center';
+  const bank = state.purchaseBanks[stationId] ?? 0;
+
+  return (
+    <div
+      className="border-border flex flex-col gap-2 rounded-lg border p-3 text-xs"
+      data-testid="egg-tower-datacenter"
+    >
+      {isMaxed ? (
+        <Badge variant="secondary" className="w-fit text-xs">
+          {t('datacenter.maxed')}
+        </Badge>
+      ) : isLocked ? (
+        <span className="text-muted-foreground">{t('datacenter.locked')}</span>
+      ) : (
+        <>
+          <Progress
+            value={Math.min(bank, nextCost)}
+            max={nextCost}
+            aria-label={t('datacenter.saveProgress', {
+              cost: formatCurrency(nextCost),
+            })}
+          />
+          <span className="text-muted-foreground">
+            {t('datacenter.saveProgress', {
+              cost: formatCurrency(nextCost),
+            })}
+          </span>
+          <BankedPadRefund
+            stationId={stationId}
+            bank={bank}
+            onRefundPad={onRefundPad}
+          />
+        </>
+      )}
+    </div>
+  );
+}

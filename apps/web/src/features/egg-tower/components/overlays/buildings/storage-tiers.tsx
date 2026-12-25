@@ -1,0 +1,123 @@
+'use client';
+
+import { Badge } from '@maw/ui-lib';
+import { formatCurrency } from '@maw/utils/formatter';
+import { useTranslations } from 'next-intl';
+import { getStorageTierCost } from '../../../game';
+import { BankedPadRefund, type PanelProps } from '../shared';
+import type { RefundablePanelProps } from '../upgrade-list';
+
+function StorageTierRows({
+  kind,
+  tiers,
+  onRefundPad,
+  state,
+}: {
+  kind: 'egg-storage' | 'bread-storage' | 'milk-storage';
+  tiers: readonly [boolean, boolean];
+  onRefundPad?: (stationId: string) => void;
+  state: PanelProps['state'];
+}) {
+  const t = useTranslations('eggTower');
+
+  return (
+    <div className="flex flex-col gap-1" data-testid={`egg-tower-${kind}`}>
+      <span className="text-muted-foreground text-xs">
+        {t(`buildings.storage.${kind}` as never)}
+      </span>
+      {([1, 2] as const).map((tier) => (
+        <TierRow
+          key={tier}
+          kind={kind}
+          tier={tier}
+          owned={tiers[tier - 1] ?? false}
+          bank={state.purchaseBanks[`${kind}-${tier}`] ?? 0}
+          onRefundPad={onRefundPad}
+        />
+      ))}
+    </div>
+  );
+}
+
+function TierRow({
+  kind,
+  tier,
+  owned,
+  bank,
+  onRefundPad,
+}: {
+  kind: 'egg-storage' | 'bread-storage' | 'milk-storage';
+  tier: 1 | 2;
+  owned: boolean;
+  bank: number;
+  onRefundPad?: (stationId: string) => void;
+}) {
+  const t = useTranslations('eggTower');
+  const cost = getStorageTierCost(tier);
+  const stationId = `${kind}-${tier}`;
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <span className="text-muted-foreground text-xs">
+        {t('buildings.storageTier', { number: tier })}
+      </span>
+      {owned ? (
+        <Badge variant="default" className="text-xs">
+          {t('buildings.storageOwned')}
+        </Badge>
+      ) : (
+        <span className="text-muted-foreground text-xs">
+          {t('buildings.storagePad', { cost: formatCurrency(cost) })}
+        </span>
+      )}
+      {owned ? null : (
+        <BankedPadRefund
+          stationId={stationId}
+          bank={bank}
+          onRefundPad={onRefundPad}
+        />
+      )}
+    </div>
+  );
+}
+
+export function EggStorageTiers({ state, onRefundPad }: RefundablePanelProps) {
+  return (
+    <StorageTierRows
+      kind="egg-storage"
+      state={state}
+      tiers={[state.buildings.eggStorage1, state.buildings.eggStorage2]}
+      onRefundPad={onRefundPad}
+    />
+  );
+}
+
+export function BreadStorageTiers({
+  state,
+  onRefundPad,
+}: RefundablePanelProps) {
+  if (!state.buildings.bakery) {
+    return null;
+  }
+  return (
+    <StorageTierRows
+      kind="bread-storage"
+      state={state}
+      tiers={[state.buildings.breadStorage1, state.buildings.breadStorage2]}
+      onRefundPad={onRefundPad}
+    />
+  );
+}
+
+export function MilkStorageTiers({ state, onRefundPad }: RefundablePanelProps) {
+  return (
+    <StorageTierRows
+      kind="milk-storage"
+      state={state}
+      tiers={[state.buildings.milkStorage1, state.buildings.milkStorage2]}
+      onRefundPad={onRefundPad}
+    />
+  );
+}
+
+/** One-time buildings (well, dog house, pier) and the trash can capacity. */

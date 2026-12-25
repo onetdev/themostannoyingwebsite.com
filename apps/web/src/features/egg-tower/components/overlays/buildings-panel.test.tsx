@@ -35,7 +35,7 @@ describe('BuildingsPanel v4', () => {
     }
     expect(screen.queryByTestId('egg-tower-upgrade-worker')).toBeNull();
     expect(screen.queryByTestId('egg-tower-upgrade-market')).toBeNull();
-    expect(screen.getByTestId('egg-tower-skyscraper')).toBeInTheDocument();
+    expect(screen.getByTestId('egg-tower-datacenter')).toBeInTheDocument();
   });
 
   it('lists the one-time buildings and the trash can', () => {
