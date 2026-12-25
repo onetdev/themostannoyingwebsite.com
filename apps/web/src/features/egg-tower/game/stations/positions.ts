@@ -67,7 +67,7 @@ function getPadPositionOrNull(stationId: string): Vec2 | null {
 
 export const MARKETING_STATION_ID = 'marketing';
 export const COW_STATION_ID = 'cow';
-/** Legacy name from the old map (the cow pad now sits at the south-east corner). */
+/** Cattle-area cow pad alias kept for callers that use the dairy name. */
 export const DAIRY_COW_STATION_ID = COW_STATION_ID;
 export const SLEEP_STATION_ID = 'sleep';
 export const PIER_STATION_ID = 'pier';
@@ -113,7 +113,7 @@ export function getLampPadPosition(index: number): Vec2 {
   return post ? { x: post.x, z: post.z + 0.5 } : { x: 0, z: 0 };
 }
 
-/** Cow purchase pad at the south-east corner, or its authored tile. */
+/** Cow purchase pad at its authored tile (south-east corner fallback). */
 export function getCowPadPosition(): Vec2 {
   const authored = getPadPositionOrNull(COW_STATION_ID);
   if (authored) {
@@ -125,7 +125,7 @@ export function getCowPadPosition(): Vec2 {
   };
 }
 
-/** Legacy alias kept for callers that still ask for the dairy cow pad. */
+/** Cow pad position under the cattle-area naming. */
 export function getDairyCowPadPosition(): Vec2 {
   return getCowPadPosition();
 }
@@ -205,11 +205,7 @@ export const PURCHASE_PAD_POSITIONS: Record<string, Vec2> = (() => {
 /** Every purchase pad occupies one 1×1 tile, so its interaction radius is 0.5. */
 export const PURCHASE_PAD_RADIUS = 0.5;
 export const COOP_PAD_RADIUS = 0.5;
-/**
- * Legacy coop pad descriptor kept minimal for imports; the old coop-hen/quota/
- * storage pads are replaced by `add-hen`, `upgrade-coop` and the egg storage
- * pads.
- */
+/** Coop pad descriptor; the only coop pad is the add-hen pad. */
 export type CoopPadKind = 'hen';
 export const DATA_CENTER_PAD_RADIUS = 0.5;
 export const PIER_PAD_RADIUS = 2;
@@ -220,7 +216,7 @@ export function automationStationId(id: AutomationId): string {
 
 export { upgradeStationId };
 
-/** Tile center for the add-hen pad (`coop-0-hen` in the old registry). */
+/** Tile centre for the add-hen pad. */
 export function getCoopPadPosition(
   _coop: { x: number; z: number },
   _kind: CoopPadKind = 'hen',
@@ -228,7 +224,7 @@ export function getCoopPadPosition(
   return padPosition(ADD_HEN_STATION_ID);
 }
 
-/** Kept for contract tests that iterate coop pads; only the add-hen pad remains. */
+/** Station id for the add-hen pad. */
 export function coopStationId(_coopIndex: number, _kind: CoopPadKind): string {
   return ADD_HEN_STATION_ID;
 }
