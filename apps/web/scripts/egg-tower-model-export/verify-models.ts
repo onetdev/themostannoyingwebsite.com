@@ -8,6 +8,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { GLB_MODEL_NAMES } from '../../src/features/egg-tower/render/glb/model-names';
 import { getModelRootName, getModelsDir, MODEL_NAMES } from './model-manifest';
 
 interface ModelContract {
@@ -267,13 +268,33 @@ function checkSceneGeometry(
   return { issues, size };
 }
 
+function checkRuntimePreloadList(): string[] {
+  const runtime = new Set<string>(GLB_MODEL_NAMES);
+  const expected = new Set(MODEL_NAMES.map((name) => `${name}.glb`));
+  const issues: string[] = [];
+  for (const name of expected) {
+    if (!runtime.has(name)) {
+      issues.push(`runtime GLB preload list missing: ${name}`);
+    }
+  }
+  for (const name of runtime) {
+    if (!expected.has(name)) {
+      issues.push(`runtime GLB preload list has unexpected model: ${name}`);
+    }
+  }
+  return issues;
+}
+
 async function main(): Promise<void> {
   const dir = getModelsDir();
   const expectedFiles = new Set(MODEL_NAMES.map((name) => `${name}.glb`));
   const diskFiles = (await readdir(dir))
     .filter((name) => name.endsWith('.glb'))
     .sort();
-  const issues = checkFilesOnDisk(diskFiles, expectedFiles);
+  const issues = [
+    ...checkFilesOnDisk(diskFiles, expectedFiles),
+    ...checkRuntimePreloadList(),
+  ];
 
   const loader = new GLTFLoader();
   for (const modelName of MODEL_NAMES) {
