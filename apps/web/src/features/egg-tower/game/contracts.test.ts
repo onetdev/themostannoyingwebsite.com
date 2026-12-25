@@ -86,7 +86,7 @@ describe('egg-tower content contracts', () => {
         ).toBeTruthy();
       }
     }
-    expect(titles.tower).toBeTruthy();
+    expect(titles.datacenter).toBeTruthy();
     expect(titles.barn).toBeTruthy();
     expect(titles.scythe).toBeTruthy();
     expect(titles.silo).toBeTruthy();

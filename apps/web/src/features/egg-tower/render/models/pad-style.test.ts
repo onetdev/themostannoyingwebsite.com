@@ -23,7 +23,7 @@ const EXPECTED_KIND_TONES: Record<PurchaseStationKind, PadTone> = {
   'milk-storage': 'storage',
   automation: 'crew',
   'data-center': 'build',
-  'data-center-story': 'upgrade',
+  'data-center-block': 'upgrade',
   'barn-plot': 'build',
   'chicken-area': 'build',
   silo: 'build',
@@ -69,7 +69,7 @@ describe('pad style', () => {
     );
     expect(new Set(icons).size).toBe(UPGRADE_ORDER.length);
     expect(
-      resolvePadStyle({ id: 'datacenter-story', kind: 'data-center-story' }),
+      resolvePadStyle({ id: 'datacenter-block', kind: 'data-center-block' }),
     ).toEqual({ tone: 'upgrade', icon: 'layers' });
   });
 

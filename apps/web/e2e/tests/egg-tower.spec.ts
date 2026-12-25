@@ -22,7 +22,7 @@ test('egg tower farm loads, collects coins from the HUD and supports upgrades', 
   await page.getByTestId('egg-tower-overlay-farm').click();
   await expect(page.getByTestId('egg-tower-upgrade-kitchen')).toBeVisible();
   await expect(page.getByTestId('egg-tower-plot-0')).toBeVisible();
-  await expect(page.getByTestId('egg-tower-skyscraper')).toBeVisible();
+  await expect(page.getByTestId('egg-tower-datacenter')).toBeVisible();
   await page.getByTestId('egg-tower-overlay-close').click();
   await expect(page.getByTestId('egg-tower-overlay-panel')).toHaveCount(0);
   await expect(page.getByTestId('egg-tower-coins')).toHaveText('$50.00');

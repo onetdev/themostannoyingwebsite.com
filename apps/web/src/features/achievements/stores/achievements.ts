@@ -4,6 +4,11 @@ import { broadcastChannelSync } from '@/stores/utils/sync';
 
 export const ACHIEVEMENTS_STORAGE_KEY = 'zustand-achievements-storage';
 
+/** Achievement ids renamed across releases; existing unlocks carry over. */
+const ACHIEVEMENT_ID_ALIASES: Record<string, string> = {
+  'egg-tower-tower-topped': 'egg-tower-datacenter-complete',
+};
+
 export interface AchievementState {
   id: string;
   achieved: boolean;
@@ -182,6 +187,23 @@ export const useAchievementsStore = create<AchievementsStore>()(
       name: ACHIEVEMENTS_STORAGE_KEY,
       storage: createJSONStorage(() => localStorage),
       version: 1,
+      migrate: (persistedState) => {
+        const state = persistedState as AchievementsState | undefined;
+        const achievements = state?.achievements;
+        if (!achievements) {
+          return persistedState;
+        }
+        let renamed = false;
+        const next: AchievementsState['achievements'] = {};
+        for (const [id, entry] of Object.entries(achievements)) {
+          const targetId = ACHIEVEMENT_ID_ALIASES[id] ?? id;
+          if (targetId !== id) {
+            renamed = true;
+          }
+          next[targetId] = { ...entry, id: targetId };
+        }
+        return renamed ? { ...state, achievements: next } : persistedState;
+      },
     },
   ),
 );

@@ -118,9 +118,10 @@ const ACHIEVEMENT_REGISTRY: AchievementDefinition[] = [
     type: 'boolean',
   },
   {
-    id: 'egg-tower-tower-topped',
-    nameKey: 'achievements.registry.eggTowerTowerTopped.name',
-    descriptionKey: 'achievements.registry.eggTowerTowerTopped.description',
+    id: 'egg-tower-datacenter-complete',
+    nameKey: 'achievements.registry.eggTowerDatacenterComplete.name',
+    descriptionKey:
+      'achievements.registry.eggTowerDatacenterComplete.description',
     type: 'boolean',
   },
   {

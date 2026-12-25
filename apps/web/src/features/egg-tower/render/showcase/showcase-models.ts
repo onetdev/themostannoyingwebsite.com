@@ -10,7 +10,7 @@ import {
 export type ShowcaseRowId =
   | 'coop'
   | 'barn'
-  | 'tower'
+  | 'datacenter'
   | 'silo'
   | 'dairy'
   | 'bakery'
@@ -37,7 +37,7 @@ export interface ShowcaseRow {
 export const SHOWCASE_ROWS: readonly ShowcaseRow[] = [
   { id: 'coop', levels: COOP_UPGRADE_MAX_LEVEL },
   { id: 'barn', levels: KITCHEN_MAX_LEVEL },
-  { id: 'tower', levels: DATA_CENTER_MAX_LEVEL },
+  { id: 'datacenter', levels: DATA_CENTER_MAX_LEVEL },
   { id: 'silo', levels: SILO_MAX_LEVEL },
   // Cattle-area display name; GLB files stay `dairy-l1..l3` (no file rename).
   { id: 'dairy', levels: DAIRY_MAX_LEVEL },
@@ -86,7 +86,7 @@ export function fitModelInSlot(model: THREE.Group): void {
   const center = box.getCenter(new THREE.Vector3());
   const size = box.getSize(new THREE.Vector3());
   const radius = Math.max(size.x, size.z) * 0.5;
-  // Keep tall variants (the 5-storey tower) shorter than the row spacing so
+  // Keep tall variants (the 5-strip data center) shorter than the row spacing so
   // they do not collide with the rows above/below while scrolling.
   const horizontalScale =
     radius > SHOWCASE_CELL_RADIUS ? SHOWCASE_CELL_RADIUS / radius : 1;

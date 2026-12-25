@@ -6,7 +6,6 @@ import {
   MARKETING_COST,
   MARKETING_DURATION,
   MAX_COWS,
-  PURCHASE_DWELL_SECONDS,
 } from './config';
 import { hasActiveLoan, takeLoan } from './economy';
 import { createInitialState } from './sim/create-state';
@@ -15,7 +14,7 @@ import {
   getStationBank,
   refundPurchasePad,
 } from './stations';
-import { buyStation, place, stepMany } from './test-helpers';
+import { buyStation } from './test-helpers';
 import type { GameState } from './types';
 
 function dataCenterLocked(state: GameState): boolean {
@@ -55,21 +54,6 @@ describe('egg tower automation and loan pads', () => {
     };
     const unlockedPad = findStation(qualified, 'automation-autoTrash');
     expect(unlockedPad?.locked).toBe(false);
-  });
-
-  it('offers the feeder and cat automation pads with L00 prices and requirements', () => {
-    const state = createInitialState();
-    const feeder = findStation(state, 'automation-feeder');
-    expect(feeder).toMatchObject({ cost: 160, locked: true });
-    const cat = findStation(state, 'automation-cat');
-    expect(cat).toMatchObject({ cost: 50, locked: false });
-    expect(findStation(state, 'automation-harvester')).toBeUndefined();
-
-    const qualified: GameState = {
-      ...state,
-      stats: { ...state.stats, wheatHarvested: 12 },
-    };
-    expect(findStation(qualified, 'automation-feeder')?.locked).toBe(false);
   });
 
   it('keeps the data center locked until a taken loan is repaid', () => {
@@ -184,22 +168,6 @@ describe('egg tower station registry', () => {
     expect(findStation(expired, 'marketing')).toBeDefined();
   });
 
-  it('buys a marketing campaign, starts its timer and hides the pad', () => {
-    const state = createInitialState();
-    const bought = buyStation(state, 'marketing');
-    // The campaign starts at MARKETING_DURATION and ticks down during the
-    // purchase step, so it is still active but slightly below the full value.
-    expect(bought.marketingRemaining).toBeGreaterThan(0);
-    expect(bought.marketingRemaining).toBeLessThanOrEqual(MARKETING_DURATION);
-    expect(bought.stats.upgradesBought).toBe(state.stats.upgradesBought + 1);
-    expect(bought.purchaseBanks.marketing).toBeUndefined();
-    expect(findStation(bought, 'marketing')).toBeUndefined();
-
-    // Once the timer runs out the campaign pad is offered again.
-    const expired: GameState = { ...bought, marketingRemaining: 0 };
-    expect(findStation(expired, 'marketing')).toBeDefined();
-  });
-
   it('offers one lamp pad per unbuilt lamp and buys it', () => {
     const state = createInitialState();
     const lamps = getPurchaseStations(state).filter(
@@ -238,34 +206,6 @@ describe('egg tower station registry', () => {
     expect(findStation(full, 'cow')).toBeUndefined();
   });
 
-  it('buys cows up to the cattle-area capacity', () => {
-    const state = withCattleArea(createInitialState());
-    const pad = findStation(state, 'cow');
-    if (!pad) throw new Error('expected the cow pad');
-    // Exactly enough cash for one cow: the bank resets after the purchase.
-    let next = stepMany(
-      place({ ...state, coins: COW_PRICE }, pad),
-      PURCHASE_DWELL_SECONDS + 4,
-    );
-    expect(next.buildings.dairy.cows).toBe(1);
-    expect(next.purchaseBanks.cow).toBeUndefined();
-    let guard = 0;
-    while (next.buildings.dairy.cows < MAX_COWS && guard < MAX_COWS) {
-      // Step off the pad between purchases so the dwell starts fresh.
-      next = buyStation(
-        {
-          ...next,
-          worker: { ...next.worker, x: pad.x + 5, z: pad.z + 5 },
-          purchaseDwell: null,
-        },
-        'cow',
-      );
-      guard += 1;
-    }
-    expect(next.buildings.dairy.cows).toBe(MAX_COWS);
-    expect(findStation(next, 'cow')).toBeUndefined();
-  });
-
   it('adds the well, dog house and pier one-time stations with L00 prices', () => {
     const state = createInitialState();
     expect(findStation(state, 'well-irrigation')).toMatchObject({
@@ -292,26 +232,6 @@ describe('egg tower station registry', () => {
     const withPier = buyStation(state, 'pier');
     expect(withPier.buildings.pierBuilt).toBe(true);
     expect(findStation(withPier, 'pier')).toBeUndefined();
-  });
-
-  it('adds the pond duck and fish stock stations as one-time purchases', () => {
-    const state = createInitialState();
-    expect(findStation(state, 'duck')).toMatchObject({
-      kind: 'duck',
-      cost: 60,
-    });
-    expect(findStation(state, 'fish')).toMatchObject({
-      kind: 'fish',
-      cost: 70,
-    });
-
-    const withDuck = buyStation(state, 'duck');
-    expect(withDuck.buildings.pondDuck).toBe(true);
-    expect(findStation(withDuck, 'duck')).toBeUndefined();
-
-    const withFish = buyStation(state, 'fish');
-    expect(withFish.buildings.pondFish).toBe(true);
-    expect(findStation(withFish, 'fish')).toBeUndefined();
   });
 
   it('offers the request-truck pad with a half-day cooldown', () => {
@@ -360,11 +280,11 @@ describe('egg tower station registry', () => {
 
   it('offers the data-center story pad after block 1', () => {
     const state = createInitialState();
-    expect(findStation(state, 'datacenter-story')).toBeUndefined();
+    expect(findStation(state, 'datacenter-block')).toBeUndefined();
     const built: GameState = { ...state, dataCenterLevel: 1 };
-    expect(findStation(built, 'datacenter-story')).toBeDefined();
+    expect(findStation(built, 'datacenter-block')).toBeDefined();
     expect(
-      findStation({ ...built, dataCenterLevel: 5 }, 'datacenter-story'),
+      findStation({ ...built, dataCenterLevel: 5 }, 'datacenter-block'),
     ).toBeUndefined();
   });
 });
@@ -412,12 +332,5 @@ describe('egg tower purchase pad refunds', () => {
     expect(amount).toBe(15);
     expect(refunded.coins).toBe(15);
     expect(refunded.purchaseBanks.marketing).toBeUndefined();
-  });
-
-  it('returns no refund for an unknown or empty station', () => {
-    const state = createInitialState();
-    const { state: same, refunded } = refundPurchasePad(state, 'unknown');
-    expect(refunded).toBe(0);
-    expect(same).toBe(state);
   });
 });

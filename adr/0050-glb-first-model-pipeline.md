@@ -36,7 +36,7 @@ showcase keep a separate procedural path for families still migrating.
    directly through `getShowcaseVariantName`.
 4. **Animated authored nodes are bound, not rebuilt.** Runtime animations bind
    the authored nodes they drive: the tower's lit window meshes
-   (`skyscraperGlassLit`) blink and the `tower-l5` beacon toggles through the
+   (`datacenterGlassLit`) blink and the `datacenter-l5` beacon toggles through the
    data-center binding, figure rigs rebind to authored limbs, and silo/dairy/
    bakery bind their authored cobs, cows, milk cans and oven.
 5. **Blender is the source of truth.** Shapes, anchors and runtime-bound node
@@ -57,5 +57,5 @@ showcase keep a separate procedural path for families still migrating.
 - **Cons**: the first frame shows scaffolding only until the GLB resolves, and
   contributors need Blender for model changes.
 - **Cons**: runtime animations depend on verifier-enforced material/node names
-  (`skyscraperGlassLit`, `skyscraperAntenna-1`, `wheatModel-*`, ...); changing
+  (`datacenterGlassLit`, `datacenterAntenna-1`, `wheatModel-*`, ...); changing
   them in Blender requires updating the contracts.

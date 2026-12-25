@@ -259,9 +259,9 @@ const PAD_COPY: Record<
     label: 'SILO CAPACITY UPGRADE',
     note: 'purchasable · lvl 2–3',
   },
-  'datacenter-story': {
-    title: 'Datacenter story add',
-    label: 'DATACENTER STORY ADD',
+  'datacenter-block': {
+    title: 'Datacenter block add',
+    label: 'DATACENTER BLOCK ADD',
     note: 'purchasable · lvl 2–4',
   },
   'egg-storage-1': {

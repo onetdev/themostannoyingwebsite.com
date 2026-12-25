@@ -10,7 +10,7 @@ function makeView() {
 function addWindow(parent: THREE.Object3D): THREE.Mesh {
   const window = new THREE.Mesh(
     new THREE.BoxGeometry(0.1, 0.1, 0.1),
-    new THREE.MeshToonMaterial({ name: 'skyscraperGlassLit' }),
+    new THREE.MeshToonMaterial({ name: 'datacenterGlassLit' }),
   );
   parent.add(window);
   return window;
@@ -44,7 +44,7 @@ describe('data center view', () => {
     world.dispose();
   });
 
-  it('blinks the beacon only when the tower is fully built', () => {
+  it('blinks the beacon only when all strips are built', () => {
     const { world, view } = makeView();
     const beacon = addWindow(view.root);
     view.beacon = beacon;

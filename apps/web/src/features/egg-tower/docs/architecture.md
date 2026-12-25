@@ -193,7 +193,7 @@ egg-tower/
   `kitchenFire`, `kitchenProgress`, `kitchenZzz`, `standProgress`, `lid`,
   `carry`, `ovenGlow`) and rebinds authored animated nodes (figure rigs
   `figure`/`head`/`leftArm`/`rightArm`/`leftLeg`/`rightLeg`, the lit tower
-  windows and `skyscraperAntenna-1` beacon, cows, milk cans, silo wheat
+  windows and `datacenterAntenna-1` beacon, cows, milk cans, silo wheat
   sheaves, oven glow) so the runtime animations drive the authored geometry. The
   TS side only builds runtime scaffolding (chickens, egg stacks, progress bars,
   smoke puffs, zzz, the sign sprite, customer marks, the weasel burrow, the
@@ -206,7 +206,7 @@ egg-tower/
   `<scene>__<node name>` with an `egg_tower_node` property; the export script
   restores the node names, gives the glTF scene a `<name>-scene` label (so
   three's `GLTFLoader` does not rename the root) and writes the 34 GLBs
-  (`coop-l1..l3`, `barn-l1..l3`, `tower-l1..l5`, `silo-l1..l3`,
+  (`coop-l1..l3`, `barn-l1..l3`, `datacenter-l1..l5`, `silo-l1..l3`,
   `dairy-l1..l3` (cattle-area models, current file name), `bakery`, `stand`,
   `trash`, `weasel`, `cow`, `wheat`, `worker`, `employee-l1..l5`, `harvester`,
   `customer-l1..l4`).
@@ -232,8 +232,10 @@ egg-tower/
 - Music: `music.ts` renders three Tone.js offline loops (`morning`, `bustle`,
   `night`) and loops them with a short crossfade; playback is independent of
   the day/night phase.
-- `preload.ts` runs SFX and music in parallel, dedupes concurrent calls and
-  broadcasts `{ stage, done, total }` progress to the loading screen.
+- `preload.ts` runs SFX then music sequentially, dedupes concurrent calls and
+  broadcasts `{ stage, done, total }` progress to the loading screen;
+  `render/glb/preload.ts` preloads every authored GLB in parallel with audio via
+  `useGamePreload`.
 - `director.ts` maps simulation events/deltas to SFX with throttling for
   ambient cues. Pond events add `duck-bought`, `fish-bought` and `fish-feed`
   (a single recipe with staggered crumb plops matching the visual cadence).

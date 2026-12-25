@@ -127,7 +127,7 @@ const PAD_KIND_STYLES: Record<PurchaseStationKind, PadStyle> = {
   'milk-storage': { tone: 'storage', icon: 'milk' },
   automation: { tone: 'crew', icon: 'basket' },
   'data-center': { tone: 'build', icon: 'server' },
-  'data-center-story': { tone: 'upgrade', icon: 'layers' },
+  'data-center-block': { tone: 'upgrade', icon: 'layers' },
   'barn-plot': { tone: 'build', icon: 'warehouse' },
   'chicken-area': { tone: 'build', icon: 'coop' },
   silo: { tone: 'build', icon: 'wheat' },

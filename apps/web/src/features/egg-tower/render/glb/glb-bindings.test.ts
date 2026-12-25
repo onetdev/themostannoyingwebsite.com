@@ -317,16 +317,16 @@ const SCENE_SPECS: readonly SceneSpec[] = [
     },
   },
   {
-    match: (name) => name.startsWith('tower-l'),
+    match: (name) => name.startsWith('datacenter-l'),
     build: (_root, addNode, modelName) => {
-      const windows = addNode('skyscraperGlassLit-0');
+      const windows = addNode('datacenterGlassLit-0');
       const windowMesh = new THREE.Mesh(
         new THREE.BoxGeometry(0.1, 0.1, 0.1),
-        new THREE.MeshToonMaterial({ name: 'skyscraperGlassLit' }),
+        new THREE.MeshToonMaterial({ name: 'datacenterGlassLit' }),
       );
       windows.add(windowMesh);
-      if (modelName === 'tower-l5.glb') {
-        addNode('skyscraperAntenna-1');
+      if (modelName === 'datacenter-l5.glb') {
+        addNode('datacenterAntenna-1');
       }
     },
   },
@@ -500,14 +500,14 @@ describe('runtime GLB bindings', () => {
     bindings.sync(state as GameState);
     await flush();
 
-    expect(acquireGltfModel).toHaveBeenCalledWith('tower-l3.glb');
+    expect(acquireGltfModel).toHaveBeenCalledWith('datacenter-l3.glb');
     expect(targets.dataCenter.windows).toHaveLength(1);
     const window = targets.dataCenter.windows[0];
     if (!window) {
       throw new Error('expected a bound lit window');
     }
     expect(window.material).toBeInstanceOf(THREE.Material);
-    expect((window.material as THREE.Material).name).toBe('skyscraperGlassLit');
+    expect((window.material as THREE.Material).name).toBe('datacenterGlassLit');
     expect(targets.dataCenter.beacon).toBeNull();
     expect(targets.dataCenter.root.children).toHaveLength(1);
 
@@ -516,8 +516,8 @@ describe('runtime GLB bindings', () => {
       dataCenterLevel: 5,
     } as GameState);
     await flush();
-    expect(acquireGltfModel).toHaveBeenCalledWith('tower-l5.glb');
-    expect(targets.dataCenter.beacon?.name).toBe('skyscraperAntenna-1');
+    expect(acquireGltfModel).toHaveBeenCalledWith('datacenter-l5.glb');
+    expect(targets.dataCenter.beacon?.name).toBe('datacenterAntenna-1');
 
     bindings.sync({
       ...state,

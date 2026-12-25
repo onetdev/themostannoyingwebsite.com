@@ -110,7 +110,7 @@ describe('SfxDirector', () => {
       'silo-unlock',
       'hen-bought',
       'employee-hired',
-      'story-built',
+      'datacenter-block-built',
       'trash-upgrade',
       'well-built',
       'request-truck',

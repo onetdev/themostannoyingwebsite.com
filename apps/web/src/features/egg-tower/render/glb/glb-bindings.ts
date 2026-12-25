@@ -416,7 +416,7 @@ export function createRuntimeGlbBindings(
   );
 
   // Data center: tiered GLBs; bind the authored lit windows and top beacon so
-  // syncDataCenter() blinks them without a procedural tower.
+  // syncDataCenter() blinks them without a procedural model.
   const dataCenterMount = track(
     createGlbMount({
       root: targets.dataCenter.root,
@@ -427,10 +427,10 @@ export function createRuntimeGlbBindings(
           if (
             object instanceof THREE.Mesh &&
             object.material instanceof THREE.Material &&
-            object.material.name === 'skyscraperGlassLit'
+            object.material.name === 'datacenterGlassLit'
           ) {
             windows.push(object);
-          } else if (object.name === 'skyscraperAntenna-1') {
+          } else if (object.name === 'datacenterAntenna-1') {
             beacon = object;
           }
         });
@@ -490,7 +490,11 @@ export function createRuntimeGlbBindings(
       bakeryMount.setModel('bakery.glb');
       dataCenterMount.setModel(
         state.dataCenterLevel > 0
-          ? modelName('tower', state.dataCenterLevel, DATA_CENTER_MAX_LEVEL)
+          ? modelName(
+              'datacenter',
+              state.dataCenterLevel,
+              DATA_CENTER_MAX_LEVEL,
+            )
           : null,
       );
     },

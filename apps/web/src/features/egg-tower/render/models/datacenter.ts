@@ -5,14 +5,14 @@ import type { FarmWorld } from '../core/world';
 /**
  * Runtime scaffolding for the data-center venue on the fenced lot. The 5x5
  * server blocks, glass bands, lit windows, fence and roof/antenna are authored
- * per level in `tower-l1..l5.glb`; the GLB binding mounts the matching
+ * per level in `datacenter-l1..l5.glb`; the GLB binding mounts the matching
  * variant and binds its lit window meshes and aviation beacon here.
  */
 export interface DataCenterView {
   root: THREE.Group;
-  /** Lit window meshes bound from the mounted `tower-lN` GLB. */
+  /** Lit window meshes bound from the mounted `datacenter-lN` GLB. */
   windows: THREE.Mesh[];
-  /** Aviation beacon bound from `tower-l5`; toggled while fully built. */
+  /** Aviation beacon bound from `datacenter-l5`; toggled while fully built. */
   beacon: THREE.Object3D | null;
 }
 
@@ -25,7 +25,7 @@ export function createDataCenter(world: FarmWorld): DataCenterView {
 }
 
 /**
- * Shows the built tower and pulses its authored lit windows so the venue reads
+ * Shows the built data center and pulses its authored lit windows so the venue reads
  * as an active data center. `nightness` (0..1) brightens the blink at night.
  */
 export function syncDataCenter(

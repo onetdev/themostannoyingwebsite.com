@@ -310,7 +310,7 @@ function completeStation(state: GameState, station: PurchaseStation): void {
     resetStationBank(state, station);
     return;
   }
-  if (station.kind === 'data-center' || station.kind === 'data-center-story') {
+  if (station.kind === 'data-center' || station.kind === 'data-center-block') {
     state.dataCenterLevel = Math.min(
       DATA_CENTER_MAX_LEVEL,
       state.dataCenterLevel + 1,

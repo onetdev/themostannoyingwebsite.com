@@ -14,7 +14,7 @@ interface AchievementBaseline {
   eggsSold: number;
   customersServed: number;
   loanPaid: boolean;
-  towerTopped: boolean;
+  datacenterComplete: boolean;
   fullCrew: boolean;
 }
 
@@ -23,7 +23,7 @@ function getAchievementBaseline(state: GameState): AchievementBaseline {
     eggsSold: state.stats.eggsSold,
     customersServed: state.stats.customersServed,
     loanPaid: areAllLoansPaidOff(state),
-    towerTopped: state.dataCenterLevel >= DATA_CENTER_MAX_LEVEL,
+    datacenterComplete: state.dataCenterLevel >= DATA_CENTER_MAX_LEVEL,
     fullCrew: FULL_CREW_ORDER.every((id) => state.automation[id]),
   };
 }
@@ -56,8 +56,8 @@ function emitAchievementProgress(
     emit('egg-tower:achievement', { kind: 'loan-paid' });
     unlocked = true;
   }
-  if (current.towerTopped && !previous.towerTopped) {
-    emit('egg-tower:achievement', { kind: 'tower-topped' });
+  if (current.datacenterComplete && !previous.datacenterComplete) {
+    emit('egg-tower:achievement', { kind: 'datacenter-complete' });
     unlocked = true;
   }
   if (current.fullCrew && !previous.fullCrew) {

@@ -55,9 +55,9 @@ export function useStationTitleResolver(): StationTitleResolver {
           };
         }
         case 'data-center':
-          return { title: t('station.tower'), lockedLabel };
-        case 'data-center-story':
-          return { title: t('station.datacenterStory'), lockedLabel };
+          return { title: t('station.datacenter'), lockedLabel };
+        case 'data-center-block':
+          return { title: t('station.datacenterBlock'), lockedLabel };
         case 'barn-plot':
           return { title: t('station.barn'), lockedLabel };
         case 'chicken-area':

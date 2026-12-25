@@ -504,7 +504,7 @@ export interface GameState {
   day: number;
   coins: number;
   gameOver: boolean;
-  /** Data-center block count (1–5). Persisted under the legacy `skyscraperLevel` key. */
+  /** Data-center strip count (0–5): 4 building strips plus the AC strip. */
   dataCenterLevel: number;
   cheats: {
     godMode: boolean;

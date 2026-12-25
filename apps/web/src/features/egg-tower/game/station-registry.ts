@@ -53,7 +53,7 @@ export type PurchaseStationKind =
   | 'milk-storage'
   | 'automation'
   | 'data-center'
-  | 'data-center-story'
+  | 'data-center-block'
   | 'barn-plot'
   | 'chicken-area'
   | 'silo'
@@ -112,7 +112,7 @@ export const WELL_STATION_ID = 'well-irrigation';
 export const DOG_HOUSE_STATION_ID = 'dog-house';
 export const REQUEST_TRUCK_STATION_ID = 'request-truck';
 export const DATA_CENTER_STATION_ID = 'data-center';
-export const DATACENTER_STORY_STATION_ID = 'datacenter-story';
+export const DATACENTER_BLOCK_STATION_ID = 'datacenter-block';
 export const BARN_STATION_ID = 'barn-plot';
 export const CHICKEN_AREA_STATION_ID = 'chicken-area';
 export const BAKERY_STATION_ID = 'bakery';
@@ -228,7 +228,7 @@ export const PURCHASE_PAD_POSITIONS: Record<string, Vec2> = (() => {
   };
   positions[SLEEP_STATION_ID] = padPosition('sleep');
   positions[REQUEST_TRUCK_STATION_ID] = padPosition('request-truck');
-  positions[DATACENTER_STORY_STATION_ID] = getDataCenterPadPosition(0);
+  positions[DATACENTER_BLOCK_STATION_ID] = getDataCenterPadPosition(0);
   return positions;
 })();
 
@@ -453,13 +453,13 @@ function getDataCenterStations(state: GameState): PurchaseStation[] {
   ) {
     const position = getDataCenterPadPosition(state.dataCenterLevel);
     stations.push({
-      id: DATACENTER_STORY_STATION_ID,
-      kind: 'data-center-story',
+      id: DATACENTER_BLOCK_STATION_ID,
+      kind: 'data-center-block',
       x: position.x,
       z: position.z,
       radius: DATA_CENTER_PAD_RADIUS,
       cost: getDataCenterCost(state.dataCenterLevel + 1),
-      bank: state.purchaseBanks[DATACENTER_STORY_STATION_ID] ?? 0,
+      bank: state.purchaseBanks[DATACENTER_BLOCK_STATION_ID] ?? 0,
       locked: !unlocked,
     });
   }

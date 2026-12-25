@@ -1,6 +1,8 @@
 # Egg Tower v2 — Implementation Plan
 
-Status: complete (all phases landed). Worklog: [`v2-worklog.md`](v2-worklog.md).
+Status: historical plan, complete (all phases landed). Day length and later
+follow-up decisions (e.g. 240 s day) live in the current docs, not here.
+Worklog: [`v2-worklog.md`](v2-worklog.md).
 Decisions locked 2026-12-25 (questionnaire answer key recorded in worklog D1).
 
 Goal: rework the World, Lighting & Core Systems of Egg Tower for **high FPS**,
@@ -22,7 +24,7 @@ core to keep.
 | A5  | WIP tree        | Stash pre-existing staged isometric/island WIP; keep `game/layout/spatial.ts` changes if still needed (they are currently in the stash; re-apply selectively later if required).          |
 | B6  | Coordinates     | Hybrid: map/nav authored in integer grid cells; actors use continuous world coords; `gridToWorld` / `worldToGrid` helpers. 1 cell = 1 world unit.                                         |
 | B7  | Clock           | Normalized `timeOfDay` 0..1 (0 midnight, .25 dawn, .5 noon, .75 dusk); keep integer `day` counter; keep monotonic `elapsed` for animations/stat history.                                  |
-| B8  | Day length      | 120 s per in-game day (`DAY_LENGTH_SECONDS = 120`, constant).                                                                                                                             |
+| B8  | Day length      | 120 s per in-game day at plan time; superseded by 240 s (`DAY_LENGTH_SECONDS = 240`).                                                                                                     |
 | B9  | Playback        | Pause + 1x/2x/3x speed, transient runtime only (not saved). Fixed substeps (`MAX_STEP_SECONDS`).                                                                                          |
 | B10 | Phase map       | Re-anchor to spec: dawn .25, noon .5, dusk .75, midnight 0.                                                                                                                               |
 | C11 | Yaw             | 4 orientations, initial diagonal isometric look (yaw −π/4), Q/E and right-drag step ±90°.                                                                                                 |

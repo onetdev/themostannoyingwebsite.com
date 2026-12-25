@@ -659,15 +659,21 @@ function readEmployees(
   return employees;
 }
 
+/** Renamed station ids whose partially banked pads must survive a save load. */
+const PURCHASE_BANK_KEY_ALIASES: Record<string, string> = {
+  'datacenter-story': 'datacenter-block',
+};
+
 function readPurchaseBanks(raw: unknown): Record<string, number> {
   if (!isRecord(raw)) {
     return {};
   }
   const banks: Record<string, number> = {};
-  for (const [key, value] of Object.entries(raw)) {
+  for (const [rawKey, value] of Object.entries(raw)) {
+    const key = PURCHASE_BANK_KEY_ALIASES[rawKey] ?? rawKey;
     const amount = roundCurrency(readNonNegative(value));
     if (amount > 0) {
-      banks[key] = amount;
+      banks[key] = (banks[key] ?? 0) + amount;
     }
   }
   return banks;

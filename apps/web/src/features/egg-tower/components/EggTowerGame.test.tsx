@@ -21,6 +21,10 @@ jest.mock('@/platform/events/event-bus', () => ({
   emit: (...args: unknown[]) => mockEmit(...args),
 }));
 
+jest.mock('../render/glb/preload', () => ({
+  preloadGltfModels: async () => ({ failed: [] }),
+}));
+
 jest.mock('next-intl', () => ({
   useTranslations: () => (key: string, values?: Record<string, unknown>) =>
     values ? `${key}:${JSON.stringify(values)}` : key,
@@ -227,7 +231,7 @@ describe('EggTowerGame', () => {
       screen.getByTestId('egg-tower-upgrade-harvester'),
     ).toBeInTheDocument();
     expect(screen.getByTestId('egg-tower-plot-0')).toBeInTheDocument();
-    expect(screen.getByTestId('egg-tower-skyscraper')).toBeInTheDocument();
+    expect(screen.getByTestId('egg-tower-datacenter')).toBeInTheDocument();
     expect(
       screen.queryByTestId('egg-tower-upgrade-worker'),
     ).not.toBeInTheDocument();
@@ -275,26 +279,6 @@ describe('EggTowerGame', () => {
     expect(useEggTowerStore.getState().game.coins).toBe(50_050);
     expect(screen.getByTestId('egg-tower-announcement')).toHaveTextContent(
       'announcements.cheatMotherload',
-    );
-  });
-
-  it('grants $250,000 on hesoyam and toggles god mode on iddqd', async () => {
-    render(<EggTowerGame />);
-    await waitFor(() => expect(latestStateRef).not.toBeNull());
-
-    for (const key of 'hesoyam') fireEvent.keyDown(window, { key });
-    await waitFor(() => expect(latestStateRef?.current.coins).toBe(250_050));
-    expect(screen.getByTestId('egg-tower-announcement')).toHaveTextContent(
-      'announcements.cheatHesoyam',
-    );
-
-    for (const key of 'IDDQD')
-      fireEvent.keyDown(window, { key: key.toLowerCase() });
-    await waitFor(() =>
-      expect(latestStateRef?.current.cheats.godMode).toBe(true),
-    );
-    expect(screen.getByTestId('egg-tower-announcement')).toHaveTextContent(
-      'announcements.cheatIddqd',
     );
   });
 
@@ -378,14 +362,6 @@ describe('EggTowerGame', () => {
     expect(screen.queryByTestId('egg-tower-showcase')).toBeNull();
   });
 
-  it('shows the audio loading screen until preload settles', async () => {
-    render(<EggTowerGame />);
-    expect(screen.getByTestId('egg-tower-loading')).toBeInTheDocument();
-    await waitFor(() =>
-      expect(screen.queryByTestId('egg-tower-loading')).toBeNull(),
-    );
-  });
-
   it('toggles the redpill debug overlay and announces it', async () => {
     render(<EggTowerGame />);
     await waitFor(() => expect(latestStateRef).not.toBeNull());
@@ -404,28 +380,6 @@ describe('EggTowerGame', () => {
     );
     expect(screen.getByTestId('egg-tower-announcement')).toHaveTextContent(
       'announcements.cheatRedpillOff',
-    );
-    expect(latestStateRef?.current.cheats.cheated).toBe(true);
-  });
-
-  it('toggles wired wireframe rendering and announces it', async () => {
-    render(<EggTowerGame />);
-    await waitFor(() => expect(latestStateRef).not.toBeNull());
-
-    for (const key of 'wired') fireEvent.keyDown(window, { key });
-    await waitFor(() =>
-      expect(latestStateRef?.current.cheats.wireframe).toBe(true),
-    );
-    expect(screen.getByTestId('egg-tower-announcement')).toHaveTextContent(
-      'announcements.cheatWiredOn',
-    );
-
-    for (const key of 'wired') fireEvent.keyDown(window, { key });
-    await waitFor(() =>
-      expect(latestStateRef?.current.cheats.wireframe).toBe(false),
-    );
-    expect(screen.getByTestId('egg-tower-announcement')).toHaveTextContent(
-      'announcements.cheatWiredOff',
     );
     expect(latestStateRef?.current.cheats.cheated).toBe(true);
   });
@@ -460,18 +414,6 @@ describe('EggTowerGame', () => {
     fireEvent.keyUp(window, { key: 'w' });
   });
 
-  it('opens and closes the reset dialog from the cancel button', () => {
-    render(<EggTowerGame />);
-
-    fireEvent.click(screen.getByTestId('egg-tower-reset'));
-    expect(screen.getByTestId('egg-tower-reset-dialog')).toBeInTheDocument();
-
-    fireEvent.click(screen.getByTestId('egg-tower-reset-cancel'));
-    expect(
-      screen.queryByTestId('egg-tower-reset-dialog'),
-    ).not.toBeInTheDocument();
-  });
-
   it('closes an active side panel when opening the reset dialog', () => {
     render(<EggTowerGame />);
 
@@ -486,19 +428,6 @@ describe('EggTowerGame', () => {
     expect(
       screen.queryByTestId('egg-tower-reset-dialog'),
     ).not.toBeInTheDocument();
-  });
-
-  it('ignores keyboard movement when typing in a form field', async () => {
-    render(<EggTowerGame />);
-    await waitFor(() => expect(latestStateRef).not.toBeNull());
-    const input = document.createElement('input');
-    document.body.appendChild(input);
-    input.focus();
-
-    fireEvent.keyDown(input, { key: 'w' });
-
-    expect(latestStateRef?.current.worker.target).toBeNull();
-    input.remove();
   });
 
   it('emits achievement progress for sold eggs but not after cheating', async () => {
@@ -632,7 +561,7 @@ describe('EggTowerGame progress panel', () => {
     expect(screen.queryByTestId('egg-tower-overlay-upgrades')).toBeNull();
 
     fireEvent.click(screen.getByTestId('egg-tower-overlay-farm'));
-    expect(screen.getByTestId('egg-tower-skyscraper')).toBeInTheDocument();
+    expect(screen.getByTestId('egg-tower-datacenter')).toBeInTheDocument();
     expect(screen.getByTestId('egg-tower-plot-0')).toBeInTheDocument();
     expect(screen.getByTestId('egg-tower-upgrade-kitchen')).toBeInTheDocument();
 

@@ -60,7 +60,7 @@ const PAD_CELL_IDS: Record<string, string> = {
   'automation-feeder': 'feeder',
   'tool-scythe': 'scythe',
   'upgrade-silo': 'silo-capacity',
-  'datacenter-story': 'datacenter-story',
+  'datacenter-block': 'datacenter-block',
   'egg-storage-1': 'egg-storage-1',
   'egg-storage-2': 'egg-storage-2',
   'upgrade-coop': 'upgrade-coop',

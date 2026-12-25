@@ -260,7 +260,7 @@ global event bus (`egg-tower:achievement`):
 
 - `egg-tower-loan-paid` — repay every taken loan (at least one loan must have
   been taken).
-- `egg-tower-tower-topped` — build all 5 data-center blocks.
+- `egg-tower-datacenter-complete` — build all 5 data-center strips.
 - `egg-tower-full-crew` — hire `autoCollector`, `autoCook`, `marketRunner`,
   `autoTrash` and `feeder`.
 - `egg-tower-egg-magnate` — sell 500 eggs (progressive).

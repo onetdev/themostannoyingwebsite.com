@@ -77,7 +77,7 @@ cell. Dirt path tiles are the only walkable dirt.
 
 | Cell           | Tile rect (x, y, w × h) | Label / rule                                                                                            |
 | -------------- | ----------------------- | ------------------------------------------------------------------------------------------------------- |
-| `datacenter`   | 7.2, 15, 5 × 5          | DATACENTER 5×5 · purchasable building · one block per level                                             |
+| `datacenter`   | 7.2, 15, 5 × 5          | DATACENTER 5×5 · purchasable building · one 1×5 strip per level (4 building + 1 AC strip)               |
 | `silo`         | 18.2, 16, 2 × 2         | SILO 2×2 · pre-built · starts lvl 1                                                                     |
 | `chicken-area` | 25.2, 19, 8 × 6         | CHICKEN AREA 8×6 · purchasable · walkable yard · player-only gate · player teleports outside when built |
 | `bushes`       | 7.2, 20, 5 × 1          | BUSHES 5×1 · non-walkable                                                                               |
@@ -107,7 +107,7 @@ levels. “Purchase pad” = floor pad stood on to buy; “employee” = one-tim
 | `lamp-4`               | 14.2, 18    | LAMP POST · purchasable · center 50% blocked when built             |
 | `scythe`               | 17.2, 18    | SCYTHE · purchasable tool                                           |
 | `silo-capacity`        | 18.2, 18    | SILO CAPACITY UPGRADE · purchasable · lvl 2–3                       |
-| `datacenter-story`     | 12.2, 19    | DATACENTER STORY ADD · purchasable · lvl 2–4                        |
+| `datacenter-block`     | 12.2, 19    | DATACENTER BLOCK ADD · purchasable · lvl 2–5                        |
 | `egg-storage-1`        | 24.2, 19    | EGG STORAGE #1 · purchasable · requires CHICKEN COOP                |
 | `lamp-3`               | 14.2, 20    | LAMP POST                                                           |
 | `lamp-5`               | 22.2, 20    | LAMP POST                                                           |
@@ -149,7 +149,7 @@ Cell-id notes for the map descriptors (target SVG ids in parentheses where
 they differ): `caretaker` keeps the target SVG id `feeder`; `upgrade-coop`
 (y 21), `cow` (33.2, 32) and `trash-upgrade` (23.2, 31) are new cells not
 present in the target SVG. The **datacenter** plot at (7.2, 15) buys block 1;
-`datacenter-story` (12.2, 19) buys stories 2–4.
+`datacenter-block` (12.2, 19) buys strips 2–5.
 
 Dirt and pads are independent layers: `path-trash-link` runs under the
 `trash-upgrade` pad at (23.2, 31). Its 1×4 span (y 28–31) joins

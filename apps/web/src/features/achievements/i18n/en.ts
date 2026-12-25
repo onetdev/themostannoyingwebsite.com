@@ -106,7 +106,7 @@ export default {
       name: 'Debt-Free Farmer',
       description: 'Pay off a taken loan in Egg Tower.',
     },
-    eggTowerTowerTopped: {
+    eggTowerDatacenterComplete: {
       name: 'Server Farmer',
       description: 'Finish all five blocks of the Egg Tower data center.',
     },

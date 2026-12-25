@@ -115,8 +115,8 @@ export const AchievementManager = () => {
       case 'loan-paid':
         handleSingleUnlock('egg-tower-loan-paid');
         break;
-      case 'tower-topped':
-        handleSingleUnlock('egg-tower-tower-topped');
+      case 'datacenter-complete':
+        handleSingleUnlock('egg-tower-datacenter-complete');
         break;
       case 'full-crew':
         handleSingleUnlock('egg-tower-full-crew');

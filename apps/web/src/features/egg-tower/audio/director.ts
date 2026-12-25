@@ -45,7 +45,9 @@ function purchaseSfx(
     case 'automation':
       return 'employee-hired';
     case 'data-center':
-      return state.dataCenterLevel >= 5 ? 'tower-topped' : 'story-built';
+      return state.dataCenterLevel >= 5
+        ? 'datacenter-complete'
+        : 'datacenter-block-built';
     case 'well':
       return 'well-built';
     case 'pier':

@@ -88,7 +88,7 @@ export const PAD_TILES: Record<string, TilePoint> = {
   'automation-feeder': { tx: 0, tz: -2 },
   'tool-scythe': { tx: -3, tz: -1 },
   'upgrade-silo': { tx: -2, tz: -1 },
-  'datacenter-story': { tx: -8, tz: 0 },
+  'datacenter-block': { tx: -8, tz: 0 },
   // Storage pads.
   'egg-storage-1': { tx: 4, tz: 0 },
   'egg-storage-2': { tx: 4, tz: 1 },

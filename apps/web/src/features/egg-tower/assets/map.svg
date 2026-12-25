@@ -393,10 +393,10 @@
       <text x="1650" y="950.96" class="h" font-size="8.5">UPGRADE</text>
       <text x="1650" y="960.88" class="n" font-size="7">purchasable · lvl 2–3</text>
     </g>
-    <g data-cell-id="datacenter-story" class="k-pad">
-      <title>Datacenter story add</title>
+    <g data-cell-id="datacenter-block" class="k-pad">
+      <title>Datacenter block add</title>
       <rect x="1000" y="1000" width="100" height="100"/>
-      <text x="1050" y="1040.08" class="h" font-size="8.5">DATACENTER STORY</text>
+      <text x="1050" y="1040.08" class="h" font-size="8.5">DATACENTER BLOCK</text>
       <text x="1050" y="1050.96" class="h" font-size="8.5">ADD</text>
       <text x="1050" y="1060.88" class="n" font-size="7">purchasable · lvl 2–4</text>
     </g>

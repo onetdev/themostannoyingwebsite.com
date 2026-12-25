@@ -240,7 +240,7 @@ export const TRASH_COLLIDER: ColliderBox = colliderFromCenter(
   tileRectCenterWorld(TILE_PLACEMENTS.trash),
   { minX: -0.418, maxX: 0.418, minZ: -0.44, maxZ: 0.44 },
 );
-/** Data-center lot (`tower-l*.glb`, 5.14×5.14), inset from its 5×5 plot. */
+/** Data-center lot (`datacenter-l*.glb`, 5.14×5.14), inset from its 5×5 plot. */
 export const DATA_CENTER_COLLIDER: ColliderBox = colliderFromCenter(
   tileRectCenterWorld(TILE_PLACEMENTS.datacenter),
   { minX: -2.57, maxX: 2.57, minZ: -2.57, maxZ: 2.57 },

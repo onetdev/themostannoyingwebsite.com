@@ -37,19 +37,19 @@ const SILO_NODES = Array.from(
   { length: 10 },
   (_, index) => `wheatModel-${index}`,
 );
-// Runtime pulses every lit window (`skyscraperGlassLit` material) and binds
-// the top antenna sphere as the fully-built beacon (tower-l5 only).
-const TOWER_MATERIALS = [
-  'skyscraperConcrete',
-  'skyscraperDark',
-  'skyscraperFrame',
-  'skyscraperGlass',
-  'skyscraperGlassLit',
+// Runtime pulses every lit window (`datacenterGlassLit` material) and binds
+// the top antenna sphere as the fully-built beacon (datacenter-l5 only).
+const DATACENTER_MATERIALS = [
+  'datacenterConcrete',
+  'datacenterDark',
+  'datacenterFrame',
+  'datacenterGlass',
+  'datacenterGlassLit',
 ] as const;
-const TOWER_TOP_MATERIALS = [
-  ...TOWER_MATERIALS,
-  'skyscraperRoof',
-  'skyscraperAntenna',
+const DATACENTER_TOP_MATERIALS = [
+  ...DATACENTER_MATERIALS,
+  'datacenterRoof',
+  'datacenterAntenna',
 ] as const;
 // GLTFLoader sanitizes the Blender `.001`/`.002` suffixes to plain digits.
 const DAIRY_NODES = ['cow', 'cow001', 'milkCan', 'milkCan001', 'milkCan002'];
@@ -100,13 +100,13 @@ const MODEL_CONTRACTS: Readonly<Record<string, ModelContract>> = {
     ],
     materials: ['kitchenFire'],
   },
-  'tower-l1': { materials: TOWER_MATERIALS },
-  'tower-l2': { materials: TOWER_MATERIALS },
-  'tower-l3': { materials: TOWER_MATERIALS },
-  'tower-l4': { materials: TOWER_MATERIALS },
-  'tower-l5': {
-    nodes: ['skyscraperAntenna-1'],
-    materials: TOWER_TOP_MATERIALS,
+  'datacenter-l1': { materials: DATACENTER_MATERIALS },
+  'datacenter-l2': { materials: DATACENTER_MATERIALS },
+  'datacenter-l3': { materials: DATACENTER_MATERIALS },
+  'datacenter-l4': { materials: DATACENTER_MATERIALS },
+  'datacenter-l5': {
+    nodes: ['datacenterAntenna-1'],
+    materials: DATACENTER_TOP_MATERIALS,
   },
   'silo-l1': { nodes: SILO_NODES, materials: ['wheatModel'] },
   'silo-l2': { nodes: SILO_NODES, materials: ['wheatModel'] },

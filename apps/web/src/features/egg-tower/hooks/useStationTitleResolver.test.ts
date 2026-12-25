@@ -53,8 +53,8 @@ describe('useStationTitleResolver', () => {
       'station.coldCellar',
     );
     expect(
-      resolve(station('data-center-story', 'datacenter-story')).title,
-    ).toBe('station.datacenterStory');
+      resolve(station('data-center-block', 'datacenter-block')).title,
+    ).toBe('station.datacenterBlock');
   });
 
   it('localizes the storage tiers by family', () => {
