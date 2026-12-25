@@ -232,11 +232,11 @@ describe('egg tower simulation', () => {
 
   it('moves the worker toward a tap target and stops there', () => {
     const state = withChickenArea(createInitialState());
-    let moved = setWorkerTarget(state, { x: 3, z: 19 });
+    let moved = setWorkerTarget(state, { x: 3, z: 10 });
     moved = stepMany(moved, 3);
 
     expect(moved.worker.x).toBeCloseTo(3, 1);
-    expect(moved.worker.z).toBeCloseTo(19, 1);
+    expect(moved.worker.z).toBeCloseTo(10, 1);
     expect(moved.worker.target).toBeNull();
     expect(moved.worker.isMoving).toBe(false);
   });
@@ -257,11 +257,11 @@ describe('egg tower simulation', () => {
     const state = withChickenArea(createInitialState());
     const fromRight = {
       ...state,
-      worker: { ...state.worker, x: 10, z: 10.5 },
+      worker: { ...state.worker, x: 10, z: 1.5 },
     };
     const moved = stepMany(fromRight, 3, { move: { x: -1, z: 0 } });
 
-    // The raised 3×3 coop house occupies x 5..8, z 9..12 in the yard; walking
+    // The raised 3×3 coop house occupies x 5..8, z 0..3 in the yard; walking
     // west from the open east half stops at its eastern wall.
     expect(moved.worker.x).toBeGreaterThan(8 + 0.34);
     expect(moved.worker.x).toBeLessThan(fromRight.worker.x);
@@ -1281,7 +1281,7 @@ describe('egg tower simulation', () => {
           silo: { ...next.buildings.silo, wheat: 8 },
         },
       },
-      0.3,
+      0.1,
     );
     expect(next.employees.harvester.carriedWheat).toBe(0);
     expect(next.buildings.silo.wheat).toBeGreaterThanOrEqual(8);
@@ -1963,10 +1963,13 @@ describe('egg tower rotten eggs and trash', () => {
 describe('egg tower wheat field speed and sleep', () => {
   const NORTH = { move: { x: 0, z: -1 } };
 
-  it('halves the worker movement speed while inside the wheat field', () => {
+  it('stays 50% slow inside the wheat field and normal speed outside, without ejecting', () => {
     const state = withChickenArea(createInitialState());
-    const outside = place(state, { x: 5, z: 7 });
-    const inside = place(state, { x: 5, z: 3.95 });
+    const outside = place(state, { x: 5, z: FARM_LAYOUT.wheatField.maxZ + 2 });
+    const inside = place(state, {
+      x: 5,
+      z: FARM_LAYOUT.wheatField.maxZ - 0.5,
+    });
     const dt = MAX_STEP_SECONDS;
     const steps = 4;
     let movedOutside = outside;
@@ -1981,16 +1984,19 @@ describe('egg tower wheat field speed and sleep', () => {
     expect(insideDistance).toBeCloseTo(outsideDistance / 2, 4);
   });
 
-  it('pushes the worker out of the field once speed drops to 20% or less', () => {
+  it('keeps the worker walking through the full wheat field depth without ejecting', () => {
     const state = withChickenArea(createInitialState());
-    // Three tiles into the field a step drops speed to 12.5% of base (at or
-    // below 20%), so the worker runs out onto the south edge of the field.
-    const inside = place(state, { x: 5, z: 2.05 });
-    const next = stepSimulation(inside, NORTH, MAX_STEP_SECONDS);
+    // Start deep in the field (top row) and walk south through every row.
+    const deep = place(state, { x: 5, z: FARM_LAYOUT.wheatField.minZ + 0.1 });
+    const next = stepSimulation(
+      deep,
+      { move: { x: 0, z: 1 } },
+      MAX_STEP_SECONDS,
+    );
+    expect(next.worker.isMoving).toBe(true);
+    expect(next.worker.z).toBeGreaterThan(deep.worker.z);
+    expect(next.worker.z).toBeLessThan(FARM_LAYOUT.wheatField.maxZ);
     expect(next.worker.target).toBeNull();
-    expect(next.worker.isMoving).toBe(false);
-    expect(next.worker.z).toBeCloseTo(FARM_LAYOUT.wheatField.maxZ, 4);
-    expect(next.worker.x).toBeCloseTo(5, 4);
   });
 
   it('ticks the request-truck cooldown down every tick, clamped at zero', () => {

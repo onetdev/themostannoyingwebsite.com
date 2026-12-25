@@ -5,6 +5,7 @@ export * from './economy';
 export * from './goals';
 export * from './layout/fences';
 export * from './layout/grid';
+export * from './layout/island-layout';
 export * from './layout/path-network';
 export * from './layout/spatial';
 export * from './layout/tile-map';

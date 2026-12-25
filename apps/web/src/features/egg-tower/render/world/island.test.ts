@@ -182,9 +182,9 @@ describe('merged island geometry', () => {
     expect(wallVertices).toBeGreaterThan(0);
   });
 
-  it('uses world-aligned cells so (0,0) is grass and the pond is water', () => {
-    expect(surfaceAt(map, 0, 0)).toBe('grass');
-    expect(surfaceAt(map, 5, 16)).toBe('water');
+  it('uses world-aligned cells so (0,-4) is grass and the pond is water', () => {
+    expect(surfaceAt(map, 0, -4)).toBe('grass');
+    expect(surfaceAt(map, 5, 7)).toBe('water');
     geometry.dispose();
   });
 });

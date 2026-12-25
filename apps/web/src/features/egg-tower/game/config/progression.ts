@@ -243,7 +243,7 @@ export const AUTOMATION_DEFINITIONS: Record<
   cat: {
     cost: 50,
     wagePerMinute: 0,
-    home: pointAtTile(PAD_TILES.cat ?? { tx: -9, tz: 21 }),
+    home: pointAtTile(PAD_TILES.cat ?? { tx: -9, tz: 12 }),
   },
   // Machine entry (purchased via the `harvester` upgrade track, not a hire).
   harvester: {

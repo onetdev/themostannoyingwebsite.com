@@ -11,6 +11,7 @@ import {
   STARTER_CASH,
   WEASEL_FIRST_INTERVAL,
 } from '../config';
+import { DEFAULT_ISLAND_SEED } from '../layout/island-layout';
 import { INITIAL_RNG_SEED } from '../rng';
 import { createStatHistory } from '../stats-history';
 import type { GameState } from '../types';
@@ -19,7 +20,14 @@ import { createEmployees } from './sim-employees';
 
 const STARTING_COINS = STARTER_CASH;
 
-export function createInitialState(): GameState {
+/**
+ * Fresh farm state. Pass an `islandSeed` to generate a specific apron layout
+ * (new farms roll a random seed via `rollIslandSeed`); tests omit it to get
+ * the deterministic default layout.
+ */
+export function createInitialState(
+  islandSeed: number = DEFAULT_ISLAND_SEED,
+): GameState {
   const upgrades = createDefaultUpgrades();
   const derived = getDerivedStats(upgrades);
   return {
@@ -38,6 +46,7 @@ export function createInitialState(): GameState {
       cheated: false,
     },
     rngState: INITIAL_RNG_SEED,
+    islandSeed: islandSeed >>> 0,
     upgrades,
     automation: createDefaultAutomation(),
     employees: createEmployees(),

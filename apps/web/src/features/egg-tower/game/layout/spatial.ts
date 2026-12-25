@@ -4,27 +4,27 @@ import { FARM_TILE_BOUNDS, GATE_TILE_RECT, TILE_PLACEMENTS } from './tile-map';
 /** Off-grid fence strips are 20 px (0.2 tile) wide in the target map design. */
 export const FENCE_STRIP_TILES = 0.2;
 
-const DECOR_SIDE_WIDTH_TILES = 6;
-const DECOR_SOUTH_ROWS = 4;
-const PAVEMENT_ROWS = 1;
-const ROAD_ROWS = 2;
-
-const MAP_MIN_TX =
-  FARM_TILE_BOUNDS.minTX - FENCE_STRIP_TILES - DECOR_SIDE_WIDTH_TILES;
-const MAP_MAX_TX =
-  FARM_TILE_BOUNDS.maxTX + FENCE_STRIP_TILES + DECOR_SIDE_WIDTH_TILES;
-const MAP_MAX_TZ =
-  FARM_TILE_BOUNDS.maxTZ + PAVEMENT_ROWS + ROAD_ROWS + DECOR_SOUTH_ROWS;
+/** Maximum random jagged-apron depth beyond the farm fence on either side. */
+export const MAX_APRON_DEPTH = 3;
+/** Minimum random jagged-apron depth: every farm row has apron on both sides. */
+export const MIN_APRON_DEPTH = 1;
+/** Fixed extra tiles the pavement and road stretch past the road-row apron. */
+export const ROAD_END_EXTRA_TILES = 1;
+export const PAVEMENT_ROWS = 1;
+export const ROAD_ROWS = 2;
+export const CUSTOMER_AREA_ROWS = PAVEMENT_ROWS + ROAD_ROWS;
 
 /**
- * Full drawing extents for the map document: farm yard, off-grid perimeter
- * fence, customer pavement/road and the decor grass around them.
+ * Envelope for the whole island: farm yard, the widest possible side apron and
+ * the customer pavement / road rows south of the farm fence. The road-side
+ * edge has no apron past the road, so the envelope ends at the road's outer
+ * edge. Individual seeds use a subset of this envelope.
  */
 export const FARM_MAP_TILE_EXTENTS = {
-  minTX: MAP_MIN_TX,
-  maxTX: MAP_MAX_TX,
+  minTX: FARM_TILE_BOUNDS.minTX - MAX_APRON_DEPTH - ROAD_END_EXTRA_TILES,
+  maxTX: FARM_TILE_BOUNDS.maxTX + MAX_APRON_DEPTH + ROAD_END_EXTRA_TILES,
   minTZ: FARM_TILE_BOUNDS.minTZ,
-  maxTZ: MAP_MAX_TZ,
+  maxTZ: FARM_TILE_BOUNDS.maxTZ + CUSTOMER_AREA_ROWS,
 } as const;
 
 export interface FarmMapTileExtents {
@@ -42,37 +42,6 @@ export const CUSTOMER_AREA_TILE_ROWS = {
   road: ROAD_ROWS,
 } as const;
 
-const CUSTOMER_AREA_WIDTH = MAP_MAX_TX - MAP_MIN_TX;
-
-export const CUSTOMER_PAVEMENT_TILE_RECT: TileRect = {
-  tx: MAP_MIN_TX,
-  tz: FARM_TILE_BOUNDS.maxTZ,
-  tw: CUSTOMER_AREA_WIDTH,
-  td: PAVEMENT_ROWS,
-};
-
-/** West/east pavement halves split by the 2-tile crosswalk gap. */
-export const CUSTOMER_PAVEMENT_WEST_TILE_RECT: TileRect = {
-  tx: MAP_MIN_TX,
-  tz: FARM_TILE_BOUNDS.maxTZ,
-  tw: GATE_TILE_RECT.tx - MAP_MIN_TX,
-  td: PAVEMENT_ROWS,
-};
-
-export const CUSTOMER_PAVEMENT_EAST_TILE_RECT: TileRect = {
-  tx: GATE_TILE_RECT.tx + GATE_TILE_RECT.tw,
-  tz: FARM_TILE_BOUNDS.maxTZ,
-  tw: MAP_MAX_TX - (GATE_TILE_RECT.tx + GATE_TILE_RECT.tw),
-  td: PAVEMENT_ROWS,
-};
-
-export const CUSTOMER_ROAD_TILE_RECT: TileRect = {
-  tx: MAP_MIN_TX,
-  tz: FARM_TILE_BOUNDS.maxTZ + PAVEMENT_ROWS,
-  tw: CUSTOMER_AREA_WIDTH,
-  td: ROAD_ROWS,
-};
-
 /** Truck gate strip occupying the top 0.2 tile of the crosswalk cell. */
 export const TRUCK_GATE_TILE_RECT: TileRect = {
   tx: GATE_TILE_RECT.tx,
@@ -80,31 +49,6 @@ export const TRUCK_GATE_TILE_RECT: TileRect = {
   tw: GATE_TILE_RECT.tw,
   td: FENCE_STRIP_TILES,
 };
-
-/** Non-walkable decor grass around the fenced yard and customer road. */
-export const FARM_DECOR_TILE_RECTS = {
-  west: {
-    id: 'grass-west',
-    tx: MAP_MIN_TX,
-    tz: FARM_TILE_BOUNDS.minTZ,
-    tw: FARM_TILE_BOUNDS.minTX - FENCE_STRIP_TILES - MAP_MIN_TX,
-    td: FARM_TILE_BOUNDS.maxTZ - FARM_TILE_BOUNDS.minTZ,
-  },
-  east: {
-    id: 'grass-east',
-    tx: FARM_TILE_BOUNDS.maxTX + FENCE_STRIP_TILES,
-    tz: FARM_TILE_BOUNDS.minTZ,
-    tw: MAP_MAX_TX - (FARM_TILE_BOUNDS.maxTX + FENCE_STRIP_TILES),
-    td: FARM_TILE_BOUNDS.maxTZ - FARM_TILE_BOUNDS.minTZ,
-  },
-  south: {
-    id: 'grass-south',
-    tx: MAP_MIN_TX,
-    tz: CUSTOMER_ROAD_TILE_RECT.tz + CUSTOMER_ROAD_TILE_RECT.td,
-    tw: CUSTOMER_AREA_WIDTH,
-    td: MAP_MAX_TZ - (CUSTOMER_ROAD_TILE_RECT.tz + CUSTOMER_ROAD_TILE_RECT.td),
-  },
-} as const satisfies Record<string, NamedTileRect>;
 
 function buildSouthFenceRuns(): NamedTileRect[] {
   const start = FARM_TILE_BOUNDS.minTX - FENCE_STRIP_TILES;
@@ -148,6 +92,14 @@ function buildSouthFenceRuns(): NamedTileRect[] {
 
 /** Off-grid perimeter fence: west/east sides and south runs with gate/stand gaps. */
 export const PERIMETER_FENCE_RUNS: readonly NamedTileRect[] = [
+  {
+    // North fence sits on the top 0.2 tile of the wheat row, full farm width.
+    id: 'fence-north',
+    tx: FARM_TILE_BOUNDS.minTX - FENCE_STRIP_TILES,
+    tz: FARM_TILE_BOUNDS.minTZ,
+    tw: FARM_TILE_BOUNDS.maxTX - FARM_TILE_BOUNDS.minTX + FENCE_STRIP_TILES * 2,
+    td: FENCE_STRIP_TILES,
+  },
   {
     id: 'fence-west',
     tx: FARM_TILE_BOUNDS.minTX - FENCE_STRIP_TILES,

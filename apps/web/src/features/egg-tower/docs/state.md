@@ -43,7 +43,7 @@
   (keeping any banked bed load), customers re-queue at the front slots,
   weasel raids clear, employees return to their homes idle and `purchaseDwell`
   clears. `cheats.timeOverride` is persisted.
-- Reset creates a fresh farm via `createInitialState()`; a saved
+- Reset creates a fresh farm with a freshly rolled `islandSeed`; a saved
   `gameOver: true` state persists and still shows the game-over overlay on
   reload.
 - Playback state (paused, 1×/2×/3× speed, auto-pause) is transient

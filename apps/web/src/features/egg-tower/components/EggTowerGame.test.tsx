@@ -534,6 +534,15 @@ describe('EggTowerGame', () => {
     expect(mockEmit).not.toHaveBeenCalled();
   });
 
+  it('rolls a fresh island seed when resetting the farm (keeps the rendered seed once)', async () => {
+    const baseState = createInitialState(0x1111);
+    setStoreGame({ ...baseState, islandSeed: 0x1111 });
+    const resetGame = useEggTowerStore.getState().resetGame;
+    resetGame(0x2222);
+    expect(useEggTowerStore.getState().game.islandSeed).toBe(0x2222);
+    expect(useEggTowerStore.getState().game.coins).toBe(50);
+  });
+
   it('resets the farm through the store after confirmation', async () => {
     setStoreGame({ coins: 50 });
     render(<EggTowerGame />);

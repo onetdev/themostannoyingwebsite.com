@@ -25,6 +25,7 @@ import {
 import { getActiveObstacles } from '../sim/collision';
 import { createInitialState } from '../sim/simulation';
 import { isWholeTileRect, tileRectToWorld } from './grid';
+import { FENCE_STRIP_TILES, PERIMETER_FENCE_RUNS } from './spatial';
 import {
   COOP_TILE_RECTS,
   DATA_CENTER_NEXT_PAD_TILE,
@@ -241,9 +242,9 @@ describe('tile map layout', () => {
     expect(ids).not.toContain('farmhand');
   });
 
-  it('is a 28×33 farm and puts the scythe pad beside the silo upgrade pad', () => {
+  it('is a 28×24 farm and puts the scythe pad beside the silo upgrade pad', () => {
     expect(FARM_TILE_BOUNDS.maxTX - FARM_TILE_BOUNDS.minTX).toBe(28);
-    expect(FARM_TILE_BOUNDS.maxTZ - FARM_TILE_BOUNDS.minTZ).toBe(33);
+    expect(FARM_TILE_BOUNDS.maxTZ - FARM_TILE_BOUNDS.minTZ).toBe(24);
     const scythe = PAD_TILES['tool-scythe'];
     const silo = PAD_TILES['upgrade-silo'];
     if (!scythe || !silo) throw new Error('expected scythe and silo pads');
@@ -267,6 +268,30 @@ describe('tile map layout', () => {
         expect(Number.isInteger(station.x - 0.5)).toBe(true);
         expect(Number.isInteger(station.z - 0.5)).toBe(true);
       }
+    }
+  });
+
+  it('encloses the farm on all four sides with the north fence on the wheat row', () => {
+    const north = PERIMETER_FENCE_RUNS.find((run) => run.id === 'fence-north');
+    expect(north).toBeDefined();
+    if (!north) throw new Error('missing north fence');
+    // The strip sits on the top 0.2 tile of the wheat row and spans the full
+    // farm width plus the side-strip corners.
+    expect(north.tz).toBe(FARM_TILE_BOUNDS.minTZ);
+    expect(north.td).toBe(FENCE_STRIP_TILES);
+    expect(north.tx).toBe(FARM_TILE_BOUNDS.minTX - FENCE_STRIP_TILES);
+    expect(north.tw).toBe(
+      FARM_TILE_BOUNDS.maxTX - FARM_TILE_BOUNDS.minTX + FENCE_STRIP_TILES * 2,
+    );
+    // West/east runs match the shortened farm depth; south runs moved up.
+    const west = PERIMETER_FENCE_RUNS.find((run) => run.id === 'fence-west');
+    const east = PERIMETER_FENCE_RUNS.find((run) => run.id === 'fence-east');
+    expect(west?.td).toBe(FARM_TILE_BOUNDS.maxTZ - FARM_TILE_BOUNDS.minTZ);
+    expect(east?.td).toBe(FARM_TILE_BOUNDS.maxTZ - FARM_TILE_BOUNDS.minTZ);
+    for (const run of PERIMETER_FENCE_RUNS.filter((entry) =>
+      entry.id.startsWith('fence-south'),
+    )) {
+      expect(run.tz).toBe(FARM_TILE_BOUNDS.maxTZ);
     }
   });
 

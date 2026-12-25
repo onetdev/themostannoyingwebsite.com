@@ -41,8 +41,8 @@ describe('grid picker', () => {
 
   it('picks an active purchase pad before the ground', () => {
     const state = createInitialState();
-    // Scythe pad is at (-3.5, 2.5) in world space.
-    const pick = resolvePick(map, state, { x: -3.5, z: 2.5 });
+    // Scythe pad is at tile (-3, -1) → world (-2.5, -0.5).
+    const pick = resolvePick(map, state, { x: -2.5, z: -0.5 });
     expect(pick.priority).toBe('pad');
     expect(pick.stationId).toBeDefined();
   });
@@ -61,7 +61,7 @@ describe('grid picker', () => {
       buildings: { ...state.buildings, barnBuilt: true },
     };
     const grid = buildNavGrid(map, blockedState);
-    const blocked = { tx: -10, tz: 13 };
+    const blocked = { tx: -10, tz: 4 };
     expect(isCellWalkable(grid, blocked.tx, blocked.tz)).toBe(false);
     const nearest = nearestWalkableCell(grid, blocked);
     expect(nearest).not.toBeNull();
@@ -70,7 +70,7 @@ describe('grid picker', () => {
   it('bumps a water click to the nearest walkable cell', () => {
     const state = createInitialState();
     const grid = buildNavGrid(map, state);
-    const pick = resolvePick(map, state, { x: 5.5, z: 16.5 });
+    const pick = resolvePick(map, state, { x: 5.5, z: 7.5 });
     expect(pick.priority).toBe('blocked');
     expect(
       isCellWalkable(grid, Math.floor(pick.point.x), Math.floor(pick.point.z)),

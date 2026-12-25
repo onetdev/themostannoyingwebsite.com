@@ -1,11 +1,12 @@
 import type { TilePoint, TileRect } from '../layout/grid';
 import {
-  CUSTOMER_PAVEMENT_EAST_TILE_RECT,
-  CUSTOMER_PAVEMENT_WEST_TILE_RECT,
-  CUSTOMER_ROAD_TILE_RECT,
-  FARM_DECOR_TILE_RECTS,
-  FARM_MAP_TILE_EXTENTS,
-} from '../layout/spatial';
+  DEFAULT_ISLAND_SEED,
+  generateIslandLayout,
+  getApronCells,
+  getCustomerAreaRects,
+  type IslandLayout,
+} from '../layout/island-layout';
+import { FARM_MAP_TILE_EXTENTS } from '../layout/spatial';
 import {
   FARM_TILE_BOUNDS,
   GATE_TILE_RECT,
@@ -18,6 +19,10 @@ import {
  * the merged island mesh renderer, the navigation grid and the REDPILL debug
  * overlay. Only terrain lives here — buildings, props, fences and actors are
  * overlays that never bake into the island mesh.
+ *
+ * The island footprint is seed-driven: the fixed 28×33 farm yard plus a
+ * jagged grass apron on the west and east sides and the customer pavement /
+ * road rows spanning the widest road-side extent. Void cells are absent.
  */
 export type SurfaceType =
   'grass' | 'dirt' | 'path_with_rocks' | 'sidewalk' | 'road' | 'water';
@@ -52,6 +57,8 @@ export interface SurfaceMap {
   bounds: { minTX: number; maxTX: number; minTZ: number; maxTZ: number };
   /** Sparse occupied cells (terrain only; void cells are absent). */
   cells: Map<string, SurfaceType>;
+  /** Seed the island apron was generated from. */
+  seed: number;
 }
 
 export const CELL_KEY_SEPARATOR = ',';
@@ -109,46 +116,40 @@ export const SURFACE_MAP_BOUNDS = {
   maxTZ: Math.ceil(FARM_MAP_TILE_EXTENTS.maxTZ),
 } as const;
 
-/**
- * Builds the sparse surface matrix from the shared authored descriptors. Every
- * cell inside the fenced yard starts as grass; the road, pavement, pond, dirt
- * paths and decor strips are painted over it.
- */
-export function buildSurfaceMap(): SurfaceMap {
-  const cells = new Map<string, SurfaceType>();
-
-  for (
-    let tz = SURFACE_MAP_BOUNDS.minTZ;
-    tz < SURFACE_MAP_BOUNDS.maxTZ;
-    tz += 1
-  ) {
+function paintFarmYard(cells: Map<string, SurfaceType>): void {
+  for (let tz = FARM_TILE_BOUNDS.minTZ; tz < FARM_TILE_BOUNDS.maxTZ; tz += 1) {
     for (
-      let tx = SURFACE_MAP_BOUNDS.minTX;
-      tx < SURFACE_MAP_BOUNDS.maxTX;
+      let tx = FARM_TILE_BOUNDS.minTX;
+      tx < FARM_TILE_BOUNDS.maxTX;
       tx += 1
     ) {
-      if (isInsideYard(tx, tz)) {
-        cells.set(cellKey(tx, tz), 'grass');
-      }
+      cells.set(cellKey(tx, tz), 'grass');
     }
   }
+}
 
-  // Decor grass strips around the yard and road.
-  for (const rect of Object.values(FARM_DECOR_TILE_RECTS)) {
-    paintRect(cells, rect, 'grass');
-  }
-
-  // Pond becomes water cells in the terrain itself.
-  paintRect(cells, TILE_PLACEMENTS.pond, 'water');
-
-  // Customer pavement (split at the crosswalk) and vehicle road.
-  paintRect(cells, CUSTOMER_PAVEMENT_WEST_TILE_RECT, 'sidewalk');
-  paintRect(cells, CUSTOMER_PAVEMENT_EAST_TILE_RECT, 'sidewalk');
-  paintRect(cells, CUSTOMER_ROAD_TILE_RECT, 'road');
+function paintCustomerArea(
+  cells: Map<string, SurfaceType>,
+  layout: IslandLayout,
+): void {
+  const rects = getCustomerAreaRects(layout);
+  paintRect(cells, rects.pavementWest, 'sidewalk');
+  paintRect(cells, rects.pavementEast, 'sidewalk');
+  paintRect(cells, rects.road, 'road');
   // Crosswalk is a sidewalk surface; permissions keep it off-limits to walkers.
   paintRect(cells, GATE_TILE_RECT, 'sidewalk');
+}
 
-  // Authored dirt walkways.
+function paintApron(
+  cells: Map<string, SurfaceType>,
+  layout: IslandLayout,
+): void {
+  for (const cell of getApronCells(layout)) {
+    cells.set(cellKey(cell.tx, cell.tz), 'grass');
+  }
+}
+
+function paintDirtPaths(cells: Map<string, SurfaceType>): void {
   for (const segment of TILE_PATH_SEGMENTS) {
     const surface: SurfaceType = ROCKY_PATH_IDS.has(segment.id)
       ? 'path_with_rocks'
@@ -159,8 +160,33 @@ export function buildSurfaceMap(): SurfaceMap {
       surface,
     );
   }
+}
 
-  return { bounds: { ...SURFACE_MAP_BOUNDS }, cells };
+/**
+ * Builds the sparse surface matrix from the shared authored descriptors and
+ * the seed-driven island layout. Every cell inside the fenced yard starts as
+ * grass; the jagged side apron, road, pavement, pond and dirt paths are
+ * painted over it.
+ */
+export function buildSurfaceMap(
+  seed: number | IslandLayout = DEFAULT_ISLAND_SEED,
+): SurfaceMap {
+  const layout = typeof seed === 'number' ? generateIslandLayout(seed) : seed;
+  const cells = new Map<string, SurfaceType>();
+  const resolvedSeed = typeof seed === 'number' ? seed : layout.seed;
+
+  paintFarmYard(cells);
+  paintApron(cells, layout);
+  paintCustomerArea(cells, layout);
+  // Pond becomes water cells in the terrain itself.
+  paintRect(cells, TILE_PLACEMENTS.pond, 'water');
+  paintDirtPaths(cells);
+
+  return {
+    bounds: { ...SURFACE_MAP_BOUNDS },
+    cells,
+    seed: resolvedSeed,
+  };
 }
 
 /** Surface of a cell, or `null` for void (outside the island). */

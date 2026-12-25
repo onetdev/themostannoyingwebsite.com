@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {
   buildSurfaceMap,
+  DEFAULT_ISLAND_SEED,
   FARM_LAYOUT,
   type GameInput,
   type GameState,
@@ -144,6 +145,8 @@ export interface FarmSceneOptions {
   resolvePondFeedLabel?: () => PondFeedLabel;
   /** True while an HTML overlay/modal is open: blocks canvas input. */
   isInputBlocked?: () => boolean;
+  /** Seed the island apron/vegetation layout is generated from. */
+  islandSeed?: number;
 }
 
 export function createFarmScene(
@@ -164,14 +167,15 @@ export function createFarmScene(
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
 
-  const world = createFarmWorld(renderer);
+  const islandSeed = options.islandSeed ?? DEFAULT_ISLAND_SEED;
+  const world = createFarmWorld(renderer, islandSeed);
   const lighting = createLighting(world.scene);
   const initialLighting = getDayNightLighting(0.25);
   applySceneLighting(world.scene, lighting, initialLighting);
   const skyDome = createSkyDome();
   updateSkyDome(skyDome, initialLighting, 0);
   world.scene.add(skyDome.mesh);
-  const surfaceMap: SurfaceMap = buildSurfaceMap();
+  const surfaceMap: SurfaceMap = buildSurfaceMap(islandSeed);
   const followCamera = createFollowCamera(surfaceMap, 16 / 9);
   const { camera } = followCamera;
   world.scene.add(camera);

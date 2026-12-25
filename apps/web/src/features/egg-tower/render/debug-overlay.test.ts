@@ -162,10 +162,12 @@ describe('debug overlay tile grid', () => {
       x: DEBUG_GRID_TILE_BOUNDS.maxTX - 0.5,
       z: DEBUG_GRID_TILE_BOUNDS.maxTZ - 0.5,
     });
-    // Customer road/decor cells outside the farm are labelled too.
+    // Customer road cells outside the farm are labelled too.
     expect(
-      labels.find((label) => label.tx === 0 && label.tz === 24)?.text,
-    ).toBe('(0, 24)');
+      labels.find(
+        (label) => label.tx === 0 && label.tz === FARM_TILE_BOUNDS.maxTZ + 1,
+      )?.text,
+    ).toBe(`(0, ${FARM_TILE_BOUNDS.maxTZ + 1})`);
     expect(
       labels.find(
         (label) =>

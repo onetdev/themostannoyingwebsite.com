@@ -80,13 +80,14 @@ const GRID_LABEL_FONT = `700 ${GRID_LABEL_FONT_SIZE}px system-ui, -apple-system,
 
 /**
  * Whole-tile debug grid bounds covering the full editable map (farm plus the
- * fence perimeter, decor grass, customer pavement and road).
+ * fence perimeter, jagged side apron, customer pavement and road) with one
+ * empty border tile on every side so void-fill edits remain reachable.
  */
 export const DEBUG_GRID_TILE_BOUNDS = {
-  minTX: Math.floor(FARM_MAP_TILE_EXTENTS.minTX),
-  maxTX: Math.ceil(FARM_MAP_TILE_EXTENTS.maxTX),
-  minTZ: Math.floor(FARM_MAP_TILE_EXTENTS.minTZ),
-  maxTZ: Math.ceil(FARM_MAP_TILE_EXTENTS.maxTZ),
+  minTX: Math.floor(FARM_MAP_TILE_EXTENTS.minTX) - 1,
+  maxTX: Math.ceil(FARM_MAP_TILE_EXTENTS.maxTX) + 1,
+  minTZ: Math.floor(FARM_MAP_TILE_EXTENTS.minTZ) - 1,
+  maxTZ: Math.ceil(FARM_MAP_TILE_EXTENTS.maxTZ) + 1,
 } as const;
 
 export interface GridCellLabel {

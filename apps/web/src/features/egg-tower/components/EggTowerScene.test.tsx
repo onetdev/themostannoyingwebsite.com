@@ -121,6 +121,29 @@ describe('EggTowerScene', () => {
     expect(onPick).toHaveBeenCalledWith({ x: 1, z: 2 });
   });
 
+  it('passes the saved island seed to the scene factory', () => {
+    const createFarmScene = jest.mocked(
+      require('../render/scene').createFarmScene,
+    );
+    createFarmScene.mockClear();
+    const stateRef: React.RefObject<GameState> = {
+      current: createInitialState(0xabcdef),
+    };
+    render(
+      <EggTowerScene
+        stateRef={stateRef}
+        movementRef={{ current: { move: { x: 0, z: 0 } } }}
+        onPick={jest.fn()}
+        onFallback={jest.fn()}
+        resolveStationTitle={() => ({ title: 'x' })}
+      />,
+    );
+    expect(createFarmScene).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ islandSeed: 0xabcdef }),
+    );
+  });
+
   it('disposes the scene and listeners on unmount', () => {
     const { unmount } = render(
       <EggTowerScene

@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import type { ColorKey, Materials } from '../core/materials';
 import { addMesh } from '../core/mesh';
-import { CUSTOMER_ROAD } from '../core/road-layout';
+import { getCustomerRoadSpan } from '../core/road-layout';
 import {
   advanceCarX,
+  CAR_EDGE_OVERSHOOT,
   CAR_POOL_SIZE,
   type CarState,
   getCarLaneZ,
@@ -107,13 +108,17 @@ function applyCarColor(materials: Materials, car: CarView): void {
   car.body.material = materials[colorKey];
 }
 
-export function createTraffic(world: FarmWorld, random = Math.random): Traffic {
+export function createTraffic(
+  world: FarmWorld,
+  random: () => number = Math.random,
+): Traffic {
+  const span = getCustomerRoadSpan(world.islandSeed);
   const cars: CarView[] = [];
   for (let index = 0; index < CAR_POOL_SIZE; index += 1) {
     const built = buildCar(world);
-    const state = rerollCarState(random);
+    const state = rerollCarState(random, span);
     // Stagger initial cars along the road so they do not all overlap.
-    state.x = (random() * 2 - 1) * CUSTOMER_ROAD.carSpawnX;
+    state.x = span.minX + random() * (span.maxX - span.minX);
     state.delay = index * 0.4 * random();
     const view: CarView = { ...built, state };
     applyCarColor(world.materials, view);
@@ -122,27 +127,37 @@ export function createTraffic(world: FarmWorld, random = Math.random): Traffic {
   return { cars };
 }
 
-function syncCarTransform(world: FarmWorld, car: CarView, dt: number): void {
+function syncCarTransform(
+  world: FarmWorld,
+  car: CarView,
+  dt: number,
+  random: () => number,
+): void {
+  const span = getCustomerRoadSpan(world.islandSeed);
   if (car.state.delay > 0) {
     car.state.delay -= dt;
     car.root.visible = false;
     return;
   }
   car.root.visible = true;
-  car.state.x = advanceCarX(
-    car.state.x,
-    car.state.direction,
-    car.state.speed,
+  car.state.x = advanceCarX({
+    x: car.state.x,
+    direction: car.state.direction,
+    speed: car.state.speed,
     dt,
-  );
+    span,
+  });
   car.root.position.set(car.state.x, 0, getCarLaneZ(car.state.direction));
   car.root.rotation.y = car.state.direction > 0 ? 0 : Math.PI;
   const spin = car.state.x * 2.4;
   for (const wheel of car.wheels) {
     wheel.rotation.x = Math.PI / 2 + spin;
   }
-  if (Math.abs(car.state.x) >= CUSTOMER_ROAD.carSpawnX - 0.01) {
-    car.state = rerollCarState();
+  if (
+    car.state.x < span.minX - CAR_EDGE_OVERSHOOT - 0.01 ||
+    car.state.x > span.maxX + CAR_EDGE_OVERSHOOT + 0.01
+  ) {
+    car.state = rerollCarState(random, span);
     applyCarColor(world.materials, car);
   }
 }
@@ -151,8 +166,9 @@ export function updateTraffic(
   world: FarmWorld,
   traffic: Traffic,
   dt: number,
+  random: () => number = Math.random,
 ): void {
   for (const car of traffic.cars) {
-    syncCarTransform(world, car, dt);
+    syncCarTransform(world, car, dt, random);
   }
 }

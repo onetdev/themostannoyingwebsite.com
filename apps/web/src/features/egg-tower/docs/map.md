@@ -1,6 +1,6 @@
 # Egg Tower — Map
 
-The farm is a **28 × 33 tile** playable yard with 1 tile = 1 world unit = 100 px.
+The farm is a **28 × 24 tile** playable yard with 1 tile = 1 world unit = 100 px.
 The authored layout lives in `game/layout/tile-map.ts`, `game/layout/spatial.ts`
 and `game/layout/fences.ts`; `assets/map.svg` is generated from those
 descriptors by `pnpm --filter @maw/web run map:egg-tower` (drift checked by
@@ -8,19 +8,23 @@ descriptors by `pnpm --filter @maw/web run map:egg-tower` (drift checked by
 
 ## Coordinate system
 
-- The map is **100 px per tile**, `4040 × 4000 px` (40 × 40 tiles), with the
-  yard offset at **x = 620 px** (`x = 6.2` tiles).
-- The playable yard is **28 × 33 tiles**: tiles `x 6.2–34.2`, `y 0–33.0`
+- The exported map uses the default island seed: **36 × 27 tiles**
+  (`3600 × 2700 px`) at 100 px per tile, with the yard offset at
+  **x = 400 px** (`x = 4` tiles) and **y = 1000 px** (`y = 10` tiles).
+- The playable yard is **28 × 24 tiles**: tiles `x 6.2–34.2`, `y 0–24.0`
   (`x ∈ [-14, 14)`, `z ∈ [-10, 23)` in world units). North is up (`-Z`),
   `+X` is east, `+Z` is south.
-- Decor grass `6.0` tiles wide sits on both sides (`x 0–6.0`, `x 34.4–40.4`).
-- South of the yard: a 1-tile pavement (`y 33–34`), a 2-tile road (`y 34–36`)
-  and a 4-tile south grass strip (`y 36–40`).
-- **Grid:** faint 1-tile lines; bold lines every 5 tiles. Vertical lines run
-  `x = 20 → 4020` from `y 0` to `y 3300`, bold ones at `x = 120 + 500n`
-  (`120, 620, … 3620`). Horizontal lines run `y = 100 → 3200` full width, bold
-  ones at `y = 500n` up to `3000`. The grid does not extend over the road /
-  south grass rows below the yard except for the horizontal lines.
+- **Jagged side apron:** seeded grass outside the west/east fence, 1–3 cells
+  deep per farm row (always 4-connected to the farm across the fence line).
+  There is no apron beyond the road: the road's outer edge is the island edge.
+- **North fence:** a 0.2-tile strip on the top of the wheat row, full farm
+  width — the farm is enclosed on all four sides.
+- South of the yard: a 1-tile pavement (`y 24–25`) and a 2-tile road
+  (`y 25–27`) spanning the farm width plus the shared road-row apron and 1
+  extra tile on each end. No grass strip below the road.
+- **Grid:** faint 1-tile lines; bold lines every 5 tiles, derived from the yard
+  offset rather than fixed pixels. Vertical lines run the yard height; horizontal
+  lines run the full map width over the yard rows.
 - Pads, gates and service points do not own dirt tiles; they sit on or beside
   the authored dirt and are reached from the nearest reachable dirt cell.
 
@@ -29,22 +33,22 @@ descriptors by `pnpm --filter @maw/web run map:egg-tower` (drift checked by
 The runtime terrain is the authored sparse **surface matrix**
 (`game/world/surface-map.ts`): every integer cell carries one of `grass`,
 `dirt`, `path_with_rocks`, `sidewalk`, `road` or `water` (`null` = void outside
-the island). It is derived from the same shared tile descriptors listed below,
+the island). The island footprint is seed-driven (`game/layout/island-layout.ts`,
+`GameState.islandSeed`): the fixed 28×24 yard plus the jagged west/east apron
+and the customer rows. It is derived from the same shared tile descriptors listed below,
 and is the single source for the merged island mesh, the unified nav grid
 (`game/nav/nav.ts`) and the REDPILL permission overlay. The pond is painted as
 `water` cells; the crosswalk is a `sidewalk` cell that only vehicles may drive
 over. Buildings, props, fences and actors are overlays and are never baked into
 the island mesh.
 
-| Cell            | Tile rect (x, y, w × h) | Label / rule                                                                                                                             |
-| --------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `grass-west`    | 0, 0, 6.0 × 33.0        | GRASS WITH TREES · non-walkable decor                                                                                                    |
-| `grass-east`    | 34.4, 0, 6.0 × 33.0     | GRASS WITH TREES · non-walkable decor                                                                                                    |
-| `pavement-west` | 0, 33, 20.2 × 1.0       | PAVEMENT · customers only · strictly left → right · player non-walkable                                                                  |
-| `pavement-east` | 22.2, 33, 18.2 × 1.0    | PAVEMENT · customers only · strictly left → right · player non-walkable                                                                  |
-| `road`          | 0, 34, 40.4 × 2.0       | ROAD - 2-WAY · vehicles only · non-walkable                                                                                              |
-| `grass-south`   | 0, 36, 40.4 × 4.0       | GRASS WITH TREES · non-walkable decor                                                                                                    |
-| `wheat-field`   | 6.2, 0, 28 × 14         | WHEAT FIELD 28x14 · walkable · speed halves for every tile walked inside · at 20% of base speed or less the player runs out of the field |
+| Cell            | Tile rect (x, y, w × h)                                       | Label / rule                                                                                                         |
+| --------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `apron-*`       | per-seed, west/east of the fence, 1–3 deep                    | JAGGED GRASS APRON · non-walkable decor · shrubs on ~half the cells, occasional trees, one guaranteed east-side tree |
+| `pavement-west` | `farm.minTX − apronW − 1`, 24, to crosswalk × 1               | PAVEMENT · customers only · strictly left → right · player non-walkable                                              |
+| `pavement-east` | crosswalk end, 24, to `farm.maxTX + apronE + 1` × 1           | PAVEMENT · customers only · strictly left → right · player non-walkable                                              |
+| `road`          | `farm.minTX − apronW − 1`, 25, `28 + apronW + apronE + 2` × 2 | ROAD - 2-WAY · vehicles only · non-walkable                                                                          |
+| `wheat-field`   | 6.2, 0, 28 × 5                                                | WHEAT FIELD 28×5 · walkable · every tile harvestable · flat 50% movement speed inside                                |
 
 The pavement is **split at the crosswalk** (`x 20.2–22.2`); the gap between
 `pavement-west` and `pavement-east` is the 2-tile crosswalk.
@@ -174,8 +178,9 @@ trashcan** — the trash spur approaches it from the north.
 
 | Cell               | Tile rect (x, y, w × h) |
 | ------------------ | ----------------------- |
-| `fence-west`       | 6.0, 0, 0.2 × 33        |
-| `fence-east`       | 34.2, 0, 0.2 × 33       |
+| `fence-north`      | 6.0, 0, 28.4 × 0.2      |
+| `fence-west`       | 6.0, 0, 0.2 × 24        |
+| `fence-east`       | 34.2, 0, 0.2 × 24       |
 | `fence-chicken-n`  | 25.2, 19, 8 × 0.2       |
 | `fence-chicken-w0` | 25.2, 19.2, 0.2 × 2.8   |
 | `fence-chicken-e`  | 33.0, 19.2, 0.2 × 5.8   |
@@ -187,9 +192,9 @@ trashcan** — the trash spur approaches it from the north.
 | `fence-cattle-e1`  | 12.0, 25.2, 0.2 × 0.8   |
 | `fence-cattle-e2`  | 12.0, 27, 0.2 × 1.8     |
 | `fence-cattle-s`   | 7.4, 28.8, 4.8 × 0.2    |
-| `fence-south-w`    | 6.0, 33, 8.2 × 0.2      |
-| `fence-south-mid`  | 17.2, 33, 3 × 0.2       |
-| `fence-south-e`    | 22.2, 33, 12.2 × 0.2    |
+| `fence-south-w`    | 6.0, 24, 8.2 × 0.2      |
+| `fence-south-mid`  | 17.2, 24, 3 × 0.2       |
+| `fence-south-e`    | 22.2, 24, 12.2 × 0.2    |
 
 - `barn-door` — (10.8, 24.84, 0.8 × 0.32): an 80 px visual opening in the
   barn-side fence (x 1080–1160, y 2500) where the barn opens onto the cattle
@@ -200,6 +205,9 @@ trashcan** — the trash spur approaches it from the north.
 
 ## Shared rules
 
+- **Fences:** the farm is enclosed on all four sides at the farm edge; the
+  north fence sits on the top 0.2 strip of the wheat row; the road-side fence
+  keeps its stand opening and 2-tile truck gate.
 - **Chicken area:** the 3×3 coop is an overlay inside the full 8×6 fenced
   perimeter; the yard is walkable, its fence is not; the player is teleported
   outside when the area is built.
@@ -211,8 +219,12 @@ trashcan** — the trash spur approaches it from the north.
   **Road:** vehicles only.
 - **Lamp post (1×1):** the centre 50% (0.5 × 0.5 tile) becomes non-walkable
   once built.
-- **Wheat field (28×14):** walkable; speed halves for every tile walked inside;
-  at 20% of base speed or less the player runs out of the field.
+- **Wheat field (28×5):** walkable; every tile is harvestable (140 clumps);
+  movement speed is a flat 50% while inside the field — no depth penalty, no
+  ejection.
+- **Jagged side apron:** seed-driven grass 1–3 cells deep per farm row on the
+  west/east sides, always 4-connected to the farm across the fence line; the
+  canopy is decorative and non-walkable.
 - **Pier:** 4×1 overlay — 1 tile on the bank + 3 tiles over the pond; `$90`;
   walkable only while built.
 - **Sleep:** free action; appears in the evening (`phase >= 0.6`); skipping the

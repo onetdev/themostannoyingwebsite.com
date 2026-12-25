@@ -36,7 +36,7 @@ describe('pond fish school', () => {
 
   it('converges on crumb impact points and then returns to idle milling', () => {
     const school = createFishSchool();
-    const origin = { x: 7.5, z: 18.5 };
+    const origin = { x: 7.5, z: 9.5 };
     const targets = pickCrumbTargets(origin, school.length, 7);
     const closestTargetDistance = () =>
       school.reduce((total, fish) => {

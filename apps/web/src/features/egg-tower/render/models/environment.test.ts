@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {
   buildSurfaceMap,
   FARM_LAYOUT,
+  FARM_TILE_BOUNDS,
   PERIMETER_FENCE_RUNS,
   surfaceAt,
   TRUCK_GATE_TILE_RECT,
@@ -128,7 +129,7 @@ describe('static environment terrain', () => {
     world.dispose();
   });
 
-  it('instances the forest belt instead of one mesh per tree', () => {
+  it('instances the apron vegetation instead of one mesh per plant', () => {
     const world = createFarmWorld(null);
     createStaticEnvironment(world);
     const instanced: THREE.InstancedMesh[] = [];
@@ -137,20 +138,19 @@ describe('static environment terrain', () => {
         instanced.push(object);
       }
     });
-    // Forest belts are instanced (not one mesh per tree); the wheat field is
-    // instanced too, so there are several instanced meshes in total.
-    expect(instanced.length).toBeGreaterThanOrEqual(6);
+    // Shrubs, blossoms, trees (trunk/crowns) and the wheat field are all
+    // instanced, so there are several instanced meshes in total.
+    expect(instanced.length).toBeGreaterThanOrEqual(5);
     world.dispose();
   });
 
-  it('keeps every forest trunk on the island footprint', () => {
+  it('drops the old straight forest belts and keeps apron trees inside the map envelope', () => {
     const world = createFarmWorld(null);
     createStaticEnvironment(world);
     const map = world.surfaceMap;
     if (!map) {
       throw new Error('expected surface map');
     }
-    const { minTX, maxTX, minTZ, maxTZ } = map.bounds;
     const matrix = new THREE.Matrix4();
     const position = new THREE.Vector3();
     let trunksChecked = 0;
@@ -158,9 +158,7 @@ describe('static environment terrain', () => {
       if (!(object instanceof THREE.InstancedMesh)) {
         return;
       }
-      // Trunk instances sit at y≈0.55*scale, i.e. low; crowns are high. Check
-      // every instance's XZ against the island bounds — crowns overhang, so
-      // allow the crown radius; trunks must be inside the footprint.
+      // Trunk instances sit at y≈0.55*scale, i.e. low; crowns are high.
       for (let i = 0; i < object.count; i += 1) {
         object.getMatrixAt(i, matrix);
         position.setFromMatrixPosition(matrix);
@@ -168,13 +166,17 @@ describe('static environment terrain', () => {
           continue;
         }
         trunksChecked += 1;
-        expect(position.x).toBeGreaterThanOrEqual(minTX - 0.01);
-        expect(position.x).toBeLessThanOrEqual(maxTX + 0.01);
-        expect(position.z).toBeGreaterThanOrEqual(minTZ - 0.01);
-        expect(position.z).toBeLessThanOrEqual(maxTZ + 0.01);
+        // Aligned with the occupied surface cells (plants only on apron cells).
+        expect(
+          surfaceAt(map, Math.floor(position.x), Math.floor(position.z)),
+        ).not.toBeNull();
       }
     });
     expect(trunksChecked).toBeGreaterThan(0);
+    // No tree/trunk stands in the old 6-wide decor envelope outside the jagged
+    // apron: the island bounds now end at the road's outer edge (no south strip).
+    const { maxTZ } = map.bounds;
+    expect(maxTZ).toBeLessThan(FARM_TILE_BOUNDS.maxTZ + 4);
     world.dispose();
   });
 

@@ -25,13 +25,10 @@ const WORKER_CARRY_OFFSET: Vec2 = { x: 0, z: 0.35 };
 const KITCHEN_STACK_OFFSET: Vec2 = { x: 2.15, z: 0.25 };
 const KITCHEN_COOKED_OFFSET: Vec2 = { x: 2.15, z: -0.35 };
 /**
- * Each tile walked into the wheat field halves the worker's movement speed
- * (1 → 0.5 → 0.25 → 0.125). At or below 20% of the base speed the worker runs
- * out of the field and is pushed back onto the southern edge.
+ * Wheat slows the worker to a flat 50% speed while inside the field; there is
+ * no depth-based penalty and no ejection — the field is walk-through.
  */
-const WHEAT_FIELD_SPEED_HALF = 0.5;
-const WHEAT_FIELD_EJECT_SPEED_RATIO = 0.2;
-const WHEAT_FIELD_EPSILON = 1e-9;
+const WHEAT_SPEED_FACTOR = 0.5;
 const WHEAT_FIELD_RECT = {
   minX: FARM_LAYOUT.wheatField.rect.tx,
   maxX: FARM_LAYOUT.wheatField.rect.tx + FARM_LAYOUT.wheatField.rect.tw,
@@ -39,42 +36,18 @@ const WHEAT_FIELD_RECT = {
   maxZ: FARM_LAYOUT.wheatField.rect.tz + FARM_LAYOUT.wheatField.rect.td,
 };
 
-/**
- * Tiles walked inside the wheat field at a point, counted in from the field's
- * only open edge (the south side beside the dirt track). 0 means outside.
- */
-function wheatFieldDepth(point: Vec2): number {
-  const inside =
+/** True when a point is inside the wheat field rectangle. */
+function isInWheatField(point: Vec2): boolean {
+  return (
     point.x > WHEAT_FIELD_RECT.minX &&
     point.x < WHEAT_FIELD_RECT.maxX &&
     point.z > WHEAT_FIELD_RECT.minZ &&
-    point.z < WHEAT_FIELD_RECT.maxZ;
-  if (!inside) {
-    return 0;
-  }
-  return Math.floor(WHEAT_FIELD_RECT.maxZ - point.z - WHEAT_FIELD_EPSILON) + 1;
+    point.z < WHEAT_FIELD_RECT.maxZ
+  );
 }
 
-function wheatFieldSpeedRatio(depth: number): number {
-  if (depth <= 0) {
-    return 1;
-  }
-  return WHEAT_FIELD_SPEED_HALF ** depth;
-}
-
-/** Pushes the worker back onto the field's south edge after running out. */
-function ejectFromWheatField(state: GameState, planned: WorkerMove): void {
-  const worker = state.worker;
-  const resolved = resolveWorkerPositionForState(state, {
-    x: planned.x,
-    z: WHEAT_FIELD_RECT.maxZ,
-  });
-  worker.x = resolved.x;
-  worker.z = resolved.z;
-  worker.facing = planned.facing;
-  worker.isMoving = false;
-  worker.target = null;
-  worker.path = [];
+function wheatFieldSpeedRatio(point: Vec2): number {
+  return isInWheatField(point) ? WHEAT_SPEED_FACTOR : 1;
 }
 
 interface WorkerMove {
@@ -168,9 +141,8 @@ function moveWorker(
   moveSpeed: number,
 ): void {
   const worker = state.worker;
-  const currentDepth = wheatFieldDepth({ x: worker.x, z: worker.z });
-  const speedRatio = wheatFieldSpeedRatio(currentDepth);
-  const step = moveSpeed * Math.min(1, speedRatio) * dt;
+  const speedRatio = wheatFieldSpeedRatio({ x: worker.x, z: worker.z });
+  const step = moveSpeed * speedRatio * dt;
   let planned: WorkerMove;
   if (Math.hypot(input.move.x, input.move.z) > 0.001) {
     worker.target = null;
@@ -187,15 +159,6 @@ function moveWorker(
       facing: worker.facing,
       isMoving: false,
     };
-  }
-
-  if (
-    planned.isMoving &&
-    wheatFieldSpeedRatio(wheatFieldDepth({ x: planned.x, z: planned.z })) <=
-      WHEAT_FIELD_EJECT_SPEED_RATIO
-  ) {
-    ejectFromWheatField(state, planned);
-    return;
   }
 
   const resolved = resolveWorkerPositionForState(state, {

@@ -53,9 +53,8 @@ roles in [`automation.md`](automation.md); HUD/feedback in [`ui.md`](ui.md).
    sheaves at the silo by walking near it. Without the scythe, hand-pick takes
    `WHEAT_HAND_PICK_SECONDS = 2.5` s per sheaf; with the scythe, walking through
    a mature clump cuts it for two sheaves. Carried sheaves stack on the
-   worker's head up to carry capacity. The field slows the worker: speed halves
-   for every tile walked inside; at 20% of base speed or less the player runs
-   out of the field.
+   worker's head up to carry capacity. While inside the field the worker moves
+   at a flat 50% speed; there is no depth-based slowdown and no ejection.
 2. **Feeding animals:** hens lay only while fed wheat; a full coop does not
    eat. With no silo or an empty silo, laying pauses and the HUD warns
    `No wheat — hens are not laying`. Dairy cows likewise need wheat feed. The
@@ -101,10 +100,10 @@ roles in [`automation.md`](automation.md); HUD/feedback in [`ui.md`](ui.md).
 
 ## Wheat field
 
-- Harvestable **wheat clumps** sit on two tile rows (`z` tiles -10 and -9, `x`
-  tiles -8..8, one clump per tile center) beside the wheat-field action point
-  on the authored dirt. The field renders as an `InstancedMesh` so
-  cutting/regrowing is cheap.
+- The wheat field is **28×5 tiles** at the north edge (`x` tiles -14..13, `z`
+  tiles -10..-6) of the 28×24 farm. Every tile carries one harvestable **wheat clump** (140
+  clumps, one per tile centre) — every wheat tile can be cut or hand-picked.
+  The field renders as an `InstancedMesh` so cutting/regrowing is cheap.
 - Clumps regrow over time. Irrigation (the Well building) speeds regrowth and
   hand-pick hold, adds `+1` yield to the scythe and hand-pick. Sheaves stack on
   the worker's head up to carry capacity.

@@ -22,8 +22,10 @@ export const ISLAND_HEIGHT = 2;
 export const ISLAND_LIP_DEPTH = 0.18;
 
 export interface IslandBuildOptions {
-  /** Surface map to build from; defaults to the authored map. */
+  /** Surface map to build from; defaults to the default-seed authored map. */
   map?: SurfaceMap;
+  /** Island seed used when `map` is omitted. */
+  seed?: number;
 }
 
 interface MeshBuilder {
@@ -264,7 +266,7 @@ const NEIGHBORS: readonly {
 export function createIslandGeometry(
   options: IslandBuildOptions = {},
 ): THREE.BufferGeometry {
-  const map = options.map ?? buildSurfaceMap();
+  const map = options.map ?? buildSurfaceMap(options.seed);
   const builder = createBuilder();
 
   for (const [key, surface] of map.cells) {

@@ -7,10 +7,12 @@ import {
 } from '../game/layout/fences';
 import type { TileRect } from '../game/layout/grid';
 import {
-  CUSTOMER_PAVEMENT_EAST_TILE_RECT,
-  CUSTOMER_PAVEMENT_WEST_TILE_RECT,
-  CUSTOMER_ROAD_TILE_RECT,
-  FARM_DECOR_TILE_RECTS,
+  DEFAULT_ISLAND_SEED,
+  generateIslandLayout,
+  getApronCells,
+  getCustomerAreaRects,
+} from '../game/layout/island-layout';
+import {
   FARM_MAP_TILE_EXTENTS,
   FENCE_STRIP_TILES,
   PERIMETER_FENCE_RUNS,
@@ -101,10 +103,10 @@ const PLACEMENT_COPY: Record<
 > = {
   wheatField: {
     id: 'wheat-field',
-    title: 'Wheat field 28x14',
+    title: 'Wheat field 28x5',
     kind: 'field',
-    label: 'WHEAT FIELD 28x14',
-    note: 'walkable · speed halves for every tile walked inside · at 20% of base speed or less the player runs out of the field',
+    label: 'WHEAT FIELD 28×5',
+    note: 'walkable · every tile is harvestable · 50% movement speed while inside',
     fontSize: 14,
   },
   datacenter: {
@@ -412,24 +414,51 @@ function placementCells(): MapCell[] {
   });
 }
 
+function apronCells(): MapCell[] {
+  const layout = generateIslandLayout(DEFAULT_ISLAND_SEED);
+  const rows = new Map<
+    string,
+    { minTX: number; maxTX: number; tz: number; side: 'west' | 'east' }
+  >();
+  for (const cell of getApronCells(layout)) {
+    const key = `${cell.side}:${cell.tz}`;
+    const existing = rows.get(key);
+    if (existing) {
+      existing.minTX = Math.min(existing.minTX, cell.tx);
+      existing.maxTX = Math.max(existing.maxTX, cell.tx + 1);
+    } else {
+      rows.set(key, {
+        minTX: cell.tx,
+        maxTX: cell.tx + 1,
+        tz: cell.tz,
+        side: cell.side,
+      });
+    }
+  }
+  return [...rows.values()].map((run) => ({
+    id: `apron-${run.side}-${run.tz}`,
+    kind: 'terrain' as const,
+    rect: {
+      tx: run.minTX,
+      tz: run.tz,
+      tw: run.maxTX - run.minTX,
+      td: 1,
+    },
+    title: 'Grass apron (jagged side edge)',
+    note: 'non-walkable decor',
+    fontSize: 8,
+  }));
+}
+
 function terrainCells(): MapCell[] {
-  const decor = Object.values(FARM_DECOR_TILE_RECTS);
+  const layout = generateIslandLayout(DEFAULT_ISLAND_SEED);
+  const customer = getCustomerAreaRects(layout);
   return [
-    ...decor.map((rect) => ({
-      id: rect.id,
-      kind: 'terrain' as const,
-      rect,
-      title: 'Grass with trees',
-      label: 'GRASS WITH TREES',
-      note: 'non-walkable decor',
-      fontSize: 13,
-      // The west decor strip's label sits near the bottom of the strip.
-      ...(rect.id === 'grass-west' ? { labelZ: 21.8 } : {}),
-    })),
+    ...apronCells(),
     {
       id: 'pavement-west',
       kind: 'terrain' as const,
-      rect: CUSTOMER_PAVEMENT_WEST_TILE_RECT,
+      rect: customer.pavementWest,
       title: 'Pavement (west)',
       label: 'PAVEMENT',
       note: 'customers only · strictly left → right · player non-walkable',
@@ -438,7 +467,7 @@ function terrainCells(): MapCell[] {
     {
       id: 'pavement-east',
       kind: 'terrain' as const,
-      rect: CUSTOMER_PAVEMENT_EAST_TILE_RECT,
+      rect: customer.pavementEast,
       title: 'Pavement (east)',
       label: 'PAVEMENT',
       note: 'customers only · strictly left → right · player non-walkable',
@@ -447,7 +476,7 @@ function terrainCells(): MapCell[] {
     {
       id: 'road',
       kind: 'terrain' as const,
-      rect: CUSTOMER_ROAD_TILE_RECT,
+      rect: customer.road,
       title: 'Road (2-way)',
       label: 'ROAD - 2-WAY',
       note: 'vehicles only · non-walkable',

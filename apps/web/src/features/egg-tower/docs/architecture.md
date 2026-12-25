@@ -156,11 +156,20 @@ egg-tower/
   `render/world/water.ts` is the surrounding water plane, placed at the island's
   base (`-ISLAND_HEIGHT`) so the whole slab wall shows above the waterline. The
   old baked 8K ground texture and rounded island slab were deleted.
-- Foliage: the forest belts flanking the farm are `InstancedMesh`es
-  (`render/models/environment.ts`), positioned inside the surface-map footprint
-  so every trunk stands on the island. Crown materials get a shared
-  vertex-shader wind sway (`render/world/wind.ts`, uniforms updated from
-  `elapsed` each frame).
+- Island outline: the farm row is fixed (28×24) while the west and east sides
+  get a **seed-driven jagged grass apron** (`game/layout/island-layout.ts`),
+  1–3 cells deep per farm row and always 4-connected to the farm across the
+  fence line. The customer pavement and road span the farm width plus the
+  shared road-row apron and 1 extra tile on each end; the road's outer edge is
+  the island edge. The farm is enclosed by a perimeter fence on all four sides
+  (north fence sits on the top strip of the wheat row). The seed
+  (`GameState.islandSeed`) persists with the save and regenerates the same
+  island.
+- Foliage: apron vegetation is instanced (`render/models/environment.ts`) — shrub
+  clumps on about half the apron cells, occasional trees plus one guaranteed
+  east-side tree — positioned only on apron cells so every instance stands on
+  the island. Crown materials get a shared vertex-shader wind sway
+  (`render/world/wind.ts`, uniforms updated from `elapsed` each frame).
 - Worker occlusion outline (`render/worker-outline.ts`): after the main scene
   render, two depth/stencil passes mark the worker's footprint in the stencil
   buffer and draw inflated back faces with a `GreaterDepth` test where the
@@ -255,9 +264,11 @@ grid/scroll math.
 
 ## Farm map export
 
-- The tile layout in `game/layout/tile-map.ts` and shared spatial descriptors in
-  `game/layout/spatial.ts` / `game/layout/fences.ts` are the single source of
-  truth for buildings, pads, paths, fences, gates and decor.
+- The tile layout in `game/layout/tile-map.ts`, shared spatial descriptors in
+  `game/layout/spatial.ts` / `game/layout/fences.ts` and the seed-driven island
+  layout in `game/layout/island-layout.ts` are the single source of truth for
+  buildings, pads, paths, fences, gates, apron and decor. The exported map
+  uses `DEFAULT_ISLAND_SEED`.
 - `src/features/egg-tower/map/map-document.ts` turns those descriptors into a
   pure cell list (no coordinates of its own); `map-svg.ts` renders it at 100 px
   per tile.

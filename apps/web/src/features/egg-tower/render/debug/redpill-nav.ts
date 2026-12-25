@@ -92,8 +92,9 @@ export function createRedpillNavLayer(
     mesh,
     material,
     rebuild(state: GameState) {
-      if (!surfaceMap) {
-        surfaceMap = buildSurfaceMap();
+      if (!surfaceMap || surfaceMap.seed !== state.islandSeed) {
+        surfaceMap = buildSurfaceMap(state.islandSeed);
+        lastSignature = '';
       }
       const grid = buildNavGrid(surfaceMap, state);
       const signature = gridSignature(grid);

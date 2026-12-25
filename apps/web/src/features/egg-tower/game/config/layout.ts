@@ -8,6 +8,11 @@ import {
   tileRectToWorld,
 } from '../layout/grid';
 import {
+  DEFAULT_ISLAND_SEED,
+  generateIslandLayout,
+  getCustomerTravelSpan,
+} from '../layout/island-layout';
+import {
   BARN_POINT_TILE,
   BARN_SILO_POINT_TILE,
   COOP_FRONT_POINT_TILE,
@@ -172,7 +177,7 @@ export const FARM_LAYOUT = {
   bakery: tileRectCenterWorld(TILE_PLACEMENTS.bakery),
   dataCenter: tileRectCenterWorld(TILE_PLACEMENTS.datacenter),
   trash: tileRectCenterWorld(TILE_PLACEMENTS.trash),
-  well: tileRectCenterWorld({ tx: -6, tz: 4, tw: 1, td: 1 }),
+  well: pointAtTile(PAD_TILES['well-irrigation'] ?? { tx: -6, tz: -5 }),
   pier: {
     ...tileRectCenterWorld(TILE_PLACEMENTS.pier),
     width: TILE_PLACEMENTS.pier.tw,
@@ -278,6 +283,20 @@ export const CUSTOMER_EXIT: Vec2 = {
   x: FARM_BOUNDS.maxX + 2,
   z: tileCenterZ(FARM_TILE_BOUNDS.maxTZ),
 };
+
+/**
+ * Customer entry/exit points for an island seed: just past the pavement's
+ * outer edge on each side (farm width + road-row apron).
+ */
+export function getCustomerTravelPoints(
+  islandSeed: number = DEFAULT_ISLAND_SEED,
+): { spawn: Vec2; exit: Vec2 } {
+  const span = getCustomerTravelSpan(generateIslandLayout(islandSeed));
+  return {
+    spawn: { x: span.spawnX, z: span.z },
+    exit: { x: span.exitX, z: span.z },
+  };
+}
 export const QUEUE_FRONT_FACING = Math.PI;
 
 export function getQueueSlot(index: number): Vec2 {
@@ -299,6 +318,7 @@ export const PAD_TILE_STATION_ALIASES: Record<string, string> = {
   'automation-feeder': 'feeder',
   'automation-cat': 'cat',
   'tool-scythe': 'scythe',
+  scythe: 'tool-scythe',
   'upgrade-kitchen': 'upgrade-kitchen',
   'upgrade-coldCellar': 'upgrade-coldCellar',
   'upgrade-silo': 'upgrade-silo',

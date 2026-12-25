@@ -1,16 +1,18 @@
 import * as THREE from 'three';
 import {
+  type ApronPlant,
   buildSurfaceMap,
-  CUSTOMER_ROAD_TILE_RECT,
-  FARM_BOUNDS,
   FARM_LAYOUT,
+  generateIslandLayout,
+  getCustomerAreaRects,
+  type IslandLayout,
   type SurfaceMap,
   TRUCK_GATE_TILE_RECT,
   tileRectToWorld,
   WILDFLOWER_TILES,
 } from '../../game';
 import { addMesh } from '../core/mesh';
-import { CUSTOMER_ROAD, isOnCustomerRoadCorridor } from '../core/road-layout';
+import { CUSTOMER_ROAD } from '../core/road-layout';
 import type { FarmWorld } from '../core/world';
 import { createAtlasTexture } from '../world/atlas';
 import { createWaterPlane } from '../world/water';
@@ -19,7 +21,6 @@ import { getWheatModelAssets } from './corn-model';
 import { createPerimeterFence } from './fence';
 
 const TRUCK_GATE_BOUNDS = tileRectToWorld(TRUCK_GATE_TILE_RECT);
-const ROAD_BOUNDS = tileRectToWorld(CUSTOMER_ROAD_TILE_RECT);
 
 /**
  * Island terrain material: one atlas-textured toon material covering the whole
@@ -39,12 +40,11 @@ function createTerrainMaterial(world: FarmWorld): THREE.MeshToonMaterial {
   return base;
 }
 
-/** Paints instanced grass tufts on grass cells? Not needed — atlas handles it. */
-
 /**
  * Adds the merged terrain island (one mesh from the surface matrix) and the
  * surrounding water plane. Terrain includes grass, dirt, rocky path, sidewalk,
- * road and pond water cells; buildings/props/actors are overlays on top.
+ * road, water cells and the seed-driven jagged side apron; buildings/props/
+ * actors are overlays on top.
  */
 function addTerrain(world: FarmWorld, surfaceMap: SurfaceMap) {
   const { gl, scene, geometries } = world;
@@ -72,11 +72,12 @@ function addTerrain(world: FarmWorld, surfaceMap: SurfaceMap) {
   return water;
 }
 
-function addRoadMarkings(world: FarmWorld) {
+function addRoadMarkings(world: FarmWorld, layout: IslandLayout) {
   const { gl, scene, geometries, materials } = world;
   const { z: roadZ, depth: roadDepth } = CUSTOMER_ROAD;
-  const roadWidth = ROAD_BOUNDS.maxX - ROAD_BOUNDS.minX;
-  const roadCenterX = (ROAD_BOUNDS.minX + ROAD_BOUNDS.maxX) / 2;
+  const roadBounds = tileRectToWorld(getCustomerAreaRects(layout).road);
+  const roadWidth = roadBounds.maxX - roadBounds.minX;
+  const roadCenterX = (roadBounds.minX + roadBounds.maxX) / 2;
   const roadNorthEdge = roadZ - roadDepth / 2;
   const roadSouthEdge = roadZ + roadDepth / 2;
 
@@ -96,7 +97,7 @@ function addRoadMarkings(world: FarmWorld) {
     scale: [roadWidth, 0.1, 0.12],
   });
   // Dashed centre line dividing the two traffic directions.
-  for (let x = ROAD_BOUNDS.minX; x <= ROAD_BOUNDS.maxX; x += 2) {
+  for (let x = roadBounds.minX; x <= roadBounds.maxX; x += 2) {
     addMesh(gl, {
       parent: scene,
       geometry: geometries.box,
@@ -167,11 +168,10 @@ function addWheatField(world: FarmWorld) {
     rotationY: 0,
   }).rotation.x = -Math.PI / 2;
 
-  // Rows of low-poly wheat plants at the northern natural boundary, drawn as
-  // one InstancedMesh of the shared merged wheat-plant geometry so the field
-  // is cheap to render.
+  // Rows of low-poly wheat plants filling the 5-row field, drawn as one
+  // InstancedMesh of the shared merged wheat-plant geometry.
   const assets = getWheatModelAssets(world);
-  const rowCount = 10;
+  const rowCount = 5;
   const stalkCount = 44;
   const total = rowCount * stalkCount;
   const plantMesh = new THREE.InstancedMesh(
@@ -179,14 +179,12 @@ function addWheatField(world: FarmWorld) {
     assets.plantMaterial,
     total,
   );
-  // The background field is hundreds of instances; keep it out of the shadow
-  // pass (the player-facing wheat field still casts shadows).
   plantMesh.castShadow = false;
   plantMesh.receiveShadow = true;
   const dummy = new THREE.Object3D();
   let index = 0;
   for (let row = 0; row < rowCount; row += 1) {
-    const z = wheatField.minZ + 0.6 + (row * (depth - 1.2)) / (rowCount - 1);
+    const z = wheatField.minZ + 0.5 + (row * (depth - 1.0)) / rowCount;
     for (let col = 0; col < stalkCount; col += 1) {
       const x = minX + 0.3 + (col * (maxX - minX - 0.6)) / (stalkCount - 1);
       const scale = 0.95 + ((row + col) % 3) * 0.12;
@@ -202,113 +200,73 @@ function addWheatField(world: FarmWorld) {
   scene.add(plantMesh);
 }
 
-/** Outermost trunk centre inset from the island edge, in world units. */
-const FOREST_EDGE_INSET = 1.3;
-/** Row spacing, stepping inward from the outermost row. */
-const FOREST_ROW_STEP = 1.85;
-/** Maximum forest rows per side. */
-const FOREST_MAX_ROWS = 4;
-/** Outward X jitter applied to every second tree in a row. */
-const FOREST_JITTER = 0.7;
-/** Minimum gap kept between a trunk centre and the fence line. */
-const FOREST_FENCE_GAP = 0.5;
-/** Z spacing between trees along a belt. */
-const FOREST_Z_SPACING = 2.6;
+/** Shrub clump offsets inside one apron cell (centre-relative, of the cell). */
+const SHRUB_CLUMPS: readonly { x: number; z: number; scale: number }[] = [
+  { x: -0.2, z: 0.08, scale: 0.42 },
+  { x: 0.14, z: -0.12, scale: 0.52 },
+  { x: 0.26, z: 0.16, scale: 0.36 },
+  { x: -0.08, z: -0.24, scale: 0.38 },
+];
 
 /**
- * Instanced forest belts dressing the island's east/west decor grass.
- *
- * Positions derive from the island footprint (`surfaceMap.bounds`), so every
- * trunk stands on the slab — the outer row is inset from the rim and rows step
- * inward toward the farm fence, stopping before they reach it. All trees share
- * three InstancedMesh draw calls (trunk, crown, light crown) instead of ~180
- * individual meshes, and the crown materials get the wind vertex sway (see
- * `world/wind.ts`). Canopy overhang past the rim is accepted; trunk roots stay
- * planted.
+ * Instanced apron vegetation: small shrub clumps on ~half of the apron cells
+ * and occasional trees (plus the guaranteed east-side tree). Purely decorative
+ * — collision/nav never read these. Trees share the wind-swayed crown
+ * materials; every instance stands on its apron cell inside the island bounds.
  */
-interface ForestTree {
-  x: number;
-  z: number;
-  scale: number;
-}
-
-interface ForestGrid {
-  baseX: number;
-  direction: number;
-  rows: number;
-  zStart: number;
-  zEnd: number;
-  zCount: number;
-}
-
-function forestGrid(
-  bounds: SurfaceMap['bounds'],
-  side: 'east' | 'west',
-): ForestGrid {
-  const direction = side === 'west' ? -1 : 1;
-  const edgeX = side === 'west' ? bounds.minTX : bounds.maxTX;
-  const baseX = edgeX - direction * FOREST_EDGE_INSET;
-  const fenceX =
-    side === 'west'
-      ? FARM_BOUNDS.minX - FOREST_FENCE_GAP
-      : FARM_BOUNDS.maxX + FOREST_FENCE_GAP;
-  const zStart = bounds.minTZ + FOREST_EDGE_INSET;
-  const zEnd = bounds.maxTZ - FOREST_EDGE_INSET;
-  return {
-    baseX,
-    direction,
-    rows: Math.max(
-      1,
-      Math.min(
-        FOREST_MAX_ROWS,
-        Math.floor(Math.abs(fenceX - baseX) / FOREST_ROW_STEP) + 1,
-      ),
-    ),
-    zStart,
-    zEnd,
-    zCount: Math.max(1, Math.floor((zEnd - zStart) / FOREST_Z_SPACING) + 1),
-  };
-}
-
-function rowTrees(grid: ForestGrid, row: number): ForestTree[] {
-  const x = grid.baseX - grid.direction * row * FOREST_ROW_STEP;
-  const trees: ForestTree[] = [];
-  for (let index = 0; index < grid.zCount; index += 1) {
-    const z = grid.zStart + index * FOREST_Z_SPACING;
-    const scale = 1.15 + ((index + row) % 3) * 0.25;
-    const jitterX =
-      (index + row) % 2 === 0 ? 0 : grid.direction * FOREST_JITTER;
-    const jitterZ = (index % 2 === 0 ? 0 : 0.6) + row * 0.25;
-    const treeZ = z + jitterZ;
-    if (treeZ > grid.zEnd || isOnCustomerRoadCorridor(treeZ)) {
-      continue;
-    }
-    trees.push({ x: x + jitterX, z: treeZ, scale });
-  }
-  return trees;
-}
-
-/** Walks the forest belt grid, keeping every trunk on the island footprint. */
-function collectForestTrees(
-  bounds: SurfaceMap['bounds'],
-  side: 'east' | 'west',
-): ForestTree[] {
-  const grid = forestGrid(bounds, side);
-  const trees: ForestTree[] = [];
-  for (let row = 0; row < grid.rows; row += 1) {
-    trees.push(...rowTrees(grid, row));
-  }
-  return trees;
-}
-
-function addForestBoundary(
-  world: FarmWorld,
-  surfaceMap: SurfaceMap,
-  side: 'east' | 'west',
-) {
+function addApronVegetation(world: FarmWorld, layout: IslandLayout) {
   const { scene, geometries, materials, wind } = world;
-  const trees = collectForestTrees(surfaceMap.bounds, side);
+  const shrubs = layout.plants.filter((plant) => plant.kind === 'shrub');
+  const trees = layout.plants.filter((plant) => plant.kind === 'tree');
 
+  if (shrubs.length > 0) {
+    const shrubCount = shrubs.length * SHRUB_CLUMPS.length;
+    const shrubCrowns = new THREE.InstancedMesh(
+      geometries.sphere,
+      materials.treeCrown,
+      shrubCount,
+    );
+    shrubCrowns.castShadow = true;
+    shrubCrowns.receiveShadow = true;
+    shrubCrowns.frustumCulled = false;
+    const blossoms = new THREE.InstancedMesh(
+      geometries.sphere,
+      materials.egg,
+      shrubs.length,
+    );
+    blossoms.castShadow = false;
+    blossoms.receiveShadow = false;
+    blossoms.frustumCulled = false;
+    const dummy = new THREE.Object3D();
+    let shrubIndex = 0;
+    shrubs.forEach((shrub, plantIndex) => {
+      const baseX = shrub.tx + 0.5;
+      const baseZ = shrub.tz + 0.5;
+      SHRUB_CLUMPS.forEach((clump) => {
+        dummy.position.set(
+          baseX + clump.x,
+          clump.scale * 0.42,
+          baseZ + clump.z,
+        );
+        dummy.scale.set(clump.scale, clump.scale * 0.86, clump.scale * 0.9);
+        dummy.rotation.set(0, 0, 0);
+        dummy.updateMatrix();
+        shrubCrowns.setMatrixAt(shrubIndex, dummy.matrix);
+        shrubIndex += 1;
+      });
+      dummy.position.set(baseX + 0.12, 0.38, baseZ - 0.06);
+      dummy.scale.set(0.1, 0.1, 0.1);
+      dummy.updateMatrix();
+      blossoms.setMatrixAt(plantIndex, dummy.matrix);
+    });
+    shrubCrowns.instanceMatrix.needsUpdate = true;
+    blossoms.instanceMatrix.needsUpdate = true;
+    scene.add(shrubCrowns, blossoms);
+  }
+
+  if (trees.length === 0) {
+    return;
+  }
   const trunkMaterial = materials.treeTrunk;
   const crownMaterial = materials.treeCrown.clone();
   crownMaterial.userData.eggTowerOwned = true;
@@ -318,7 +276,6 @@ function addForestBoundary(
     applyWindSway(crownMaterial, wind);
     applyWindSway(crownLightMaterial, wind);
   }
-
   const trunks = new THREE.InstancedMesh(
     geometries.cylinder,
     trunkMaterial,
@@ -335,8 +292,10 @@ function addForestBoundary(
     trees.length,
   );
   const dummy = new THREE.Object3D();
-  trees.forEach((tree, index) => {
-    const { x, z, scale } = tree;
+  trees.forEach((tree: ApronPlant, index) => {
+    const x = tree.tx + 0.5;
+    const z = tree.tz + 0.5;
+    const scale = 0.95 + ((index * 7) % 5) * 0.04;
     dummy.position.set(x, 0.55 * scale, z);
     dummy.scale.set(0.3 * scale, 1.1 * scale, 0.3 * scale);
     dummy.updateMatrix();
@@ -567,21 +526,24 @@ export interface StaticEnvironment {
 
 export function createStaticEnvironment(world: FarmWorld): StaticEnvironment {
   // The surface matrix is the single source of truth for terrain; the merged
-  // island mesh, water plane and overlay props all derive from it.
-  const surfaceMap = buildSurfaceMap();
+  // island mesh, water plane and overlay props all derive from it. The island
+  // seed lives on the world's geometry; reuse it so terrain and decorations
+  // always agree.
+  const seed = world.islandSeed;
+  const layout = generateIslandLayout(seed);
+  const surfaceMap = buildSurfaceMap(layout);
   const water = addTerrain(world, surfaceMap);
   world.water = water;
   world.wind = world.wind ?? createWindUniforms();
 
-  addRoadMarkings(world);
+  addRoadMarkings(world, layout);
   addWheatField(world);
   addPond(world);
   const gate = addGate(world);
 
   addWildflowers(world);
   createPerimeterFence(world);
-  addForestBoundary(world, surfaceMap, 'east');
-  addForestBoundary(world, surfaceMap, 'west');
+  addApronVegetation(world, layout);
   world.surfaceMap = surfaceMap;
   return { gate };
 }

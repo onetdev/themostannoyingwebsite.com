@@ -128,7 +128,10 @@ export function lampStationId(index: number): string {
 
 /** Marketing campaign pad at its authored tile. */
 export function getMarketingPadPosition(): Vec2 {
-  return getPadPositionOrNull(MARKETING_STATION_ID) ?? tileCenter(-10, 21);
+  return (
+    getPadPositionOrNull(MARKETING_STATION_ID) ??
+    padPosition(MARKETING_STATION_ID)
+  );
 }
 
 /**
@@ -210,7 +213,7 @@ export const PURCHASE_PAD_POSITIONS: Record<string, Vec2> = (() => {
     x: FARM_LAYOUT.kitchen.x,
     z: FARM_LAYOUT.kitchen.z,
   };
-  positions['chicken-area'] = FARM_LAYOUT.coops[0] ?? { x: 9, z: 12 };
+  positions['chicken-area'] = FARM_LAYOUT.coops[0] ?? tileCenter(9, 3);
   positions['cattle-area'] = getDairyPadPosition();
   positions[MARKETING_STATION_ID] = getMarketingPadPosition();
   LAMP_POSTS.forEach((_post, index) => {
@@ -500,10 +503,8 @@ function getBuildingStations(state: GameState): PurchaseStation[] {
       buildingStation({
         id: CHICKEN_AREA_STATION_ID,
         kind: 'chicken-area',
-        position: PURCHASE_PAD_POSITIONS[CHICKEN_AREA_STATION_ID] ?? {
-          x: FARM_LAYOUT.coops[0]?.x ?? 9,
-          z: FARM_LAYOUT.coops[0]?.z ?? 12,
-        },
+        position: PURCHASE_PAD_POSITIONS[CHICKEN_AREA_STATION_ID] ??
+          FARM_LAYOUT.coops[0] ?? { x: 9, z: 3 },
         radius: PURCHASE_PAD_RADIUS,
         cost: CHICKEN_AREA_COST,
         bank: buildings.chickenBank,
@@ -519,10 +520,9 @@ function getBuildingStations(state: GameState): PurchaseStation[] {
       buildingStation({
         id: SCYTHE_STATION_ID,
         kind: 'scythe',
-        position: PURCHASE_PAD_POSITIONS[SCYTHE_STATION_ID] ?? {
-          x: -3.5,
-          z: 2.5,
-        },
+        position:
+          PURCHASE_PAD_POSITIONS[SCYTHE_STATION_ID] ??
+          padPosition(SCYTHE_STATION_ID),
         radius: PURCHASE_PAD_RADIUS,
         cost: SCYTHE_COST,
         bank: state.purchaseBanks[SCYTHE_STATION_ID] ?? 0,
@@ -584,10 +584,8 @@ function getBarnBranchStations(state: GameState): PurchaseStation[] {
       buildingStation({
         id: BAKERY_STATION_ID,
         kind: 'bakery',
-        position: PURCHASE_PAD_POSITIONS[BAKERY_STATION_ID] ?? {
-          x: 0.5,
-          z: 13,
-        },
+        position:
+          PURCHASE_PAD_POSITIONS[BAKERY_STATION_ID] ?? FARM_LAYOUT.bakery,
         radius: PURCHASE_PAD_RADIUS,
         cost: BAKERY_COST,
         bank: buildings.bakeryBank,
@@ -707,10 +705,9 @@ function getOneTimeStations(state: GameState): PurchaseStation[] {
       buildingStation({
         id: DOG_HOUSE_STATION_ID,
         kind: 'dog-house',
-        position: PURCHASE_PAD_POSITIONS[DOG_HOUSE_STATION_ID] ?? {
-          x: -2.5,
-          z: 12.5,
-        },
+        position:
+          PURCHASE_PAD_POSITIONS[DOG_HOUSE_STATION_ID] ??
+          padPosition(DOG_HOUSE_STATION_ID),
         radius: PURCHASE_PAD_RADIUS,
         cost: DOG_HOUSE_COST,
         bank: state.purchaseBanks[DOG_HOUSE_STATION_ID] ?? 0,

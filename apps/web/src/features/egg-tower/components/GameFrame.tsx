@@ -140,12 +140,14 @@ export function GameFrame({
             <div className="absolute inset-0">
               {showScene ? (
                 <SceneComponent
+                  key={hudState.islandSeed}
                   stateRef={stateRef}
                   movementRef={movementRef}
                   isInputBlocked={isInputBlocked}
                   onPick={onPick}
                   onFallback={onFallback}
                   resolveStationTitle={resolveStationTitle}
+                  islandSeed={hudState.islandSeed}
                   onSimulationEvents={onSimulationEvents}
                 />
               ) : null}

@@ -21,6 +21,7 @@ import {
   type LoanOfferId,
   refundPurchasePad,
   repayLoan,
+  rollIslandSeed,
   type SimulationEvent,
   setWorkerTarget,
   takeLoan,
@@ -389,13 +390,13 @@ export function EggTowerGame() {
     music.restart();
     sfx.play('farm-reset');
     sfxDirectorRef.current?.reset();
-    const fresh = createInitialState();
+    const fresh = createInitialState(rollIslandSeed());
     stateRef.current = fresh;
     tickStateRef.current = fresh;
     achievements.reset(fresh);
     movementRef.current = { move: { x: 0, z: 0 } } as GameInput;
     setHudState(fresh);
-    resetGame();
+    resetGame(fresh.islandSeed);
     setIsResetDialogOpen(false);
     setAnnouncement(t('announcements.farmReset'));
   }, [achievements.reset, movementRef, resetGame, t]);

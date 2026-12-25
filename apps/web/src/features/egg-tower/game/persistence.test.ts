@@ -5,6 +5,10 @@ import {
   TOTAL_GOALS,
   TRASH_MAX_LEVEL,
 } from './config';
+import {
+  WHEAT_CLUMP_TILE_COLS,
+  WHEAT_CLUMP_TILE_ROWS,
+} from './layout/tile-map';
 import { parseSavedState } from './persistence';
 import { updateTruck } from './sim/sim-truck';
 import { createInitialState } from './sim/simulation';
@@ -336,6 +340,56 @@ describe('egg tower persistence', () => {
     expect(parsed.explosions).toEqual([{ id: 3, x: 1, z: 2, startedAt: 5 }]);
     expect(parsed.stats.eggsRotten).toBe(4);
     expect(parsed.stats.eggsTrashed).toBe(2);
+  });
+
+  it('round-trips the island seed and regenerates the 140 wheat clumps', () => {
+    const base = serialized(createInitialState(0x1234abcd));
+    expect(base.islandSeed).toBe(0x1234abcd);
+    expect(base.buildings.wheatField).toHaveLength(140);
+    expect(parseSavedState(base).islandSeed).toBe(0x1234abcd);
+    // The 28×5 field has one harvestable clump per tile.
+    expect(parseSavedState(base).buildings.wheatField).toHaveLength(140);
+    // Missing or invalid seeds fall back to the deterministic default layout.
+    const noSeed = { ...base } as Record<string, unknown>;
+    delete noSeed.islandSeed;
+    expect(parseSavedState(noSeed).islandSeed).toBe(
+      createInitialState().islandSeed,
+    );
+    expect(parseSavedState({ ...base, islandSeed: -5 }).islandSeed).toBe(
+      createInitialState().islandSeed,
+    );
+    // Old saves with the previous 34-clump field regenerate as fresh clumps.
+    const oldField = parseSavedState({
+      ...base,
+      buildings: {
+        ...base.buildings,
+        wheatField: base.buildings.wheatField
+          .slice(0, 34)
+          .map((clump) => ({ ...clump, regrowTimer: 12 })),
+      },
+    });
+    expect(oldField.buildings.wheatField).toHaveLength(140);
+    expect(
+      oldField.buildings.wheatField.every((clump) => clump.regrowTimer === 0),
+    ).toBe(true);
+  });
+
+  it('gives every wheat field tile its own clump at the dressed plant position', () => {
+    const state = createInitialState();
+    const clumps = state.buildings.wheatField;
+    expect(clumps).toHaveLength(
+      WHEAT_CLUMP_TILE_ROWS.length * WHEAT_CLUMP_TILE_COLS.length,
+    );
+    expect(clumps).toHaveLength(140);
+    const tiles = new Set(
+      clumps.map((clump) => `${Math.floor(clump.x)},${Math.floor(clump.z)}`),
+    );
+    expect(tiles.size).toBe(140);
+    // The field is 5 rows deep at the north edge and spans the full 28 width.
+    const rows = new Set(clumps.map((clump) => Math.floor(clump.z)));
+    expect([...rows].sort((a, b) => a - b)).toEqual([-10, -9, -8, -7, -6]);
+    const cols = new Set(clumps.map((clump) => Math.floor(clump.x)));
+    expect(cols.size).toBe(28);
   });
 
   it('keeps the pre-built silo built at a level of at least 1', () => {

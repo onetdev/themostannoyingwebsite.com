@@ -7,6 +7,11 @@ import {
   CHICKEN_YARD_FENCE_RUNS,
 } from '../game/layout/fences';
 import {
+  DEFAULT_ISLAND_SEED,
+  generateIslandLayout,
+  getCustomerAreaRects,
+} from '../game/layout/island-layout';
+import {
   FARM_MAP_TILE_EXTENTS,
   PERIMETER_FENCE_RUNS,
   TRUCK_GATE_TILE_RECT,
@@ -144,7 +149,7 @@ describe('farm map document', () => {
       width: FARM_TILE_BOUNDS.maxTX - FARM_TILE_BOUNDS.minTX,
       depth: FARM_TILE_BOUNDS.maxTZ - FARM_TILE_BOUNDS.minTZ,
     });
-    expect(yard).toEqual({ width: 28, depth: 33 });
+    expect(yard).toEqual({ width: 28, depth: 24 });
     const document = buildFarmMapDocument();
     expect(document.extents.minTX).toBeLessThan(FARM_TILE_BOUNDS.minTX);
     expect(document.extents.maxTX).toBeGreaterThan(FARM_TILE_BOUNDS.maxTX);
@@ -178,27 +183,32 @@ describe('farm map document', () => {
     });
   });
 
-  it('splits the pavement around the crosswalk gap', () => {
+  it('splits the pavement around the crosswalk gap, spanning farm width plus the road-row apron', () => {
     const document = buildFarmMapDocument();
     const byId = new Map(document.cells.map((cell) => [cell.id, cell]));
+    const rects = getCustomerAreaRects(
+      generateIslandLayout(DEFAULT_ISLAND_SEED),
+    );
     const west = byId.get('pavement-west');
     const east = byId.get('pavement-east');
     expect(byId.has('pavement')).toBe(false);
-    expect(west?.rect).toMatchObject({ tx: -20.2, tz: 23, tw: 20.2, td: 1 });
-    expect(east?.rect).toMatchObject({ tx: 2, tz: 23, tw: 18.2, td: 1 });
+    expect(west?.rect).toEqual(rects.pavementWest);
+    expect(east?.rect).toEqual(rects.pavementEast);
     expect((west?.rect.tx ?? 0) + (west?.rect.tw ?? 0)).toBe(GATE_TILE_RECT.tx);
+    expect(byId.get('road')?.rect).toEqual(rects.road);
   });
 });
 
 describe('farm map SVG', () => {
-  it('renders at 100 px per tile with the farm yard offset from the decor', () => {
+  it('renders at 100 px per tile with the farm yard offset from the apron envelope', () => {
     const geometry = getMapGeometry();
     expect(geometry.pxPerTile).toBe(MAP_PIXELS_PER_TILE);
-    expect(geometry.width).toBe(4040);
-    expect(geometry.height).toBe(4000);
-    // Yard tile x = 0 sits at 2020 px, matching the target drawing.
-    expect(geometry.originX).toBe(2020);
-    expect(geometry.originY).toBe(1000);
+    const { minTX, maxTX, minTZ, maxTZ } = FARM_MAP_TILE_EXTENTS;
+    expect(geometry.width).toBe(Math.round((maxTX - minTX) * 100));
+    expect(geometry.height).toBe(Math.round((maxTZ - minTZ) * 100));
+    // Yard tile x = 0 sits at -minTX px, z = 0 at -minTZ px.
+    expect(geometry.originX).toBe(Math.round(-minTX * 100));
+    expect(geometry.originY).toBe(Math.round(-minTZ * 100));
   });
 
   it('renders one group per cell with its kind class', () => {
@@ -208,21 +218,23 @@ describe('farm map SVG', () => {
       expect(svg).toContain(`data-cell-id="${cell.id}"`);
       expect(svg).toContain(`class="k-${cell.kind}"`);
     }
-    // The wheat field is 28×14 tiles → 2800×1400 px.
-    expect(svg).toContain('<rect x="620" y="0" width="2800" height="1400"/>');
+    const geometry = getMapGeometry(document);
+    // The 28×5 wheat field at tile (-14, -10) → 2800×500 px.
     expect(svg).toContain(
-      '<svg xmlns="http://www.w3.org/2000/svg" width="4040" height="4000"',
+      `<rect x="${geometry.originX - 1400}" y="${geometry.originY - 1000}" width="2800" height="500"/>`,
+    );
+    expect(svg).toContain(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${geometry.width}" height="${geometry.height}"`,
     );
   });
 
   it('restores the target map legend and grid extents', () => {
     const svg = renderFarmMapSvg();
-    expect(svg).toContain('yard = 28 × 33 tiles');
+    expect(svg).toContain('yard = 28 × 24 tiles');
     expect(svg).toContain('BOUNDARIES');
     expect(svg).toContain('CELL RULES');
-    expect(svg).toContain('<line x1="4020" y1="0" x2="4020" y2="3300"');
-    expect(svg).toContain('<line x1="0" y1="3200" x2="4040" y2="3200"');
-    expect(svg).not.toContain('<line x1="0" y1="3300"');
+    expect(svg).toContain('Wheat field (28×5)');
+    expect(svg).toContain('Jagged side apron');
   });
 
   it('matches the checked-in map.svg asset', async () => {

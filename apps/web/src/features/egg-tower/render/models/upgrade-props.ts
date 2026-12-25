@@ -342,7 +342,7 @@ const PROP_SPECS: Record<FarmPropId, PropSpec> = {
     isVisible: (buildings) => buildings?.wellBuilt === true,
   },
   dogHouse: {
-    position: padCenter('dog-house', tileCenter(-3, 12)),
+    position: padCenter('dog-house', tileCenter(-3, 3)),
     build: buildDogHouse,
     isVisible: (buildings) => buildings?.dogHouseBuilt === true,
   },
@@ -357,32 +357,32 @@ const PROP_SPECS: Record<FarmPropId, PropSpec> = {
     isVisible: () => true,
   },
   eggStorage1: {
-    position: padCenter('egg-storage-1', tileCenter(4, 9)),
+    position: padCenter('egg-storage-1', tileCenter(4, 0)),
     build: (world) => buildStorageCrate(world, 'egg', 1),
     isVisible: (buildings) => buildings?.eggStorage1 === true,
   },
   eggStorage2: {
-    position: padCenter('egg-storage-2', tileCenter(4, 10)),
+    position: padCenter('egg-storage-2', tileCenter(4, 1)),
     build: (world) => buildStorageCrate(world, 'egg', 2),
     isVisible: (buildings) => buildings?.eggStorage2 === true,
   },
   breadStorage1: {
-    position: padCenter('bread-storage-1', tileCenter(2, 12)),
+    position: padCenter('bread-storage-1', tileCenter(2, 3)),
     build: (world) => buildStorageCrate(world, 'bread', 1),
     isVisible: (buildings) => buildings?.breadStorage1 === true,
   },
   breadStorage2: {
-    position: padCenter('bread-storage-2', tileCenter(2, 13)),
+    position: padCenter('bread-storage-2', tileCenter(2, 4)),
     build: (world) => buildStorageCrate(world, 'bread', 2),
     isVisible: (buildings) => buildings?.breadStorage2 === true,
   },
   milkStorage1: {
-    position: padCenter('milk-storage-1', tileCenter(-8, 17)),
+    position: padCenter('milk-storage-1', tileCenter(-8, 8)),
     build: (world) => buildMilkStorage(world, 1),
     isVisible: (buildings) => buildings?.milkStorage1 === true,
   },
   milkStorage2: {
-    position: padCenter('milk-storage-2', tileCenter(-8, 18)),
+    position: padCenter('milk-storage-2', tileCenter(-8, 9)),
     build: (world) => buildMilkStorage(world, 2),
     isVisible: (buildings) => buildings?.milkStorage2 === true,
   },

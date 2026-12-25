@@ -35,6 +35,7 @@ import {
   type UpgradeId,
 } from './config';
 import { roundCurrency } from './economy';
+import { DEFAULT_ISLAND_SEED } from './layout/island-layout';
 import { INITIAL_RNG_SEED } from './rng';
 import { createInitialState } from './sim/simulation';
 import {
@@ -760,27 +761,12 @@ function readKitchen(
   };
 }
 
-function readWheatField(raw: unknown): WheatClumpState[] {
-  const base = getWheatClumpPositions().map((point, index) => ({
+function readWheatField(): WheatClumpState[] {
+  return getWheatClumpPositions().map((point, index) => ({
     id: index,
     x: point.x,
     z: point.z,
     regrowTimer: 0,
-  }));
-  if (!Array.isArray(raw)) {
-    return base;
-  }
-  const timers = new Map<number, number>();
-  raw.forEach((entry, index) => {
-    if (isRecord(entry) && typeof entry.id === 'number') {
-      timers.set(entry.id, readNonNegative(entry.regrowTimer));
-    } else {
-      timers.set(index, readNonNegative(entry));
-    }
-  });
-  return base.map((clump) => ({
-    ...clump,
-    regrowTimer: timers.get(clump.id) ?? 0,
   }));
 }
 
@@ -845,7 +831,7 @@ function readBuildings(
       level: trashLevel,
       units: clampInt(trashRaw.units, 0, getTrashCapacity(trashUpgradeLevel)),
     },
-    wheatField: readWheatField(raw.wheatField),
+    wheatField: readWheatField(),
   };
 }
 
@@ -999,6 +985,12 @@ export function parseSavedState(raw: unknown): GameState {
       typeof raw.rngState === 'number' && Number.isFinite(raw.rngState)
         ? raw.rngState >>> 0
         : INITIAL_RNG_SEED,
+    islandSeed:
+      typeof raw.islandSeed === 'number' &&
+      Number.isFinite(raw.islandSeed) &&
+      raw.islandSeed >= 0
+        ? raw.islandSeed >>> 0
+        : DEFAULT_ISLAND_SEED,
     loans: readLoans(raw.loans),
     explosions: readExplosions(raw.explosions),
     accounting: readAccounting(raw.accounting),

@@ -436,7 +436,7 @@ function activeObstacles(state: GameState) {
 }
 
 function planWalkableGridPath(from: Vec2, to: Vec2, state: GameState): Vec2[] {
-  const grid = buildNavGrid(buildSurfaceMap(), state);
+  const grid = buildNavGrid(buildSurfaceMap(state.islandSeed), state);
   const planned = planNavPath(grid, from, to, {
     mask: NAV_WALK,
     clearance: WORKER_RADIUS,
@@ -460,11 +460,9 @@ function planPath(from: Vec2, to: Vec2, state: GameState): Vec2[] {
  * rows, routing around the same building/fence obstacles the player avoids.
  */
 function planHarvesterPath(from: Vec2, to: Vec2, state: GameState): Vec2[] {
-  const obstacles = activeObstacles(state);
-  const dirtRoute = planDirtPath(from, to, obstacles);
-  if (dirtRoute.length > 0) {
-    return dirtRoute;
-  }
+  // The harvester is a field machine: it must reach the clump itself (wheat
+  // rows are off the dirt network), so route on the full walkable grid rather
+  // than snapping to the nearest dirt cell.
   return planWalkableGridPath(from, to, state);
 }
 

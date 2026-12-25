@@ -6,6 +6,7 @@ import {
   EGG_TOWER_SAVE_VERSION,
   type GameState,
   parseSavedState,
+  rollIslandSeed,
 } from '../game';
 import {
   encodeStatHistory,
@@ -18,7 +19,8 @@ interface EggTowerStoreState {
   /** True once the persisted save has been hydrated on the client. */
   hasHydrated: boolean;
   setGame: (game: GameState) => void;
-  resetGame: () => void;
+  /** Fresh farm; pass a seed to reuse a rendered island layout. */
+  resetGame: (islandSeed?: number) => void;
   setHasHydrated: (hasHydrated: boolean) => void;
 }
 
@@ -60,7 +62,8 @@ export const useEggTowerStore = create<EggTowerStoreState>()(
       game: createInitialState(),
       hasHydrated: false,
       setGame: (game) => set({ game }),
-      resetGame: () => set({ game: createInitialState() }),
+      resetGame: (islandSeed) =>
+        set({ game: createInitialState(islandSeed ?? rollIslandSeed()) }),
       setHasHydrated: (hasHydrated) => set({ hasHydrated }),
     }),
     {

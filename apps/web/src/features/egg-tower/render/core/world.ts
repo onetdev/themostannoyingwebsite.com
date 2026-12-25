@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { DEFAULT_ISLAND_SEED } from '../../game';
 import { createIslandGeometry } from '../world/island';
 import { createGableGeometry } from './geometry';
 import { createMaterials, type Materials } from './materials';
@@ -22,6 +23,8 @@ export interface FarmWorld {
   scene: THREE.Scene;
   /** Authored surface matrix the island/nav/debug all read (set by environment). */
   surfaceMap?: import('../../game').SurfaceMap;
+  /** Seed the island geometry and apron layout were generated from. */
+  islandSeed: number;
   /** Surrounding water plane, if built. */
   water?: import('../world/water').WaterPlane;
   /** Shared wind uniforms for instanced foliage sway. */
@@ -84,6 +87,7 @@ function createGroundGeometry(): THREE.BufferGeometry {
  */
 export function createFarmWorld(
   renderer: THREE.WebGLRenderer | null,
+  islandSeed: number = DEFAULT_ISLAND_SEED,
 ): FarmWorld {
   const scene = new THREE.Scene();
   const geometries = {
@@ -92,9 +96,9 @@ export function createFarmWorld(
     cylinder: createCylinderGeometry(0.5, 0.5, 1, 10),
     gable: createGableGeometry(),
     ground: createGroundGeometry(),
-    // Merged terrain mesh built from the authored surface matrix (one draw
+    // Merged terrain mesh built from the seed-driven surface matrix (one draw
     // call, no per-cell objects).
-    island: createIslandGeometry(),
+    island: createIslandGeometry({ seed: islandSeed }),
   };
   const materials = createMaterials();
   // Note: gradient maps are module-level shared textures; never dispose them
@@ -120,5 +124,6 @@ export function createFarmWorld(
     geometries,
     materials,
     extraDisposers,
+    islandSeed: islandSeed >>> 0,
   };
 }

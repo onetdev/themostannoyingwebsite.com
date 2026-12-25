@@ -2,11 +2,11 @@ import { isNight } from '../clock';
 import {
   CUSTOMER_ARRIVE_DISTANCE,
   CUSTOMER_COLOR_COUNT,
-  CUSTOMER_EXIT,
   CUSTOMER_SPAWN,
   CUSTOMER_WALK_SPEED,
   type DerivedStats,
   distanceBetween,
+  getCustomerTravelPoints,
   getQueueSlot,
   QUEUE_FRONT_FACING,
 } from '../config';
@@ -19,6 +19,7 @@ import type {
   MarketState,
   OrderLine,
   ProductId,
+  Vec2,
 } from '../types';
 import { moveToward } from './motion';
 
@@ -33,6 +34,8 @@ export interface CreateCustomerOptions {
   unlockedProducts?: readonly ProductId[];
   /** Active 1-day marketing campaign boosts order size. */
   marketingActive?: boolean;
+  /** Entry point for a walking customer; defaults to the default-seed edge. */
+  spawn?: Vec2;
 }
 
 /**
@@ -84,6 +87,7 @@ export function createQueueCustomer({
   slotIndex,
   unlockedProducts,
   marketingActive = false,
+  spawn,
 }: CreateCustomerOptions): CustomerState {
   const slot = getQueueSlot(slotIndex);
   const waiting = phase === 'waiting';
@@ -91,12 +95,13 @@ export function createQueueCustomer({
     derived.customerDemand +
     (marketingActive ? derived.marketingOrderBonus : 0);
   const order = buildCustomerOrder(demand, unlockedProducts);
+  const entry = spawn ?? CUSTOMER_SPAWN;
   return {
     id,
     colorIndex,
     phase,
-    x: waiting ? slot.x : CUSTOMER_SPAWN.x,
-    z: waiting ? slot.z : CUSTOMER_SPAWN.z,
+    x: waiting ? slot.x : entry.x,
+    z: waiting ? slot.z : entry.z,
     facing: waiting ? QUEUE_FRONT_FACING : Math.PI,
     demand,
     remaining: getOrderRemaining(order),
@@ -192,6 +197,7 @@ function spawnCustomer(state: GameState, derived: DerivedStats): void {
       slotIndex: 0,
       unlockedProducts: orderProductsForState(state),
       marketingActive,
+      spawn: getCustomerTravelPoints(state.islandSeed).spawn,
     }),
   );
   market.nextCustomerId += 1;
@@ -305,15 +311,16 @@ function updateLeavingCustomers(state: GameState, dt: number): void {
   const leaving = state.market.customers.filter(
     (customer) => customer.phase === 'leaving',
   );
+  const exit = getCustomerTravelPoints(state.islandSeed).exit;
   for (const customer of leaving) {
-    moveToward(customer, CUSTOMER_EXIT, CUSTOMER_WALK_SPEED * dt);
+    moveToward(customer, exit, CUSTOMER_WALK_SPEED * dt);
   }
 
   state.market.customers = state.market.customers.filter((customer) => {
     if (customer.phase !== 'leaving') {
       return true;
     }
-    return distanceBetween(customer, CUSTOMER_EXIT) > CUSTOMER_ARRIVE_DISTANCE;
+    return distanceBetween(customer, exit) > CUSTOMER_ARRIVE_DISTANCE;
   });
 }
 

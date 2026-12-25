@@ -94,7 +94,7 @@ describe('duck swim navigation', () => {
     const insidePier: DuckSwimState = {
       ...createDuckSwim(0),
       x: 7.2,
-      z: 18.5,
+      z: 9.5,
       speed: 0.4,
       path: [],
     };
@@ -104,7 +104,7 @@ describe('duck swim navigation', () => {
   });
 
   it('picks crumb targets in open water east of the pier end', () => {
-    const origin = { x: 7.5, z: 18.5 };
+    const origin = { x: 7.5, z: 9.5 };
     const world = getPondNavWorld(true);
     const targets = pickCrumbTargets(origin, 6, 42);
     expect(targets).toHaveLength(6);

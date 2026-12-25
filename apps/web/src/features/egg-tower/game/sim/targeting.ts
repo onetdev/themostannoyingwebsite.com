@@ -9,7 +9,7 @@ export function setWorkerTarget(state: GameState, target: Vec2): GameState {
   }
 
   const resolved = resolveWorkerPositionForState(state, target);
-  const grid = buildNavGrid(buildSurfaceMap(), state);
+  const grid = buildNavGrid(buildSurfaceMap(state.islandSeed), state);
   const planned = planPath(
     grid,
     { x: state.worker.x, z: state.worker.z },

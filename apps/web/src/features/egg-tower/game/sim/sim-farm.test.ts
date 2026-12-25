@@ -238,6 +238,30 @@ describe('wheat and silo interactions', () => {
     expect(picker.stats.wheatHarvested).toBe(1);
   });
 
+  it('lets the scythe harvest every row of the 5-row field, not just the old top rows', () => {
+    const rows = [-10, -9, -8, -7, -6];
+    for (const tz of rows) {
+      const base = createInitialState();
+      const clump = base.buildings.wheatField.find(
+        (entry) => Math.floor(entry.z) === tz && Math.floor(entry.x) === 0,
+      );
+      if (!clump) {
+        throw new Error(`missing wheat clump on row ${tz}`);
+      }
+      const cutter: GameState = {
+        ...base,
+        buildings: { ...base.buildings, scythe: true },
+        worker: { ...base.worker, x: clump.x, z: clump.z },
+      };
+      cutWheatAtWorker(cutter, [], 0.1);
+      expect(cutter.worker.carriedWheat).toBe(WHEAT_PER_CUT);
+      const cut = cutter.buildings.wheatField.find(
+        (entry) => entry.id === clump.id,
+      );
+      expect(cut?.regrowTimer).toBeGreaterThan(0);
+    }
+  });
+
   it('regrows cut clumps after their timer elapses', () => {
     const state = createInitialState();
     const clump = state.buildings.wheatField[0];

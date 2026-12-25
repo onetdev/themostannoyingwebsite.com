@@ -38,7 +38,7 @@ function isInsideObstacle(
 
 describe('egg tower collision', () => {
   it('pushes a point out of the exact coop house box while leaving the yard walkable', () => {
-    const coop = { x: 9, z: 12, unlocked: true };
+    const coop = { x: 9, z: 3, unlocked: true };
     const obstacles = getActiveObstacles([coop]);
     const [coopObstacle] = obstacles;
     if (!coopObstacle) {
@@ -70,7 +70,7 @@ describe('egg tower collision', () => {
   });
 
   it('allows standing just outside the worker-clearance edge of the coop house', () => {
-    const coop = { x: 9, z: 12, unlocked: true };
+    const coop = { x: 9, z: 3, unlocked: true };
     const obstacles = getActiveObstacles([coop]);
     const [coopObstacle] = obstacles;
     if (!coopObstacle) {
@@ -85,13 +85,11 @@ describe('egg tower collision', () => {
   });
 
   it('skips locked coops so their footprints do not block movement', () => {
-    const obstacles = getActiveObstacles([
-      { x: 9.5, z: 12.5, unlocked: false },
-    ]);
+    const obstacles = getActiveObstacles([{ x: 9.5, z: 3.5, unlocked: false }]);
     const coopObstacles = obstacles.filter((obstacle) =>
       obstacle.id.startsWith('coop-'),
     );
-    const point = { x: 9.5, z: 12.5 };
+    const point = { x: 9.5, z: 3.5 };
 
     expect(coopObstacles).toHaveLength(0);
     expect(resolveWorkerPosition(point, obstacles)).toEqual(point);
@@ -198,7 +196,7 @@ describe('egg tower collision', () => {
   });
 
   it('keeps the chicken yard closed except at its gate, even behind the house', () => {
-    const coop = { x: 9, z: 12, unlocked: true };
+    const coop = { x: 9, z: 3, unlocked: true };
     const fences = getActiveObstacles([coop]).filter((obstacle) =>
       obstacle.id.startsWith('chicken-fence-'),
     );

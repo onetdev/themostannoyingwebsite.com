@@ -1,7 +1,8 @@
 import {
   CUSTOMER_PAVEMENT,
   CUSTOMER_ROAD,
-  isOnCustomerRoadCorridor,
+  getCustomerPavementSpan,
+  getCustomerRoadSpan,
   SIDEWALK_FENCE_Z,
 } from './road-layout';
 
@@ -14,12 +15,13 @@ describe('customer road layout', () => {
     );
   });
 
-  it('reserves a clear corridor around the pavement and road for trees', () => {
-    expect(isOnCustomerRoadCorridor(CUSTOMER_PAVEMENT.endZ)).toBe(true);
-    expect(isOnCustomerRoadCorridor(CUSTOMER_ROAD.z)).toBe(true);
-    expect(
-      isOnCustomerRoadCorridor(CUSTOMER_ROAD.z + CUSTOMER_ROAD.depth + 0.5),
-    ).toBe(false);
-    expect(isOnCustomerRoadCorridor(0)).toBe(false);
+  it('spans the road and pavement across farm width plus the road-row apron', () => {
+    const road = getCustomerRoadSpan(0);
+    const pavement = getCustomerPavementSpan(0);
+    // Farm is 28 wide; road apron can add at most 3 cells per side.
+    expect(road.maxX - road.minX).toBeGreaterThanOrEqual(28);
+    expect(road.maxX - road.minX).toBeLessThanOrEqual(34);
+    expect(pavement.minX).toBe(road.minX);
+    expect(pavement.maxX).toBe(road.maxX);
   });
 });

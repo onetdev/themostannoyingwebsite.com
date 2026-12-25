@@ -26,6 +26,8 @@ export interface EggTowerSceneProps {
   onPick: (point: Vec2) => void;
   onFallback: () => void;
   resolveStationTitle: StationTitleResolver;
+  /** Island seed to build the scene with; defaults to the state's seed. */
+  islandSeed?: number;
   /** Receives the simulation events and resulting state for each tick. */
   onSimulationEvents?: (
     events: readonly SimulationEvent[],
@@ -45,6 +47,7 @@ export function EggTowerScene({
   onPick,
   onFallback,
   resolveStationTitle,
+  islandSeed,
   onSimulationEvents,
 }: EggTowerSceneProps) {
   useRuntimeResourceRegistration('egg-tower', {
@@ -62,6 +65,7 @@ export function EggTowerScene({
     onPick,
     onFallback,
     resolveStationTitle,
+    islandSeed,
     onSimulationEvents,
     feedLabel,
     isInputBlocked,
@@ -70,6 +74,7 @@ export function EggTowerScene({
     onPick,
     onFallback,
     resolveStationTitle,
+    islandSeed,
     onSimulationEvents,
     feedLabel,
     isInputBlocked,
@@ -87,6 +92,8 @@ export function EggTowerScene({
     let scene: SceneHandle | null = null;
     try {
       scene = createFarmScene(canvas, {
+        islandSeed:
+          handlersRef.current.islandSeed ?? stateRef.current.islandSeed,
         resolveStationTitle: (station) =>
           handlersRef.current.resolveStationTitle(station),
         resolvePondFeedLabel: () => handlersRef.current.feedLabel,

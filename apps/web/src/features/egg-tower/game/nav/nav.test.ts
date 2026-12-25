@@ -29,11 +29,11 @@ describe('unified nav grid', () => {
     // Yard grass is walkable.
     expect(permissionsAt(grid, 0, 0) & NAV_WALK).toBe(NAV_WALK);
     // Road cells are driveable only.
-    expect(permissionsAt(grid, 0, 24) & NAV_DRIVE).toBe(NAV_DRIVE);
-    expect(permissionsAt(grid, 0, 24) & NAV_WALK).toBe(0);
+    expect(permissionsAt(grid, 0, 15) & NAV_DRIVE).toBe(NAV_DRIVE);
+    expect(permissionsAt(grid, 0, 15) & NAV_WALK).toBe(0);
     // Pond water is swimmable only.
-    expect(permissionsAt(grid, 5, 16) & NAV_SWIM).toBe(NAV_SWIM);
-    expect(permissionsAt(grid, 5, 16) & NAV_WALK).toBe(0);
+    expect(permissionsAt(grid, 5, 7) & NAV_SWIM).toBe(NAV_SWIM);
+    expect(permissionsAt(grid, 5, 7) & NAV_WALK).toBe(0);
     // Void cells carry no permission bits.
     expect(permissionsAt(grid, -100, -100)).toBe(0);
   });
@@ -87,8 +87,8 @@ describe('unified nav grid', () => {
 
   it('finds the nearest walkable cell within a radius', () => {
     const grid = buildNavGrid(map, state);
-    // Water cell (5,16) has a walkable neighbour within radius 4.
-    const nearest = nearestWalkable(grid, { x: 5.5, z: 16.5 }, 4);
+    // Water cell (5,7) has a walkable neighbour within radius 4.
+    const nearest = nearestWalkable(grid, { x: 5.5, z: 7.5 }, 4);
     expect(nearest).not.toBeNull();
     if (nearest) {
       expect(permissionsAt(grid, nearest.tx, nearest.tz) & NAV_WALK).toBe(

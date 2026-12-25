@@ -517,6 +517,8 @@ export interface GameState {
     cheated: boolean;
   };
   rngState: number;
+  /** Seeded island apron/vegetation layout; persists with the farm. */
+  islandSeed: number;
   upgrades: UpgradeLevels;
   automation: AutomationState;
   employees: Record<EmployeeId, EmployeeState>;

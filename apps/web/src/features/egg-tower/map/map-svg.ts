@@ -1,4 +1,10 @@
+import { BARN_DOOR_RECT } from '../game/layout/fences';
 import { tileRectToWorld } from '../game/layout/grid';
+import {
+  CATTLE_GATE_TILE,
+  CHICKEN_GATE_TILE,
+  FARM_TILE_BOUNDS,
+} from '../game/layout/tile-map';
 import {
   buildFarmMapDocument,
   type FarmMapDocument,
@@ -10,8 +16,10 @@ import {
 /** Pixels per world tile in the exported drawing. */
 export const MAP_PIXELS_PER_TILE = 100;
 
-/** Vertical grid lines span the farm yard rows (0..3300 px). */
-const FARM_YARD_HEIGHT_PX = 3300;
+/** Vertical grid lines span the farm yard rows. */
+function farmYardHeightPx(geometry: MapGeometry): number {
+  return (FARM_TILE_BOUNDS.maxTZ - FARM_TILE_BOUNDS.minTZ) * geometry.pxPerTile;
+}
 
 /** Map kind → fill/stroke style, keyed exactly like the document kinds. */
 const KIND_STYLE: Record<
@@ -235,16 +243,20 @@ function renderCell(cell: MapCell, geometry: MapGeometry): string {
 function renderGrid(geometry: MapGeometry): string {
   const lines: string[] = [];
   // Verticals follow the yard's 20 px offset: x = 20 + 100n, bold at 120 + 500k.
+  const yardHeightPx = farmYardHeightPx(geometry);
+  const majorOffset =
+    geometry.originX + FARM_TILE_BOUNDS.minTX * geometry.pxPerTile + 120;
   for (let x = 20; x < geometry.width; x += geometry.pxPerTile) {
-    const major = (x - 120) % 500 === 0;
+    const major = (x - majorOffset) % 500 === 0;
     lines.push(
-      `    <line x1="${formatNumber(x)}" y1="0" x2="${formatNumber(x)}" y2="${FARM_YARD_HEIGHT_PX}" stroke-opacity="${major ? 0.34 : 0.16}" stroke-width="${major ? 0.9 : 0.6}"/>\n`,
+      `    <line x1="${formatNumber(x)}" y1="0" x2="${formatNumber(x)}" y2="${yardHeightPx}" stroke-opacity="${major ? 0.34 : 0.16}" stroke-width="${major ? 0.9 : 0.6}"/>\n`,
     );
   }
   // Horizontals: y = 100n from the top edge, stopping at the bottom of the yard.
-  for (let n = 1; n < 35; n += 1) {
+  const rowCount = Math.ceil(yardHeightPx / geometry.pxPerTile) + 6;
+  for (let n = 1; n < rowCount; n += 1) {
     const y = n * geometry.pxPerTile;
-    if (!(y > 0 && y < FARM_YARD_HEIGHT_PX)) continue;
+    if (!(y > 0 && y < yardHeightPx)) continue;
     const major = n % 5 === 0;
     lines.push(
       `    <line x1="0" y1="${formatNumber(y)}" x2="${formatNumber(geometry.width)}" y2="${formatNumber(y)}" stroke-opacity="${major ? 0.34 : 0.16}" stroke-width="${major ? 0.9 : 0.6}"/>\n`,
@@ -260,14 +272,29 @@ interface LegendSection {
   kind: LegendLineKind;
 }
 
-function legendSections(document: FarmMapDocument): LegendSection[] {
+function tilePixel(value: number, origin: number): number {
+  return Math.round(origin + value * MAP_PIXELS_PER_TILE);
+}
+
+function tilePixelRange(from: number, to: number, origin: number): string {
+  return `${tilePixel(from, origin)}–${tilePixel(to, origin)}`;
+}
+
+function legendSections(
+  document: FarmMapDocument,
+  geometry: MapGeometry,
+): LegendSection[] {
   const yard = getFarmYardTiles();
   const fencePx = Math.round(document.fenceStripTiles * MAP_PIXELS_PER_TILE);
-  const yardHeightPx = Math.round(yard.depth * MAP_PIXELS_PER_TILE);
+  const { originX, originY } = geometry;
+  const yardMinX = tilePixel(FARM_TILE_BOUNDS.minTX, originX);
+  const yardMaxX = tilePixel(FARM_TILE_BOUNDS.maxTX, originX);
+  const yardMinY = tilePixel(FARM_TILE_BOUNDS.minTZ, originY);
+  const yardMaxY = tilePixel(FARM_TILE_BOUNDS.maxTZ, originY);
   return [
     { text: 'EGG TOWER · MAP KEY', kind: 'head' },
     {
-      text: `1 tile = ${MAP_PIXELS_PER_TILE} px · yard = ${yard.width} × ${yard.depth} tiles (x 620–3420, y 0–${yardHeightPx}).`,
+      text: `1 tile = ${MAP_PIXELS_PER_TILE} px · yard = ${yard.width} × ${yard.depth} tiles (x ${yardMinX}–${yardMaxX}, y ${yardMinY}–${yardMaxY}).`,
       kind: 'body',
     },
     {
@@ -285,13 +312,17 @@ function legendSections(document: FarmMapDocument): LegendSection[] {
       kind: 'body',
     },
     {
-      text: 'faint grid = 1 tile (100 px); darker grid lines every 5 tiles. Vertical lines follow the yard offset x = 620 + 100n.',
+      text: `faint grid = 1 tile (100 px); darker grid lines every 5 tiles. Vertical lines follow the yard offset x = ${yardMinX} + 100n.`,
       kind: 'body',
     },
     { text: '', kind: 'gap' },
     { text: 'BOUNDARIES', kind: 'sub' },
     {
-      text: `Fences and the truck gate are ${fencePx} px (${document.fenceStripTiles} tile) strips drawn off-grid: side strips sit between decor and yard; bottom strips cover the top ${fencePx} px of the pavement / crosswalk row. They block every actor.`,
+      text: `Fences and the truck gate are ${fencePx} px (${document.fenceStripTiles} tile) strips drawn off-grid: side strips sit between the jagged side apron and the yard; bottom strips cover the top ${fencePx} px of the pavement / crosswalk row. They block every actor.`,
+      kind: 'body',
+    },
+    {
+      text: 'Jagged side apron: seed-driven grass outside the west/east fence, 1–3 cells deep per farm row and always 4-connected to the farm; shrubs on about half the cells, occasional trees and one guaranteed east-side tree. Decorative, non-walkable. The north fence sits on the top strip of the wheat row; the road and pavement stretch 1 tile past the road-row apron on each end.',
       kind: 'body',
     },
     {
@@ -299,7 +330,7 @@ function legendSections(document: FarmMapDocument): LegendSection[] {
       kind: 'body',
     },
     {
-      text: 'Cattle area and chicken area are fenced with one 1×1 gate each (cattle gate at x 1220–1320, y 2600–2700; chicken gate at x 2420–2520, y 2300–2400). A yard gate is walkable for the player only — animals cannot pass it.',
+      text: `Cattle area and chicken area are fenced with one 1×1 gate each (cattle gate at x ${tilePixelRange(CATTLE_GATE_TILE.tx, CATTLE_GATE_TILE.tx + 1, originX)}, y ${tilePixelRange(CATTLE_GATE_TILE.tz, CATTLE_GATE_TILE.tz + 1, originY)}; chicken gate at x ${tilePixelRange(CHICKEN_GATE_TILE.tx, CHICKEN_GATE_TILE.tx + 1, originX)}, y ${tilePixelRange(CHICKEN_GATE_TILE.tz, CHICKEN_GATE_TILE.tz + 1, originY)}). A yard gate is walkable for the player only — animals cannot pass it.`,
       kind: 'body',
     },
     { text: '', kind: 'gap' },
@@ -309,7 +340,7 @@ function legendSections(document: FarmMapDocument): LegendSection[] {
       kind: 'body',
     },
     {
-      text: 'Wheat field (28×14): walkable; speed halves for every tile walked inside; at 20% of base speed or less the player runs out of the field.',
+      text: 'Wheat field (28×5): walkable; every tile is harvestable; movement speed is a flat 50% while inside the field.',
       kind: 'body',
     },
     {
@@ -317,7 +348,7 @@ function legendSections(document: FarmMapDocument): LegendSection[] {
       kind: 'body',
     },
     {
-      text: "Barn door: an 80 px visual opening in the barn-side fence (x 1080–1160, y 2500) where the barn opens onto the cattle area; it does not change walkability — the 1×1 cattle gate is the player's entry.",
+      text: `Barn door: an 80 px visual opening in the barn-side fence (x ${tilePixelRange(BARN_DOOR_RECT.tx, BARN_DOOR_RECT.tx + BARN_DOOR_RECT.tw, originX)}, y ${tilePixel(BARN_DOOR_RECT.tz + BARN_DOOR_RECT.td / 2, originY)}) where the barn opens onto the cattle area; it does not change walkability — the 1×1 cattle gate is the player's entry.`,
       kind: 'body',
     },
     {
@@ -355,7 +386,10 @@ interface PlacedLegendLine {
   kind: LegendLineKind;
 }
 
-function layoutLegend(document: FarmMapDocument): {
+function layoutLegend(
+  document: FarmMapDocument,
+  geometry: MapGeometry,
+): {
   lines: PlacedLegendLine[];
   height: number;
 } {
@@ -363,7 +397,7 @@ function layoutLegend(document: FarmMapDocument): {
     (LEGEND_WIDTH - 2 * LEGEND_PAD) / (LEGEND_FONT_SIZE * 0.56),
   );
   const lines: PlacedLegendLine[] = [];
-  for (const section of legendSections(document)) {
+  for (const section of legendSections(document, geometry)) {
     if (section.kind === 'body') {
       for (const text of wrapText(section.text, charsPerLine)) {
         lines.push({ text, fontSize: LEGEND_FONT_SIZE, kind: 'body' });
@@ -380,10 +414,13 @@ function layoutLegend(document: FarmMapDocument): {
   return { lines, height };
 }
 
-function renderLegend(document: FarmMapDocument): string {
+function renderLegend(
+  document: FarmMapDocument,
+  geometry: MapGeometry,
+): string {
   const x0 = 20;
   const y0 = 20;
-  const { lines, height } = layoutLegend(document);
+  const { lines, height } = layoutLegend(document, geometry);
   const parts = [
     '  <g id="legend">\n',
     `    <rect x="${x0}" y="${y0}" width="${LEGEND_WIDTH}" height="${formatNumber(height)}" rx="6" fill="#ffffff" fill-opacity="0.92" stroke="#b9c5d6"/>\n`,
@@ -439,7 +476,7 @@ export function renderFarmMapSvg(
       );
     });
   const body = ordered.map(({ cell }) => renderCell(cell, geometry)).join('');
-  const legend = renderLegend(document);
+  const legend = renderLegend(document, geometry);
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${geometry.width}" height="${geometry.height}" viewBox="0 0 ${geometry.width} ${geometry.height}" role="img" aria-labelledby="map-title map-desc">\n` +
     '  <title id="map-title">Egg Tower farm map</title>\n' +
