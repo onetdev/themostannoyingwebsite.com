@@ -1,6 +1,6 @@
 # Egg Tower v2 — Implementation Plan
 
-Status: active. Worklog: [`v2-worklog.md`](v2-worklog.md).
+Status: complete (all phases landed). Worklog: [`v2-worklog.md`](v2-worklog.md).
 Decisions locked 2026-12-25 (questionnaire answer key recorded in worklog D1).
 
 Goal: rework the World, Lighting & Core Systems of Egg Tower for **high FPS**,

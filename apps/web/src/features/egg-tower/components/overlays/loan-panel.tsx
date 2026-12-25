@@ -13,16 +13,117 @@ import {
 } from '../../game';
 import { type PanelProps, SectionCard } from './shared';
 
+type LoanOfferCardProps = PanelProps & {
+  offerId: LoanOfferId;
+  onTakeLoan?: (offerId: LoanOfferId) => void;
+  onRepayLoan?: (offerId: LoanOfferId, amount?: number) => void;
+};
+
+function LoanStatusBadge({
+  isActive,
+  isPaidOff,
+  taken,
+  principal,
+}: {
+  isActive: boolean;
+  isPaidOff: boolean;
+  taken: ReturnType<typeof getLoanOfferState>;
+  principal: number;
+}) {
+  const t = useTranslations('eggTower');
+  const variant = isActive ? 'outline' : isPaidOff ? 'default' : 'secondary';
+  if (isActive && taken) {
+    return (
+      <Badge variant={variant}>
+        {t('loan.remaining', { remaining: formatCurrency(taken.remaining) })}
+      </Badge>
+    );
+  }
+  return (
+    <Badge variant={variant}>
+      {isPaidOff ? t('loan.paidOffBadge') : formatCurrency(principal)}
+    </Badge>
+  );
+}
+
+function LoanMilestones({
+  offer,
+  taken,
+  offerId,
+}: {
+  offer: (typeof LOAN_OFFERS)[LoanOfferId];
+  taken: NonNullable<ReturnType<typeof getLoanOfferState>>;
+  offerId: LoanOfferId;
+}) {
+  const t = useTranslations('eggTower');
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {offer.milestones.map((milestone, index) => {
+        const reached = taken.milestonesReached > index;
+        return (
+          <Badge
+            key={milestone.id}
+            variant={reached ? 'default' : 'outline'}
+            data-testid={`egg-tower-milestone-${offerId}-${milestone.id}`}
+          >
+            {t(`loan.milestone.${milestone.id}` as const)}
+          </Badge>
+        );
+      })}
+    </div>
+  );
+}
+
+function LoanRepayActions({
+  state,
+  offerId,
+  taken,
+  onRepayLoan,
+}: {
+  state: PanelProps['state'];
+  offerId: LoanOfferId;
+  taken: NonNullable<ReturnType<typeof getLoanOfferState>>;
+  onRepayLoan: (offerId: LoanOfferId, amount?: number) => void;
+}) {
+  const t = useTranslations('eggTower');
+  const canPayPartial = state.coins > 0 && state.coins < taken.remaining;
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        disabled={state.coins <= 0}
+        onClick={() => onRepayLoan(offerId)}
+        data-testid={`egg-tower-repay-loan-${offerId}`}
+      >
+        {t('loan.repay', {
+          amount: formatCurrency(Math.min(taken.remaining, state.coins)),
+        })}
+      </Button>
+      {canPayPartial ? (
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          onClick={() =>
+            onRepayLoan(offerId, Math.min(taken.remaining, state.coins * 0.5))
+          }
+          data-testid={`egg-tower-repay-half-${offerId}`}
+        >
+          {t('loan.repayPartial')}
+        </Button>
+      ) : null}
+    </div>
+  );
+}
+
 export function LoanOfferCard({
   state,
   offerId,
   onTakeLoan,
   onRepayLoan,
-}: PanelProps & {
-  offerId: LoanOfferId;
-  onTakeLoan?: (offerId: LoanOfferId) => void;
-  onRepayLoan?: (offerId: LoanOfferId, amount?: number) => void;
-}) {
+}: LoanOfferCardProps) {
   const t = useTranslations('eggTower');
   const offer = LOAN_OFFERS[offerId];
   const taken = getLoanOfferState(state, offerId);
@@ -30,6 +131,7 @@ export function LoanOfferCard({
   const isPaidOff = taken !== undefined && taken.remaining <= 0.005;
   const canTake = canTakeLoan(state, offerId);
   const ratePercent = Math.round(offer.garnishRate * 100);
+  const showTake = canTake && onTakeLoan !== undefined;
 
   return (
     <SectionCard testId={`egg-tower-loan-${offerId}`}>
@@ -40,17 +142,12 @@ export function LoanOfferCard({
             {t(`loan.offer.${offerId}.label` as const)}
           </span>
         </span>
-        <Badge
-          variant={isActive ? 'outline' : isPaidOff ? 'default' : 'secondary'}
-        >
-          {isActive
-            ? t('loan.remaining', {
-                remaining: formatCurrency(taken.remaining),
-              })
-            : isPaidOff
-              ? t('loan.paidOffBadge')
-              : formatCurrency(offer.principal)}
-        </Badge>
+        <LoanStatusBadge
+          isActive={isActive}
+          isPaidOff={isPaidOff}
+          taken={taken}
+          principal={offer.principal}
+        />
       </div>
       <p className="text-muted-foreground text-xs">
         {t(`loan.offer.${offerId}.description` as const)}
@@ -73,23 +170,10 @@ export function LoanOfferCard({
               principal: formatCurrency(offer.principal),
             })}
           </span>
-          <div className="flex flex-wrap gap-1.5">
-            {offer.milestones.map((milestone, index) => {
-              const reached = taken.milestonesReached > index;
-              return (
-                <Badge
-                  key={milestone.id}
-                  variant={reached ? 'default' : 'outline'}
-                  data-testid={`egg-tower-milestone-${offerId}-${milestone.id}`}
-                >
-                  {t(`loan.milestone.${milestone.id}` as const)}
-                </Badge>
-              );
-            })}
-          </div>
+          <LoanMilestones offer={offer} taken={taken} offerId={offerId} />
         </>
       ) : null}
-      {canTake && onTakeLoan ? (
+      {showTake && onTakeLoan ? (
         <Button
           type="button"
           size="sm"
@@ -100,37 +184,13 @@ export function LoanOfferCard({
           {t('loan.take', { amount: formatCurrency(offer.principal) })}
         </Button>
       ) : null}
-      {isActive && onRepayLoan ? (
-        <div className="flex flex-wrap gap-1.5">
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            disabled={state.coins <= 0}
-            onClick={() => onRepayLoan(offerId)}
-            data-testid={`egg-tower-repay-loan-${offerId}`}
-          >
-            {t('loan.repay', {
-              amount: formatCurrency(Math.min(taken.remaining, state.coins)),
-            })}
-          </Button>
-          {state.coins > 0 && state.coins < taken.remaining ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              onClick={() =>
-                onRepayLoan(
-                  offerId,
-                  Math.min(taken.remaining, state.coins * 0.5),
-                )
-              }
-              data-testid={`egg-tower-repay-half-${offerId}`}
-            >
-              {t('loan.repayPartial')}
-            </Button>
-          ) : null}
-        </div>
+      {isActive && taken && onRepayLoan ? (
+        <LoanRepayActions
+          state={state}
+          offerId={offerId}
+          taken={taken}
+          onRepayLoan={onRepayLoan}
+        />
       ) : null}
     </SectionCard>
   );

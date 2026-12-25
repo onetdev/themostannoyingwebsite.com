@@ -348,3 +348,24 @@ Commands & results / Blockers.
   builders already default `castShadow = true` where wanted. Lamp halo/head
   explicitly never cast or receive shadows; added a lamps test.
 - Docs updated (`architecture.md` wheel note, this worklog).
+
+## 2026-12-25 — session 13 (housekeeping + complexity cleanup)
+
+**Done:**
+
+- Deleted the stale previous-pass docs: `docs/changelog.md` (57-line checklist
+  from the old content pass) and `docs/work-log.md` + `docs/work-logs/*`
+  (old lane board, superseded by this worklog). Updated `README.md`,
+  `architecture.md`, and marked `v2-plan.md` status complete.
+- Cleared all 6 pre-existing Biome cognitive-complexity warnings so
+  `biome check src/features/egg-tower` is clean (0 errors, 0 warnings):
+  - `game/persistence.ts`: extracted `readCheats` / `readClock`.
+  - `game/layout/path-network.ts`: extracted `canStepTo`.
+  - `components/overlays/loan-panel.tsx`: extracted `LoanStatusBadge`,
+    `LoanMilestones`, `LoanRepayActions`.
+  - `components/EggTowerGame.tsx`: extracted `cheat-feedback.ts`
+    (`getCheatFeedback`), `event-announcements.ts` (`getAnnouncementForEvents`),
+    `pad-sfx.ts` (`syncPadLoop`), `hooks/useFullscreenHotkey.ts`,
+    `hooks/useHudSync.ts`, and the rendered frame into `components/GameFrame.tsx`.
+- Added tests for the new pure helpers (`cheat-feedback`, `event-announcements`,
+  `pad-sfx`).

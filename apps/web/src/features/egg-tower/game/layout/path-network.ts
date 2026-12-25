@@ -286,34 +286,56 @@ interface RelaxContext {
   open: OpenNode[];
 }
 
+interface StepQuery {
+  grid: WalkableGrid;
+  closed: Uint8Array;
+  col: number;
+  row: number;
+  delta: readonly [number, number];
+}
+
+/** True when a neighbor cell is in-bounds, open, and not a blocked corner. */
+function canStepTo({ grid, closed, col, row, delta }: StepQuery): boolean {
+  const [dx, dz] = delta;
+  const nCol = col + dx;
+  const nRow = row + dz;
+  if (nCol < 0 || nRow < 0 || nCol >= grid.cols || nRow >= grid.rows) {
+    return false;
+  }
+  const nIndex = nRow * grid.cols + nCol;
+  if (!grid.walkable[nIndex] || closed[nIndex]) {
+    return false;
+  }
+  const isDiagonal = dx !== 0 && dz !== 0;
+  if (!isDiagonal) {
+    return true;
+  }
+  // Prevent cutting through blocked corners.
+  return (
+    grid.walkable[row * grid.cols + nCol] === 1 &&
+    grid.walkable[nRow * grid.cols + col] === 1
+  );
+}
+
 function relaxNeighbors(context: RelaxContext, current: OpenNode): void {
   const { grid, cameFrom, gScore, closed, open } = context;
-  const { cols, rows, walkable } = grid;
+  const { cols } = grid;
   const col = current.index % cols;
   const row = Math.floor(current.index / cols);
-  for (const [dx, dz] of NEIGHBOR_DIRECTIONS) {
-    const nCol = col + dx;
-    const nRow = row + dz;
-    if (nCol < 0 || nRow < 0 || nCol >= cols || nRow >= rows) {
+  for (const delta of NEIGHBOR_DIRECTIONS) {
+    const [dx, dz] = delta;
+    if (!canStepTo({ grid, closed, col, row, delta })) {
       continue;
     }
-    const nIndex = nRow * cols + nCol;
-    if (!walkable[nIndex] || closed[nIndex]) {
-      continue;
-    }
+    const nIndex = (row + dz) * cols + (col + dx);
     const isDiagonal = dx !== 0 && dz !== 0;
-    if (isDiagonal) {
-      // Prevent cutting through blocked corners.
-      if (!walkable[row * cols + nCol] || !walkable[nRow * cols + col]) {
-        continue;
-      }
-    }
     const tentative = current.g + (isDiagonal ? Math.SQRT2 : 1);
-    if (tentative < gScore[nIndex]) {
-      gScore[nIndex] = tentative;
-      cameFrom[nIndex] = current.index;
-      open.push({ index: nIndex, f: tentative, g: tentative });
+    if (tentative >= gScore[nIndex]) {
+      continue;
     }
+    gScore[nIndex] = tentative;
+    cameFrom[nIndex] = current.index;
+    open.push({ index: nIndex, f: tentative, g: tentative });
   }
 }
 

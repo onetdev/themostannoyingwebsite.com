@@ -916,6 +916,38 @@ function readLamps(raw: unknown, fallback: boolean[]): boolean[] {
   return fallback.map((_, index) => raw[index] === true);
 }
 
+function readCheats(raw: unknown): GameState['cheats'] {
+  const cheats = isRecord(raw) ? raw : {};
+  const timeOverride =
+    cheats.timeOverride === 'midnight' || cheats.timeOverride === 'noon'
+      ? cheats.timeOverride
+      : null;
+  return {
+    godMode: cheats.godMode === true,
+    debugPaths: cheats.debugPaths === true,
+    timeOverride,
+    wireframe: cheats.wireframe === true,
+    cheated: cheats.cheated === true,
+  };
+}
+
+function readClock(raw: unknown): {
+  elapsed: number;
+  timeOfDay: number;
+  day: number;
+} {
+  const source = isRecord(raw) ? raw : {};
+  const timeOfDay =
+    typeof source.timeOfDay === 'number' && Number.isFinite(source.timeOfDay)
+      ? wrapTimeOfDay(source.timeOfDay)
+      : DAWN;
+  return {
+    elapsed: readNonNegative(source.elapsed),
+    timeOfDay,
+    day: Math.max(1, clampInt(source.day, 1, 9_999_999)),
+  };
+}
+
 /**
  * Loads a saved farm state. Only the current fresh v6 shape is accepted;
  * anything older, malformed or missing falls back to a fresh
@@ -930,12 +962,7 @@ export function parseSavedState(raw: unknown): GameState {
 
   const upgrades = readUpgrades(raw.upgrades);
   const derived = getDerivedStats(upgrades);
-  const elapsed = readNonNegative(raw.elapsed);
-  const timeOfDay =
-    typeof raw.timeOfDay === 'number' && Number.isFinite(raw.timeOfDay)
-      ? wrapTimeOfDay(raw.timeOfDay)
-      : DAWN;
-  const day = Math.max(1, clampInt(raw.day, 1, 9_999_999));
+  const { elapsed, timeOfDay, day } = readClock(raw);
   const stats = readStats(raw.stats, initial.stats);
   const buildings = readBuildings(raw.buildings, initial, upgrades.trash);
   // The coop only exists once the chicken area was bought; keep the flag the
@@ -963,18 +990,7 @@ export function parseSavedState(raw: unknown): GameState {
     coins: roundCurrency(readFinite(raw.coins)),
     gameOver: raw.gameOver === true,
     dataCenterLevel: clampInt(raw.dataCenterLevel, 0, DATA_CENTER_MAX_LEVEL),
-    cheats: {
-      godMode: isRecord(raw.cheats) && raw.cheats.godMode === true,
-      debugPaths: isRecord(raw.cheats) && raw.cheats.debugPaths === true,
-      timeOverride:
-        isRecord(raw.cheats) &&
-        (raw.cheats.timeOverride === 'midnight' ||
-          raw.cheats.timeOverride === 'noon')
-          ? raw.cheats.timeOverride
-          : null,
-      wireframe: isRecord(raw.cheats) && raw.cheats.wireframe === true,
-      cheated: isRecord(raw.cheats) && raw.cheats.cheated === true,
-    },
+    cheats: readCheats(raw.cheats),
     elapsed,
     timeOfDay,
     day,

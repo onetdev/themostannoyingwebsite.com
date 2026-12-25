@@ -15,7 +15,7 @@ egg-tower/
   i18n/en.ts               English UI strings
   README.md                brief overview + doc index
   docs/                    gameplay, map, buildings, economy, automation, state,
-                           ui, architecture, changelog
+                           ui, architecture, v2-plan, v2-worklog
   components/              React UI (page, game shell, HUD, drawers, dialogs, showcase)
     overlays/              one file per slide-over drawer panel + shared types
   hooks/                   React hooks (input, fullscreen, cheats, preload, titles, achievements)
@@ -205,9 +205,9 @@ egg-tower/
   `pnpm run verify:egg-tower-models` checks bounds, base/centering, root node,
   runtime node names and material names. The scripts embed their Blender
   Python scripts under `scripts/egg-tower-model-export/blender/`.
-- New content added by the current map pass (pier, bushes, cat, feeder, etc.)
-  needs its render/model entries added or mapped to existing GLBs — track in
-  [`changelog.md`](changelog.md).
+- New content (pier, bushes, cat, feeder, etc.) needs its render/model entries
+  added or mapped to existing GLBs; `docs/v2-worklog.md` tracks the latest
+  changes.
 
 ## Audio
 
