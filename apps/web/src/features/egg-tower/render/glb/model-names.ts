@@ -1,0 +1,41 @@
+/**
+ * Every authored GLB served from `/assets/egg-tower/models/`, in the order
+ * the preloader and verifier expect. Keep in sync with the model manifest in
+ * `scripts/egg-tower-model-export/model-manifest.ts`.
+ */
+export const GLB_MODEL_NAMES = [
+  'coop-l1.glb',
+  'coop-l2.glb',
+  'coop-l3.glb',
+  'barn-l1.glb',
+  'barn-l2.glb',
+  'barn-l3.glb',
+  'datacenter-l1.glb',
+  'datacenter-l2.glb',
+  'datacenter-l3.glb',
+  'datacenter-l4.glb',
+  'datacenter-l5.glb',
+  'silo-l1.glb',
+  'silo-l2.glb',
+  'silo-l3.glb',
+  'dairy-l1.glb',
+  'dairy-l2.glb',
+  'dairy-l3.glb',
+  'bakery.glb',
+  'stand.glb',
+  'trash.glb',
+  'worker.glb',
+  'employee-l1.glb',
+  'employee-l2.glb',
+  'employee-l3.glb',
+  'employee-l4.glb',
+  'employee-l5.glb',
+  'customer-l1.glb',
+  'customer-l2.glb',
+  'customer-l3.glb',
+  'customer-l4.glb',
+  'weasel.glb',
+  'cow.glb',
+  'wheat.glb',
+  'harvester.glb',
+] as const;

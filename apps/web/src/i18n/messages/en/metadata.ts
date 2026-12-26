@@ -54,7 +54,7 @@ export default {
   eggTower: {
     title: 'Egg Tower',
     description:
-      'Stack eggs, beat the conveyor belt, and try not to make the same steering choice.',
+      'Run a wobbly egg farm: collect eggs, sell to customers, cook for better prices, upgrade coops and unlock automation.',
   },
   hotThings: {
     title: 'Hot things',

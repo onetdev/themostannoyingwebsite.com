@@ -1,0 +1,469 @@
+'use client';
+
+import { formatCurrency } from '@maw/utils/formatter';
+import dynamic from 'next/dynamic';
+import { useTranslations } from 'next-intl';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useUserPreferencesStore } from '@/stores';
+import { music, SfxDirector, sfx } from '../audio';
+import {
+  type AutomationId,
+  applyCheatCode,
+  type CheatCode,
+  claimGoal,
+  createInitialState,
+  fireEmployee,
+  type GameInput,
+  type GameState,
+  getGoalStatus,
+  isViewerCommand,
+  LOAN_OFFERS,
+  type LoanOfferId,
+  refundPurchasePad,
+  repayLoan,
+  rollIslandSeed,
+  type SimulationEvent,
+  setWorkerTarget,
+  takeLoan,
+  type Vec2,
+} from '../game';
+import { useAchievementTracker } from '../hooks/useAchievementTracker';
+import { useCheatCode } from '../hooks/useCheatCode';
+import { useFullscreen } from '../hooks/useFullscreen';
+import { useFullscreenHotkey } from '../hooks/useFullscreenHotkey';
+import { useGamePreload } from '../hooks/useGamePreload';
+import { useHudSync } from '../hooks/useHudSync';
+import { useKeyboardMovement } from '../hooks/useKeyboardMovement';
+import { useStationTitleResolver } from '../hooks/useStationTitleResolver';
+import { useClockControls } from '../stores/clock-controls';
+import { useEggTowerStore } from '../stores/egg-tower';
+import { useEggTowerVolumeStore } from '../stores/volume-settings';
+import { getCheatFeedback } from './cheat-feedback';
+import { getAnnouncementForEvents } from './event-announcements';
+import { GameFrame } from './GameFrame';
+import { eventToFeedEntry, useEventFeed } from './hud/HudEventFeed';
+import { ModelShowcase } from './ModelShowcase';
+import { syncPadLoop } from './pad-sfx';
+import { ResetFarmDialog } from './ResetFarmDialog';
+
+const EggTowerScene = dynamic(
+  () => import('./EggTowerScene').then((module) => module.EggTowerScene),
+  { ssr: false },
+);
+
+/**
+ * The scene mutates a transient ref at frame rate, then commits snapshots to
+ * the local Zustand store. Components read the store; only the persist
+ * middleware writes the save.
+ */
+export function EggTowerGame() {
+  const t = useTranslations('eggTower');
+  const storeGame = useEggTowerStore((state) => state.game);
+  const hasHydrated = useEggTowerStore((state) => state.hasHydrated);
+  const setGame = useEggTowerStore((state) => state.setGame);
+  const resetGame = useEggTowerStore((state) => state.resetGame);
+  const stateRef = useRef<GameState>(storeGame);
+  const frameRef = useRef<HTMLDivElement>(null);
+  const [hudState, setHudState] = useState<GameState>(storeGame);
+  const [isWebglFallback, setIsWebglFallback] = useState(false);
+  const [isResetDialogOpen, setIsResetDialogOpen] = useState(false);
+  const [isShowcaseOpen, setIsShowcaseOpen] = useState(false);
+  const [announcement, setAnnouncement] = useState('');
+  const { entries: feedEntries, push: pushFeed } = useEventFeed();
+  const {
+    progress: audioProgress,
+    isPreloaded: isAudioPreloaded,
+    isFailed: isAudioPreloadFailed,
+  } = useGamePreload();
+  const isModalOpen = isResetDialogOpen || isShowcaseOpen;
+  const isOverlayOpenRef = useRef(false);
+  // Auto-pause while any drawer or modal blocks the canvas; restore on close.
+  useEffect(() => {
+    useClockControls
+      .getState()
+      .setOverlayOpen(isModalOpen || isOverlayOpenRef.current);
+  }, [isModalOpen]);
+  const isModalOpenRef = useRef(isModalOpen);
+  isModalOpenRef.current = isModalOpen;
+  const isInputBlocked = useCallback(
+    () => isModalOpenRef.current || isOverlayOpenRef.current,
+    [],
+  );
+  const isInteractionEnabled = isAudioPreloaded && !isModalOpen;
+  const movementRef = useKeyboardMovement(stateRef, {
+    enabled: isInteractionEnabled,
+  });
+  const { isFullscreen, toggleFullscreen } = useFullscreen(frameRef);
+  const toggleSound = useCallback(() => {
+    const next = !useUserPreferencesStore.getState().enableSound;
+    useUserPreferencesStore.getState().setEnableSound(next);
+    sfx.play('cheat-redpill', next ? 1 : 0);
+  }, []);
+  const handleOverlayOpenChange = useCallback((isOpen: boolean) => {
+    isOverlayOpenRef.current = isOpen;
+    useClockControls
+      .getState()
+      .setOverlayOpen(isOpen || isModalOpenRef.current);
+  }, []);
+  const enableSound = useUserPreferencesStore((state) => state.enableSound);
+  const musicVolume = useEggTowerVolumeStore((state) => state.musicVolume);
+  const sfxVolume = useEggTowerVolumeStore((state) => state.sfxVolume);
+  const setMusicVolume = useEggTowerVolumeStore(
+    (state) => state.setMusicVolume,
+  );
+  const setSfxVolume = useEggTowerVolumeStore((state) => state.setSfxVolume);
+  const resetVolumes = useEggTowerVolumeStore((state) => state.resetVolumes);
+  const sfxDirectorRef = useRef<SfxDirector | null>(null);
+  if (!sfxDirectorRef.current) {
+    sfxDirectorRef.current = new SfxDirector();
+  }
+  const tickStateRef = useRef<GameState | null>(null);
+  const padModeRef = useRef<'none' | 'dwell' | 'bank'>('none');
+  const achievements = useAchievementTracker(storeGame);
+
+  // Persist hydration is skipped at module load so server and first client
+  // renders match; rehydrate after mount and let the store flag readiness.
+  useEffect(() => {
+    void useEggTowerStore.persist.rehydrate();
+  }, []);
+
+  // Respect the global sound preference and browser autoplay rules: the audio
+  // context stays locked until the first user gesture inside the game.
+  useEffect(() => {
+    sfx.setMuted(!enableSound);
+    music.setMuted(!enableSound);
+  }, [enableSound]);
+
+  // Apply the player's saved Music/SFX levels to the runtime engines as soon
+  // as hydration (or a slider change) updates them.
+  useEffect(() => {
+    music.setVolume(musicVolume);
+    sfx.setVolume(sfxVolume);
+  }, [musicVolume, sfxVolume]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') {
+      return;
+    }
+    const arm = () => {
+      sfx.arm();
+      music.arm();
+    };
+    window.addEventListener('pointerdown', arm, { once: true });
+    window.addEventListener('keydown', arm, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', arm);
+      window.removeEventListener('keydown', arm);
+    };
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      sfx.stopLoops();
+      music.stop();
+    };
+  }, []);
+
+  useFullscreenHotkey({
+    targetRef: frameRef,
+    enabled: isAudioPreloaded && !isModalOpen,
+    onToggle: toggleFullscreen,
+  });
+
+  const handleSimulationEvents = useCallback(
+    (events: readonly SimulationEvent[], next: GameState) => {
+      const previous = tickStateRef.current;
+      tickStateRef.current = next;
+      if (previous) {
+        sfxDirectorRef.current?.process(previous, next, events);
+      }
+      // Keep the held-at-purchase pad loop in sync with the dwell/bank state.
+      padModeRef.current = syncPadLoop(padModeRef.current, next.purchaseDwell);
+      // The data center ambience is silent until a block is built, then gets
+      // louder and slightly higher-pitched with every added level (1–5).
+      sfx.syncDataCenterHum(next.dataCenterLevel);
+      // Feed the bottom-left event feed (3 most recent notable events).
+      for (const event of events) {
+        const entry = eventToFeedEntry(event);
+        if (entry) {
+          pushFeed(entry);
+        }
+      }
+      // Surface truck and loan milestone announcements to the HUD (last wins).
+      const announcement = getAnnouncementForEvents(
+        events,
+        t as unknown as Parameters<typeof getAnnouncementForEvents>[1],
+      );
+      if (announcement) {
+        setAnnouncement(announcement);
+      }
+    },
+    [t, pushFeed],
+  );
+
+  // Keep the transient simulation ref in step with store-driven changes
+  // (hydration, reset, or another tab updating the persisted state).
+  useEffect(() => {
+    stateRef.current = storeGame;
+    // Only resynchronise the per-tick SFX baseline when the store snapshot is
+    // a different object than the last simulated frame (hydration/reset).
+    if (tickStateRef.current !== storeGame) {
+      tickStateRef.current = storeGame;
+    }
+    setHudState(storeGame);
+    achievements.reset(storeGame);
+  }, [storeGame, achievements.reset]);
+
+  // Poll the simulation for HUD updates and commit snapshots to the store on
+  // a slower cadence so localStorage persistence is not hit every frame.
+  useHudSync({
+    isHydrated: hasHydrated,
+    stateRef,
+    syncAchievements: achievements.sync,
+    onHudSnapshot: setHudState,
+    onPersist: setGame,
+    hasStoreChanged: () =>
+      stateRef.current !== useEggTowerStore.getState().game,
+  });
+
+  const handlePick = useCallback((point: Vec2) => {
+    stateRef.current = setWorkerTarget(stateRef.current, point);
+  }, []);
+
+  const handleFallback = useCallback(() => {
+    setIsWebglFallback(true);
+  }, []);
+
+  const commitGame = useCallback(
+    (next: GameState) => {
+      stateRef.current = next;
+      tickStateRef.current = next;
+      setHudState(next);
+      setGame(next);
+    },
+    [setGame],
+  );
+
+  const handleTakeLoan = useCallback(
+    (offerId: LoanOfferId) => {
+      const current = stateRef.current;
+      const next = takeLoan(current, offerId);
+      if (next === current) {
+        return;
+      }
+      commitGame(next);
+      sfx.play('purchase-complete');
+      setAnnouncement(
+        t('announcements.loanTaken', {
+          amount: formatCurrency(LOAN_OFFERS[offerId].principal),
+        }),
+      );
+    },
+    [commitGame, t],
+  );
+
+  const handleRepayLoan = useCallback(
+    (offerId: LoanOfferId, amount?: number) => {
+      const current = stateRef.current;
+      const { state: next, paid } = repayLoan(current, offerId, amount);
+      if (paid <= 0) {
+        return;
+      }
+      commitGame(next);
+      sfx.play('purchase-complete');
+      setAnnouncement(
+        t('announcements.loanRepaid', {
+          amount: formatCurrency(paid),
+        }),
+      );
+    },
+    [commitGame, t],
+  );
+
+  const handleFireEmployee = useCallback(
+    (id: AutomationId) => {
+      const current = stateRef.current;
+      if (!current.automation[id]) {
+        return;
+      }
+      const next = fireEmployee(current, id);
+      commitGame(next);
+      sfx.play('employee-fired');
+      setAnnouncement(
+        t('automation.fired', {
+          name: t(`automation.${id}.label` as const),
+        }),
+      );
+    },
+    [commitGame, t],
+  );
+
+  const handleRefundPad = useCallback(
+    (stationId: string) => {
+      const current = stateRef.current;
+      const { state: next, refunded } = refundPurchasePad(current, stationId);
+      if (refunded <= 0) {
+        return;
+      }
+      commitGame(next);
+      sfx.play('purchase-complete');
+      setAnnouncement(
+        t('announcements.padRefunded', {
+          amount: formatCurrency(refunded),
+        }),
+      );
+    },
+    [commitGame, t],
+  );
+
+  const handleClaimGoal = useCallback(() => {
+    const current = stateRef.current;
+    const { state: next, reward } = claimGoal(current);
+    if (reward <= 0) {
+      return;
+    }
+    const { goal } = getGoalStatus(current);
+    commitGame(next);
+    sfx.play('achievement-unlock');
+    setAnnouncement(
+      t('announcements.goalClaimed', {
+        title: t(`goals.items.${goal.id}.title` as const),
+        amount: formatCurrency(reward),
+      }),
+    );
+  }, [commitGame, t]);
+
+  const handleCheat = useCallback(
+    (code: CheatCode) => {
+      if (isViewerCommand(code)) {
+        // Viewer-only command: toggles the showcase without touching the save.
+        setIsShowcaseOpen((open) => !open);
+        sfx.play('cheat-redpill', 1);
+        setAnnouncement(t('announcements.cheatShowcase'));
+        return;
+      }
+      // useCheatCode already applied the code to the transient state ref.
+      const next = stateRef.current;
+      commitGame(next);
+      const feedback = getCheatFeedback(code, next);
+      sfx.play(feedback.sound, feedback.variant);
+      setAnnouncement(t(feedback.messageKey as never));
+    },
+    [commitGame, t],
+  );
+
+  useCheatCode({
+    stateRef,
+    onCheat: handleCheat,
+    enabled: isInteractionEnabled,
+  });
+
+  const handleToggleWired = useCallback(() => {
+    const next = applyCheatCode(stateRef.current, 'wired');
+    stateRef.current = next;
+    commitGame(next);
+  }, [commitGame]);
+
+  const handleToggleRedpill = useCallback(() => {
+    const next = applyCheatCode(stateRef.current, 'redpill');
+    stateRef.current = next;
+    commitGame(next);
+  }, [commitGame]);
+
+  const handleSetTimeOverride = useCallback(
+    (value: GameState['cheats']['timeOverride']) => {
+      const current = stateRef.current;
+      const next: GameState = {
+        ...current,
+        cheats: { ...current.cheats, timeOverride: value, cheated: true },
+      };
+      stateRef.current = next;
+      commitGame(next);
+    },
+    [commitGame],
+  );
+
+  const handleReset = useCallback(() => {
+    padModeRef.current = 'none';
+    sfx.stopLoops();
+    sfx.syncDataCenterHum(0);
+    music.restart();
+    sfx.play('farm-reset');
+    sfxDirectorRef.current?.reset();
+    const fresh = createInitialState(rollIslandSeed());
+    stateRef.current = fresh;
+    tickStateRef.current = fresh;
+    achievements.reset(fresh);
+    movementRef.current = { move: { x: 0, z: 0 } } as GameInput;
+    setHudState(fresh);
+    resetGame(fresh.islandSeed);
+    setIsResetDialogOpen(false);
+    setAnnouncement(t('announcements.farmReset'));
+  }, [achievements.reset, movementRef, resetGame, t]);
+
+  const handleOpenReset = useCallback(() => setIsResetDialogOpen(true), []);
+  const handleCloseReset = useCallback(() => setIsResetDialogOpen(false), []);
+  const handleCloseShowcase = useCallback(() => setIsShowcaseOpen(false), []);
+  const isSceneReady = hasHydrated && !isWebglFallback;
+  const resolveStationTitle = useStationTitleResolver();
+
+  return (
+    <div
+      className="flex flex-col gap-4"
+      data-testid="egg-tower-game"
+      data-track-section="games:egg-tower"
+    >
+      <GameFrame
+        stateRef={stateRef}
+        movementRef={movementRef}
+        resolveStationTitle={resolveStationTitle}
+        isWebglFallback={isWebglFallback}
+        isSceneReady={isSceneReady}
+        isAudioPreloaded={isAudioPreloaded}
+        audioProgress={audioProgress}
+        isAudioPreloadFailed={isAudioPreloadFailed}
+        hudState={hudState}
+        feedEntries={feedEntries}
+        isInputBlocked={isInputBlocked}
+        enableSound={enableSound}
+        musicVolume={musicVolume}
+        sfxVolume={sfxVolume}
+        onPick={handlePick}
+        onFallback={handleFallback}
+        onSimulationEvents={handleSimulationEvents}
+        onToggleFullscreen={toggleFullscreen}
+        isFullscreen={isFullscreen}
+        onToggleSound={toggleSound}
+        onOpenReset={handleOpenReset}
+        onOverlayOpenChange={handleOverlayOpenChange}
+        onTakeLoan={handleTakeLoan}
+        onRepayLoan={handleRepayLoan}
+        onFireEmployee={handleFireEmployee}
+        onRefundPad={handleRefundPad}
+        onClaimGoal={handleClaimGoal}
+        onMusicVolumeChange={setMusicVolume}
+        onSfxVolumeChange={setSfxVolume}
+        onResetVolumes={resetVolumes}
+        onToggleWired={handleToggleWired}
+        onToggleRedpill={handleToggleRedpill}
+        onSetTimeOverride={handleSetTimeOverride}
+        SceneComponent={EggTowerScene}
+        frameRef={frameRef}
+      />
+
+      <div
+        aria-live="polite"
+        className="sr-only"
+        data-testid="egg-tower-announcement"
+      >
+        {announcement}
+      </div>
+
+      {isResetDialogOpen ? (
+        <ResetFarmDialog onCancel={handleCloseReset} onConfirm={handleReset} />
+      ) : null}
+
+      {isShowcaseOpen ? <ModelShowcase onClose={handleCloseShowcase} /> : null}
+    </div>
+  );
+}

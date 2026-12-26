@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
-import { EggTowerPage } from '@/features/marketing/components';
+import { EggTowerPage } from '@/features/egg-tower';
 import { NOINDEX_ROBOTS } from '@/platform/seo/robots';
 import { PageLayout } from '../../_components/PageLayout';
 
@@ -21,7 +21,12 @@ export async function generateMetadata({
 
 export default function Page() {
   return (
-    <PageLayout route="games.egg-tower" role="main" width="reading">
+    <PageLayout
+      route="games.egg-tower"
+      role="main"
+      width="wide"
+      stickyHeader={false}
+    >
       <EggTowerPage />
     </PageLayout>
   );

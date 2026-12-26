@@ -2,6 +2,7 @@ import {
   getWeightedRandom,
   idFromRand,
   mulberry32,
+  mulberry32Step,
   randomArrayEntry,
   randomBool,
   randomInt,
@@ -40,6 +41,27 @@ describe('seed utils', () => {
       expect(val1_1).toBe(val2_1);
       expect(val1_2).toBe(val2_2);
       expect(val1_1).not.toBe(val1_2);
+    });
+  });
+
+  describe('mulberry32Step', () => {
+    test('advances the seed and matches the mulberry32 sequence', () => {
+      const generator = mulberry32(123);
+      let seed = 123;
+      for (let i = 0; i < 10; i += 1) {
+        const step = mulberry32Step(seed);
+        expect(step.seed).not.toBe(seed);
+        expect(step.value).toBe(generator());
+        seed = step.seed;
+      }
+    });
+
+    test('returns values in [0, 1) and stays unsigned', () => {
+      const step = mulberry32Step(0xffffffff);
+      expect(step.value).toBeGreaterThanOrEqual(0);
+      expect(step.value).toBeLessThan(1);
+      expect(step.seed).toBeGreaterThanOrEqual(0);
+      expect(step.seed).toBeLessThanOrEqual(0xffffffff);
     });
   });
 

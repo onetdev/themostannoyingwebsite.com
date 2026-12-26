@@ -33,4 +33,21 @@ describe('FloatingHeader', () => {
 
     expect(container.querySelector('header')).toHaveClass('shadow-md');
   });
+
+  it('drops sticky positioning and the scroll shadow when sticky is false', () => {
+    const { container } = render(
+      <FloatingHeader sticky={false}>content</FloatingHeader>,
+    );
+
+    act(() => {
+      setScrollY(240);
+      window.dispatchEvent(new Event('scroll'));
+    });
+
+    const header = container.querySelector('header');
+    expect(header).toHaveClass('relative');
+    expect(header).not.toHaveClass('sticky');
+    expect(header).not.toHaveClass('top-3');
+    expect(header).not.toHaveClass('shadow-md');
+  });
 });

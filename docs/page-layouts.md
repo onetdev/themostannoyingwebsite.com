@@ -50,7 +50,7 @@ only after reviewing the page against the families below.
 | `/donate`                                                    | fluid              | Full-width donation grid and media               |
 | `/experiments`                                               | wide               |                                                  |
 | `/flaim-a-phone`                                             | standard           | `verticalAlign="center"`                         |
-| `/games/egg-tower`                                           | reading            |                                                  |
+| `/games/egg-tower`                                           | wide               | Fit-to-viewport frame, `stickyHeader={false}`    |
 | `/plans`                                                     | wide               |                                                  |
 | `/plans/cancellation`                                        | standard           |                                                  |
 | `/search`                                                    | standard           | Search error page also standard                  |

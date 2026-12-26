@@ -1,0 +1,172 @@
+import {
+  DATA_CENTER_MAX_LEVEL,
+  EGG_ROT_SECONDS,
+  EGG_TOWER_SAVE_VERSION,
+  FARM_LAYOUT,
+  getDerivedStats,
+  HALF_DAY_SECONDS,
+  TOTAL_GOALS,
+} from '../config';
+import { roundCurrency } from '../economy';
+import { DEFAULT_ISLAND_SEED } from '../layout/island-layout';
+import { INITIAL_RNG_SEED } from '../rng';
+import { createInitialState } from '../sim/simulation';
+import type { GameState } from '../types';
+import {
+  clampInt,
+  clampStand,
+  isRecord,
+  readAccounting,
+  readAutomation,
+  readBuildings,
+  readCheats,
+  readClock,
+  readCoops,
+  readCoordinate,
+  readCustomers,
+  readEmployees,
+  readExplosions,
+  readFinite,
+  readKitchen,
+  readLamps,
+  readLoans,
+  readNonNegative,
+  readPondFeed,
+  readPurchaseBanks,
+  readStand,
+  readStats,
+  readStatsHistory,
+  readTruckLoad,
+  readUpgrades,
+  reseedCustomers,
+  seedEmployeesForGrid,
+} from './readers';
+
+/**
+ * Loads a saved farm state. Only the current fresh v6 shape is accepted;
+ * anything older, malformed or missing falls back to a fresh
+ * `createInitialState()` farm so a stale or hand-edited save can never break
+ * the simulation.
+ */
+export function parseSavedState(raw: unknown): GameState {
+  const initial = createInitialState();
+  if (!isRecord(raw) || raw.version !== EGG_TOWER_SAVE_VERSION) {
+    return initial;
+  }
+
+  const upgrades = readUpgrades(raw.upgrades);
+  const derived = getDerivedStats(upgrades);
+  const { elapsed, timeOfDay, day } = readClock(raw);
+  const stats = readStats(raw.stats, initial.stats);
+  const buildings = readBuildings(raw.buildings, initial, upgrades.trash);
+  // The coop only exists once the chicken area was bought; keep the flag the
+  // single source of truth even if the saved coop flags disagree.
+  const coops = readCoops(
+    raw.coops,
+    initial.coops,
+    buildings,
+    upgrades.coop,
+  ).map((coop) => ({
+    ...coop,
+    unlocked: buildings.chickenArea && coop.unlocked,
+  }));
+
+  return {
+    ...initial,
+    upgrades,
+    automation: readAutomation(raw.automation),
+    employees: seedEmployeesForGrid(
+      readEmployees(raw.employees, initial.employees, upgrades),
+      initial.employees,
+    ),
+    purchaseBanks: readPurchaseBanks(raw.purchaseBanks),
+    purchaseDwell: null,
+    coins: roundCurrency(readFinite(raw.coins)),
+    gameOver: raw.gameOver === true,
+    dataCenterLevel: clampInt(raw.dataCenterLevel, 0, DATA_CENTER_MAX_LEVEL),
+    cheats: readCheats(raw.cheats),
+    elapsed,
+    timeOfDay,
+    day,
+    rngState:
+      typeof raw.rngState === 'number' && Number.isFinite(raw.rngState)
+        ? raw.rngState >>> 0
+        : INITIAL_RNG_SEED,
+    islandSeed:
+      typeof raw.islandSeed === 'number' &&
+      Number.isFinite(raw.islandSeed) &&
+      raw.islandSeed >= 0
+        ? raw.islandSeed >>> 0
+        : DEFAULT_ISLAND_SEED,
+    loans: readLoans(raw.loans),
+    explosions: readExplosions(raw.explosions),
+    accounting: readAccounting(raw.accounting),
+    lamps: readLamps(raw.lamps, initial.lamps),
+    pondFeed: readPondFeed(raw.pondFeed),
+    marketingRemaining: readNonNegative(raw.marketingRemaining),
+    requestTruckCooldown: Math.min(
+      readNonNegative(raw.requestTruckCooldown),
+      HALF_DAY_SECONDS,
+    ),
+    stats,
+    statsHistory: readStatsHistory(raw.statsHistory, stats, elapsed),
+    goalsCompleted: clampInt(raw.goalsCompleted, 0, TOTAL_GOALS),
+    coops,
+    weasels: [],
+    nextWeaselTimer:
+      raw.nextWeaselTimer === undefined
+        ? initial.nextWeaselTimer
+        : readNonNegative(raw.nextWeaselTimer),
+    nextWeaselId: Math.max(
+      initial.nextWeaselId,
+      clampInt(raw.nextWeaselId, 1, 999999),
+    ),
+    kitchen: readKitchen(raw.kitchen, derived, initial.kitchen),
+    buildings,
+    market: isRecord(raw.market)
+      ? {
+          ...initial.market,
+          nextCustomerTimer: readNonNegative(raw.market.nextCustomerTimer),
+          nextCustomerId: Math.max(
+            initial.market.nextCustomerId,
+            clampInt(raw.market.nextCustomerId, 1, 999999),
+          ),
+          customers: reseedCustomers(
+            readCustomers(raw.market.customers, initial, derived),
+          ),
+          stand: clampStand(
+            readStand(raw.market.stand, initial),
+            derived.queueStandCapacity,
+          ),
+        }
+      : initial.market,
+    // Transient world coordinates are re-seeded for the tile-grid map so a
+    // save can never place the worker, truck or customers inside building
+    // footprints. The truck's simulated load is not transient: workers
+    // already spent carrying capacity on it, so keep its raw/cooked split and
+    // let the next arrival pay it out.
+    truck: {
+      ...initial.truck,
+      ...readTruckLoad(raw.truck),
+    },
+    worker: isRecord(raw.worker)
+      ? {
+          ...initial.worker,
+          x: FARM_LAYOUT.playerSpawn.x,
+          z: FARM_LAYOUT.playerSpawn.z,
+          facing: readCoordinate(raw.worker.facing),
+          handPickTimer: 0,
+          handPickTarget: -1,
+          carriedRaw: readNonNegative(raw.worker.carriedRaw),
+          carriedCooked: readNonNegative(raw.worker.carriedCooked),
+          carriedRotten: readNonNegative(raw.worker.carriedRotten),
+          carriedRotTimer: Math.min(
+            readNonNegative(raw.worker.carriedRotTimer),
+            EGG_ROT_SECONDS,
+          ),
+          carriedWheat: readNonNegative(raw.worker.carriedWheat),
+          carriedMilk: readNonNegative(raw.worker.carriedMilk),
+        }
+      : initial.worker,
+  };
+}

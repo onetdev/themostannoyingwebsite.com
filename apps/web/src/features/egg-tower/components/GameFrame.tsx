@@ -1,0 +1,193 @@
+'use client';
+
+import { Icon } from '@maw/ui-lib';
+import { useTranslations } from 'next-intl';
+import { type ComponentType, type RefObject, useRef } from 'react';
+import type {
+  AutomationId,
+  GameInput,
+  GameState,
+  LoanOfferId,
+  SimulationEvent,
+  Vec2,
+} from '../game';
+import { useGameFrameSize } from '../hooks/useGameFrameSize';
+import type { GamePreloadProgress } from '../hooks/useGamePreload';
+import type { StationTitleResolver } from '../render/scene';
+import { DebugFps } from './DebugFps';
+import { DebugMenu } from './DebugMenu';
+import type { EggTowerSceneProps } from './EggTowerScene';
+import { GameHud } from './GameHud';
+import { GameLoadingScreen } from './GameLoadingScreen';
+import { GameSidePanel } from './GameSidePanel';
+import type { HudFeedEntry } from './hud/HudEventFeed';
+
+export interface GameFrameProps {
+  stateRef: RefObject<GameState>;
+  movementRef: RefObject<GameInput>;
+  resolveStationTitle: StationTitleResolver;
+  isWebglFallback: boolean;
+  isSceneReady: boolean;
+  isAudioPreloaded: boolean;
+  audioProgress: GamePreloadProgress | null;
+  isAudioPreloadFailed: boolean;
+  hudState: GameState;
+  feedEntries: readonly HudFeedEntry[];
+  isInputBlocked: () => boolean;
+  enableSound: boolean;
+  musicVolume: number;
+  sfxVolume: number;
+  onPick: (point: Vec2) => void;
+  onFallback: () => void;
+  onSimulationEvents: (
+    events: readonly SimulationEvent[],
+    next: GameState,
+  ) => void;
+  onToggleFullscreen: () => void;
+  isFullscreen: boolean;
+  onToggleSound: () => void;
+  onOpenReset: () => void;
+  onOverlayOpenChange: (isOpen: boolean) => void;
+  onTakeLoan: (offerId: LoanOfferId) => void;
+  onRepayLoan: (offerId: LoanOfferId, amount?: number) => void;
+  onFireEmployee: (id: AutomationId) => void;
+  onRefundPad: (stationId: string) => void;
+  onClaimGoal: () => void;
+  onMusicVolumeChange: (volume: number) => void;
+  onSfxVolumeChange: (volume: number) => void;
+  onResetVolumes: () => void;
+  onToggleWired: () => void;
+  onToggleRedpill: () => void;
+  onSetTimeOverride: (value: GameState['cheats']['timeOverride']) => void;
+  SceneComponent: ComponentType<EggTowerSceneProps>;
+  frameRef: RefObject<HTMLDivElement | null>;
+}
+
+/** The rendered game frame (canvas, HUD, drawers, debug chrome). */
+export function GameFrame({
+  stateRef,
+  movementRef,
+  resolveStationTitle,
+  isWebglFallback,
+  isSceneReady,
+  isAudioPreloaded,
+  audioProgress,
+  isAudioPreloadFailed,
+  hudState,
+  feedEntries,
+  isInputBlocked,
+  enableSound,
+  musicVolume,
+  sfxVolume,
+  onPick,
+  onFallback,
+  onSimulationEvents,
+  onToggleFullscreen,
+  isFullscreen,
+  onToggleSound,
+  onOpenReset,
+  onOverlayOpenChange,
+  onTakeLoan,
+  onRepayLoan,
+  onFireEmployee,
+  onRefundPad,
+  onClaimGoal,
+  onMusicVolumeChange,
+  onSfxVolumeChange,
+  onResetVolumes,
+  onToggleWired,
+  onToggleRedpill,
+  onSetTimeOverride,
+  SceneComponent,
+  frameRef,
+}: GameFrameProps) {
+  const t = useTranslations('eggTower');
+  const frameWrapperRef = useRef<HTMLDivElement>(null);
+  const frameSize = useGameFrameSize(frameWrapperRef);
+  const showScene = isSceneReady && isAudioPreloaded;
+  const showFps = hudState.cheats.debugPaths;
+  const showLoading = !isAudioPreloaded;
+  const frameClassName = isFullscreen
+    ? 'bg-card relative h-dvh w-screen overflow-hidden rounded-none border-0 shadow-none'
+    : 'bg-card relative mx-auto aspect-[4/5] w-full overflow-hidden rounded-xl border shadow-sm sm:aspect-[16/10] lg:aspect-[4/3]';
+  const frameStyle =
+    !isFullscreen && frameSize
+      ? { width: frameSize.width, height: frameSize.height }
+      : undefined;
+
+  return (
+    <div ref={frameWrapperRef} className="w-full">
+      <div
+        ref={frameRef}
+        data-testid="egg-tower-frame"
+        data-fullscreen={isFullscreen ? 'true' : undefined}
+        style={frameStyle}
+        className={frameClassName}
+      >
+        {isWebglFallback ? (
+          <div
+            className="flex size-full flex-col items-center justify-center gap-3 p-6 text-center"
+            role="alert"
+            data-testid="egg-tower-fallback"
+          >
+            <Icon icon="alertTriangle" className="size-8" />
+            <p className="text-muted-foreground max-w-sm text-sm">
+              {t('game.fallback')}
+            </p>
+          </div>
+        ) : (
+          <>
+            <div className="absolute inset-0">
+              {showScene ? (
+                <SceneComponent
+                  key={hudState.islandSeed}
+                  stateRef={stateRef}
+                  movementRef={movementRef}
+                  isInputBlocked={isInputBlocked}
+                  onPick={onPick}
+                  onFallback={onFallback}
+                  resolveStationTitle={resolveStationTitle}
+                  islandSeed={hudState.islandSeed}
+                  onSimulationEvents={onSimulationEvents}
+                />
+              ) : null}
+            </div>
+            <GameHud state={hudState} feedEntries={[...feedEntries]} />
+            <GameSidePanel
+              state={hudState}
+              soundEnabled={enableSound}
+              isFullscreen={isFullscreen}
+              onToggleFullscreen={onToggleFullscreen}
+              onToggleSound={onToggleSound}
+              onReset={onOpenReset}
+              onOverlayOpenChange={onOverlayOpenChange}
+              onTakeLoan={onTakeLoan}
+              onRepayLoan={onRepayLoan}
+              onFireEmployee={onFireEmployee}
+              onRefundPad={onRefundPad}
+              onClaimGoal={onClaimGoal}
+              musicVolume={musicVolume}
+              sfxVolume={sfxVolume}
+              onMusicVolumeChange={onMusicVolumeChange}
+              onSfxVolumeChange={onSfxVolumeChange}
+              onResetVolumes={onResetVolumes}
+            />
+            {showFps ? <DebugFps /> : null}
+            <DebugMenu
+              state={hudState}
+              onToggleWired={onToggleWired}
+              onToggleRedpill={onToggleRedpill}
+              onSetTimeOverride={onSetTimeOverride}
+            />
+            {showLoading ? (
+              <GameLoadingScreen
+                progress={audioProgress}
+                isFailed={isAudioPreloadFailed}
+              />
+            ) : null}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

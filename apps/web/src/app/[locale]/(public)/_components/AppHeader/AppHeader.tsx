@@ -15,13 +15,19 @@ import { TextLogo } from './TextLogo';
 type AppHeaderProps = {
   activeItem?: RouteAlias;
   className?: ComponentProps<'header'>['className'];
+  sticky?: boolean;
 };
 
-export async function AppHeader({ activeItem, className }: AppHeaderProps) {
+export async function AppHeader({
+  activeItem,
+  className,
+  sticky,
+}: AppHeaderProps) {
   const t = await getTranslations();
 
   return (
     <FloatingHeader
+      sticky={sticky}
       className={clsx(
         'flex flex-wrap items-center gap-x-2 gap-y-1 px-2 py-2 xl:px-4 print:hidden',
         className,

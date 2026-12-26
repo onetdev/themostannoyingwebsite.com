@@ -4,7 +4,11 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { PageLayout } from './PageLayout';
 
-jest.mock('./AppHeader', () => ({ AppHeader: () => null }));
+jest.mock('./AppHeader', () => ({
+  AppHeader: ({ sticky }: { sticky?: boolean }) => (
+    <div data-testid="app-header" data-sticky={String(sticky)} />
+  ),
+}));
 jest.mock('./AppFooter', () => ({ AppFooter: () => null }));
 jest.mock('@/platform/events/react/ReportRouteVisit', () => ({
   ReportRouteVisit: () => null,
@@ -59,6 +63,26 @@ describe('PageLayout', () => {
     );
 
     expect(html).not.toContain('data-page-container');
+  });
+
+  it('keeps the shared header sticky by default', () => {
+    const html = renderToStaticMarkup(
+      <PageLayout route="home">
+        <p>Body copy</p>
+      </PageLayout>,
+    );
+
+    expect(html).toContain('data-sticky="true"');
+  });
+
+  it('forwards stickyHeader=false to the header', () => {
+    const html = renderToStaticMarkup(
+      <PageLayout route="games.egg-tower" stickyHeader={false}>
+        <p>Body copy</p>
+      </PageLayout>,
+    );
+
+    expect(html).toContain('data-sticky="false"');
   });
 
   it('omits the alias when the page does not declare a route', () => {

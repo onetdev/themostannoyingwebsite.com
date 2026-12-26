@@ -56,6 +56,18 @@ const nextConfig = {
         headers: [oneYearCache],
       },
       {
+        // Egg Tower models are re-exported from the procedural builders; keep
+        // them revalidatable so browsers never stick to a stale cached GLB.
+        // Later matching entries override earlier ones for the same header.
+        source: '/assets/egg-tower/models/:all*',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=0, must-revalidate',
+          },
+        ],
+      },
+      {
         source: '/manifest/:all*',
         headers: [oneYearCache],
       },

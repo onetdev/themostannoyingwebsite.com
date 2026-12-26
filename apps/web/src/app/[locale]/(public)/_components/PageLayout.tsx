@@ -31,6 +31,12 @@ type PageLayoutProps = PropsWithChildren<
      * naturally top-aligns and scrolls instead of clipping.
      */
     verticalAlign?: 'start' | 'center';
+    /**
+     * Keeps the floating header pinned to the top of the viewport. Set to
+     * false for immersive pages (for example full-frame games) where chrome
+     * should scroll away with the page.
+     */
+    stickyHeader?: boolean;
   } & Pick<ComponentProps<'main'>, 'role' | 'className'>
 >;
 
@@ -41,6 +47,7 @@ export function PageLayout({
   autoPadding = true,
   width,
   verticalAlign = 'start',
+  stickyHeader = true,
   className,
   ...rest
 }: PageLayoutProps) {
@@ -68,6 +75,7 @@ export function PageLayout({
       {route && <ReportRouteVisit route={route} />}
       <AppHeader
         activeItem={navigationHighlightRoute ?? route}
+        sticky={stickyHeader}
         className="mb-4"
       />
       <main

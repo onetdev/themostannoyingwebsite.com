@@ -102,6 +102,27 @@ export default {
       description:
         "It's not quite the same. But sometimes you need to be responsible.",
     },
+    eggTowerLoanPaid: {
+      name: 'Debt-Free Farmer',
+      description: 'Pay off a taken loan in Egg Tower.',
+    },
+    eggTowerDatacenterComplete: {
+      name: 'Server Farmer',
+      description: 'Finish all five blocks of the Egg Tower data center.',
+    },
+    eggTowerFullCrew: {
+      name: 'Full Crew',
+      description:
+        'Hire all four farm helpers in Egg Tower — egg picker, cook, stand carrier and trash collector. The harvester is optional.',
+    },
+    eggTowerEggMagnate: {
+      name: 'Egg Magnate',
+      description: 'Sell 500 eggs in Egg Tower.',
+    },
+    eggTowerPeoplePleaser: {
+      name: 'People Pleaser',
+      description: 'Serve 100 customers in Egg Tower.',
+    },
   },
   experiments: {
     achievementNotifications: {

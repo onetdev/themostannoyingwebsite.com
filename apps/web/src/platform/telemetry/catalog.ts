@@ -84,6 +84,7 @@ export const TELEMETRY_SECTIONS = [
   'disruptions:sticky-video',
   'error:fallback',
   'experiments:page',
+  'games:egg-tower',
   'donation:before-after',
   'donation:beggar-banner',
   'donation:page',
