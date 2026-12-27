@@ -1,5 +1,2 @@
-export * from './components';
-export type {
-  EggTowerAchievementEvent,
-  EggTowerI18nShape,
-} from './types';
+export { EggTowerPage } from './EggTowerPage';
+export type { EggTowerAchievementEvent } from './types';

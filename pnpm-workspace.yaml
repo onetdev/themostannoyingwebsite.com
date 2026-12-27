@@ -64,6 +64,7 @@ catalog:
   "tailwindcss": "^4.3.5"
   "tsx": "^4.23.16"
   "typescript": "7.0.2"
+  "use-intl": "^4.16.2"
   "vite": "^8.4.4"
   "zod": "^4.6.7"
 

@@ -6,9 +6,9 @@
  */
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { GLB_MODEL_NAMES } from '@maw/egg-tower/model-names';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { GLB_MODEL_NAMES } from '../../src/features/egg-tower/render/glb/model-names';
 import { getModelRootName, getModelsDir, MODEL_NAMES } from './model-manifest';
 
 interface ModelContract {

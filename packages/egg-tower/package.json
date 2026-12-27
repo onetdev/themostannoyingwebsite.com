@@ -1,0 +1,56 @@
+{
+  "private": true,
+  "name": "@maw/egg-tower",
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./i18n": "./src/i18n/en.ts",
+    "./scene": "./src/components/EggTowerScene.tsx",
+    "./model-names": "./src/render/glb/model-names.ts"
+  },
+  "scripts": {
+    "check-types": "tsc --noEmit",
+    "lint": "biome check .",
+    "format": "biome format --write .",
+    "lint:fix": "biome check --write .",
+    "test": "jest",
+    "map:export": "tsx ./scripts/egg-tower-map-export.ts",
+    "map:check": "tsx ./scripts/egg-tower-map-export.ts --check"
+  },
+  "dependencies": {
+    "@fortawesome/free-solid-svg-icons": "catalog:",
+    "@maw/ui-lib": "workspace:*",
+    "@maw/utils": "workspace:*",
+    "react": "catalog:",
+    "recharts": "catalog:",
+    "three": "^0.180.0",
+    "tone": "^15.1.22",
+    "use-intl": "catalog:",
+    "zustand": "^5.1.0"
+  },
+  "peerDependencies": {
+    "react-dom": "catalog:"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "catalog:",
+    "@maw/config-jest": "workspace:*",
+    "@maw/config-ts": "workspace:*",
+    "@swc/core": "catalog:",
+    "@swc/jest": "catalog:",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/jest-dom": "catalog:",
+    "@testing-library/react": "^16.3.3",
+    "@types/jest": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@types/three": "^0.180.0",
+    "commander": "^15.1.0",
+    "jest": "catalog:",
+    "jest-environment-jsdom": "catalog:",
+    "tsx": "catalog:",
+    "typescript": "catalog:"
+  },
+  "sideEffects": false
+}
