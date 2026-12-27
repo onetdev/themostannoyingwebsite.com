@@ -65,6 +65,7 @@ i18n:
           - apps/web/scripts/build-locales.ts
           - apps/web/src/features/**/i18n/**
           - apps/web/src/i18n/**
+          - packages/egg-tower/src/i18n/**
 storybook:
   - changed-files:
       - any-glob-to-any-file:

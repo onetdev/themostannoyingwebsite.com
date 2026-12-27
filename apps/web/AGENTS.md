@@ -40,6 +40,7 @@ The Content API client is composed in `platform/di/container.base.ts` with `api.
 
 - `src/config/`: Application configuration and the single validated environment reader (`src/config/env.ts`). No other application module may read `process.env` (see Environment Access below).
 - `src/features/`: Domain-specific modules. **This is where most logic belongs.**
+  - `egg-tower/`: Thin adapter for the `@maw/egg-tower` package (page shell, sound preference, achievement event emit, lazy scene boundary). The game itself lives in `packages/egg-tower`; local isolation harness runs in `apps/egg-tower-app`.
   - `achievements/`: Achievement registry, progress tracking and unlock toasts.
   - `auth/`: Fake login/signup/password-reminder flows, the admin terminal and the profile placeholder.
   - `captcha/`: The intentionally frustrating "Proof of Humanity" challenges.
@@ -110,6 +111,9 @@ locale's copy is bundled as a special object in
 
 English only, one file per feature: `i18n/en.ts`. Do not create `i18n/en/`
 directories or `variants.ts` files — variant data lives in the Content API.
+Standalone packages own their own English bundle (e.g. `@maw/egg-tower/i18n`
+for the `eggTower` namespace); the app imports it into
+`src/i18n/messages/en/index.ts` under the same namespace key.
 
 ### 3. Runtime Message Loading
 

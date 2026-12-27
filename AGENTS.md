@@ -19,11 +19,13 @@ This is a **Turborepo** monorepo managed with **pnpm**.
 
 - `apps/web`: The main Next.js application. (See `apps/web/AGENTS.md` for specific rules).
 - `apps/ui-docs`: Storybook for the design system.
+- `apps/egg-tower-app`: Local Vite isolation harness for `@maw/egg-tower` (not deployed).
 - `packages/ui-lib`: Shared UI components (shadcn-based).
 - `packages/content-sdk`: Client SDK for the headless Content API.
 - `packages/logger`: Shared logging utility.
 - `packages/utils`: General helper functions.
 - `packages/config-*`: Shared configurations (Jest, TS).
+- `packages/egg-tower`: Standalone Egg Tower game package (simulation, renderer, audio, UI, its `eggTower` i18n bundle).
 
 ---
 

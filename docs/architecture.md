@@ -8,8 +8,9 @@ The architecture separates **infrastructure**, **product features**, and **share
 
 ```
 apps/
-web        – main Next.js application
-ui-docs    – Storybook documentation for UI components
+web            – main Next.js application
+ui-docs        – Storybook documentation for UI components
+egg-tower-app  – local Vite isolation harness for the Egg Tower package (not deployed)
 
 packages/
 ui-lib        – shared UI components
@@ -17,6 +18,7 @@ utils         – shared utilities
 logger        – shared logging utilities
 config-*      – shared configuration presets
 content-sdk   – headless content API client SDK
+egg-tower     – standalone Egg Tower game package (simulation, renderer, audio, UI, English `eggTower` bundle)
 ```
 
 ## Application Architecture

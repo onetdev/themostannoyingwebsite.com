@@ -9,10 +9,10 @@ Use this skill to ensure all user-facing text is correctly localized according t
 
 ## Workflow
 
-1.  **Analyze String Location**: Determine if the string is global (shared UI), metadata (SEO), or specific to a feature in `src/features/`.
+1.  **Analyze String Location**: Determine if the string is global (shared UI), metadata (SEO), specific to a feature in `src/features/`, or owned by a standalone package (e.g. `packages/egg-tower/src/i18n/en.ts`).
 2.  **English First**:
     - Locate the correct `en.ts` file.
-    - If the feature doesn't have an `i18n` folder, create it: `src/features/{feature}/i18n/en.ts`.
+    - If the feature doesn't have an `i18n` folder, create it: `src/features/{feature}/i18n/en.ts` (or the owning package's `src/i18n/en.ts`).
     - Add the key/value pair. Use `camelCase` for keys.
     - Do not add variant arrays here; those live in the Content API (see below).
 3.  **Do NOT add non-English bundles**: English is the only bundled reference.
@@ -21,7 +21,7 @@ Use this skill to ensure all user-facing text is correctly localized according t
     Content API's translation source — never add
     `src/i18n/messages/{locale}/` or `src/features/*/i18n/{locale}` files.
 4.  **UI Implementation**:
-    - Import `useTranslations` from `next-intl`.
+    - Import `useTranslations` from `next-intl` (or `use-intl` / the package's typed `useT()` hook when inside a standalone package).
     - Use `const t = useTranslations('namespace')`.
     - Replace hardcoded text with `{t('key')}`.
 5.  **Validation**:

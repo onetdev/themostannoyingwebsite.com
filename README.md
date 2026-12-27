@@ -119,8 +119,9 @@ This repository uses a Turborepo monorepo.
 
 ```
 apps/
-  web        – main Next.js application
-  ui-docs    – Storybook component documentation
+  web            – main Next.js application
+  ui-docs        – Storybook component documentation
+  egg-tower-app  – local Vite isolation harness for the game package
 
 packages/
   ui-lib     – shared UI components
@@ -128,6 +129,7 @@ packages/
   logger     – shared logging
   config-*   – shared configuration
   content-sdk – headless content API client SDK
+  egg-tower  – standalone Egg Tower game package
 ```
 
 Detailed architecture documentation can be found in:
