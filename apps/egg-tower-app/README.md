@@ -14,5 +14,7 @@ pnpm --filter @maw/egg-tower-app dev
 # then open: http://localhost:3002
 ```
 
+The game fills the whole viewport via harness-scoped styles in `src/app.css`.
+
 The harness uses the English message bundle shipped by the package
 (`@maw/egg-tower/i18n`) and keeps the sound preference in local React state.

@@ -16,14 +16,14 @@ function StandaloneEggTower() {
   }
 
   return (
-    <main className="mx-auto max-w-6xl p-4">
+    <div className="standalone-egg-tower">
       <EggTowerGame
         sceneComponent={EggTowerScene}
         enableSound={enableSound}
         onEnableSoundChange={setEnableSound}
         onAchievement={handleAchievement}
       />
-    </main>
+    </div>
   );
 }
 
