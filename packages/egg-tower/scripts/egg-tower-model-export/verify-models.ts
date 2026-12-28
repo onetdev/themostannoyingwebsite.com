@@ -2,13 +2,13 @@
  * Verifies every Egg Tower GLB: parses, has non-empty bounds, sits on its
  * base, and keeps the node/material contract the runtime binds to.
  *
- * Run with: pnpm --filter @maw/web run verify:egg-tower-models
+ * Run with: pnpm --filter @maw/egg-tower run verify:egg-tower-models
  */
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { GLB_MODEL_NAMES } from '@maw/egg-tower/model-names';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { GLB_MODEL_NAMES } from '../../src/render/glb/model-names';
 import { getModelRootName, getModelsDir, MODEL_NAMES } from './model-manifest';
 
 interface ModelContract {

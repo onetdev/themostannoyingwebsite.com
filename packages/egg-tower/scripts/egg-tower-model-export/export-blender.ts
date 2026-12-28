@@ -1,6 +1,6 @@
 /**
- * Exports every scene of `assets-src/egg-tower/models.blend` to its own GLB
- * under `public/assets/egg-tower/models/`, one file per scene named after the
+ * Exports every scene of `assets/source/models.blend` to its own GLB
+ * under `assets/dist/models/`, one file per scene named after the
  * scene (`coop-l1` -> `coop-l1.glb`).
  *
  * Objects are stored with a `<scene>__` prefix in the .blend (Blender keeps
@@ -8,7 +8,7 @@
  * (`blender/export_models.py`) restores the original `egg_tower_node` names
  * while exporting so the GLB node names match what the runtime expects.
  *
- * Run with: pnpm --filter @maw/web run models:export
+ * Run with: pnpm --filter @maw/egg-tower run models:export
  */
 import { existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -35,7 +35,7 @@ function main(): void {
   const projectPath = getBlenderProjectPath();
   if (!existsSync(projectPath)) {
     throw new Error(
-      `Missing Blender project: ${projectPath}. Run \`pnpm --filter @maw/web run models:seed\` first.`,
+      `Missing Blender project: ${projectPath}. Run \`pnpm --filter @maw/egg-tower run models:seed\` first.`,
     );
   }
   const modelsDir = getModelsDir();

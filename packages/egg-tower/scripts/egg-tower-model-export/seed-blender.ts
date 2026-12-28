@@ -1,6 +1,6 @@
 /**
- * Seeds `assets-src/egg-tower/models.blend` from the GLBs currently shipped in
- * `public/assets/egg-tower/models/`.
+ * Seeds `assets/source/models.blend` from the GLBs currently shipped in
+ * `assets/dist/models/`.
  *
  * One Blender scene is created per model, named after the GLB file stem
  * (`coop-l1`, `worker`, ...). Blender keeps object names unique across the
@@ -11,7 +11,7 @@
  * The Blender work lives in `blender/seed_models.py`; this wrapper only
  * validates inputs and reports the result.
  *
- * Run with: pnpm --filter @maw/web run models:seed
+ * Run with: pnpm --filter @maw/egg-tower run models:seed
  */
 import { existsSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';

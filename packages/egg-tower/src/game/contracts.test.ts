@@ -115,10 +115,7 @@ describe('egg-tower content contracts', () => {
   });
 
   it('has a GLB on disk for every showcase row variant', () => {
-    const modelsDir = resolve(
-      __dirname,
-      '../../../../apps/web/public/assets/egg-tower/models',
-    );
+    const modelsDir = resolve(__dirname, '../../assets/dist/models');
     const missing: string[] = [];
     for (const row of SHOWCASE_ROWS) {
       for (let level = 1; level <= row.levels; level += 1) {

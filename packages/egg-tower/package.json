@@ -16,7 +16,10 @@
     "lint:fix": "biome check --write .",
     "test": "jest",
     "map:export": "tsx ./scripts/egg-tower-map-export.ts",
-    "map:check": "tsx ./scripts/egg-tower-map-export.ts --check"
+    "map:check": "tsx ./scripts/egg-tower-map-export.ts --check",
+    "models:seed": "tsx ./scripts/egg-tower-model-export/seed-blender.ts",
+    "models:export": "tsx ./scripts/egg-tower-model-export/export-blender.ts",
+    "verify:egg-tower-models": "tsx ./scripts/egg-tower-model-export/verify-models.ts"
   },
   "dependencies": {
     "@fortawesome/free-solid-svg-icons": "catalog:",

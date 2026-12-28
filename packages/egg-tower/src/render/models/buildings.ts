@@ -17,7 +17,7 @@ import { animateFigure, createFigureRig, type FigureRig } from './figures';
 
 /**
  * Runtime scaffolding for the static buildings. The buildings themselves are
- * authored in `assets-src/egg-tower/models.blend` and mounted as GLBs; these
+ * authored in `assets/source/models.blend` and mounted as GLBs; these
  * builders only create the animated/state-driven children (chickens, egg
  * stacks, progress bars, smoke, fire, zzz, sign sprite) and anchor them to
  * named nodes inside the mounted GLB.

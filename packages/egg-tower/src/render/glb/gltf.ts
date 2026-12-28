@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 /**
  * GLB asset pipeline for the farm.
  *
- * Convention for authored models under `public/assets/egg-tower/models/`:
+ * Convention for authored models under `assets/dist/models/`:
  * - 1 unit = 1 world unit, +Z is the model's forward direction, origin at the
  *   feet/base of the object.
  * - Files live beside the route's other public assets and are preloaded behind
@@ -18,7 +18,7 @@ export const GLB_MODEL_BASE_PATH = '/assets/egg-tower/models';
  * Cache-busting revision appended to every GLB URL. `/assets/*` is served with
  * a one-year immutable cache, so re-exported models at the same path would be
  * hidden behind already-cached responses. Bump this whenever models are
- * re-exported from `assets-src/egg-tower/models.blend` with `models:export`.
+ * re-exported from `assets/source/models.blend` with `models:export`.
  */
 export const GLB_MODEL_VERSION = '14';
 

@@ -11,12 +11,14 @@
  */
 import { resolve } from 'node:path';
 
-/** Directory (relative to `apps/web`) that holds the exported GLBs. */
-export const MODELS_RELATIVE_DIR = 'public/assets/egg-tower/models';
+/** Package root, resolved from this script so cwd does not matter. */
+const PACKAGE_ROOT = resolve(import.meta.dirname, '../..');
 
-/** Master Blender project, relative to `apps/web`. */
-export const BLENDER_PROJECT_RELATIVE_PATH =
-  'assets-src/egg-tower/models.blend';
+/** Directory (relative to the package root) that holds the exported GLBs. */
+export const MODELS_RELATIVE_DIR = 'assets/dist/models';
+
+/** Master Blender project, relative to the package root. */
+export const BLENDER_PROJECT_RELATIVE_PATH = 'assets/source/models.blend';
 
 /** Every model file the game expects, without the `.glb` extension. */
 export const MODEL_NAMES = [
@@ -104,9 +106,9 @@ export function getModelRootName(modelName: string): string {
 }
 
 export function getModelsDir(): string {
-  return resolve(process.cwd(), MODELS_RELATIVE_DIR);
+  return resolve(PACKAGE_ROOT, MODELS_RELATIVE_DIR);
 }
 
 export function getBlenderProjectPath(): string {
-  return resolve(process.cwd(), BLENDER_PROJECT_RELATIVE_PATH);
+  return resolve(PACKAGE_ROOT, BLENDER_PROJECT_RELATIVE_PATH);
 }
