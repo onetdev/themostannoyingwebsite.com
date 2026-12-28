@@ -1,26 +1,14 @@
 import config from '@maw/config-jest/base';
 import type { Config } from 'jest';
 
-// ESM-only dependencies that Jest must transpile when the package pulls in
-// `@maw/ui-lib` source (kept in sync with `apps/web/jest.config.ts`).
+// ESM-only packages the test graph actually reaches: `@maw/ui-lib`'s barrel
+// pulls in `@shadcn/react`, the package's own `useT()` uses `use-intl`, and
+// the last two are `use-intl` runtime dependencies.
 const ESM_PACKAGES = [
-  '@base-ui',
   '@formatjs',
-  '@inversifyjs',
   '@shadcn',
-  '@tanstack',
-  'dom-serializer',
-  'domelementtype',
-  'domhandler',
-  'domutils',
-  'emittery',
-  'entities',
-  'htmlparser2',
-  'inversify',
-  'ky',
-  'marked',
-  'sanitize-html',
-  'tslog',
+  'intl-messageformat',
+  'use-intl',
 ].join('|');
 
 const jestConfig: Config = {
