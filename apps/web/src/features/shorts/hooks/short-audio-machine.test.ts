@@ -2,7 +2,6 @@ import {
   getInitialShortAudioState,
   isShortAudioMuted,
   isShortAutoplayBlocked,
-  type ShortAudioEvent,
   type ShortAudioState,
   transitionShortAudioState,
 } from './short-audio-machine';
@@ -59,21 +58,15 @@ describe('short audio state machine', () => {
     expect(states.map(isShortAutoplayBlocked)).toEqual([false, false, true]);
   });
 
-  it('accepts every event from every state', () => {
-    const states: ShortAudioState[] = ['unmuted', 'muted', 'blocked'];
-    const events: ShortAudioEvent[] = [
-      { type: 'MUTE' },
-      { type: 'UNMUTE' },
-      { type: 'SOUND_DISABLED' },
-      { type: 'AUTOPLAY_BLOCKED' },
-      { type: 'PLAY_SUCCEEDED' },
-      { type: 'ACTIVE_CLIP_CHANGED' },
-    ];
-
-    for (const state of states) {
-      for (const event of events) {
-        expect(() => transitionShortAudioState(state, event)).not.toThrow();
-      }
-    }
+  it('keeps the mute flag through an autoplay retry and clears it on unmute', () => {
+    expect(transitionShortAudioState('blocked', { type: 'MUTE' })).toBe(
+      'blocked',
+    );
+    expect(
+      transitionShortAudioState('blocked', { type: 'PLAY_SUCCEEDED' }),
+    ).toBe('muted');
+    expect(transitionShortAudioState('muted', { type: 'UNMUTE' })).toBe(
+      'unmuted',
+    );
   });
 });

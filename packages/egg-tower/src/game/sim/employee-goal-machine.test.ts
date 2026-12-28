@@ -122,15 +122,11 @@ describe('employee goal machine', () => {
     expect(
       transitionEmployeeGoal('marketRunner', 'deliver-stand', 'idle'),
     ).toBe('idle');
-  });
-
-  it('accepts every target from every goal without throwing', () => {
-    for (const role of ALL_ROLES) {
-      for (const goal of ALL_GOALS) {
-        for (const next of ALL_GOALS) {
-          expect(() => transitionEmployeeGoal(role, goal, next)).not.toThrow();
-        }
-      }
-    }
+    expect(
+      transitionEmployeeGoal('harvester', 'deliver-silo', 'cut-wheat'),
+    ).toBe('deliver-silo');
+    expect(
+      transitionEmployeeGoal('feeder', 'feeder-deliver', 'load-silo'),
+    ).toBe('feeder-deliver');
   });
 });

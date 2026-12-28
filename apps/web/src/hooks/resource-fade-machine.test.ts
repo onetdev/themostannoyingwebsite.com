@@ -1,8 +1,4 @@
-import {
-  type FadePhase,
-  type ResourceActivityEvent,
-  transitionFadePhase,
-} from './resource-fade-machine';
+import { transitionFadePhase } from './resource-fade-machine';
 
 const active = {
   type: 'ACTIVE_CHANGED',
@@ -62,20 +58,12 @@ describe('resource fade phase machine', () => {
     );
   });
 
-  it('accepts every event from every phase', () => {
-    const phases: FadePhase[] = ['visible', 'fading-out', 'hidden', 'entering'];
-    const events: ResourceActivityEvent[] = [
-      active,
-      idle,
-      { type: 'FADE_TIMEOUT' },
-      { type: 'ENTER_FRAME' },
-      { type: 'TRANSITION_END' },
-    ];
-
-    for (const phase of phases) {
-      for (const event of events) {
-        expect(() => transitionFadePhase(phase, event)).not.toThrow();
-      }
-    }
+  it('ignores enter frames outside the entering phase', () => {
+    expect(transitionFadePhase('hidden', { type: 'ENTER_FRAME' })).toBe(
+      'hidden',
+    );
+    expect(transitionFadePhase('visible', { type: 'ENTER_FRAME' })).toBe(
+      'visible',
+    );
   });
 });

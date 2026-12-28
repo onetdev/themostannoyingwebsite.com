@@ -1,6 +1,5 @@
 import {
   isNavigationPhaseVisible,
-  type NavigationProgressEvent,
   type NavigationProgressPhase,
   transitionNavigationPhase,
 } from './machine';
@@ -50,26 +49,12 @@ describe('navigation progress phase machine', () => {
     expect(isNavigationPhaseVisible(phase)).toBe(visible);
   });
 
-  it('accepts every event from every phase without throwing', () => {
-    const phases: NavigationProgressPhase[] = [
-      'idle',
-      'pending',
-      'trickling',
+  it('keeps a late settle from regressing an in-flight finish', () => {
+    expect(transitionNavigationPhase('completing', 'NAVIGATION_SETTLED')).toBe(
       'completing',
+    );
+    expect(transitionNavigationPhase('fading', 'NAVIGATION_SETTLED')).toBe(
       'fading',
-    ];
-    const events: NavigationProgressEvent[] = [
-      'NAVIGATION_STARTED',
-      'SHOW',
-      'NAVIGATION_SETTLED',
-      'SNAP_DONE',
-      'FADE_DONE',
-    ];
-
-    for (const phase of phases) {
-      for (const event of events) {
-        expect(() => transitionNavigationPhase(phase, event)).not.toThrow();
-      }
-    }
+    );
   });
 });
