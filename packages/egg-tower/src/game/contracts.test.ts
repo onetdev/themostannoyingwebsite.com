@@ -1,10 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import en from '#/i18n/en';
-import {
-  getShowcaseVariantName,
-  SHOWCASE_ROWS,
-} from '#/render/showcase/showcase-models';
+import { GLB_MODEL_NAMES } from '#/render/glb/model-names';
 import { AUTOMATION_ORDER, FARM_LAYOUT, GOALS, UPGRADE_ORDER } from './config';
 import { PAD_TILES } from './layout/tile-map';
 import { createInitialState } from './sim/create-state';
@@ -106,23 +103,12 @@ describe('egg-tower content contracts', () => {
     }
   });
 
-  it('lists the expected showcase rows including cow and wheat', () => {
-    expect(SHOWCASE_ROWS).toHaveLength(15);
-    const ids = SHOWCASE_ROWS.map((row) => row.id);
-    expect(ids).toContain('cow');
-    expect(ids).toContain('wheat');
-    expect(ids).not.toContain('corn');
-  });
-
-  it('has a GLB on disk for every showcase row variant', () => {
+  it('has a GLB on disk for every preloaded model', () => {
     const modelsDir = resolve(__dirname, '../../assets/dist/models');
     const missing: string[] = [];
-    for (const row of SHOWCASE_ROWS) {
-      for (let level = 1; level <= row.levels; level += 1) {
-        const file = getShowcaseVariantName(row, level);
-        if (!existsSync(join(modelsDir, file))) {
-          missing.push(file);
-        }
+    for (const file of GLB_MODEL_NAMES) {
+      if (!existsSync(join(modelsDir, file))) {
+        missing.push(file);
       }
     }
     expect(missing).toEqual([]);
