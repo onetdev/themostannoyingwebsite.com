@@ -1,3 +1,8 @@
+import { getDerivedStats, MAX_STEP_SECONDS } from '#/game/config';
+import { getActiveObstacles } from '#/game/sim/collision';
+import { createInitialState, stepSimulation } from '#/game/sim/simulation';
+import { IDLE_INPUT as IDLE, place, withBarn } from '#/game/test-helpers';
+import type { GameState, Vec2 } from '#/game/types';
 import {
   AUTOMATION_DEFINITIONS,
   AUTOMATION_ORDER,
@@ -11,11 +16,6 @@ import {
   STATION_POINTS,
   WEASEL_FIRST_INTERVAL,
 } from '..';
-import { getDerivedStats, MAX_STEP_SECONDS } from '../config';
-import { getActiveObstacles } from '../sim/collision';
-import { createInitialState, stepSimulation } from '../sim/simulation';
-import { IDLE_INPUT as IDLE, place, withBarn } from '../test-helpers';
-import type { GameState, Vec2 } from '../types';
 import {
   arePathsConnected,
   FARM_PATH_PATCHES,

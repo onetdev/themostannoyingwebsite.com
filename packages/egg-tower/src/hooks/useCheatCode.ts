@@ -6,8 +6,8 @@ import {
   CHEAT_CODES,
   type CheatCode,
   type GameState,
-} from '../game';
-import { isEditableTarget } from '../utils/editable-target';
+} from '#/game';
+import { isEditableTarget } from '#/utils/editable-target';
 
 interface CheatCodeOptions {
   stateRef: RefObject<GameState>;

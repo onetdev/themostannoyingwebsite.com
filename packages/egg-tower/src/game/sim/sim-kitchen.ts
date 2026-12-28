@@ -5,8 +5,8 @@ import {
   getBreadCapacity,
   getDerivedStats,
   STATION_POINTS,
-} from '../config';
-import type { GameState, KitchenState } from '../types';
+} from '#/game/config';
+import type { GameState, KitchenState } from '#/game/types';
 
 const MAX_RECIPE_BATCHES = 8;
 

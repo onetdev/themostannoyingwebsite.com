@@ -1,5 +1,5 @@
-import { createInitialState } from '../sim/create-state';
-import type { KitchenState, QueueStandState } from '../types';
+import { createInitialState } from '#/game/sim/create-state';
+import type { KitchenState, QueueStandState } from '#/game/types';
 import {
   addStandProduct,
   createOrderLine,

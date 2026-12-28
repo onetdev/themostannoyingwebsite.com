@@ -1,5 +1,5 @@
-import type { SfxEvent } from '../audio';
-import type { CheatCode, GameState } from '../game';
+import type { SfxEvent } from '#/audio';
+import type { CheatCode, GameState } from '#/game';
 
 export interface CheatFeedback {
   sound: SfxEvent;

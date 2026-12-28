@@ -1,11 +1,11 @@
 import * as THREE from 'three';
-import { FARM_LAYOUT } from '../../../game';
-import { createDuckSwim } from '../../actors/duck-swim';
-import { createFishSchool, FISH_COUNT } from '../../actors/fish-school';
-import { createLabelCanvas, createSpriteMesh } from '../../core/draw-sprite';
-import { addMesh } from '../../core/mesh';
-import { createCanvasSprite } from '../../core/textures';
-import type { FarmWorld } from '../../core/world';
+import { FARM_LAYOUT } from '#/game';
+import { createDuckSwim } from '#/render/actors/duck-swim';
+import { createFishSchool, FISH_COUNT } from '#/render/actors/fish-school';
+import { createLabelCanvas, createSpriteMesh } from '#/render/core/draw-sprite';
+import { addMesh } from '#/render/core/mesh';
+import { createCanvasSprite } from '#/render/core/textures';
+import type { FarmWorld } from '#/render/core/world';
 import type { CrumbSlot, FeedLabelView, PondLife, RippleSlot } from './types';
 
 const RIPPLE_POOL_SIZE = 16;

@@ -3,7 +3,7 @@ import {
   generateIslandLayout,
   getApronCells,
   getCustomerAreaRects,
-} from '../layout/island-layout';
+} from '#/game/layout/island-layout';
 import {
   buildSurfaceMap,
   cellKey,

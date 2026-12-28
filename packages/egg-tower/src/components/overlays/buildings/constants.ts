@@ -1,4 +1,4 @@
-import { LAMP_POSTS } from '../../../game';
+import { LAMP_POSTS } from '#/game';
 
 export const MARKETING_STATION_ID = 'marketing';
 export const LAMP_STATION_IDS = LAMP_POSTS.map(

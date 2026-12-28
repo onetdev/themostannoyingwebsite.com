@@ -1,23 +1,22 @@
 import * as THREE from 'three';
-import type {
-  GameState,
-  PurchaseStation,
-  PurchaseStationKind,
-} from '../../game';
+import type { GameState, PurchaseStation, PurchaseStationKind } from '#/game';
 import {
   getPurchaseStations,
   PURCHASE_DWELL_SECONDS,
   PURCHASE_PAD_POSITIONS,
-} from '../../game';
+} from '#/game';
 import {
   createLabelCanvas,
   createSpriteMesh,
   drawSquircleLabel,
-} from '../core/draw-sprite';
-import { addMesh } from '../core/mesh';
-import { createProgressBar, updateProgressBar } from '../core/progress';
-import { createCanvasSprite, refreshCanvasSprite } from '../core/textures';
-import type { FarmWorld } from '../core/world';
+} from '#/render/core/draw-sprite';
+import { addMesh } from '#/render/core/mesh';
+import { createProgressBar, updateProgressBar } from '#/render/core/progress';
+import {
+  createCanvasSprite,
+  refreshCanvasSprite,
+} from '#/render/core/textures';
+import type { FarmWorld } from '#/render/core/world';
 import { PAD_ICONS, resolvePadPalette, resolvePadStyle } from './pad-style';
 import type { StationLabel } from './station-label';
 import {

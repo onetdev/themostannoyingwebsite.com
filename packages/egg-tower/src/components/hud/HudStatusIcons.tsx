@@ -8,8 +8,8 @@ import {
   getMilkStorageCapacity,
   getQueueCustomers,
   MARKETING_DURATION,
-} from '../../game';
-import { useTranslations } from '../../i18n/use-translations';
+} from '#/game';
+import { useTranslations } from '#/i18n/use-translations';
 
 /** A single bottom-right status condition. */
 export type HudStatusId =

@@ -1,5 +1,5 @@
-import { MAX_STEP_SECONDS } from '../config';
-import type { GameInput, GameState, SimulationEvent } from '../types';
+import { MAX_STEP_SECONDS } from '#/game/config';
+import type { GameInput, GameState, SimulationEvent } from '#/game/types';
 import { advanceSimulation } from './sim-tick';
 
 export { createInitialState } from './create-state';

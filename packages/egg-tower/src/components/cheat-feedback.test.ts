@@ -1,4 +1,4 @@
-import { createInitialState } from '../game';
+import { createInitialState } from '#/game';
 import { getCheatFeedback } from './cheat-feedback';
 
 describe('getCheatFeedback', () => {

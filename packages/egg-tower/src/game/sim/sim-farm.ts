@@ -14,8 +14,8 @@ import {
   WHEAT_FEED_PER_HEN_PER_SECOND,
   WHEAT_HAND_PICK_YIELD,
   WHEAT_PER_CUT,
-} from '../config';
-import type { CoopState, GameState, SimulationEvent, Vec2 } from '../types';
+} from '#/game/config';
+import type { CoopState, GameState, SimulationEvent, Vec2 } from '#/game/types';
 
 const WHEAT_CUT_RADIUS = 0.75;
 const SILO_DEPOSIT_RADIUS = 1.8;

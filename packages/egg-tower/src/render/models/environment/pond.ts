@@ -1,6 +1,6 @@
-import { FARM_LAYOUT } from '../../../game';
-import { addMesh } from '../../core/mesh';
-import type { FarmWorld } from '../../core/world';
+import { FARM_LAYOUT } from '#/game';
+import { addMesh } from '#/render/core/mesh';
+import type { FarmWorld } from '#/render/core/world';
 
 export function addPond(world: FarmWorld) {
   // The pond surface is already painted as `water` cells in the merged terrain

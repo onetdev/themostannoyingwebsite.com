@@ -1,4 +1,4 @@
-import type { Vec2 } from '../types';
+import type { Vec2 } from '#/game/types';
 
 export interface Mover {
   x: number;

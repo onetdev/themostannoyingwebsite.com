@@ -1,4 +1,4 @@
-import { PURCHASE_DWELL_SECONDS } from '../game';
+import { PURCHASE_DWELL_SECONDS } from '#/game';
 import { syncPadLoop } from './pad-sfx';
 
 describe('syncPadLoop', () => {

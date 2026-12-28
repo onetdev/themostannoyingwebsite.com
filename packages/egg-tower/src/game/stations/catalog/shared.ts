@@ -1,5 +1,8 @@
-import type { Vec2 } from '../../types';
-import type { PurchaseStation, PurchaseStationKind } from '../positions';
+import type {
+  PurchaseStation,
+  PurchaseStationKind,
+} from '#/game/stations/positions';
+import type { Vec2 } from '#/game/types';
 
 export interface BuildingStationOptions {
   id: string;

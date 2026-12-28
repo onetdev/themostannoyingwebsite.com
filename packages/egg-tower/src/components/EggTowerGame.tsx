@@ -8,7 +8,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { music, SfxDirector, sfx } from '../audio';
+import { music, SfxDirector, sfx } from '#/audio';
 import {
   type AutomationId,
   applyCheatCode,
@@ -29,20 +29,20 @@ import {
   setWorkerTarget,
   takeLoan,
   type Vec2,
-} from '../game';
-import { useAchievementTracker } from '../hooks/useAchievementTracker';
-import { useCheatCode } from '../hooks/useCheatCode';
-import { useFullscreen } from '../hooks/useFullscreen';
-import { useFullscreenHotkey } from '../hooks/useFullscreenHotkey';
-import { useGamePreload } from '../hooks/useGamePreload';
-import { useHudSync } from '../hooks/useHudSync';
-import { useKeyboardMovement } from '../hooks/useKeyboardMovement';
-import { useStationTitleResolver } from '../hooks/useStationTitleResolver';
-import { useTranslations } from '../i18n/use-translations';
-import { useClockControls } from '../stores/clock-controls';
-import { useEggTowerStore } from '../stores/egg-tower';
-import { useEggTowerVolumeStore } from '../stores/volume-settings';
-import type { EggTowerAchievementEvent } from '../types';
+} from '#/game';
+import { useAchievementTracker } from '#/hooks/useAchievementTracker';
+import { useCheatCode } from '#/hooks/useCheatCode';
+import { useFullscreen } from '#/hooks/useFullscreen';
+import { useFullscreenHotkey } from '#/hooks/useFullscreenHotkey';
+import { useGamePreload } from '#/hooks/useGamePreload';
+import { useHudSync } from '#/hooks/useHudSync';
+import { useKeyboardMovement } from '#/hooks/useKeyboardMovement';
+import { useStationTitleResolver } from '#/hooks/useStationTitleResolver';
+import { useTranslations } from '#/i18n/use-translations';
+import { useClockControls } from '#/stores/clock-controls';
+import { useEggTowerStore } from '#/stores/egg-tower';
+import { useEggTowerVolumeStore } from '#/stores/volume-settings';
+import type { EggTowerAchievementEvent } from '#/types';
 import { getCheatFeedback } from './cheat-feedback';
 import type { EggTowerSceneProps } from './EggTowerScene';
 import { getAnnouncementForEvents } from './event-announcements';

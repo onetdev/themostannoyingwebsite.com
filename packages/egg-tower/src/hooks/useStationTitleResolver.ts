@@ -1,9 +1,9 @@
 'use client';
 
 import { useCallback } from 'react';
-import type { PurchaseStation } from '../game';
-import { useTranslations } from '../i18n/use-translations';
-import type { StationTitleResolver } from '../render/scene';
+import type { PurchaseStation } from '#/game';
+import { useTranslations } from '#/i18n/use-translations';
+import type { StationTitleResolver } from '#/render/scene';
 
 /** Storage pads share one title per family ("Egg storage #1/#2", …). */
 function storageTierLabel(stationId: string): string | null {

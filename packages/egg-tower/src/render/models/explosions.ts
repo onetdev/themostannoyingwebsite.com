@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import type { ExplosionState, GameState } from '../../game';
-import { addMesh } from '../core/mesh';
-import type { FarmWorld } from '../core/world';
+import type { ExplosionState, GameState } from '#/game';
+import { addMesh } from '#/render/core/mesh';
+import type { FarmWorld } from '#/render/core/world';
 
 export interface ExplosionPool {
   bursts: ExplosionBurst[];

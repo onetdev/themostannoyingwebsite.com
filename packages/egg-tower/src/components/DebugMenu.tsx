@@ -2,9 +2,9 @@
 
 import { Button } from '@maw/ui-lib';
 import { useEffect, useState } from 'react';
-import type { GameState } from '../game';
-import { useTranslations } from '../i18n/use-translations';
-import { type GameSpeed, useClockControls } from '../stores/clock-controls';
+import type { GameState } from '#/game';
+import { useTranslations } from '#/i18n/use-translations';
+import { type GameSpeed, useClockControls } from '#/stores/clock-controls';
 
 export interface DebugMenuProps {
   state: GameState;

@@ -1,6 +1,6 @@
 'use client';
-import { chime, noises, tones } from '../helpers';
-import type { SoundBuilder } from '../types';
+import { chime, noises, tones } from '#/audio/sfx/helpers';
+import type { SoundBuilder } from '#/audio/sfx/types';
 
 export const STATE_RECIPES = {
   'achievement-unlock': (voice) => {

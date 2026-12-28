@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { SurfaceMap, Vec2 } from '../../game';
+import type { SurfaceMap, Vec2 } from '#/game';
 import { BASE_CAMERA_YAW, getCameraYaw, setCameraYaw } from './camera-state';
 
 /**

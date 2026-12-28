@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { MAX_COWS } from '../game';
+import { MAX_COWS } from '#/game';
 import { createFarmWorld } from './core/world';
 import {
   createBakery,

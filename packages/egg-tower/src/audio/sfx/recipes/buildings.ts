@@ -1,8 +1,8 @@
 'use client';
 
-import { jitter } from '../constants';
-import { noises, tones, unlockBuilding } from '../helpers';
-import type { SoundBuilder, ToneRow } from '../types';
+import { jitter } from '#/audio/sfx/constants';
+import { noises, tones, unlockBuilding } from '#/audio/sfx/helpers';
+import type { SoundBuilder, ToneRow } from '#/audio/sfx/types';
 
 export const BUILDINGS_RECIPES = {
   'well-built': (voice) => {

@@ -1,5 +1,5 @@
-import { convergeFishOnFeed } from '../../actors/fish-school';
-import { pickCrumbTargets } from '../../actors/pond-nav';
+import { convergeFishOnFeed } from '#/render/actors/fish-school';
+import { pickCrumbTargets } from '#/render/actors/pond-nav';
 import type { CrumbSpawn, FeedSpawn, PondLife, RippleSpawn } from './types';
 
 const CRUMB_START_Y = 0.95;

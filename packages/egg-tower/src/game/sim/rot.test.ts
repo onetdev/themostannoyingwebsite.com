@@ -1,4 +1,8 @@
-import { EGG_ROT_SECONDS, getDerivedStats, getTrashCapacity } from '../config';
+import {
+  EGG_ROT_SECONDS,
+  getDerivedStats,
+  getTrashCapacity,
+} from '#/game/config';
 import { createInitialState } from './create-state';
 import { stepRot } from './rot';
 import { discardStockRotten, updateRottenEggs } from './sim-rot';

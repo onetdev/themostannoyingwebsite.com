@@ -8,8 +8,8 @@ import {
   type GameInput,
   type GameState,
   type Vec2,
-} from '../game';
-import { BASE_CAMERA_YAW, getCameraYaw } from '../render/camera/camera-state';
+} from '#/game';
+import { BASE_CAMERA_YAW, getCameraYaw } from '#/render/camera/camera-state';
 import { useKeyboardMovement } from './useKeyboardMovement';
 
 /**

@@ -2,13 +2,13 @@
  * @jest-environment jsdom
  */
 import { act, renderHook } from '@testing-library/react';
-import { createInitialState, type GameState } from '../game';
+import { createInitialState, type GameState } from '#/game';
 import { useAchievementTracker } from './useAchievementTracker';
 
 const mockOnAchievement = jest.fn();
 
 const mockPlay = jest.fn();
-jest.mock('../audio', () => ({
+jest.mock('#/audio', () => ({
   sfx: { play: (...args: unknown[]) => mockPlay(...args) },
 }));
 

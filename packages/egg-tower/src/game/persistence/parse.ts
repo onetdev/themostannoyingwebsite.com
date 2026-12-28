@@ -6,12 +6,12 @@ import {
   getDerivedStats,
   HALF_DAY_SECONDS,
   TOTAL_GOALS,
-} from '../config';
-import { roundCurrency } from '../economy';
-import { DEFAULT_ISLAND_SEED } from '../layout/island-layout';
-import { INITIAL_RNG_SEED } from '../rng';
-import { createInitialState } from '../sim/simulation';
-import type { GameState } from '../types';
+} from '#/game/config';
+import { roundCurrency } from '#/game/economy';
+import { DEFAULT_ISLAND_SEED } from '#/game/layout/island-layout';
+import { INITIAL_RNG_SEED } from '#/game/rng';
+import { createInitialState } from '#/game/sim/simulation';
+import type { GameState } from '#/game/types';
 import {
   clampInt,
   clampStand,

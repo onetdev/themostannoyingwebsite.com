@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { addMesh } from '../core/mesh';
-import type { FarmWorld } from '../core/world';
-import { GROUND_DEPTH, GROUND_WIDTH } from '../core/world';
+import { addMesh } from '#/render/core/mesh';
+import type { FarmWorld } from '#/render/core/world';
+import { GROUND_DEPTH, GROUND_WIDTH } from '#/render/core/world';
 import {
   HATCH_TILE,
   HATCH_Y,

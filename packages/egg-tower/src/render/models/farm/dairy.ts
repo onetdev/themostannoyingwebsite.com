@@ -1,13 +1,13 @@
 import * as THREE from 'three';
-import { FARM_LAYOUT, MAX_COWS } from '../../../game';
-import { addMesh } from '../../core/mesh';
+import { FARM_LAYOUT, MAX_COWS } from '#/game';
+import { addMesh } from '#/render/core/mesh';
 import {
   createProgressBar,
   type ProgressBar,
   type ProgressBarState,
   updateWorldBar,
-} from '../../core/progress';
-import type { FarmWorld } from '../../core/world';
+} from '#/render/core/progress';
+import type { FarmWorld } from '#/render/core/world';
 
 export interface DairyView {
   root: THREE.Group;

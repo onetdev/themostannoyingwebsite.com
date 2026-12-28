@@ -1,4 +1,4 @@
-import type { GameState } from '../types';
+import type { GameState } from '#/game/types';
 
 export type AccountingLedger = GameState['accounting'];
 

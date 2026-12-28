@@ -1,7 +1,7 @@
-import { BARN_WORLD_BOUNDS } from '../config';
-import { buildNavGrid, NAV_WALK, permissionsAt, planPath } from '../nav';
-import type { GameState, Vec2 } from '../types';
-import { buildSurfaceMap } from '../world';
+import { BARN_WORLD_BOUNDS } from '#/game/config';
+import { buildNavGrid, NAV_WALK, permissionsAt, planPath } from '#/game/nav';
+import type { GameState, Vec2 } from '#/game/types';
+import { buildSurfaceMap } from '#/game/world';
 import {
   getActiveObstacles,
   resolveWorkerPositionForState,

@@ -1,5 +1,4 @@
-import { getCoopFrontPoint, getDairyGatePoint } from '../../config';
-import type { EmployeeState, GameState, Vec2 } from '../../types';
+import { getCoopFrontPoint, getDairyGatePoint } from '#/game/config';
 import {
   ACTION_PAUSE,
   employeeSpace,
@@ -10,7 +9,8 @@ import {
   setDestination,
   siloPoint,
   waitForPause,
-} from '../sim-employees';
+} from '#/game/sim/sim-employees';
+import type { EmployeeState, GameState, Vec2 } from '#/game/types';
 
 /**
  * Caretaker (`feeder`) route.

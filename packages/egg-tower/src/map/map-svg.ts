@@ -1,10 +1,10 @@
-import { BARN_DOOR_RECT } from '../game/layout/fences';
-import { tileRectToWorld } from '../game/layout/grid';
+import { BARN_DOOR_RECT } from '#/game/layout/fences';
+import { tileRectToWorld } from '#/game/layout/grid';
 import {
   CATTLE_GATE_TILE,
   CHICKEN_GATE_TILE,
   FARM_TILE_BOUNDS,
-} from '../game/layout/tile-map';
+} from '#/game/layout/tile-map';
 import {
   buildFarmMapDocument,
   type FarmMapDocument,

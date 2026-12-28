@@ -1,7 +1,7 @@
-import { getDerivedStats } from '../config';
-import { getStandProduct } from '../economy/goods';
-import { place, stepMany, withBarn } from '../test-helpers';
-import type { GameState, OrderLine, SimulationEvent } from '../types';
+import { getDerivedStats } from '#/game/config';
+import { getStandProduct } from '#/game/economy/goods';
+import { place, stepMany, withBarn } from '#/game/test-helpers';
+import type { GameState, OrderLine, SimulationEvent } from '#/game/types';
 import { createInitialState } from './create-state';
 import { createQueueCustomer, getFrontCustomer } from './sim-customers';
 import { sellStandToCustomer, sellToCustomer } from './sim-sales';

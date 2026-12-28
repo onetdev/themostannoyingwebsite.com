@@ -1,4 +1,4 @@
-import { DAWN, DAY_LENGTH_SECONDS } from '../clock';
+import { DAWN, DAY_LENGTH_SECONDS } from '#/game/clock';
 import {
   AUTOMATION_DEFINITIONS,
   COOP_CAPACITY_PER_LEVEL,
@@ -18,26 +18,26 @@ import {
   PURCHASE_DWELL_SECONDS,
   RAW_EGG_PRICE,
   STATION_POINTS,
-} from '../config';
+} from '#/game/config';
 import {
   getPayrollPerMinute,
   getTotalLoanRemaining,
   roundCurrency,
   takeLoan,
-} from '../economy';
+} from '#/game/economy';
 import {
   getPurchaseStations,
   PURCHASE_PAD_POSITIONS,
   updatePurchaseBanks,
-} from '../stations';
+} from '#/game/stations';
 import {
   IDLE_INPUT,
   place,
   stepMany,
   withBarn,
   withChickenArea,
-} from '../test-helpers';
-import type { CustomerState, GameState, SimulationEvent } from '../types';
+} from '#/game/test-helpers';
+import type { CustomerState, GameState, SimulationEvent } from '#/game/types';
 import { getFrontCustomer, getQueueCustomers } from './sim-customers';
 import { fireEmployee } from './sim-employees';
 import { sleepThroughNight } from './sim-tick';

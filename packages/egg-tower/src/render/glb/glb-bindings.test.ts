@@ -1,14 +1,14 @@
 import * as THREE from 'three';
-import type { GameState } from '../../game';
-import { COOP_HOUSE_MODEL_OFFSET, FULL_CREW_ORDER } from '../../game';
+import type { GameState } from '#/game';
+import { COOP_HOUSE_MODEL_OFFSET, FULL_CREW_ORDER } from '#/game';
 import type {
   Coop,
   Kitchen,
   QueueStand,
   TrashBin,
   Worker,
-} from '../models/buildings';
-import type { FigureRig } from '../models/figures';
+} from '#/render/models/buildings';
+import type { FigureRig } from '#/render/models/figures';
 
 const acquireGltfModel = jest.fn();
 

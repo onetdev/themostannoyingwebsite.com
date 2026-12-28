@@ -10,8 +10,8 @@ import {
   isNight as isNightAt,
   NOON,
   type TimeOverride,
-} from '../../game';
-import { useTranslations } from '../../i18n/use-translations';
+} from '#/game';
+import { useTranslations } from '#/i18n/use-translations';
 
 /**
  * Bottom-centre day-night wheel, drawn as an inline SVG: a fixed upper-half

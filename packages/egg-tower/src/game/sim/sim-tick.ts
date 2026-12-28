@@ -1,7 +1,7 @@
-import { advanceClock, isEvening, sleepToDawn } from '../clock';
-import { getDerivedStats } from '../config';
-import { updatePurchaseBanks } from '../stations';
-import { createStatHistory, recordStatHistory } from '../stats-history';
+import { advanceClock, isEvening, sleepToDawn } from '#/game/clock';
+import { getDerivedStats } from '#/game/config';
+import { updatePurchaseBanks } from '#/game/stations';
+import { createStatHistory, recordStatHistory } from '#/game/stats-history';
 import type {
   CoopState,
   EmployeeId,
@@ -9,7 +9,7 @@ import type {
   GameInput,
   GameState,
   SimulationEvent,
-} from '../types';
+} from '#/game/types';
 import { rollOverDay } from './day-rollover';
 import { updatePondFeeding } from './pond';
 import { dismissCustomerQueue, updateCustomers } from './sim-customers';

@@ -1,16 +1,16 @@
-import { tileCenter } from '../layout/grid';
+import { tileCenter } from '#/game/layout/grid';
 import {
   PAD_TILES,
   WHEAT_CLUMP_TILE_COLS,
   WHEAT_CLUMP_TILE_ROWS,
-} from '../layout/tile-map';
+} from '#/game/layout/tile-map';
 import type {
   BuildingsState,
   GameState,
   GameStats,
   UpgradeLevels,
   Vec2,
-} from '../types';
+} from '#/game/types';
 import {
   BREAD_BAKE_SECONDS,
   BREAD_CAPACITY,

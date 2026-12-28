@@ -3,7 +3,7 @@ import {
   EGG_ROT_SECONDS,
   type getDerivedStats,
   PICKUP_TRUCK_CAPACITY,
-} from '../../config';
+} from '#/game/config';
 import type {
   CustomerPhase,
   CustomerState,
@@ -11,7 +11,7 @@ import type {
   OrderLine,
   ProductId,
   QueueStandState,
-} from '../../types';
+} from '#/game/types';
 import {
   clampInt,
   clampUnit,

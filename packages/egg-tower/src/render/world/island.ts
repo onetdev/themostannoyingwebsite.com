@@ -4,7 +4,7 @@ import {
   type SurfaceMap,
   type SurfaceType,
   surfaceAt,
-} from '../../game';
+} from '#/game';
 import { type AtlasUV, sideUV, surfaceUV } from './atlas';
 
 /**

@@ -2,8 +2,8 @@
 
 import { Icon } from '@maw/ui-lib';
 import { formatCurrency } from '@maw/utils/formatter';
-import { type GameState, isNetBurn } from '../../game';
-import { useTranslations } from '../../i18n/use-translations';
+import { type GameState, isNetBurn } from '#/game';
+import { useTranslations } from '#/i18n/use-translations';
 
 /**
  * Top-left group: cash (icon + value) and today's daily expense (icon + value,

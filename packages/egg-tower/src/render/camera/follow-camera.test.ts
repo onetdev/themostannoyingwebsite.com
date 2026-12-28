@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { buildSurfaceMap } from '../../game';
+import { buildSurfaceMap } from '#/game';
 import {
   BASE_CAMERA_YAW,
   getCameraYaw,

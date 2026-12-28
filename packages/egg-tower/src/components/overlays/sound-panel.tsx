@@ -1,7 +1,7 @@
 'use client';
 
 import { Button, Icon, Slider } from '@maw/ui-lib';
-import { useTranslations } from '../../i18n/use-translations';
+import { useTranslations } from '#/i18n/use-translations';
 import type { SoundPanelProps } from './shared';
 
 export function VolumeSlider({

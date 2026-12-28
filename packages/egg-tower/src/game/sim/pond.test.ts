@@ -3,8 +3,8 @@ import {
   MAX_STEP_SECONDS,
   POND_FEED_COOLDOWN_SECONDS,
   POND_FEED_CRUMB_COUNT,
-} from '../config';
-import type { GameState, SimulationEvent } from '../types';
+} from '#/game/config';
+import type { GameState, SimulationEvent } from '#/game/types';
 import { createInitialState } from './create-state';
 import { stepSimulation } from './simulation';
 

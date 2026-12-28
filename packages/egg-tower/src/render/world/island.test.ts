@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { buildSurfaceMap, surfaceAt } from '../../game';
+import { buildSurfaceMap, surfaceAt } from '#/game';
 import { ATLAS_COLUMNS, ATLAS_ROWS, sideUV, surfaceUV } from './atlas';
 import {
   createIslandGeometry,

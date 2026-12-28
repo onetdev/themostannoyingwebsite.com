@@ -9,11 +9,11 @@ import type {
   LoanOfferId,
   SimulationEvent,
   Vec2,
-} from '../game';
-import { useGameFrameSize } from '../hooks/useGameFrameSize';
-import type { GamePreloadProgress } from '../hooks/useGamePreload';
-import { useTranslations } from '../i18n/use-translations';
-import type { StationTitleResolver } from '../render/scene';
+} from '#/game';
+import { useGameFrameSize } from '#/hooks/useGameFrameSize';
+import type { GamePreloadProgress } from '#/hooks/useGamePreload';
+import { useTranslations } from '#/i18n/use-translations';
+import type { StationTitleResolver } from '#/render/scene';
 import { DebugFps } from './DebugFps';
 import { DebugMenu } from './DebugMenu';
 import type { EggTowerSceneProps } from './EggTowerScene';

@@ -8,7 +8,7 @@ import {
   type Vec2,
   WEASEL_GRAB_SECONDS,
   type WeaselState,
-} from '../game';
+} from '#/game';
 import {
   type ChickenWanderState,
   createChickenWander,

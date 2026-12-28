@@ -5,7 +5,7 @@ import {
   DATA_CENTER_MAX_LEVEL,
   KITCHEN_MAX_LEVEL,
   SILO_MAX_LEVEL,
-} from '../../game';
+} from '#/game';
 
 export type ShowcaseRowId =
   | 'coop'

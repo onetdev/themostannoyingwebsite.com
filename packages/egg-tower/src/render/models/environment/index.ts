@@ -1,7 +1,7 @@
-import { buildSurfaceMap, generateIslandLayout } from '../../../game';
-import type { FarmWorld } from '../../core/world';
-import { createWindUniforms } from '../../world/wind';
-import { createPerimeterFence } from '../fence';
+import { buildSurfaceMap, generateIslandLayout } from '#/game';
+import type { FarmWorld } from '#/render/core/world';
+import { createPerimeterFence } from '#/render/models/fence';
+import { createWindUniforms } from '#/render/world/wind';
 import { addGate, type GateLeaves } from './gate';
 import { addPond } from './pond';
 import { addRoadMarkings } from './road';

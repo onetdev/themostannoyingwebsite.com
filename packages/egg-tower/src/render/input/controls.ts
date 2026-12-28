@@ -1,4 +1,4 @@
-import type { FollowCamera } from '../camera/follow-camera';
+import type { FollowCamera } from '#/render/camera/follow-camera';
 
 /**
  * Camera + canvas input bindings for the v2 controls:

@@ -7,11 +7,11 @@ import {
   surfaceAt,
   TRUCK_GATE_TILE_RECT,
   tileRectToWorld,
-} from '../../game';
-import { getDayNightLighting, NOON } from '../core/day-night';
-import { createFarmWorld } from '../core/world';
-import { ISLAND_HEIGHT } from '../world/island';
-import { updateWaterPlane } from '../world/water';
+} from '#/game';
+import { getDayNightLighting, NOON } from '#/render/core/day-night';
+import { createFarmWorld } from '#/render/core/world';
+import { ISLAND_HEIGHT } from '#/render/world/island';
+import { updateWaterPlane } from '#/render/world/water';
 import { createStaticEnvironment } from './environment';
 
 function meshesMatching(

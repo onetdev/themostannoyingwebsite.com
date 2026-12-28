@@ -1,10 +1,6 @@
 import * as THREE from 'three';
-import {
-  createInitialState,
-  FARM_LAYOUT,
-  POND_FEED_CRUMB_COUNT,
-} from '../../game';
-import { createFarmWorld } from '../core/world';
+import { createInitialState, FARM_LAYOUT, POND_FEED_CRUMB_COUNT } from '#/game';
+import { createFarmWorld } from '#/render/core/world';
 import { createPondLife, syncPondLife } from './pond-life';
 
 class FakeContext2D {

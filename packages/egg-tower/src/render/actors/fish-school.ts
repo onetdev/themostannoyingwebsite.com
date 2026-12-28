@@ -1,10 +1,10 @@
-import { FARM_LAYOUT } from '../../game';
+import { FARM_LAYOUT } from '#/game';
 import {
   finiteOr,
   isNavPointSafe,
   type NavPoint,
   seededUnit,
-} from '../../game/nav/subgrid';
+} from '#/game/nav/subgrid';
 import { getPondNavWorld } from './pond-nav';
 
 export const FISH_COUNT = 4;

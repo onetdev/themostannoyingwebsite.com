@@ -1,7 +1,7 @@
 'use client';
 
-import type { GameState } from '../game';
-import { useTranslations } from '../i18n/use-translations';
+import type { GameState } from '#/game';
+import { useTranslations } from '#/i18n/use-translations';
 import { HudDayWheel } from './hud/HudDayWheel';
 import { HudEventFeed, type HudFeedEntry } from './hud/HudEventFeed';
 import { HudPlayControls } from './hud/HudPlayControls';

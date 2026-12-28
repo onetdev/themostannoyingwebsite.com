@@ -12,7 +12,7 @@ import {
   type SurfaceMap,
   type Vec2,
   worldToCell,
-} from '../../game';
+} from '#/game';
 
 /**
  * Grid-math picker: ray -> ground plane -> integer cell -> permission lookup.

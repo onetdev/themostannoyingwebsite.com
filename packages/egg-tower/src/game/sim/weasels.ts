@@ -1,4 +1,4 @@
-import { isNight } from '../clock';
+import { isNight } from '#/game/clock';
 import {
   COOP_YARD_ROAM,
   getDerivedStats,
@@ -8,9 +8,14 @@ import {
   WEASEL_MAX_INTERVAL,
   WEASEL_MIN_INTERVAL,
   WEASEL_RETREAT_SECONDS,
-} from '../config';
-import { nextRandomBetween, nextRandomValue } from '../rng';
-import type { GameState, SimulationEvent, Vec2, WeaselState } from '../types';
+} from '#/game/config';
+import { nextRandomBetween, nextRandomValue } from '#/game/rng';
+import type {
+  GameState,
+  SimulationEvent,
+  Vec2,
+  WeaselState,
+} from '#/game/types';
 
 function scheduleNextWeasel(state: GameState): void {
   const multiplier = getDerivedStats(state.upgrades).weaselIntervalMultiplier;

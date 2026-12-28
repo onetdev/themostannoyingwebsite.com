@@ -3,8 +3,8 @@
 import { Button } from '@maw/ui-lib';
 import { formatCurrency } from '@maw/utils/formatter';
 import type { ReactNode } from 'react';
-import type { AutomationId, GameState, LoanOfferId } from '../../game';
-import { useTranslations } from '../../i18n/use-translations';
+import type { AutomationId, GameState, LoanOfferId } from '#/game';
+import { useTranslations } from '#/i18n/use-translations';
 
 export type OverlayPanelId =
   'loan' | 'farm' | 'staff' | 'goals' | 'progress' | 'sound' | 'help';

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { DATA_CENTER_MAX_LEVEL, FARM_LAYOUT } from '../../game';
-import type { FarmWorld } from '../core/world';
+import { DATA_CENTER_MAX_LEVEL, FARM_LAYOUT } from '#/game';
+import type { FarmWorld } from '#/render/core/world';
 
 /**
  * Runtime scaffolding for the data-center venue on the fenced lot. The 5x5

@@ -3,9 +3,9 @@ import {
   getCoopFrontPoint,
   getDairyGatePoint,
   getTrashPoint,
-} from '../config';
-import { planDirtPath } from '../layout/path-network';
-import type { GameState } from '../types';
+} from '#/game/config';
+import { planDirtPath } from '#/game/layout/path-network';
+import type { GameState } from '#/game/types';
 import {
   createEmployees,
   employeeSpeed,

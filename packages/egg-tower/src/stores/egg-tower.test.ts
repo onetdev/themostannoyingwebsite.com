@@ -1,17 +1,17 @@
 /**
  * @jest-environment jsdom
  */
-import * as gameModule from '../game';
+import * as gameModule from '#/game';
 import {
   EGG_TOWER_SAVE_KEY,
   EGG_TOWER_SAVE_VERSION,
   type GameState,
-} from '../game';
-import { encodeStatHistory } from '../game/stats-history';
+} from '#/game';
+import { encodeStatHistory } from '#/game/stats-history';
 import { useEggTowerStore } from './egg-tower';
 
-jest.mock('../game', () => {
-  const actual = jest.requireActual('../game') as typeof import('../game');
+jest.mock('#/game', () => {
+  const actual = jest.requireActual('#/game') as typeof import('#/game');
   return {
     ...actual,
     parseSavedState: jest.fn(actual.parseSavedState),

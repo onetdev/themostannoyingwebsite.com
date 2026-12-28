@@ -2,10 +2,10 @@
 
 import { Badge, Icon, Progress } from '@maw/ui-lib';
 import { formatCurrency } from '@maw/utils/formatter';
-import { COW_PRICE, getDairyCost, MAX_COWS } from '../../../game';
-import { useTranslations } from '../../../i18n/use-translations';
-import { BankedPadRefund, SectionCard } from '../shared';
-import type { RefundablePanelProps } from '../upgrade-list';
+import { BankedPadRefund, SectionCard } from '#/components/overlays/shared';
+import type { RefundablePanelProps } from '#/components/overlays/upgrade-list';
+import { COW_PRICE, getDairyCost, MAX_COWS } from '#/game';
+import { useTranslations } from '#/i18n/use-translations';
 import { CATTLE_AREA_STATION_ID, COW_STATION_ID } from './constants';
 import { MilkStorageTiers } from './storage-tiers';
 

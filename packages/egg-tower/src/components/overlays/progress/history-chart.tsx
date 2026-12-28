@@ -9,8 +9,8 @@ import {
   ChartTooltipContent,
 } from '@maw/ui-lib/chart';
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from 'recharts';
-import type { StatSnapshot } from '../../../game';
-import { useTranslations } from '../../../i18n/use-translations';
+import type { StatSnapshot } from '#/game';
+import { useTranslations } from '#/i18n/use-translations';
 import { formatElapsed, toChartData } from './format';
 import { FUNNEL_ROWS, MILK_ROWS } from './funnel';
 

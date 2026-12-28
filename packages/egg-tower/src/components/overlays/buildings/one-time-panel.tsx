@@ -2,6 +2,8 @@
 
 import { Badge, Icon, type IconAliaseKey, Progress } from '@maw/ui-lib';
 import { formatCurrency } from '@maw/utils/formatter';
+import { BankedPadRefund, SectionCard } from '#/components/overlays/shared';
+import type { RefundablePanelProps } from '#/components/overlays/upgrade-list';
 import {
   COLD_CELLAR_COST,
   DOG_HOUSE_COST,
@@ -10,10 +12,8 @@ import {
   getTrashCapacity,
   PIER_COST,
   WELL_COST,
-} from '../../../game';
-import { useTranslations } from '../../../i18n/use-translations';
-import { BankedPadRefund, SectionCard } from '../shared';
-import type { RefundablePanelProps } from '../upgrade-list';
+} from '#/game';
+import { useTranslations } from '#/i18n/use-translations';
 import {
   COLD_CELLAR_STATION_ID,
   DOG_HOUSE_STATION_ID,

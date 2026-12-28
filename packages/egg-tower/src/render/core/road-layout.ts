@@ -5,8 +5,8 @@ import {
   generateIslandLayout,
   getCustomerAreaRects,
   type IslandLayout,
-} from '../../game';
-import { tileRectToWorld } from '../../game/layout/grid';
+} from '#/game';
+import { tileRectToWorld } from '#/game/layout/grid';
 
 /**
  * South customer area: the paved customer row between the fence and the road,

@@ -1,7 +1,7 @@
-import { BARN_WORLD_BOUNDS } from '../config';
-import { createInitialState } from '../sim/create-state';
-import type { GameState } from '../types';
-import { buildSurfaceMap } from '../world';
+import { BARN_WORLD_BOUNDS } from '#/game/config';
+import { createInitialState } from '#/game/sim/create-state';
+import type { GameState } from '#/game/types';
+import { buildSurfaceMap } from '#/game/world';
 import {
   buildNavGrid,
   NAV_DRIVE,

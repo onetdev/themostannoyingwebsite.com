@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 import { renderHook } from '@testing-library/react';
-import type { PurchaseStation, PurchaseStationKind } from '../game';
+import type { PurchaseStation, PurchaseStationKind } from '#/game';
 import { useStationTitleResolver } from './useStationTitleResolver';
 
 jest.mock('use-intl', () => ({

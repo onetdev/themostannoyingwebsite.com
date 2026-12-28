@@ -9,8 +9,8 @@ import {
   getActiveObstacles,
   getPurchaseStations,
   TILE_SIZE,
-} from '../game';
-import { buyStation } from '../game/test-helpers';
+} from '#/game';
+import { buyStation } from '#/game/test-helpers';
 import { createFarmWorld, GROUND_DEPTH, GROUND_WIDTH } from './core/world';
 import {
   createDebugOverlay,

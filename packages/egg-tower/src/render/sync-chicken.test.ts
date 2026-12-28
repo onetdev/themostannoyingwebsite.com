@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { FARM_LAYOUT, type WeaselState } from '../game';
+import { FARM_LAYOUT, type WeaselState } from '#/game';
 import { createChickenWander } from './actors/chicken-wander';
 import { createFarmWorld } from './core/world';
 import {

@@ -10,7 +10,7 @@ import {
   type SurfaceMap,
   stepSimulation,
   type Vec2,
-} from '../game';
+} from '#/game';
 import { createCustomerPool } from './actors/customers';
 import { createEggFlights, processEggTransfers } from './actors/egg-flights';
 import { createEmployeeViews } from './actors/employees';

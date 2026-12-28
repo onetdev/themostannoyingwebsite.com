@@ -8,7 +8,7 @@ import {
   planNavRoute,
   seededUnit,
   snapToFreeCell,
-} from '../../game/nav/subgrid';
+} from '#/game/nav/subgrid';
 import { getPondNavWorld } from './pond-nav';
 
 /** Cruise speed in world units per second. */

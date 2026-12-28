@@ -4,20 +4,20 @@ import {
   CATTLE_YARD_FENCE_RUNS,
   CHICKEN_GATE_RECT,
   CHICKEN_YARD_FENCE_RUNS,
-} from '../game/layout/fences';
-import type { TileRect } from '../game/layout/grid';
+} from '#/game/layout/fences';
+import type { TileRect } from '#/game/layout/grid';
 import {
   DEFAULT_ISLAND_SEED,
   generateIslandLayout,
   getApronCells,
   getCustomerAreaRects,
-} from '../game/layout/island-layout';
+} from '#/game/layout/island-layout';
 import {
   FARM_MAP_TILE_EXTENTS,
   FENCE_STRIP_TILES,
   PERIMETER_FENCE_RUNS,
   TRUCK_GATE_TILE_RECT,
-} from '../game/layout/spatial';
+} from '#/game/layout/spatial';
 import {
   FARM_TILE_BOUNDS,
   GATE_TILE_RECT,
@@ -26,7 +26,7 @@ import {
   POND_FEED_TILE,
   TILE_PATH_SEGMENTS,
   TILE_PLACEMENTS,
-} from '../game/layout/tile-map';
+} from '#/game/layout/tile-map';
 
 /**
  * Pure map document shared by the SVG exporter and its tests.

@@ -1,17 +1,11 @@
-import type { AutomationId } from '../../config';
+import type { AutomationId } from '#/game/config';
 import {
   clampToFarmBounds,
   distanceBetween,
   getDerivedStats,
   getSiloCapacity,
   WHEAT_PER_CUT,
-} from '../../config';
-import type {
-  EmployeeState,
-  GameState,
-  SimulationEvent,
-  Vec2,
-} from '../../types';
+} from '#/game/config';
 import {
   ACTION_PAUSE,
   employeeSpace,
@@ -22,7 +16,13 @@ import {
   setDestination,
   siloPoint,
   waitForPause,
-} from '../sim-employees';
+} from '#/game/sim/sim-employees';
+import type {
+  EmployeeState,
+  GameState,
+  SimulationEvent,
+  Vec2,
+} from '#/game/types';
 
 /* ----------------------------- Harvester ----------------------------- */
 

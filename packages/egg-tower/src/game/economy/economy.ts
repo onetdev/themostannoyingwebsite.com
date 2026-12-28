@@ -5,14 +5,14 @@ import {
   type DerivedStats,
   LOAN_OFFERS,
   MAX_LOANS,
-} from '../config';
+} from '#/game/config';
 import type {
   GameState,
   LoanMilestoneId,
   LoanOfferId,
   LoanState,
   ProductId,
-} from '../types';
+} from '#/game/types';
 import { addIncome } from './ledger';
 
 /** Each built data-center block adds 10% to every sale, up to 1.5x at level 5. */

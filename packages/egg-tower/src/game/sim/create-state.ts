@@ -1,4 +1,4 @@
-import { DAWN } from '../clock';
+import { DAWN } from '#/game/clock';
 import {
   createDefaultAutomation,
   createDefaultUpgrades,
@@ -10,11 +10,11 @@ import {
   PICKUP_TRUCK_OFFSCREEN,
   STARTER_CASH,
   WEASEL_FIRST_INTERVAL,
-} from '../config';
-import { DEFAULT_ISLAND_SEED } from '../layout/island-layout';
-import { INITIAL_RNG_SEED } from '../rng';
-import { createStatHistory } from '../stats-history';
-import type { GameState } from '../types';
+} from '#/game/config';
+import { DEFAULT_ISLAND_SEED } from '#/game/layout/island-layout';
+import { INITIAL_RNG_SEED } from '#/game/rng';
+import { createStatHistory } from '#/game/stats-history';
+import type { GameState } from '#/game/types';
 import { createQueueCustomer } from './sim-customers';
 import { createEmployees } from './sim-employees';
 

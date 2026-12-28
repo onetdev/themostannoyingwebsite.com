@@ -4,8 +4,8 @@ import {
   FLOUR_CAPACITY,
   getBreadCapacity,
   getDerivedStats,
-} from '../config';
-import type { GameState } from '../types';
+} from '#/game/config';
+import type { GameState } from '#/game/types';
 import { createInitialState } from './create-state';
 import { updateKitchen } from './sim-kitchen';
 

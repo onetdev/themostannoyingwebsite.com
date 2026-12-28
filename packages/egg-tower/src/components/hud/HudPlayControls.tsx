@@ -1,8 +1,8 @@
 'use client';
 
 import { Icon } from '@maw/ui-lib';
-import { useTranslations } from '../../i18n/use-translations';
-import { type GameSpeed, useClockControls } from '../../stores/clock-controls';
+import { useTranslations } from '#/i18n/use-translations';
+import { type GameSpeed, useClockControls } from '#/stores/clock-controls';
 
 /**
  * Pause/play + 1x/2x/3x speed controls shown beside the day-night wheel.

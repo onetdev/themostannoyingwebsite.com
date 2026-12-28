@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import type { ColorKey, Materials } from '../core/materials';
-import { addMesh } from '../core/mesh';
-import { getCustomerRoadSpan } from '../core/road-layout';
+import type { ColorKey, Materials } from '#/render/core/materials';
+import { addMesh } from '#/render/core/mesh';
+import { getCustomerRoadSpan } from '#/render/core/road-layout';
 import {
   advanceCarX,
   CAR_EDGE_OVERSHOOT,
@@ -9,8 +9,8 @@ import {
   type CarState,
   getCarLaneZ,
   rerollCarState,
-} from '../core/traffic-layout';
-import type { FarmWorld } from '../core/world';
+} from '#/render/core/traffic-layout';
+import type { FarmWorld } from '#/render/core/world';
 
 export interface CarView {
   root: THREE.Group;

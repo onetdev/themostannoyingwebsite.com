@@ -1,4 +1,4 @@
-import { isNavPointSafe } from '../../game/nav/subgrid';
+import { isNavPointSafe } from '#/game/nav/subgrid';
 import { createFishSchool, FISH_COUNT, stepFishSchool } from './fish-school';
 import { getPondNavWorld, isPointInPondWater } from './pond-nav';
 

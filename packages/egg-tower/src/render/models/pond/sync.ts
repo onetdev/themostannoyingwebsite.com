@@ -1,8 +1,8 @@
-import type { GameState, SimulationEvent } from '../../../game';
-import { DUCK_CRUISE_SPEED, stepDuckSwim } from '../../actors/duck-swim';
-import { stepFishSchool } from '../../actors/fish-school';
-import { drawSquircleLabel } from '../../core/draw-sprite';
-import { refreshCanvasSprite } from '../../core/textures';
+import type { GameState, SimulationEvent } from '#/game';
+import { DUCK_CRUISE_SPEED, stepDuckSwim } from '#/render/actors/duck-swim';
+import { stepFishSchool } from '#/render/actors/fish-school';
+import { drawSquircleLabel } from '#/render/core/draw-sprite';
+import { refreshCanvasSprite } from '#/render/core/textures';
 import { spawnFeed, spawnRipple, updateCrumbs, updateRipples } from './fx';
 import type { PondFeedLabel, PondLife } from './types';
 

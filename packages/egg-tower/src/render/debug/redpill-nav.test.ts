@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createInitialState } from '../../game';
+import { createInitialState } from '#/game';
 import { createRedpillNavLayer } from './redpill-nav';
 
 describe('redpill nav permission layer', () => {

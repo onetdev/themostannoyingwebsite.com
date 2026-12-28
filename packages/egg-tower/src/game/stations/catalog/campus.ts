@@ -11,8 +11,7 @@ import {
   PIER_COST,
   REQUEST_TRUCK_COST,
   WELL_COST,
-} from '../../config';
-import type { GameState } from '../../types';
+} from '#/game/config';
 import {
   COW_STATION_ID,
   DOG_HOUSE_STATION_ID,
@@ -31,7 +30,8 @@ import {
   padPosition,
   REQUEST_TRUCK_STATION_ID,
   WELL_STATION_ID,
-} from '../positions';
+} from '#/game/stations/positions';
+import type { GameState } from '#/game/types';
 import { buildingStation } from './shared';
 
 export function getMarketingStation(state: GameState): PurchaseStation[] {

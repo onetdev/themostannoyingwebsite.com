@@ -1,14 +1,14 @@
 'use client';
 
 import { useCallback, useRef } from 'react';
-import { sfx } from '../audio';
+import { sfx } from '#/audio';
 import {
   areAllLoansPaidOff,
   DATA_CENTER_MAX_LEVEL,
   FULL_CREW_ORDER,
   type GameState,
-} from '../game';
-import type { EggTowerAchievementEvent } from '../types';
+} from '#/game';
+import type { EggTowerAchievementEvent } from '#/types';
 
 interface AchievementBaseline {
   eggsSold: number;

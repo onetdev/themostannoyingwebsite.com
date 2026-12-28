@@ -1,11 +1,11 @@
-import { getHenCapacity, HEN_COST } from '../../config';
-import type { GameState } from '../../types';
+import { getHenCapacity, HEN_COST } from '#/game/config';
 import {
   ADD_HEN_STATION_ID,
   COOP_PAD_RADIUS,
   getCoopPadPosition,
   type PurchaseStation,
-} from '../positions';
+} from '#/game/stations/positions';
+import type { GameState } from '#/game/types';
 
 export function getCoopStations(state: GameState): PurchaseStation[] {
   const stations: PurchaseStation[] = [];

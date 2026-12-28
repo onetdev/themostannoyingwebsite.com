@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { FARM_LAYOUT } from '../../../game';
-import type { FarmWorld } from '../../core/world';
+import { FARM_LAYOUT } from '#/game';
+import type { FarmWorld } from '#/render/core/world';
 
 export interface SiloView {
   root: THREE.Group;

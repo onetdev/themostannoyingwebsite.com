@@ -1,13 +1,13 @@
-import { clampWorkerToFarmBounds, FARM_BOUNDS } from '../../config';
-import { nextRandomValue } from '../../rng';
-import type { EmployeeState, GameState, Vec2 } from '../../types';
+import { clampWorkerToFarmBounds, FARM_BOUNDS } from '#/game/config';
+import { nextRandomValue } from '#/game/rng';
 import {
   employeeSpeed,
   hasReached,
   idle,
   moveAlongPath,
   setDestination,
-} from '../sim-employees';
+} from '#/game/sim/sim-employees';
+import type { EmployeeState, GameState, Vec2 } from '#/game/types';
 
 /**
  * Decorative cat.

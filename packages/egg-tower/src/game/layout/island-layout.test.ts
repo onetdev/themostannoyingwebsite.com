@@ -2,7 +2,7 @@ import {
   buildSurfaceMap,
   cellKey,
   type SurfaceMap,
-} from '../world/surface-map';
+} from '#/game/world/surface-map';
 import {
   APRON_TREE_CHANCE,
   DEFAULT_ISLAND_SEED,

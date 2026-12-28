@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { AUDIO_PRELOAD_TOTAL, music, preloadAudio } from '../audio';
-import { GLB_MODEL_NAMES } from '../render/glb/model-names';
-import { preloadGltfModels } from '../render/glb/preload';
+import { AUDIO_PRELOAD_TOTAL, music, preloadAudio } from '#/audio';
+import { GLB_MODEL_NAMES } from '#/render/glb/model-names';
+import { preloadGltfModels } from '#/render/glb/preload';
 
 export type GamePreloadStage = 'sfx' | 'music' | 'models';
 

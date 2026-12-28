@@ -1,6 +1,6 @@
 'use client';
 
-import { useTranslations } from '../../i18n/use-translations';
+import { useTranslations } from '#/i18n/use-translations';
 
 export function HelpPanel() {
   const t = useTranslations();

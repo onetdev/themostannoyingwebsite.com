@@ -9,9 +9,9 @@ import {
   PICKUP_TRUCK_PARK_SECONDS,
   PICKUP_TRUCK_PARKED_FACING,
   TRUCK_PARKED_WORLD_BOUNDS,
-} from '../config';
-import { parseSavedState } from '../persistence';
-import type { GameState, SimulationEvent } from '../types';
+} from '#/game/config';
+import { parseSavedState } from '#/game/persistence';
+import type { GameState, SimulationEvent } from '#/game/types';
 import { getTruckObstacle, WORKER_RADIUS } from './collision';
 import { createInitialState } from './create-state';
 import {

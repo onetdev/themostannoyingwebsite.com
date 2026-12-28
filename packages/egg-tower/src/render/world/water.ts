@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { SurfaceMap } from '../../game';
+import type { SurfaceMap } from '#/game';
 import { ISLAND_HEIGHT } from './island';
 
 /**

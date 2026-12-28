@@ -1,6 +1,6 @@
-import { getPayrollPerMinute, roundCurrency } from '../economy/economy';
-import { addExpense, clearDayLedger } from '../economy/ledger';
-import type { GameState, SimulationEvent } from '../types';
+import { getPayrollPerMinute, roundCurrency } from '#/game/economy/economy';
+import { addExpense, clearDayLedger } from '#/game/economy/ledger';
+import type { GameState, SimulationEvent } from '#/game/types';
 
 /**
  * Charges daily wages once per day. Wages are the only daily cash cost; hens

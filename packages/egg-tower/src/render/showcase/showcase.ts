@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { addMesh, disposeObject } from '../core/mesh';
-import { createCanvasSprite } from '../core/textures';
-import { createFarmWorld, type FarmWorld } from '../core/world';
+import { addMesh, disposeObject } from '#/render/core/mesh';
+import { createCanvasSprite } from '#/render/core/textures';
+import { createFarmWorld, type FarmWorld } from '#/render/core/world';
 import {
   createScrollWindow,
   getHeaderY,
@@ -87,7 +87,7 @@ function createGlbShowcaseCell(
   const name = getShowcaseVariantName(row, level);
   // Load lazily: the loader pulls an ESM-only three addon that unit tests
   // importing this module (without WebGL) must not evaluate.
-  void import('../glb/gltf')
+  void import('#/render/glb/gltf')
     .then(({ acquireGltfModel }) => {
       if (isDisposed()) {
         return null;

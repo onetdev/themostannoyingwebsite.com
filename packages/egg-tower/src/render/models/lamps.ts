@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { LAMP_POSTS } from '../../game';
-import { addMesh } from '../core/mesh';
-import type { FarmWorld } from '../core/world';
+import { LAMP_POSTS } from '#/game';
+import { addMesh } from '#/render/core/mesh';
+import type { FarmWorld } from '#/render/core/world';
 
 /**
  * Street lamp posts around the farm yard. Each post is individually purchased

@@ -13,22 +13,22 @@ import {
   TRASH_COLLIDER,
   TRUCK_BOX_DEPTH,
   TRUCK_BOX_WIDTH,
-} from '../config';
+} from '#/game/config';
 import {
   CATTLE_YARD_FENCE_RUNS,
   CHICKEN_YARD_FENCE_RUNS,
-} from '../layout/fences';
-import { type TileWorldRect, tileRectToWorld } from '../layout/grid';
-import { TILE_PLACEMENTS } from '../layout/tile-map';
+} from '#/game/layout/fences';
+import { type TileWorldRect, tileRectToWorld } from '#/game/layout/grid';
+import { TILE_PLACEMENTS } from '#/game/layout/tile-map';
 import type {
   BuildingsState,
   CoopState,
   GameState,
   PickupTruckState,
   Vec2,
-} from '../types';
+} from '#/game/types';
 
-export type { ColliderBox } from '../config';
+export type { ColliderBox } from '#/game/config';
 
 export interface RectObstacle extends ColliderBox {
   id: string;

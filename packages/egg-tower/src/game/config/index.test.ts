@@ -1,4 +1,4 @@
-import { createInitialState } from '../sim/simulation';
+import { createInitialState } from '#/game/sim/simulation';
 import {
   BAKERY_COST,
   BARN_PLOT_COST,

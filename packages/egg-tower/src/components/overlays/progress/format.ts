@@ -1,4 +1,4 @@
-import type { StatSnapshot } from '../../../game';
+import type { StatSnapshot } from '#/game';
 
 export function formatElapsed(seconds: number): string {
   const total = Math.max(0, Math.round(seconds));

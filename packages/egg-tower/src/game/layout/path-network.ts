@@ -1,5 +1,5 @@
-import type { RectObstacle } from '../sim/collision';
-import type { Vec2 } from '../types';
+import type { RectObstacle } from '#/game/sim/collision';
+import type { Vec2 } from '#/game/types';
 import { tileRectToWorld } from './grid';
 import { FARM_TILE_BOUNDS, TILE_PATH_RECTS } from './tile-map';
 

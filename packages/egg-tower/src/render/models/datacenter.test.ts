@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createFarmWorld } from '../core/world';
+import { createFarmWorld } from '#/render/core/world';
 import { createDataCenter, syncDataCenter } from './datacenter';
 
 function makeView() {

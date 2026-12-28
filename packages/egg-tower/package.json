@@ -9,6 +9,18 @@
     "./scene": "./src/components/EggTowerScene.tsx",
     "./package.json": "./package.json"
   },
+  "imports": {
+    "#/audio": "./src/audio/index.ts",
+    "#/game": "./src/game/index.ts",
+    "#/game/clock": "./src/game/clock/index.ts",
+    "#/game/config": "./src/game/config/index.ts",
+    "#/game/economy": "./src/game/economy/index.ts",
+    "#/game/nav": "./src/game/nav/index.ts",
+    "#/game/world": "./src/game/world/index.ts",
+    "#/components/overlays/shared": "./src/components/overlays/shared.tsx",
+    "#/components/overlays/upgrade-list": "./src/components/overlays/upgrade-list.tsx",
+    "#/*": "./src/*.ts"
+  },
   "scripts": {
     "check-types": "tsc --noEmit",
     "lint": "biome check .",

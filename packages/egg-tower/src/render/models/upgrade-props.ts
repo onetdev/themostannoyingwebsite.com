@@ -10,8 +10,8 @@ import {
   tileRectCenter,
   type UpgradeLevels,
   type Vec2,
-} from '../../game';
-import type { FarmWorld } from '../core/world';
+} from '#/game';
+import type { FarmWorld } from '#/render/core/world';
 import {
   buildBushes,
   buildColdCellar,

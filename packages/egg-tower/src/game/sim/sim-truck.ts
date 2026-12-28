@@ -13,10 +13,10 @@ import {
   PICKUP_TRUCK_PARK_SECONDS,
   PICKUP_TRUCK_PARKED_FACING,
   TRUCK_BOX_DEPTH,
-} from '../config';
-import { applySaleProceeds, roundCurrency } from '../economy';
-import { nextRandomBetween } from '../rng';
-import type { GameState, SimulationEvent, Vec2 } from '../types';
+} from '#/game/config';
+import { applySaleProceeds, roundCurrency } from '#/game/economy';
+import { nextRandomBetween } from '#/game/rng';
+import type { GameState, SimulationEvent, Vec2 } from '#/game/types';
 import { moveToward } from './motion';
 import { emptyTrashBin } from './sim-rot';
 

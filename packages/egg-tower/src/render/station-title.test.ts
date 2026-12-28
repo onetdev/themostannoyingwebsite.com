@@ -1,4 +1,4 @@
-import type { PurchaseStation } from '../game';
+import type { PurchaseStation } from '#/game';
 import { makeStationFormatter } from './models/station-label';
 
 function station(overrides: Partial<PurchaseStation>): PurchaseStation {

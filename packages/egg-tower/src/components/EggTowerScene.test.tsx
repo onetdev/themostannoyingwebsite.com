@@ -3,7 +3,7 @@
  */
 import '@testing-library/jest-dom';
 import { act, render } from '@testing-library/react';
-import { createInitialState, type GameInput, type GameState } from '../game';
+import { createInitialState, type GameInput, type GameState } from '#/game';
 import { EggTowerScene } from './EggTowerScene';
 
 jest.mock('use-intl', () => ({
@@ -15,7 +15,7 @@ const mockResize = jest.fn();
 const mockDestroy = jest.fn();
 let shouldFail = false;
 
-jest.mock('../render/scene', () => ({
+jest.mock('#/render/scene', () => ({
   createFarmScene: jest.fn(() => {
     if (shouldFail) {
       throw new Error('no webgl');
@@ -117,7 +117,7 @@ describe('EggTowerScene', () => {
 
   it('passes the saved island seed to the scene factory', () => {
     const createFarmScene = jest.mocked(
-      require('../render/scene').createFarmScene,
+      require('#/render/scene').createFarmScene,
     );
     createFarmScene.mockClear();
     const stateRef: React.RefObject<GameState> = {

@@ -1,3 +1,5 @@
+import { getActiveObstacles } from '#/game/sim/collision';
+import { createInitialState } from '#/game/sim/simulation';
 import {
   BAKERY_COLLIDER,
   BAKERY_WORLD_BOUNDS,
@@ -21,8 +23,6 @@ import {
   TRASH_COLLIDER,
   TRUCK_PARKED_WORLD_BOUNDS,
 } from '..';
-import { getActiveObstacles } from '../sim/collision';
-import { createInitialState } from '../sim/simulation';
 import { isWholeTileRect, tileRectToWorld } from './grid';
 import { FENCE_STRIP_TILES, PERIMETER_FENCE_RUNS } from './spatial';
 import {

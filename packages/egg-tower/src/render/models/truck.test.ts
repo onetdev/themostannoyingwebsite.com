@@ -6,8 +6,8 @@ import {
   PICKUP_TRUCK_GATE_Z,
   PICKUP_TRUCK_MAX_WAIT_SECONDS,
   PICKUP_TRUCK_PARKED_FACING,
-} from '../../game';
-import { createFarmWorld } from '../core/world';
+} from '#/game';
+import { createFarmWorld } from '#/render/core/world';
 import { createTruckView, getGateOpenAmount, syncTruck } from './truck';
 
 function truckState(

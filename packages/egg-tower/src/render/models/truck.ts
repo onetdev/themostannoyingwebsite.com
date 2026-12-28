@@ -6,16 +6,16 @@ import {
   PICKUP_TRUCK_GATE_Z,
   PICKUP_TRUCK_MAX_WAIT_SECONDS,
   PICKUP_TRUCK_PARKED_FACING,
-} from '../../game';
-import { addMesh } from '../core/mesh';
+} from '#/game';
+import { addMesh } from '#/render/core/mesh';
 import {
   createProgressBar,
   createWorldBar,
   type ProgressBar,
   updateProgressBar,
   updateWorldBar,
-} from '../core/progress';
-import type { FarmWorld } from '../core/world';
+} from '#/render/core/progress';
+import type { FarmWorld } from '#/render/core/world';
 import { createEggStack, type EggStack } from './egg-stack';
 
 /**

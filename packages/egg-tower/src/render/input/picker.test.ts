@@ -4,7 +4,7 @@ import {
   buildSurfaceMap,
   createInitialState,
   type GameState,
-} from '../../game';
+} from '#/game';
 import {
   groundPointFromRay,
   isCellWalkable,

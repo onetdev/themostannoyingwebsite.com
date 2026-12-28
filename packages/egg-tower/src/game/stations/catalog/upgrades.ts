@@ -4,13 +4,13 @@ import {
   isUpgradeUnlocked,
   UPGRADE_ORDER,
   upgradeStationId,
-} from '../../config';
-import type { GameState } from '../../types';
+} from '#/game/config';
 import {
   PURCHASE_PAD_POSITIONS,
   PURCHASE_PAD_RADIUS,
   type PurchaseStation,
-} from '../positions';
+} from '#/game/stations/positions';
+import type { GameState } from '#/game/types';
 
 export function getUpgradeStations(state: GameState): PurchaseStation[] {
   const stations: PurchaseStation[] = [];

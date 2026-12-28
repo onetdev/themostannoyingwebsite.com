@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import type { SurfaceMap } from '../../../game';
-import { addMesh } from '../../core/mesh';
-import type { FarmWorld } from '../../core/world';
-import { createAtlasTexture } from '../../world/atlas';
-import { createWaterPlane, updateWaterPlane } from '../../world/water';
+import type { SurfaceMap } from '#/game';
+import { addMesh } from '#/render/core/mesh';
+import type { FarmWorld } from '#/render/core/world';
+import { createAtlasTexture } from '#/render/world/atlas';
+import { createWaterPlane, updateWaterPlane } from '#/render/world/water';
 
 function createTerrainMaterial(world: FarmWorld): THREE.MeshToonMaterial {
   const { materials } = world;

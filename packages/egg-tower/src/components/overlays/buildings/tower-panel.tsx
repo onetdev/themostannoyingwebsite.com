@@ -2,14 +2,14 @@
 
 import { Badge, Progress } from '@maw/ui-lib';
 import { formatCurrency } from '@maw/utils/formatter';
+import { BankedPadRefund } from '#/components/overlays/shared';
+import type { RefundablePanelProps } from '#/components/overlays/upgrade-list';
 import {
   areAllLoansPaidOff,
   DATA_CENTER_MAX_LEVEL,
   getDataCenterCost,
-} from '../../../game';
-import { useTranslations } from '../../../i18n/use-translations';
-import { BankedPadRefund } from '../shared';
-import type { RefundablePanelProps } from '../upgrade-list';
+} from '#/game';
+import { useTranslations } from '#/i18n/use-translations';
 
 export function TowerPanel({ state, onRefundPad }: RefundablePanelProps) {
   const t = useTranslations();

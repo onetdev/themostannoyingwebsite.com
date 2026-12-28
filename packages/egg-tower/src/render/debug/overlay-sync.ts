@@ -12,8 +12,8 @@ import {
   STATION_POINTS,
   type Vec2,
   WORKER_RADIUS,
-} from '../../game';
-import { GROUND_DEPTH, GROUND_WIDTH } from '../core/world';
+} from '#/game';
+import { GROUND_DEPTH, GROUND_WIDTH } from '#/render/core/world';
 import {
   setBoxOutline,
   setBoxOutlineVisible,

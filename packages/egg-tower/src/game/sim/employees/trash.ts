@@ -2,15 +2,7 @@ import {
   distanceBetween,
   getCoopFrontPoint,
   getEmployeeCarryCapacity,
-} from '../../config';
-import type {
-  EmployeeState,
-  GameState,
-  ProductId,
-  RottenSource,
-  SimulationEvent,
-  Vec2,
-} from '../../types';
+} from '#/game/config';
 import {
   ACTION_PAUSE,
   employeeCarriedTotal,
@@ -24,7 +16,15 @@ import {
   standPoint,
   trashPoint,
   waitForPause,
-} from '../sim-employees';
+} from '#/game/sim/sim-employees';
+import type {
+  EmployeeState,
+  GameState,
+  ProductId,
+  RottenSource,
+  SimulationEvent,
+  Vec2,
+} from '#/game/types';
 
 const SPOILED_GOODS: readonly {
   product: ProductId;

@@ -6,10 +6,10 @@ import {
   getPadTile,
   LAMP_POSTS,
   upgradeStationId,
-} from '../config';
-import { tileCenter, tileRectCenter } from '../layout/grid';
-import { DATA_CENTER_NEXT_PAD_TILE, PAD_TILES } from '../layout/tile-map';
-import type { Vec2 } from '../types';
+} from '#/game/config';
+import { tileCenter, tileRectCenter } from '#/game/layout/grid';
+import { DATA_CENTER_NEXT_PAD_TILE, PAD_TILES } from '#/game/layout/tile-map';
+import type { Vec2 } from '#/game/types';
 
 export type PurchaseStationKind =
   | 'upgrade'

@@ -1,12 +1,12 @@
 import * as THREE from 'three';
-import { getWheatClumpPositions } from '../../../game';
+import { getWheatClumpPositions } from '#/game';
 import {
   createProgressBar,
   type ProgressBar,
   updateWorldBar,
-} from '../../core/progress';
-import type { FarmWorld } from '../../core/world';
-import { getWheatModelAssets } from '../corn-model';
+} from '#/render/core/progress';
+import type { FarmWorld } from '#/render/core/world';
+import { getWheatModelAssets } from '#/render/models/corn-model';
 
 export interface WheatFieldView {
   clumps: { x: number; z: number }[];

@@ -7,11 +7,11 @@ import {
   type GameState,
   parseSavedState,
   rollIslandSeed,
-} from '../game';
+} from '#/game';
 import {
   encodeStatHistory,
   type StoredStatHistory,
-} from '../game/stats-history';
+} from '#/game/stats-history';
 
 interface EggTowerStoreState {
   /** Current simulation snapshot; the single source of truth for the game. */

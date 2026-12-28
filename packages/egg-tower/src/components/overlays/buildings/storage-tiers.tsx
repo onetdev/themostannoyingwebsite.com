@@ -2,10 +2,10 @@
 
 import { Badge } from '@maw/ui-lib';
 import { formatCurrency } from '@maw/utils/formatter';
-import { getStorageTierCost } from '../../../game';
-import { useTranslations } from '../../../i18n/use-translations';
-import { BankedPadRefund, type PanelProps } from '../shared';
-import type { RefundablePanelProps } from '../upgrade-list';
+import { BankedPadRefund, type PanelProps } from '#/components/overlays/shared';
+import type { RefundablePanelProps } from '#/components/overlays/upgrade-list';
+import { getStorageTierCost } from '#/game';
+import { useTranslations } from '#/i18n/use-translations';
 
 function StorageTierRows({
   kind,

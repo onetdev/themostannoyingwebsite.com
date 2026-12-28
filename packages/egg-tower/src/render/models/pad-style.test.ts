@@ -2,7 +2,7 @@ import {
   automationStationId,
   type PurchaseStationKind,
   upgradeStationId,
-} from '../../game';
+} from '#/game';
 import {
   BANKING_PAD_PALETTE,
   LOCKED_PAD_PALETTE,

@@ -7,16 +7,19 @@ import {
   COOP_YARD_ROAM,
   FARM_LAYOUT,
   tileRectToWorld,
-} from '../../game';
-import { registerBillboard } from '../camera/camera-state';
+} from '#/game';
+import { registerBillboard } from '#/render/camera/camera-state';
 import {
   createLabelCanvas,
   createSpriteMesh,
   drawPill,
-} from '../core/draw-sprite';
-import { addMesh } from '../core/mesh';
-import { createCanvasSprite, refreshCanvasSprite } from '../core/textures';
-import type { FarmWorld } from '../core/world';
+} from '#/render/core/draw-sprite';
+import { addMesh } from '#/render/core/mesh';
+import {
+  createCanvasSprite,
+  refreshCanvasSprite,
+} from '#/render/core/textures';
+import type { FarmWorld } from '#/render/core/world';
 
 /**
  * Runtime-only coop visuals. The tiered coop house and its sign/egg/progress

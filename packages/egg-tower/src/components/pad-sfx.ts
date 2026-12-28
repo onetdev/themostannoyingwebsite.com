@@ -1,5 +1,5 @@
-import { sfx } from '../audio';
-import { PURCHASE_DWELL_SECONDS } from '../game';
+import { sfx } from '#/audio';
+import { PURCHASE_DWELL_SECONDS } from '#/game';
 
 export type PadLoopMode = 'none' | 'dwell' | 'bank';
 

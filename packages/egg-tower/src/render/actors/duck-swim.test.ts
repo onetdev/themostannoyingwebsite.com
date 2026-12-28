@@ -1,4 +1,4 @@
-import { isNavPointSafe } from '../../game/nav/subgrid';
+import { isNavPointSafe } from '#/game/nav/subgrid';
 import {
   createDuckSwim,
   DUCK_ACCEL,

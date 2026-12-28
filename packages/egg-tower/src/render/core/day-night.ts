@@ -6,7 +6,7 @@ import {
   NOON,
   type TimeOverride,
   wrapTimeOfDay,
-} from '../../game';
+} from '#/game';
 
 /**
  * Pure sky / sun / light palette derived from `timeOfDay` (0 midnight, 0.25

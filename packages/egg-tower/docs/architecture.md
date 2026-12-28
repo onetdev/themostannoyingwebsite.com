@@ -119,8 +119,11 @@ egg-tower/
 - The simulation is pure and deterministic: `stepSimulation(state, input, dt,
   events)` clones and advances the state, returning the next snapshot. Rules
   must stay free of React/WebGL imports.
-- `game/index.ts` is the barrel every layer imports from; folder moves inside
-  `game/` should only touch that barrel and internal relative imports.
+- `game/index.ts` is the barrel every layer imports from as `#/game`;
+  cross-folder imports use the package's `#/*` subpath imports map in
+  `package.json` (defined via `"imports"`), while same-folder imports stay
+  relative. Folder moves inside `game/` need the `#/game/*` entries updated in
+  that map.
 
 ## Rendering
 

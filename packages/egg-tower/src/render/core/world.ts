@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { DEFAULT_ISLAND_SEED } from '../../game';
-import { createIslandGeometry } from '../world/island';
+import { DEFAULT_ISLAND_SEED } from '#/game';
+import { createIslandGeometry } from '#/render/world/island';
 import { createGableGeometry } from './geometry';
 import { createMaterials, type Materials } from './materials';
 
@@ -22,13 +22,13 @@ export interface FarmWorld {
   gl: THREE.WebGLRenderer;
   scene: THREE.Scene;
   /** Authored surface matrix the island/nav/debug all read (set by environment). */
-  surfaceMap?: import('../../game').SurfaceMap;
+  surfaceMap?: import('#/game').SurfaceMap;
   /** Seed the island geometry and apron layout were generated from. */
   islandSeed: number;
   /** Surrounding water plane, if built. */
-  water?: import('../world/water').WaterPlane;
+  water?: import('#/render/world/water').WaterPlane;
   /** Shared wind uniforms for instanced foliage sway. */
-  wind?: import('../world/wind').WindUniforms;
+  wind?: import('#/render/world/wind').WindUniforms;
   /** Free shared geometries/materials/textures owned by this world. */
   dispose: () => void;
   geometries: {

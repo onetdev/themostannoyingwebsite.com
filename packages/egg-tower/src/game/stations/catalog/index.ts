@@ -1,5 +1,5 @@
-import type { GameState } from '../../types';
-import type { PurchaseStation } from '../positions';
+import type { PurchaseStation } from '#/game/stations/positions';
+import type { GameState } from '#/game/types';
 import { getAutomationStations } from './automation';
 import { getBuildingStations } from './buildings';
 import {

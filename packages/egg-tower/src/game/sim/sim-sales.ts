@@ -3,17 +3,17 @@ import {
   getDerivedStats,
   QUEUE_STAND,
   STAR_BONUS_MULTIPLIER,
-} from '../config';
+} from '#/game/config';
 import {
   applySaleProceeds,
   getProductSalePrice,
   roundCurrency,
-} from '../economy';
+} from '#/game/economy';
 import {
   getOrderRemaining,
   getStandProduct,
   takeStandProduct,
-} from '../economy/goods';
+} from '#/game/economy/goods';
 import type {
   CustomerState,
   GameState,
@@ -21,7 +21,7 @@ import type {
   ProductId,
   SimulationEvent,
   Vec2,
-} from '../types';
+} from '#/game/types';
 import { getFrontCustomer } from './sim-customers';
 
 interface OrderProduct {

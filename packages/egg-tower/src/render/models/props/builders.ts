@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { addMesh } from '../../core/mesh';
-import type { FarmWorld } from '../../core/world';
+import { addMesh } from '#/render/core/mesh';
+import type { FarmWorld } from '#/render/core/world';
 
 export function buildColdCellar(world: FarmWorld): THREE.Group {
   const { gl, geometries, materials } = world;

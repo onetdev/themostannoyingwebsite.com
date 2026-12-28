@@ -5,7 +5,7 @@ import {
   COOP_YARD_ROAM,
   FARM_LAYOUT,
   tileRectToWorld,
-} from '../../game';
+} from '#/game';
 import { COOP_SIGN_TEXT, getCoopYardLayout } from './coop-model';
 
 describe('single coop yard layout', () => {

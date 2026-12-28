@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { SurfaceMap } from '../../game';
+import type { SurfaceMap } from '#/game';
 
 /**
  * Static shadow frustum for the v2 camera: sized once for the whole island at

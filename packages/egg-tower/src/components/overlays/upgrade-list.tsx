@@ -9,8 +9,8 @@ import {
   getUpgradeMaxLevel,
   UPGRADE_ORDER,
   type UpgradeId,
-} from '../../game';
-import { useTranslations } from '../../i18n/use-translations';
+} from '#/game';
+import { useTranslations } from '#/i18n/use-translations';
 import { BankedPadRefund, type PanelProps, SectionCard } from './shared';
 
 const UPGRADE_ICONS: Record<UpgradeId, IconAliaseKey> = {

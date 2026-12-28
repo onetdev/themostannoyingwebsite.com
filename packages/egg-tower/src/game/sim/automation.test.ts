@@ -9,11 +9,11 @@ import {
   getDerivedStats,
   getSiloCapacity,
   STATION_POINTS,
-} from '../config';
-import { getPayrollPerMinute } from '../economy';
-import { getStandTotal } from '../economy/goods';
-import { place, stepMany, withBarn } from '../test-helpers';
-import type { GameState } from '../types';
+} from '#/game/config';
+import { getPayrollPerMinute } from '#/game/economy';
+import { getStandTotal } from '#/game/economy/goods';
+import { place, stepMany, withBarn } from '#/game/test-helpers';
+import type { GameState } from '#/game/types';
 import { fireEmployee, updateEmployees } from './sim-employees';
 import { createInitialState } from './simulation';
 

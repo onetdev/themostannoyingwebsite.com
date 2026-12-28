@@ -2,7 +2,7 @@ import {
   createInitialState,
   type GameState,
   type SimulationEvent,
-} from '../game';
+} from '#/game';
 import { SfxDirector } from './director';
 import type { SfxEvent } from './engine';
 

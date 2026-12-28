@@ -15,17 +15,17 @@ import {
   getTrashPoint,
   HARVESTER_SPEED_MULTIPLIER,
   STATION_POINTS,
-} from '../config';
-import { planDirtPath } from '../layout/path-network';
-import { buildNavGrid, NAV_WALK, planPath as planNavPath } from '../nav';
+} from '#/game/config';
+import { planDirtPath } from '#/game/layout/path-network';
+import { buildNavGrid, NAV_WALK, planPath as planNavPath } from '#/game/nav';
 import type {
   EmployeeId,
   EmployeeState,
   GameState,
   SimulationEvent,
   Vec2,
-} from '../types';
-import { buildSurfaceMap } from '../world';
+} from '#/game/types';
+import { buildSurfaceMap } from '#/game/world';
 import { getActiveObstacles, WORKER_RADIUS } from './collision';
 import { stepCat } from './employees/cat';
 import { stepCollector } from './employees/collector';

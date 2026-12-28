@@ -9,8 +9,8 @@ import {
   SILO_COLLIDER,
   STAND_COLLIDER,
   TRASH_COLLIDER,
-} from '../config';
-import type { Vec2 } from '../types';
+} from '#/game/config';
+import type { Vec2 } from '#/game/types';
 import {
   getActiveObstacles,
   getTruckObstacle,

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { registerYawFollower } from '../camera/camera-state';
+import { registerYawFollower } from '#/render/camera/camera-state';
 import { createToonGradientMap } from './materials';
 import { addMesh } from './mesh';
 import type { FarmWorld } from './world';

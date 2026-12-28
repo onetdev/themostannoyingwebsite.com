@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { createToonGradientMap } from '../../core/materials';
-import type { FarmWorld } from '../../core/world';
+import { createToonGradientMap } from '#/render/core/materials';
+import type { FarmWorld } from '#/render/core/world';
 import { createWheatPlantGeometry, createWheatSheafGeometry } from './geometry';
 
 const toonGradientMap = createToonGradientMap();

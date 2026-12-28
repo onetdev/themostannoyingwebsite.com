@@ -1,4 +1,4 @@
-import type { OrderLine } from '../../game';
+import type { OrderLine } from '#/game';
 import {
   getOrderBubbleItems,
   getOrderBubbleKey,

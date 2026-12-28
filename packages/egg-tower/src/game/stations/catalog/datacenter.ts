@@ -2,16 +2,16 @@ import {
   DATA_CENTER_MAX_LEVEL,
   FARM_LAYOUT,
   getDataCenterCost,
-} from '../../config';
-import { areAllLoansPaidOff } from '../../economy';
-import type { GameState } from '../../types';
+} from '#/game/config';
+import { areAllLoansPaidOff } from '#/game/economy';
 import {
   DATA_CENTER_PAD_RADIUS,
   DATA_CENTER_STATION_ID,
   DATACENTER_BLOCK_STATION_ID,
   getDataCenterPadPosition,
   type PurchaseStation,
-} from '../positions';
+} from '#/game/stations/positions';
+import type { GameState } from '#/game/types';
 
 export function getDataCenterStations(state: GameState): PurchaseStation[] {
   const stations: PurchaseStation[] = [];

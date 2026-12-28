@@ -11,8 +11,8 @@ import {
   waitFor,
 } from '@testing-library/react';
 import { useState } from 'react';
-import { createInitialState, type GameState, GOALS } from '../game';
-import { useEggTowerStore } from '../stores/egg-tower';
+import { createInitialState, type GameState, GOALS } from '#/game';
+import { useEggTowerStore } from '#/stores/egg-tower';
 import { EggTowerGame, type EggTowerGameProps } from './EggTowerGame';
 import type { EggTowerSceneProps } from './EggTowerScene';
 
@@ -22,7 +22,7 @@ let latestOnPick: ((point: { x: number; z: number }) => void) | null = null;
 const mockOnAchievement = jest.fn();
 const mockOnEnableSoundChange = jest.fn();
 
-jest.mock('../render/glb/preload', () => ({
+jest.mock('#/render/glb/preload', () => ({
   preloadGltfModels: async () => ({ failed: [] }),
 }));
 

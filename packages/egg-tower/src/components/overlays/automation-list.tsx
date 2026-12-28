@@ -8,8 +8,8 @@ import {
   type AutomationId,
   type GameState,
   getAutomationRequirementProgress,
-} from '../../game';
-import { useTranslations } from '../../i18n/use-translations';
+} from '#/game';
+import { useTranslations } from '#/i18n/use-translations';
 import { BankedPadRefund, type PanelProps, SectionCard } from './shared';
 
 const AUTOMATION_ICONS: Record<AutomationId, IconAliaseKey> = {

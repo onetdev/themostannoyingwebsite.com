@@ -3,7 +3,7 @@ import type {
   OrderLine,
   ProductId,
   QueueStandState,
-} from '../types';
+} from '#/game/types';
 
 export function getStandProduct(
   stand: QueueStandState,

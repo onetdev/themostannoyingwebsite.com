@@ -1,5 +1,5 @@
-import { DAY_LENGTH_SECONDS } from '../clock';
-import type { LoanMilestoneId, LoanOfferId } from '../types';
+import { DAY_LENGTH_SECONDS } from '#/game/clock';
+import type { LoanMilestoneId, LoanOfferId } from '#/game/types';
 
 export const EGG_TOWER_SAVE_VERSION = 7 as const;
 // Starter farm: the player begins with a fresh yard that has no chicken area yet.

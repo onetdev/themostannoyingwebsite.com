@@ -1,4 +1,4 @@
-import { tileCenterX, tileCenterZ, tileRectCenter } from '../layout/grid';
+import { tileCenterX, tileCenterZ, tileRectCenter } from '#/game/layout/grid';
 import {
   AUTO_COLLECTOR_HOME_TILE,
   AUTO_TRASH_HOME_TILE,
@@ -8,14 +8,14 @@ import {
   LAMP_TILE_POSTS,
   PAD_TILES,
   TILE_PLACEMENTS,
-} from '../layout/tile-map';
+} from '#/game/layout/tile-map';
 import type {
   AutomationState,
   BuildingsState,
   GameStats,
   UpgradeLevels,
   Vec2,
-} from '../types';
+} from '#/game/types';
 import { KITCHEN_MAX_LEVEL, NEW_UPGRADE_MAX_LEVEL } from './balance';
 import { pointAtTile, STATION_POINTS } from './layout';
 

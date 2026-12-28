@@ -4,11 +4,11 @@ import {
   FARM_LAYOUT,
   type IslandLayout,
   WILDFLOWER_TILES,
-} from '../../../game';
-import { addMesh } from '../../core/mesh';
-import type { FarmWorld } from '../../core/world';
-import { applyWindSway } from '../../world/wind';
-import { getWheatModelAssets } from '../corn-model';
+} from '#/game';
+import { addMesh } from '#/render/core/mesh';
+import type { FarmWorld } from '#/render/core/world';
+import { getWheatModelAssets } from '#/render/models/corn-model';
+import { applyWindSway } from '#/render/world/wind';
 
 export function addWheatField(world: FarmWorld) {
   const { gl, scene, geometries, materials } = world;

@@ -1,15 +1,18 @@
 import * as THREE from 'three';
-import type { GameState } from '../../game';
-import { registerBillboard } from '../camera/camera-state';
-import { createLabelCanvas, createSpriteMesh } from '../core/draw-sprite';
-import { addMesh } from '../core/mesh';
-import { createCanvasSprite, refreshCanvasSprite } from '../core/textures';
-import type { FarmWorld } from '../core/world';
+import type { GameState } from '#/game';
+import { registerBillboard } from '#/render/camera/camera-state';
+import { createLabelCanvas, createSpriteMesh } from '#/render/core/draw-sprite';
+import { addMesh } from '#/render/core/mesh';
+import {
+  createCanvasSprite,
+  refreshCanvasSprite,
+} from '#/render/core/textures';
+import type { FarmWorld } from '#/render/core/world';
 import {
   animateFigure,
   createFigureRig,
   type FigureRig,
-} from '../models/figures';
+} from '#/render/models/figures';
 import {
   drawOrderBubble,
   getOrderBubbleItems,

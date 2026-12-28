@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { buildSurfaceMap, createInitialState, FARM_LAYOUT } from '../game';
+import { buildSurfaceMap, createInitialState, FARM_LAYOUT } from '#/game';
 import {
   createCustomerPool,
   MAX_RENDERED_CUSTOMERS,

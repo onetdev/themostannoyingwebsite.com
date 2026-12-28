@@ -1,7 +1,7 @@
 'use client';
 
 import { type RefObject, useEffect } from 'react';
-import { isEditableTarget } from '../utils/editable-target';
+import { isEditableTarget } from '#/utils/editable-target';
 
 export interface FullscreenHotkeyOptions {
   /** The element to request fullscreen on. */

@@ -3,7 +3,7 @@
  */
 import '@testing-library/jest-dom';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { createInitialState, type GameState } from '../../game';
+import { createInitialState, type GameState } from '#/game';
 import { BuildingsPanel } from './buildings-panel';
 
 jest.mock('use-intl', () => ({

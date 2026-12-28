@@ -2,12 +2,12 @@
 
 import { Icon } from '@maw/ui-lib';
 import { useCallback, useEffect, useRef } from 'react';
-import { useTranslations } from '../i18n/use-translations';
+import { useTranslations } from '#/i18n/use-translations';
 import {
   createShowcaseScene,
   type ShowcaseRowId,
   type ShowcaseSceneHandle,
-} from '../render/showcase/showcase';
+} from '#/render/showcase/showcase';
 
 interface ModelShowcaseProps {
   onClose: () => void;

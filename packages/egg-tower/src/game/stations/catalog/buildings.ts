@@ -12,8 +12,7 @@ import {
   getSiloPadPosition,
   SCYTHE_COST,
   SILO_MAX_LEVEL,
-} from '../../config';
-import type { GameState } from '../../types';
+} from '#/game/config';
 import {
   BAKERY_STATION_ID,
   BARN_STATION_ID,
@@ -25,7 +24,8 @@ import {
   type PurchaseStation,
   padPosition,
   SCYTHE_STATION_ID,
-} from '../positions';
+} from '#/game/stations/positions';
+import type { GameState } from '#/game/types';
 import { buildingStation } from './shared';
 
 export function getBuildingStations(state: GameState): PurchaseStation[] {

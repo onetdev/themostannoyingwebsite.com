@@ -1,4 +1,4 @@
-import { EGG_ROT_SECONDS } from '../config';
+import { EGG_ROT_SECONDS } from '#/game/config';
 
 export interface RotResult {
   fresh: number;

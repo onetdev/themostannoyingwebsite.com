@@ -3,7 +3,7 @@
  */
 import '@testing-library/jest-dom';
 import { render, screen } from '@testing-library/react';
-import { createInitialState } from '../../game';
+import { createInitialState } from '#/game';
 import { HudDayWheel } from './HudDayWheel';
 
 jest.mock('use-intl', () => ({

@@ -6,8 +6,8 @@ import {
   getDerivedStats,
   getMilkStorageCapacity,
   MILK_INTERVAL_SECONDS,
-} from '../../game';
-import type { ProgressBarState } from '../core/progress';
+} from '#/game';
+import type { ProgressBarState } from '#/render/core/progress';
 
 /**
  * Pure status computations for the world progress bars. Kept free of three.js

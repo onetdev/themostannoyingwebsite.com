@@ -1,18 +1,18 @@
-import type { TilePoint, TileRect } from '../layout/grid';
+import type { TilePoint, TileRect } from '#/game/layout/grid';
 import {
   DEFAULT_ISLAND_SEED,
   generateIslandLayout,
   getApronCells,
   getCustomerAreaRects,
   type IslandLayout,
-} from '../layout/island-layout';
-import { FARM_MAP_TILE_EXTENTS } from '../layout/spatial';
+} from '#/game/layout/island-layout';
+import { FARM_MAP_TILE_EXTENTS } from '#/game/layout/spatial';
 import {
   FARM_TILE_BOUNDS,
   GATE_TILE_RECT,
   TILE_PATH_SEGMENTS,
   TILE_PLACEMENTS,
-} from '../layout/tile-map';
+} from '#/game/layout/tile-map';
 
 /**
  * Authored surface map: one sparse matrix cell per 1×1 world tile, shared by

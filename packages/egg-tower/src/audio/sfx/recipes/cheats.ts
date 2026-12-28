@@ -1,6 +1,6 @@
 'use client';
-import { noises, tones } from '../helpers';
-import type { SoundBuilder } from '../types';
+import { noises, tones } from '#/audio/sfx/helpers';
+import type { SoundBuilder } from '#/audio/sfx/types';
 
 export const CHEATS_RECIPES = {
   'cheat-god': (voice, variant) => {

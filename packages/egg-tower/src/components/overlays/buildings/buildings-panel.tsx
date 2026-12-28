@@ -1,8 +1,8 @@
 'use client';
 
-import { useTranslations } from '../../../i18n/use-translations';
-import type { PanelProps } from '../shared';
-import { PlotList, UpgradeList } from '../upgrade-list';
+import type { PanelProps } from '#/components/overlays/shared';
+import { PlotList, UpgradeList } from '#/components/overlays/upgrade-list';
+import { useTranslations } from '#/i18n/use-translations';
 import { CowsPanel } from './cows-panel';
 import { LampsPanel } from './lamps-panel';
 import { MarketingPanel } from './marketing-panel';

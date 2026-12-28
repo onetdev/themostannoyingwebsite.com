@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import type { EggTransferEvent, SimulationEvent } from '../../game';
-import type { FarmWorld } from '../core/world';
+import type { EggTransferEvent, SimulationEvent } from '#/game';
+import type { FarmWorld } from '#/render/core/world';
 
 export type StackKey =
   'worker' | 'kitchenRaw' | 'kitchenCooked' | 'standRaw' | 'standCooked';

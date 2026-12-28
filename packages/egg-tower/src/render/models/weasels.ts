@@ -5,9 +5,9 @@ import {
   WEASEL_GRAB_SECONDS,
   WEASEL_RETREAT_SECONDS,
   type WeaselState,
-} from '../../game';
-import { addMesh } from '../core/mesh';
-import type { FarmWorld } from '../core/world';
+} from '#/game';
+import { addMesh } from '#/render/core/mesh';
+import type { FarmWorld } from '#/render/core/world';
 
 /** Per-phase timing shared with the simulation. */
 export const WEASEL_TIMING = {

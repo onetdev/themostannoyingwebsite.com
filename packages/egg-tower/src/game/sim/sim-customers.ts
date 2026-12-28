@@ -1,4 +1,4 @@
-import { isNight } from '../clock';
+import { isNight } from '#/game/clock';
 import {
   CUSTOMER_ARRIVE_DISTANCE,
   CUSTOMER_COLOR_COUNT,
@@ -9,9 +9,9 @@ import {
   getCustomerTravelPoints,
   getQueueSlot,
   QUEUE_FRONT_FACING,
-} from '../config';
-import { createOrderLine, getOrderRemaining } from '../economy/goods';
-import { nextRandomBetween, nextRandomValue } from '../rng';
+} from '#/game/config';
+import { createOrderLine, getOrderRemaining } from '#/game/economy/goods';
+import { nextRandomBetween, nextRandomValue } from '#/game/rng';
 import type {
   CustomerPhase,
   CustomerState,
@@ -20,7 +20,7 @@ import type {
   OrderLine,
   ProductId,
   Vec2,
-} from '../types';
+} from '#/game/types';
 import { moveToward } from './motion';
 
 export interface CreateCustomerOptions {

@@ -18,8 +18,8 @@ import {
   POND_FEED_COOLDOWN_SECONDS,
   SILO_MAX_LEVEL,
   TRASH_MAX_LEVEL,
-} from '../../config';
-import { roundCurrency } from '../../economy';
+} from '#/game/config';
+import { roundCurrency } from '#/game/economy';
 import type {
   BuildingsState,
   CustomerState,
@@ -30,7 +30,7 @@ import type {
   ProductId,
   UpgradeLevels,
   WheatClumpState,
-} from '../../types';
+} from '#/game/types';
 import { clampInt, isRecord, readNonNegative } from './values';
 
 function readEmployee(raw: unknown, fallback: EmployeeState): EmployeeState {

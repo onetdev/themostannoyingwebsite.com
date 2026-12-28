@@ -4,7 +4,7 @@ import {
   getDerivedStats,
   getMilkStorageCapacity,
   MILK_INTERVAL_SECONDS,
-} from '../../game';
+} from '#/game';
 import {
   getDairyMilkingStatus,
   getProcessingBarStatuses,

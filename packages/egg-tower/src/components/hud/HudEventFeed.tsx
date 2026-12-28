@@ -1,8 +1,8 @@
 'use client';
 
 import { useCallback, useRef, useState } from 'react';
-import type { SimulationEvent } from '../../game';
-import { useTranslations } from '../../i18n/use-translations';
+import type { SimulationEvent } from '#/game';
+import { useTranslations } from '#/i18n/use-translations';
 
 /**
  * Transient UI ring buffer of the three most recent notable simulation events.

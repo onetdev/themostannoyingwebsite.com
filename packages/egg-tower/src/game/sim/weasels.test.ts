@@ -1,6 +1,6 @@
-import { DUSK, NOON } from '../clock';
-import { withChickenArea } from '../test-helpers';
-import type { GameState } from '../types';
+import { DUSK, NOON } from '#/game/clock';
+import { withChickenArea } from '#/game/test-helpers';
+import type { GameState } from '#/game/types';
 import { createInitialState } from './create-state';
 import { updateWeasels } from './weasels';
 

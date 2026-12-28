@@ -9,20 +9,24 @@ import {
   type GameState,
   KITCHEN_MAX_LEVEL,
   SILO_MAX_LEVEL,
-} from '../../game';
-import type { CustomerPool, CustomerView } from '../actors/customers';
-import type { EmployeeView, EmployeeViews } from '../actors/employees';
+} from '#/game';
+import type { CustomerPool, CustomerView } from '#/render/actors/customers';
+import type { EmployeeView, EmployeeViews } from '#/render/actors/employees';
 import type {
   Coop,
   Kitchen,
   QueueStand,
   TrashBin,
   Worker,
-} from '../models/buildings';
-import type { BakeryView, DairyView, SiloView } from '../models/buildings-farm';
-import type { DataCenterView } from '../models/datacenter';
-import type { FigureRig } from '../models/figures';
-import type { WeaselPool, WeaselView } from '../models/weasels';
+} from '#/render/models/buildings';
+import type {
+  BakeryView,
+  DairyView,
+  SiloView,
+} from '#/render/models/buildings-farm';
+import type { DataCenterView } from '#/render/models/datacenter';
+import type { FigureRig } from '#/render/models/figures';
+import type { WeaselPool, WeaselView } from '#/render/models/weasels';
 import type { GlbMount } from './glb-mount';
 import { createGlbMount } from './glb-mount';
 

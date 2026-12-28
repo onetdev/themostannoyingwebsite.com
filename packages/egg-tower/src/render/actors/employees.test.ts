@@ -1,9 +1,5 @@
-import {
-  AUTOMATION_ORDER,
-  createInitialState,
-  type GameState,
-} from '../../game';
-import { createFarmWorld } from '../core/world';
+import { AUTOMATION_ORDER, createInitialState, type GameState } from '#/game';
+import { createFarmWorld } from '#/render/core/world';
 import { createEmployeeViews, syncEmployees } from './employees';
 
 function hiredState(ids: readonly string[]): GameState {

@@ -8,7 +8,7 @@ import {
   NAV_WALK,
   type NavGrid,
   permissionsAt,
-} from '../../game';
+} from '#/game';
 
 /**
  * REDPILL navigation-permission layer: one InstancedMesh of quads, one per

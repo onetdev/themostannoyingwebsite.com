@@ -9,8 +9,8 @@ import {
   LOAN_OFFER_ORDER,
   LOAN_OFFERS,
   type LoanOfferId,
-} from '../../game';
-import { useTranslations } from '../../i18n/use-translations';
+} from '#/game';
+import { useTranslations } from '#/i18n/use-translations';
 import { type PanelProps, SectionCard } from './shared';
 
 type LoanOfferCardProps = PanelProps & {

@@ -1,7 +1,7 @@
 'use client';
 
-import { useTranslations } from '../../../i18n/use-translations';
-import type { PanelProps } from '../shared';
+import type { PanelProps } from '#/components/overlays/shared';
+import { useTranslations } from '#/i18n/use-translations';
 import { FateBar } from './fate-bar';
 import { FunnelBars, MilkFunnelBars } from './funnel';
 import { ProgressionChart } from './history-chart';

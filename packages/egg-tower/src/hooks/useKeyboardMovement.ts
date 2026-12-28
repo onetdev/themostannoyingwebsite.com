@@ -1,9 +1,9 @@
 'use client';
 
 import { type RefObject, useEffect, useRef } from 'react';
-import type { GameInput, GameState, Vec2 } from '../game';
-import { getCameraYaw } from '../render/camera/camera-state';
-import { isEditableTarget } from '../utils/editable-target';
+import type { GameInput, GameState, Vec2 } from '#/game';
+import { getCameraYaw } from '#/render/camera/camera-state';
+import { isEditableTarget } from '#/utils/editable-target';
 
 /**
  * Raw movement intents in **screen space**: `+x` is right on screen and `+z` is

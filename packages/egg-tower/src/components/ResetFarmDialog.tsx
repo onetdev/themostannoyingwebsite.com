@@ -2,7 +2,7 @@
 
 import { Button } from '@maw/ui-lib';
 import { useEffect, useRef } from 'react';
-import { useTranslations } from '../i18n/use-translations';
+import { useTranslations } from '#/i18n/use-translations';
 
 interface ResetFarmDialogProps {
   onCancel: () => void;

@@ -1,10 +1,10 @@
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import en from '../i18n/en';
+import en from '#/i18n/en';
 import {
   getShowcaseVariantName,
   SHOWCASE_ROWS,
-} from '../render/showcase/showcase-models';
+} from '#/render/showcase/showcase-models';
 import { AUTOMATION_ORDER, FARM_LAYOUT, GOALS, UPGRADE_ORDER } from './config';
 import { PAD_TILES } from './layout/tile-map';
 import { createInitialState } from './sim/create-state';

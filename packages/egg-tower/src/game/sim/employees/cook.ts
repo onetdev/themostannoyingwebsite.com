@@ -1,4 +1,3 @@
-import type { EmployeeState, GameState } from '../../types';
 import {
   ARRIVE_DISTANCE,
   employeeSpeed,
@@ -8,8 +7,9 @@ import {
   kitchenPoint,
   moveAlongPath,
   setDestination,
-} from '../sim-employees';
-import { hasKitchenWork } from '../sim-kitchen';
+} from '#/game/sim/sim-employees';
+import { hasKitchenWork } from '#/game/sim/sim-kitchen';
+import type { EmployeeState, GameState } from '#/game/types';
 
 function cookAtWindow(
   state: GameState,

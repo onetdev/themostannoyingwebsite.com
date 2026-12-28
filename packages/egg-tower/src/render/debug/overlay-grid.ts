@@ -4,9 +4,9 @@ import {
   TILE_SIZE,
   tileCenterX,
   tileCenterZ,
-} from '../../game';
-import type { FarmWorld } from '../core/world';
-import { GROUND_DEPTH, GROUND_WIDTH } from '../core/world';
+} from '#/game';
+import type { FarmWorld } from '#/render/core/world';
+import { GROUND_DEPTH, GROUND_WIDTH } from '#/render/core/world';
 import {
   GRID_LABEL_CELL_PIXELS,
   GRID_LABEL_FONT,

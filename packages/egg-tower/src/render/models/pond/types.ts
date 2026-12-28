@@ -1,9 +1,9 @@
 import type * as THREE from 'three';
-import type { DuckSwimState } from '../../actors/duck-swim';
-import type { FishSchoolState } from '../../actors/fish-school';
-import type { LabelCanvas } from '../../core/draw-sprite';
-import type { CanvasSprite } from '../../core/textures';
-import type { FarmWorld } from '../../core/world';
+import type { DuckSwimState } from '#/render/actors/duck-swim';
+import type { FishSchoolState } from '#/render/actors/fish-school';
+import type { LabelCanvas } from '#/render/core/draw-sprite';
+import type { CanvasSprite } from '#/render/core/textures';
+import type { FarmWorld } from '#/render/core/world';
 
 export interface PondFeedLabel {
   title: string;

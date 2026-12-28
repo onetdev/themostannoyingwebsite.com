@@ -1,6 +1,6 @@
-import { buildNavGrid, NAV_WALK, planPath } from '../nav';
-import type { GameState, Vec2 } from '../types';
-import { buildSurfaceMap } from '../world';
+import { buildNavGrid, NAV_WALK, planPath } from '#/game/nav';
+import type { GameState, Vec2 } from '#/game/types';
+import { buildSurfaceMap } from '#/game/world';
 import { resolveWorkerPositionForState, WORKER_RADIUS } from './collision';
 
 export function setWorkerTarget(state: GameState, target: Vec2): GameState {

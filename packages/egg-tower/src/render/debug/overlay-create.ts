@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { FARM_BOUNDS, WORKER_RADIUS } from '../../game';
-import { addMesh } from '../core/mesh';
-import type { FarmWorld } from '../core/world';
+import { FARM_BOUNDS, WORKER_RADIUS } from '#/game';
+import { addMesh } from '#/render/core/mesh';
+import type { FarmWorld } from '#/render/core/world';
 import {
   createGrid,
   createGridLabels,

@@ -1,17 +1,10 @@
-import { getDerivedStats } from '../../config';
+import { getDerivedStats } from '#/game/config';
 import {
   addStandProduct,
   getKitchenProduct,
   getStandRottenTotal,
   getStandTotal,
-} from '../../economy/goods';
-import type {
-  EmployeeState,
-  GameState,
-  ProductId,
-  SimulationEvent,
-  Vec2,
-} from '../../types';
+} from '#/game/economy/goods';
 import {
   ACTION_PAUSE,
   employeeSpace,
@@ -25,8 +18,15 @@ import {
   setDestination,
   standPoint,
   waitForPause,
-} from '../sim-employees';
-import { sellStandToCustomer } from '../sim-sales';
+} from '#/game/sim/sim-employees';
+import { sellStandToCustomer } from '#/game/sim/sim-sales';
+import type {
+  EmployeeState,
+  GameState,
+  ProductId,
+  SimulationEvent,
+  Vec2,
+} from '#/game/types';
 
 const RUNNER_SPECIALTY_PRODUCTS: readonly ProductId[] = [
   'bread',

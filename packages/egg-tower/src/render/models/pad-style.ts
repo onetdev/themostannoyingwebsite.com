@@ -36,7 +36,7 @@ import {
   type PurchaseStationKind,
   type UpgradeId,
   upgradeIdForStationId,
-} from '../../game';
+} from '#/game';
 
 export type PadTone = 'upgrade' | 'build' | 'storage' | 'crew' | 'action';
 

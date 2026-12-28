@@ -1,6 +1,6 @@
-import type { OrderLine, ProductId } from '../../game';
-import { clearLabelCanvas, type LabelCanvas } from '../core/draw-sprite';
-import { getWorldBarTone } from '../core/progress';
+import type { OrderLine, ProductId } from '#/game';
+import { clearLabelCanvas, type LabelCanvas } from '#/render/core/draw-sprite';
+import { getWorldBarTone } from '#/render/core/progress';
 
 export type OrderIconKind =
   'rawEgg' | 'cookedEgg' | 'bread' | 'milk' | 'cheese' | 'butter';

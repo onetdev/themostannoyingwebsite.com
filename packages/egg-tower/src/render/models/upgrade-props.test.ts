@@ -1,5 +1,5 @@
-import { createInitialState } from '../../game';
-import { createFarmWorld } from '../core/world';
+import { createInitialState } from '#/game';
+import { createFarmWorld } from '#/render/core/world';
 import { createUpgradeProps, syncUpgradeProps } from './upgrade-props';
 
 describe('upgrade props', () => {

@@ -8,14 +8,14 @@ import {
   MAX_STEP_SECONDS,
   type SimulationEvent,
   type Vec2,
-} from '../game';
-import { useTranslations } from '../i18n/use-translations';
+} from '#/game';
+import { useTranslations } from '#/i18n/use-translations';
 import {
   createFarmScene,
   type SceneHandle,
   type StationTitleResolver,
-} from '../render/scene';
-import { useClockControls } from '../stores/clock-controls';
+} from '#/render/scene';
+import { useClockControls } from '#/stores/clock-controls';
 
 export interface EggTowerSceneProps {
   stateRef: RefObject<GameState>;

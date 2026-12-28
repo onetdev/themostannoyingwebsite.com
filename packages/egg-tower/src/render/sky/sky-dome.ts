@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { DayNightLighting } from '../core/day-night';
+import type { DayNightLighting } from '#/render/core/day-night';
 
 /**
  * Gradient sky dome with procedural stars.

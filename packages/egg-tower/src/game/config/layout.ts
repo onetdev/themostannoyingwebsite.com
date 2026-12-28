@@ -6,12 +6,12 @@ import {
   tileCenterZ,
   tileRectCenter,
   tileRectToWorld,
-} from '../layout/grid';
+} from '#/game/layout/grid';
 import {
   DEFAULT_ISLAND_SEED,
   generateIslandLayout,
   getCustomerTravelSpan,
-} from '../layout/island-layout';
+} from '#/game/layout/island-layout';
 import {
   BARN_POINT_TILE,
   BARN_SILO_POINT_TILE,
@@ -30,8 +30,8 @@ import {
   TRASH_POINT_TILE,
   WHEAT_FIELD_ACTION_TILE,
   WORKER_START_TILE,
-} from '../layout/tile-map';
-import type { Vec2 } from '../types';
+} from '#/game/layout/tile-map';
+import type { Vec2 } from '#/game/types';
 
 export interface ColliderBox {
   minX: number;

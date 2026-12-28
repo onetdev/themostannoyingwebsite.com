@@ -1,6 +1,6 @@
 'use client';
 
-import type { GameState, SaleEvent, SimulationEvent } from '../game';
+import type { GameState, SaleEvent, SimulationEvent } from '#/game';
 import { type SfxEvent, sfx } from './engine';
 
 const THROTTLE_SECONDS = 0.45;

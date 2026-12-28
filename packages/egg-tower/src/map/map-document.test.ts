@@ -5,17 +5,17 @@ import {
   CATTLE_YARD_FENCE_RUNS,
   CHICKEN_GATE_RECT,
   CHICKEN_YARD_FENCE_RUNS,
-} from '../game/layout/fences';
+} from '#/game/layout/fences';
 import {
   DEFAULT_ISLAND_SEED,
   generateIslandLayout,
   getCustomerAreaRects,
-} from '../game/layout/island-layout';
+} from '#/game/layout/island-layout';
 import {
   FARM_MAP_TILE_EXTENTS,
   PERIMETER_FENCE_RUNS,
   TRUCK_GATE_TILE_RECT,
-} from '../game/layout/spatial';
+} from '#/game/layout/spatial';
 import {
   FARM_TILE_BOUNDS,
   GATE_TILE_RECT,
@@ -23,7 +23,7 @@ import {
   PAD_TILES,
   TILE_PATH_SEGMENTS,
   TILE_PLACEMENTS,
-} from '../game/layout/tile-map';
+} from '#/game/layout/tile-map';
 import { buildFarmMapDocument, getFarmYardTiles } from './map-document';
 import {
   getMapGeometry,

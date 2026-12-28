@@ -1,12 +1,12 @@
-import { getStorageTierCost } from '../../config';
-import type { GameState } from '../../types';
+import { getStorageTierCost } from '#/game/config';
 import {
   getBreadStoragePadPosition,
   getEggStoragePadPosition,
   getMilkStoragePadPosition,
   PURCHASE_PAD_RADIUS,
   type PurchaseStation,
-} from '../positions';
+} from '#/game/stations/positions';
+import type { GameState } from '#/game/types';
 
 export function eggStorageStation(
   state: GameState,

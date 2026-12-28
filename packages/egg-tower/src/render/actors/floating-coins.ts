@@ -1,14 +1,17 @@
 import { formatCurrency } from '@maw/utils/formatter';
 import * as THREE from 'three';
-import type { SaleEvent, TruckSoldEvent } from '../../game';
-import { registerBillboard } from '../camera/camera-state';
+import type { SaleEvent, TruckSoldEvent } from '#/game';
+import { registerBillboard } from '#/render/camera/camera-state';
 import {
   createLabelCanvas,
   createSpriteMesh,
   drawPill,
-} from '../core/draw-sprite';
-import { createCanvasSprite, refreshCanvasSprite } from '../core/textures';
-import type { FarmWorld } from '../core/world';
+} from '#/render/core/draw-sprite';
+import {
+  createCanvasSprite,
+  refreshCanvasSprite,
+} from '#/render/core/textures';
+import type { FarmWorld } from '#/render/core/world';
 
 interface WalletPopup {
   root: THREE.Group;

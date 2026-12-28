@@ -4,9 +4,9 @@ import {
   PERIMETER_FENCE_RUNS,
   type TileRect,
   tileRectToWorld,
-} from '../../game';
-import { addMesh } from '../core/mesh';
-import type { FarmWorld } from '../core/world';
+} from '#/game';
+import { addMesh } from '#/render/core/mesh';
+import type { FarmWorld } from '#/render/core/world';
 
 const FENCE_POST_SPACING = 1.9;
 const FENCE_POST_HEIGHT = 0.78;

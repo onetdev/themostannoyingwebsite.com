@@ -1,6 +1,6 @@
 import { mulberry32 } from '@maw/utils/random';
 import * as THREE from 'three';
-import type { SurfaceType } from '../../game';
+import type { SurfaceType } from '#/game';
 
 /**
  * Procedural texture atlas for the merged island mesh. One small canvas holds

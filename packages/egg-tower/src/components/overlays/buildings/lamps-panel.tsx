@@ -2,10 +2,10 @@
 
 import { Badge, Icon, Progress } from '@maw/ui-lib';
 import { formatCurrency } from '@maw/utils/formatter';
-import { LAMP_POSTS, LAMP_PRICE } from '../../../game';
-import { useTranslations } from '../../../i18n/use-translations';
-import { BankedPadRefund, SectionCard } from '../shared';
-import type { RefundablePanelProps } from '../upgrade-list';
+import { BankedPadRefund, SectionCard } from '#/components/overlays/shared';
+import type { RefundablePanelProps } from '#/components/overlays/upgrade-list';
+import { LAMP_POSTS, LAMP_PRICE } from '#/game';
+import { useTranslations } from '#/i18n/use-translations';
 import { LAMP_STATION_IDS } from './constants';
 
 function LampRow({

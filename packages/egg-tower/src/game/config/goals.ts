@@ -1,4 +1,4 @@
-import type { GameStats } from '../types';
+import type { GameStats } from '#/game/types';
 
 /** Lifetime stat a progression goal reads. */
 export type GoalStat = keyof GameStats;

@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { COOP_HOUSE_MODEL_OFFSET, FARM_LAYOUT, QUEUE_STAND } from '../../game';
-import { createZzzIndicator, type ZzzIndicator } from '../actors/zzz';
-import { addMesh } from '../core/mesh';
-import { createProgressBar, type ProgressBar } from '../core/progress';
-import type { FarmWorld } from '../core/world';
+import { COOP_HOUSE_MODEL_OFFSET, FARM_LAYOUT, QUEUE_STAND } from '#/game';
+import { createZzzIndicator, type ZzzIndicator } from '#/render/actors/zzz';
+import { addMesh } from '#/render/core/mesh';
+import { createProgressBar, type ProgressBar } from '#/render/core/progress';
+import type { FarmWorld } from '#/render/core/world';
 import {
   COOP_SIGN_Y,
   createChicken,

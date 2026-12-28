@@ -1,13 +1,13 @@
-import { TILE_PATH_RECTS } from '../layout/tile-map';
-import { getActiveObstacles, type RectObstacle } from '../sim/collision';
-import type { GameState, Vec2 } from '../types';
+import { TILE_PATH_RECTS } from '#/game/layout/tile-map';
+import { getActiveObstacles, type RectObstacle } from '#/game/sim/collision';
+import type { GameState, Vec2 } from '#/game/types';
 import {
   type CellPermissions,
   getBasePermissions,
   type SurfaceMap,
   type SurfaceType,
   surfaceAt,
-} from '../world';
+} from '#/game/world';
 
 /**
  * Unified navigation grid for the whole farm.

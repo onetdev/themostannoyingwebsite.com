@@ -2,13 +2,13 @@
 
 import { Icon } from '@maw/ui-lib';
 import { useEffect, useState } from 'react';
-import type { AutomationId, GameState, LoanOfferId } from '../game';
-import { getGoalStatus } from '../game';
-import { useTranslations } from '../i18n/use-translations';
+import type { AutomationId, GameState, LoanOfferId } from '#/game';
+import { getGoalStatus } from '#/game';
+import { useTranslations } from '#/i18n/use-translations';
 import {
   DEFAULT_MUSIC_VOLUME,
   DEFAULT_SFX_VOLUME,
-} from '../stores/volume-settings';
+} from '#/stores/volume-settings';
 import {
   GameInfoPanel,
   OVERLAY_PANELS,

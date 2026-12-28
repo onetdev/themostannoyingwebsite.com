@@ -5,16 +5,16 @@ import {
   type EmployeeGoal,
   type GameState,
   isEmployeeActive,
-} from '../../game';
-import { addMesh } from '../core/mesh';
-import type { FarmWorld } from '../core/world';
-import { createEggStack, type EggStack } from '../models/egg-stack';
-import { getEggSlotPosition } from '../models/egg-stack-layout';
+} from '#/game';
+import { addMesh } from '#/render/core/mesh';
+import type { FarmWorld } from '#/render/core/world';
+import { createEggStack, type EggStack } from '#/render/models/egg-stack';
+import { getEggSlotPosition } from '#/render/models/egg-stack-layout';
 import {
   animateFigure,
   createFigureRig,
   type FigureRig,
-} from '../models/figures';
+} from '#/render/models/figures';
 
 /** Actor shape: humanoid crew, tracked machine or the decorative cat. */
 export type EmployeeActorKind = 'humanoid' | 'machine' | 'cat';

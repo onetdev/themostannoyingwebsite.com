@@ -3,10 +3,10 @@ import {
   type IslandLayout,
   TRUCK_GATE_TILE_RECT,
   tileRectToWorld,
-} from '../../../game';
-import { addMesh } from '../../core/mesh';
-import { CUSTOMER_ROAD } from '../../core/road-layout';
-import type { FarmWorld } from '../../core/world';
+} from '#/game';
+import { addMesh } from '#/render/core/mesh';
+import { CUSTOMER_ROAD } from '#/render/core/road-layout';
+import type { FarmWorld } from '#/render/core/world';
 
 const TRUCK_GATE_BOUNDS = tileRectToWorld(TRUCK_GATE_TILE_RECT);
 

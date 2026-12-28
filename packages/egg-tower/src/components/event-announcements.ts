@@ -1,5 +1,5 @@
 import { formatCurrency } from '@maw/utils/formatter';
-import type { SimulationEvent } from '../game';
+import type { SimulationEvent } from '#/game';
 
 type Translate = (
   key: never,

@@ -2,8 +2,8 @@
 
 import { Badge, Button, Icon, Progress } from '@maw/ui-lib';
 import { formatCurrency } from '@maw/utils/formatter';
-import { getGoalAt, getGoalStatus } from '../../game';
-import { useTranslations } from '../../i18n/use-translations';
+import { getGoalAt, getGoalStatus } from '#/game';
+import { useTranslations } from '#/i18n/use-translations';
 import { type PanelProps, SectionCard } from './shared';
 
 function UpcomingGoals({ index }: { index: number }) {

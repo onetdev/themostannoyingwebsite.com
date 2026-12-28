@@ -1,4 +1,4 @@
-import type { GameState, Vec2 } from '../types';
+import type { GameState, Vec2 } from '#/game/types';
 import { getPurchaseStations } from './catalog';
 import type { PurchaseStation } from './positions';
 

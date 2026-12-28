@@ -1,12 +1,12 @@
-import { DAWN, wrapTimeOfDay } from '../../clock';
+import { DAWN, wrapTimeOfDay } from '#/game/clock';
 import {
   AUTOMATION_ORDER,
   createDefaultAutomation,
   createDefaultUpgrades,
   UPGRADE_DEFINITIONS,
   type UpgradeId,
-} from '../../config';
-import type { AutomationState, GameState, UpgradeLevels } from '../../types';
+} from '#/game/config';
+import type { AutomationState, GameState, UpgradeLevels } from '#/game/types';
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);

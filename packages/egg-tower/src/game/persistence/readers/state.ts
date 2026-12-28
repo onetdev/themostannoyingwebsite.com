@@ -4,8 +4,8 @@ import {
   getHenCapacity,
   LOAN_OFFER_ORDER,
   LOAN_OFFERS,
-} from '../../config';
-import { roundCurrency } from '../../economy';
+} from '#/game/config';
+import { roundCurrency } from '#/game/economy';
 import {
   createStatHistory,
   decodeStatHistory,
@@ -14,7 +14,7 @@ import {
   STAT_HISTORY_SAMPLE_SECONDS,
   type StatHistoryTotals,
   type StatSnapshot,
-} from '../../stats-history';
+} from '#/game/stats-history';
 import type {
   AccountingState,
   CoopState,
@@ -22,7 +22,7 @@ import type {
   GameState,
   LoanOfferId,
   LoanState,
-} from '../../types';
+} from '#/game/types';
 import { clampInt, isRecord, readCoordinate, readNonNegative } from './values';
 
 function isLoanOfferId(value: unknown): value is LoanOfferId {

@@ -1,6 +1,6 @@
-import { getDerivedStats, MAX_STEP_SECONDS } from '../config';
-import { place, stepMany, withBarn } from '../test-helpers';
-import type { CustomerState, GameState, ProductId } from '../types';
+import { getDerivedStats, MAX_STEP_SECONDS } from '#/game/config';
+import { place, stepMany, withBarn } from '#/game/test-helpers';
+import type { CustomerState, GameState, ProductId } from '#/game/types';
 import { createInitialState } from './create-state';
 import {
   buildCustomerOrder,

@@ -9,9 +9,9 @@ import {
   WEASEL_FIRST_INTERVAL,
   WHEAT_HAND_PICK_YIELD,
   WHEAT_PER_CUT,
-} from '../config';
-import { withChickenArea } from '../test-helpers';
-import type { GameState } from '../types';
+} from '#/game/config';
+import { withChickenArea } from '#/game/test-helpers';
+import type { GameState } from '#/game/types';
 import { createInitialState } from './create-state';
 import {
   collectMilkAtDairy,

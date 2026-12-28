@@ -2,15 +2,15 @@ import {
   getDerivedStats,
   getPurchaseBankRampMultiplier,
   PURCHASE_DWELL_SECONDS,
-} from '../config';
-import { createInitialState } from '../sim/create-state';
+} from '#/game/config';
+import { createInitialState } from '#/game/sim/create-state';
 import {
   getPurchaseStations,
   getStationBank,
   refundPurchasePad,
-} from '../stations';
-import { place, stepMany } from '../test-helpers';
-import type { ProductId, UpgradeLevels } from '../types';
+} from '#/game/stations';
+import { place, stepMany } from '#/game/test-helpers';
+import type { ProductId, UpgradeLevels } from '#/game/types';
 import {
   applySaleProceeds,
   DATA_CENTER_PRICE_MULTIPLIER_PER_LEVEL,

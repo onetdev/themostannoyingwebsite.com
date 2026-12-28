@@ -4,8 +4,8 @@ import {
   POND_FEED_CRUMB_COUNT,
   POND_FEED_DWELL_SECONDS,
   POND_FEED_RADIUS,
-} from '../config';
-import type { GameState, SimulationEvent } from '../types';
+} from '#/game/config';
+import type { GameState, SimulationEvent } from '#/game/types';
 
 /**
  * Advances the pier-end feeding spot. The worker pays one carried wheat after

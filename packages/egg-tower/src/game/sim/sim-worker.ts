@@ -7,8 +7,8 @@ import {
   INTERACTION_RADIUS,
   STATION_POINTS,
   TRASH_INTERACTION_RADIUS,
-} from '../config';
-import type { GameInput, GameState, SimulationEvent, Vec2 } from '../types';
+} from '#/game/config';
+import type { GameInput, GameState, SimulationEvent, Vec2 } from '#/game/types';
 import { resolveWorkerPositionForState } from './collision';
 import {
   collectMilkAtDairy,

@@ -1,5 +1,5 @@
 import { formatCurrency } from '@maw/utils/formatter';
-import type { PurchaseStation } from '../../game';
+import type { PurchaseStation } from '#/game';
 
 export interface StationLabel {
   title: string;

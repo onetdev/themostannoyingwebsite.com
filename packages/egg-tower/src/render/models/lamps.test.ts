@@ -1,5 +1,5 @@
-import { LAMP_POSTS } from '../../game';
-import { createFarmWorld } from '../core/world';
+import { LAMP_POSTS } from '#/game';
+import { createFarmWorld } from '#/render/core/world';
 import { createLamps, syncLamps } from './lamps';
 
 const ALL_BUILT = Array.from({ length: LAMP_POSTS.length }, () => true);

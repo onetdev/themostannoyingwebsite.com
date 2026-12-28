@@ -3,8 +3,8 @@ import {
   getDerivedStats,
   getDerivedStatsForState,
   getTrashCapacity,
-} from '../config';
-import type { CoopState, GameState } from '../types';
+} from '#/game/config';
+import type { CoopState, GameState } from '#/game/types';
 import { ageCarriedEggs, stepRot, stepStockPairRot } from './rot';
 
 function updateCarryRot(
