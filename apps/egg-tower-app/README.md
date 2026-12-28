@@ -5,9 +5,10 @@ Next.js, no app stores, no Content API, no telemetry. It exists to develop and
 verify the game package on its own (standalone boundary canary).
 
 The GLB models and teaser assets are owned by `@maw/egg-tower` under
-`packages/egg-tower/assets/dist`. A small plugin in `vite.config.ts` serves
-`/assets/egg-tower/**` from there in dev and copies it into `dist/assets/egg-tower/`
-on build; nothing is duplicated or symlinked across apps.
+`packages/egg-tower/assets/dist`. `assets:copy` copies them into
+`public/assets/egg-tower/` (gitignored) before dev and build, so Vite serves and
+bundles them as ordinary static files; nothing is duplicated or symlinked across
+apps.
 
 ## Running
 

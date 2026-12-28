@@ -203,9 +203,10 @@ egg-tower/
 - Authored models live under `packages/egg-tower/assets/dist/models/`
   (1 unit = 1 world unit, +Z forward, origin at feet/base); `assets/source/`
   holds the Blender master and `assets/dist/` also holds the teaser assets.
-  Hosts serve `assets/dist/` at `/assets/egg-tower/**`: the Vite harness maps
-  it with a small plugin (dev middleware + build copy), and the web app copies
-  it into its own `public/` on build and streams it in dev.
+  Hosts serve `assets/dist/` at `/assets/egg-tower/**` by copying it into their
+  `public/` before dev and build: the web app via
+  `build:egg-tower-assets`, the Vite harness via `assets:copy`. Nothing is
+  served from the package at runtime.
 - `render/glb/gltf.ts` wraps `GLTFLoader`: caches prototypes, converts glTF
   `MeshStandardMaterial` to banded `MeshToonMaterial`, and hands out cloned
   instances with reference-counted disposal.

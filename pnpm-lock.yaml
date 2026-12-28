@@ -386,6 +386,9 @@ importers:
       tailwindcss:
         specifier: 'catalog:'
         version: 4.3.5
+      tsx:
+        specifier: 'catalog:'
+        version: 4.23.16
       typescript:
         specifier: 'catalog:'
         version: 7.0.2

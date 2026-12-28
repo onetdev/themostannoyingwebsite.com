@@ -4,8 +4,10 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite --port 3002 --strictPort",
-    "build": "vite build",
+    "assets:clean": "tsx ./scripts/copy-assets.ts --remove",
+    "assets:copy": "tsx ./scripts/copy-assets.ts",
+    "dev": "pnpm run assets:copy && vite --port 3002 --strictPort",
+    "build": "pnpm run assets:copy && vite build",
     "check-types": "tsc --noEmit",
     "lint": "biome check .",
     "format": "biome format --write .",
@@ -27,6 +29,7 @@
     "@types/react-dom": "catalog:",
     "postcss": "^8.5.35",
     "tailwindcss": "catalog:",
+    "tsx": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:"
   }

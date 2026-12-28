@@ -48,14 +48,15 @@ workspace packages; this is the first product feature to cross that line.
    package owns its runtime and source assets (`packages/egg-tower/assets/dist/**`,
    including GLBs and teasers, plus `assets/source/models.blend` and the
    model export/verify scripts). Hosts serve those paths `/assets/egg-tower/**`
-   from the package: the web app copies them into its `public/` on build and
-   streams them from the package through a dev-only route handler; the Vite
-   harness serves and copies them through a small plugin. The game package's Tailwind
+   by copying `assets/dist/` into their `public/` before dev and build: the web
+   app via `build:egg-tower-assets`, the Vite harness via `assets:copy`. Nothing
+   is served from the package at runtime. The game package's Tailwind
    classes are scanned through an `@source` entry in `apps/web/src/app/global.css`.
 5. **`apps/egg-tower-app` is a local isolation harness.** A Vite + React app
-   mounts the package with `IntlProvider` and in-memory sound state and serves
-   `/assets/egg-tower/**` from the package's `assets/dist` directory. It is a
-   boundary canary and local dev surface, not a deployed site.
+   mounts the package with `IntlProvider` and in-memory sound state and copies
+   `/assets/egg-tower/**` from the package's `assets/dist` directory into its
+   `public/` before dev and build. It is a boundary canary and local dev
+   surface, not a deployed site.
 6. **The web index imports the package i18n via its public export.** The web
    app's English bundle imports `@maw/egg-tower/i18n`. The Content API extractor
    currently bundles `apps/web/src/i18n/messages/en/index.ts` with only the `@`

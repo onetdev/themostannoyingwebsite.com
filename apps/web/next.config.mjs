@@ -32,17 +32,6 @@ const nextConfig = {
     ],
   },
   pageExtensions: ['js', 'jsx', 'ts', 'tsx'],
-  async rewrites() {
-    return [
-      {
-        // Dev only: assets owned by @maw/egg-tower are streamed by the route
-        // handler. Builds copy them into public/ first, and public files take
-        // precedence over afterFiles rewrites.
-        source: '/assets/egg-tower/:path*',
-        destination: '/egg-tower-assets/:path*',
-      },
-    ];
-  },
   experimental: {
     // Root layout lives at `[locale]`, so unmatched URLs need a global 404.
     globalNotFound: true,
