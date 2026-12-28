@@ -2,7 +2,6 @@
 
 import { jitter } from '#/audio/sfx/constants';
 import { noises, tones, unlockBuilding } from '#/audio/sfx/helpers';
-
 import type { SoundBuilder, ToneRow } from '#/audio/sfx/types';
 
 export const BUILDINGS_RECIPES = {

@@ -9,6 +9,7 @@ import {
   type NavWorld,
   seededUnit,
 } from '#/game/nav/subgrid';
+
 /** Physical body radius used when keeping the duck off the bank and pier. */
 export const DUCK_BODY_RADIUS = 0.26;
 /** Inset from the pond's elliptical water edge so the duck never clips the rim. */

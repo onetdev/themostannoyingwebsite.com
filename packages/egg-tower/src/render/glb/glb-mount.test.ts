@@ -1,11 +1,12 @@
 import * as THREE from 'three';
-import { createGlbMount } from './glb-mount';
 
 const acquireGltfModel = jest.fn();
 
 jest.mock('./gltf', () => ({
   acquireGltfModel: (...args: unknown[]) => acquireGltfModel(...args),
 }));
+
+import { createGlbMount } from './glb-mount';
 
 /** Mirrors the authored GLB layout: a single named root with model children. */
 function exportedModel(): {

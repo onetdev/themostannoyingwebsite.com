@@ -9,6 +9,7 @@ import {
   planChickenRoute,
   snapToChickenFreeCell,
 } from './chicken-nav';
+
 export interface ChickenWaypoint {
   x: number;
   z: number;

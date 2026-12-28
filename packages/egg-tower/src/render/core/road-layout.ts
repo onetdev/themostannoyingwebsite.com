@@ -7,6 +7,7 @@ import {
   type IslandLayout,
 } from '#/game';
 import { tileRectToWorld } from '#/game/layout/grid';
+
 /**
  * South customer area: the paved customer row between the fence and the road,
  * then the two-lane vehicle road. Every value derives from the shared map tile

@@ -1,10 +1,10 @@
 /**
  * @jest-environment jsdom
  */
+import '@testing-library/jest-dom';
 import { act, render } from '@testing-library/react';
 import { createInitialState, type GameInput, type GameState } from '#/game';
 import { EggTowerScene } from './EggTowerScene';
-import '@testing-library/jest-dom';
 
 jest.mock('use-intl', () => ({
   useTranslations: () => (key: string) => key,

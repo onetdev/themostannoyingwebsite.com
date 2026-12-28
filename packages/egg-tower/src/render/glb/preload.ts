@@ -1,4 +1,5 @@
 import { GLB_MODEL_NAMES } from './model-names';
+
 /**
  * Preloads every authored GLB behind the loading screen so the first scene
  * sync mounts models immediately instead of fetching them during gameplay.
