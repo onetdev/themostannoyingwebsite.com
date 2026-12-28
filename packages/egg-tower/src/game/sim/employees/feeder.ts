@@ -7,6 +7,7 @@ import {
   idle,
   moveAlongPath,
   setDestination,
+  setEmployeeGoal,
   siloPoint,
   waitForPause,
 } from '#/game/sim/sim-employees';
@@ -74,7 +75,7 @@ function routeToYard(
     return;
   }
   employee.targetCoop = yard;
-  employee.goal = 'feeder-deliver';
+  setEmployeeGoal(employee, 'feeder-deliver');
   employee.timer = 0;
   setDestination(employee, gate, state);
 }
@@ -97,7 +98,7 @@ function startFeederGoal(state: GameState, employee: EmployeeState): void {
     idle(employee);
     return;
   }
-  employee.goal = 'load-silo';
+  setEmployeeGoal(employee, 'load-silo');
   employee.timer = 0;
   setDestination(employee, siloPoint(), state);
 }
@@ -172,7 +173,7 @@ function stepFeederUnload(
   // Cosmetic drop at the gate; production already runs off the silo stock.
   employee.carriedWheat = 0;
   employee.targetCoop = otherYard(employee.targetCoop);
-  employee.goal = 'load-silo';
+  setEmployeeGoal(employee, 'load-silo');
   employee.timer = 0;
   setDestination(employee, siloPoint(), state);
 }

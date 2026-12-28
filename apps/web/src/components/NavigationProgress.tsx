@@ -5,14 +5,17 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { shouldTrackNavigation } from '@/platform/navigation/progress/detect';
 import {
+  isNavigationPhaseVisible,
+  type NavigationProgressPhase,
+  transitionNavigationPhase,
+} from '@/platform/navigation/progress/state-machine/phase';
+import {
   completeNavigation,
   getNavigationProgressServerSnapshot,
   getNavigationProgressSnapshot,
   startNavigation,
   subscribeToNavigationProgress,
 } from '@/platform/navigation/progress/store';
-
-type Phase = 'idle' | 'pending' | 'trickling' | 'completing' | 'fading';
 
 /** Delay before showing the bar, so prefetched/instant navigations never flash. */
 const SHOW_DELAY_MS = 200;
@@ -22,9 +25,6 @@ const SNAP_MS = 200;
 const FADE_MS = 200;
 /** Cancelled or blocked navigations must not leave the bar on screen. */
 const SAFETY_TIMEOUT_MS = 10_000;
-
-const isVisible = (phase: Phase): boolean =>
-  phase === 'trickling' || phase === 'completing';
 
 const currentSearch = (searchParams: URLSearchParams): string =>
   searchParams.toString();
@@ -50,7 +50,7 @@ export function NavigationProgress() {
   const pathname = usePathname();
   const search = currentSearch(useSearchParams());
   const route = `${pathname}?${search}`;
-  const [phase, setPhase] = useState<Phase>('idle');
+  const [phase, setPhase] = useState<NavigationProgressPhase>('idle');
   const routeRef = useRef(route);
   const locationRef = useRef({ pathname, search });
 
@@ -65,10 +65,12 @@ export function NavigationProgress() {
       return;
     }
 
-    setPhase((current) => (current === 'trickling' ? current : 'pending'));
+    setPhase((current) =>
+      transitionNavigationPhase(current, 'NAVIGATION_STARTED'),
+    );
 
     const showTimer = window.setTimeout(
-      () => setPhase('trickling'),
+      () => setPhase((current) => transitionNavigationPhase(current, 'SHOW')),
       SHOW_DELAY_MS,
     );
     const safetyTimer = window.setTimeout(
@@ -97,17 +99,9 @@ export function NavigationProgress() {
       return;
     }
 
-    setPhase((current) => {
-      if (current === 'pending') {
-        return 'idle';
-      }
-
-      if (current === 'trickling') {
-        return 'completing';
-      }
-
-      return current;
-    });
+    setPhase((current) =>
+      transitionNavigationPhase(current, 'NAVIGATION_SETTLED'),
+    );
   }, [status]);
 
   // Run the finishing sequence: snap to 100%, then fade out.
@@ -116,9 +110,9 @@ export function NavigationProgress() {
       return;
     }
 
-    const nextPhase = phase === 'completing' ? 'fading' : 'idle';
+    const event = phase === 'completing' ? 'SNAP_DONE' : 'FADE_DONE';
     const timer = window.setTimeout(
-      () => setPhase(nextPhase),
+      () => setPhase((current) => transitionNavigationPhase(current, event)),
       phase === 'completing' ? SNAP_MS : FADE_MS,
     );
 
@@ -164,7 +158,7 @@ export function NavigationProgress() {
       aria-hidden="true"
       className={clsx(
         'pointer-events-none fixed inset-x-0 top-0 z-[60] h-0.5 transition-opacity duration-200 motion-reduce:transition-none',
-        isVisible(phase) ? 'opacity-100' : 'opacity-0',
+        isNavigationPhaseVisible(phase) ? 'opacity-100' : 'opacity-0',
       )}
     >
       <div

@@ -17,11 +17,15 @@ import {
   type LoginFormData,
   type User,
 } from '../schemas';
+import {
+  type LoginStage,
+  transitionLoginStage,
+} from '../state-machine/login-stage';
 import type { LoginUseCaseParams } from '../types';
 import { useAuthFormError } from './useAuthFormError';
 import { useAuthService } from './useAuthService';
 
-export type LoginStage = 'credentials' | 'twoFactor' | 'captcha';
+export type { LoginStage };
 
 const getDefaultValues = (): LoginFormData => ({
   email: '',
@@ -88,7 +92,7 @@ export function useLoginForm({ onSuccess }: UseLoginFormProps = {}) {
   const startOver = useCallback(() => {
     clearConnectTimer();
     setConnectingProvider(null);
-    setStage('credentials');
+    setStage((current) => transitionLoginStage(current, 'RESET'));
     reset(getDefaultValues());
   }, [clearConnectTimer, reset]);
 
@@ -103,7 +107,9 @@ export function useLoginForm({ onSuccess }: UseLoginFormProps = {}) {
         ? await trigger(['email', 'password'])
         : await trigger('email');
       if (isValid) {
-        setStage('twoFactor');
+        setStage((current) =>
+          transitionLoginStage(current, 'CREDENTIALS_VALIDATED'),
+        );
       }
       return;
     }
@@ -111,7 +117,9 @@ export function useLoginForm({ onSuccess }: UseLoginFormProps = {}) {
     if (stage === 'twoFactor') {
       const isValid = await trigger('otp');
       if (isValid) {
-        setStage('captcha');
+        setStage((current) =>
+          transitionLoginStage(current, 'TWO_FACTOR_VALIDATED'),
+        );
       }
     }
   }, [getValues, stage, trigger]);

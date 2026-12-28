@@ -19,6 +19,7 @@ import { nextRandomBetween } from '#/game/rng';
 import type { GameState, SimulationEvent, Vec2 } from '#/game/types';
 import { moveToward } from './motion';
 import { emptyTrashBin } from './sim-rot';
+import { transitionPickupTruckPhase } from './state-machine/truck-phase';
 
 /**
  * True while a hired employee is standing directly ahead of the moving truck.
@@ -84,7 +85,7 @@ function departTruck(state: GameState, events: SimulationEvent[]): void {
       z: truck.z,
     });
   }
-  truck.phase = 'leaving';
+  truck.phase = transitionPickupTruckPhase(truck.phase, 'DEPART');
   truck.loadTimer = 0;
 }
 
@@ -174,7 +175,10 @@ export function updateTruck(
       if (truck.nextArrivalTimer > 0) {
         return;
       }
-      truck.phase = 'arriving';
+      truck.phase = transitionPickupTruckPhase(
+        truck.phase,
+        'ARRIVAL_TIMER_ELAPSED',
+      );
       truck.x = PICKUP_TRUCK_OFFSCREEN.x;
       truck.z = PICKUP_TRUCK_OFFSCREEN.z;
       // The truck backs in through the gate so its cab faces the road south.
@@ -196,7 +200,7 @@ export function updateTruck(
           PICKUP_TRUCK_PARKED_FACING,
         )
       ) {
-        truck.phase = 'parked';
+        truck.phase = transitionPickupTruckPhase(truck.phase, 'ARRIVED');
         truck.phaseTimer = PICKUP_TRUCK_PARK_SECONDS;
         // Every truck visit empties the trash bin.
         emptyTrashBin(state);
@@ -211,7 +215,10 @@ export function updateTruck(
     case 'parked': {
       truck.phaseTimer -= dt;
       if (truck.phaseTimer <= 0) {
-        truck.phase = 'loading';
+        truck.phase = transitionPickupTruckPhase(
+          truck.phase,
+          'PARK_TIMER_ELAPSED',
+        );
         truck.phaseTimer = 0;
         truck.loadTimer = 0;
       }
@@ -238,7 +245,7 @@ export function updateTruck(
           PICKUP_TRUCK_PARKED_FACING,
         )
       ) {
-        truck.phase = 'away';
+        truck.phase = transitionPickupTruckPhase(truck.phase, 'LEFT_FIELD');
         truck.loadRaw = 0;
         truck.loadCooked = 0;
         scheduleNextArrival(state);

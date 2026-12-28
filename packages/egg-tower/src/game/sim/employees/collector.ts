@@ -12,6 +12,7 @@ import {
   kitchenPoint,
   moveAlongPath,
   setDestination,
+  setEmployeeGoal,
   waitForPause,
 } from '#/game/sim/sim-employees';
 import type { EmployeeState, GameState, SimulationEvent } from '#/game/types';
@@ -91,7 +92,7 @@ function deliverToKitchen(
 }
 
 function nextCollectorGoal(state: GameState, employee: EmployeeState): void {
-  employee.goal = 'deliver-kitchen';
+  setEmployeeGoal(employee, 'deliver-kitchen');
   employee.timer = ACTION_PAUSE;
   setDestination(employee, kitchenPoint(), state);
 }
@@ -113,7 +114,7 @@ function startCollectorGoal(
   if (coopIndex < 0) {
     return;
   }
-  employee.goal = 'collect';
+  setEmployeeGoal(employee, 'collect');
   employee.targetCoop = coopIndex;
   const coop = state.coops[coopIndex];
   if (coop) {
@@ -145,13 +146,16 @@ const stepCollectorDelivering: EmployeeStep = (state, employee, dt, events) => {
   }
   if (employee.goal === 'deliver-kitchen') {
     deliverToKitchen(state, employee, events);
-    employee.goal = employee.carriedRaw > 0 ? 'deliver-kitchen' : 'idle';
+    setEmployeeGoal(
+      employee,
+      employee.carriedRaw > 0 ? 'deliver-kitchen' : 'idle',
+    );
     if (employee.carriedRaw > 0) {
       employee.timer = ACTION_PAUSE;
     }
     return;
   }
-  employee.goal = 'idle';
+  setEmployeeGoal(employee, 'idle');
   employee.timer = ACTION_PAUSE;
 };
 

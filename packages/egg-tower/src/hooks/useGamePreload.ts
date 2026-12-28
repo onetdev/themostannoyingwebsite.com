@@ -4,6 +4,11 @@ import { useEffect, useState } from 'react';
 import { AUDIO_PRELOAD_TOTAL, music, preloadAudio } from '#/audio';
 import { GLB_MODEL_NAMES } from '#/render/glb/model-names';
 import { preloadGltfModels } from '#/render/glb/preload';
+import {
+  isPreloadUnlocked,
+  type PreloadStatus,
+  transitionPreloadStatus,
+} from '../state-machine/preload';
 
 export type GamePreloadStage = 'sfx' | 'music' | 'models';
 
@@ -15,6 +20,7 @@ export interface GamePreloadProgress {
 
 export interface GamePreloadState {
   progress: GamePreloadProgress | null;
+  status: PreloadStatus;
   isPreloaded: boolean;
   isFailed: boolean;
 }
@@ -33,8 +39,9 @@ const PRELOAD_SAFETY_TIMEOUT_MS = 8_000;
  */
 export function useGamePreload(): GamePreloadState {
   const [progress, setProgress] = useState<GamePreloadProgress | null>(null);
-  const [isPreloaded, setIsPreloaded] = useState(false);
-  const [isFailed, setIsFailed] = useState(false);
+  const [status, setStatus] = useState<PreloadStatus>('loading');
+  const isPreloaded = isPreloadUnlocked(status);
+  const isFailed = status === 'failed';
 
   useEffect(() => {
     if (typeof window === 'undefined') {
@@ -43,7 +50,9 @@ export function useGamePreload(): GamePreloadState {
     let cancelled = false;
     const timeout = window.setTimeout(() => {
       if (!cancelled) {
-        setIsPreloaded(true);
+        setStatus((current) =>
+          transitionPreloadStatus(current, 'SAFETY_TIMEOUT'),
+        );
       }
     }, PRELOAD_SAFETY_TIMEOUT_MS);
 
@@ -65,10 +74,12 @@ export function useGamePreload(): GamePreloadState {
       if (cancelled) {
         return;
       }
-      if (!audioResult.ok) {
-        setIsFailed(true);
-      }
-      setIsPreloaded(true);
+      setStatus((current) =>
+        transitionPreloadStatus(
+          current,
+          audioResult.ok ? 'PRELOAD_SUCCEEDED' : 'PRELOAD_FAILED',
+        ),
+      );
     });
 
     return () => {
@@ -83,5 +94,5 @@ export function useGamePreload(): GamePreloadState {
     }
   }, [isPreloaded]);
 
-  return { progress, isPreloaded, isFailed };
+  return { progress, status, isPreloaded, isFailed };
 }

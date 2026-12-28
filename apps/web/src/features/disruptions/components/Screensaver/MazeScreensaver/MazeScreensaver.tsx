@@ -12,6 +12,10 @@ import {
 import { useEffect, useRef } from 'react';
 import { emit } from '@/platform/events/event-bus';
 import { useAppConfigContext } from '@/platform/react';
+import {
+  type MazeMoveMode,
+  transitionMazeMoveMode,
+} from '../../../state-machine/maze-move';
 import { MAZE_24 } from './data';
 import { forEachCell } from './grid';
 import { texturedFragment, texturedVertex } from './shaders';
@@ -170,7 +174,7 @@ export function MazeScreensaver() {
       cx: 0,
       cz: 0,
       dir: 0,
-      mode: 'idle' as 'idle' | 'moving' | 'rotating',
+      mode: 'idle' as MazeMoveMode,
       startTime: 0,
       startRot: 0,
       targetRot: 0,
@@ -264,7 +268,10 @@ export function MazeScreensaver() {
         }
 
         if (nextDir !== moveState.dir) {
-          moveState.mode = 'rotating';
+          moveState.mode = transitionMazeMoveMode(
+            moveState.mode,
+            'BEGIN_ROTATE',
+          );
           moveState.startTime = t;
           moveState.startRot = camera.rotation.y;
 
@@ -276,7 +283,7 @@ export function MazeScreensaver() {
           moveState.targetRot = targetYaw;
           moveState.dir = nextDir;
         } else {
-          moveState.mode = 'moving';
+          moveState.mode = transitionMazeMoveMode(moveState.mode, 'BEGIN_MOVE');
           moveState.startTime = t;
           moveState.startPos = [camera.position.x, camera.position.z];
 
@@ -298,7 +305,12 @@ export function MazeScreensaver() {
         camera.rotation.y =
           moveState.startRot +
           (moveState.targetRot - moveState.startRot) * progress;
-        if (progress >= 1) moveState.mode = 'idle';
+        if (progress >= 1) {
+          moveState.mode = transitionMazeMoveMode(
+            moveState.mode,
+            'FINISH_MOVE',
+          );
+        }
       }
 
       if (moveState.mode === 'moving') {
@@ -318,7 +330,10 @@ export function MazeScreensaver() {
           Math.abs(Math.sin(progress * Math.PI * 2)) * STEP_BOB_HEIGHT;
 
         if (progress >= 1) {
-          moveState.mode = 'idle';
+          moveState.mode = transitionMazeMoveMode(
+            moveState.mode,
+            'FINISH_MOVE',
+          );
           camera.position.y = 0;
 
           const isSpecial =

@@ -1,4 +1,11 @@
 import { create } from 'zustand';
+import {
+  type ClockPhase,
+  isClockPausedPhase,
+  transitionClockPhase,
+} from '../state-machine/clock-controls';
+
+export type { ClockPhase };
 
 /**
  * Transient playback controls (pause + speed multiplier). Deliberately kept
@@ -8,6 +15,8 @@ import { create } from 'zustand';
 export type GameSpeed = 1 | 2 | 3;
 
 interface ClockControlsState {
+  phase: ClockPhase;
+  /** Derived: the player paused manually or an overlay auto-paused. */
   isPaused: boolean;
   speed: GameSpeed;
   /** True while auto-paused because an overlay/modal is open. */
@@ -24,14 +33,27 @@ interface ClockControlsState {
   isPausedNow: () => boolean;
 }
 
+const pausedFields = (phase: ClockPhase) => ({
+  phase,
+  isPaused: phase === 'paused',
+  isAutoPaused: phase === 'auto-paused',
+});
+
 export const useClockControls = create<ClockControlsState>((set, get) => ({
-  isPaused: false,
+  ...pausedFields('running'),
   speed: 1,
-  isAutoPaused: false,
   isOverlayOpen: false,
   speedBeforeAutoPause: 1,
-  setPaused: (paused) => set({ isPaused: paused }),
-  togglePaused: () => set((state) => ({ isPaused: !state.isPaused })),
+  setPaused: (paused) =>
+    set((state) =>
+      pausedFields(
+        transitionClockPhase(state.phase, { type: 'SET_PAUSED', paused }),
+      ),
+    ),
+  togglePaused: () =>
+    set((state) =>
+      pausedFields(transitionClockPhase(state.phase, { type: 'TOGGLE_PAUSE' })),
+    ),
   setSpeed: (speed) => set({ speed }),
   cycleSpeed: () =>
     set((state) => ({
@@ -45,19 +67,20 @@ export const useClockControls = create<ClockControlsState>((set, get) => ({
       if (open) {
         // Auto-pause on overlay open; remember the player's speed for restore.
         return {
+          ...pausedFields(
+            transitionClockPhase(state.phase, { type: 'OVERLAY_OPENED' }),
+          ),
           isOverlayOpen: true,
-          isAutoPaused: true,
           speedBeforeAutoPause: state.speed,
         };
       }
       return {
+        ...pausedFields(
+          transitionClockPhase(state.phase, { type: 'OVERLAY_CLOSED' }),
+        ),
         isOverlayOpen: false,
-        isAutoPaused: false,
         speed: state.speedBeforeAutoPause,
       };
     }),
-  isPausedNow: () => {
-    const state = get();
-    return state.isPaused || state.isAutoPaused;
-  },
+  isPausedNow: () => isClockPausedPhase(get().phase),
 }));

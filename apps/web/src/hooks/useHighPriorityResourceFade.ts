@@ -3,8 +3,10 @@
 import { type TransitionEvent, useCallback, useEffect, useState } from 'react';
 import { useHasHighPriorityResource } from '@/platform/events/runtime-resources';
 import { useRuntimeStore } from '@/stores';
-
-type FadePhase = 'visible' | 'fading-out' | 'hidden' | 'entering';
+import {
+  type FadePhase,
+  transitionFadePhase,
+} from './state-machine/resource-fade';
 
 export interface HighPriorityResourceFade {
   /** True until the fade-out transition finishes; then the consumer unmounts. */
@@ -33,17 +35,13 @@ export function useHighPriorityResourceFade({
   const [phase, setPhase] = useState<FadePhase>('visible');
 
   useEffect(() => {
-    if (isActive) {
-      setPhase((current) => {
-        if (current === 'hidden') return current;
-        return isReducedMotion ? 'hidden' : 'fading-out';
-      });
-      return;
-    }
-    setPhase((current) => {
-      if (current === 'visible') return current;
-      return isReducedMotion ? 'visible' : 'entering';
-    });
+    setPhase((current) =>
+      transitionFadePhase(current, {
+        type: 'ACTIVE_CHANGED',
+        isActive,
+        isReducedMotion,
+      }),
+    );
   }, [isActive, isReducedMotion]);
 
   // Safety net: unmount even if the browser never emits `transitionend`
@@ -53,7 +51,9 @@ export function useHighPriorityResourceFade({
       return;
     }
     const timeout = window.setTimeout(() => {
-      setPhase((current) => (current === 'fading-out' ? 'hidden' : current));
+      setPhase((current) =>
+        transitionFadePhase(current, { type: 'FADE_TIMEOUT' }),
+      );
     }, durationMs + 100);
     return () => window.clearTimeout(timeout);
   }, [phase, durationMs]);
@@ -67,7 +67,9 @@ export function useHighPriorityResourceFade({
     let secondFrame = 0;
     const firstFrame = window.requestAnimationFrame(() => {
       secondFrame = window.requestAnimationFrame(() => {
-        setPhase((current) => (current === 'entering' ? 'visible' : current));
+        setPhase((current) =>
+          transitionFadePhase(current, { type: 'ENTER_FRAME' }),
+        );
       });
     });
     return () => {
@@ -85,7 +87,9 @@ export function useHighPriorityResourceFade({
       ) {
         return;
       }
-      setPhase((current) => (current === 'fading-out' ? 'hidden' : current));
+      setPhase((current) =>
+        transitionFadePhase(current, { type: 'TRANSITION_END' }),
+      );
     },
     [isActive],
   );

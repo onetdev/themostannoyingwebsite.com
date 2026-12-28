@@ -9,9 +9,13 @@ import { useCallback, useMemo, useState } from 'react';
 import { usePool } from '@/platform/content-pools';
 import { emit } from '@/platform/events/event-bus';
 import type { Item } from '../components/WheelOfFortune/DynamicWheelSvg';
+import {
+  type AnimatedWheelState,
+  transitionWheelState,
+} from '../state-machine/wheel-state';
 import { buildPrizePool } from './wheel-prizes';
 
-export type AnimatedWheelState = 'ready' | 'spinning' | 'completed';
+export type { AnimatedWheelState };
 
 export function useWheelOfFortune() {
   const prizes = usePool('prize-wheel');
@@ -47,29 +51,36 @@ export function useWheelOfFortune() {
   );
 
   const spin = useCallback(() => {
-    if (!hasPrizes || state !== 'ready' || items.length === 0) return;
+    const next = transitionWheelState(state, 'SPIN', {
+      hasPrizes,
+      hasItems: items.length > 0,
+    });
+    if (next === state) return;
 
     const resultIndex = randomInt(0, items.length - 1);
-    setState('spinning');
+    setState(next);
     setPrize({ index: resultIndex, ...items[resultIndex] });
   }, [hasPrizes, items, state]);
 
   const complete = useCallback(() => {
-    if (state !== 'spinning') return;
-    setState('completed');
+    const next = transitionWheelState(state, 'ANIMATION_COMPLETE', {
+      hasPrizes,
+      hasItems: items.length > 0,
+    });
+    if (next === state) return;
 
+    setState(next);
     if (prize) {
       emit('wof:spin-completed', {
         prize: prize.text,
       });
     }
-  }, [state, prize]);
+  }, [hasPrizes, items.length, prize, state]);
 
   return {
     items,
     state,
     prize,
-    setState,
     spin,
     complete,
     isUnavailable: !hasPrizes,

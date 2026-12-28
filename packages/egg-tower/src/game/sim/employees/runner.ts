@@ -16,6 +16,7 @@ import {
   moveAlongPath,
   PICKUP_RADIUS,
   setDestination,
+  setEmployeeGoal,
   standPoint,
   waitForPause,
 } from '#/game/sim/sim-employees';
@@ -259,7 +260,7 @@ function pickUpRunnerLoad(
       cooked: employee.carriedCooked > 0 && employee.carriedRaw === 0,
     });
   }
-  employee.goal = 'deliver-stand';
+  setEmployeeGoal(employee, 'deliver-stand');
   setDestination(employee, standPoint(), state);
 }
 
@@ -318,7 +319,7 @@ export function stepRunner(
     return;
   }
   if (hasLoad) {
-    employee.goal = 'deliver-stand';
+    setEmployeeGoal(employee, 'deliver-stand');
     employee.timer = 0;
     setDestination(employee, standPoint(), state);
     moveAlongPath(employee, employeeSpeed(state, employee.id), dt);

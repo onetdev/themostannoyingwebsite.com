@@ -19,6 +19,7 @@ export * from './sim/sim-customers';
 export * from './sim/sim-employees';
 export * from './sim/sim-truck';
 export * from './sim/simulation';
+export * from './sim/state-machine';
 export * from './sim/weasels';
 export * from './stations';
 export * from './stats-history';

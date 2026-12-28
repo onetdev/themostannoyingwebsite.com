@@ -14,8 +14,10 @@ import {
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { PASSKEY_FAIL_DELAY_MS } from '../../oauth-providers';
-
-type PasskeyStatus = 'prompt' | 'verifying' | 'error';
+import {
+  type PasskeyStatus,
+  transitionPasskeyStatus,
+} from '../../state-machine/passkey-status';
 
 interface PasskeyPromptDialogProps {
   open: boolean;
@@ -31,7 +33,7 @@ export function PasskeyPromptDialog({
 
   useEffect(() => {
     if (!open) {
-      setStatus('prompt');
+      setStatus((current) => transitionPasskeyStatus(current, 'CLOSE'));
     }
   }, [open]);
 
@@ -41,7 +43,7 @@ export function PasskeyPromptDialog({
     }
 
     const timer = setTimeout(() => {
-      setStatus('error');
+      setStatus((current) => transitionPasskeyStatus(current, 'VERIFY_FAILED'));
     }, PASSKEY_FAIL_DELAY_MS);
 
     return () => clearTimeout(timer);
@@ -104,7 +106,9 @@ export function PasskeyPromptDialog({
           </Button>
           <Button
             type="button"
-            onClick={() => setStatus('verifying')}
+            onClick={() =>
+              setStatus((current) => transitionPasskeyStatus(current, 'SUBMIT'))
+            }
             disabled={isVerifying}
           >
             {isVerifying && <Spinner className="size-4" />}

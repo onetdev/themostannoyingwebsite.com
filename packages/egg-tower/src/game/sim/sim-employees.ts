@@ -19,6 +19,7 @@ import {
 import { planDirtPath } from '#/game/layout/path-network';
 import { buildNavGrid, NAV_WALK, planPath as planNavPath } from '#/game/nav';
 import type {
+  EmployeeGoal,
   EmployeeId,
   EmployeeState,
   GameState,
@@ -35,6 +36,7 @@ import { HARVESTER_MIN_LEVEL, stepHarvester } from './employees/harvester';
 import { stepRunner } from './employees/runner';
 import { stepTrashCollector } from './employees/trash';
 import { ageCarriedEggs } from './rot';
+import { transitionEmployeeGoal } from './state-machine/employee-goal';
 
 export const ARRIVE_DISTANCE = 0.12;
 export const PICKUP_RADIUS = 0.2;
@@ -513,9 +515,16 @@ export function setDestination(
     planned.length > 0 ? { x: target.x, z: target.z } : null;
 }
 
+export function setEmployeeGoal(
+  employee: EmployeeState,
+  goal: EmployeeGoal,
+): void {
+  employee.goal = transitionEmployeeGoal(employee.id, employee.goal, goal);
+}
+
 export function idle(employee: EmployeeState): void {
   // Idle employees stand still: no route home, no wandering.
-  employee.goal = 'idle';
+  setEmployeeGoal(employee, 'idle');
   employee.path = [];
   employee.destination = null;
   employee.timer = ACTION_PAUSE;
