@@ -11,6 +11,7 @@
   },
   "imports": {
     "#/audio": "./src/audio/index.ts",
+    "#/config": "./src/config/index.ts",
     "#/game": "./src/game/index.ts",
     "#/game/clock": "./src/game/clock/index.ts",
     "#/game/config": "./src/game/config/index.ts",
