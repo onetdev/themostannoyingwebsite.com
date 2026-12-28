@@ -1,3 +1,4 @@
+import { EGG_TOWER_CONFIG } from '#/config';
 import {
   COOP_PLOT_HALF_DEPTH,
   COOP_PLOT_HALF_WIDTH,
@@ -28,7 +29,7 @@ const KITCHEN_COOKED_OFFSET: Vec2 = { x: 2.15, z: -0.35 };
  * Wheat slows the worker to a flat 50% speed while inside the field; there is
  * no depth-based penalty and no ejection — the field is walk-through.
  */
-const WHEAT_SPEED_FACTOR = 0.5;
+const WHEAT_SPEED_FACTOR = EGG_TOWER_CONFIG.farm.wheatWorkerSpeedFactor;
 const WHEAT_FIELD_RECT = {
   minX: FARM_LAYOUT.wheatField.rect.tx,
   maxX: FARM_LAYOUT.wheatField.rect.tx + FARM_LAYOUT.wheatField.rect.tw,

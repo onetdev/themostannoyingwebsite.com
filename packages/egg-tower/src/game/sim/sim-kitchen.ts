@@ -1,3 +1,4 @@
+import { EGG_TOWER_CONFIG } from '#/config';
 import {
   DAIRY_PRODUCT_CAPACITY,
   type DerivedStats,
@@ -8,7 +9,7 @@ import {
 } from '#/game/config';
 import type { GameState, KitchenState } from '#/game/types';
 
-const MAX_RECIPE_BATCHES = 8;
+const MAX_RECIPE_BATCHES = EGG_TOWER_CONFIG.economy.maxRecipeBatches;
 
 function roomFor(fresh: number, rotten: number, capacity: number): number {
   return Math.max(0, capacity - fresh - rotten);

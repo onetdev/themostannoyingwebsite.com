@@ -1,3 +1,4 @@
+import { EGG_TOWER_CONFIG } from '#/config';
 import type { AutomationId } from '#/game/config';
 import {
   clampToFarmBounds,
@@ -27,11 +28,13 @@ import type {
 
 /* ----------------------------- Harvester ----------------------------- */
 
-/** Upgrade-track level that owns the harvester machine (first purchase). */
-export const HARVESTER_MIN_LEVEL = 2;
+const simulationConfig = EGG_TOWER_CONFIG.simulation;
 
-const SOFT_SEPARATION_RADIUS = 0.55;
-const SOFT_SEPARATION_PUSH = 0.25;
+/** Upgrade-track level that owns the harvester machine (first purchase). */
+export const HARVESTER_MIN_LEVEL = simulationConfig.harvesterMinLevel;
+
+const SOFT_SEPARATION_RADIUS = simulationConfig.harvesterSoftSeparationRadius;
+const SOFT_SEPARATION_PUSH = simulationConfig.harvesterSoftSeparationPush;
 
 /**
  * The harvester is a tracked machine that is deliberately not a hard collision

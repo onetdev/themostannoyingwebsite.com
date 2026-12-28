@@ -1,3 +1,4 @@
+import { EGG_TOWER_CONFIG } from '#/config';
 import {
   type DerivedStats,
   distanceBetween,
@@ -17,16 +18,18 @@ import {
 } from '#/game/config';
 import type { CoopState, GameState, SimulationEvent, Vec2 } from '#/game/types';
 
-const WHEAT_CUT_RADIUS = 0.75;
-const SILO_DEPOSIT_RADIUS = 1.8;
-const DAIRY_COLLECT_RADIUS = 1.9;
-const BARN_DELIVERY_RADIUS = 2.4;
-const BARN_INTERACTION_RADIUS = 3.4;
+const { simulation: simulationConfig, farm: farmConfig } = EGG_TOWER_CONFIG;
+
+const WHEAT_CUT_RADIUS = simulationConfig.wheatCutRadius;
+const SILO_DEPOSIT_RADIUS = simulationConfig.siloDepositRadius;
+const DAIRY_COLLECT_RADIUS = simulationConfig.dairyCollectRadius;
+const BARN_DELIVERY_RADIUS = simulationConfig.barnDeliveryRadius;
+const BARN_INTERACTION_RADIUS = simulationConfig.barnInteractionRadius;
 /**
  * Wheat one cow eats per second while the pasture is producing. Mirrors the
  * per-hen feed rate: cows, like hens, pause production when the silo is empty.
  */
-const COW_FEED_PER_SECOND = WHEAT_FEED_PER_HEN_PER_SECOND;
+const COW_FEED_PER_SECOND = farmConfig.cowFeedPerSecond;
 
 function coopHasEggRoom(
   coop: CoopState,

@@ -1,4 +1,5 @@
 import { mulberry32 } from '@maw/utils/random';
+import { EGG_TOWER_CONFIG } from '#/config';
 import type { TilePoint, TileRect } from './grid';
 import {
   CUSTOMER_AREA_ROWS,
@@ -23,7 +24,7 @@ import { FARM_TILE_BOUNDS, GATE_TILE_RECT } from './tile-map';
  * The pavement and road rows also stretch ROAD_END_EXTRA_TILES past the apron
  * on each end.
  */
-export const DEFAULT_ISLAND_SEED = 0x5eed1234;
+export const DEFAULT_ISLAND_SEED = EGG_TOWER_CONFIG.world.defaultIslandSeed;
 
 /** A decorative plant on an apron cell. */
 export type ApronPlantKind = 'shrub' | 'tree';
@@ -53,9 +54,9 @@ export type ApronSide = (typeof APRON_SIDES)[number];
 export const FARM_ROW_COUNT = FARM_TILE_BOUNDS.maxTZ - FARM_TILE_BOUNDS.minTZ;
 
 /** Probability that an apron cell gets a plant. */
-export const APRON_PLANT_CHANCE = 0.5;
+export const APRON_PLANT_CHANCE = EGG_TOWER_CONFIG.world.apronPlantChance;
 /** Probability that a planted apron cell is a tree rather than a shrub. */
-export const APRON_TREE_CHANCE = 0.12;
+export const APRON_TREE_CHANCE = EGG_TOWER_CONFIG.world.apronTreeChance;
 
 /** A random 32-bit island seed for a fresh farm. */
 export function rollIslandSeed(random: () => number = Math.random): number {

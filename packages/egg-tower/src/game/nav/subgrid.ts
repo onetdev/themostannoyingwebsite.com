@@ -1,3 +1,5 @@
+import { EGG_TOWER_CONFIG } from '#/config';
+
 /**
  * Shared grid navigation primitives for wandering farm actors.
  *
@@ -48,7 +50,7 @@ export interface NavWorld {
   domain?: (point: NavPoint) => boolean;
 }
 
-export const NAV_SAMPLE_STEP = 0.06;
+export const NAV_SAMPLE_STEP = EGG_TOWER_CONFIG.simulation.navSampleStep;
 
 export interface BuildNavWorldOptions {
   bounds: NavRect;

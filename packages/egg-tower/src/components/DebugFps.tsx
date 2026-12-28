@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { EGG_TOWER_CONFIG } from '#/config';
 import { useTranslations } from '#/i18n/use-translations';
 
-const SAMPLE_INTERVAL_MS = 500;
+const SAMPLE_INTERVAL_MS = EGG_TOWER_CONFIG.ui.debugFpsSampleIntervalMs;
 
 function measureFps(frames: number, elapsedMs: number): number {
   if (elapsedMs <= 0) {

@@ -1,3 +1,4 @@
+import { EGG_TOWER_CONFIG } from '#/config';
 import {
   AUTOMATION_DEFINITIONS,
   AUTOMATION_ORDER,
@@ -38,11 +39,13 @@ import { stepTrashCollector } from './employees/trash';
 import { ageCarriedEggs } from './rot';
 import { transitionEmployeeGoal } from './state-machine/employee-goal';
 
-export const ARRIVE_DISTANCE = 0.12;
-export const PICKUP_RADIUS = 0.2;
-export const ACTION_PAUSE = 0.25;
-export const WAYPOINT_EPSILON = 0.05;
-const MAX_PATH_STEPS = 8;
+const simulationConfig = EGG_TOWER_CONFIG.simulation;
+
+export const ARRIVE_DISTANCE = simulationConfig.employeeArriveDistance;
+export const PICKUP_RADIUS = simulationConfig.employeePickupRadius;
+export const ACTION_PAUSE = simulationConfig.employeeActionPauseSeconds;
+export const WAYPOINT_EPSILON = simulationConfig.employeeWaypointEpsilon;
+const MAX_PATH_STEPS = simulationConfig.employeeMaxPathSteps;
 
 function createEmployeeState(id: AutomationId): EmployeeState {
   const { home } = AUTOMATION_DEFINITIONS[id];

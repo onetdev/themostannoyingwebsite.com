@@ -1,10 +1,11 @@
 'use client';
 
 import { type RefObject, useEffect } from 'react';
+import { EGG_TOWER_CONFIG } from '#/config';
 import type { GameState } from '#/game';
 
-const HUD_UPDATE_INTERVAL_MS = 120;
-const PERSIST_INTERVAL_MS = 1000;
+const HUD_UPDATE_INTERVAL_MS = EGG_TOWER_CONFIG.ui.hudUpdateIntervalMs;
+const PERSIST_INTERVAL_MS = EGG_TOWER_CONFIG.ui.persistIntervalMs;
 
 export interface HudSyncOptions {
   isHydrated: boolean;

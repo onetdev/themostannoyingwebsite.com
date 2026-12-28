@@ -1,3 +1,4 @@
+import { EGG_TOWER_CONFIG } from '#/config';
 import { clampWorkerToFarmBounds, FARM_BOUNDS } from '#/game/config';
 import { nextRandomValue } from '#/game/rng';
 import {
@@ -22,15 +23,16 @@ import type { EmployeeState, GameState, Vec2 } from '#/game/types';
  * replaying the same inputs produces the same cat route.
  */
 
-const CAT_GOAL_ATTEMPTS = 6;
-const CAT_SIT_SECONDS_MIN = 1.5;
-const CAT_SIT_SECONDS_MAX = 4;
-const CAT_RUN_CHANCE = 0.3;
+const catConfig = EGG_TOWER_CONFIG.simulation;
+const CAT_GOAL_ATTEMPTS = catConfig.catGoalAttempts;
+const CAT_SIT_SECONDS_MIN = catConfig.catSitSecondsMin;
+const CAT_SIT_SECONDS_MAX = catConfig.catSitSecondsMax;
+const CAT_RUN_CHANCE = catConfig.catRunChance;
 /** Small paws: the cat strolls slower than the crew but sprints faster. */
-const CAT_WALK_SPEED_MULTIPLIER = 0.6;
-const CAT_RUN_SPEED_MULTIPLIER = 1.6;
+const CAT_WALK_SPEED_MULTIPLIER = catConfig.catWalkSpeedMultiplier;
+const CAT_RUN_SPEED_MULTIPLIER = catConfig.catRunSpeedMultiplier;
 /** Inset from the fence so the cat never rubs the rails. */
-const CAT_GOAL_MARGIN = 1;
+const CAT_GOAL_MARGIN = catConfig.catGoalMargin;
 
 function catSpeed(state: GameState, employee: EmployeeState): number {
   const base = employeeSpeed(state, employee.id);

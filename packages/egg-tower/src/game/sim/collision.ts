@@ -1,3 +1,4 @@
+import { EGG_TOWER_CONFIG } from '#/config';
 import {
   BAKERY_COLLIDER,
   BARN_COLLIDER,
@@ -34,7 +35,9 @@ export interface RectObstacle extends ColliderBox {
   id: string;
 }
 
-export const WORKER_RADIUS = 0.35;
+const simulationConfig = EGG_TOWER_CONFIG.simulation;
+
+export const WORKER_RADIUS = simulationConfig.workerRadius;
 
 /** Static 5×1 bush strip between the datacenter and the barn. */
 const BUSHES_COLLIDER: ColliderBox = tileRectToWorld(TILE_PLACEMENTS.bushes);
@@ -46,7 +49,7 @@ const WELL_COLLIDER: ColliderBox = {
   maxZ: FARM_LAYOUT.well.z + 0.5,
 };
 /** Half-size of the blocked centre of a built lamp post's 1×1 tile. */
-const LAMP_CENTRE_HALF = 0.25;
+const LAMP_CENTRE_HALF = simulationConfig.lampCentreHalf;
 
 type CoopFootprintSource =
   | Pick<CoopState, 'x' | 'z' | 'unlocked'>

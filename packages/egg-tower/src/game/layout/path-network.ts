@@ -1,3 +1,4 @@
+import { EGG_TOWER_CONFIG } from '#/config';
 import type { RectObstacle } from '#/game/sim/collision';
 import type { Vec2 } from '#/game/types';
 import { tileRectToWorld } from './grid';
@@ -28,7 +29,7 @@ export const FARM_PATH_PATCHES: readonly PathPatch[] = TILE_PATH_RECTS.map(
   },
 );
 
-export const PATH_MARGIN = 0.08;
+export const PATH_MARGIN = EGG_TOWER_CONFIG.simulation.pathMargin;
 
 /**
  * How far (in path-grid rings) an off-dirt point snaps to the nearest walkable

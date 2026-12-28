@@ -1,3 +1,4 @@
+import { EGG_TOWER_CONFIG } from '#/config';
 import {
   distanceBetween,
   getPickupTruckPrices,
@@ -39,7 +40,7 @@ function truckPathOccupied(state: GameState, target: Vec2): boolean {
   const dirX = toTargetX / length;
   const dirZ = toTargetZ / length;
   // Look one truck-length ahead of the front edge along the travel direction.
-  const lookAhead = TRUCK_BOX_DEPTH / 2 + 0.6;
+  const lookAhead = TRUCK_BOX_DEPTH / 2 + EGG_TOWER_CONFIG.truck.lookAheadExtra;
   const probeX = truck.x + dirX * lookAhead;
   const probeZ = truck.z + dirZ * lookAhead;
   return Object.values(state.employees).some(

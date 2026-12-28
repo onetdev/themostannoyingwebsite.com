@@ -1,11 +1,14 @@
 'use client';
 
 import { type RefObject, useEffect, useState } from 'react';
+import { EGG_TOWER_CONFIG } from '#/config';
 
-export const MIN_FRAME_ASPECT = 4 / 5;
-export const MAX_FRAME_ASPECT = 16 / 9;
-export const DEFAULT_FRAME_BOTTOM_MARGIN = 24;
-export const MIN_FRAME_HEIGHT = 240;
+const frameConfig = EGG_TOWER_CONFIG.ui.frame;
+
+export const MIN_FRAME_ASPECT = frameConfig.minAspect;
+export const MAX_FRAME_ASPECT = frameConfig.maxAspect;
+export const DEFAULT_FRAME_BOTTOM_MARGIN = frameConfig.bottomMargin;
+export const MIN_FRAME_HEIGHT = frameConfig.minHeight;
 
 export interface GameFrameSizeInput {
   containerWidth: number;

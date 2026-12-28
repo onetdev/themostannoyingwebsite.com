@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { AUDIO_PRELOAD_TOTAL, music, preloadAudio } from '#/audio';
+import { EGG_TOWER_CONFIG } from '#/config';
 import { GLB_MODEL_NAMES } from '#/render/glb/model-names';
 import { preloadGltfModels } from '#/render/glb/preload';
 import {
@@ -28,7 +29,7 @@ export interface GamePreloadState {
 /** Total preload work: every audio step plus every authored GLB. */
 export const GAME_PRELOAD_TOTAL = AUDIO_PRELOAD_TOTAL + GLB_MODEL_NAMES.length;
 
-const PRELOAD_SAFETY_TIMEOUT_MS = 8_000;
+const PRELOAD_SAFETY_TIMEOUT_MS = EGG_TOWER_CONFIG.ui.preloadSafetyTimeoutMs;
 
 /**
  * Pre-renders every SFX and music loop and preloads every GLB behind the

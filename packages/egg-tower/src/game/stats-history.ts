@@ -1,5 +1,9 @@
-export const STAT_HISTORY_SAMPLE_SECONDS = 60;
-export const STAT_HISTORY_WINDOW_SECONDS = 60 * 60;
+import { EGG_TOWER_CONFIG } from '#/config';
+
+export const STAT_HISTORY_SAMPLE_SECONDS =
+  EGG_TOWER_CONFIG.persistence.statHistorySampleSeconds;
+export const STAT_HISTORY_WINDOW_SECONDS =
+  EGG_TOWER_CONFIG.persistence.statHistoryWindowSeconds;
 export const STAT_HISTORY_MAX_STEPS =
   STAT_HISTORY_WINDOW_SECONDS / STAT_HISTORY_SAMPLE_SECONDS;
 

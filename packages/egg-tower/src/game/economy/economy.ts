@@ -1,3 +1,4 @@
+import { EGG_TOWER_CONFIG } from '#/config';
 import {
   AUTOMATION_DEFINITIONS,
   AUTOMATION_ORDER,
@@ -16,7 +17,8 @@ import type {
 import { addIncome } from './ledger';
 
 /** Each built data-center block adds 10% to every sale, up to 1.5x at level 5. */
-export const DATA_CENTER_PRICE_MULTIPLIER_PER_LEVEL = 0.1;
+export const DATA_CENTER_PRICE_MULTIPLIER_PER_LEVEL =
+  EGG_TOWER_CONFIG.economy.dataCenterPriceMultiplierPerLevel;
 
 export function getDataCenterPriceMultiplier(dataCenterLevel: number): number {
   const clamped = Math.min(Math.max(dataCenterLevel, 0), DATA_CENTER_MAX_LEVEL);

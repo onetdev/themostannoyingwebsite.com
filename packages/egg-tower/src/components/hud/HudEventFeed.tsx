@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useRef, useState } from 'react';
+import { EGG_TOWER_CONFIG } from '#/config';
 import type { SimulationEvent } from '#/game';
 import { useTranslations } from '#/i18n/use-translations';
 
@@ -27,7 +28,7 @@ export interface HudFeedEntry {
 
 export type FeedAdd = (entry: Omit<HudFeedEntry, 'id'>) => void;
 
-const MAX_FEED_ENTRIES = 3;
+const MAX_FEED_ENTRIES = EGG_TOWER_CONFIG.ui.maxFeedEntries;
 
 /**
  * Hook owning the event-feed ring buffer. Returns the current entries and a
