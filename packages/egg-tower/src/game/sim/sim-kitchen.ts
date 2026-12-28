@@ -1,4 +1,4 @@
-import { buildingsConfig, economyConfig, productionConfig } from '#/config';
+import { buildingsConfig, productionConfig } from '#/config';
 import {
   type DerivedStats,
   getBreadCapacity,

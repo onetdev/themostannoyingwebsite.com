@@ -1,4 +1,4 @@
-import { buildingsConfig, truckConfig } from '#/config';
+import { buildingsConfig } from '#/config';
 import { tileCenterX, tileCenterZ, tileRectCenter } from '#/game/layout/grid';
 import { pointAtTile, STATION_POINTS } from '#/game/layout/positions';
 import {

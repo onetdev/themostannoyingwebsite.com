@@ -1,5 +1,4 @@
 import { mulberry32Step } from '@maw/utils/random';
-import { worldConfig } from '#/config';
 import type { GameState } from './types';
 
 export interface RandomResult {
