@@ -246,9 +246,15 @@ catalogs:
     '@types/sanitize-html':
       specifier: ^2.16.2
       version: 2.16.2
+    '@types/three':
+      specifier: ^0.180.0
+      version: 0.180.0
     '@wrksz/themes':
       specifier: ^2.1.2
       version: 2.1.2
+    commander:
+      specifier: ^15.1.0
+      version: 15.1.0
     jest:
       specifier: ^30.5.2
       version: 30.5.2
@@ -288,18 +294,27 @@ catalogs:
     tailwindcss:
       specifier: ^4.3.5
       version: 4.3.5
+    three:
+      specifier: ^0.180.0
+      version: 0.180.0
     tsx:
       specifier: ^4.23.16
       version: 4.23.16
     typescript:
       specifier: 7.0.2
       version: 7.0.2
+    use-intl:
+      specifier: ^4.16.2
+      version: 4.16.2
     vite:
       specifier: ^8.4.4
       version: 8.4.4
     zod:
       specifier: ^4.6.7
       version: 4.6.7
+    zustand:
+      specifier: ^5.1.0
+      version: 5.1.0
 
 overrides:
   glob@>=9.0.0 <14.0.6: 14.0.6
@@ -328,6 +343,58 @@ importers:
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
+
+  apps/egg-tower-app:
+    dependencies:
+      '@maw/egg-tower':
+        specifier: workspace:*
+        version: link:../../packages/egg-tower
+      '@maw/ui-lib':
+        specifier: workspace:*
+        version: link:../../packages/ui-lib
+      react:
+        specifier: 'catalog:'
+        version: 19.3.1
+      react-dom:
+        specifier: 'catalog:'
+        version: 19.3.1(react@19.3.1)
+      use-intl:
+        specifier: 'catalog:'
+        version: 4.16.2(@types/react@19.3.4)(react@19.3.1)
+    devDependencies:
+      '@biomejs/biome':
+        specifier: 'catalog:'
+        version: 2.6.11
+      '@maw/config-ts':
+        specifier: workspace:*
+        version: link:../../packages/config-ts
+      '@tailwindcss/postcss':
+        specifier: 'catalog:'
+        version: 4.3.5
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      '@types/react':
+        specifier: 'catalog:'
+        version: 19.3.4
+      '@types/react-dom':
+        specifier: 'catalog:'
+        version: 19.3.0(@types/react@19.3.4)
+      postcss:
+        specifier: ^8.5.35
+        version: 8.5.35
+      tailwindcss:
+        specifier: 'catalog:'
+        version: 4.3.5
+      tsx:
+        specifier: 'catalog:'
+        version: 4.23.16
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+      vite:
+        specifier: 'catalog:'
+        version: 8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(less@4.9.1(supports-color@8.1.1))(sass@1.108.2)(stylus@0.64.0(supports-color@8.1.1))(tsx@4.23.16)(yaml@2.9.1)
 
   apps/ui-docs:
     dependencies:
@@ -410,6 +477,9 @@ importers:
       '@maw/content-sdk':
         specifier: workspace:^
         version: link:../../packages/content-sdk
+      '@maw/egg-tower':
+        specifier: workspace:^
+        version: link:../../packages/egg-tower
       '@maw/logger':
         specifier: workspace:^
         version: link:../../packages/logger
@@ -497,17 +567,11 @@ importers:
       server-only:
         specifier: ^0.0.1
         version: 0.0.1
-      three:
-        specifier: ^0.180.0
-        version: 0.180.0
-      tone:
-        specifier: ^15.1.22
-        version: 15.1.22
       zod:
         specifier: 'catalog:'
         version: 4.6.7
       zustand:
-        specifier: ^5.1.0
+        specifier: 'catalog:'
         version: 5.1.0(@types/react@19.3.4)(immer@11.1.21)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
     devDependencies:
       '@biomejs/biome':
@@ -549,11 +613,8 @@ importers:
       '@types/react-dom':
         specifier: 'catalog:'
         version: 19.3.0(@types/react@19.3.4)
-      '@types/three':
-        specifier: ^0.180.0
-        version: 0.180.0
       commander:
-        specifier: ^15.1.0
+        specifier: 'catalog:'
         version: 15.1.0
       favicons:
         specifier: ^7.3.1
@@ -655,6 +716,94 @@ importers:
       orval:
         specifier: ^8.53.0
         version: 8.53.0(@modelcontextprotocol/server@2.4.0)(@tanstack/react-query@5.108.7(@types/react@19.3.4)(react@19.3.1))(zod@4.6.7)
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+
+  packages/egg-tower:
+    dependencies:
+      '@fortawesome/free-solid-svg-icons':
+        specifier: 'catalog:'
+        version: 7.3.1
+      '@maw/ui-lib':
+        specifier: workspace:*
+        version: link:../ui-lib
+      '@maw/utils':
+        specifier: workspace:*
+        version: link:../utils
+      react:
+        specifier: 'catalog:'
+        version: 19.3.1
+      react-dom:
+        specifier: 'catalog:'
+        version: 19.3.1(react@19.3.1)
+      recharts:
+        specifier: 'catalog:'
+        version: 3.11.3(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react-is@19.3.1)(react@19.3.1)(redux@5.0.1)
+      three:
+        specifier: 'catalog:'
+        version: 0.180.0
+      tone:
+        specifier: ^15.1.22
+        version: 15.1.22
+      use-intl:
+        specifier: 'catalog:'
+        version: 4.16.2(@types/react@19.3.4)(react@19.3.1)
+      zustand:
+        specifier: 'catalog:'
+        version: 5.1.0(@types/react@19.3.4)(immer@11.1.21)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
+    devDependencies:
+      '@biomejs/biome':
+        specifier: 'catalog:'
+        version: 2.6.11
+      '@maw/config-jest':
+        specifier: workspace:*
+        version: link:../config-jest
+      '@maw/config-ts':
+        specifier: workspace:*
+        version: link:../config-ts
+      '@swc/core':
+        specifier: 'catalog:'
+        version: 1.16.31(@swc/helpers@0.5.24)
+      '@swc/jest':
+        specifier: 'catalog:'
+        version: 0.2.39(@swc/core@1.16.31(@swc/helpers@0.5.24))
+      '@testing-library/dom':
+        specifier: ^10.4.2
+        version: 10.4.2
+      '@testing-library/jest-dom':
+        specifier: 'catalog:'
+        version: 8.0.0(@testing-library/dom@10.4.2)
+      '@testing-library/react':
+        specifier: ^16.3.3
+        version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@types/jest':
+        specifier: 'catalog:'
+        version: 30.0.0
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      '@types/react':
+        specifier: 'catalog:'
+        version: 19.3.4
+      '@types/react-dom':
+        specifier: 'catalog:'
+        version: 19.3.0(@types/react@19.3.4)
+      '@types/three':
+        specifier: 'catalog:'
+        version: 0.180.0
+      commander:
+        specifier: 'catalog:'
+        version: 15.1.0
+      jest:
+        specifier: 'catalog:'
+        version: 30.5.2(@types/node@26.6.12)(supports-color@8.1.1)
+      jest-environment-jsdom:
+        specifier: 'catalog:'
+        version: 30.5.2(supports-color@8.1.1)
+      tsx:
+        specifier: 'catalog:'
+        version: 4.23.16
       typescript:
         specifier: 'catalog:'
         version: 7.0.2

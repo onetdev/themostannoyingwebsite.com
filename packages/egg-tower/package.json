@@ -1,0 +1,71 @@
+{
+  "private": true,
+  "name": "@maw/egg-tower",
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./i18n": "./src/i18n/en.ts",
+    "./scene": "./src/components/EggTowerScene.tsx",
+    "./package.json": "./package.json"
+  },
+  "imports": {
+    "#/audio": "./src/audio/index.ts",
+    "#/game": "./src/game/index.ts",
+    "#/game/clock": "./src/game/clock/index.ts",
+    "#/game/config": "./src/game/config/index.ts",
+    "#/game/economy": "./src/game/economy/index.ts",
+    "#/game/nav": "./src/game/nav/index.ts",
+    "#/game/world": "./src/game/world/index.ts",
+    "#/components/overlays/shared": "./src/components/overlays/shared.tsx",
+    "#/components/overlays/upgrade-list": "./src/components/overlays/upgrade-list.tsx",
+    "#/*": "./src/*.ts"
+  },
+  "scripts": {
+    "check-types": "tsc --noEmit",
+    "lint": "biome check .",
+    "format": "biome format --write .",
+    "lint:fix": "biome check --write .",
+    "test": "jest",
+    "map:export": "tsx ./scripts/egg-tower-map-export.ts",
+    "map:check": "tsx ./scripts/egg-tower-map-export.ts --check",
+    "models:seed": "tsx ./scripts/egg-tower-model-export/seed-blender.ts",
+    "models:export": "tsx ./scripts/egg-tower-model-export/export-blender.ts",
+    "verify:egg-tower-models": "tsx ./scripts/egg-tower-model-export/verify-models.ts"
+  },
+  "dependencies": {
+    "@fortawesome/free-solid-svg-icons": "catalog:",
+    "@maw/ui-lib": "workspace:*",
+    "@maw/utils": "workspace:*",
+    "react": "catalog:",
+    "recharts": "catalog:",
+    "three": "catalog:",
+    "tone": "^15.1.22",
+    "use-intl": "catalog:",
+    "zustand": "catalog:"
+  },
+  "peerDependencies": {
+    "react-dom": "catalog:"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "catalog:",
+    "@maw/config-jest": "workspace:*",
+    "@maw/config-ts": "workspace:*",
+    "@swc/core": "catalog:",
+    "@swc/jest": "catalog:",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/jest-dom": "catalog:",
+    "@testing-library/react": "^16.3.3",
+    "@types/jest": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@types/three": "catalog:",
+    "commander": "catalog:",
+    "jest": "catalog:",
+    "jest-environment-jsdom": "catalog:",
+    "tsx": "catalog:",
+    "typescript": "catalog:"
+  },
+  "sideEffects": false
+}

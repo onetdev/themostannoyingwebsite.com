@@ -1,0 +1,36 @@
+{
+  "private": true,
+  "name": "@maw/egg-tower-app",
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "assets:clean": "tsx ./scripts/copy-assets.ts --remove",
+    "assets:copy": "tsx ./scripts/copy-assets.ts",
+    "dev": "pnpm run assets:copy && vite --port 3002 --strictPort",
+    "build": "pnpm run assets:copy && vite build",
+    "check-types": "tsc --noEmit",
+    "lint": "biome check .",
+    "format": "biome format --write .",
+    "lint:fix": "biome check --write ."
+  },
+  "dependencies": {
+    "@maw/egg-tower": "workspace:*",
+    "@maw/ui-lib": "workspace:*",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "use-intl": "catalog:"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "catalog:",
+    "@maw/config-ts": "workspace:*",
+    "@tailwindcss/postcss": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "postcss": "^8.5.35",
+    "tailwindcss": "catalog:",
+    "tsx": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:"
+  }
+}

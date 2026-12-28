@@ -1,13 +1,6 @@
-import type eggTowerEnLocale from './i18n/en';
+import type { EggTowerAchievementEvent } from '@maw/egg-tower';
 
-export type EggTowerI18nShape = typeof eggTowerEnLocale;
-
-export type EggTowerAchievementEvent =
-  | { kind: 'loan-paid' }
-  | { kind: 'datacenter-complete' }
-  | { kind: 'full-crew' }
-  | { kind: 'eggs-sold'; amount: number }
-  | { kind: 'customers-served'; amount: number };
+export type { EggTowerAchievementEvent };
 
 declare global {
   interface AppEvents {

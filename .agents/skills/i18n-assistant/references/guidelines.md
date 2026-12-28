@@ -5,6 +5,7 @@
 - **Global Strings**: `src/i18n/messages/en/common.ts` (buttons, generic labels).
 - **Metadata**: `src/i18n/messages/en/metadata.ts` (SEO tags).
 - **Feature Strings**: `src/features/{feature}/i18n/en.ts`.
+- **Package Strings**: `packages/egg-tower/src/i18n/en.ts` (owned by the package, mounted under the `eggTower` namespace).
 - **Content Pools**: **not** bundled. Fake names, comments, testimonials, quiz
   questions, social-proof data, etc. come from the Content API and are consumed
   via services (`getContentPool` / `fetchContentPool`) or client components

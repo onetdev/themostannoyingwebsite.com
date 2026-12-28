@@ -1,0 +1,35 @@
+@import "@maw/ui-lib/global.css";
+
+@source "./";
+@source "../node_modules/@maw/ui-lib/src";
+@source "../node_modules/@maw/egg-tower/src";
+
+/* The harness draws the game edge-to-edge on the whole viewport instead of
+   the responsive framed layout used inside the web app. */
+html,
+body,
+#root {
+  height: 100%;
+}
+
+.standalone-egg-tower {
+  width: 100vw;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.standalone-egg-tower [data-testid="egg-tower-game"],
+.standalone-egg-tower [data-testid="egg-tower-game"] > div:first-child {
+  width: 100%;
+  height: 100%;
+}
+
+.standalone-egg-tower [data-testid="egg-tower-frame"] {
+  width: 100% !important;
+  height: 100% !important;
+  aspect-ratio: auto !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
