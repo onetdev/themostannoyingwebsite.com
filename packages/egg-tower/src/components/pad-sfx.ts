@@ -1,7 +1,8 @@
 import { sfx } from '#/audio';
 import { PURCHASE_DWELL_SECONDS } from '#/game';
+import { type PadLoopMode, transitionPadLoopMode } from './pad-loop-machine';
 
-export type PadLoopMode = 'none' | 'dwell' | 'bank';
+export type { PadLoopMode };
 
 /**
  * Keeps the held-at-purchase pad loop in sync with the dwell/bank state and
@@ -12,24 +13,36 @@ export function syncPadLoop(
   currentMode: PadLoopMode,
   dwell: { elapsed: number } | null,
 ): PadLoopMode {
-  if (!dwell || dwell.elapsed <= 0.02) {
-    if (currentMode !== 'none') {
-      sfx.stopPadLoops();
-    }
-    return 'none';
+  const nextMode = getPadLoopMode(currentMode, dwell);
+  if (nextMode === currentMode) {
+    return currentMode;
   }
-  if (dwell.elapsed < PURCHASE_DWELL_SECONDS) {
-    if (currentMode !== 'dwell') {
-      sfx.stopPadLoops();
-      sfx.startPadDwell(
-        Math.max(120, (PURCHASE_DWELL_SECONDS - dwell.elapsed) * 1000),
-      );
-    }
-    return 'dwell';
-  }
-  if (currentMode !== 'bank') {
+
+  if (currentMode !== 'none') {
     sfx.stopPadLoops();
+  }
+  if (nextMode === 'dwell' && dwell) {
+    sfx.startPadDwell(
+      Math.max(120, (PURCHASE_DWELL_SECONDS - dwell.elapsed) * 1000),
+    );
+  }
+  if (nextMode === 'bank') {
     sfx.startPadBank();
   }
-  return 'bank';
+  return nextMode;
+}
+
+function getPadLoopMode(
+  currentMode: PadLoopMode,
+  dwell: { elapsed: number } | null,
+): PadLoopMode {
+  // The mode machine only guards legal transitions; the elapsed-time
+  // conditions pick the event for the current dwell.
+  if (!dwell || dwell.elapsed <= 0.02) {
+    return transitionPadLoopMode(currentMode, 'DWELL_CLEARED');
+  }
+  if (dwell.elapsed < PURCHASE_DWELL_SECONDS) {
+    return transitionPadLoopMode(currentMode, 'DWELL_STARTED');
+  }
+  return transitionPadLoopMode(currentMode, 'DWELL_COMPLETED');
 }
