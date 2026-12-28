@@ -1,15 +1,11 @@
-import { EGG_TOWER_CONFIG } from '#/config';
+import { buildingsConfig, economyConfig, productionConfig } from '#/config';
 import {
-  DAIRY_PRODUCT_CAPACITY,
   type DerivedStats,
-  FLOUR_CAPACITY,
   getBreadCapacity,
   getDerivedStats,
-  STATION_POINTS,
-} from '#/game/config';
+} from '#/game/derived-stats';
+import { STATION_POINTS } from '#/game/layout/positions';
 import type { GameState, KitchenState } from '#/game/types';
-
-const MAX_RECIPE_BATCHES = EGG_TOWER_CONFIG.economy.maxRecipeBatches;
 
 function roomFor(fresh: number, rotten: number, capacity: number): number {
   return Math.max(0, capacity - fresh - rotten);
@@ -36,8 +32,11 @@ export function hasCookWork(state: GameState, derived: DerivedStats): boolean {
 function canMill(state: GameState): boolean {
   const { kitchen } = state;
   return (
-    roomFor(kitchen.flour, kitchen.flourRotten, FLOUR_CAPACITY) > 0 &&
-    state.buildings.silo.wheat >= 1
+    roomFor(
+      kitchen.flour,
+      kitchen.flourRotten,
+      productionConfig.flourCapacity,
+    ) > 0 && state.buildings.silo.wheat >= 1
   );
 }
 
@@ -67,7 +66,7 @@ function runCookedEggs(
   kitchen.cookTimer += dt;
   let batches = 0;
   while (
-    batches < MAX_RECIPE_BATCHES &&
+    batches < buildingsConfig.kitchen.maxRecipeBatches &&
     kitchen.cookTimer >= derived.cookDuration &&
     kitchen.raw > 0 &&
     kitchen.cooked + kitchen.cookedRotten < derived.kitchenCookedCapacity
@@ -97,10 +96,10 @@ function runMill(state: GameState, derived: DerivedStats, dt: number): boolean {
   kitchen.millTimer += dt;
   let batches = 0;
   while (
-    batches < MAX_RECIPE_BATCHES &&
+    batches < buildingsConfig.kitchen.maxRecipeBatches &&
     kitchen.millTimer >= derived.millDuration &&
     buildings.silo.wheat >= 1 &&
-    kitchen.flour + kitchen.flourRotten < FLOUR_CAPACITY
+    kitchen.flour + kitchen.flourRotten < productionConfig.flourCapacity
   ) {
     kitchen.millTimer -= derived.millDuration;
     buildings.silo.wheat -= 1;
@@ -119,7 +118,7 @@ function runBake(state: GameState, derived: DerivedStats, dt: number): boolean {
   kitchen.bakeTimer += dt;
   let batches = 0;
   while (
-    batches < MAX_RECIPE_BATCHES &&
+    batches < buildingsConfig.kitchen.maxRecipeBatches &&
     kitchen.bakeTimer >= derived.bakeDuration &&
     kitchen.flour >= 1 &&
     kitchen.raw >= 1 &&
@@ -154,9 +153,11 @@ type DairyRecipe = 'cheese' | 'butter';
  */
 function selectDairyRecipe(kitchen: KitchenState): DairyRecipe | null {
   const cheeseRoom =
-    kitchen.cheese + kitchen.cheeseRotten < DAIRY_PRODUCT_CAPACITY;
+    kitchen.cheese + kitchen.cheeseRotten <
+    buildingsConfig.dairy.productCapacity;
   const butterRoom =
-    kitchen.butter + kitchen.butterRotten < DAIRY_PRODUCT_CAPACITY;
+    kitchen.butter + kitchen.butterRotten <
+    buildingsConfig.dairy.productCapacity;
   if (kitchen.milk >= 2 && cheeseRoom) {
     return 'cheese';
   }
@@ -196,7 +197,8 @@ function churnRecipe(
   const { kitchen } = state;
   if (recipe === 'cheese') {
     const room =
-      DAIRY_PRODUCT_CAPACITY - (kitchen.cheese + kitchen.cheeseRotten);
+      buildingsConfig.dairy.productCapacity -
+      (kitchen.cheese + kitchen.cheeseRotten);
     const cheeseMake = Math.min(
       1 + derived.dairyBatch,
       Math.floor(kitchen.milk / 2),
@@ -212,7 +214,9 @@ function churnRecipe(
     state.stats.milkChurned += milkUsed;
     return;
   }
-  const room = DAIRY_PRODUCT_CAPACITY - (kitchen.butter + kitchen.butterRotten);
+  const room =
+    buildingsConfig.dairy.productCapacity -
+    (kitchen.butter + kitchen.butterRotten);
   const butterMake = Math.min(1 + derived.dairyBatch, kitchen.milk, room);
   if (butterMake <= 0) {
     return;
@@ -235,7 +239,7 @@ function runChurn(
   }
   kitchen.churnTimer += dt;
   let batches = 0;
-  while (batches < MAX_RECIPE_BATCHES) {
+  while (batches < buildingsConfig.kitchen.maxRecipeBatches) {
     const recipe = selectDairyRecipe(kitchen);
     if (recipe === null) {
       kitchen.churnTimer = 0;

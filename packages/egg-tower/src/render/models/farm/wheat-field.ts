@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { getWheatClumpPositions } from '#/game';
+import { getWheatClumpPositions } from '#/game/derived-stats';
 import {
   createProgressBar,
   type ProgressBar,

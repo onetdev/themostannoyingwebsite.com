@@ -1,12 +1,9 @@
 /**
  * @jest-environment jsdom
  */
+import { persistenceConfig } from '#/config';
+import type { GameState } from '#/game';
 import * as gameModule from '#/game';
-import {
-  EGG_TOWER_SAVE_KEY,
-  EGG_TOWER_SAVE_VERSION,
-  type GameState,
-} from '#/game';
 import { encodeStatHistory } from '#/game/stats-history';
 import { useEggTowerStore } from './egg-tower';
 
@@ -52,10 +49,10 @@ describe('Egg Tower save store', () => {
       game: state,
     });
     window.localStorage.setItem(
-      EGG_TOWER_SAVE_KEY,
+      persistenceConfig.saveKey,
       JSON.stringify({
         state: persisted,
-        version: EGG_TOWER_SAVE_VERSION,
+        version: persistenceConfig.saveVersion,
       }),
     );
 
@@ -107,7 +104,7 @@ describe('Egg Tower save store', () => {
     useEggTowerStore.getState().setGame(state);
 
     const stored = JSON.parse(
-      window.localStorage.getItem(EGG_TOWER_SAVE_KEY) ?? '{}',
+      window.localStorage.getItem(persistenceConfig.saveKey) ?? '{}',
     ) as {
       version?: number;
       state?: {
@@ -120,7 +117,7 @@ describe('Egg Tower save store', () => {
         };
       };
     };
-    expect(stored.version).toBe(EGG_TOWER_SAVE_VERSION);
+    expect(stored.version).toBe(persistenceConfig.saveVersion);
     expect(stored.state?.game?.statsHistory).toEqual({
       from: 0,
       base: [0, 0, 0, 0, 0, 0, 0, 0],
@@ -163,8 +160,11 @@ describe('Egg Tower save store', () => {
       statsHistory: encodeStatHistory(statsHistory),
     };
     window.localStorage.setItem(
-      EGG_TOWER_SAVE_KEY,
-      JSON.stringify({ state: { game }, version: EGG_TOWER_SAVE_VERSION }),
+      persistenceConfig.saveKey,
+      JSON.stringify({
+        state: { game },
+        version: persistenceConfig.saveVersion,
+      }),
     );
 
     await useEggTowerStore.persist.rehydrate();
@@ -181,7 +181,7 @@ describe('Egg Tower save store', () => {
       coins: 999,
     };
     window.localStorage.setItem(
-      EGG_TOWER_SAVE_KEY,
+      persistenceConfig.saveKey,
       JSON.stringify({ state: { game: foreignGame }, version: 2 }),
     );
 
@@ -191,7 +191,7 @@ describe('Egg Tower save store', () => {
     expect(parseSavedState).toHaveBeenCalledTimes(1);
 
     const loaded = useEggTowerStore.getState().game;
-    expect(loaded.version).toBe(EGG_TOWER_SAVE_VERSION);
+    expect(loaded.version).toBe(persistenceConfig.saveVersion);
     expect(loaded.elapsed).toBe(0);
     expect(loaded.coins).toBe(initial.coins);
   });

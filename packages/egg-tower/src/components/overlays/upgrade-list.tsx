@@ -6,10 +6,12 @@ import {
   getCoopEggCapacityForBuildings,
   getHenCapacity,
   getUpgradeCost,
+} from '#/game/derived-stats';
+import {
   getUpgradeMaxLevel,
   UPGRADE_ORDER,
   type UpgradeId,
-} from '#/game';
+} from '#/game/progression';
 import { useTranslations } from '#/i18n/use-translations';
 import { BankedPadRefund, type PanelProps, SectionCard } from './shared';
 

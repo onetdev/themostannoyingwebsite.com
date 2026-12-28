@@ -1,11 +1,9 @@
 'use client';
 
 import { type RefObject, useEffect } from 'react';
-import { EGG_TOWER_CONFIG } from '#/config';
-import type { GameState } from '#/game';
+import { uiConfig } from '#/config';
 
-const HUD_UPDATE_INTERVAL_MS = EGG_TOWER_CONFIG.ui.hudUpdateIntervalMs;
-const PERSIST_INTERVAL_MS = EGG_TOWER_CONFIG.ui.persistIntervalMs;
+import type { GameState } from '#/game';
 
 export interface HudSyncOptions {
   isHydrated: boolean;
@@ -49,10 +47,10 @@ export function useHudSync({
       }
       syncAchievements(current);
       onHudSnapshot(current);
-      if (performance.now() - lastCommit >= PERSIST_INTERVAL_MS) {
+      if (performance.now() - lastCommit >= uiConfig.persistIntervalMs) {
         commit();
       }
-    }, HUD_UPDATE_INTERVAL_MS);
+    }, uiConfig.hudUpdateIntervalMs);
     const onHide = () => {
       if (document.visibilityState === 'hidden') {
         commit();

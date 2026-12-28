@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { EGG_TOWER_CONFIG } from '#/config';
-import { DEFAULT_ISLAND_SEED } from '#/game';
+import { renderConfig, worldConfig } from '#/config';
+
 import { createIslandGeometry } from '#/render/world/island';
 import { createGableGeometry } from './geometry';
 import { createMaterials, type Materials } from './materials';
@@ -10,10 +10,6 @@ import { createMaterials, type Materials } from './materials';
  * wheat-field soil, hatch decals) are drawn on a plane of this size and
  * scaled to their rectangle; it is not the island footprint.
  */
-const worldConfig = EGG_TOWER_CONFIG.render.world;
-
-export const GROUND_WIDTH = worldConfig.groundWidth;
-export const GROUND_DEPTH = worldConfig.groundDepth;
 
 /**
  * Shared render world for the farm: one three.js scene with cached primitives
@@ -80,7 +76,10 @@ function createCylinderGeometry(
 
 function createGroundGeometry(): THREE.BufferGeometry {
   // PlaneGeometry lies in XY; builders rotate ground patches down onto XZ.
-  return new THREE.PlaneGeometry(GROUND_WIDTH, GROUND_DEPTH);
+  return new THREE.PlaneGeometry(
+    renderConfig.world.groundWidth,
+    renderConfig.world.groundDepth,
+  );
 }
 
 /**
@@ -90,7 +89,7 @@ function createGroundGeometry(): THREE.BufferGeometry {
  */
 export function createFarmWorld(
   renderer: THREE.WebGLRenderer | null,
-  islandSeed: number = DEFAULT_ISLAND_SEED,
+  islandSeed: number = worldConfig.defaultIslandSeed,
 ): FarmWorld {
   const scene = new THREE.Scene();
   const geometries = {

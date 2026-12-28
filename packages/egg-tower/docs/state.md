@@ -57,9 +57,9 @@
 - `game/layout/tile-map.ts` holds `PAD_TILES`, `UPGRADE_PROP_TILES`,
   `TILE_PATH_SEGMENTS` / `TILE_PATH_RECTS`, building footprints, spawn points
   and dynamic cells.
-- `game/config/progression.ts` holds `UPGRADE_ORDER`, `UPGRADE_DEFINITIONS`,
+- `game/progression.ts` holds `UPGRADE_ORDER`, `UPGRADE_DEFINITIONS`,
   `AUTOMATION_ORDER` and `AUTOMATION_DEFINITIONS`.
-- `game/config/stats.ts` derives stats via `getDerivedStats`.
+- `game/derived-stats.ts` derives stats via `getDerivedStats`.
 - `game/station-registry.ts` re-exports the station modules: `game/stations/positions.ts`
   (ids, pad positions, radii), `game/stations/catalog/*` (station generators and
   `getPurchaseStations`) and `game/stations/lookup.ts` (`getStationAt`,

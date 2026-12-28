@@ -1,5 +1,5 @@
 import type * as THREE from 'three';
-import { EGG_TOWER_CONFIG } from '#/config';
+import { simulationConfig } from '#/config';
 import {
   buildNavGrid,
   type CellPermissions,
@@ -32,8 +32,6 @@ export interface PickResult {
 }
 
 /** Nearest-walkable search radius, in cells. */
-export const NEAREST_WALKABLE_RADIUS =
-  EGG_TOWER_CONFIG.simulation.nearestWalkableRadius;
 
 /** Ray-plane intersection helper shared by picking and tests. */
 export function groundPointFromRay(
@@ -80,7 +78,7 @@ export function cellPermissionsAt(
 export function nearestWalkableCell(
   grid: NavGrid,
   cell: { tx: number; tz: number },
-  radius = NEAREST_WALKABLE_RADIUS,
+  radius = simulationConfig.navigation.nearestWalkableRadius,
 ): { tx: number; tz: number } | null {
   return nearestWalkable(grid, { x: cell.tx + 0.5, z: cell.tz + 0.5 }, radius);
 }

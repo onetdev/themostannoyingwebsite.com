@@ -1,19 +1,14 @@
 import * as THREE from 'three';
-import {
-  type GameState,
-  WEASEL_DIG_SECONDS,
-  WEASEL_GRAB_SECONDS,
-  WEASEL_RETREAT_SECONDS,
-  type WeaselState,
-} from '#/game';
+import { weaselsConfig } from '#/config';
+import type { GameState, WeaselState } from '#/game';
 import { addMesh } from '#/render/core/mesh';
 import type { FarmWorld } from '#/render/core/world';
 
 /** Per-phase timing shared with the simulation. */
 export const WEASEL_TIMING = {
-  dig: WEASEL_DIG_SECONDS,
-  grab: WEASEL_GRAB_SECONDS,
-  retreat: WEASEL_RETREAT_SECONDS,
+  dig: weaselsConfig.digSeconds,
+  grab: weaselsConfig.grabSeconds,
+  retreat: weaselsConfig.retreatSeconds,
 } as const;
 
 export interface WeaselView {

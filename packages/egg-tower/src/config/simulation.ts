@@ -1,41 +1,60 @@
 export const simulationConfig = {
-  workerRadius: 0.35,
-  workerFenceClearance: 0.35,
-  lampCentreHalf: 0.25,
-  interactionRadius: {
+  worker: {
+    radius: 0.35,
+    /** Inset from the perimeter fence so the worker never overlaps it. */
+    fenceClearance: 0.35,
+    capacity: 8,
+    moveSpeed: 4.2,
+  },
+
+  interaction: {
     coop: 1.9,
     kitchen: 2.8,
     market: 2.2,
+    trash: 2.2,
+    wheatCut: 0.75,
+    siloDeposit: 1.8,
+    dairyCollect: 1.9,
+    barnDelivery: 2.4,
+    barnInteraction: 3.4,
   },
-  trashInteractionRadius: 2.2,
-  wheatCutRadius: 0.75,
-  siloDepositRadius: 1.8,
-  dairyCollectRadius: 1.9,
-  barnDeliveryRadius: 2.4,
-  barnInteractionRadius: 3.4,
-  navSampleStep: 0.06,
-  pathMargin: 0.08,
-  nearestWalkableRadius: 4,
-  moveTowardEpsilon: 0.0001,
 
-  // Employees
-  employeeArriveDistance: 0.12,
-  employeePickupRadius: 0.2,
-  employeeActionPauseSeconds: 0.25,
-  employeeWaypointEpsilon: 0.05,
-  employeeMaxPathSteps: 8,
-  harvesterMinLevel: 2,
-  harvesterBonusCapacity: 8,
-  harvesterSpeedMultiplier: 1.15,
-  harvesterSoftSeparationRadius: 0.55,
-  harvesterSoftSeparationPush: 0.25,
+  /** Half-size of the blocked centre of a built lamp post. */
+  lampCentreHalf: 0.25,
 
-  // Cat
-  catGoalAttempts: 6,
-  catSitSecondsMin: 1.5,
-  catSitSecondsMax: 4,
-  catRunChance: 0.3,
-  catWalkSpeedMultiplier: 0.6,
-  catRunSpeedMultiplier: 1.6,
-  catGoalMargin: 1,
+  navigation: {
+    navSampleStep: 0.06,
+    pathMargin: 0.08,
+    nearestWalkableRadius: 4,
+    moveTowardEpsilon: 0.0001,
+  },
+
+  employees: {
+    arriveDistance: 0.12,
+    pickupRadius: 0.2,
+    actionPauseSeconds: 0.25,
+    waypointEpsilon: 0.05,
+    maxPathSteps: 8,
+    baseCapacity: 4,
+    baseSpeed: 3.4,
+  },
+
+  harvester: {
+    /** Upgrade-track level that owns the harvester machine (first purchase). */
+    minLevel: 2,
+    bonusCapacity: 8,
+    speedMultiplier: 1.15,
+    softSeparationRadius: 0.55,
+    softSeparationPush: 0.25,
+  },
+
+  cat: {
+    goalAttempts: 6,
+    sitSecondsMin: 1.5,
+    sitSecondsMax: 4,
+    runChance: 0.3,
+    walkSpeedMultiplier: 0.6,
+    runSpeedMultiplier: 1.6,
+    goalMargin: 1,
+  },
 };

@@ -1,17 +1,17 @@
+import { clockConfig } from '#/config';
+import { LOAN_OFFERS } from '#/game/loans';
 import {
   type GameState,
   getPurchaseStations,
   hasActiveLoan,
-  LOAN_OFFERS,
   type PurchaseStation,
   stepSimulation,
   takeLoan,
 } from '.';
-import { MAX_STEP_SECONDS } from './config';
 import { createInitialState } from './sim/create-state';
 import { IDLE_INPUT, place, withChickenArea } from './test-helpers';
 
-const DT = MAX_STEP_SECONDS;
+const DT = clockConfig.maxStepSeconds;
 const STAND_FRONT = { x: -4.5, z: 20.5 };
 const KITCHEN_FRONT = { x: -7.5, z: 13.5 };
 

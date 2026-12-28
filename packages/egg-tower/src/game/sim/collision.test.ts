@@ -1,22 +1,22 @@
+import { simulationConfig } from '#/config';
 import {
   BAKERY_COLLIDER,
   BARN_COLLIDER,
   COOP_HOUSE_LOCAL_BOX,
   DATA_CENTER_COLLIDER,
   FARM_LAYOUT,
-  LAMP_POSTS,
   POND_COLLIDER,
   SILO_COLLIDER,
   STAND_COLLIDER,
   TRASH_COLLIDER,
-} from '#/game/config';
+} from '#/game/layout/positions';
+import { LAMP_POSTS } from '#/game/progression';
 import type { Vec2 } from '#/game/types';
 import {
   getActiveObstacles,
   getTruckObstacle,
   resolveWorkerPosition,
   resolveWorkerPositionForState,
-  WORKER_RADIUS,
 } from './collision';
 import { createInitialState } from './simulation';
 
@@ -25,10 +25,10 @@ function isInsideObstacle(
   obstacle: { minX: number; maxX: number; minZ: number; maxZ: number },
 ) {
   return (
-    point.x > obstacle.minX - WORKER_RADIUS &&
-    point.x < obstacle.maxX + WORKER_RADIUS &&
-    point.z > obstacle.minZ - WORKER_RADIUS &&
-    point.z < obstacle.maxZ + WORKER_RADIUS
+    point.x > obstacle.minX - simulationConfig.worker.radius &&
+    point.x < obstacle.maxX + simulationConfig.worker.radius &&
+    point.z > obstacle.minZ - simulationConfig.worker.radius &&
+    point.z < obstacle.maxZ + simulationConfig.worker.radius
   );
 }
 
@@ -251,7 +251,10 @@ describe('egg tower collision', () => {
     if (!truck) return;
     expect(isInsideObstacle(resolved, truck)).toBe(false);
     // Standing just outside the truck edge is allowed.
-    const outside = { x: truck.minX - WORKER_RADIUS - 0.05, z: center.z };
+    const outside = {
+      x: truck.minX - simulationConfig.worker.radius - 0.05,
+      z: center.z,
+    };
     expect(
       resolveWorkerPositionForState({ ...state, truck: parked }, outside),
     ).toEqual(outside);
@@ -290,7 +293,10 @@ describe('egg tower collision', () => {
     expect((lamp.minZ + lamp.maxZ) / 2).toBeCloseTo(post.z, 5);
     expect(resolveWorkerPosition(centre, [lamp])).not.toEqual(centre);
     // Just outside the half-tile centre stays walkable.
-    const edge = { x: lamp.maxX + WORKER_RADIUS + 0.05, z: post.z };
+    const edge = {
+      x: lamp.maxX + simulationConfig.worker.radius + 0.05,
+      z: post.z,
+    };
     expect(resolveWorkerPosition(edge, [lamp])).toEqual(edge);
   });
 

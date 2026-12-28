@@ -1,24 +1,24 @@
+import {
+  economyConfig,
+  persistenceConfig,
+  truckConfig,
+  weaselsConfig,
+  worldConfig,
+} from '#/config';
 import { DAWN } from '#/game/clock';
+import { getDerivedStats, getWheatClumpPositions } from '#/game/derived-stats';
+
+import { FARM_LAYOUT } from '#/game/layout/positions';
 import {
   createDefaultAutomation,
   createDefaultUpgrades,
-  EGG_TOWER_SAVE_VERSION,
-  FARM_LAYOUT,
-  getDerivedStats,
-  getWheatClumpPositions,
-  PICKUP_TRUCK_FIRST_DELAY,
   PICKUP_TRUCK_OFFSCREEN,
-  STARTER_CASH,
-  WEASEL_FIRST_INTERVAL,
-} from '#/game/config';
-import { DEFAULT_ISLAND_SEED } from '#/game/layout/island-layout';
-import { INITIAL_RNG_SEED } from '#/game/rng';
+} from '#/game/progression';
+
 import { createStatHistory } from '#/game/stats-history';
 import type { GameState } from '#/game/types';
 import { createQueueCustomer } from './sim-customers';
 import { createEmployees } from './sim-employees';
-
-const STARTING_COINS = STARTER_CASH;
 
 /**
  * Fresh farm state. Pass an `islandSeed` to generate a specific apron layout
@@ -26,16 +26,16 @@ const STARTING_COINS = STARTER_CASH;
  * the deterministic default layout.
  */
 export function createInitialState(
-  islandSeed: number = DEFAULT_ISLAND_SEED,
+  islandSeed: number = worldConfig.defaultIslandSeed,
 ): GameState {
   const upgrades = createDefaultUpgrades();
   const derived = getDerivedStats(upgrades);
   return {
-    version: EGG_TOWER_SAVE_VERSION,
+    version: persistenceConfig.saveVersion,
     elapsed: 0,
     timeOfDay: DAWN,
     day: 1,
-    coins: STARTING_COINS,
+    coins: economyConfig.starterCash,
     gameOver: false,
     dataCenterLevel: 0,
     cheats: {
@@ -45,7 +45,7 @@ export function createInitialState(
       wireframe: false,
       cheated: false,
     },
-    rngState: INITIAL_RNG_SEED,
+    rngState: worldConfig.initialRngSeed,
     islandSeed: islandSeed >>> 0,
     upgrades,
     automation: createDefaultAutomation(),
@@ -62,7 +62,7 @@ export function createInitialState(
       expenseToday: 0,
     },
     weasels: [],
-    nextWeaselTimer: WEASEL_FIRST_INTERVAL,
+    nextWeaselTimer: weaselsConfig.firstIntervalSeconds,
     nextWeaselId: 1,
     lamps: Array.from({ length: 8 }, () => false),
     marketingRemaining: 0,
@@ -205,7 +205,7 @@ export function createInitialState(
       loadRaw: 0,
       loadCooked: 0,
       phaseTimer: 0,
-      nextArrivalTimer: PICKUP_TRUCK_FIRST_DELAY,
+      nextArrivalTimer: truckConfig.firstDelaySeconds,
       loadTimer: 0,
     },
     stats: {

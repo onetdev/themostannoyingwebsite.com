@@ -1,4 +1,5 @@
-import { getDerivedStats } from '#/game/config';
+import { simulationConfig } from '#/config';
+import { getDerivedStats } from '#/game/derived-stats';
 import {
   addStandProduct,
   getKitchenProduct,
@@ -6,7 +7,6 @@ import {
   getStandTotal,
 } from '#/game/economy/goods';
 import {
-  ACTION_PAUSE,
   employeeSpace,
   employeeSpeed,
   hasReached,
@@ -14,7 +14,6 @@ import {
   isHeadingTo,
   kitchenPoint,
   moveAlongPath,
-  PICKUP_RADIUS,
   setDestination,
   setEmployeeGoal,
   standPoint,
@@ -234,7 +233,9 @@ function moveRunnerToSource(
   sourcePoint: Vec2,
   dt: number,
 ): void {
-  if (hasReached(employee, sourcePoint, PICKUP_RADIUS)) {
+  if (
+    hasReached(employee, sourcePoint, simulationConfig.employees.pickupRadius)
+  ) {
     return;
   }
   if (!isHeadingTo(employee, sourcePoint)) {
@@ -288,7 +289,7 @@ function runnerDeliverAtStand(
   }
   if (hasRunnerLoad(employee)) {
     // Stand is full: wait in place and retry the deposit after a pause.
-    employee.timer = ACTION_PAUSE;
+    employee.timer = simulationConfig.employees.actionPauseSeconds;
     return;
   }
   idle(employee);
@@ -329,7 +330,9 @@ export function stepRunner(
   if (!sourcePoint) {
     return;
   }
-  if (!hasReached(employee, sourcePoint, PICKUP_RADIUS)) {
+  if (
+    !hasReached(employee, sourcePoint, simulationConfig.employees.pickupRadius)
+  ) {
     moveRunnerToSource(state, employee, sourcePoint, dt);
     return;
   }

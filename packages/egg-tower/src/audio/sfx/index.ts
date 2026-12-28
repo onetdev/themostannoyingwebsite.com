@@ -5,6 +5,7 @@ import { CHEATS_RECIPES } from './recipes/cheats';
 import { CORE_RECIPES } from './recipes/core';
 import { FARM_RECIPES } from './recipes/farm';
 import { STATE_RECIPES } from './recipes/state';
+
 import type { SoundBuilder } from './types';
 
 /** Sound recipes keyed by event name. */

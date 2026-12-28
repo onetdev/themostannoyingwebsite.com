@@ -1,5 +1,6 @@
-import { EGG_TOWER_CONFIG } from '#/config';
-import { clampWorkerToFarmBounds, FARM_BOUNDS } from '#/game/config';
+import { simulationConfig } from '#/config';
+import { clampWorkerToFarmBounds } from '#/game/derived-stats';
+import { FARM_BOUNDS } from '#/game/layout/positions';
 import { nextRandomValue } from '#/game/rng';
 import {
   employeeSpeed,
@@ -23,37 +24,41 @@ import type { EmployeeState, GameState, Vec2 } from '#/game/types';
  * replaying the same inputs produces the same cat route.
  */
 
-const catConfig = EGG_TOWER_CONFIG.simulation;
-const CAT_GOAL_ATTEMPTS = catConfig.catGoalAttempts;
-const CAT_SIT_SECONDS_MIN = catConfig.catSitSecondsMin;
-const CAT_SIT_SECONDS_MAX = catConfig.catSitSecondsMax;
-const CAT_RUN_CHANCE = catConfig.catRunChance;
 /** Small paws: the cat strolls slower than the crew but sprints faster. */
-const CAT_WALK_SPEED_MULTIPLIER = catConfig.catWalkSpeedMultiplier;
-const CAT_RUN_SPEED_MULTIPLIER = catConfig.catRunSpeedMultiplier;
 /** Inset from the fence so the cat never rubs the rails. */
-const CAT_GOAL_MARGIN = catConfig.catGoalMargin;
 
 function catSpeed(state: GameState, employee: EmployeeState): number {
   const base = employeeSpeed(state, employee.id);
   return employee.goal === 'cat-run'
-    ? base * CAT_RUN_SPEED_MULTIPLIER
-    : base * CAT_WALK_SPEED_MULTIPLIER;
+    ? base * simulationConfig.cat.runSpeedMultiplier
+    : base * simulationConfig.cat.walkSpeedMultiplier;
 }
 
 /** Random walkable farm point, inset from the fence. */
 function randomCatGoal(state: GameState): Vec2 {
-  const spanX = FARM_BOUNDS.maxX - FARM_BOUNDS.minX - 2 * CAT_GOAL_MARGIN;
-  const spanZ = FARM_BOUNDS.maxZ - FARM_BOUNDS.minZ - 2 * CAT_GOAL_MARGIN;
+  const spanX =
+    FARM_BOUNDS.maxX - FARM_BOUNDS.minX - 2 * simulationConfig.cat.goalMargin;
+  const spanZ =
+    FARM_BOUNDS.maxZ - FARM_BOUNDS.minZ - 2 * simulationConfig.cat.goalMargin;
   return clampWorkerToFarmBounds({
-    x: FARM_BOUNDS.minX + CAT_GOAL_MARGIN + nextRandomValue(state) * spanX,
-    z: FARM_BOUNDS.minZ + CAT_GOAL_MARGIN + nextRandomValue(state) * spanZ,
+    x:
+      FARM_BOUNDS.minX +
+      simulationConfig.cat.goalMargin +
+      nextRandomValue(state) * spanX,
+    z:
+      FARM_BOUNDS.minZ +
+      simulationConfig.cat.goalMargin +
+      nextRandomValue(state) * spanZ,
   });
 }
 
 /** Routes to a random reachable spot; false when every attempt was blocked. */
 function routeToRandomGoal(state: GameState, employee: EmployeeState): boolean {
-  for (let attempt = 0; attempt < CAT_GOAL_ATTEMPTS; attempt += 1) {
+  for (
+    let attempt = 0;
+    attempt < simulationConfig.cat.goalAttempts;
+    attempt += 1
+  ) {
     setDestination(employee, randomCatGoal(state), state);
     if (employee.path.length > 0) {
       return true;
@@ -64,7 +69,7 @@ function routeToRandomGoal(state: GameState, employee: EmployeeState): boolean {
 
 /** Picks one leg of the loop: stroll (`cat-walk`) or sprint (`cat-run`). */
 function startCatWander(state: GameState, employee: EmployeeState): void {
-  const runs = nextRandomValue(state) < CAT_RUN_CHANCE;
+  const runs = nextRandomValue(state) < simulationConfig.cat.runChance;
   setEmployeeGoal(employee, runs ? 'cat-run' : 'cat-walk');
   employee.timer = 0;
   if (!routeToRandomGoal(state, employee)) {
@@ -88,8 +93,9 @@ function stepCatMoving(
   employee.path = [];
   employee.destination = null;
   employee.timer =
-    CAT_SIT_SECONDS_MIN +
-    nextRandomValue(state) * (CAT_SIT_SECONDS_MAX - CAT_SIT_SECONDS_MIN);
+    simulationConfig.cat.sitSecondsMin +
+    nextRandomValue(state) *
+      (simulationConfig.cat.sitSecondsMax - simulationConfig.cat.sitSecondsMin);
 }
 
 function stepCatSitting(

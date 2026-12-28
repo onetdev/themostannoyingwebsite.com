@@ -1,9 +1,5 @@
-import {
-  CUSTOMER_COLOR_COUNT,
-  EGG_ROT_SECONDS,
-  type getDerivedStats,
-  PICKUP_TRUCK_CAPACITY,
-} from '#/game/config';
+import { customersConfig, economyConfig, truckConfig } from '#/config';
+import type { getDerivedStats } from '#/game/derived-stats';
 import type {
   CustomerPhase,
   CustomerState,
@@ -99,7 +95,7 @@ function readCustomer(
   const remaining = order.reduce((total, line) => total + line.remaining, 0);
   return {
     id: Math.max(1, clampInt(raw.id, 1, 999999)),
-    colorIndex: clampInt(raw.colorIndex, 0, CUSTOMER_COLOR_COUNT - 1),
+    colorIndex: clampInt(raw.colorIndex, 0, customersConfig.colorCount - 1),
     phase,
     x: readCoordinate(raw.x),
     z: readCoordinate(raw.z),
@@ -151,10 +147,13 @@ export function readStand(raw: unknown, initial: GameState): QueueStandState {
     cooked: readNonNegative(raw.cooked),
     rawRotten: readNonNegative(raw.rawRotten),
     cookedRotten: readNonNegative(raw.cookedRotten),
-    rawRotTimer: Math.min(readNonNegative(raw.rawRotTimer), EGG_ROT_SECONDS),
+    rawRotTimer: Math.min(
+      readNonNegative(raw.rawRotTimer),
+      economyConfig.rot.eggSeconds,
+    ),
     cookedRotTimer: Math.min(
       readNonNegative(raw.cookedRotTimer),
-      EGG_ROT_SECONDS,
+      economyConfig.rot.eggSeconds,
     ),
     bread: readNonNegative(raw.bread),
     milk: readNonNegative(raw.milk),
@@ -166,16 +165,19 @@ export function readStand(raw: unknown, initial: GameState): QueueStandState {
     butterRotten: readNonNegative(raw.butterRotten),
     breadRotTimer: Math.min(
       readNonNegative(raw.breadRotTimer),
-      EGG_ROT_SECONDS,
+      economyConfig.rot.eggSeconds,
     ),
-    milkRotTimer: Math.min(readNonNegative(raw.milkRotTimer), EGG_ROT_SECONDS),
+    milkRotTimer: Math.min(
+      readNonNegative(raw.milkRotTimer),
+      economyConfig.rot.eggSeconds,
+    ),
     cheeseRotTimer: Math.min(
       readNonNegative(raw.cheeseRotTimer),
-      EGG_ROT_SECONDS,
+      economyConfig.rot.eggSeconds,
     ),
     butterRotTimer: Math.min(
       readNonNegative(raw.butterRotTimer),
-      EGG_ROT_SECONDS,
+      economyConfig.rot.eggSeconds,
     ),
   };
 }
@@ -225,7 +227,7 @@ export function readTruckLoad(raw: unknown): {
   const loadCooked = readNonNegative(raw.loadCooked);
   const cleanRaw = Math.floor(loadRaw);
   const cleanCooked = Math.floor(loadCooked);
-  if (cleanRaw + cleanCooked > PICKUP_TRUCK_CAPACITY) {
+  if (cleanRaw + cleanCooked > truckConfig.capacity) {
     return { loadRaw: 0, loadCooked: 0 };
   }
   return { loadRaw: cleanRaw, loadCooked: cleanCooked };

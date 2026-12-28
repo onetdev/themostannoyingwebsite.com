@@ -4,16 +4,14 @@ import { Badge, Progress } from '@maw/ui-lib';
 import { formatCurrency } from '@maw/utils/formatter';
 import { BankedPadRefund } from '#/components/overlays/shared';
 import type { RefundablePanelProps } from '#/components/overlays/upgrade-list';
-import {
-  areAllLoansPaidOff,
-  DATA_CENTER_MAX_LEVEL,
-  getDataCenterCost,
-} from '#/game';
+import { economyConfig } from '#/config';
+import { areAllLoansPaidOff } from '#/game';
+import { getDataCenterCost } from '#/game/derived-stats';
 import { useTranslations } from '#/i18n/use-translations';
 
 export function TowerPanel({ state, onRefundPad }: RefundablePanelProps) {
   const t = useTranslations();
-  const isMaxed = state.dataCenterLevel >= DATA_CENTER_MAX_LEVEL;
+  const isMaxed = state.dataCenterLevel >= economyConfig.dataCenter.maxLevel;
   const isLocked = !areAllLoansPaidOff(state);
   const nextCost = getDataCenterCost(state.dataCenterLevel + 1);
   const stationId = 'data-center';

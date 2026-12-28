@@ -1,16 +1,15 @@
 import * as THREE from 'three';
+import { clockConfig, worldConfig } from '#/config';
 import {
   buildSurfaceMap,
-  DEFAULT_ISLAND_SEED,
-  FARM_LAYOUT,
   type GameInput,
   type GameState,
-  MAX_STEP_SECONDS,
   type SimulationEvent,
   type SurfaceMap,
   stepSimulation,
   type Vec2,
 } from '#/game';
+import { FARM_LAYOUT } from '#/game/layout/positions';
 import { createCustomerPool } from './actors/customers';
 import { createEggFlights, processEggTransfers } from './actors/egg-flights';
 import { createEmployeeViews } from './actors/employees';
@@ -168,7 +167,7 @@ export function createFarmScene(
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
 
-  const islandSeed = options.islandSeed ?? DEFAULT_ISLAND_SEED;
+  const islandSeed = options.islandSeed ?? worldConfig.defaultIslandSeed;
   const world = createFarmWorld(renderer, islandSeed);
   const lighting = createLighting(world.scene);
   const initialLighting = getDayNightLighting(0.25);
@@ -332,7 +331,7 @@ export function createFarmScene(
       let remaining = deltaSeconds;
       const events: SimulationEvent[] = [];
       while (remaining > 0) {
-        const step = Math.min(remaining, MAX_STEP_SECONDS);
+        const step = Math.min(remaining, clockConfig.maxStepSeconds);
         remaining -= step;
         next = stepSimulation(next, input, step, events);
       }

@@ -1,13 +1,9 @@
 import {
-  DAWN,
-  DUSK,
   getEffectiveTimeOfDay,
-  MIDNIGHT,
-  NOON,
   type TimeOverride,
   wrapTimeOfDay,
 } from '#/game';
-
+import { DAWN, DUSK, MIDNIGHT, NOON } from '#/game/clock';
 /**
  * Pure sky / sun / light palette derived from `timeOfDay` (0 midnight, 0.25
  * dawn, 0.5 noon, 0.75 dusk). Every consumer — sky dome shader, sun arc,

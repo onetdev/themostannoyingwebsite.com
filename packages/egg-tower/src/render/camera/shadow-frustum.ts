@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { EGG_TOWER_CONFIG } from '#/config';
+import { renderConfig } from '#/config';
+
 import type { SurfaceMap } from '#/game';
 
 /**
@@ -15,13 +16,9 @@ import type { SurfaceMap } from '#/game';
  */
 
 /** Tallest caster on the farm, in world units (data centre towers). */
-const shadowConfig = EGG_TOWER_CONFIG.render.shadow;
 
-export const SHADOW_CASTER_HEIGHT = shadowConfig.casterHeight;
 /** Distance of the light from the island centre; must exceed the frustum depth. */
-const LIGHT_DISTANCE = shadowConfig.lightDistance;
 /** Shadow map padding around the caster volume. */
-const FRUSTUM_MARGIN = shadowConfig.frustumMargin;
 
 export interface ShadowFrustum {
   /** Fixed light-space half extents that cover the island + casters. */
@@ -42,10 +39,16 @@ export function computeShadowFrustum(map: SurfaceMap): ShadowFrustum {
   // caster volume swept along the light, so every azimuth fits one box.
   const halfDiagonal = Math.hypot(width, depth) / 2;
   return {
-    halfExtent: halfDiagonal + SHADOW_CASTER_HEIGHT + FRUSTUM_MARGIN,
+    halfExtent:
+      halfDiagonal +
+      renderConfig.shadow.casterHeight +
+      renderConfig.shadow.frustumMargin,
     centreX: (minTX + maxTX) / 2,
     centreZ: (minTZ + maxTZ) / 2,
-    depth: halfDiagonal * 2 + SHADOW_CASTER_HEIGHT * 2 + FRUSTUM_MARGIN * 2,
+    depth:
+      halfDiagonal * 2 +
+      renderConfig.shadow.casterHeight * 2 +
+      renderConfig.shadow.frustumMargin * 2,
   };
 }
 
@@ -65,9 +68,9 @@ export function applyShadowLight(
   dir.normalize();
   light.target.position.set(frustum.centreX, 0, frustum.centreZ);
   light.position.set(
-    frustum.centreX + dir.x * LIGHT_DISTANCE,
-    dir.y * LIGHT_DISTANCE,
-    frustum.centreZ + dir.z * LIGHT_DISTANCE,
+    frustum.centreX + dir.x * renderConfig.shadow.lightDistance,
+    dir.y * renderConfig.shadow.lightDistance,
+    frustum.centreZ + dir.z * renderConfig.shadow.lightDistance,
   );
   light.target.updateMatrixWorld();
   light.updateMatrixWorld();
@@ -78,7 +81,7 @@ export function applyShadowLight(
   shadowCamera.top = frustum.halfExtent;
   shadowCamera.bottom = -frustum.halfExtent;
   shadowCamera.near = 1;
-  shadowCamera.far = LIGHT_DISTANCE * 2 + frustum.depth;
+  shadowCamera.far = renderConfig.shadow.lightDistance * 2 + frustum.depth;
   shadowCamera.updateProjectionMatrix();
 }
 

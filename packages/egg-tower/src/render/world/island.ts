@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { EGG_TOWER_CONFIG } from '#/config';
+import { renderConfig } from '#/config';
 import {
   buildSurfaceMap,
   type SurfaceMap,
@@ -12,17 +12,13 @@ import { type AtlasUV, sideUV, surfaceUV } from './atlas';
  * Merged island terrain mesh: one BufferGeometry with a single atlas material.
  * Top faces use per-cell surface UVs; perimeter cells get vertical side walls
  * whose lip + cross-section tiles match the cell's own surface type (grass →
- * rooty soil, road → asphalt over gravel, etc.) down to `ISLAND_HEIGHT`.
+ * rooty soil, road → asphalt over gravel, etc.) down to `renderConfig.world.islandHeight`.
  *
  * Built once from the authored surface matrix and never touched per frame.
  */
 
 /** Island block height in world units (top at y = 0, bottom at y = -2). */
-const worldConfig = EGG_TOWER_CONFIG.render.world;
-
-export const ISLAND_HEIGHT = worldConfig.islandHeight;
 /** Depth of the light turf lip band at the top of each side wall. */
-export const ISLAND_LIP_DEPTH = worldConfig.islandLipDepth;
 
 export interface IslandBuildOptions {
   /** Surface map to build from; defaults to the default-seed authored map. */
@@ -147,8 +143,8 @@ function sideWallQuads(
   const z0 = tz;
   const z1 = tz + 1;
   const top = 0;
-  const lipBottom = -ISLAND_LIP_DEPTH;
-  const bottom = -ISLAND_HEIGHT;
+  const lipBottom = -renderConfig.world.islandLipDepth;
+  const bottom = -renderConfig.world.islandHeight;
   // Corners are ordered counter-clockwise when viewed from OUTSIDE the island
   // so the declared outward normal matches the triangle winding (otherwise the
   // wall is backface-culled from outside and the slab wall disappears).

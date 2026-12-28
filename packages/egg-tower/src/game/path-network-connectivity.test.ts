@@ -1,4 +1,4 @@
-import { FARM_LAYOUT, STATION_POINTS } from './config';
+import { FARM_LAYOUT, STATION_POINTS } from '#/game/layout/positions';
 import {
   arePathsConnected,
   FARM_PATH_PATCHES,

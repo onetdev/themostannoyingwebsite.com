@@ -1,5 +1,5 @@
+import { worldConfig } from '#/config';
 import {
-  DEFAULT_ISLAND_SEED,
   generateIslandLayout,
   getApronCells,
   getCustomerAreaRects,
@@ -79,7 +79,7 @@ describe('egg tower surface map', () => {
     });
 
     // Apron grass outside the yard is not walkable.
-    const layout = generateIslandLayout(DEFAULT_ISLAND_SEED);
+    const layout = generateIslandLayout(worldConfig.defaultIslandSeed);
     const apron = getApronCells(layout)[0];
     if (!apron) throw new Error('expected an apron cell');
     expect(isApronCellAt(layout, apron.tx, apron.tz)).toBe(true);
@@ -133,7 +133,7 @@ describe('seed-driven surface map', () => {
   });
 
   it('spans the pavement and road across farm width plus the road-row apron', () => {
-    for (const seed of [1, 5, 99, DEFAULT_ISLAND_SEED]) {
+    for (const seed of [1, 5, 99, worldConfig.defaultIslandSeed]) {
       const layout = generateIslandLayout(seed);
       const map = buildSurfaceMap(seed);
       const rects = getCustomerAreaRects(layout);

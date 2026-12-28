@@ -1,12 +1,4 @@
-import { EGG_TOWER_CONFIG } from '#/config';
-
-export const STAT_HISTORY_SAMPLE_SECONDS =
-  EGG_TOWER_CONFIG.persistence.statHistorySampleSeconds;
-export const STAT_HISTORY_WINDOW_SECONDS =
-  EGG_TOWER_CONFIG.persistence.statHistoryWindowSeconds;
-export const STAT_HISTORY_MAX_STEPS =
-  STAT_HISTORY_WINDOW_SECONDS / STAT_HISTORY_SAMPLE_SECONDS;
-
+import { persistenceConfig } from '#/config';
 /**
  * Counters tracked in the rolling production history, in packed tuple order.
  * Eggs come first so legacy four-value histories can be expanded to the
@@ -150,13 +142,14 @@ export function createStatHistory(
   elapsed = 0,
 ): StatSnapshot[] {
   const at =
-    Math.floor(Math.max(0, elapsed) / STAT_HISTORY_SAMPLE_SECONDS) *
-    STAT_HISTORY_SAMPLE_SECONDS;
+    Math.floor(
+      Math.max(0, elapsed) / persistenceConfig.statHistorySampleSeconds,
+    ) * persistenceConfig.statHistorySampleSeconds;
   return [toSnapshot(at, totalsOf(stats))];
 }
 
 function minuteBoundary(elapsed: number): number {
-  return Math.floor(elapsed / STAT_HISTORY_SAMPLE_SECONDS);
+  return Math.floor(elapsed / persistenceConfig.statHistorySampleSeconds);
 }
 
 /**
@@ -175,10 +168,13 @@ export function recordStatHistory(
     return history as StatSnapshot[];
   }
 
-  const at = boundary * STAT_HISTORY_SAMPLE_SECONDS;
+  const at = boundary * persistenceConfig.statHistorySampleSeconds;
   const next = [...history, toSnapshot(at, totalsOf(stats))];
   // A baseline plus max steps is one full rolling hour of samples.
-  const maxSamples = STAT_HISTORY_MAX_STEPS + 1;
+  const maxSamples =
+    persistenceConfig.statHistoryWindowSeconds /
+      persistenceConfig.statHistorySampleSeconds +
+    1;
   return next.length > maxSamples ? next.slice(-maxSamples) : next;
 }
 
@@ -224,7 +220,7 @@ export function decodeStatHistory(
     totals = combineTotals(totals, totalsFromRaw(rawStep), 1);
     history.push(
       toSnapshot(
-        stored.from + STAT_HISTORY_SAMPLE_SECONDS * (index + 1),
+        stored.from + persistenceConfig.statHistorySampleSeconds * (index + 1),
         totals,
       ),
     );

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
+import { renderConfig } from '#/config';
 import { addMesh } from '#/render/core/mesh';
 import type { FarmWorld } from '#/render/core/world';
-import { GROUND_DEPTH, GROUND_WIDTH } from '#/render/core/world';
 import {
   HATCH_TILE,
   HATCH_Y,
@@ -120,7 +120,11 @@ export function setObstacleHatch(
   const cx = (rect.minX + rect.maxX) / 2;
   const cz = (rect.minZ + rect.maxZ) / 2;
   hatch.mesh.position.set(cx, HATCH_Y, cz);
-  hatch.mesh.scale.set(width / GROUND_WIDTH, depth / GROUND_DEPTH, 1);
+  hatch.mesh.scale.set(
+    width / renderConfig.world.groundWidth,
+    depth / renderConfig.world.groundDepth,
+    1,
+  );
   hatch.texture.repeat.set(
     Math.max(1, Math.round(width / HATCH_TILE)),
     Math.max(1, Math.round(depth / HATCH_TILE)),

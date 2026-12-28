@@ -1,19 +1,9 @@
-import {
-  DATA_CENTER_MAX_LEVEL,
-  FARM_LAYOUT,
-  getDerivedStats,
-  getHenCapacity,
-  getPurchaseBankRampMultiplier,
-  getUpgradeMaxLevel,
-  HALF_DAY_SECONDS,
-  MARKETING_DURATION,
-  MAX_COWS,
-  PURCHASE_DWELL_SECONDS,
-  PURCHASE_MAX_COMPLETE_SECONDS,
-  SILO_MAX_LEVEL,
-} from './config';
-import type { AutomationId, UpgradeId } from './config/progression';
-import { roundCurrency } from './economy';
+import { buildingsConfig, clockConfig, economyConfig } from '#/config';
+import { getDerivedStats, getHenCapacity } from '#/game/derived-stats';
+import { FARM_LAYOUT } from '#/game/layout/positions';
+import type { AutomationId, UpgradeId } from '#/game/progression';
+import { getUpgradeMaxLevel } from '#/game/progression';
+import { getPurchaseBankRampMultiplier, roundCurrency } from './economy';
 import {
   getStationAt,
   type PurchaseStation,
@@ -157,7 +147,7 @@ function completeBuildingStation(
     const wasBuilt = state.buildings.silo.built;
     state.buildings.silo.built = true;
     state.buildings.silo.level = wasBuilt
-      ? Math.min(SILO_MAX_LEVEL, state.buildings.silo.level + 1)
+      ? Math.min(buildingsConfig.silo.maxLevel, state.buildings.silo.level + 1)
       : 1;
     state.buildings.silo.bank = 0;
     state.stats.upgradesBought += 1;
@@ -253,7 +243,7 @@ function completeCampusStation(
   station: PurchaseStation,
 ): boolean {
   if (station.kind === 'marketing') {
-    state.marketingRemaining = MARKETING_DURATION;
+    state.marketingRemaining = economyConfig.marketing.durationSeconds;
     state.stats.upgradesBought += 1;
     resetStationBank(state, station);
     return true;
@@ -269,7 +259,7 @@ function completeCampusStation(
   }
   if (station.kind === 'cow') {
     const dairy = state.buildings.dairy;
-    if (dairy.built && dairy.cows < MAX_COWS) {
+    if (dairy.built && dairy.cows < buildingsConfig.dairy.maxCows) {
       dairy.cows += 1;
       state.stats.upgradesBought += 1;
     }
@@ -277,7 +267,7 @@ function completeCampusStation(
     return true;
   }
   if (station.kind === 'request-truck') {
-    state.requestTruckCooldown = HALF_DAY_SECONDS;
+    state.requestTruckCooldown = clockConfig.dayLengthSeconds / 2;
     if (state.truck.phase === 'away') {
       state.truck.nextArrivalTimer = 0;
     }
@@ -312,7 +302,7 @@ function completeStation(state: GameState, station: PurchaseStation): void {
   }
   if (station.kind === 'data-center' || station.kind === 'data-center-block') {
     state.dataCenterLevel = Math.min(
-      DATA_CENTER_MAX_LEVEL,
+      economyConfig.dataCenter.maxLevel,
       state.dataCenterLevel + 1,
     );
     state.stats.upgradesBought += 1;
@@ -352,7 +342,7 @@ export function updatePurchaseBanks(
   const elapsed =
     previous?.stationId === station.id ? previous.elapsed + dt : dt;
   state.purchaseDwell = { stationId: station.id, elapsed };
-  if (elapsed < PURCHASE_DWELL_SECONDS) {
+  if (elapsed < economyConfig.purchaseBank.dwellSeconds) {
     return;
   }
 
@@ -365,10 +355,16 @@ export function updatePurchaseBanks(
     return;
   }
   const derived = getDerivedStats(state.upgrades);
-  const activeSeconds = Math.max(0, elapsed - PURCHASE_DWELL_SECONDS);
+  const activeSeconds = Math.max(
+    0,
+    elapsed - economyConfig.purchaseBank.dwellSeconds,
+  );
   const ramp = getPurchaseBankRampMultiplier(activeSeconds);
   const baseRate = derived.purchaseBankRate * ramp;
-  const topUpWindow = Math.max(0.05, PURCHASE_MAX_COMPLETE_SECONDS - elapsed);
+  const topUpWindow = Math.max(
+    0.05,
+    economyConfig.purchaseBank.maxCompleteSeconds - elapsed,
+  );
   // If the wallet can cover the rest of the purchase, make sure the top-up
   // finishes within the 3-second cap even for expensive stations.
   const fundedRate =

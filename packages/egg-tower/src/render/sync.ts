@@ -1,14 +1,11 @@
 import type * as THREE from 'three';
+import { weaselsConfig } from '#/config';
+import type { GameState, PurchaseStation, Vec2, WeaselState } from '#/game';
 import {
-  type GameState,
   getCoopEggCapacityForBuildings,
   getCoopLayInterval,
   getDerivedStats,
-  type PurchaseStation,
-  type Vec2,
-  WEASEL_GRAB_SECONDS,
-  type WeaselState,
-} from '#/game';
+} from '#/game/derived-stats';
 import {
   type ChickenWanderState,
   createChickenWander,
@@ -182,7 +179,10 @@ function applyChickenRaid(
   if (raid.phase !== 'grabbing' || !dragging) {
     return;
   }
-  const pull = Math.min(1, Math.max(0, raid.phaseTimer / WEASEL_GRAB_SECONDS));
+  const pull = Math.min(
+    1,
+    Math.max(0, raid.phaseTimer / weaselsConfig.grabSeconds),
+  );
   const ease = pull * pull * (3 - 2 * pull);
   bird.position.x = chicken.x + (raidX - chicken.x) * ease;
   bird.position.z = chicken.z + (raidZ - chicken.z) * ease;

@@ -2,13 +2,13 @@
 
 import { Badge, Button, Icon, type IconAliaseKey, Progress } from '@maw/ui-lib';
 import { formatCurrency } from '@maw/utils/formatter';
+import type { GameState } from '#/game';
+import { getAutomationRequirementProgress } from '#/game/derived-stats';
 import {
   AUTOMATION_DEFINITIONS,
   AUTOMATION_ORDER,
   type AutomationId,
-  type GameState,
-  getAutomationRequirementProgress,
-} from '#/game';
+} from '#/game/progression';
 import { useTranslations } from '#/i18n/use-translations';
 import { BankedPadRefund, type PanelProps, SectionCard } from './shared';
 

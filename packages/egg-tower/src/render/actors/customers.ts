@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { EGG_TOWER_CONFIG } from '#/config';
+import { customersConfig } from '#/config';
 import type { GameState } from '#/game';
 import { registerBillboard } from '#/render/camera/camera-state';
 import { createLabelCanvas, createSpriteMesh } from '#/render/core/draw-sprite';
@@ -38,13 +38,11 @@ export interface CustomerPool {
   views: CustomerView[];
 }
 
-export const MAX_RENDERED_CUSTOMERS = EGG_TOWER_CONFIG.customers.maxRendered;
-
 export function createCustomerPool(world: FarmWorld): CustomerPool {
   const { gl, scene, geometries, materials } = world;
   const views: CustomerView[] = [];
 
-  for (let index = 0; index < MAX_RENDERED_CUSTOMERS; index += 1) {
+  for (let index = 0; index < customersConfig.maxRendered; index += 1) {
     const group = new THREE.Group();
     scene.add(group);
     group.visible = false;

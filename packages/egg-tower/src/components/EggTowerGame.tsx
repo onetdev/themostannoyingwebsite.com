@@ -10,7 +10,6 @@ import {
 } from 'react';
 import { music, SfxDirector, sfx } from '#/audio';
 import {
-  type AutomationId,
   applyCheatCode,
   type CheatCode,
   claimGoal,
@@ -19,7 +18,6 @@ import {
   type GameInput,
   type GameState,
   getGoalStatus,
-  LOAN_OFFERS,
   type LoanOfferId,
   refundPurchasePad,
   repayLoan,
@@ -29,6 +27,8 @@ import {
   takeLoan,
   type Vec2,
 } from '#/game';
+import { LOAN_OFFERS } from '#/game/loans';
+import type { AutomationId } from '#/game/progression';
 import { useAchievementTracker } from '#/hooks/useAchievementTracker';
 import { useCheatCode } from '#/hooks/useCheatCode';
 import { useFullscreen } from '#/hooks/useFullscreen';

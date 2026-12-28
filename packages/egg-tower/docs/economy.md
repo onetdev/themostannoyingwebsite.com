@@ -123,4 +123,4 @@ The payout is added to the wallet and to today's income ledger
 (`accounting.incomeToday`), but it is **not a sale**: unpaid loans do not
 garnish it and `stats.coinsEarned` is left untouched. Once the save is marked
 `cheated`, rewards are frozen permanently. Reward values live in
-`game/config/goals.ts`.
+`game/goals.ts`.

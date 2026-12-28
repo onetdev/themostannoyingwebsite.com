@@ -1,15 +1,15 @@
 import {
-  DATA_CENTER_MAX_LEVEL,
-  EGG_ROT_SECONDS,
-  EGG_TOWER_SAVE_VERSION,
-  FARM_LAYOUT,
-  getDerivedStats,
-  HALF_DAY_SECONDS,
-  TOTAL_GOALS,
-} from '#/game/config';
+  clockConfig,
+  economyConfig,
+  persistenceConfig,
+  worldConfig,
+} from '#/config';
+import { getDerivedStats } from '#/game/derived-stats';
 import { roundCurrency } from '#/game/economy';
-import { DEFAULT_ISLAND_SEED } from '#/game/layout/island-layout';
-import { INITIAL_RNG_SEED } from '#/game/rng';
+import { TOTAL_GOALS } from '#/game/goals';
+
+import { FARM_LAYOUT } from '#/game/layout/positions';
+
 import { createInitialState } from '#/game/sim/simulation';
 import type { GameState } from '#/game/types';
 import {
@@ -50,7 +50,7 @@ import {
  */
 export function parseSavedState(raw: unknown): GameState {
   const initial = createInitialState();
-  if (!isRecord(raw) || raw.version !== EGG_TOWER_SAVE_VERSION) {
+  if (!isRecord(raw) || raw.version !== persistenceConfig.saveVersion) {
     return initial;
   }
 
@@ -83,7 +83,11 @@ export function parseSavedState(raw: unknown): GameState {
     purchaseDwell: null,
     coins: roundCurrency(readFinite(raw.coins)),
     gameOver: raw.gameOver === true,
-    dataCenterLevel: clampInt(raw.dataCenterLevel, 0, DATA_CENTER_MAX_LEVEL),
+    dataCenterLevel: clampInt(
+      raw.dataCenterLevel,
+      0,
+      economyConfig.dataCenter.maxLevel,
+    ),
     cheats: readCheats(raw.cheats),
     elapsed,
     timeOfDay,
@@ -91,13 +95,13 @@ export function parseSavedState(raw: unknown): GameState {
     rngState:
       typeof raw.rngState === 'number' && Number.isFinite(raw.rngState)
         ? raw.rngState >>> 0
-        : INITIAL_RNG_SEED,
+        : worldConfig.initialRngSeed,
     islandSeed:
       typeof raw.islandSeed === 'number' &&
       Number.isFinite(raw.islandSeed) &&
       raw.islandSeed >= 0
         ? raw.islandSeed >>> 0
-        : DEFAULT_ISLAND_SEED,
+        : worldConfig.defaultIslandSeed,
     loans: readLoans(raw.loans),
     explosions: readExplosions(raw.explosions),
     accounting: readAccounting(raw.accounting),
@@ -106,7 +110,7 @@ export function parseSavedState(raw: unknown): GameState {
     marketingRemaining: readNonNegative(raw.marketingRemaining),
     requestTruckCooldown: Math.min(
       readNonNegative(raw.requestTruckCooldown),
-      HALF_DAY_SECONDS,
+      clockConfig.dayLengthSeconds / 2,
     ),
     stats,
     statsHistory: readStatsHistory(raw.statsHistory, stats, elapsed),
@@ -162,7 +166,7 @@ export function parseSavedState(raw: unknown): GameState {
           carriedRotten: readNonNegative(raw.worker.carriedRotten),
           carriedRotTimer: Math.min(
             readNonNegative(raw.worker.carriedRotTimer),
-            EGG_ROT_SECONDS,
+            economyConfig.rot.eggSeconds,
           ),
           carriedWheat: readNonNegative(raw.worker.carriedWheat),
           carriedMilk: readNonNegative(raw.worker.carriedMilk),

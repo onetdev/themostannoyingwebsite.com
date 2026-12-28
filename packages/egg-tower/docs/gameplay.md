@@ -265,7 +265,7 @@ kept.
 
 ## Progression goals
 
-`game/config/goals.ts` defines a sequential ladder (`GOALS`) of lifetime-stat
+`game/goals.ts` defines a sequential ladder (`GOALS`) of lifetime-stat
 goals such as "Collect 10 eggs" and "Harvest 10 wheat". Only the first
 unclaimed goal (`GOALS[goalsCompleted]`) is active; progress reads the same
 lifetime `stats` counters the rest of the simulation increments, clamped to the

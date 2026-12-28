@@ -1,11 +1,10 @@
+import { CHICKEN_YARD_FENCE_RUNS, tileRectToWorld } from '#/game';
 import {
-  CHICKEN_YARD_FENCE_RUNS,
   COOP_PLOT_HALF_DEPTH,
   COOP_PLOT_HALF_WIDTH,
   COOP_YARD_ROAM,
   FARM_LAYOUT,
-  tileRectToWorld,
-} from '#/game';
+} from '#/game/layout/positions';
 import { COOP_SIGN_TEXT, getCoopYardLayout } from './coop-model';
 
 describe('single coop yard layout', () => {

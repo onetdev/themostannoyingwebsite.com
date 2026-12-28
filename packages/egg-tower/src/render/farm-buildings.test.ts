@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { MAX_COWS } from '#/game';
+import { buildingsConfig } from '#/config';
 import { createFarmWorld } from './core/world';
 import {
   createBakery,
@@ -47,7 +47,9 @@ describe('silo, dairy and bakery runtime views', () => {
     const view = createDairy(world);
     expect(view.milkCans).toHaveLength(3);
     expect(view.cows).toHaveLength(2);
-    expect(view.extraCows.length).toBeGreaterThanOrEqual(MAX_COWS - 2);
+    expect(view.extraCows.length).toBeGreaterThanOrEqual(
+      buildingsConfig.dairy.maxCows - 2,
+    );
 
     syncDairy(view, { built: false, cows: 4, milk: 3, elapsed: 1 });
     expect(view.root.visible).toBe(false);
@@ -66,11 +68,16 @@ describe('silo, dairy and bakery runtime views', () => {
     expect(view.extraCows.every((cow) => !cow.visible)).toBe(true);
 
     const swayA = view.cows[0]?.rotation.y ?? 0;
-    syncDairy(view, { built: true, cows: MAX_COWS, milk: 3, elapsed: 2 });
+    syncDairy(view, {
+      built: true,
+      cows: buildingsConfig.dairy.maxCows,
+      milk: 3,
+      elapsed: 2,
+    });
     expect(view.milkCans.map((can) => can.visible)).toEqual([true, true, true]);
     expect(view.cows.every((cow) => cow.visible)).toBe(true);
     const visibleExtras = view.extraCows.filter((cow) => cow.visible);
-    expect(visibleExtras).toHaveLength(MAX_COWS - 2);
+    expect(visibleExtras).toHaveLength(buildingsConfig.dairy.maxCows - 2);
     expect(view.cows[0]?.rotation.y).not.toBe(swayA);
     world.dispose();
   });

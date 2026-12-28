@@ -1,13 +1,11 @@
 import { mulberry32Step } from '@maw/utils/random';
-import { EGG_TOWER_CONFIG } from '#/config';
+import { worldConfig } from '#/config';
 import type { GameState } from './types';
 
 export interface RandomResult {
   seed: number;
   value: number;
 }
-
-export const INITIAL_RNG_SEED = EGG_TOWER_CONFIG.world.initialRngSeed;
 
 /**
  * Deterministic PRNG step backed by the shared `mulberry32Step` mixing so the

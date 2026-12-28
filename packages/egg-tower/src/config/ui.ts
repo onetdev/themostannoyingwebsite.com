@@ -1,6 +1,9 @@
 export const uiConfig = {
+  /** HUD snapshot refresh cadence. */
   hudUpdateIntervalMs: 120,
+  /** How often the transient simulation commits to persistent storage. */
   persistIntervalMs: 1_000,
+  /** Safety timeout that releases the loading screen if preload stalls. */
   preloadSafetyTimeoutMs: 8_000,
   debugFpsSampleIntervalMs: 500,
   maxFeedEntries: 3,

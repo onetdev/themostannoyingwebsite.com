@@ -1,6 +1,7 @@
 'use client';
 
 import { DEFAULT_ATTACK, MIN_FREQUENCY } from './constants';
+
 import type { NoiseRow, SfxContext, ToneRow, Voice } from './types';
 
 export function buildVoice(

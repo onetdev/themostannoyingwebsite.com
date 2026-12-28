@@ -1,4 +1,5 @@
-import { AUTOMATION_ORDER, createInitialState, type GameState } from '#/game';
+import { createInitialState, type GameState } from '#/game';
+import { AUTOMATION_ORDER } from '#/game/progression';
 import { createFarmWorld } from '#/render/core/world';
 import { createEmployeeViews, syncEmployees } from './employees';
 

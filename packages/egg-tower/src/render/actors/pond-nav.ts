@@ -1,4 +1,5 @@
-import { FARM_LAYOUT, TILE_PLACEMENTS, tileRectToWorld } from '#/game';
+import { TILE_PLACEMENTS, tileRectToWorld } from '#/game';
+import { FARM_LAYOUT } from '#/game/layout/positions';
 import {
   buildNavWorld,
   isNavPointSafe,
@@ -8,7 +9,6 @@ import {
   type NavWorld,
   seededUnit,
 } from '#/game/nav/subgrid';
-
 /** Physical body radius used when keeping the duck off the bank and pier. */
 export const DUCK_BODY_RADIUS = 0.26;
 /** Inset from the pond's elliptical water edge so the duck never clips the rim. */

@@ -3,13 +3,14 @@
  */
 import { act, renderHook } from '@testing-library/react';
 import type { RefObject } from 'react';
+import { renderConfig } from '#/config';
 import {
   createInitialState,
   type GameInput,
   type GameState,
   type Vec2,
 } from '#/game';
-import { BASE_CAMERA_YAW, getCameraYaw } from '#/render/camera/camera-state';
+import { getCameraYaw } from '#/render/camera/camera-state';
 import { useKeyboardMovement } from './useKeyboardMovement';
 
 /**
@@ -25,7 +26,7 @@ import { useKeyboardMovement } from './useKeyboardMovement';
 
 describe('camera yaw base', () => {
   it('starts at the isometric diagonal', () => {
-    expect(BASE_CAMERA_YAW).toBeCloseTo(-Math.PI / 4, 12);
+    expect(renderConfig.camera.baseYaw).toBeCloseTo(-Math.PI / 4, 12);
   });
 });
 function toScreen(world: Vec2): Vec2 {

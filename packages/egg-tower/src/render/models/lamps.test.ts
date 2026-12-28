@@ -1,4 +1,4 @@
-import { LAMP_POSTS } from '#/game';
+import { LAMP_POSTS } from '#/game/progression';
 import { createFarmWorld } from '#/render/core/world';
 import { createLamps, syncLamps } from './lamps';
 

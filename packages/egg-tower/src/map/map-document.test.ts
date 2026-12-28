@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { worldConfig } from '#/config';
 import {
   CATTLE_GATE_RECT,
   CATTLE_YARD_FENCE_RUNS,
@@ -7,7 +8,6 @@ import {
   CHICKEN_YARD_FENCE_RUNS,
 } from '#/game/layout/fences';
 import {
-  DEFAULT_ISLAND_SEED,
   generateIslandLayout,
   getCustomerAreaRects,
 } from '#/game/layout/island-layout';
@@ -187,7 +187,7 @@ describe('farm map document', () => {
     const document = buildFarmMapDocument();
     const byId = new Map(document.cells.map((cell) => [cell.id, cell]));
     const rects = getCustomerAreaRects(
-      generateIslandLayout(DEFAULT_ISLAND_SEED),
+      generateIslandLayout(worldConfig.defaultIslandSeed),
     );
     const west = byId.get('pavement-west');
     const east = byId.get('pavement-east');

@@ -1,4 +1,4 @@
-import { COOP_HOUSE_LOCAL_BOX } from '#/game';
+import { COOP_HOUSE_LOCAL_BOX } from '#/game/layout/positions';
 import {
   type BuildNavWorldOptions,
   buildNavWorld,

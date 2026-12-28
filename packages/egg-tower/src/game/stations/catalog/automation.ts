@@ -1,8 +1,5 @@
-import {
-  AUTOMATION_DEFINITIONS,
-  AUTOMATION_ORDER,
-  getAutomationRequirementProgress,
-} from '#/game/config';
+import { getAutomationRequirementProgress } from '#/game/derived-stats';
+import { AUTOMATION_DEFINITIONS, AUTOMATION_ORDER } from '#/game/progression';
 import {
   automationStationId,
   PURCHASE_PAD_POSITIONS,

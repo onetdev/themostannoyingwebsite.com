@@ -2,12 +2,14 @@ import * as THREE from 'three';
 import {
   CHICKEN_GATE_TILE,
   CHICKEN_YARD_FENCE_RUNS,
+  tileRectToWorld,
+} from '#/game';
+import {
   COOP_PLOT_HALF_DEPTH,
   COOP_PLOT_HALF_WIDTH,
   COOP_YARD_ROAM,
   FARM_LAYOUT,
-  tileRectToWorld,
-} from '#/game';
+} from '#/game/layout/positions';
 import { registerBillboard } from '#/render/camera/camera-state';
 import {
   createLabelCanvas,

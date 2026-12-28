@@ -12,7 +12,6 @@ import {
   type MapCell,
   type MapCellKind,
 } from './map-document';
-
 /** Pixels per world tile in the exported drawing. */
 export const MAP_PIXELS_PER_TILE = 100;
 

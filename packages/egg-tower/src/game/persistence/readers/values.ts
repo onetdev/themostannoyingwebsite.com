@@ -5,7 +5,7 @@ import {
   createDefaultUpgrades,
   UPGRADE_DEFINITIONS,
   type UpgradeId,
-} from '#/game/config';
+} from '#/game/progression';
 import type { AutomationState, GameState, UpgradeLevels } from '#/game/types';
 
 export function isRecord(value: unknown): value is Record<string, unknown> {

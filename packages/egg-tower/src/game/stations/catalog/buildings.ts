@@ -1,18 +1,11 @@
+import { buildingsConfig } from '#/config';
 import {
-  BAKERY_COST,
-  BARN_PLOT_COST,
-  BARN_WORLD_BOUNDS,
-  CHICKEN_AREA_COST,
-  COLD_CELLAR_COST,
-  DAIRY_MAX_LEVEL,
-  FARM_LAYOUT,
   getDairyCost,
   getDairyPadPosition,
   getSiloCost,
   getSiloPadPosition,
-  SCYTHE_COST,
-  SILO_MAX_LEVEL,
-} from '#/game/config';
+} from '#/game/derived-stats';
+import { BARN_WORLD_BOUNDS, FARM_LAYOUT } from '#/game/layout/positions';
 import {
   BAKERY_STATION_ID,
   BARN_STATION_ID,
@@ -39,7 +32,7 @@ export function getBuildingStations(state: GameState): PurchaseStation[] {
         position: PURCHASE_PAD_POSITIONS[CHICKEN_AREA_STATION_ID] ??
           FARM_LAYOUT.coops[0] ?? { x: 9, z: 3 },
         radius: PURCHASE_PAD_RADIUS,
-        cost: CHICKEN_AREA_COST,
+        cost: buildingsConfig.prices.chickenArea,
         bank: buildings.chickenBank,
         width: FARM_LAYOUT.chickenArea.tw,
         depth: FARM_LAYOUT.chickenArea.td,
@@ -57,7 +50,7 @@ export function getBuildingStations(state: GameState): PurchaseStation[] {
           PURCHASE_PAD_POSITIONS[SCYTHE_STATION_ID] ??
           padPosition(SCYTHE_STATION_ID),
         radius: PURCHASE_PAD_RADIUS,
-        cost: SCYTHE_COST,
+        cost: buildingsConfig.prices.scythe,
         bank: state.purchaseBanks[SCYTHE_STATION_ID] ?? 0,
       }),
     );
@@ -73,7 +66,7 @@ export function getBuildingStations(state: GameState): PurchaseStation[] {
         bank: buildings.silo.bank,
       }),
     );
-  } else if (buildings.silo.level < SILO_MAX_LEVEL) {
+  } else if (buildings.silo.level < buildingsConfig.silo.maxLevel) {
     stations.push(
       buildingStation({
         id: 'silo',
@@ -96,7 +89,7 @@ export function getBuildingStations(state: GameState): PurchaseStation[] {
           (BARN_WORLD_BOUNDS.maxX - BARN_WORLD_BOUNDS.minX) / 2,
           (BARN_WORLD_BOUNDS.maxZ - BARN_WORLD_BOUNDS.minZ) / 2,
         ),
-        cost: BARN_PLOT_COST,
+        cost: buildingsConfig.prices.barnPlot,
         bank: buildings.barnBank,
         width: BARN_WORLD_BOUNDS.maxX - BARN_WORLD_BOUNDS.minX,
         depth: BARN_WORLD_BOUNDS.maxZ - BARN_WORLD_BOUNDS.minZ,
@@ -120,7 +113,7 @@ export function getBarnBranchStations(state: GameState): PurchaseStation[] {
         position:
           PURCHASE_PAD_POSITIONS[BAKERY_STATION_ID] ?? FARM_LAYOUT.bakery,
         radius: PURCHASE_PAD_RADIUS,
-        cost: BAKERY_COST,
+        cost: buildingsConfig.prices.bakery,
         bank: buildings.bakeryBank,
       }),
     );
@@ -135,7 +128,7 @@ export function getBarnBranchStations(state: GameState): PurchaseStation[] {
           z: FARM_LAYOUT.coldCellar.tz + 0.5,
         },
         radius: PURCHASE_PAD_RADIUS,
-        cost: COLD_CELLAR_COST,
+        cost: buildingsConfig.prices.coldCellar,
         bank: state.purchaseBanks[COLD_CELLAR_STATION_ID] ?? 0,
       }),
     );
@@ -152,7 +145,7 @@ export function getBarnBranchStations(state: GameState): PurchaseStation[] {
       }),
     );
   }
-  // DAIRY_MAX_LEVEL tiers stay in the state for cattle-area GLB models.
-  void DAIRY_MAX_LEVEL;
+  // buildingsConfig.dairy.maxLevel tiers stay in the state for cattle-area GLB models.
+  void buildingsConfig.dairy.maxLevel;
   return stations;
 }

@@ -1,4 +1,4 @@
-import { EGG_TOWER_CONFIG } from '#/config';
+import { renderConfig } from '#/config';
 import type { FollowCamera } from '#/render/camera/follow-camera';
 
 /**
@@ -28,14 +28,9 @@ export interface CameraControls {
  * exp(100 * 0.0006) ≈ 1.062, i.e. about 6% — gentle enough to read while
  * still converging in a few ticks.
  */
-const controlsConfig = EGG_TOWER_CONFIG.render.controls;
-const WHEEL_ZOOM_SENSITIVITY = controlsConfig.wheelZoomSensitivity;
 /** Clamp per event so page-scroll / momentum spikes cannot jump the zoom. */
-const WHEEL_DELTA_CLAMP = controlsConfig.wheelDeltaClamp;
 /** Keyboard zoom step per key press (smoothed in the camera). */
-const KEY_ZOOM_STEP = controlsConfig.keyZoomStep;
 /** Right-drag pixels per 90° rotation step. */
-const DRAG_ROTATE_THRESHOLD = controlsConfig.dragRotateThreshold;
 
 /**
  * Converts a raw wheel event delta to a multiplicative zoom factor for the
@@ -45,13 +40,13 @@ const DRAG_ROTATE_THRESHOLD = controlsConfig.dragRotateThreshold;
 export function wheelZoomFactor(deltaY: number, deltaMode = 0): number {
   const unit = deltaMode === 1 ? 16 : deltaMode === 2 ? 400 : 1;
   const raw = Math.max(
-    -WHEEL_DELTA_CLAMP,
-    Math.min(WHEEL_DELTA_CLAMP, deltaY * unit),
+    -renderConfig.controls.wheelDeltaClamp,
+    Math.min(renderConfig.controls.wheelDeltaClamp, deltaY * unit),
   );
   if (!Number.isFinite(raw) || raw === 0) {
     return 1;
   }
-  return Math.exp(raw * WHEEL_ZOOM_SENSITIVITY);
+  return Math.exp(raw * renderConfig.controls.wheelZoomSensitivity);
 }
 
 const ZOOM_IN_KEYS = new Set(['r', 'pageup']);
@@ -80,7 +75,7 @@ export function bindCameraControls({
       return;
     }
     const delta = event.clientX - dragStartX;
-    if (Math.abs(delta) >= DRAG_ROTATE_THRESHOLD) {
+    if (Math.abs(delta) >= renderConfig.controls.dragRotateThreshold) {
       camera.rotateBy(delta > 0 ? 1 : -1);
       dragStartX = event.clientX;
       rotatedDuringDrag = true;
@@ -124,10 +119,10 @@ export function bindCameraControls({
       camera.rotateBy(1);
     } else if (ZOOM_IN_KEYS.has(key)) {
       event.preventDefault();
-      camera.zoomBy(1 / KEY_ZOOM_STEP);
+      camera.zoomBy(1 / renderConfig.controls.keyZoomStep);
     } else if (ZOOM_OUT_KEYS.has(key)) {
       event.preventDefault();
-      camera.zoomBy(KEY_ZOOM_STEP);
+      camera.zoomBy(renderConfig.controls.keyZoomStep);
     }
   };
 

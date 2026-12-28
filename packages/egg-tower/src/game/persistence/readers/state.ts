@@ -1,17 +1,14 @@
+import { economyConfig, persistenceConfig } from '#/config';
 import {
-  EGG_ROT_SECONDS,
   getCoopEggCapacityForBuildings,
   getHenCapacity,
-  LOAN_OFFER_ORDER,
-  LOAN_OFFERS,
-} from '#/game/config';
+} from '#/game/derived-stats';
 import { roundCurrency } from '#/game/economy';
+import { LOAN_OFFER_ORDER, LOAN_OFFERS } from '#/game/loans';
 import {
   createStatHistory,
   decodeStatHistory,
   normalizeStatHistoryTotals,
-  STAT_HISTORY_MAX_STEPS,
-  STAT_HISTORY_SAMPLE_SECONDS,
   type StatHistoryTotals,
   type StatSnapshot,
 } from '#/game/stats-history';
@@ -164,9 +161,11 @@ export function readStatsHistory(
     typeof raw.from !== 'number' ||
     !Number.isInteger(raw.from) ||
     raw.from < 0 ||
-    raw.from % STAT_HISTORY_SAMPLE_SECONDS !== 0 ||
+    raw.from % persistenceConfig.statHistorySampleSeconds !== 0 ||
     !Array.isArray(raw.steps) ||
-    raw.steps.length > STAT_HISTORY_MAX_STEPS
+    raw.steps.length >
+      persistenceConfig.statHistoryWindowSeconds /
+        persistenceConfig.statHistorySampleSeconds
   ) {
     return baseline();
   }
@@ -185,8 +184,8 @@ export function readStatsHistory(
   const history = decodeStatHistory({ from: raw.from, base, steps });
   const latest = history[history.length - 1];
   const expectedLatestAt =
-    Math.floor(elapsed / STAT_HISTORY_SAMPLE_SECONDS) *
-    STAT_HISTORY_SAMPLE_SECONDS;
+    Math.floor(elapsed / persistenceConfig.statHistorySampleSeconds) *
+    persistenceConfig.statHistorySampleSeconds;
   if (!latest || latest.at !== expectedLatestAt) {
     return baseline();
   }
@@ -236,7 +235,10 @@ export function readCoops(
       hens: clampInt(saved.hens, 0, henCapacity),
       eggs: Math.floor(Math.min(readNonNegative(saved.eggs), eggCapacity)),
       rotten: Math.floor(Math.min(readNonNegative(saved.rotten), eggCapacity)),
-      rotTimer: Math.min(readNonNegative(saved.rotTimer), EGG_ROT_SECONDS),
+      rotTimer: Math.min(
+        readNonNegative(saved.rotTimer),
+        economyConfig.rot.eggSeconds,
+      ),
       layTimer: readNonNegative(saved.layTimer),
       bank: roundCurrency(readNonNegative(saved.bank)),
     };

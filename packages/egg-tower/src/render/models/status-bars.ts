@@ -1,12 +1,10 @@
+import { buildingsConfig, productionConfig } from '#/config';
+import type { GameState } from '#/game';
 import {
-  DAIRY_PRODUCT_CAPACITY,
-  FLOUR_CAPACITY,
-  type GameState,
   getBreadCapacity,
   getDerivedStats,
   getMilkStorageCapacity,
-  MILK_INTERVAL_SECONDS,
-} from '#/game';
+} from '#/game/derived-stats';
 import type { ProgressBarState } from '#/render/core/progress';
 
 /**
@@ -80,7 +78,9 @@ export function getDairyMilkingStatus(state: GameState): WorldBarStatus {
   if (!silo.built || silo.wheat <= 0) {
     return IDLE;
   }
-  const ratio = clamp01(dairy.fillTimer / MILK_INTERVAL_SECONDS);
+  const ratio = clamp01(
+    dairy.fillTimer / buildingsConfig.dairy.milkIntervalSeconds,
+  );
   if (ratio <= 0) {
     return IDLE;
   }
@@ -98,7 +98,7 @@ function getMillStatus(state: GameState, millDuration: number): WorldBarStatus {
     return IDLE;
   }
   const kitchen = state.kitchen;
-  if (kitchen.flour + kitchen.flourRotten >= FLOUR_CAPACITY) {
+  if (kitchen.flour + kitchen.flourRotten >= productionConfig.flourCapacity) {
     return { ratio: 1, state: 'full' };
   }
   if (state.buildings.silo.wheat < 1) {
@@ -136,9 +136,11 @@ function getChurnStatus(state: GameState): WorldBarStatus {
   }
   const kitchen = state.kitchen;
   const cheeseRoom =
-    DAIRY_PRODUCT_CAPACITY - (kitchen.cheese + kitchen.cheeseRotten);
+    buildingsConfig.dairy.productCapacity -
+    (kitchen.cheese + kitchen.cheeseRotten);
   const butterRoom =
-    DAIRY_PRODUCT_CAPACITY - (kitchen.butter + kitchen.butterRotten);
+    buildingsConfig.dairy.productCapacity -
+    (kitchen.butter + kitchen.butterRotten);
   if (cheeseRoom <= 0 && butterRoom <= 0) {
     return { ratio: 1, state: 'full' };
   }

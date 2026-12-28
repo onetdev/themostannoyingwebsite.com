@@ -1,5 +1,10 @@
-import { GOALS, TOTAL_GOALS } from './config/goals';
-import { claimGoal, getGoalAt, getGoalStatus } from './goals';
+import {
+  claimGoal,
+  GOALS,
+  getGoalAt,
+  getGoalStatus,
+  TOTAL_GOALS,
+} from './goals';
 import { createInitialState } from './sim/create-state';
 import type { GameState } from './types';
 

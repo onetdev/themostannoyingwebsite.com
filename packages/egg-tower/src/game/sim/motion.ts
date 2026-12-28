@@ -1,4 +1,4 @@
-import { EGG_TOWER_CONFIG } from '#/config';
+import { simulationConfig } from '#/config';
 import type { Vec2 } from '#/game/types';
 
 export interface Mover {
@@ -24,7 +24,7 @@ export function moveToward(
 
   if (
     distance <= step ||
-    distance < EGG_TOWER_CONFIG.simulation.moveTowardEpsilon
+    distance < simulationConfig.navigation.moveTowardEpsilon
   ) {
     actor.x = target.x;
     actor.z = target.z;

@@ -1,14 +1,11 @@
-import { EGG_TOWER_CONFIG } from '#/config';
+import { farmConfig, simulationConfig } from '#/config';
+import { distanceBetween, getDerivedStats } from '#/game/derived-stats';
 import {
   COOP_PLOT_HALF_DEPTH,
   COOP_PLOT_HALF_WIDTH,
-  distanceBetween,
   FARM_LAYOUT,
-  getDerivedStats,
-  INTERACTION_RADIUS,
   STATION_POINTS,
-  TRASH_INTERACTION_RADIUS,
-} from '#/game/config';
+} from '#/game/layout/positions';
 import type { GameInput, GameState, SimulationEvent, Vec2 } from '#/game/types';
 import { resolveWorkerPositionForState } from './collision';
 import {
@@ -29,7 +26,6 @@ const KITCHEN_COOKED_OFFSET: Vec2 = { x: 2.15, z: -0.35 };
  * Wheat slows the worker to a flat 50% speed while inside the field; there is
  * no depth-based penalty and no ejection — the field is walk-through.
  */
-const WHEAT_SPEED_FACTOR = EGG_TOWER_CONFIG.farm.wheatWorkerSpeedFactor;
 const WHEAT_FIELD_RECT = {
   minX: FARM_LAYOUT.wheatField.rect.tx,
   maxX: FARM_LAYOUT.wheatField.rect.tx + FARM_LAYOUT.wheatField.rect.tw,
@@ -48,7 +44,7 @@ function isInWheatField(point: Vec2): boolean {
 }
 
 function wheatFieldSpeedRatio(point: Vec2): number {
-  return isInWheatField(point) ? WHEAT_SPEED_FACTOR : 1;
+  return isInWheatField(point) ? farmConfig.wheat.workerSpeedFactor : 1;
 }
 
 interface WorkerMove {
@@ -304,7 +300,7 @@ function visitTrashBin(state: GameState, events: SimulationEvent[]): boolean {
       ...FARM_LAYOUT.trash,
       halfWidth: 0.5,
       halfDepth: 0.5,
-    }) <= TRASH_INTERACTION_RADIUS;
+    }) <= simulationConfig.interaction.trash;
   if (!nearTrash) {
     return false;
   }
@@ -326,7 +322,10 @@ function visitTrashBin(state: GameState, events: SimulationEvent[]): boolean {
     if (!coop.unlocked) {
       continue;
     }
-    if (distanceToCoopFootprint(position, coop) > TRASH_INTERACTION_RADIUS) {
+    if (
+      distanceToCoopFootprint(position, coop) >
+      simulationConfig.interaction.trash
+    ) {
       continue;
     }
     const trashed = Math.floor(coop.rotten);
@@ -386,7 +385,7 @@ function updateWorkerInteractions(
   const nearKitchen = workerNearBarn(state);
   const nearMarket =
     distanceBetween(workerPosition, FARM_LAYOUT.market) <=
-    INTERACTION_RADIUS.market;
+    simulationConfig.interaction.market;
 
   collectFromNearbyCoops(
     state,

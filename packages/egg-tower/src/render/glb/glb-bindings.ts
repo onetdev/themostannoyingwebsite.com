@@ -1,15 +1,8 @@
 import * as THREE from 'three';
-import {
-  type AutomationId,
-  COOP_HOUSE_MODEL_OFFSET,
-  COOP_UPGRADE_MAX_LEVEL,
-  DAIRY_MAX_LEVEL,
-  DATA_CENTER_MAX_LEVEL,
-  FULL_CREW_ORDER,
-  type GameState,
-  KITCHEN_MAX_LEVEL,
-  SILO_MAX_LEVEL,
-} from '#/game';
+import { buildingsConfig, economyConfig } from '#/config';
+import type { GameState } from '#/game';
+import { COOP_HOUSE_MODEL_OFFSET } from '#/game/layout/positions';
+import { type AutomationId, FULL_CREW_ORDER } from '#/game/progression';
 import type { CustomerPool, CustomerView } from '#/render/actors/customers';
 import type { EmployeeView, EmployeeViews } from '#/render/actors/employees';
 import type {
@@ -463,12 +456,20 @@ export function createRuntimeGlbBindings(
         const data = state.coops[index];
         coopMounts[index]?.setModel(
           data
-            ? modelName('coop', state.upgrades.coop, COOP_UPGRADE_MAX_LEVEL)
+            ? modelName(
+                'coop',
+                state.upgrades.coop,
+                buildingsConfig.upgrades.coopUpgradeMaxLevel,
+              )
             : null,
         );
       });
       kitchenMount.setModel(
-        modelName('barn', state.upgrades.kitchen, KITCHEN_MAX_LEVEL),
+        modelName(
+          'barn',
+          state.upgrades.kitchen,
+          buildingsConfig.kitchen.maxLevel,
+        ),
       );
       standMount.setModel('stand.glb');
       trashMount.setModel('trash.glb');
@@ -495,10 +496,18 @@ export function createRuntimeGlbBindings(
       }
 
       siloMount.setModel(
-        modelName('silo', state.buildings.silo.level, SILO_MAX_LEVEL),
+        modelName(
+          'silo',
+          state.buildings.silo.level,
+          buildingsConfig.silo.maxLevel,
+        ),
       );
       dairyMount.setModel(
-        modelName('dairy', state.buildings.dairy.level, DAIRY_MAX_LEVEL),
+        modelName(
+          'dairy',
+          state.buildings.dairy.level,
+          buildingsConfig.dairy.maxLevel,
+        ),
       );
       bakeryMount.setModel('bakery.glb');
       dataCenterMount.setModel(
@@ -506,7 +515,7 @@ export function createRuntimeGlbBindings(
           ? modelName(
               'datacenter',
               state.dataCenterLevel,
-              DATA_CENTER_MAX_LEVEL,
+              economyConfig.dataCenter.maxLevel,
             )
           : null,
       );

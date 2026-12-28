@@ -1,10 +1,7 @@
 import * as THREE from 'three';
+import { renderConfig } from '#/config';
 import { buildSurfaceMap } from '#/game';
-import {
-  applyShadowLight,
-  computeShadowFrustum,
-  SHADOW_CASTER_HEIGHT,
-} from './shadow-frustum';
+import { applyShadowLight, computeShadowFrustum } from './shadow-frustum';
 
 describe('static shadow frustum', () => {
   it('covers the whole island footprint plus caster height', () => {
@@ -14,7 +11,7 @@ describe('static shadow frustum', () => {
     const depth = map.bounds.maxTZ - map.bounds.minTZ;
     const halfDiagonal = Math.hypot(width, depth) / 2;
     expect(frustum.halfExtent).toBeGreaterThanOrEqual(
-      halfDiagonal + SHADOW_CASTER_HEIGHT,
+      halfDiagonal + renderConfig.shadow.casterHeight,
     );
     expect(frustum.centreX).toBeCloseTo(
       (map.bounds.minTX + map.bounds.maxTX) / 2,

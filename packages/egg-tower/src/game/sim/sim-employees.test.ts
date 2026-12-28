@@ -1,10 +1,10 @@
+import { planDirtPath } from '#/game/layout/path-network';
 import {
   getBarnSiloPoint,
   getCoopFrontPoint,
   getDairyGatePoint,
   getTrashPoint,
-} from '#/game/config';
-import { planDirtPath } from '#/game/layout/path-network';
+} from '#/game/layout/positions';
 import type { GameState } from '#/game/types';
 import {
   createEmployees,

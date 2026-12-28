@@ -1,26 +1,26 @@
-import { EGG_TOWER_CONFIG } from '#/config';
+import { simulationConfig } from '#/config';
+import { clampWorkerToFarmBounds } from '#/game/derived-stats';
+import {
+  CATTLE_YARD_FENCE_RUNS,
+  CHICKEN_YARD_FENCE_RUNS,
+} from '#/game/layout/fences';
+import { type TileWorldRect, tileRectToWorld } from '#/game/layout/grid';
 import {
   BAKERY_COLLIDER,
   BARN_COLLIDER,
   COOP_HOUSE_LOCAL_BOX,
   type ColliderBox,
-  clampWorkerToFarmBounds,
   DATA_CENTER_COLLIDER,
   FARM_LAYOUT,
-  LAMP_POSTS,
   POND_COLLIDER,
   SILO_COLLIDER,
   STAND_COLLIDER,
   TRASH_COLLIDER,
   TRUCK_BOX_DEPTH,
   TRUCK_BOX_WIDTH,
-} from '#/game/config';
-import {
-  CATTLE_YARD_FENCE_RUNS,
-  CHICKEN_YARD_FENCE_RUNS,
-} from '#/game/layout/fences';
-import { type TileWorldRect, tileRectToWorld } from '#/game/layout/grid';
+} from '#/game/layout/positions';
 import { TILE_PLACEMENTS } from '#/game/layout/tile-map';
+import { LAMP_POSTS } from '#/game/progression';
 import type {
   BuildingsState,
   CoopState,
@@ -29,15 +29,11 @@ import type {
   Vec2,
 } from '#/game/types';
 
-export type { ColliderBox } from '#/game/config';
+export type { ColliderBox };
 
 export interface RectObstacle extends ColliderBox {
   id: string;
 }
-
-const simulationConfig = EGG_TOWER_CONFIG.simulation;
-
-export const WORKER_RADIUS = simulationConfig.workerRadius;
 
 /** Static 5×1 bush strip between the datacenter and the barn. */
 const BUSHES_COLLIDER: ColliderBox = tileRectToWorld(TILE_PLACEMENTS.bushes);
@@ -49,7 +45,6 @@ const WELL_COLLIDER: ColliderBox = {
   maxZ: FARM_LAYOUT.well.z + 0.5,
 };
 /** Half-size of the blocked centre of a built lamp post's 1×1 tile. */
-const LAMP_CENTRE_HALF = simulationConfig.lampCentreHalf;
 
 type CoopFootprintSource =
   | Pick<CoopState, 'x' | 'z' | 'unlocked'>
@@ -310,10 +305,10 @@ export function getActiveObstacles(
       }
       obstacles.push({
         id: `lamp-${index}`,
-        minX: post.x - LAMP_CENTRE_HALF,
-        maxX: post.x + LAMP_CENTRE_HALF,
-        minZ: post.z - LAMP_CENTRE_HALF,
-        maxZ: post.z + LAMP_CENTRE_HALF,
+        minX: post.x - simulationConfig.lampCentreHalf,
+        maxX: post.x + simulationConfig.lampCentreHalf,
+        minZ: post.z - simulationConfig.lampCentreHalf,
+        maxZ: post.z + simulationConfig.lampCentreHalf,
       });
     });
   }
@@ -327,10 +322,10 @@ export function getActiveObstacles(
 }
 
 function pushOutOfObstacle(point: Vec2, obstacle: RectObstacle): Vec2 {
-  const minX = obstacle.minX - WORKER_RADIUS;
-  const maxX = obstacle.maxX + WORKER_RADIUS;
-  const minZ = obstacle.minZ - WORKER_RADIUS;
-  const maxZ = obstacle.maxZ + WORKER_RADIUS;
+  const minX = obstacle.minX - simulationConfig.worker.radius;
+  const maxX = obstacle.maxX + simulationConfig.worker.radius;
+  const minZ = obstacle.minZ - simulationConfig.worker.radius;
+  const maxZ = obstacle.maxZ + simulationConfig.worker.radius;
 
   const isInside =
     point.x > minX && point.x < maxX && point.z > minZ && point.z < maxZ;

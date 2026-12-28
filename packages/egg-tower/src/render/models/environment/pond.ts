@@ -1,4 +1,4 @@
-import { FARM_LAYOUT } from '#/game';
+import { FARM_LAYOUT } from '#/game/layout/positions';
 import { addMesh } from '#/render/core/mesh';
 import type { FarmWorld } from '#/render/core/world';
 

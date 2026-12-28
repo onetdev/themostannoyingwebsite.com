@@ -1,10 +1,10 @@
 /**
  * @jest-environment jsdom
  */
-import '@testing-library/jest-dom';
 import { render, screen } from '@testing-library/react';
 import { createInitialState } from '#/game';
 import { HudDayWheel } from './HudDayWheel';
+import '@testing-library/jest-dom';
 
 jest.mock('use-intl', () => ({
   useTranslations: () => (key: string) => key,

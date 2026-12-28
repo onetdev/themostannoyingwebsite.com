@@ -1,5 +1,4 @@
-import { EGG_TOWER_CONFIG } from '#/config';
-
+import { clockConfig } from '#/config';
 /**
  * Single normalized game clock. `timeOfDay` runs 0..1 around one in-game day:
  * 0.0 = midnight, 0.25 = dawn, 0.5 = noon, 0.75 = dusk. A day starts at dawn,
@@ -10,18 +9,17 @@ import { EGG_TOWER_CONFIG } from '#/config';
  */
 
 /** Real seconds for one full in-game day (dawn -> next dawn). */
-const clockConfig = EGG_TOWER_CONFIG.clock;
 
 export const DAY_LENGTH_SECONDS = clockConfig.dayLengthSeconds;
 
-export const MIDNIGHT = clockConfig.midnight;
-export const DAWN = clockConfig.dawn;
-export const NOON = clockConfig.noon;
-export const DUSK = clockConfig.dusk;
+export const MIDNIGHT = clockConfig.phases.midnight;
+export const DAWN = clockConfig.phases.dawn;
+export const NOON = clockConfig.phases.noon;
+export const DUSK = clockConfig.phases.dusk;
 
 /** Night runs from dusk through midnight to dawn. */
-export const NIGHT_START = clockConfig.nightStart;
-export const NIGHT_END = clockConfig.nightEnd;
+export const NIGHT_START = clockConfig.phases.nightStart;
+export const NIGHT_END = clockConfig.phases.nightEnd;
 
 export type DayPhase = 'morning' | 'noon' | 'dusk' | 'night';
 
@@ -63,10 +61,10 @@ export function getPhase(timeOfDay: number, override?: TimeOverride): DayPhase {
   if (t >= NIGHT_START || t < NIGHT_END) {
     return 'night';
   }
-  if (t < clockConfig.morningEnd) {
+  if (t < clockConfig.phases.morningEnd) {
     return 'morning';
   }
-  if (t < clockConfig.noonEnd) {
+  if (t < clockConfig.phases.noonEnd) {
     return 'noon';
   }
   return 'dusk';

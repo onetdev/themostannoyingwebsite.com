@@ -4,7 +4,8 @@ import { Badge, Icon, Progress } from '@maw/ui-lib';
 import { formatCurrency } from '@maw/utils/formatter';
 import { BankedPadRefund, SectionCard } from '#/components/overlays/shared';
 import type { RefundablePanelProps } from '#/components/overlays/upgrade-list';
-import { COW_PRICE, getDairyCost, MAX_COWS } from '#/game';
+import { buildingsConfig } from '#/config';
+import { getDairyCost } from '#/game/derived-stats';
 import { useTranslations } from '#/i18n/use-translations';
 import { CATTLE_AREA_STATION_ID, COW_STATION_ID } from './constants';
 import { MilkStorageTiers } from './storage-tiers';
@@ -13,7 +14,7 @@ export function CowsPanel({ state, onRefundPad }: RefundablePanelProps) {
   const t = useTranslations();
   const dairy = state.buildings.dairy;
   const isBuilt = dairy.built;
-  const isFull = dairy.cows >= MAX_COWS;
+  const isFull = dairy.cows >= buildingsConfig.dairy.maxCows;
   const dairyCost = getDairyCost(isBuilt ? dairy.level : 0);
   const bank = state.purchaseBanks[COW_STATION_ID] ?? 0;
   const dairyBank = state.buildings.dairy.bank;
@@ -30,7 +31,10 @@ export function CowsPanel({ state, onRefundPad }: RefundablePanelProps) {
           {t('buildings.cattleArea')}
         </span>
         <Badge variant="outline">
-          {t('buildings.cows', { count: dairy.cows, max: MAX_COWS })}
+          {t('buildings.cows', {
+            count: dairy.cows,
+            max: buildingsConfig.dairy.maxCows,
+          })}
         </Badge>
       </div>
       <span className="text-muted-foreground text-xs">
@@ -47,15 +51,15 @@ export function CowsPanel({ state, onRefundPad }: RefundablePanelProps) {
           ) : (
             <>
               <Progress
-                value={Math.min(bank, COW_PRICE)}
-                max={COW_PRICE}
+                value={Math.min(bank, buildingsConfig.prices.cow)}
+                max={buildingsConfig.prices.cow}
                 aria-label={t('buildings.cowPad', {
-                  cost: formatCurrency(COW_PRICE),
+                  cost: formatCurrency(buildingsConfig.prices.cow),
                 })}
               />
               <span className="text-muted-foreground text-xs">
                 {t('buildings.cowPad', {
-                  cost: formatCurrency(COW_PRICE),
+                  cost: formatCurrency(buildingsConfig.prices.cow),
                 })}
               </span>
               <BankedPadRefund

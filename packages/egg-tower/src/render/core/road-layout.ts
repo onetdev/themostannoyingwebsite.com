@@ -1,13 +1,12 @@
+import { worldConfig } from '#/config';
 import {
   CUSTOMER_AREA_TILE_ROWS,
-  DEFAULT_ISLAND_SEED,
   FARM_TILE_BOUNDS,
   generateIslandLayout,
   getCustomerAreaRects,
   type IslandLayout,
 } from '#/game';
 import { tileRectToWorld } from '#/game/layout/grid';
-
 /**
  * South customer area: the paved customer row between the fence and the road,
  * then the two-lane vehicle road. Every value derives from the shared map tile
@@ -42,7 +41,7 @@ export interface CustomerRoadSpan {
 
 /** World X extents of the road for a seed or layout (farm width + road apron). */
 export function getCustomerRoadSpan(
-  seed: number | IslandLayout = DEFAULT_ISLAND_SEED,
+  seed: number | IslandLayout = worldConfig.defaultIslandSeed,
 ): CustomerRoadSpan {
   const layout = typeof seed === 'number' ? generateIslandLayout(seed) : seed;
   const bounds = tileRectToWorld(getCustomerAreaRects(layout).road);
@@ -51,7 +50,7 @@ export function getCustomerRoadSpan(
 
 /** World X extents of the pavement rows for a seed or layout. */
 export function getCustomerPavementSpan(
-  seed: number | IslandLayout = DEFAULT_ISLAND_SEED,
+  seed: number | IslandLayout = worldConfig.defaultIslandSeed,
 ): CustomerRoadSpan {
   const layout = typeof seed === 'number' ? generateIslandLayout(seed) : seed;
   const bounds = tileRectToWorld(getCustomerAreaRects(layout).pavementWest);

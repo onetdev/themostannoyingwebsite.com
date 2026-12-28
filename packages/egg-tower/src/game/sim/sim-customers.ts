@@ -1,16 +1,13 @@
+import { customersConfig } from '#/config';
 import { isNight } from '#/game/clock';
+import { type DerivedStats, distanceBetween } from '#/game/derived-stats';
+import { createOrderLine, getOrderRemaining } from '#/game/economy/goods';
 import {
-  CUSTOMER_ARRIVE_DISTANCE,
-  CUSTOMER_COLOR_COUNT,
   CUSTOMER_SPAWN,
-  CUSTOMER_WALK_SPEED,
-  type DerivedStats,
-  distanceBetween,
   getCustomerTravelPoints,
   getQueueSlot,
   QUEUE_FRONT_FACING,
-} from '#/game/config';
-import { createOrderLine, getOrderRemaining } from '#/game/economy/goods';
+} from '#/game/layout/positions';
 import { nextRandomBetween, nextRandomValue } from '#/game/rng';
 import type {
   CustomerPhase,
@@ -160,7 +157,7 @@ export function getFrontCustomer(
   // Only a customer physically standing at the front slot is serveable; the
   // next customer must walk up to slot 0 after the previous one leaves.
   const slot = getQueueSlot(0);
-  if (distanceBetween(front, slot) > CUSTOMER_ARRIVE_DISTANCE) {
+  if (distanceBetween(front, slot) > customersConfig.arriveDistance) {
     return null;
   }
   return front;
@@ -186,8 +183,8 @@ function spawnCustomer(state: GameState, derived: DerivedStats): void {
     (marketingActive ? derived.marketingStarChanceBonus : 0);
   const isStar = nextRandomValue(state) < starChance;
   const colorIndex =
-    Math.floor(nextRandomValue(state) * CUSTOMER_COLOR_COUNT) %
-    CUSTOMER_COLOR_COUNT;
+    Math.floor(nextRandomValue(state) * customersConfig.colorCount) %
+    customersConfig.colorCount;
   market.customers.push(
     createQueueCustomer({
       id: market.nextCustomerId,
@@ -235,8 +232,8 @@ function advanceQueueSlot(
 ): void {
   const slot = getQueueSlot(slotIndex);
   const distance = Math.hypot(customer.x - slot.x, customer.z - slot.z);
-  if (distance > CUSTOMER_ARRIVE_DISTANCE) {
-    const arrived = moveToward(customer, slot, CUSTOMER_WALK_SPEED * dt);
+  if (distance > customersConfig.arriveDistance) {
+    const arrived = moveToward(customer, slot, customersConfig.walkSpeed * dt);
     if (!arrived) {
       customer.phase = transitionCustomerPhase(customer.phase, 'WALK_TO_SLOT');
       customer.facing = Math.atan2(slot.x - customer.x, slot.z - customer.z);
@@ -258,13 +255,13 @@ function updateQueuedCustomer(
   const isFront = slotIndex === 0;
   const distance = Math.hypot(customer.x - slot.x, customer.z - slot.z);
   // The next customer steps forward to slot 0 only when the slot is free.
-  if (isFront && distance > CUSTOMER_ARRIVE_DISTANCE) {
+  if (isFront && distance > customersConfig.arriveDistance) {
     customer.phase = transitionCustomerPhase(customer.phase, 'WALK_TO_SLOT');
   } else if (!isFront && customer.phase === 'walking') {
     // A new arrival still heading to their slot.
     advanceQueueSlot(customer, slotIndex, dt);
     return;
-  } else if (!isFront && distance > CUSTOMER_ARRIVE_DISTANCE) {
+  } else if (!isFront && distance > customersConfig.arriveDistance) {
     // A waiting customer from a shifted queue (e.g. save) walks to their slot.
     if (customer.phase === 'waiting') {
       customer.phase = transitionCustomerPhase(customer.phase, 'WALK_TO_SLOT');
@@ -314,14 +311,14 @@ function updateLeavingCustomers(state: GameState, dt: number): void {
   );
   const exit = getCustomerTravelPoints(state.islandSeed).exit;
   for (const customer of leaving) {
-    moveToward(customer, exit, CUSTOMER_WALK_SPEED * dt);
+    moveToward(customer, exit, customersConfig.walkSpeed * dt);
   }
 
   state.market.customers = state.market.customers.filter((customer) => {
     if (customer.phase !== 'leaving') {
       return true;
     }
-    return distanceBetween(customer, exit) > CUSTOMER_ARRIVE_DISTANCE;
+    return distanceBetween(customer, exit) > customersConfig.arriveDistance;
   });
 }
 

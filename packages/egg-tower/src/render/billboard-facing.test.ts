@@ -1,17 +1,10 @@
 import * as THREE from 'three';
-import { buildSurfaceMap, createInitialState, FARM_LAYOUT } from '#/game';
-import {
-  createCustomerPool,
-  MAX_RENDERED_CUSTOMERS,
-  syncCustomers,
-} from './actors/customers';
+import { customersConfig, renderConfig } from '#/config';
+import { buildSurfaceMap, createInitialState } from '#/game';
+import { FARM_LAYOUT } from '#/game/layout/positions';
+import { createCustomerPool, syncCustomers } from './actors/customers';
 import { createSalePopups, spawnSalePopups } from './actors/floating-coins';
-import {
-  BASE_CAMERA_YAW,
-  BILLBOARD_PITCH,
-  getCameraYaw,
-  resetBillboardRegistry,
-} from './camera/camera-state';
+import { getCameraYaw, resetBillboardRegistry } from './camera/camera-state';
 import { createFollowCamera } from './camera/follow-camera';
 import { createFarmWorld } from './core/world';
 import { createCoop } from './models/buildings';
@@ -28,7 +21,7 @@ const FACING_TOLERANCE_RAD = 1e-6;
  */
 // Every pooled billboard is registered at creation, so all customer bubbles
 // and all popup slots are oriented (not just the active ones).
-const EXPECTED_BILLBOARDS = 1 + MAX_RENDERED_CUSTOMERS + 8 + 8;
+const EXPECTED_BILLBOARDS = 1 + customersConfig.maxRendered + 8 + 8;
 
 /**
  * Headless stand-in for the 2D canvas the label sprites draw into. Node has no
@@ -106,8 +99,8 @@ function installFakeDocument(): () => void {
  * order bubble per pooled customer (after a sync tick, so the per-frame reset is
  * exercised) and both sale-popup variants mid-animation.
  *
- * The three producers below are the complete set of `BILLBOARD_PITCH` users in
- * the feature; `grep BILLBOARD_PITCH` is the source of that claim, and
+ * The three producers below are the complete set of `renderConfig.camera.billboardPitch` users in
+ * the feature; `grep renderConfig.camera.billboardPitch` is the source of that claim, and
  * `requireBillboards` asserts the exact count so a fourth producer cannot appear
  * unwired and silently shrink the sweep.
  */
@@ -153,7 +146,8 @@ function findBillboards(root: THREE.Object3D): THREE.Mesh[] {
   root.traverse((object) => {
     if (
       object instanceof THREE.Mesh &&
-      Math.abs(object.rotation.x - BILLBOARD_PITCH) < TOLERANCE
+      Math.abs(object.rotation.x - renderConfig.camera.billboardPitch) <
+        TOLERANCE
     ) {
       billboards.push(object);
     }
@@ -182,7 +176,7 @@ function requireBillboards(root: THREE.Object3D, billboards: THREE.Mesh[]) {
   });
   throw new Error(
     `expected ${EXPECTED_BILLBOARDS} billboards pitched at ` +
-      `BILLBOARD_PITCH=${BILLBOARD_PITCH}, found ${billboards.length}. ` +
+      `renderConfig.camera.billboardPitch=${renderConfig.camera.billboardPitch}, found ${billboards.length}. ` +
       `Non-zero rotation.x values in the scene: ${JSON.stringify(pitches)}`,
   );
 }
@@ -197,10 +191,13 @@ describe('billboard facing under the isometric yaw', () => {
     // down the world Z axis while the camera looks in from the south-west.
     const BILLBOARD_YAW = getCameraYaw();
     expect(BILLBOARD_YAW).not.toBe(0);
-    expect(BILLBOARD_YAW).toBeCloseTo(BASE_CAMERA_YAW, 12);
+    expect(BILLBOARD_YAW).toBeCloseTo(renderConfig.camera.baseYaw, 12);
     expect(BILLBOARD_YAW).toBeCloseTo(-Math.PI / 4, 12);
     // Pitch is the pitch it has always been, so only the yaw has changed.
-    expect(BILLBOARD_PITCH).toBeCloseTo(-Math.atan(1 / Math.SQRT2), 12);
+    expect(renderConfig.camera.billboardPitch).toBeCloseTo(
+      -Math.atan(1 / Math.SQRT2),
+      12,
+    );
   });
 
   it('yaws every canvas billboard to the camera yaw', () => {

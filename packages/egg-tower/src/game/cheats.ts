@@ -1,4 +1,4 @@
-import { LOAN_OFFERS } from './config';
+import { LOAN_OFFERS } from '#/game/loans';
 import { roundCurrency } from './economy';
 import type { GameState } from './types';
 

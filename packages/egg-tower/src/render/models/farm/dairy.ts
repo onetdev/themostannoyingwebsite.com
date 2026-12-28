@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { FARM_LAYOUT, MAX_COWS } from '#/game';
+import { buildingsConfig } from '#/config';
+import { FARM_LAYOUT } from '#/game/layout/positions';
 import { addMesh } from '#/render/core/mesh';
 import {
   createProgressBar,
@@ -97,7 +98,6 @@ const EXTRA_COW_POSITIONS: readonly [number, number][] = [
   [-0.65, 0.95],
   [0.75, 0.95],
 ];
-const EXTRA_COW_COUNT = Math.max(0, MAX_COWS - GLB_COW_SLOTS);
 
 function createDairyCow(
   world: FarmWorld,
@@ -130,7 +130,7 @@ export function createDairy(world: FarmWorld): DairyView {
   }
   // The GLB carries two authored cows, so the base slots match its node
   // names. Higher state-driven counts use these procedural placeholder cows
-  // (room for MAX_COWS total) until the final 5×4 pasture GLB ships.
+  // (room for buildingsConfig.dairy.maxCows total) until the final 5×4 pasture GLB ships.
   const cows: THREE.Object3D[] = [];
   for (let index = 0; index < GLB_COW_SLOTS; index += 1) {
     const name = index === 0 ? 'cow' : `cow${String(index).padStart(3, '0')}`;
@@ -143,7 +143,11 @@ export function createDairy(world: FarmWorld): DairyView {
     cows.push(cow);
   }
   const extraCows: THREE.Object3D[] = [];
-  for (let index = 0; index < EXTRA_COW_COUNT; index += 1) {
+  for (
+    let index = 0;
+    index < Math.max(0, buildingsConfig.dairy.maxCows - GLB_COW_SLOTS);
+    index += 1
+  ) {
     const name = `cow${String(GLB_COW_SLOTS + index).padStart(3, '0')}`;
     const cow = createDairyCow(
       world,
@@ -211,7 +215,10 @@ export function syncDairy(view: DairyView, state: DairySyncState): void {
       slots.push(cow);
     }
   }
-  const cowLimit = Math.min(MAX_COWS, Math.max(0, Math.floor(cows)));
+  const cowLimit = Math.min(
+    buildingsConfig.dairy.maxCows,
+    Math.max(0, Math.floor(cows)),
+  );
   const active = new Set(slots.slice(0, cowLimit));
   for (const placeholder of view.placeholders) {
     if (!active.has(placeholder)) {

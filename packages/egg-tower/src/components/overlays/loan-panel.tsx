@@ -6,10 +6,9 @@ import {
   canTakeLoan,
   getLoanOfferState,
   getTotalLoanRemaining,
-  LOAN_OFFER_ORDER,
-  LOAN_OFFERS,
   type LoanOfferId,
 } from '#/game';
+import { LOAN_OFFER_ORDER, LOAN_OFFERS } from '#/game/loans';
 import { useTranslations } from '#/i18n/use-translations';
 import { type PanelProps, SectionCard } from './shared';
 

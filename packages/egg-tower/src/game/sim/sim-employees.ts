@@ -1,24 +1,24 @@
-import { EGG_TOWER_CONFIG } from '#/config';
+import { buildingsConfig, productionConfig, simulationConfig } from '#/config';
 import {
-  AUTOMATION_DEFINITIONS,
-  AUTOMATION_ORDER,
-  type AutomationId,
-  BREAD_CAPACITY,
-  DAIRY_PRODUCT_CAPACITY,
-  FLOUR_CAPACITY,
-  getBarnPoint,
-  getBarnSiloPoint,
   getCoopEggCapacityForBuildings,
   getDairyCapacity,
   getDerivedStats,
   getEmployeeCarryCapacity,
   getSiloCapacity,
-  getTrashPoint,
-  HARVESTER_SPEED_MULTIPLIER,
-  STATION_POINTS,
-} from '#/game/config';
+} from '#/game/derived-stats';
 import { planDirtPath } from '#/game/layout/path-network';
+import {
+  getBarnPoint,
+  getBarnSiloPoint,
+  getTrashPoint,
+  STATION_POINTS,
+} from '#/game/layout/positions';
 import { buildNavGrid, NAV_WALK, planPath as planNavPath } from '#/game/nav';
+import {
+  AUTOMATION_DEFINITIONS,
+  AUTOMATION_ORDER,
+  type AutomationId,
+} from '#/game/progression';
 import type {
   EmployeeGoal,
   EmployeeId,
@@ -28,24 +28,16 @@ import type {
   Vec2,
 } from '#/game/types';
 import { buildSurfaceMap } from '#/game/world';
-import { getActiveObstacles, WORKER_RADIUS } from './collision';
+import { getActiveObstacles } from './collision';
 import { stepCat } from './employees/cat';
 import { stepCollector } from './employees/collector';
 import { stepCook } from './employees/cook';
 import { stepFeeder } from './employees/feeder';
-import { HARVESTER_MIN_LEVEL, stepHarvester } from './employees/harvester';
+import { stepHarvester } from './employees/harvester';
 import { stepRunner } from './employees/runner';
 import { stepTrashCollector } from './employees/trash';
 import { ageCarriedEggs } from './rot';
 import { transitionEmployeeGoal } from './state-machine/employee-goal';
-
-const simulationConfig = EGG_TOWER_CONFIG.simulation;
-
-export const ARRIVE_DISTANCE = simulationConfig.employeeArriveDistance;
-export const PICKUP_RADIUS = simulationConfig.employeePickupRadius;
-export const ACTION_PAUSE = simulationConfig.employeeActionPauseSeconds;
-export const WAYPOINT_EPSILON = simulationConfig.employeeWaypointEpsilon;
-const MAX_PATH_STEPS = simulationConfig.employeeMaxPathSteps;
 
 function createEmployeeState(id: AutomationId): EmployeeState {
   const { home } = AUTOMATION_DEFINITIONS[id];
@@ -196,7 +188,9 @@ function returnSpecialtyToKitchen(
         const room = Math.max(
           0,
           Math.floor(
-            BREAD_CAPACITY - nextKitchen.bread - nextKitchen.breadRotten,
+            productionConfig.breadCapacity -
+              nextKitchen.bread -
+              nextKitchen.breadRotten,
           ),
         );
         const returned = Math.min(room, count);
@@ -208,7 +202,9 @@ function returnSpecialtyToKitchen(
         const room = Math.max(
           0,
           Math.floor(
-            DAIRY_PRODUCT_CAPACITY - nextKitchen.milk - nextKitchen.milkRotten,
+            buildingsConfig.dairy.productCapacity -
+              nextKitchen.milk -
+              nextKitchen.milkRotten,
           ),
         );
         const returned = Math.min(room, count);
@@ -220,7 +216,7 @@ function returnSpecialtyToKitchen(
         const room = Math.max(
           0,
           Math.floor(
-            DAIRY_PRODUCT_CAPACITY -
+            buildingsConfig.dairy.productCapacity -
               nextKitchen.cheese -
               nextKitchen.cheeseRotten,
           ),
@@ -234,7 +230,7 @@ function returnSpecialtyToKitchen(
         const room = Math.max(
           0,
           Math.floor(
-            DAIRY_PRODUCT_CAPACITY -
+            buildingsConfig.dairy.productCapacity -
               nextKitchen.butter -
               nextKitchen.butterRotten,
           ),
@@ -248,7 +244,9 @@ function returnSpecialtyToKitchen(
         const room = Math.max(
           0,
           Math.floor(
-            FLOUR_CAPACITY - nextKitchen.flour - nextKitchen.flourRotten,
+            productionConfig.flourCapacity -
+              nextKitchen.flour -
+              nextKitchen.flourRotten,
           ),
         );
         const returned = Math.min(room, count);
@@ -389,7 +387,9 @@ function updateEmployeeCarryRot(
 
 export function employeeSpeed(state: GameState, id?: AutomationId): number {
   const base = getDerivedStats(state.upgrades).employeeSpeed;
-  return id === 'harvester' ? base * HARVESTER_SPEED_MULTIPLIER : base;
+  return id === 'harvester'
+    ? base * simulationConfig.harvester.speedMultiplier
+    : base;
 }
 
 /**
@@ -409,7 +409,7 @@ const SIMULATED_EMPLOYEE_ORDER: readonly AutomationId[] = [
 export function isEmployeeActive(state: GameState, id: AutomationId): boolean {
   // The harvester is a machine owned by its upgrade track, never a hire pad.
   if (id === 'harvester') {
-    return state.upgrades.harvester >= HARVESTER_MIN_LEVEL;
+    return state.upgrades.harvester >= simulationConfig.harvester.minLevel;
   }
   return state.automation[id];
 }
@@ -444,7 +444,7 @@ function planWalkableGridPath(from: Vec2, to: Vec2, state: GameState): Vec2[] {
   const grid = buildNavGrid(buildSurfaceMap(state.islandSeed), state);
   const planned = planNavPath(grid, from, to, {
     mask: NAV_WALK,
-    clearance: WORKER_RADIUS,
+    clearance: simulationConfig.worker.radius,
   });
   return planned?.path ?? [];
 }
@@ -498,7 +498,8 @@ export function setDestination(
   // centers, so planning from a point onto itself can yield a tiny loop that
   // makes an idle employee step away and back every frame.
   if (
-    Math.hypot(employee.x - target.x, employee.z - target.z) <= ARRIVE_DISTANCE
+    Math.hypot(employee.x - target.x, employee.z - target.z) <=
+    simulationConfig.employees.arriveDistance
   ) {
     employee.path = [];
     employee.destination = { x: target.x, z: target.z };
@@ -530,7 +531,7 @@ export function idle(employee: EmployeeState): void {
   setEmployeeGoal(employee, 'idle');
   employee.path = [];
   employee.destination = null;
-  employee.timer = ACTION_PAUSE;
+  employee.timer = simulationConfig.employees.actionPauseSeconds;
 }
 
 export function isHeadingTo(employee: EmployeeState, target: Vec2): boolean {
@@ -539,14 +540,15 @@ export function isHeadingTo(employee: EmployeeState, target: Vec2): boolean {
     Math.hypot(
       employee.destination.x - target.x,
       employee.destination.z - target.z,
-    ) < WAYPOINT_EPSILON
+    ) < simulationConfig.employees.waypointEpsilon
   ) {
     return true;
   }
   const waypoint = employee.path[employee.path.length - 1];
   return (
     waypoint !== undefined &&
-    Math.hypot(waypoint.x - target.x, waypoint.z - target.z) < WAYPOINT_EPSILON
+    Math.hypot(waypoint.x - target.x, waypoint.z - target.z) <
+      simulationConfig.employees.waypointEpsilon
   );
 }
 
@@ -557,7 +559,11 @@ export function moveAlongPath(
 ) {
   let remaining = speed * dt;
   let safety = 0;
-  while (remaining > 0 && employee.path.length > 0 && safety < MAX_PATH_STEPS) {
+  while (
+    remaining > 0 &&
+    employee.path.length > 0 &&
+    safety < simulationConfig.employees.maxPathSteps
+  ) {
     safety += 1;
     const target = employee.path[0];
     if (!target) {
@@ -595,7 +601,7 @@ export function hasArrived(employee: EmployeeState): boolean {
 export function hasReached(
   employee: EmployeeState,
   target: Vec2,
-  tolerance = ARRIVE_DISTANCE,
+  tolerance = simulationConfig.employees.arriveDistance,
 ): boolean {
   if (employee.path.length > 0) {
     return false;
@@ -608,7 +614,7 @@ export function hasReached(
     Math.hypot(
       employee.destination.x - target.x,
       employee.destination.z - target.z,
-    ) < WAYPOINT_EPSILON
+    ) < simulationConfig.employees.waypointEpsilon
   );
 }
 

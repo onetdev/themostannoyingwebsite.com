@@ -2,15 +2,13 @@
 
 import type { ReactNode } from 'react';
 import {
-  DAWN,
-  DUSK,
   type GameState,
   getDayDisplay,
   getEffectiveTimeOfDay,
   isNight as isNightAt,
-  NOON,
   type TimeOverride,
 } from '#/game';
+import { DAWN, DUSK, NOON } from '#/game/clock';
 import { useTranslations } from '#/i18n/use-translations';
 
 /**

@@ -1,5 +1,4 @@
-import { EGG_ROT_SECONDS } from '#/game/config';
-
+import { economyConfig } from '#/config';
 export interface RotResult {
   fresh: number;
   rotten: number;
@@ -8,7 +7,7 @@ export interface RotResult {
 }
 
 /**
- * Ages a fresh stock: every `EGG_ROT_SECONDS` one fresh unit turns rotten.
+ * Ages a fresh stock: every `economyConfig.rot.eggSeconds` one fresh unit turns rotten.
  * Empty stocks reset their timer so a new batch starts fresh.
  */
 export function stepRot(
@@ -25,8 +24,8 @@ export function stepRot(
   let nextTimer = Math.max(0, timer) + dt;
   let rotted = 0;
 
-  while (nextTimer >= EGG_ROT_SECONDS && nextFresh > 0) {
-    nextTimer -= EGG_ROT_SECONDS;
+  while (nextTimer >= economyConfig.rot.eggSeconds && nextFresh > 0) {
+    nextTimer -= economyConfig.rot.eggSeconds;
     nextFresh -= 1;
     nextRotten += 1;
     rotted += 1;

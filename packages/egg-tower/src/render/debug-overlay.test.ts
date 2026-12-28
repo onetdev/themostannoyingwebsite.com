@@ -2,6 +2,7 @@
  * @jest-environment jsdom
  */
 import type * as THREE from 'three';
+import { renderConfig } from '#/config';
 import {
   createInitialState,
   FARM_MAP_TILE_EXTENTS,
@@ -11,7 +12,7 @@ import {
   TILE_SIZE,
 } from '#/game';
 import { buyStation } from '#/game/test-helpers';
-import { createFarmWorld, GROUND_DEPTH, GROUND_WIDTH } from './core/world';
+import { createFarmWorld } from './core/world';
 import {
   createDebugOverlay,
   DEBUG_GRID_TILE_BOUNDS,
@@ -111,8 +112,12 @@ describe('debug overlay tile grid', () => {
     expect(overlay.grid.visible).toBe(true);
     expect(overlay.grid.position.x).toBeCloseTo((minX + maxX) / 2);
     expect(overlay.grid.position.z).toBeCloseTo((minZ + maxZ) / 2);
-    expect(overlay.grid.scale.x).toBeCloseTo(width / GROUND_WIDTH);
-    expect(overlay.grid.scale.y).toBeCloseTo(depth / GROUND_DEPTH);
+    expect(overlay.grid.scale.x).toBeCloseTo(
+      width / renderConfig.world.groundWidth,
+    );
+    expect(overlay.grid.scale.y).toBeCloseTo(
+      depth / renderConfig.world.groundDepth,
+    );
     const material = overlay.grid.material as THREE.MeshBasicMaterial;
     expect(material.transparent).toBe(true);
     expect(material.depthWrite).toBe(false);
@@ -249,8 +254,12 @@ describe('debug overlay camera clamp and shadow footprint', () => {
     expect(overlay.shadowFootprint.visible).toBe(true);
     expect(overlay.shadowFootprint.position.x).toBeCloseTo(0);
     expect(overlay.shadowFootprint.position.z).toBeCloseTo(4);
-    expect(overlay.shadowFootprint.scale.x).toBeCloseTo(20 / GROUND_WIDTH);
-    expect(overlay.shadowFootprint.scale.y).toBeCloseTo(16 / GROUND_DEPTH);
+    expect(overlay.shadowFootprint.scale.x).toBeCloseTo(
+      20 / renderConfig.world.groundWidth,
+    );
+    expect(overlay.shadowFootprint.scale.y).toBeCloseTo(
+      16 / renderConfig.world.groundDepth,
+    );
 
     syncShadowDebugFootprint(overlay, null);
     expect(overlay.shadowFootprint.visible).toBe(false);

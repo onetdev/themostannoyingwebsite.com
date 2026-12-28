@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { EGG_TOWER_CONFIG } from '#/config';
+import { renderConfig } from '#/config';
 import type { SurfaceMap, Vec2 } from '#/game';
-import { BASE_CAMERA_YAW, getCameraYaw, setCameraYaw } from './camera-state';
+import { getCameraYaw, setCameraYaw } from './camera-state';
 
 /**
  * Orthographic follow camera for the v2 isometric view.
@@ -11,30 +11,18 @@ import { BASE_CAMERA_YAW, getCameraYaw, setCameraYaw } from './camera-state';
  * - Four discrete yaw orientations (the base diagonal + 90° steps), switched
  *   with an eased ~0.3 s snap.
  * - Zoom is the horizontal world width of the orthographic frustum, expressed
- *   as "cells visible across" and clamped between `MIN_VISIBLE_CELLS` and the
+ *   as "cells visible across" and clamped between `renderConfig.camera.minVisibleCells` and the
  *   full island footprint + 20% margin.
  */
 
-const cameraConfig = EGG_TOWER_CONFIG.render.camera;
-
 /** Isometric elevation: the classic 2:1 diamond look (`atan(1/√2)` ≈ 35.264°). */
-export const ISO_PITCH = cameraConfig.isoPitch;
 
-const NEAR = cameraConfig.near;
-const FAR = cameraConfig.far;
 /** Height above the focus the rig keeps constant while orbiting. */
-const ORBIT_HEIGHT = cameraConfig.orbitHeight;
-const FOCUS_HEIGHT = cameraConfig.focusHeight;
 /** Frame-rate independent follow decay rate (1/s). */
-const FOLLOW_SPEED = cameraConfig.followSpeed;
 /** Default horizontal cells framed across the viewport at start. */
-export const DEFAULT_VISIBLE_CELLS = cameraConfig.defaultVisibleCells;
 /** Fully zoomed in: about 6 cells across. */
-export const MIN_VISIBLE_CELLS = cameraConfig.minVisibleCells;
 /** Yaw snap duration in seconds. */
-export const YAW_SNAP_SECONDS = cameraConfig.yawSnapSeconds;
 /** Smoothing rate for wheel/keyboard zoom (1/s): higher = snappier. */
-const ZOOM_SMOOTH_SPEED = cameraConfig.zoomSmoothSpeed;
 
 export interface CellsClamp {
   min: number;
@@ -106,31 +94,41 @@ export function createFollowCamera(
   map: SurfaceMap,
   aspect = 16 / 9,
 ): FollowCamera {
-  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, NEAR, FAR);
+  const camera = new THREE.OrthographicCamera(
+    -1,
+    1,
+    1,
+    -1,
+    renderConfig.camera.near,
+    renderConfig.camera.far,
+  );
   let viewAspect = aspect;
-  let visibleCells = DEFAULT_VISIBLE_CELLS;
+  let visibleCells = renderConfig.camera.defaultVisibleCells;
   // Zoom eases toward this target so wheel/key zoom feels smooth; it always
   // stays within the same clamp as `visibleCells`.
-  let zoomTarget = DEFAULT_VISIBLE_CELLS;
+  let zoomTarget = renderConfig.camera.defaultVisibleCells;
   let focus: Vec2 = { x: 0, z: 0 };
-  let yaw = BASE_CAMERA_YAW;
+  let yaw = renderConfig.camera.baseYaw;
   let yawIndex = 0;
   let isSnapping = false;
-  let snapFromYaw = BASE_CAMERA_YAW;
-  let snapToYaw = BASE_CAMERA_YAW;
+  let snapFromYaw = renderConfig.camera.baseYaw;
+  let snapToYaw = renderConfig.camera.baseYaw;
   let snapElapsed = 0;
   // Continuous rotation target: quarter steps can accumulate past ±4.
   let targetQuarter = 0;
 
   function maxCells(): number {
     return Math.max(
-      DEFAULT_VISIBLE_CELLS,
+      renderConfig.camera.defaultVisibleCells,
       computeMaxVisibleCells(map, viewAspect),
     );
   }
 
   function clampCells(cells: number): number {
-    return Math.min(maxCells(), Math.max(MIN_VISIBLE_CELLS, cells));
+    return Math.min(
+      maxCells(),
+      Math.max(renderConfig.camera.minVisibleCells, cells),
+    );
   }
 
   function apply() {
@@ -142,20 +140,23 @@ export function createFollowCamera(
     camera.bottom = -halfHeight;
     camera.updateProjectionMatrix();
 
-    const rise = ORBIT_HEIGHT - FOCUS_HEIGHT;
+    const rise =
+      renderConfig.camera.orbitHeight - renderConfig.camera.focusHeight;
     const distance = rise * Math.SQRT2;
     camera.position.set(
       focus.x + distance * Math.sin(yaw),
-      ORBIT_HEIGHT,
+      renderConfig.camera.orbitHeight,
       focus.z + distance * Math.cos(yaw),
     );
-    camera.lookAt(focus.x, FOCUS_HEIGHT, focus.z);
+    camera.lookAt(focus.x, renderConfig.camera.focusHeight, focus.z);
     camera.updateMatrixWorld();
     setCameraYaw(yaw);
   }
 
   function followTarget(target: Vec2, deltaSeconds: number) {
-    const t = 1 - Math.exp(-FOLLOW_SPEED * Math.max(deltaSeconds, 0));
+    const t =
+      1 -
+      Math.exp(-renderConfig.camera.followSpeed * Math.max(deltaSeconds, 0));
     focus = {
       x: focus.x + (target.x - focus.x) * t,
       z: focus.z + (target.z - focus.z) * t,
@@ -168,7 +169,10 @@ export function createFollowCamera(
       return;
     }
     snapElapsed += Math.max(deltaSeconds, 0);
-    const progress = Math.min(1, snapElapsed / YAW_SNAP_SECONDS);
+    const progress = Math.min(
+      1,
+      snapElapsed / renderConfig.camera.yawSnapSeconds,
+    );
     yaw = snapFromYaw + (snapToYaw - snapFromYaw) * easeOutCubic(progress);
     if (progress >= 1) {
       yaw = snapToYaw;
@@ -187,7 +191,7 @@ export function createFollowCamera(
       }
       return;
     }
-    const t = 1 - Math.exp(-ZOOM_SMOOTH_SPEED * dt);
+    const t = 1 - Math.exp(-renderConfig.camera.zoomSmoothSpeed * dt);
     visibleCells += (zoomTarget - visibleCells) * t;
     apply();
   }
@@ -229,10 +233,12 @@ export function createFollowCamera(
     rotateBy(direction: 1 | -1) {
       targetQuarter += direction;
       // Nearest equivalent target yaw so a snap mid-rotation stays short.
-      const baseQuarter = Math.round((yaw - BASE_CAMERA_YAW) / (Math.PI / 2));
+      const baseQuarter = Math.round(
+        (yaw - renderConfig.camera.baseYaw) / (Math.PI / 2),
+      );
       targetQuarter = baseQuarter + direction;
       snapFromYaw = yaw;
-      snapToYaw = BASE_CAMERA_YAW + targetQuarter * (Math.PI / 2);
+      snapToYaw = renderConfig.camera.baseYaw + targetQuarter * (Math.PI / 2);
       yawIndex = ((targetQuarter % 4) + 4) % 4;
       snapElapsed = 0;
       isSnapping = true;
@@ -262,7 +268,7 @@ export function createFollowCamera(
       return zoomTarget;
     },
     cellsClamp() {
-      return { min: MIN_VISIBLE_CELLS, max: maxCells() };
+      return { min: renderConfig.camera.minVisibleCells, max: maxCells() };
     },
     groundPoint,
   };

@@ -1,4 +1,4 @@
-import { MAX_STEP_SECONDS, PURCHASE_DWELL_SECONDS } from './config';
+import { clockConfig, economyConfig } from '#/config';
 import { stepSimulation } from './sim/simulation';
 import { getPurchaseStations } from './station-registry';
 import type { GameInput, GameState, Vec2 } from './types';
@@ -10,7 +10,7 @@ export function stepMany(
   seconds: number,
   input: GameInput = IDLE_INPUT,
 ): GameState {
-  const steps = Math.ceil(seconds / MAX_STEP_SECONDS);
+  const steps = Math.ceil(seconds / clockConfig.maxStepSeconds);
   let current = state;
   for (let i = 0; i < steps; i += 1) {
     current = stepSimulation(current, input, seconds / steps);
@@ -69,6 +69,6 @@ export function buyStation(state: GameState, id: string): GameState {
   const rich: GameState = { ...state, coins: station.cost + 100 };
   return stepMany(
     place(rich, { x: station.x, z: station.z }),
-    PURCHASE_DWELL_SECONDS + 4,
+    economyConfig.purchaseBank.dwellSeconds + 4,
   );
 }

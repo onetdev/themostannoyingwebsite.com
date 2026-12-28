@@ -1,16 +1,16 @@
 import * as THREE from 'three';
+import { renderConfig } from '#/config';
 import {
   buildSurfaceMap,
-  FARM_LAYOUT,
   FARM_TILE_BOUNDS,
   PERIMETER_FENCE_RUNS,
   surfaceAt,
   TRUCK_GATE_TILE_RECT,
   tileRectToWorld,
 } from '#/game';
+import { FARM_LAYOUT } from '#/game/layout/positions';
 import { getDayNightLighting, NOON } from '#/render/core/day-night';
 import { createFarmWorld } from '#/render/core/world';
-import { ISLAND_HEIGHT } from '#/render/world/island';
 import { updateWaterPlane } from '#/render/world/water';
 import { createStaticEnvironment } from './environment';
 
@@ -62,9 +62,11 @@ describe('static environment terrain', () => {
     const world = createFarmWorld(null);
     createStaticEnvironment(world);
     expect(world.water).toBeDefined();
-    // Water sits at or below the island base (-ISLAND_HEIGHT), not partway up
+    // Water sits at or below the island base (-renderConfig.world.islandHeight), not partway up
     // the wall, so the 2-unit slab is visible.
-    expect(world.water?.mesh.position.y).toBeLessThanOrEqual(-ISLAND_HEIGHT);
+    expect(world.water?.mesh.position.y).toBeLessThanOrEqual(
+      -renderConfig.world.islandHeight,
+    );
     world.dispose();
   });
 

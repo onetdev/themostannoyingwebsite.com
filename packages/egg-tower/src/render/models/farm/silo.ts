@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { FARM_LAYOUT } from '#/game';
+import { FARM_LAYOUT } from '#/game/layout/positions';
 import type { FarmWorld } from '#/render/core/world';
 
 export interface SiloView {

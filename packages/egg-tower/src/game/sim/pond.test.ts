@@ -1,9 +1,5 @@
-import {
-  FARM_LAYOUT,
-  MAX_STEP_SECONDS,
-  POND_FEED_COOLDOWN_SECONDS,
-  POND_FEED_CRUMB_COUNT,
-} from '#/game/config';
+import { clockConfig, farmConfig } from '#/config';
+import { FARM_LAYOUT } from '#/game/layout/positions';
 import type { GameState, SimulationEvent } from '#/game/types';
 import { createInitialState } from './create-state';
 import { stepSimulation } from './simulation';
@@ -38,7 +34,7 @@ function stepWithEvents(
 ): { state: GameState; events: SimulationEvent[] } {
   const events: SimulationEvent[] = [];
   let current = state;
-  const steps = Math.max(1, Math.ceil(seconds / MAX_STEP_SECONDS));
+  const steps = Math.max(1, Math.ceil(seconds / clockConfig.maxStepSeconds));
   const dt = seconds / steps;
   for (let index = 0; index < steps; index += 1) {
     current = stepSimulation(current, IDLE_INPUT, dt, events);
@@ -56,7 +52,7 @@ describe('pond feeding spot', () => {
       type: 'pond-fed',
       x: FARM_LAYOUT.pondFeed.x,
       z: FARM_LAYOUT.pondFeed.z,
-      count: POND_FEED_CRUMB_COUNT,
+      count: farmConfig.pond.feedCrumbCount,
     });
     expect(state.worker.carriedWheat).toBe(1);
     expect(state.pondFeed.cooldown).toBeGreaterThan(0);
@@ -85,7 +81,7 @@ describe('pond feeding spot', () => {
     // Still inside the cooldown: standing there must not spend more wheat.
     const duringCooldown = stepWithEvents(
       first.state,
-      POND_FEED_COOLDOWN_SECONDS * 0.5,
+      farmConfig.pond.feedCooldownSeconds * 0.5,
     );
     expect(
       duringCooldown.events.filter((event) => event.type === 'pond-fed'),
@@ -94,7 +90,7 @@ describe('pond feeding spot', () => {
     // Cooldown plus dwell later the second wheat is spent too.
     const later = stepWithEvents(
       duringCooldown.state,
-      POND_FEED_COOLDOWN_SECONDS + 1.2,
+      farmConfig.pond.feedCooldownSeconds + 1.2,
     );
     expect(
       later.events.filter((event) => event.type === 'pond-fed').length,

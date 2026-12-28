@@ -1,4 +1,4 @@
-import { getDerivedStats } from '#/game/config';
+import { getDerivedStats } from '#/game/derived-stats';
 import { getStandProduct } from '#/game/economy/goods';
 import { place, stepMany, withBarn } from '#/game/test-helpers';
 import type { GameState, OrderLine, SimulationEvent } from '#/game/types';

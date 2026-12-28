@@ -1,11 +1,6 @@
 import * as THREE from 'three';
-import {
-  AUTOMATION_ORDER,
-  type AutomationId,
-  type EmployeeGoal,
-  type GameState,
-  isEmployeeActive,
-} from '#/game';
+import { type EmployeeGoal, type GameState, isEmployeeActive } from '#/game';
+import { AUTOMATION_ORDER, type AutomationId } from '#/game/progression';
 import { addMesh } from '#/render/core/mesh';
 import type { FarmWorld } from '#/render/core/world';
 import { createEggStack, type EggStack } from '#/render/models/egg-stack';

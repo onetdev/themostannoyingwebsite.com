@@ -1,18 +1,18 @@
+import { buildingsConfig, clockConfig, economyConfig } from '#/config';
 import {
-  BARN_PLOT_COST,
-  fireEmployee,
-  type GameState,
   getDerivedStats,
   getDerivedStatsForState,
-  getPurchaseStations,
   getSiloCapacity,
-  LOAN_OFFERS,
-  MAX_STEP_SECONDS,
-  PURCHASE_DWELL_SECONDS,
+} from '#/game/derived-stats';
+import { FARM_LAYOUT } from '#/game/layout/positions';
+import { LOAN_OFFERS } from '#/game/loans';
+import {
+  fireEmployee,
+  type GameState,
+  getPurchaseStations,
   repayLoan,
   takeLoan,
 } from '.';
-import { FARM_LAYOUT } from './config';
 import { getFrontCustomer, orderProductsForState } from './sim/sim-customers';
 import { createInitialState, stepSimulation } from './sim/simulation';
 import {
@@ -80,14 +80,14 @@ describe('egg tower one-at-a-time queue + orders', () => {
       x: FARM_LAYOUT.market.x,
       z: FARM_LAYOUT.market.z,
     });
-    const firstTick = stepSimulation(near, IDLE, MAX_STEP_SECONDS);
+    const firstTick = stepSimulation(near, IDLE, clockConfig.maxStepSeconds);
     // Only customer 1 served; customer 2 is still at slot 1, not serveable.
     expect(firstTick.stats.customersServed).toBe(1);
     expect(getFrontCustomer(firstTick.market)).toBeNull();
     const next = stepSimulation(
       { ...firstTick, worker: { ...firstTick.worker, carriedRaw: 0 } },
       IDLE,
-      MAX_STEP_SECONDS,
+      clockConfig.maxStepSeconds,
     );
     const second = next.market.customers.find((c) => c.id === 2);
     expect(second?.phase).toBe('walking');
@@ -162,7 +162,7 @@ describe('egg tower one-at-a-time queue + orders', () => {
     const next = stepSimulation(
       place(setup, { x: FARM_LAYOUT.market.x, z: FARM_LAYOUT.market.z }),
       IDLE,
-      MAX_STEP_SECONDS,
+      clockConfig.maxStepSeconds,
     );
     expect(next.stats.customersServed).toBe(1);
     expect(next.market.stand.bread).toBe(0);
@@ -184,7 +184,7 @@ describe('egg tower buildings, wheat and feeding', () => {
     expect(getPurchaseStations(bought).map((s) => s.id)).not.toContain(
       'barn-plot',
     );
-    expect(BARN_PLOT_COST).toBeGreaterThan(0);
+    expect(buildingsConfig.prices.barnPlot).toBeGreaterThan(0);
   });
 
   it('requires the scythe to cut wheat and stacks sheaves on the worker', () => {
@@ -194,14 +194,18 @@ describe('egg tower buildings, wheat and feeding', () => {
       throw new Error('expected a wheat clump');
     }
     const atClump = place(state, { x: clump.x, z: clump.z });
-    const withoutScythe = stepSimulation(atClump, IDLE, MAX_STEP_SECONDS);
+    const withoutScythe = stepSimulation(
+      atClump,
+      IDLE,
+      clockConfig.maxStepSeconds,
+    );
     expect(withoutScythe.worker.carriedWheat).toBe(0);
 
     const withScythe: GameState = {
       ...atClump,
       buildings: { ...atClump.buildings, scythe: true },
     };
-    const cut = stepSimulation(withScythe, IDLE, MAX_STEP_SECONDS);
+    const cut = stepSimulation(withScythe, IDLE, clockConfig.maxStepSeconds);
     expect(cut.worker.carriedWheat).toBeGreaterThan(0);
     expect(cut.buildings.wheatField[0]?.regrowTimer).toBeGreaterThan(0);
   });
@@ -268,7 +272,8 @@ describe('egg tower hand-picking, harvester and new upgrades', () => {
       buildings: { ...atClump.buildings, scythe: true },
     };
     expect(
-      stepSimulation(scythe, IDLE, MAX_STEP_SECONDS).worker.carriedWheat,
+      stepSimulation(scythe, IDLE, clockConfig.maxStepSeconds).worker
+        .carriedWheat,
     ).toBe(2);
   });
 
@@ -295,7 +300,7 @@ describe('egg tower hand-picking, harvester and new upgrades', () => {
     expect(pad.locked).toBe(false);
     const hired = stepMany(
       place(rich, { x: pad.x, z: pad.z }),
-      PURCHASE_DWELL_SECONDS + 6,
+      economyConfig.purchaseBank.dwellSeconds + 6,
     );
     expect(hired.upgrades.harvester).toBeGreaterThanOrEqual(2);
     const working: GameState = {

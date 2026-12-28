@@ -1,14 +1,7 @@
 'use client';
 
 import { type RefObject, useEffect, useState } from 'react';
-import { EGG_TOWER_CONFIG } from '#/config';
-
-const frameConfig = EGG_TOWER_CONFIG.ui.frame;
-
-export const MIN_FRAME_ASPECT = frameConfig.minAspect;
-export const MAX_FRAME_ASPECT = frameConfig.maxAspect;
-export const DEFAULT_FRAME_BOTTOM_MARGIN = frameConfig.bottomMargin;
-export const MIN_FRAME_HEIGHT = frameConfig.minHeight;
+import { uiConfig } from '#/config';
 
 export interface GameFrameSizeInput {
   containerWidth: number;
@@ -38,7 +31,7 @@ export function computeGameFrameSize({
   viewportWidth,
   viewportHeight,
   frameTop,
-  bottomMargin = DEFAULT_FRAME_BOTTOM_MARGIN,
+  bottomMargin = uiConfig.frame.bottomMargin,
 }: GameFrameSizeInput): GameFrameSize | null {
   if (containerWidth <= 0 || viewportWidth <= 0 || viewportHeight <= 0) {
     return null;
@@ -46,11 +39,11 @@ export function computeGameFrameSize({
 
   const aspect = clamp(
     viewportWidth / viewportHeight,
-    MIN_FRAME_ASPECT,
-    MAX_FRAME_ASPECT,
+    uiConfig.frame.minAspect,
+    uiConfig.frame.maxAspect,
   );
   const availableHeight = Math.max(
-    MIN_FRAME_HEIGHT,
+    uiConfig.frame.minHeight,
     viewportHeight - frameTop - bottomMargin,
   );
   const height = Math.min(availableHeight, containerWidth / aspect);

@@ -1,5 +1,5 @@
 import { sfx } from '#/audio';
-import { PURCHASE_DWELL_SECONDS } from '#/game';
+import { economyConfig } from '#/config';
 import {
   type PadLoopMode,
   transitionPadLoopMode,
@@ -26,7 +26,10 @@ export function syncPadLoop(
   }
   if (nextMode === 'dwell' && dwell) {
     sfx.startPadDwell(
-      Math.max(120, (PURCHASE_DWELL_SECONDS - dwell.elapsed) * 1000),
+      Math.max(
+        120,
+        (economyConfig.purchaseBank.dwellSeconds - dwell.elapsed) * 1000,
+      ),
     );
   }
   if (nextMode === 'bank') {
@@ -44,7 +47,7 @@ function getPadLoopMode(
   if (!dwell || dwell.elapsed <= 0.02) {
     return transitionPadLoopMode(currentMode, 'DWELL_CLEARED');
   }
-  if (dwell.elapsed < PURCHASE_DWELL_SECONDS) {
+  if (dwell.elapsed < economyConfig.purchaseBank.dwellSeconds) {
     return transitionPadLoopMode(currentMode, 'DWELL_STARTED');
   }
   return transitionPadLoopMode(currentMode, 'DWELL_COMPLETED');

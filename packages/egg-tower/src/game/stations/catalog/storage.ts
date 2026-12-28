@@ -1,4 +1,4 @@
-import { getStorageTierCost } from '#/game/config';
+import { getStorageTierCost } from '#/game/derived-stats';
 import {
   getBreadStoragePadPosition,
   getEggStoragePadPosition,

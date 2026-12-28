@@ -1,5 +1,4 @@
-import { getActiveObstacles } from '#/game/sim/collision';
-import { createInitialState } from '#/game/sim/simulation';
+import { getWheatClumpPositions } from '#/game/derived-stats';
 import {
   BAKERY_COLLIDER,
   BAKERY_WORLD_BOUNDS,
@@ -12,17 +11,20 @@ import {
   DAIRY_COLLIDER,
   DATA_CENTER_COLLIDER,
   FARM_LAYOUT,
-  getPurchaseStations,
-  getWheatClumpPositions,
-  PICKUP_TRUCK_ARRIVAL_POINT,
-  PICKUP_TRUCK_LANE_TILES,
   POND_COLLIDER,
   POND_WORLD_BOUNDS,
   SILO_COLLIDER,
   STAND_COLLIDER,
   TRASH_COLLIDER,
   TRUCK_PARKED_WORLD_BOUNDS,
-} from '..';
+} from '#/game/layout/positions';
+import {
+  PICKUP_TRUCK_ARRIVAL_POINT,
+  PICKUP_TRUCK_LANE_TILES,
+} from '#/game/progression';
+import { getActiveObstacles } from '#/game/sim/collision';
+import { createInitialState } from '#/game/sim/simulation';
+import { getPurchaseStations } from '..';
 import { isWholeTileRect, tileRectToWorld } from './grid';
 import { FENCE_STRIP_TILES, PERIMETER_FENCE_RUNS } from './spatial';
 import {

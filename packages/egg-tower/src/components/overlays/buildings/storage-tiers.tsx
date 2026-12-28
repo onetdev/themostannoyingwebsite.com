@@ -4,7 +4,7 @@ import { Badge } from '@maw/ui-lib';
 import { formatCurrency } from '@maw/utils/formatter';
 import { BankedPadRefund, type PanelProps } from '#/components/overlays/shared';
 import type { RefundablePanelProps } from '#/components/overlays/upgrade-list';
-import { getStorageTierCost } from '#/game';
+import { getStorageTierCost } from '#/game/derived-stats';
 import { useTranslations } from '#/i18n/use-translations';
 
 function StorageTierRows({

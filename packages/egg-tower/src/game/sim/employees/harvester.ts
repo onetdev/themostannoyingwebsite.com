@@ -1,14 +1,12 @@
-import { EGG_TOWER_CONFIG } from '#/config';
-import type { AutomationId } from '#/game/config';
+import { farmConfig, simulationConfig } from '#/config';
 import {
   clampToFarmBounds,
   distanceBetween,
   getDerivedStats,
   getSiloCapacity,
-  WHEAT_PER_CUT,
-} from '#/game/config';
+} from '#/game/derived-stats';
+import type { AutomationId } from '#/game/progression';
 import {
-  ACTION_PAUSE,
   employeeSpace,
   employeeSpeed,
   hasReached,
@@ -28,13 +26,7 @@ import type {
 
 /* ----------------------------- Harvester ----------------------------- */
 
-const simulationConfig = EGG_TOWER_CONFIG.simulation;
-
 /** Upgrade-track level that owns the harvester machine (first purchase). */
-export const HARVESTER_MIN_LEVEL = simulationConfig.harvesterMinLevel;
-
-const SOFT_SEPARATION_RADIUS = simulationConfig.harvesterSoftSeparationRadius;
-const SOFT_SEPARATION_PUSH = simulationConfig.harvesterSoftSeparationPush;
 
 /**
  * The harvester is a tracked machine that is deliberately not a hard collision
@@ -54,14 +46,15 @@ function softSeparation(state: GameState, employee: EmployeeState): void {
     const dx = x - other.x;
     const dz = z - other.z;
     const distance = Math.hypot(dx, dz);
-    if (distance >= SOFT_SEPARATION_RADIUS) {
+    if (distance >= simulationConfig.harvester.softSeparationRadius) {
       continue;
     }
     const nx = distance > 1e-4 ? dx / distance : 1;
     const nz = distance > 1e-4 ? dz / distance : 0;
     const push =
-      ((SOFT_SEPARATION_RADIUS - distance) / SOFT_SEPARATION_RADIUS) *
-      SOFT_SEPARATION_PUSH;
+      ((simulationConfig.harvester.softSeparationRadius - distance) /
+        simulationConfig.harvester.softSeparationRadius) *
+      simulationConfig.harvester.softSeparationPush;
     x += nx * push;
     z += nz * push;
   }
@@ -151,7 +144,7 @@ function harvesterCutWheat(
   }
   const derived = getDerivedStats(state.upgrades);
   const space = employeeSpace(state, employee);
-  const take = Math.min(WHEAT_PER_CUT * derived.wheatYield, space);
+  const take = Math.min(farmConfig.wheat.perCut * derived.wheatYield, space);
   if (take > 0) {
     clump.regrowTimer = derived.wheatRegrowSeconds;
     employee.carriedWheat += take;
@@ -227,7 +220,7 @@ function stepHarvesterCore(
     case 'deliver-silo':
       harvesterDepositWheat(state, employee, events);
       setEmployeeGoal(employee, 'idle');
-      employee.timer = ACTION_PAUSE;
+      employee.timer = simulationConfig.employees.actionPauseSeconds;
       return;
     default:
       setEmployeeGoal(employee, 'idle');
@@ -242,7 +235,7 @@ export function stepHarvester(
 ): void {
   // The machine is owned by the `harvester` upgrade track: without a bought
   // level it neither drives nor harvests, and it never walks home.
-  if (state.upgrades.harvester < HARVESTER_MIN_LEVEL) {
+  if (state.upgrades.harvester < simulationConfig.harvester.minLevel) {
     idle(employee);
     return;
   }

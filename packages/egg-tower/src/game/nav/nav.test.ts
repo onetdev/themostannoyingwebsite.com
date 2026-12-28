@@ -1,4 +1,4 @@
-import { BARN_WORLD_BOUNDS } from '#/game/config';
+import { BARN_WORLD_BOUNDS } from '#/game/layout/positions';
 import { createInitialState } from '#/game/sim/create-state';
 import type { GameState } from '#/game/types';
 import { buildSurfaceMap } from '#/game/world';

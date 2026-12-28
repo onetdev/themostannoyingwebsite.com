@@ -1,11 +1,10 @@
 import * as THREE from 'three';
+import { renderConfig } from '#/config';
 import type { ColorKey, Materials } from '#/render/core/materials';
 import { addMesh } from '#/render/core/mesh';
 import { getCustomerRoadSpan } from '#/render/core/road-layout';
 import {
   advanceCarX,
-  CAR_EDGE_OVERSHOOT,
-  CAR_POOL_SIZE,
   type CarState,
   getCarLaneZ,
   rerollCarState,
@@ -114,7 +113,7 @@ export function createTraffic(
 ): Traffic {
   const span = getCustomerRoadSpan(world.islandSeed);
   const cars: CarView[] = [];
-  for (let index = 0; index < CAR_POOL_SIZE; index += 1) {
+  for (let index = 0; index < renderConfig.traffic.carPoolSize; index += 1) {
     const built = buildCar(world);
     const state = rerollCarState(random, span);
     // Stagger initial cars along the road so they do not all overlap.
@@ -154,8 +153,8 @@ function syncCarTransform(
     wheel.rotation.x = Math.PI / 2 + spin;
   }
   if (
-    car.state.x < span.minX - CAR_EDGE_OVERSHOOT - 0.01 ||
-    car.state.x > span.maxX + CAR_EDGE_OVERSHOOT + 0.01
+    car.state.x < span.minX - renderConfig.traffic.edgeOvershoot - 0.01 ||
+    car.state.x > span.maxX + renderConfig.traffic.edgeOvershoot + 0.01
   ) {
     car.state = rerollCarState(random, span);
     applyCarColor(world.materials, car);

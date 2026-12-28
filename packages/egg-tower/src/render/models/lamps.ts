@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { LAMP_POSTS } from '#/game';
+import { LAMP_POSTS } from '#/game/progression';
 import { addMesh } from '#/render/core/mesh';
 import type { FarmWorld } from '#/render/core/world';
 

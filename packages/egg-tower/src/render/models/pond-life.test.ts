@@ -1,5 +1,7 @@
 import * as THREE from 'three';
-import { createInitialState, FARM_LAYOUT, POND_FEED_CRUMB_COUNT } from '#/game';
+import { farmConfig } from '#/config';
+import { createInitialState } from '#/game';
+import { FARM_LAYOUT } from '#/game/layout/positions';
 import { createFarmWorld } from '#/render/core/world';
 import { createPondLife, syncPondLife } from './pond-life';
 
@@ -161,7 +163,7 @@ describe('pond life view', () => {
             type: 'pond-fed',
             x: pondFeed.x,
             z: pondFeed.z,
-            count: POND_FEED_CRUMB_COUNT,
+            count: farmConfig.pond.feedCrumbCount,
           },
         ],
         elapsed: 0,
@@ -171,7 +173,7 @@ describe('pond life view', () => {
       expect(life.fishSchool.every((fish) => fish.mill > 0)).toBe(true);
       const activeCrumbs = () =>
         life.crumbs.filter((crumb) => crumb.active).length;
-      expect(activeCrumbs()).toBe(POND_FEED_CRUMB_COUNT);
+      expect(activeCrumbs()).toBe(farmConfig.pond.feedCrumbCount);
 
       // Advance past every crumb landing and ripple lifetime.
       for (let step = 0; step < 60; step += 1) {

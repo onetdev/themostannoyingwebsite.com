@@ -1,11 +1,6 @@
 import * as THREE from 'three';
-import {
-  acquireGltfModel,
-  clearGltfModelCache,
-  GLB_MODEL_BASE_PATH,
-  GLB_MODEL_VERSION,
-  loadGltfModel,
-} from './gltf';
+import { renderConfig } from '#/config';
+import { acquireGltfModel, clearGltfModelCache, loadGltfModel } from './gltf';
 
 let mockLoad: jest.Mock;
 
@@ -42,7 +37,7 @@ describe('egg tower GLB model loader', () => {
 
     expect(mockLoad).toHaveBeenCalledTimes(1);
     expect(mockLoad).toHaveBeenCalledWith(
-      `${GLB_MODEL_BASE_PATH}/worker.glb?v=${GLB_MODEL_VERSION}`,
+      `${renderConfig.glb.basePath}/worker.glb?v=${renderConfig.glb.version}`,
     );
     expect(second).toBe(first);
     expect(first.scene).toBe(scene);

@@ -1,4 +1,5 @@
-import { getHenCapacity, HEN_COST } from '#/game/config';
+import { buildingsConfig } from '#/config';
+import { getHenCapacity } from '#/game/derived-stats';
 import {
   ADD_HEN_STATION_ID,
   COOP_PAD_RADIUS,
@@ -22,7 +23,7 @@ export function getCoopStations(state: GameState): PurchaseStation[] {
       x: position.x,
       z: position.z,
       radius: COOP_PAD_RADIUS,
-      cost: HEN_COST,
+      cost: buildingsConfig.prices.hen,
       bank: state.purchaseBanks[ADD_HEN_STATION_ID] ?? 0,
       locked: false,
     });

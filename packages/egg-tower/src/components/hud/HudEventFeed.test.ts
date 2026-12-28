@@ -1,7 +1,8 @@
+import { eventToFeedEntry } from './HudEventFeed';
+
 jest.mock('use-intl', () => ({ useTranslations: () => (key: string) => key }));
 
 import en from '#/i18n/en';
-import { eventToFeedEntry } from './HudEventFeed';
 
 describe('eventToFeedEntry', () => {
   it('maps notable events to feed entries and ignores the rest', () => {

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { EGG_TOWER_CONFIG } from '#/config';
+import { renderConfig } from '#/config';
+
 import type { DayNightLighting } from '#/render/core/day-night';
 
 /**
@@ -11,8 +12,6 @@ import type { DayNightLighting } from '#/render/core/day-night';
  * hash-based starfield whose strength comes from `lighting.starStrength`.
  * No textures, one draw call.
  */
-
-export const SKY_DOME_RADIUS = EGG_TOWER_CONFIG.render.world.skyDomeRadius;
 
 export interface SkyDome {
   mesh: THREE.Mesh;
@@ -70,7 +69,11 @@ const FRAGMENT_SHADER = /* glsl */ `
 `;
 
 export function createSkyDome(): SkyDome {
-  const geometry = new THREE.SphereGeometry(SKY_DOME_RADIUS, 24, 16);
+  const geometry = new THREE.SphereGeometry(
+    renderConfig.world.skyDomeRadius,
+    24,
+    16,
+  );
   const uniforms = {
     uHorizon: { value: new THREE.Color(0.72, 0.88, 0.98) },
     uTop: { value: new THREE.Color(0.42, 0.68, 0.92) },

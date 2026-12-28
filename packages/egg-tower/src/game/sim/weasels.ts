@@ -1,14 +1,7 @@
+import { weaselsConfig } from '#/config';
 import { isNight } from '#/game/clock';
-import {
-  COOP_YARD_ROAM,
-  getDerivedStats,
-  WEASEL_DIG_SECONDS,
-  WEASEL_GRAB_SECONDS,
-  WEASEL_MAX_ACTIVE,
-  WEASEL_MAX_INTERVAL,
-  WEASEL_MIN_INTERVAL,
-  WEASEL_RETREAT_SECONDS,
-} from '#/game/config';
+import { getDerivedStats } from '#/game/derived-stats';
+import { COOP_YARD_ROAM } from '#/game/layout/positions';
 import { nextRandomBetween, nextRandomValue } from '#/game/rng';
 import type {
   GameState,
@@ -22,8 +15,8 @@ function scheduleNextWeasel(state: GameState): void {
   const multiplier = getDerivedStats(state.upgrades).weaselIntervalMultiplier;
   state.nextWeaselTimer = nextRandomBetween(
     state,
-    WEASEL_MIN_INTERVAL * multiplier,
-    WEASEL_MAX_INTERVAL * multiplier,
+    weaselsConfig.minIntervalSeconds * multiplier,
+    weaselsConfig.maxIntervalSeconds * multiplier,
   );
 }
 
@@ -106,7 +99,7 @@ function updateSpawns(state: GameState, dt: number): void {
     return;
   }
   scheduleNextWeasel(state);
-  if (state.weasels.length >= WEASEL_MAX_ACTIVE) {
+  if (state.weasels.length >= weaselsConfig.maxActive) {
     return;
   }
   const target = pickTargetCoop(state);
@@ -161,14 +154,14 @@ function stepBurrowRaid(
 ): void {
   weasel.phaseTimer += dt;
   if (weasel.phase === 'digging') {
-    if (weasel.phaseTimer >= WEASEL_DIG_SECONDS) {
+    if (weasel.phaseTimer >= weaselsConfig.digSeconds) {
       weasel.phase = transitionWeaselPhase(weasel.phase, 'DIG_COMPLETE');
       weasel.phaseTimer = 0;
     }
     return;
   }
   if (weasel.phase === 'grabbing') {
-    if (weasel.phaseTimer >= WEASEL_GRAB_SECONDS) {
+    if (weasel.phaseTimer >= weaselsConfig.grabSeconds) {
       // The hen vanishes into the hole once the pull-down finishes.
       eatHen(state, weasel, events);
       weasel.phase = transitionWeaselPhase(weasel.phase, 'GRAB_COMPLETE');
@@ -193,7 +186,7 @@ function updateWeasel(
   }
   if (weasel.phase === 'retreating') {
     stepBurrowRaid(state, weasel, dt, events);
-    return weasel.phaseTimer < WEASEL_RETREAT_SECONDS;
+    return weasel.phaseTimer < weaselsConfig.retreatSeconds;
   }
   return false;
 }

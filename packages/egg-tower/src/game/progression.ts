@@ -1,5 +1,6 @@
-import { EGG_TOWER_CONFIG } from '#/config';
+import { buildingsConfig, truckConfig } from '#/config';
 import { tileCenterX, tileCenterZ, tileRectCenter } from '#/game/layout/grid';
+import { pointAtTile, STATION_POINTS } from '#/game/layout/positions';
 import {
   AUTO_COLLECTOR_HOME_TILE,
   AUTO_TRASH_HOME_TILE,
@@ -17,8 +18,6 @@ import type {
   UpgradeLevels,
   Vec2,
 } from '#/game/types';
-import { KITCHEN_MAX_LEVEL, NEW_UPGRADE_MAX_LEVEL } from './balance';
-import { pointAtTile, STATION_POINTS } from './layout';
 
 /**
  * Global upgrade tracks. Every track starts at level 1; buying from its pad
@@ -50,37 +49,39 @@ export const UPGRADE_DEFINITIONS: Record<UpgradeId, UpgradeDefinition> = {
   kitchen: {
     baseCost: 55,
     costGrowth: 1.9,
-    maxLevel: KITCHEN_MAX_LEVEL,
+    maxLevel: buildingsConfig.kitchen.maxLevel,
     requiresBarn: true,
   },
   coldCellar: {
     baseCost: 70,
     costGrowth: 1.65,
-    maxLevel: NEW_UPGRADE_MAX_LEVEL,
+    maxLevel: buildingsConfig.upgrades.newMaxLevel,
     requiresBuilding: 'cold-cellar',
   },
   coop: {
     baseCost: 40,
     costGrowth: 1.8,
-    maxLevel: NEW_UPGRADE_MAX_LEVEL,
+    maxLevel: buildingsConfig.upgrades.newMaxLevel,
     requiresBuilding: 'chicken-area',
   },
   silo: {
-    baseCost: 27,
-    costGrowth: 65 / 27,
-    maxLevel: NEW_UPGRADE_MAX_LEVEL,
-    costs: [27, 65],
+    baseCost: buildingsConfig.silo.upgradeCosts[0],
+    costGrowth:
+      buildingsConfig.silo.upgradeCosts[1] /
+      buildingsConfig.silo.upgradeCosts[0],
+    maxLevel: buildingsConfig.upgrades.newMaxLevel,
+    costs: buildingsConfig.silo.upgradeCosts,
   },
   harvester: {
     baseCost: 320,
     costGrowth: 1.7,
-    maxLevel: NEW_UPGRADE_MAX_LEVEL,
+    maxLevel: buildingsConfig.upgrades.newMaxLevel,
     requiresStat: { stat: 'wheatHarvested', target: 12 },
   },
   trash: {
     baseCost: 65,
     costGrowth: 1.8,
-    maxLevel: NEW_UPGRADE_MAX_LEVEL,
+    maxLevel: buildingsConfig.upgrades.newMaxLevel,
   },
 };
 
@@ -134,41 +135,7 @@ export const LAMP_POSTS: readonly {
   rotationY: post.rotationY,
 }));
 
-// Weasels occasionally burrow up under a hen at night, drag it underground and
-// slip back into their hole.
-const weaselConfig = EGG_TOWER_CONFIG.weasels;
-const truckConfig = EGG_TOWER_CONFIG.truck;
-const simulationConfig = EGG_TOWER_CONFIG.simulation;
-
-export const WEASEL_FIRST_INTERVAL = weaselConfig.firstIntervalSeconds;
-export const WEASEL_MIN_INTERVAL = weaselConfig.minIntervalSeconds;
-export const WEASEL_MAX_INTERVAL = weaselConfig.maxIntervalSeconds;
-export const WEASEL_MAX_ACTIVE = weaselConfig.maxActive;
-/** Hens a coop keeps safe from weasels at baseline (weasels never eat the last two). */
-export const WEASEL_BASE_PROTECTED_HENS = weaselConfig.baseProtectedHens;
-/** Seconds the hole opens and the weasel climbs out. */
-export const WEASEL_DIG_SECONDS = weaselConfig.digSeconds;
-/** Seconds the weasel grabs the hen and pulls it down into the hole. */
-export const WEASEL_GRAB_SECONDS = weaselConfig.grabSeconds;
-/** Seconds the weasel ducks back down and the hole closes. */
-export const WEASEL_RETREAT_SECONDS = weaselConfig.retreatSeconds;
-
-// Pickup truck: an off-schedule buyer that parks inside the gate and hauls
-// large loads for a much lower per-egg price than walk-up customers.
-export const PICKUP_TRUCK_CAPACITY = truckConfig.capacity;
-export const PICKUP_TRUCK_FIRST_DELAY = truckConfig.firstDelaySeconds;
-export const PICKUP_TRUCK_ARRIVAL_INTERVAL_MIN = truckConfig.arrivalIntervalMin;
-export const PICKUP_TRUCK_ARRIVAL_INTERVAL_MAX = truckConfig.arrivalIntervalMax;
-/** Seconds after the truck parks before the worker can start loading. */
-export const PICKUP_TRUCK_PARK_SECONDS = truckConfig.parkSeconds;
-/** Patience window once loading starts before it drives off with a partial load. */
-export const PICKUP_TRUCK_MAX_WAIT_SECONDS = truckConfig.maxWaitSeconds;
-/** Flat per-egg truck payout (base-only; no market/kitchen/worker bonuses). */
-export const PICKUP_TRUCK_RAW_PRICE = truckConfig.rawPrice;
-export const PICKUP_TRUCK_COOKED_PRICE = truckConfig.cookedPrice;
-export const PICKUP_TRUCK_LOAD_RADIUS = truckConfig.loadRadius;
-export const PICKUP_TRUCK_LOAD_PER_SECOND = truckConfig.loadPerSecond;
-export const PICKUP_TRUCK_DRIVE_SPEED = truckConfig.driveSpeed;
+// Pickup truck geometry (the truck's tunables live in truckConfig).
 /** 2-tile-wide lane running from the parking spot through the gate. */
 export const PICKUP_TRUCK_LANE_TILES = TILE_PLACEMENTS.truckLane;
 export const PICKUP_TRUCK_ARRIVAL_POINT: Vec2 = tileRectCenter(
@@ -274,10 +241,6 @@ export const HARVESTER_REQUIREMENT: { stat: RequirementStat; target: number } =
   { stat: 'wheatHarvested', target: 12 };
 
 /** Extra carrying capacity a harvester gets on top of the shared crew size. */
-export const HARVESTER_BONUS_CAPACITY = simulationConfig.harvesterBonusCapacity;
-/** Extra movement speed multiplier for the harvester. */
-export const HARVESTER_SPEED_MULTIPLIER =
-  simulationConfig.harvesterSpeedMultiplier;
 
 /** Order the classic helpers appear in staff UI, GLB variants and achievements. */
 export const FULL_CREW_ORDER = [

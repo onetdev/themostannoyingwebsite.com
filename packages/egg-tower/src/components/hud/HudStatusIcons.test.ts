@@ -1,7 +1,7 @@
-jest.mock('use-intl', () => ({ useTranslations: () => (key: string) => key }));
-
 import { createInitialState } from '#/game';
 import { deriveStatusFlags } from './HudStatusIcons';
+
+jest.mock('use-intl', () => ({ useTranslations: () => (key: string) => key }));
 
 describe('deriveStatusFlags', () => {
   it('reports no-wheat only while laying hens exist with an empty silo', () => {

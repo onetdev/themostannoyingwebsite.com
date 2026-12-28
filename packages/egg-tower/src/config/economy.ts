@@ -1,120 +1,63 @@
 export const economyConfig = {
+  /** Starting wallet: covers the barn plot and the scythe for a debt-free start. */
   starterCash: 50,
+  /** Consecutive negative days before the farm goes game over. */
   negativeStreakDays: 3,
-
-  // One-time building / tool prices
-  barnPlotCost: 25,
-  chickenAreaCost: 20,
-  scytheCost: 10,
-  bakeryCost: 180,
-  coldCellarCost: 70,
-  wellCost: 60,
-  dogHouseCost: 80,
-  pierCost: 90,
-  duckCost: 60,
-  fishCost: 70,
-  requestTruckCost: 50,
-  lampPrice: 40,
-  dairyCost: 240,
-  dairyNextLevelIncrement: 80,
-  cowPrice: 60,
-  maxCows: 4,
-  henCost: 15,
-  marketingCost: 45,
-  marketingDurationSeconds: 60,
-
-  // Coop / hens
-  layIntervalSeconds: 90,
-  coopBaseCapacity: 6,
-  coopCapacityPerLevel: 6,
-  henBaseCapacity: 4,
-  henCapacityPerLevel: 4,
-
-  // Silo
-  siloBaseCapacity: 12,
-  siloCapacityPerLevel: 12,
-  siloMaxLevel: 3,
-  siloUpgradeCosts: [27, 65] as const,
-
-  // Trash
-  trashBaseCapacity: 5,
-  trashCapacityPerLevel: 5,
-  trashMaxLevel: 3,
-
-  // Storage pad tiers
-  storageTierCosts: [35, 63] as const,
-  storageBaseCost: 35,
-  storageCostGrowth: 1.8,
-  breadStorageCapacityPerTier: 4,
-
-  // Kitchen
-  kitchenMaxLevel: 3,
-  kitchenBaseBatch: 1,
-  kitchenBatchPerLevel: 4,
-  kitchenBaseCookDurationSeconds: 2.5,
-  kitchenCookDurationPerLevel: 0.7,
-  kitchenBaseRawCapacity: 8,
-  kitchenCapacityPerLevel: 8,
-  maxRecipeBatches: 8,
-
-  // Bakery / dairy goods
-  flourMillSeconds: 4,
-  breadBakeSeconds: 6,
-  breadPrice: 14,
-  flourCapacity: 8,
-  breadCapacity: 8,
-  milkPrice: 6,
-  cheesePrice: 18,
-  cheeseChurnSeconds: 8,
-  butterPrice: 11,
-  butterChurnSeconds: 5,
-  dairyProductCapacity: 10,
-
-  // Cattle / dairy
-  dairyBaseCapacity: 8,
-  dairyCapacityPerLevel: 4,
-  dairyMaxLevel: 3,
-  dairyFillIntervalSeconds: 4,
-  milkIntervalSeconds: 45,
-
-  // Eggs / goods base prices
-  rawEggPrice: 3,
-  cookedEggPrice: 7,
+  /** Maximum loans that can be stacked per run. */
+  maxLoans: 3,
+  /** Payout multiplier for star-customer orders. */
   starBonusMultiplier: 2,
 
-  // Upgrade tracks
-  newUpgradeMaxLevel: 3,
-  coopUpgradeMaxLevel: 3,
+  /** Base-only sale prices (no market/kitchen/worker multipliers). */
+  prices: {
+    rawEgg: 3,
+    cookedEgg: 7,
+    bread: 14,
+    milk: 6,
+    cheese: 18,
+    butter: 11,
+  },
 
-  // Employee / worker base stats
-  workerCapacity: 8,
-  workerMoveSpeed: 4.2,
-  employeeBaseCapacity: 4,
-  employeeBaseSpeed: 3.4,
+  marketing: {
+    cost: 45,
+    /** Campaign duration in seconds. */
+    durationSeconds: 60,
+    /** Star-customer chance bonus while a campaign is active. */
+    starChanceBonus: 0.12,
+    /** Extra customer order size while a campaign is active. */
+    orderBonus: 2,
+  },
 
-  // Marketing effect
-  marketingStarChanceBonus: 0.12,
-  marketingOrderBonus: 2,
+  rot: {
+    /** Seconds before one fresh unit spoils. */
+    eggSeconds: 120,
+    /** Rot speed reduction per cold-cellar level. */
+    coldCellarReductionPerLevel: 0.15,
+    /** Lowest rot-speed multiplier cold storage can reach. */
+    minMultiplier: 0.4,
+  },
 
-  // Rot
-  eggRotSeconds: 120,
-  coldCellarRotReductionPerLevel: 0.15,
-  minRotMultiplier: 0.4,
+  /** Standing on a purchase pad transfers wallet cash into its bank. */
+  purchaseBank: {
+    /** Base dollar-per-second top-up rate. */
+    baseRate: 12,
+    /** Extra rate per worker level (currently flat). */
+    ratePerWorkerLevel: 0,
+    /** Seconds of standing on the pad before the bank starts filling. */
+    dwellSeconds: 0.666,
+    /** Ramp added per active second after the dwell. */
+    rampPerSecond: 0.25,
+    /** Upper bound of the ramp multiplier. */
+    rampMaxMultiplier: 2.5,
+    /** Any affordable purchase completes within this many seconds on the pad. */
+    maxCompleteSeconds: 3,
+  },
 
-  // Purchase banking
-  purchaseBankBaseRate: 12,
-  purchaseBankRatePerWorkerLevel: 0,
-  purchaseDwellSeconds: 0.666,
-  purchaseBankRampPerSecond: 0.25,
-  purchaseBankRampMaxMultiplier: 2.5,
-  purchaseMaxCompleteSeconds: 3,
-
-  // Data center
-  dataCenterMaxLevel: 5,
-  dataCenterBaseCost: 3_000,
-  dataCenterCostGrowth: 2,
-  dataCenterPriceMultiplierPerLevel: 0.1,
-
-  // Loans
-  maxLoans: 3,
+  dataCenter: {
+    maxLevel: 5,
+    baseCost: 3_000,
+    costGrowth: 2,
+    /** Each built data-center block adds this fraction to every sale. */
+    priceMultiplierPerLevel: 0.1,
+  },
 };

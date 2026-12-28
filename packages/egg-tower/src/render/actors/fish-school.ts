@@ -1,4 +1,4 @@
-import { FARM_LAYOUT } from '#/game';
+import { FARM_LAYOUT } from '#/game/layout/positions';
 import {
   finiteOr,
   isNavPointSafe,
@@ -6,7 +6,6 @@ import {
   seededUnit,
 } from '#/game/nav/subgrid';
 import { getPondNavWorld } from './pond-nav';
-
 export const FISH_COUNT = 4;
 const FISH_IDLE_SPEED = 0.24;
 const FISH_DART_SPEED = 1.15;

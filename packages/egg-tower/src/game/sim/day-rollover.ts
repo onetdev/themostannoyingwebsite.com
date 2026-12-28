@@ -1,4 +1,4 @@
-import { EGG_TOWER_CONFIG } from '#/config';
+import { economyConfig } from '#/config';
 import { getPayrollPerMinute, roundCurrency } from '#/game/economy/economy';
 import { addExpense, clearDayLedger } from '#/game/economy/ledger';
 import type { GameState, SimulationEvent } from '#/game/types';
@@ -19,7 +19,7 @@ function chargeDailyWages(state: GameState): void {
   state.coins = roundCurrency(state.coins - payroll);
   if (state.coins < 0) {
     state.accounting.payrollUnpaid = payrollUnpaid;
-    const streakLimit = EGG_TOWER_CONFIG.economy.negativeStreakDays;
+    const streakLimit = economyConfig.negativeStreakDays;
     state.accounting.negativeStreak = Math.min(
       streakLimit,
       state.accounting.negativeStreak + 1,

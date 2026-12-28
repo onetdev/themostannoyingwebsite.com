@@ -25,7 +25,9 @@ egg-tower/
       progress/            progress drawer parts (charts, funnels, fate bar, stat tiles)
   hooks/                   React hooks (input, fullscreen, cheats, preload, titles, achievements)
   stores/                  Zustand stores (farm save + volume settings)
-  config/                  central `EGG_TOWER_CONFIG` tunables (clock, economy, sim, world, UI, render)
+  config/                  focused config modules (clock, economy, buildings, production, farm,
+                           customers, truck, weasels, simulation, world, persistence, ui, render)
+                           plus the combined `EGG_TOWER_CONFIG` barrel export
   utils/                   small framework-free helpers
   game/                    pure simulation, no React or WebGL imports
     index.ts               barrel: the only import path other layers need
@@ -43,7 +45,9 @@ egg-tower/
     clock/                 normalized timeOfDay clock, day counter, phases, sleep
     world/                 authored surface matrix (grass/dirt/path_with_rocks/sidewalk/road/water) + base permissions
     nav/                   unified cell nav grid (permissions, A*, nearest walkable, vehicle conflict) + subgrid actor navigator
-    config/                re-exports of central tunables, layout, progression tables, derived stats, goal ladder (`goals.ts`)
+    derived-stats.ts       formulas and derived stat helpers over config values
+    loans.ts               loan offer table
+    progression.ts         upgrade/automation tables and helpers
     layout/                1×1 tile grid helpers, authored tile map, off-grid ColliderBoxes, dirt path network
     economy/               money/loans/payroll helpers, day ledger, generic goods stock helpers
     sim/                   simulation tick and subsystems
@@ -317,11 +321,11 @@ egg-tower/
 ## Checklist: adding a new upgrade track
 
 1. Add the id to `UPGRADE_ORDER` and an entry to `UPGRADE_DEFINITIONS`
-   (`game/config/progression.ts`).
+   (`game/progression.ts`).
 2. Add a pad tile to `PAD_TILES` in `game/layout/tile-map.ts`; pads do not own
    dirt tiles (employees snap to the nearest authored dirt strip at runtime).
 3. Add the localized title to `en.ts` under `station.upgrades`.
-4. Use the track's derived stat in `getDerivedStats` (`game/config/stats.ts`)
+4. Use the track's derived stat in `getDerivedStats` (`game/derived-stats.ts`)
    and in the relevant simulation subsystem.
 5. If the track unlocks a physical prop, add a tile in `UPGRADE_PROP_TILES`
    (`game/layout/tile-map.ts`) and a builder/visibility entry in
@@ -334,7 +338,7 @@ egg-tower/
 ## Checklist: adding a new automation role
 
 1. Add the id to `AUTOMATION_ORDER` and `AUTOMATION_DEFINITIONS`
-   (`game/config/progression.ts`).
+   (`game/progression.ts`).
 2. Add the pad tile and `PURCHASE_PAD_POSITIONS` entry; add the localized
    title under `station.automation`.
 3. Add the employee to `AutomationState`/`EmployeeState` (`game/types.ts`),

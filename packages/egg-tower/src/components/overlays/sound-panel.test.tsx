@@ -1,9 +1,9 @@
 /**
  * @jest-environment jsdom
  */
-import '@testing-library/jest-dom';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { SoundPanel } from './sound-panel';
+import '@testing-library/jest-dom';
 
 jest.mock('use-intl', () => ({
   useTranslations: () => (key: string) => key,

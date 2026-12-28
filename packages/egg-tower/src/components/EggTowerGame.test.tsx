@@ -1,7 +1,6 @@
 /**
  * @jest-environment jsdom
  */
-import '@testing-library/jest-dom';
 import {
   act,
   cleanup,
@@ -11,9 +10,11 @@ import {
   waitFor,
 } from '@testing-library/react';
 import { useState } from 'react';
-import { createInitialState, type GameState, GOALS } from '#/game';
+import { createInitialState, type GameState } from '#/game';
+import { GOALS } from '#/game/goals';
 import { useEggTowerStore } from '#/stores/egg-tower';
 import { EggTowerGame, type EggTowerGameProps } from './EggTowerGame';
+import '@testing-library/jest-dom';
 import type { EggTowerSceneProps } from './EggTowerScene';
 
 let latestStateRef: React.RefObject<GameState> | null = null;

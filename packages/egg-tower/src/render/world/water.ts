@@ -1,20 +1,19 @@
 import * as THREE from 'three';
-import { EGG_TOWER_CONFIG } from '#/config';
+import { renderConfig } from '#/config';
+
 import type { SurfaceMap } from '#/game';
-import { ISLAND_HEIGHT } from './island';
 
 /**
  * Surrounding backdrop plane around the island.
  *
- * The plane sits just below the island base (`-(ISLAND_HEIGHT + 0.35)`) so the
+ * The plane sits just below the island base (`-(renderConfig.world.islandHeight + 0.35)`) so the
  * whole 2-unit slab wall shows above it, and it doubles as the night sky/sea
  * backdrop: a circular gradient + procedural starfield around the island that
  * fades out with `uStarStrength` at dawn. Drawn unlit with `depthTest: false`
  * and `renderOrder: -2` so it is always behind the island but above the sky
  * dome.
  */
-export const WATER_LEVEL_Y = -(ISLAND_HEIGHT + 0.35);
-export const WATER_MARGIN = EGG_TOWER_CONFIG.render.world.waterMargin;
+export const WATER_LEVEL_Y = -(renderConfig.world.islandHeight + 0.35);
 
 export interface WaterPlane {
   mesh: THREE.Mesh;
@@ -92,8 +91,10 @@ const NIGHT_HORIZON_INNER = new THREE.Color(...WATER_NIGHT_COLORS.horizonInner);
 
 export function createWaterPlane(map: SurfaceMap): WaterPlane {
   const bounds = map.bounds;
-  const width = bounds.maxTX - bounds.minTX + WATER_MARGIN * 2;
-  const depth = bounds.maxTZ - bounds.minTZ + WATER_MARGIN * 2;
+  const width =
+    bounds.maxTX - bounds.minTX + renderConfig.world.waterMargin * 2;
+  const depth =
+    bounds.maxTZ - bounds.minTZ + renderConfig.world.waterMargin * 2;
   const centerX = (bounds.minTX + bounds.maxTX) / 2;
   const centerZ = (bounds.minTZ + bounds.maxTZ) / 2;
 

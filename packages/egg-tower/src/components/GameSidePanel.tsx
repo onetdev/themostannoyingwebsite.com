@@ -2,8 +2,8 @@
 
 import { Icon } from '@maw/ui-lib';
 import { useEffect, useState } from 'react';
-import type { AutomationId, GameState, LoanOfferId } from '#/game';
-import { getGoalStatus } from '#/game';
+import { type GameState, getGoalStatus, type LoanOfferId } from '#/game';
+import type { AutomationId } from '#/game/progression';
 import { useTranslations } from '#/i18n/use-translations';
 import {
   DEFAULT_MUSIC_VOLUME,
