@@ -1,3 +1,4 @@
+import eggTower from '@maw/egg-tower/i18n';
 import achievements from '@/features/achievements/i18n/en';
 import auth from '@/features/auth/i18n/en';
 import humanVerification from '@/features/captcha/i18n/en';
@@ -15,10 +16,6 @@ import settings from '@/features/settings/i18n/en';
 import shorts from '@/features/shorts/i18n/en';
 import subscription from '@/features/subscription/i18n/en';
 import support from '@/features/support/i18n/en';
-// Relative on purpose: the Content API translation sync bundles this entry
-// with esbuild and only knows the `@` alias, so a workspace specifier would
-// fail there until its extractor adds an `@maw/egg-tower/i18n` alias.
-import eggTower from '../../../../../../packages/egg-tower/src/i18n/en';
 import common from './common';
 import experiments from './experiments';
 import metadata from './metadata';

@@ -56,11 +56,12 @@ workspace packages; this is the first product feature to cross that line.
    mounts the package with `IntlProvider` and in-memory sound state and serves
    `/assets/egg-tower/**` from the package's `assets/dist` directory. It is a
    boundary canary and local dev surface, not a deployed site.
-6. **Content API translation sync compatibility is handled at the app edge.**
-   The Content API extractor bundles `apps/web/src/i18n/messages/en/index.ts`
-   with only the `@` alias, so the web index temporarily imports the package
-   i18n file by relative path. A follow-up in the Content API repo can add an
-   `@maw/egg-tower/i18n` alias and simplify the import.
+6. **The web index imports the package i18n via its public export.** The web
+   app's English bundle imports `@maw/egg-tower/i18n`. The Content API extractor
+   currently bundles `apps/web/src/i18n/messages/en/index.ts` with only the `@`
+   alias, so it needs a follow-up in the Content API repo to alias
+   `@maw/egg-tower/i18n` (to `packages/egg-tower/src/i18n/en.ts`) in its esbuild
+   config.
 
 ## Consequences
 
@@ -76,8 +77,9 @@ workspace packages; this is the first product feature to cross that line.
   duplicate copies throw at runtime due to two React contexts. The catalog pins
   the matching range.
 - **Cons**: `apps/web/src/features/egg-tower` is now an adapter folder whose
-  name matches a feature, and the Content API extractor has a temporary
-  relative-path import in the English bundle.
+  name matches a feature, and the Content API extractor needs an
+  `@maw/egg-tower/i18n` alias before the translation sync can bundle the web
+  English reference again.
 - **Cons**: Root `pnpm dev` also starts the harness app unless filtered.
 
 ## Related
