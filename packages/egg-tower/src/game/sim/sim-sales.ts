@@ -22,8 +22,8 @@ import type {
   SimulationEvent,
   Vec2,
 } from '#/game/types';
-import { transitionCustomerPhase } from './customer-phase-machine';
 import { getFrontCustomer } from './sim-customers';
+import { transitionCustomerPhase } from './state-machine/customer-phase';
 
 interface OrderProduct {
   product: ProductId;

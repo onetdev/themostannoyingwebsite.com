@@ -1,4 +1,4 @@
-import { transitionFadePhase } from './resource-fade-machine';
+import { transitionFadePhase } from './resource-fade';
 
 const active = {
   type: 'ACTIVE_CHANGED',

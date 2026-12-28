@@ -9,11 +9,11 @@ import { useCallback, useMemo, useState } from 'react';
 import { usePool } from '@/platform/content-pools';
 import { emit } from '@/platform/events/event-bus';
 import type { Item } from '../components/WheelOfFortune/DynamicWheelSvg';
-import { buildPrizePool } from './wheel-prizes';
 import {
   type AnimatedWheelState,
   transitionWheelState,
-} from './wheel-state-machine';
+} from '../state-machine/wheel-state';
+import { buildPrizePool } from './wheel-prizes';
 
 export type { AnimatedWheelState };
 

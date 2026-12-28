@@ -4,7 +4,7 @@ import {
   isShortAutoplayBlocked,
   type ShortAudioState,
   transitionShortAudioState,
-} from './short-audio-machine';
+} from './short-audio';
 
 describe('short audio state machine', () => {
   it('starts unmuted or muted depending on the sound preference', () => {

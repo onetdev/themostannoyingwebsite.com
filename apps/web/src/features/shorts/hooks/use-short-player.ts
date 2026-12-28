@@ -13,7 +13,7 @@ import {
   isShortAutoplayBlocked,
   type ShortAudioState,
   transitionShortAudioState,
-} from './short-audio-machine';
+} from '../state-machine/short-audio';
 import { useShortUrlSync } from './use-short-url-sync';
 import { useShortsHotkeys } from './use-shorts-hotkeys';
 

@@ -2,7 +2,7 @@ import {
   isNavigationPhaseVisible,
   type NavigationProgressPhase,
   transitionNavigationPhase,
-} from './machine';
+} from './phase';
 
 describe('navigation progress phase machine', () => {
   it('waits in pending for a new navigation and keeps trickling when restarted', () => {

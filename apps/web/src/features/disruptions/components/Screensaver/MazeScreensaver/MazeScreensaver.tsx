@@ -12,9 +12,12 @@ import {
 import { useEffect, useRef } from 'react';
 import { emit } from '@/platform/events/event-bus';
 import { useAppConfigContext } from '@/platform/react';
+import {
+  type MazeMoveMode,
+  transitionMazeMoveMode,
+} from '../../../state-machine/maze-move';
 import { MAZE_24 } from './data';
 import { forEachCell } from './grid';
-import { type MazeMoveMode, transitionMazeMoveMode } from './maze-move-machine';
 import { texturedFragment, texturedVertex } from './shaders';
 import { getTextures } from './textures';
 

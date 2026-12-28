@@ -28,7 +28,6 @@ import type {
 } from '#/game/types';
 import { buildSurfaceMap } from '#/game/world';
 import { getActiveObstacles, WORKER_RADIUS } from './collision';
-import { transitionEmployeeGoal } from './employee-goal-machine';
 import { stepCat } from './employees/cat';
 import { stepCollector } from './employees/collector';
 import { stepCook } from './employees/cook';
@@ -37,6 +36,7 @@ import { HARVESTER_MIN_LEVEL, stepHarvester } from './employees/harvester';
 import { stepRunner } from './employees/runner';
 import { stepTrashCollector } from './employees/trash';
 import { ageCarriedEggs } from './rot';
+import { transitionEmployeeGoal } from './state-machine/employee-goal';
 
 export const ARRIVE_DISTANCE = 0.12;
 export const PICKUP_RADIUS = 0.2;

@@ -3,7 +3,7 @@ import {
   type ClockPhase,
   isClockPausedPhase,
   transitionClockPhase,
-} from './clock-controls-machine';
+} from '../state-machine/clock-controls';
 
 export type { ClockPhase };
 

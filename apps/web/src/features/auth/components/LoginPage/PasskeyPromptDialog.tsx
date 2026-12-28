@@ -17,7 +17,7 @@ import { PASSKEY_FAIL_DELAY_MS } from '../../oauth-providers';
 import {
   type PasskeyStatus,
   transitionPasskeyStatus,
-} from './passkey-status-machine';
+} from '../../state-machine/passkey-status';
 
 interface PasskeyPromptDialogProps {
   open: boolean;

@@ -8,7 +8,7 @@ import {
   isPreloadUnlocked,
   type PreloadStatus,
   transitionPreloadStatus,
-} from './preload-machine';
+} from '../state-machine/preload';
 
 export type GamePreloadStage = 'sfx' | 'music' | 'models';
 

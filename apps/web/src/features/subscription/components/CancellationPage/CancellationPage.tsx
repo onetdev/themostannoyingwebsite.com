@@ -11,7 +11,7 @@ import {
   CANCELLATION_STEP_ORDER,
   type CancellationStep,
   transitionCancellationStep,
-} from './cancellation-step-machine';
+} from '../../state-machine/cancellation-step';
 import { ConfirmationStep } from './steps/ConfirmationStep';
 import { EmailStep } from './steps/EmailStep';
 import { EssayStep } from './steps/EssayStep';

@@ -8,7 +8,7 @@ import {
   isNavigationPhaseVisible,
   type NavigationProgressPhase,
   transitionNavigationPhase,
-} from '@/platform/navigation/progress/machine';
+} from '@/platform/navigation/progress/state-machine/phase';
 import {
   completeNavigation,
   getNavigationProgressServerSnapshot,

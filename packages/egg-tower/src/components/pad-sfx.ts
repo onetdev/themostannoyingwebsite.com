@@ -1,6 +1,9 @@
 import { sfx } from '#/audio';
 import { PURCHASE_DWELL_SECONDS } from '#/game';
-import { type PadLoopMode, transitionPadLoopMode } from './pad-loop-machine';
+import {
+  type PadLoopMode,
+  transitionPadLoopMode,
+} from '../state-machine/pad-loop';
 
 export type { PadLoopMode };
 

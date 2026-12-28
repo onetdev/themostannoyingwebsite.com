@@ -3,7 +3,7 @@ import {
   canEmployeeGoalBeOwnedBy,
   EMPLOYEE_GOAL_OWNER,
   transitionEmployeeGoal,
-} from './employee-goal-machine';
+} from './employee-goal';
 
 const ALL_GOALS: EmployeeGoal[] = [
   'idle',

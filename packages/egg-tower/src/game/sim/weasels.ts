@@ -16,7 +16,7 @@ import type {
   Vec2,
   WeaselState,
 } from '#/game/types';
-import { transitionWeaselPhase } from './weasel-phase-machine';
+import { transitionWeaselPhase } from './state-machine/weasel-phase';
 
 function scheduleNextWeasel(state: GameState): void {
   const multiplier = getDerivedStats(state.upgrades).weaselIntervalMultiplier;

@@ -17,8 +17,11 @@ import {
   type LoginFormData,
   type User,
 } from '../schemas';
+import {
+  type LoginStage,
+  transitionLoginStage,
+} from '../state-machine/login-stage';
 import type { LoginUseCaseParams } from '../types';
-import { type LoginStage, transitionLoginStage } from './login-stage-machine';
 import { useAuthFormError } from './useAuthFormError';
 import { useAuthService } from './useAuthService';
 

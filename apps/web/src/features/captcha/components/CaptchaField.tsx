@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useCallback, useRef, useState } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { useAppConfigContext } from '@/platform/react';
-import { transitionChallengeStatus } from '../challenge-status-machine';
+import { transitionChallengeStatus } from '../state-machine/challenge-status';
 import type { ChallengeStatus } from '../types';
 import { CaptchaDialog } from './CaptchaDialog';
 import { CaptchaTrigger } from './CaptchaTrigger';

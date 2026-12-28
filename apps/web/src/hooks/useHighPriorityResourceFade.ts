@@ -3,7 +3,10 @@
 import { type TransitionEvent, useCallback, useEffect, useState } from 'react';
 import { useHasHighPriorityResource } from '@/platform/events/runtime-resources';
 import { useRuntimeStore } from '@/stores';
-import { type FadePhase, transitionFadePhase } from './resource-fade-machine';
+import {
+  type FadePhase,
+  transitionFadePhase,
+} from './state-machine/resource-fade';
 
 export interface HighPriorityResourceFade {
   /** True until the fade-out transition finishes; then the consumer unmounts. */

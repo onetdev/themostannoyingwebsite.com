@@ -5,7 +5,7 @@ import type { SpriteConfig } from './schemas';
 export type {
   ChallengeEvent,
   ChallengeStatus,
-} from './challenge-status-machine';
+} from './state-machine/challenge-status';
 
 export type CaptchaI18nShape = typeof captchaEnLocale;
 

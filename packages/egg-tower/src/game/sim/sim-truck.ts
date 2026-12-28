@@ -19,7 +19,7 @@ import { nextRandomBetween } from '#/game/rng';
 import type { GameState, SimulationEvent, Vec2 } from '#/game/types';
 import { moveToward } from './motion';
 import { emptyTrashBin } from './sim-rot';
-import { transitionPickupTruckPhase } from './truck-phase-machine';
+import { transitionPickupTruckPhase } from './state-machine/truck-phase';
 
 /**
  * True while a hired employee is standing directly ahead of the moving truck.

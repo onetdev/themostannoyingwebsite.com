@@ -21,8 +21,8 @@ import type {
   ProductId,
   Vec2,
 } from '#/game/types';
-import { transitionCustomerPhase } from './customer-phase-machine';
 import { moveToward } from './motion';
+import { transitionCustomerPhase } from './state-machine/customer-phase';
 
 export interface CreateCustomerOptions {
   id: number;
