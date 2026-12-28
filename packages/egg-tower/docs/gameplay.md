@@ -242,16 +242,9 @@ case-insensitively:
 - `itshighnoon` — toggles a clock lock at noon (`timeOfDay 0.5`): daylight
   lighting and normal daytime spawning apply. The lock persists in
   `cheats.timeOverride`.
-- `youspinmeround` — viewer-only command that opens the **Model showcase**
-  dialog (`render/showcase/showcase.ts`): every model family spinning in place
-  on a grid (`Object | Lv 1..5`). Only three rows are visible at a time;
-  `W`/`S`, mouse wheel or swipe scrolls smoothly. `Esc` or the close button
-  returns to the game. It never modifies game state and never marks the save as
-  cheated. See [`ui.md`](ui.md) §Model showcase.
 
 Gameplay cheats permanently mark the save as `cheated`, which disqualifies it
 from all five Egg Tower achievements (already-earned achievements stay earned).
-The viewer-only showcase command is exempt.
 
 ## Achievements
 
