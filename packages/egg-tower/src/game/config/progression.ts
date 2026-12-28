@@ -1,3 +1,4 @@
+import { EGG_TOWER_CONFIG } from '#/config';
 import { tileCenterX, tileCenterZ, tileRectCenter } from '#/game/layout/grid';
 import {
   AUTO_COLLECTOR_HOME_TILE,
@@ -135,35 +136,39 @@ export const LAMP_POSTS: readonly {
 
 // Weasels occasionally burrow up under a hen at night, drag it underground and
 // slip back into their hole.
-export const WEASEL_FIRST_INTERVAL = 30;
-export const WEASEL_MIN_INTERVAL = 25;
-export const WEASEL_MAX_INTERVAL = 50;
-export const WEASEL_MAX_ACTIVE = 2;
+const weaselConfig = EGG_TOWER_CONFIG.weasels;
+const truckConfig = EGG_TOWER_CONFIG.truck;
+const simulationConfig = EGG_TOWER_CONFIG.simulation;
+
+export const WEASEL_FIRST_INTERVAL = weaselConfig.firstIntervalSeconds;
+export const WEASEL_MIN_INTERVAL = weaselConfig.minIntervalSeconds;
+export const WEASEL_MAX_INTERVAL = weaselConfig.maxIntervalSeconds;
+export const WEASEL_MAX_ACTIVE = weaselConfig.maxActive;
 /** Hens a coop keeps safe from weasels at baseline (weasels never eat the last two). */
-export const WEASEL_BASE_PROTECTED_HENS = 2;
+export const WEASEL_BASE_PROTECTED_HENS = weaselConfig.baseProtectedHens;
 /** Seconds the hole opens and the weasel climbs out. */
-export const WEASEL_DIG_SECONDS = 1.1;
+export const WEASEL_DIG_SECONDS = weaselConfig.digSeconds;
 /** Seconds the weasel grabs the hen and pulls it down into the hole. */
-export const WEASEL_GRAB_SECONDS = 0.9;
+export const WEASEL_GRAB_SECONDS = weaselConfig.grabSeconds;
 /** Seconds the weasel ducks back down and the hole closes. */
-export const WEASEL_RETREAT_SECONDS = 0.8;
+export const WEASEL_RETREAT_SECONDS = weaselConfig.retreatSeconds;
 
 // Pickup truck: an off-schedule buyer that parks inside the gate and hauls
 // large loads for a much lower per-egg price than walk-up customers.
-export const PICKUP_TRUCK_CAPACITY = 40;
-export const PICKUP_TRUCK_FIRST_DELAY = 10;
-export const PICKUP_TRUCK_ARRIVAL_INTERVAL_MIN = 55;
-export const PICKUP_TRUCK_ARRIVAL_INTERVAL_MAX = 80;
+export const PICKUP_TRUCK_CAPACITY = truckConfig.capacity;
+export const PICKUP_TRUCK_FIRST_DELAY = truckConfig.firstDelaySeconds;
+export const PICKUP_TRUCK_ARRIVAL_INTERVAL_MIN = truckConfig.arrivalIntervalMin;
+export const PICKUP_TRUCK_ARRIVAL_INTERVAL_MAX = truckConfig.arrivalIntervalMax;
 /** Seconds after the truck parks before the worker can start loading. */
-export const PICKUP_TRUCK_PARK_SECONDS = 1.2;
+export const PICKUP_TRUCK_PARK_SECONDS = truckConfig.parkSeconds;
 /** Patience window once loading starts before it drives off with a partial load. */
-export const PICKUP_TRUCK_MAX_WAIT_SECONDS = 45;
+export const PICKUP_TRUCK_MAX_WAIT_SECONDS = truckConfig.maxWaitSeconds;
 /** Flat per-egg truck payout (base-only; no market/kitchen/worker bonuses). */
-export const PICKUP_TRUCK_RAW_PRICE = 1.1;
-export const PICKUP_TRUCK_COOKED_PRICE = 1.7;
-export const PICKUP_TRUCK_LOAD_RADIUS = 2.3;
-export const PICKUP_TRUCK_LOAD_PER_SECOND = 6;
-export const PICKUP_TRUCK_DRIVE_SPEED = 5.2;
+export const PICKUP_TRUCK_RAW_PRICE = truckConfig.rawPrice;
+export const PICKUP_TRUCK_COOKED_PRICE = truckConfig.cookedPrice;
+export const PICKUP_TRUCK_LOAD_RADIUS = truckConfig.loadRadius;
+export const PICKUP_TRUCK_LOAD_PER_SECOND = truckConfig.loadPerSecond;
+export const PICKUP_TRUCK_DRIVE_SPEED = truckConfig.driveSpeed;
 /** 2-tile-wide lane running from the parking spot through the gate. */
 export const PICKUP_TRUCK_LANE_TILES = TILE_PLACEMENTS.truckLane;
 export const PICKUP_TRUCK_ARRIVAL_POINT: Vec2 = tileRectCenter(
@@ -269,9 +274,10 @@ export const HARVESTER_REQUIREMENT: { stat: RequirementStat; target: number } =
   { stat: 'wheatHarvested', target: 12 };
 
 /** Extra carrying capacity a harvester gets on top of the shared crew size. */
-export const HARVESTER_BONUS_CAPACITY = 8;
+export const HARVESTER_BONUS_CAPACITY = simulationConfig.harvesterBonusCapacity;
 /** Extra movement speed multiplier for the harvester. */
-export const HARVESTER_SPEED_MULTIPLIER = 1.15;
+export const HARVESTER_SPEED_MULTIPLIER =
+  simulationConfig.harvesterSpeedMultiplier;
 
 /** Order the classic helpers appear in staff UI, GLB variants and achievements. */
 export const FULL_CREW_ORDER = [

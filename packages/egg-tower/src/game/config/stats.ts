@@ -1,3 +1,4 @@
+import { EGG_TOWER_CONFIG } from '#/config';
 import { tileCenter } from '#/game/layout/grid';
 import {
   PAD_TILES,
@@ -68,6 +69,11 @@ import {
   type UpgradeId,
   WEASEL_BASE_PROTECTED_HENS,
 } from './progression';
+
+const economyConfig = EGG_TOWER_CONFIG.economy;
+const farmConfig = EGG_TOWER_CONFIG.farm;
+const customersConfig = EGG_TOWER_CONFIG.customers;
+const simulationConfig = EGG_TOWER_CONFIG.simulation;
 
 export interface DerivedStats {
   capacity: number;
@@ -167,7 +173,7 @@ export function getSiloCost(currentLevel: number): number {
     SILO_UPGRADE_COSTS.length - 1,
     Math.max(0, Math.round(currentLevel) - 1),
   );
-  return SILO_UPGRADE_COSTS[index] ?? 27;
+  return SILO_UPGRADE_COSTS[index] ?? economyConfig.siloUpgradeCosts[0];
 }
 
 export function getSiloCapacity(level: number): number {
@@ -177,11 +183,14 @@ export function getSiloCapacity(level: number): number {
 /** Cattle-area build cost (the old `dairy` pasture). */
 export function getDairyCost(currentLevel: number): number {
   if (currentLevel <= 0) {
-    return 240;
+    return economyConfig.dairyCost;
   }
   // Build-only in the new map: no in-place level purchases, but keep a stable
   // price for UI callers that ask for the next level.
-  return Math.round(240 + currentLevel * 80);
+  return Math.round(
+    economyConfig.dairyCost +
+      currentLevel * economyConfig.dairyNextLevelIncrement,
+  );
 }
 
 export function getDairyCapacity(level: number): number {
@@ -288,19 +297,19 @@ export function getDerivedStats(upgrades: UpgradeLevels): DerivedStats {
 
   return {
     // Worker capacity/speed are fixed (the worker upgrade track is removed).
-    capacity: 8,
-    moveSpeed: 4.2,
+    capacity: economyConfig.workerCapacity,
+    moveSpeed: economyConfig.workerMoveSpeed,
     employeeCapacity: EMPLOYEE_BASE_CAPACITY,
     employeeSpeed: EMPLOYEE_BASE_SPEED,
     rawPrice: roundPrice(RAW_EGG_PRICE),
     cookedPrice: roundPrice(COOKED_EGG_PRICE),
-    customerDemand: 2,
-    customerPatience: 24,
-    customerSpawnMin: 2,
-    customerSpawnMax: 3.6,
-    queueCapacity: 3,
-    queueStandCapacity: 6,
-    starChance: 0.18,
+    customerDemand: customersConfig.demand,
+    customerPatience: customersConfig.patienceSeconds,
+    customerSpawnMin: customersConfig.spawnMinSeconds,
+    customerSpawnMax: customersConfig.spawnMaxSeconds,
+    queueCapacity: customersConfig.queueCapacity,
+    queueStandCapacity: customersConfig.queueStandCapacity,
+    starChance: customersConfig.starChance,
     kitchenRawCapacity:
       KITCHEN_BASE_RAW_CAPACITY + KITCHEN_CAPACITY_PER_LEVEL * (kitchen - 1),
     kitchenCookedCapacity:
@@ -308,7 +317,7 @@ export function getDerivedStats(upgrades: UpgradeLevels): DerivedStats {
     cookBatch: KITCHEN_BASE_BATCH + KITCHEN_BATCH_PER_LEVEL * (kitchen - 1),
     cookDuration: KITCHEN_BASE_COOK_DURATION / kitchenSpeed,
     // Flat base-only purchase banking rate ($12/s).
-    purchaseBankRate: 12,
+    purchaseBankRate: economyConfig.purchaseBankBaseRate,
     millDuration: FLOUR_MILL_SECONDS / kitchenSpeed,
     bakeDuration: BREAD_BAKE_SECONDS / kitchenSpeed,
     cheeseChurnDuration: CHEESE_CHURN_SECONDS / kitchenSpeed,
@@ -318,16 +327,16 @@ export function getDerivedStats(upgrades: UpgradeLevels): DerivedStats {
     cheesePrice: roundPrice(CHEESE_PRICE),
     butterPrice: roundPrice(BUTTER_PRICE),
     rotMultiplier: Math.max(
-      0.4,
+      economyConfig.minRotMultiplier,
       1 - COLD_CELLAR_ROT_REDUCTION_PER_LEVEL * coldCellarLevel,
     ),
     wheatRegrowSeconds: WHEAT_CLUMP_REGROW_SECONDS,
-    wheatYield: 1,
+    wheatYield: farmConfig.wheatBaseYield,
     handPickSeconds: WHEAT_HAND_PICK_SECONDS,
     weaselIntervalMultiplier: 1,
     weaselProtectedHens: WEASEL_BASE_PROTECTED_HENS,
-    marketingStarChanceBonus: 0.12,
-    marketingOrderBonus: 2,
+    marketingStarChanceBonus: economyConfig.marketingStarChanceBonus,
+    marketingOrderBonus: economyConfig.marketingOrderBonus,
     // Bakery and dairy batch sizes are base-only in the new economy.
     bakeryBatch: 0,
     dairyBatch: 0,
@@ -355,7 +364,7 @@ export function getDerivedStatsForState(
     rotMultiplier: coldCellarBuilt
       ? base.rotMultiplier
       : Math.max(
-          0.4,
+          economyConfig.minRotMultiplier,
           1 - COLD_CELLAR_ROT_REDUCTION_PER_LEVEL * coldCellarLevel,
         ),
     wheatRegrowSeconds: well
@@ -415,7 +424,7 @@ export function clampToFarmBounds(point: Vec2): Vec2 {
  * physical: the worker body (radius) stops before the rails instead of
  * standing flush against the tile boundary where the model would overlap.
  */
-export const WORKER_FENCE_CLEARANCE = 0.35;
+export const WORKER_FENCE_CLEARANCE = simulationConfig.workerFenceClearance;
 
 /** Keeps a worker point inside the fenced farm area, clear of the fence. */
 export function clampWorkerToFarmBounds(point: Vec2): Vec2 {

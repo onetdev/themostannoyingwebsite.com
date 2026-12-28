@@ -1,3 +1,4 @@
+import { EGG_TOWER_CONFIG } from '#/config';
 import {
   TILE_SIZE,
   type TilePoint,
@@ -111,17 +112,24 @@ export const COOP_HOUSE_MODEL_OFFSET = {
   x: (COOP_HOUSE_LOCAL_BOX.minX + COOP_HOUSE_LOCAL_BOX.maxX) / 2,
   z: (COOP_HOUSE_LOCAL_BOX.minZ + COOP_HOUSE_LOCAL_BOX.maxZ) / 2,
 } as const;
-export const PURCHASE_BANK_BASE_RATE = 12;
+const economyConfig = EGG_TOWER_CONFIG.economy;
+const simulationConfig = EGG_TOWER_CONFIG.simulation;
+
+export const PURCHASE_BANK_BASE_RATE = economyConfig.purchaseBankBaseRate;
 /** Purchase bank rate is flat ($12/s); the per-worker bonus is 0. */
-export const PURCHASE_BANK_RATE_PER_WORKER_LEVEL = 0;
-export const PURCHASE_DWELL_SECONDS = 0.666;
+export const PURCHASE_BANK_RATE_PER_WORKER_LEVEL =
+  economyConfig.purchaseBankRatePerWorkerLevel;
+export const PURCHASE_DWELL_SECONDS = economyConfig.purchaseDwellSeconds;
 // Standing on an active pad ramps the top-up rate over time; the ramp now
 // reaches its cap much sooner so upgrades feel snappier.
-export const PURCHASE_BANK_RAMP_PER_SECOND = 0.25;
-export const PURCHASE_BANK_RAMP_MAX_MULTIPLIER = 2.5;
+export const PURCHASE_BANK_RAMP_PER_SECOND =
+  economyConfig.purchaseBankRampPerSecond;
+export const PURCHASE_BANK_RAMP_MAX_MULTIPLIER =
+  economyConfig.purchaseBankRampMaxMultiplier;
 // Any purchase with enough wallet cash completes within this many seconds of
 // standing on its pad (including the dwell delay).
-export const PURCHASE_MAX_COMPLETE_SECONDS = 3;
+export const PURCHASE_MAX_COMPLETE_SECONDS =
+  economyConfig.purchaseMaxCompleteSeconds;
 
 export function getPurchaseBankRampMultiplier(activeSeconds: number): number {
   const safeSeconds = Math.max(0, activeSeconds);
@@ -262,7 +270,7 @@ export const STAND_WORLD_BOUNDS: WorldRect = STAND_COLLIDER;
 export const TRUCK_PARKED_WORLD_BOUNDS: WorldRect = TRUCK_PARKED_COLLIDER;
 
 export const QUEUE_SLOTS: readonly Vec2[] = Array.from(
-  { length: 7 },
+  { length: EGG_TOWER_CONFIG.customers.queueSlots },
   (_, index) => ({
     x: FARM_LAYOUT.market.x - index * TILE_SIZE,
     z: tileCenterZ(FARM_TILE_BOUNDS.maxTZ),
@@ -304,11 +312,7 @@ export function getQueueSlot(index: number): Vec2 {
   return QUEUE_SLOTS[safeIndex] ?? QUEUE_SLOTS[0] ?? { x: 0, z: 6.5 };
 }
 
-export const INTERACTION_RADIUS = {
-  coop: 1.9,
-  kitchen: 2.8,
-  market: 2.2,
-} as const;
+export const INTERACTION_RADIUS = simulationConfig.interactionRadius;
 
 /**
  * Map cell ids that differ from the runtime station id. L01 keys `PAD_TILES`
