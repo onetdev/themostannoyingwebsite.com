@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { EGG_TOWER_CONFIG } from '#/config';
 import type { SurfaceMap } from '#/game';
 import { ISLAND_HEIGHT } from './island';
 
@@ -13,7 +14,7 @@ import { ISLAND_HEIGHT } from './island';
  * dome.
  */
 export const WATER_LEVEL_Y = -(ISLAND_HEIGHT + 0.35);
-export const WATER_MARGIN = 80;
+export const WATER_MARGIN = EGG_TOWER_CONFIG.render.world.waterMargin;
 
 export interface WaterPlane {
   mesh: THREE.Mesh;

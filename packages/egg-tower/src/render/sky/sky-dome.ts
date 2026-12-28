@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { EGG_TOWER_CONFIG } from '#/config';
 import type { DayNightLighting } from '#/render/core/day-night';
 
 /**
@@ -11,7 +12,7 @@ import type { DayNightLighting } from '#/render/core/day-night';
  * No textures, one draw call.
  */
 
-export const SKY_DOME_RADIUS = 180;
+export const SKY_DOME_RADIUS = EGG_TOWER_CONFIG.render.world.skyDomeRadius;
 
 export interface SkyDome {
   mesh: THREE.Mesh;

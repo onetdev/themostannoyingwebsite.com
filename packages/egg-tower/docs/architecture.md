@@ -25,6 +25,7 @@ egg-tower/
       progress/            progress drawer parts (charts, funnels, fate bar, stat tiles)
   hooks/                   React hooks (input, fullscreen, cheats, preload, titles, achievements)
   stores/                  Zustand stores (farm save + volume settings)
+  config/                  central `EGG_TOWER_CONFIG` tunables (clock, economy, sim, world, UI, render)
   utils/                   small framework-free helpers
   game/                    pure simulation, no React or WebGL imports
     index.ts               barrel: the only import path other layers need
@@ -42,7 +43,7 @@ egg-tower/
     clock/                 normalized timeOfDay clock, day counter, phases, sleep
     world/                 authored surface matrix (grass/dirt/path_with_rocks/sidewalk/road/water) + base permissions
     nav/                   unified cell nav grid (permissions, A*, nearest walkable, vehicle conflict) + subgrid actor navigator
-    config/                balance constants, layout, progression tables, derived stats, goal ladder (`goals.ts`)
+    config/                re-exports of central tunables, layout, progression tables, derived stats, goal ladder (`goals.ts`)
     layout/                1×1 tile grid helpers, authored tile map, off-grid ColliderBoxes, dirt path network
     economy/               money/loans/payroll helpers, day ledger, generic goods stock helpers
     sim/                   simulation tick and subsystems

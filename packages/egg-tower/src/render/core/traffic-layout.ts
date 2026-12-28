@@ -1,3 +1,4 @@
+import { EGG_TOWER_CONFIG } from '#/config';
 import { CUSTOMER_ROAD } from './road-layout';
 
 export interface CarState {
@@ -13,17 +14,18 @@ export interface RoadSpan {
   maxX: number;
 }
 
-export const CAR_COLOR_COUNT = 5;
-export const CAR_POOL_SIZE = 4;
-const MIN_SPEED = 2.4;
-const MAX_SPEED = 4.4;
-const MIN_DELAY = 0.6;
-const MAX_DELAY = 3.5;
+const trafficConfig = EGG_TOWER_CONFIG.render.traffic;
+export const CAR_COLOR_COUNT = trafficConfig.carColorCount;
+export const CAR_POOL_SIZE = trafficConfig.carPoolSize;
+const MIN_SPEED = trafficConfig.minSpeed;
+const MAX_SPEED = trafficConfig.maxSpeed;
+const MIN_DELAY = trafficConfig.minDelay;
+const MAX_DELAY = trafficConfig.maxDelay;
 /**
  * Extra driving distance past each road edge before a car wraps: the road's
  * fixed width is the authored road span, so cars enter and leave just off-screen.
  */
-export const CAR_EDGE_OVERSHOOT = 2;
+export const CAR_EDGE_OVERSHOOT = trafficConfig.edgeOvershoot;
 
 /** Lane z for a direction: +1 drives east on the south lane, -1 west. */
 export function getCarLaneZ(direction: 1 | -1): number {

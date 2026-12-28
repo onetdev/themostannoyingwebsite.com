@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { EGG_TOWER_CONFIG } from '#/config';
 import type { SurfaceMap } from '#/game';
 
 /**
@@ -14,11 +15,13 @@ import type { SurfaceMap } from '#/game';
  */
 
 /** Tallest caster on the farm, in world units (data centre towers). */
-export const SHADOW_CASTER_HEIGHT = 7;
+const shadowConfig = EGG_TOWER_CONFIG.render.shadow;
+
+export const SHADOW_CASTER_HEIGHT = shadowConfig.casterHeight;
 /** Distance of the light from the island centre; must exceed the frustum depth. */
-const LIGHT_DISTANCE = 120;
+const LIGHT_DISTANCE = shadowConfig.lightDistance;
 /** Shadow map padding around the caster volume. */
-const FRUSTUM_MARGIN = 4;
+const FRUSTUM_MARGIN = shadowConfig.frustumMargin;
 
 export interface ShadowFrustum {
   /** Fixed light-space half extents that cover the island + casters. */

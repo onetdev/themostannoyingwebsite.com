@@ -1,3 +1,4 @@
+import { EGG_TOWER_CONFIG } from '#/config';
 import type { FollowCamera } from '#/render/camera/follow-camera';
 
 /**
@@ -27,13 +28,14 @@ export interface CameraControls {
  * exp(100 * 0.0006) ≈ 1.062, i.e. about 6% — gentle enough to read while
  * still converging in a few ticks.
  */
-const WHEEL_ZOOM_SENSITIVITY = 0.0006;
+const controlsConfig = EGG_TOWER_CONFIG.render.controls;
+const WHEEL_ZOOM_SENSITIVITY = controlsConfig.wheelZoomSensitivity;
 /** Clamp per event so page-scroll / momentum spikes cannot jump the zoom. */
-const WHEEL_DELTA_CLAMP = 240;
+const WHEEL_DELTA_CLAMP = controlsConfig.wheelDeltaClamp;
 /** Keyboard zoom step per key press (smoothed in the camera). */
-const KEY_ZOOM_STEP = 1.07;
+const KEY_ZOOM_STEP = controlsConfig.keyZoomStep;
 /** Right-drag pixels per 90° rotation step. */
-const DRAG_ROTATE_THRESHOLD = 60;
+const DRAG_ROTATE_THRESHOLD = controlsConfig.dragRotateThreshold;
 
 /**
  * Converts a raw wheel event delta to a multiplicative zoom factor for the

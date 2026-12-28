@@ -1,5 +1,6 @@
 import { mulberry32 } from '@maw/utils/random';
 import * as THREE from 'three';
+import { EGG_TOWER_CONFIG } from '#/config';
 import type { SurfaceType } from '#/game';
 
 /**
@@ -15,9 +16,11 @@ import type { SurfaceType } from '#/game';
  *   row 2: base strata   grass, dirt, path_with_rocks, sidewalk, road, water
  */
 
-export const ATLAS_TILE_SIZE = 256;
-export const ATLAS_COLUMNS = 6;
-export const ATLAS_ROWS = 3;
+const atlasConfig = EGG_TOWER_CONFIG.render.atlas;
+
+export const ATLAS_TILE_SIZE = atlasConfig.tileSize;
+export const ATLAS_COLUMNS = atlasConfig.columns;
+export const ATLAS_ROWS = atlasConfig.rows;
 
 const SURFACES: readonly SurfaceType[] = [
   'grass',

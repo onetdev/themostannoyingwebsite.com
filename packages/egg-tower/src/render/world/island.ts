@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { EGG_TOWER_CONFIG } from '#/config';
 import {
   buildSurfaceMap,
   type SurfaceMap,
@@ -17,9 +18,11 @@ import { type AtlasUV, sideUV, surfaceUV } from './atlas';
  */
 
 /** Island block height in world units (top at y = 0, bottom at y = -2). */
-export const ISLAND_HEIGHT = 2;
+const worldConfig = EGG_TOWER_CONFIG.render.world;
+
+export const ISLAND_HEIGHT = worldConfig.islandHeight;
 /** Depth of the light turf lip band at the top of each side wall. */
-export const ISLAND_LIP_DEPTH = 0.18;
+export const ISLAND_LIP_DEPTH = worldConfig.islandLipDepth;
 
 export interface IslandBuildOptions {
   /** Surface map to build from; defaults to the default-seed authored map. */

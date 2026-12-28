@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { EGG_TOWER_CONFIG } from '#/config';
 import type { SurfaceMap, Vec2 } from '#/game';
 import { BASE_CAMERA_YAW, getCameraYaw, setCameraYaw } from './camera-state';
 
@@ -14,24 +15,26 @@ import { BASE_CAMERA_YAW, getCameraYaw, setCameraYaw } from './camera-state';
  *   full island footprint + 20% margin.
  */
 
-/** Isometric elevation: the classic 2:1 diamond look (`atan(1/√2)` ≈ 35.264°). */
-export const ISO_PITCH = Math.atan(1 / Math.SQRT2);
+const cameraConfig = EGG_TOWER_CONFIG.render.camera;
 
-const NEAR = 0.1;
-const FAR = 320;
+/** Isometric elevation: the classic 2:1 diamond look (`atan(1/√2)` ≈ 35.264°). */
+export const ISO_PITCH = cameraConfig.isoPitch;
+
+const NEAR = cameraConfig.near;
+const FAR = cameraConfig.far;
 /** Height above the focus the rig keeps constant while orbiting. */
-const ORBIT_HEIGHT = 26;
-const FOCUS_HEIGHT = 0.6;
+const ORBIT_HEIGHT = cameraConfig.orbitHeight;
+const FOCUS_HEIGHT = cameraConfig.focusHeight;
 /** Frame-rate independent follow decay rate (1/s). */
-const FOLLOW_SPEED = 6;
+const FOLLOW_SPEED = cameraConfig.followSpeed;
 /** Default horizontal cells framed across the viewport at start. */
-export const DEFAULT_VISIBLE_CELLS = 14;
+export const DEFAULT_VISIBLE_CELLS = cameraConfig.defaultVisibleCells;
 /** Fully zoomed in: about 6 cells across. */
-export const MIN_VISIBLE_CELLS = 6;
+export const MIN_VISIBLE_CELLS = cameraConfig.minVisibleCells;
 /** Yaw snap duration in seconds. */
-export const YAW_SNAP_SECONDS = 0.3;
+export const YAW_SNAP_SECONDS = cameraConfig.yawSnapSeconds;
 /** Smoothing rate for wheel/keyboard zoom (1/s): higher = snappier. */
-const ZOOM_SMOOTH_SPEED = 9;
+const ZOOM_SMOOTH_SPEED = cameraConfig.zoomSmoothSpeed;
 
 export interface CellsClamp {
   min: number;

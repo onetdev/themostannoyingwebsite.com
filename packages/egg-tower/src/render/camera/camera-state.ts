@@ -1,4 +1,5 @@
 import type * as THREE from 'three';
+import { EGG_TOWER_CONFIG } from '#/config';
 
 /**
  * Shared camera yaw + billboard orientation state.
@@ -10,10 +11,12 @@ import type * as THREE from 'three';
  */
 
 /** Classic isometric yaw around the vertical axis (grid reads as a diamond). */
-export const BASE_CAMERA_YAW = -Math.PI / 4;
+const cameraConfig = EGG_TOWER_CONFIG.render.camera;
+
+export const BASE_CAMERA_YAW = cameraConfig.baseYaw;
 
 /** canvas billboards pitch back by the camera pitch to stay upright facing the rig. */
-export const BILLBOARD_PITCH = -Math.atan(1 / Math.SQRT2);
+export const BILLBOARD_PITCH = cameraConfig.billboardPitch;
 
 /**
  * Euler order every billboard must use: yaw first then pitch in the camera's
