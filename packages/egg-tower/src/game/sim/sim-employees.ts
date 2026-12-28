@@ -19,6 +19,7 @@ import {
 import { planDirtPath } from '#/game/layout/path-network';
 import { buildNavGrid, NAV_WALK, planPath as planNavPath } from '#/game/nav';
 import type {
+  EmployeeGoal,
   EmployeeId,
   EmployeeState,
   GameState,
@@ -27,6 +28,7 @@ import type {
 } from '#/game/types';
 import { buildSurfaceMap } from '#/game/world';
 import { getActiveObstacles, WORKER_RADIUS } from './collision';
+import { transitionEmployeeGoal } from './employee-goal-machine';
 import { stepCat } from './employees/cat';
 import { stepCollector } from './employees/collector';
 import { stepCook } from './employees/cook';
@@ -513,9 +515,16 @@ export function setDestination(
     planned.length > 0 ? { x: target.x, z: target.z } : null;
 }
 
+export function setEmployeeGoal(
+  employee: EmployeeState,
+  goal: EmployeeGoal,
+): void {
+  employee.goal = transitionEmployeeGoal(employee.id, employee.goal, goal);
+}
+
 export function idle(employee: EmployeeState): void {
   // Idle employees stand still: no route home, no wandering.
-  employee.goal = 'idle';
+  setEmployeeGoal(employee, 'idle');
   employee.path = [];
   employee.destination = null;
   employee.timer = ACTION_PAUSE;

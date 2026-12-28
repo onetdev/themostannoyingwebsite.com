@@ -14,6 +14,7 @@ export * from './persistence';
 export * from './sim/collision';
 export * from './sim/create-state';
 export * from './sim/customer-phase-machine';
+export * from './sim/employee-goal-machine';
 export * from './sim/pond';
 export * from './sim/rot';
 export * from './sim/sim-customers';

@@ -6,6 +6,7 @@ import {
   idle,
   moveAlongPath,
   setDestination,
+  setEmployeeGoal,
 } from '#/game/sim/sim-employees';
 import type { EmployeeState, GameState, Vec2 } from '#/game/types';
 
@@ -62,7 +63,7 @@ function routeToRandomGoal(state: GameState, employee: EmployeeState): boolean {
 /** Picks one leg of the loop: stroll (`cat-walk`) or sprint (`cat-run`). */
 function startCatWander(state: GameState, employee: EmployeeState): void {
   const runs = nextRandomValue(state) < CAT_RUN_CHANCE;
-  employee.goal = runs ? 'cat-run' : 'cat-walk';
+  setEmployeeGoal(employee, runs ? 'cat-run' : 'cat-walk');
   employee.timer = 0;
   if (!routeToRandomGoal(state, employee)) {
     // Keep the cat still on a fully blocked farm instead of re-planning here.
@@ -81,7 +82,7 @@ function stepCatMoving(
     return;
   }
   // Arrived: sit for a while, then wander on.
-  employee.goal = 'cat-sit';
+  setEmployeeGoal(employee, 'cat-sit');
   employee.path = [];
   employee.destination = null;
   employee.timer =

@@ -13,6 +13,7 @@ import {
   kitchenPoint,
   moveAlongPath,
   setDestination,
+  setEmployeeGoal,
   standPoint,
   trashPoint,
   waitForPause,
@@ -378,7 +379,7 @@ function stepTrashCollecting(
   }
   pickUpRottenEggs(state, employee, events);
   employee.rottenSource = null;
-  employee.goal = hasTrashLoad(employee) ? 'deliver-trash' : 'idle';
+  setEmployeeGoal(employee, hasTrashLoad(employee) ? 'deliver-trash' : 'idle');
   employee.timer = ACTION_PAUSE;
 }
 
@@ -412,7 +413,7 @@ function startTrashGoal(
   if (!source) {
     return;
   }
-  employee.goal = 'collect-rotten';
+  setEmployeeGoal(employee, 'collect-rotten');
   employee.rottenSource = source;
   if (source === 'coop') {
     employee.targetCoop = pickNearestRottenCoop(state, employee);
@@ -445,7 +446,7 @@ export function stepTrashCollector(
     return;
   }
   if (hasTrashLoad(employee)) {
-    employee.goal = 'deliver-trash';
+    setEmployeeGoal(employee, 'deliver-trash');
     employee.timer = 0;
     setDestination(employee, trashPoint(), state);
     stepTrashDelivering(state, employee, dt, events);

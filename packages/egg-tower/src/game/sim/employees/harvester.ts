@@ -14,6 +14,7 @@ import {
   idle,
   moveAlongPath,
   setDestination,
+  setEmployeeGoal,
   siloPoint,
   waitForPause,
 } from '#/game/sim/sim-employees';
@@ -112,7 +113,7 @@ function harvesterAssignGoal(state: GameState, employee: EmployeeState): void {
       idle(employee);
       return;
     }
-    employee.goal = 'deliver-silo';
+    setEmployeeGoal(employee, 'deliver-silo');
     employee.timer = 0;
     setDestination(employee, siloPoint(), state);
     return;
@@ -124,7 +125,7 @@ function harvesterAssignGoal(state: GameState, employee: EmployeeState): void {
   if (clumpIndex >= 0 && employeeSpace(state, employee) > 0) {
     const clump = state.buildings.wheatField[clumpIndex];
     if (clump) {
-      employee.goal = 'cut-wheat';
+      setEmployeeGoal(employee, 'cut-wheat');
       employee.wheatTarget = clumpIndex;
       employee.timer = 0;
       setDestination(employee, clump, state);
@@ -162,7 +163,7 @@ function harvesterCutWheat(
       product: 'wheat',
     });
   }
-  employee.goal = 'deliver-silo';
+  setEmployeeGoal(employee, 'deliver-silo');
   employee.timer = 0;
   setDestination(employee, siloPoint(), state);
 }
@@ -222,11 +223,11 @@ function stepHarvesterCore(
       return;
     case 'deliver-silo':
       harvesterDepositWheat(state, employee, events);
-      employee.goal = 'idle';
+      setEmployeeGoal(employee, 'idle');
       employee.timer = ACTION_PAUSE;
       return;
     default:
-      employee.goal = 'idle';
+      setEmployeeGoal(employee, 'idle');
   }
 }
 
