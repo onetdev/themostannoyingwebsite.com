@@ -7,6 +7,13 @@ import { takeShortsEntry } from '@/features/shorts/entry';
 import { useMediaTeardown } from '@/hooks/useMediaTeardown';
 import { useRouter } from '@/i18n/runtime/navigation';
 import { useRuntimeStore, useUserPreferencesStore } from '@/stores';
+import {
+  getInitialShortAudioState,
+  isShortAudioMuted,
+  isShortAutoplayBlocked,
+  type ShortAudioState,
+  transitionShortAudioState,
+} from './short-audio-machine';
 import { useShortUrlSync } from './use-short-url-sync';
 import { useShortsHotkeys } from './use-shorts-hotkeys';
 
@@ -50,11 +57,29 @@ export function useShortPlayer({
   const [api, setApi] = useState<CarouselApi>();
   const [activeIndex, setActiveIndex] = useState(clampedInitialIndex);
   const [activeVideo, setActiveVideo] = useState<HTMLVideoElement | null>(null);
-  const [muted, setMuted] = useState(!enableSound);
+  const [audio, setAudio] = useState<ShortAudioState>(() =>
+    getInitialShortAudioState(enableSound),
+  );
+  const muted = isShortAudioMuted(audio);
+  const autoplayBlocked = isShortAutoplayBlocked(audio);
+  const dispatchAudio = useCallback(
+    (event: Parameters<typeof transitionShortAudioState>[1]) =>
+      setAudio((current) => transitionShortAudioState(current, event)),
+    [],
+  );
+  const setMuted = useCallback(
+    (nextMuted: boolean) =>
+      dispatchAudio({ type: nextMuted ? 'MUTE' : 'UNMUTE' }),
+    [dispatchAudio],
+  );
+  const setAutoplayBlocked = useCallback(
+    (blocked: boolean) =>
+      dispatchAudio({ type: blocked ? 'AUTOPLAY_BLOCKED' : 'PLAY_SUCCEEDED' }),
+    [dispatchAudio],
+  );
   const [showCaptions, setShowCaptions] = useState(true);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [autoplayBlocked, setAutoplayBlocked] = useState(false);
   const [showPlayPause, setShowPlayPause] = useState(false);
 
   const playerRef = useRef<HTMLDivElement>(null);
@@ -96,8 +121,7 @@ export function useShortPlayer({
   const playMuted = useCallback(
     async (video: HTMLVideoElement) => {
       video.muted = true;
-      setMuted(true);
-      setAutoplayBlocked(true);
+      dispatchAudio({ type: 'AUTOPLAY_BLOCKED' });
 
       try {
         await video.play();
@@ -109,7 +133,7 @@ export function useShortPlayer({
         // Remains paused with the poster visible; the play control is shown.
       }
     },
-    [isPlaybackCurrent],
+    [isPlaybackCurrent, dispatchAudio],
   );
 
   const playVideo = useCallback(
@@ -126,7 +150,7 @@ export function useShortPlayer({
           return;
         }
 
-        setAutoplayBlocked(false);
+        dispatchAudio({ type: 'PLAY_SUCCEEDED' });
       } catch {
         if (!isPlaybackCurrent(video)) {
           video.pause();
@@ -134,7 +158,7 @@ export function useShortPlayer({
         }
 
         if (video.muted) {
-          setAutoplayBlocked(true);
+          dispatchAudio({ type: 'AUTOPLAY_BLOCKED' });
           return;
         }
 
@@ -143,7 +167,7 @@ export function useShortPlayer({
         await playMuted(video);
       }
     },
-    [isPlaybackCurrent, playMuted],
+    [isPlaybackCurrent, playMuted, dispatchAudio],
   );
 
   useEffect(() => {
@@ -169,15 +193,15 @@ export function useShortPlayer({
   useEffect(() => {
     const nextVideo = getMedia(activeIndex) ?? null;
     setActiveVideo(nextVideo);
-    setAutoplayBlocked(false);
+    dispatchAudio({ type: 'ACTIVE_CLIP_CHANGED' });
     setShowPlayPause(false);
-  }, [activeIndex, getMedia]);
+  }, [activeIndex, getMedia, dispatchAudio]);
 
   useEffect(() => {
     if (!enableSound) {
-      setMuted(true);
+      dispatchAudio({ type: 'SOUND_DISABLED' });
     }
-  }, [enableSound]);
+  }, [enableSound, dispatchAudio]);
 
   useEffect(() => {
     activeVideoRef.current = activeVideo;
@@ -273,14 +297,13 @@ export function useShortPlayer({
 
   const toggleMute = useCallback(() => {
     const nextMuted = !muted;
-    setMuted(nextMuted);
-    setAutoplayBlocked(false);
+    dispatchAudio({ type: nextMuted ? 'MUTE' : 'UNMUTE' });
 
     if (!nextMuted && activeVideo) {
       activeVideo.muted = false;
       void playVideo(activeVideo);
     }
-  }, [activeVideo, muted, playVideo]);
+  }, [activeVideo, dispatchAudio, muted, playVideo]);
 
   const toggleCaptions = useCallback(() => {
     setShowCaptions((current) => !current);
