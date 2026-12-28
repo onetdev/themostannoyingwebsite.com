@@ -7,6 +7,11 @@ import { FormProvider } from 'react-hook-form';
 import { PageHeader } from '@/components/PageHeader';
 import { useNavigationProvider } from '@/platform/react';
 import { useCancellationForm } from '../../hooks';
+import {
+  CANCELLATION_STEP_ORDER,
+  type CancellationStep,
+  transitionCancellationStep,
+} from './cancellation-step-machine';
 import { ConfirmationStep } from './steps/ConfirmationStep';
 import { EmailStep } from './steps/EmailStep';
 import { EssayStep } from './steps/EssayStep';
@@ -14,33 +19,25 @@ import { ReasonsStep } from './steps/ReasonsStep';
 import { UpsellStep } from './steps/UpsellStep';
 import { ValdoStep } from './steps/ValdoStep';
 
-type Step =
-  'reasons' | 'feedback' | 'valdo' | 'upsell' | 'email' | 'confirmation';
-
-const STEP_ORDER: Step[] = [
-  'reasons',
-  'feedback',
-  'valdo',
-  'upsell',
-  'email',
-  'confirmation',
-];
-
 export function CancellationPage() {
   const t = useTranslations('subscription.cancellation.page');
   const { push } = useNavigationProvider();
-  const [step, setStep] = useState<Step>(STEP_ORDER[0]);
+  const [step, setStep] = useState<CancellationStep>(
+    CANCELLATION_STEP_ORDER[0],
+  );
   const methods = useCancellationForm({
     onSuccess: () => {
-      setStep('confirmation');
+      setStep((current) =>
+        transitionCancellationStep(current, {
+          type: 'GO_TO',
+          step: 'confirmation',
+        }),
+      );
     },
   });
 
   const nextStep = useCallback(() => {
-    setStep((current) => {
-      const currentIndex = STEP_ORDER.indexOf(current);
-      return STEP_ORDER[currentIndex + 1] ?? STEP_ORDER[STEP_ORDER.length - 1];
-    });
+    setStep((current) => transitionCancellationStep(current, { type: 'NEXT' }));
   }, []);
 
   const handleAbort = () => {
