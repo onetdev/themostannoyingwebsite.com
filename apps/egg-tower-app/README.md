@@ -4,8 +4,10 @@ A tiny Vite + React harness that mounts `@maw/egg-tower` in isolation: no
 Next.js, no app stores, no Content API, no telemetry. It exists to develop and
 verify the game package on its own (standalone boundary canary).
 
-The GLB models and teaser assets are served through a symlink to
-`apps/web/public/assets/egg-tower`; nothing is duplicated.
+The GLB models and teaser assets are owned by `@maw/egg-tower` under
+`packages/egg-tower/assets/dist`. A small plugin in `vite.config.ts` serves
+`/assets/egg-tower/**` from there in dev and copies it into `dist/assets/egg-tower/`
+on build; nothing is duplicated or symlinked across apps.
 
 ## Running
 

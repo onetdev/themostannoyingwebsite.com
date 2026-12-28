@@ -598,9 +598,6 @@ importers:
       '@types/react-dom':
         specifier: 'catalog:'
         version: 19.3.0(@types/react@19.3.4)
-      '@types/three':
-        specifier: ^0.180.0
-        version: 0.180.0
       commander:
         specifier: ^15.1.0
         version: 15.1.0
@@ -619,9 +616,6 @@ importers:
       tailwindcss:
         specifier: 'catalog:'
         version: 4.3.5
-      three:
-        specifier: ^0.180.0
-        version: 0.180.0
       tsx:
         specifier: 'catalog:'
         version: 4.23.16

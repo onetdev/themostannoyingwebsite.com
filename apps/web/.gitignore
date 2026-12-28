@@ -41,6 +41,7 @@ next-env.d.ts
 
 certificates
 public/assets/articles
+public/assets/egg-tower
 public/deployment-meta.json
 public/locales.json
 public/.well-known/appspecific/com.chrome.devtools.json

@@ -132,7 +132,7 @@ egg-tower/
   speed multiplier (`stores/clock-controls.ts`).
 - `render/sync.ts` maps simulation state to scene views each frame (models,
   actors, progress bars, labels). Every model family mounts authored GLBs under
-  `public/assets/egg-tower/models/`; TS only supplies runtime scaffolding
+  `assets/dist/models/`; TS only supplies runtime scaffolding
   (actors, egg stacks, progress bars, smoke, sprites, wheat field) and
   placeholder slots for authored nodes.
 - Building collision uses exact mesh-aligned `ColliderBox`es (`{ minX, maxX,
@@ -197,8 +197,12 @@ egg-tower/
 
 ## GLB model pipeline
 
-- Authored models live under `public/assets/egg-tower/models/` (1 unit = 1
-  world unit, +Z forward, origin at feet/base).
+- Authored models live under `packages/egg-tower/assets/dist/models/`
+  (1 unit = 1 world unit, +Z forward, origin at feet/base); `assets/source/`
+  holds the Blender master and `assets/dist/` also holds the teaser assets.
+  Hosts serve `assets/dist/` at `/assets/egg-tower/**`: the Vite harness maps
+  it with a small plugin (dev middleware + build copy), and the web app copies
+  it into its own `public/` on build and streams it in dev.
 - `render/glb/gltf.ts` wraps `GLTFLoader`: caches prototypes, converts glTF
   `MeshStandardMaterial` to banded `MeshToonMaterial`, and hands out cloned
   instances with reference-counted disposal.
@@ -224,7 +228,7 @@ egg-tower/
   leaves the slot empty.
 - Cache busting: `GLB_MODEL_VERSION` in `render/glb/gltf.ts` is appended to
   every GLB URL; bump it whenever models are re-exported.
-- Source of truth: `apps/web/assets-src/egg-tower/models.blend` holds one
+- Source of truth: `packages/egg-tower/assets/source/models.blend` holds one
   Blender scene per GLB (`coop-l1`, `worker`, ...). Objects are stored as
   `<scene>__<node name>` with an `egg_tower_node` property; the export script
   restores the node names, gives the glTF scene a `<name>-scene` label (so
@@ -233,12 +237,12 @@ egg-tower/
   `dairy-l1..l3` (cattle-area models, current file name), `bakery`, `stand`,
   `trash`, `weasel`, `cow`, `wheat`, `worker`, `employee-l1..l5`, `harvester`,
   `customer-l1..l4`).
-- Commands (from `apps/web`): `pnpm run models:seed` bootstraps `models.blend`
-  from the GLBs on disk; `pnpm run models:export` exports every scene;
-  `pnpm run verify:egg-tower-models` checks bounds, base/centering, root node,
-  runtime node names, retired node prefixes and material names. The scripts
-  embed their Blender Python scripts under
-  `scripts/egg-tower-model-export/blender/`.
+- Commands (from `packages/egg-tower`, or via
+  `pnpm --filter @maw/egg-tower run <script>`): `models:seed` bootstraps
+  `models.blend` from the GLBs on disk; `models:export` exports every scene;
+  `verify:egg-tower-models` checks bounds, base/centering, root node, runtime
+  node names, retired node prefixes and material names. The scripts embed their
+  Blender Python scripts under `scripts/egg-tower-model-export/blender/`.
 - New content (pier, bushes, cat, feeder, etc.) needs its render/model entries
   added or mapped to existing GLBs.
 
@@ -311,8 +315,8 @@ grid/scroll math.
 - `game/contracts.test.ts` guards content wiring: every upgrade/automation
   track has a pad tile, pad position and localized title, every showcase row
   variant has a GLB on disk, and coop pads sit on the west edge of their yard.
-- `pnpm --filter @maw/web run verify:egg-tower-models` validates the GLB files
-  and the runtime GLB preload list.
+- `pnpm --filter @maw/egg-tower run verify:egg-tower-models` validates the GLB
+  files and the runtime GLB preload list.
 
 ## Checklist: adding a new upgrade track
 
@@ -345,6 +349,6 @@ grid/scroll math.
    `sim-employees.ts`.
 5. Extend `render/actors/employees.ts` (or the GLB binding in
    `render/glb/glb-bindings.ts`) so the role is rendered.
-6. Add or update the scene in `assets-src/egg-tower/models.blend` if the role
+6. Add or update the scene in `assets/source/models.blend` if the role
    has an authored model, run `pnpm run models:export`, bump
    `GLB_MODEL_VERSION`, and add any required nodes to the verifier contracts.

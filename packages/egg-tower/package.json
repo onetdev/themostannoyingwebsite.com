@@ -7,7 +7,7 @@
     ".": "./src/index.ts",
     "./i18n": "./src/i18n/en.ts",
     "./scene": "./src/components/EggTowerScene.tsx",
-    "./model-names": "./src/render/glb/model-names.ts"
+    "./package.json": "./package.json"
   },
   "scripts": {
     "check-types": "tsc --noEmit",

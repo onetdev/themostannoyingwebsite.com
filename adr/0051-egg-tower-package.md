@@ -25,7 +25,7 @@ workspace packages; this is the first product feature to cross that line.
    renderer, audio, persistence store, hooks, UI, docs, the map export script
    and its `i18n/en.ts`. It has no Next.js imports, no `@/` alias and no
    `process.env` reads. Exports: `.` (components + `useTranslations`), `./i18n`,
-   `./scene` (lazy-load boundary for hosts), `./model-names`.
+   `./scene` (lazy-load boundary for hosts).
 2. **Translations travel with the package.** The package owns the whole
    `eggTower` namespace (`packages/egg-tower/src/i18n/en.ts`, pure data). The
    web app imports it into `src/i18n/messages/en/index.ts` under the same
@@ -41,16 +41,21 @@ workspace packages; this is the first product feature to cross that line.
    boundary, the user-preferences store bridge, the event bus emission and
    `useRuntimeResourceRegistration('egg-tower')`. `AppEvents` augmentation for
    `egg-tower:achievement` lives in the web adapter, not the package.
-4. **The web app keeps only route composition and app-owned assets.** The
+4. **The web app keeps only route composition.** The
    `apps/web/src/features/egg-tower` folder is a thin adapter (`EggTowerPage`,
    `EggTowerGameClient`, `types.ts`). Route, `PageHeader`/telemetry, metadata
-   copy, achievements wiring, `public/assets/egg-tower/**`, cache headers, model
-   export scripts and E2E stay in `apps/web`. The game package's Tailwind
+   copy, achievements wiring, cache headers and E2E stay in `apps/web`. The game
+   package owns its runtime and source assets (`packages/egg-tower/assets/dist/**`,
+   including GLBs and teasers, plus `assets/source/models.blend` and the
+   model export/verify scripts). Hosts serve those paths `/assets/egg-tower/**`
+   from the package: the web app copies them into its `public/` on build and
+   streams them from the package through a dev-only route handler; the Vite
+   harness serves and copies them through a small plugin. The game package's Tailwind
    classes are scanned through an `@source` entry in `apps/web/src/app/global.css`.
 5. **`apps/egg-tower-app` is a local isolation harness.** A Vite + React app
-   mounts the package with `IntlProvider` and in-memory sound state, serving
-   the web app's GLB assets through a symlink. It is a boundary canary and
-   local dev surface, not a deployed site.
+   mounts the package with `IntlProvider` and in-memory sound state and serves
+   `/assets/egg-tower/**` from the package's `assets/dist` directory. It is a
+   boundary canary and local dev surface, not a deployed site.
 6. **Content API translation sync compatibility is handled at the app edge.**
    The Content API extractor bundles `apps/web/src/i18n/messages/en/index.ts`
    with only the `@` alias, so the web index temporarily imports the package

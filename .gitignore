@@ -8,6 +8,7 @@ node_modules/
 *.pem
 coverage/
 dist/
+!packages/egg-tower/assets/dist/
 
 # Turbo
 .turbo

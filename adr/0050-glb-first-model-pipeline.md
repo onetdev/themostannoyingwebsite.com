@@ -11,7 +11,7 @@ procedural builder as the immediate/fallback visual and swapped in a loaded
 GLB when ready. Egg Tower's model families were migrated one by one, and each
 family left its duplicate procedural geometry in the render modules as a
 fallback even though the authored GLBs are the source of truth in
-`assets-src/egg-tower/models.blend`. The duplicate builders drifted from the
+`packages/egg-tower/assets/source/models.blend`. The duplicate builders drifted from the
 Blender models, forced `glb-mount.ts` to track and hide procedural meshes with
 `userData` flags and `hideNodeNames`/`hideMaterialNames` rules, and let the
 showcase keep a separate procedural path for families still migrating.
