@@ -9,7 +9,7 @@ import {
   getQueueCustomers,
   MARKETING_DURATION,
 } from '../../game';
-import { useT } from '../../i18n/use-t';
+import { useTranslations } from '../../i18n/use-translations';
 
 /** A single bottom-right status condition. */
 export type HudStatusId =
@@ -91,7 +91,7 @@ export function deriveStatusFlags(state: GameState): HudStatusFlag[] {
 
 /** Bottom-right conditional status icon group (hidden when inactive). */
 export function HudStatusIcons({ state }: { state: GameState }) {
-  const t = useT();
+  const t = useTranslations();
   const flags = deriveStatusFlags(state);
   if (flags.length === 0) {
     return null;

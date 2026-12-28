@@ -1,6 +1,6 @@
 'use client';
 
-import { useT } from '../../../i18n/use-t';
+import { useTranslations } from '../../../i18n/use-translations';
 import type { PanelProps } from '../shared';
 import { FateBar } from './fate-bar';
 import { FunnelBars, MilkFunnelBars } from './funnel';
@@ -14,7 +14,7 @@ export { ProgressionChart } from './history-chart';
 export { MilkStatTiles, StatTiles } from './stat-tiles';
 
 export function ProgressPanel({ state }: PanelProps) {
-  const t = useT();
+  const t = useTranslations();
   const history = state.statsHistory ?? [];
 
   return (

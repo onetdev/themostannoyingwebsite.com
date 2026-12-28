@@ -3,7 +3,7 @@
 import { Icon } from '@maw/ui-lib';
 import type { GamePreloadProgress } from '../hooks/useGamePreload';
 import { GAME_PRELOAD_TOTAL } from '../hooks/useGamePreload';
-import { useT } from '../i18n/use-t';
+import { useTranslations } from '../i18n/use-translations';
 
 interface GameLoadingScreenProps {
   progress: GamePreloadProgress | null;
@@ -29,7 +29,7 @@ export function GameLoadingScreen({
   progress,
   isFailed = false,
 }: GameLoadingScreenProps) {
-  const t = useT();
+  const t = useTranslations();
   const stage = progress?.stage ?? 'sfx';
   const percent = getProgressPercent(progress);
   const label = t(`loading.${stage}` as const, {

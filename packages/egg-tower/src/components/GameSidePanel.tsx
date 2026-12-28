@@ -4,7 +4,7 @@ import { Icon } from '@maw/ui-lib';
 import { useEffect, useState } from 'react';
 import type { AutomationId, GameState, LoanOfferId } from '../game';
 import { getGoalStatus } from '../game';
-import { useT } from '../i18n/use-t';
+import { useTranslations } from '../i18n/use-translations';
 import {
   DEFAULT_MUSIC_VOLUME,
   DEFAULT_SFX_VOLUME,
@@ -60,7 +60,7 @@ export function GameSidePanel({
   onSfxVolumeChange,
   onResetVolumes,
 }: GameOverlaysProps) {
-  const t = useT();
+  const t = useTranslations();
   const [activePanel, setActivePanel] = useState<OverlayPanelId | null>(null);
 
   useEffect(() => {

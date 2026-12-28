@@ -10,7 +10,7 @@ import {
   LOAN_OFFERS,
   type LoanOfferId,
 } from '../../game';
-import { useT } from '../../i18n/use-t';
+import { useTranslations } from '../../i18n/use-translations';
 import { type PanelProps, SectionCard } from './shared';
 
 type LoanOfferCardProps = PanelProps & {
@@ -30,7 +30,7 @@ function LoanStatusBadge({
   taken: ReturnType<typeof getLoanOfferState>;
   principal: number;
 }) {
-  const t = useT();
+  const t = useTranslations();
   const variant = isActive ? 'outline' : isPaidOff ? 'default' : 'secondary';
   if (isActive && taken) {
     return (
@@ -55,7 +55,7 @@ function LoanMilestones({
   taken: NonNullable<ReturnType<typeof getLoanOfferState>>;
   offerId: LoanOfferId;
 }) {
-  const t = useT();
+  const t = useTranslations();
   return (
     <div className="flex flex-wrap gap-1.5">
       {offer.milestones.map((milestone, index) => {
@@ -85,7 +85,7 @@ function LoanRepayActions({
   taken: NonNullable<ReturnType<typeof getLoanOfferState>>;
   onRepayLoan: (offerId: LoanOfferId, amount?: number) => void;
 }) {
-  const t = useT();
+  const t = useTranslations();
   const canPayPartial = state.coins > 0 && state.coins < taken.remaining;
   return (
     <div className="flex flex-wrap gap-1.5">
@@ -124,7 +124,7 @@ export function LoanOfferCard({
   onTakeLoan,
   onRepayLoan,
 }: LoanOfferCardProps) {
-  const t = useT();
+  const t = useTranslations();
   const offer = LOAN_OFFERS[offerId];
   const taken = getLoanOfferState(state, offerId);
   const isActive = taken !== undefined && taken.remaining > 0.005;
@@ -204,7 +204,7 @@ export function LoanPanel({
   onTakeLoan?: (offerId: LoanOfferId) => void;
   onRepayLoan?: (offerId: LoanOfferId, amount?: number) => void;
 }) {
-  const t = useT();
+  const t = useTranslations();
   const totalRemaining = getTotalLoanRemaining(state);
   const hasLoans = state.loans.length > 0;
   const allPaid = hasLoans && totalRemaining <= 0.005;

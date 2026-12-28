@@ -1,7 +1,7 @@
 'use client';
 
 import { Button, Icon, Slider } from '@maw/ui-lib';
-import { useT } from '../../i18n/use-t';
+import { useTranslations } from '../../i18n/use-translations';
 import type { SoundPanelProps } from './shared';
 
 export function VolumeSlider({
@@ -48,7 +48,7 @@ export function SoundPanel({
   soundEnabled = true,
   onToggleSound,
 }: SoundPanelProps) {
-  const t = useT();
+  const t = useTranslations();
   return (
     <div
       className="flex flex-col gap-4 text-xs"

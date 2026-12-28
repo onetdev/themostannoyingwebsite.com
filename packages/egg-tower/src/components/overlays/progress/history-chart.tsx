@@ -10,7 +10,7 @@ import {
 } from '@maw/ui-lib/chart';
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from 'recharts';
 import type { StatSnapshot } from '../../../game';
-import { useT } from '../../../i18n/use-t';
+import { useTranslations } from '../../../i18n/use-translations';
 import { formatElapsed, toChartData } from './format';
 import { FUNNEL_ROWS, MILK_ROWS } from './funnel';
 
@@ -75,7 +75,7 @@ export function ProgressionChart({
 }: {
   history: readonly StatSnapshot[];
 }) {
-  const t = useT();
+  const t = useTranslations();
   const hasTrend = history.length >= 2;
   const chartData = toChartData(history);
   const earliest = history[0]?.at ?? 0;

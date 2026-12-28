@@ -1,7 +1,7 @@
 'use client';
 
 import { Icon } from '@maw/ui-lib';
-import { useT } from '../../i18n/use-t';
+import { useTranslations } from '../../i18n/use-translations';
 import { type GameSpeed, useClockControls } from '../../stores/clock-controls';
 
 /**
@@ -10,7 +10,7 @@ import { type GameSpeed, useClockControls } from '../../stores/clock-controls';
  * restores the previous speed on close.
  */
 export function HudPlayControls() {
-  const t = useT();
+  const t = useTranslations();
   const isPaused = useClockControls((state) => state.isPaused);
   const isAutoPaused = useClockControls((state) => state.isAutoPaused);
   const speed = useClockControls((state) => state.speed);

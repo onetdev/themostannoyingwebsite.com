@@ -11,7 +11,7 @@ import {
   PIER_COST,
   WELL_COST,
 } from '../../../game';
-import { useT } from '../../../i18n/use-t';
+import { useTranslations } from '../../../i18n/use-translations';
 import { BankedPadRefund, SectionCard } from '../shared';
 import type { RefundablePanelProps } from '../upgrade-list';
 import {
@@ -24,7 +24,7 @@ import {
 } from './constants';
 
 export function OneTimePanel({ state, onRefundPad }: RefundablePanelProps) {
-  const t = useT();
+  const t = useTranslations();
   const buildings = state.buildings;
   const trashLevel = buildings.trash.level;
   const trashCapacity = getTrashCapacity(trashLevel);
@@ -174,7 +174,7 @@ function OneTimeRow({
   bank: number;
   onRefundPad?: (stationId: string) => void;
 }) {
-  const t = useT();
+  const t = useTranslations();
 
   return (
     <SectionCard testId={testId}>

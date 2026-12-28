@@ -9,7 +9,7 @@ import {
   type GameState,
   getAutomationRequirementProgress,
 } from '../../game';
-import { useT } from '../../i18n/use-t';
+import { useTranslations } from '../../i18n/use-translations';
 import { BankedPadRefund, type PanelProps, SectionCard } from './shared';
 
 const AUTOMATION_ICONS: Record<AutomationId, IconAliaseKey> = {
@@ -43,7 +43,7 @@ export function AutomationRow({
   onFireEmployee,
   onRefundPad,
 }: AutomationRowProps) {
-  const t = useT();
+  const t = useTranslations();
   const hired = state.automation[id];
   const definition = AUTOMATION_DEFINITIONS[id];
   const requirement = getAutomationRequirementProgress(state.stats, id);
@@ -156,7 +156,7 @@ export function AutomationRequirement({
   requirement: { current: number; target: number; met: boolean };
   requirementLabel: string | null;
 }) {
-  const t = useT();
+  const t = useTranslations();
   return (
     <>
       <Progress
@@ -183,7 +183,7 @@ export function AutomationRequirement({
 }
 
 function AutomationCost({ bank, cost }: { bank: number; cost: number }) {
-  const t = useT();
+  const t = useTranslations();
   return (
     <>
       <Progress

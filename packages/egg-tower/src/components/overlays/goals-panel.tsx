@@ -3,11 +3,11 @@
 import { Badge, Button, Icon, Progress } from '@maw/ui-lib';
 import { formatCurrency } from '@maw/utils/formatter';
 import { getGoalAt, getGoalStatus } from '../../game';
-import { useT } from '../../i18n/use-t';
+import { useTranslations } from '../../i18n/use-translations';
 import { type PanelProps, SectionCard } from './shared';
 
 function UpcomingGoals({ index }: { index: number }) {
-  const t = useT();
+  const t = useTranslations();
   return (
     <ul
       className="text-muted-foreground flex flex-col gap-1.5"
@@ -39,7 +39,7 @@ export function GoalsPanel({
   state,
   onClaimGoal,
 }: PanelProps & { onClaimGoal?: () => void }) {
-  const t = useT();
+  const t = useTranslations();
   const status = getGoalStatus(state);
   const showFrozenNotice = status.isFrozen && !status.isAllDone;
   const showClaim = !status.isAllDone && onClaimGoal !== undefined;

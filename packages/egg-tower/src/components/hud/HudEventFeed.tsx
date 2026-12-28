@@ -2,7 +2,7 @@
 
 import { useCallback, useRef, useState } from 'react';
 import type { SimulationEvent } from '../../game';
-import { useT } from '../../i18n/use-t';
+import { useTranslations } from '../../i18n/use-translations';
 
 /**
  * Transient UI ring buffer of the three most recent notable simulation events.
@@ -76,7 +76,7 @@ export function eventToFeedEntry(
 
 /** Bottom-left feed of the three most recent notable events. */
 export function HudEventFeed({ entries }: { entries: HudFeedEntry[] }) {
-  const t = useT();
+  const t = useTranslations();
   if (entries.length === 0) {
     return null;
   }

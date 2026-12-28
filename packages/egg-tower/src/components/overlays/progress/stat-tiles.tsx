@@ -1,11 +1,11 @@
 'use client';
 
-import { useT } from '../../../i18n/use-t';
+import { useTranslations } from '../../../i18n/use-translations';
 import type { PanelProps } from '../shared';
 import { MILK_ROWS } from './funnel';
 
 export function StatTiles({ state }: PanelProps) {
-  const t = useT();
+  const t = useTranslations();
   const tiles = [
     {
       key: 'customersServed',
@@ -60,7 +60,7 @@ export function StatTiles({ state }: PanelProps) {
 }
 
 export function MilkStatTiles({ state }: PanelProps) {
-  const t = useT();
+  const t = useTranslations();
 
   return (
     <div

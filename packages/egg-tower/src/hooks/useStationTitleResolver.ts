@@ -2,7 +2,7 @@
 
 import { useCallback } from 'react';
 import type { PurchaseStation } from '../game';
-import { useT } from '../i18n/use-t';
+import { useTranslations } from '../i18n/use-translations';
 import type { StationTitleResolver } from '../render/scene';
 
 /** Storage pads share one title per family ("Egg storage #1/#2", …). */
@@ -16,7 +16,7 @@ function storageTierLabel(stationId: string): string | null {
  * the 3D scene so the station title mapping exists in one place.
  */
 export function useStationTitleResolver(): StationTitleResolver {
-  const t = useT();
+  const t = useTranslations();
 
   return useCallback<StationTitleResolver>(
     (station: PurchaseStation) => {

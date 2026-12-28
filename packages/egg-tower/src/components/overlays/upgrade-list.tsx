@@ -10,7 +10,7 @@ import {
   UPGRADE_ORDER,
   type UpgradeId,
 } from '../../game';
-import { useT } from '../../i18n/use-t';
+import { useTranslations } from '../../i18n/use-translations';
 import { BankedPadRefund, type PanelProps, SectionCard } from './shared';
 
 const UPGRADE_ICONS: Record<UpgradeId, IconAliaseKey> = {
@@ -27,7 +27,7 @@ export interface RefundablePanelProps extends PanelProps {
 }
 
 export function UpgradeList({ state, onRefundPad }: RefundablePanelProps) {
-  const t = useT();
+  const t = useTranslations();
 
   return (
     <div className="flex flex-col gap-3">
@@ -92,7 +92,7 @@ export function UpgradeList({ state, onRefundPad }: RefundablePanelProps) {
 }
 
 export function PlotList({ state, onRefundPad }: RefundablePanelProps) {
-  const t = useT();
+  const t = useTranslations();
   const coop = state.coops[0];
   if (!coop) {
     return null;

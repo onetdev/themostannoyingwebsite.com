@@ -13,7 +13,7 @@ egg-tower/
   index.ts                 public entry (EggTowerGame, shared types, i18n hook)
   types.ts                 public feature types (achievement event, i18n shape)
   i18n/en.ts               English UI strings (package-owned `eggTower` namespace)
-  i18n/use-t.ts            typed `useT()` accessor over use-intl
+  i18n/use-translations.ts typed `useTranslations()` accessor over use-intl
   README.md                brief overview + doc index
   docs/                    gameplay, map, buildings, economy, automation, state,
                            ui, architecture

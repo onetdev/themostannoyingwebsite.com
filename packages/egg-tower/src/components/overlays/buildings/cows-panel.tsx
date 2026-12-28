@@ -3,14 +3,14 @@
 import { Badge, Icon, Progress } from '@maw/ui-lib';
 import { formatCurrency } from '@maw/utils/formatter';
 import { COW_PRICE, getDairyCost, MAX_COWS } from '../../../game';
-import { useT } from '../../../i18n/use-t';
+import { useTranslations } from '../../../i18n/use-translations';
 import { BankedPadRefund, SectionCard } from '../shared';
 import type { RefundablePanelProps } from '../upgrade-list';
 import { CATTLE_AREA_STATION_ID, COW_STATION_ID } from './constants';
 import { MilkStorageTiers } from './storage-tiers';
 
 export function CowsPanel({ state, onRefundPad }: RefundablePanelProps) {
-  const t = useT();
+  const t = useTranslations();
   const dairy = state.buildings.dairy;
   const isBuilt = dairy.built;
   const isFull = dairy.cows >= MAX_COWS;

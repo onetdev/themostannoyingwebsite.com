@@ -1,7 +1,7 @@
 'use client';
 
 import type { GameState } from '../game';
-import { useT } from '../i18n/use-t';
+import { useTranslations } from '../i18n/use-translations';
 import { HudDayWheel } from './hud/HudDayWheel';
 import { HudEventFeed, type HudFeedEntry } from './hud/HudEventFeed';
 import { HudPlayControls } from './hud/HudPlayControls';
@@ -23,7 +23,7 @@ export interface GameHudProps {
  *  - bottom-right: six conditional status icons
  */
 export function GameHud({ state, feedEntries = [] }: GameHudProps) {
-  const t = useT();
+  const t = useTranslations();
 
   return (
     <>

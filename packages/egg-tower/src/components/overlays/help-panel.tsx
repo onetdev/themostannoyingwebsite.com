@@ -1,9 +1,9 @@
 'use client';
 
-import { useT } from '../../i18n/use-t';
+import { useTranslations } from '../../i18n/use-translations';
 
 export function HelpPanel() {
-  const t = useT();
+  const t = useTranslations();
 
   return (
     <div className="flex flex-col gap-2 text-xs">

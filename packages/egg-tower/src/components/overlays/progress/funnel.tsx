@@ -1,6 +1,6 @@
 'use client';
 
-import { useT } from '../../../i18n/use-t';
+import { useTranslations } from '../../../i18n/use-translations';
 import type { PanelProps } from '../shared';
 
 export const FUNNEL_ROWS = [
@@ -32,7 +32,7 @@ interface StatFunnelProps {
 }
 
 function StatFunnel({ rows, valueAt, testId, label }: StatFunnelProps) {
-  const t = useT();
+  const t = useTranslations();
   const firstRow = rows[0];
   const peak = Math.max(1, firstRow ? valueAt(firstRow.key) : 1);
 
@@ -68,7 +68,7 @@ function StatFunnel({ rows, valueAt, testId, label }: StatFunnelProps) {
 }
 
 export function FunnelBars({ state }: PanelProps) {
-  const t = useT();
+  const t = useTranslations();
 
   return (
     <StatFunnel
@@ -81,7 +81,7 @@ export function FunnelBars({ state }: PanelProps) {
 }
 
 export function MilkFunnelBars({ state }: PanelProps) {
-  const t = useT();
+  const t = useTranslations();
 
   return (
     <StatFunnel

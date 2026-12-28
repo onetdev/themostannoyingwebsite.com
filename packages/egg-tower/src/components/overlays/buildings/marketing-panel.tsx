@@ -3,7 +3,7 @@
 import { Badge, Icon, Progress } from '@maw/ui-lib';
 import { formatCurrency } from '@maw/utils/formatter';
 import { MARKETING_COST, MARKETING_DURATION } from '../../../game';
-import { useT } from '../../../i18n/use-t';
+import { useTranslations } from '../../../i18n/use-translations';
 import { BankedPadRefund, SectionCard } from '../shared';
 import type { RefundablePanelProps } from '../upgrade-list';
 import { MARKETING_STATION_ID } from './constants';
@@ -22,7 +22,7 @@ function resolveBankedStationId(
 }
 
 export function MarketingPanel({ state, onRefundPad }: RefundablePanelProps) {
-  const t = useT();
+  const t = useTranslations();
   const stationId = resolveBankedStationId(
     state.purchaseBanks,
     MARKETING_BANK_IDS,

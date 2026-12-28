@@ -1,6 +1,6 @@
 'use client';
 
-import { useT } from '../../../i18n/use-t';
+import { useTranslations } from '../../../i18n/use-translations';
 import type { PanelProps } from '../shared';
 import { PlotList, UpgradeList } from '../upgrade-list';
 import { CowsPanel } from './cows-panel';
@@ -26,7 +26,7 @@ export function BuildingsPanel({
   state,
   onRefundPad,
 }: PanelProps & { onRefundPad?: (stationId: string) => void }) {
-  const t = useT();
+  const t = useTranslations();
 
   return (
     <div className="flex flex-col gap-4">

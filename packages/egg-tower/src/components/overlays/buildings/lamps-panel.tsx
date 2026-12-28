@@ -3,7 +3,7 @@
 import { Badge, Icon, Progress } from '@maw/ui-lib';
 import { formatCurrency } from '@maw/utils/formatter';
 import { LAMP_POSTS, LAMP_PRICE } from '../../../game';
-import { useT } from '../../../i18n/use-t';
+import { useTranslations } from '../../../i18n/use-translations';
 import { BankedPadRefund, SectionCard } from '../shared';
 import type { RefundablePanelProps } from '../upgrade-list';
 import { LAMP_STATION_IDS } from './constants';
@@ -19,7 +19,7 @@ function LampRow({
   bank: number;
   onRefundPad?: (stationId: string) => void;
 }) {
-  const t = useT();
+  const t = useTranslations();
   const stationId = LAMP_STATION_IDS[index] ?? `lamp-${index}`;
 
   return (
@@ -63,7 +63,7 @@ function LampRow({
 }
 
 export function LampsPanel({ state, onRefundPad }: RefundablePanelProps) {
-  const t = useT();
+  const t = useTranslations();
   const lampCount = Math.max(LAMP_POSTS.length, state.lamps.length);
   const ownedCount = state.lamps.filter(Boolean).length;
   const indexes = Array.from({ length: lampCount }, (_value, index) => index);

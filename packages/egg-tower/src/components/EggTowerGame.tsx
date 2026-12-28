@@ -38,7 +38,7 @@ import { useGamePreload } from '../hooks/useGamePreload';
 import { useHudSync } from '../hooks/useHudSync';
 import { useKeyboardMovement } from '../hooks/useKeyboardMovement';
 import { useStationTitleResolver } from '../hooks/useStationTitleResolver';
-import { useT } from '../i18n/use-t';
+import { useTranslations } from '../i18n/use-translations';
 import { useClockControls } from '../stores/clock-controls';
 import { useEggTowerStore } from '../stores/egg-tower';
 import { useEggTowerVolumeStore } from '../stores/volume-settings';
@@ -73,7 +73,7 @@ export function EggTowerGame({
   onAchievement,
   onEnableSoundChange,
 }: EggTowerGameProps) {
-  const t = useT();
+  const t = useTranslations();
   const storeGame = useEggTowerStore((state) => state.game);
   const hasHydrated = useEggTowerStore((state) => state.hasHydrated);
   const setGame = useEggTowerStore((state) => state.setGame);

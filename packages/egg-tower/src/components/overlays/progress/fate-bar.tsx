@@ -1,10 +1,10 @@
 'use client';
 
-import { useT } from '../../../i18n/use-t';
+import { useTranslations } from '../../../i18n/use-translations';
 import type { PanelProps } from '../shared';
 
 export function FateBar({ state }: PanelProps) {
-  const t = useT();
+  const t = useTranslations();
   const laid = Math.max(1, state.stats.eggsLaid);
   const soldPercent = Math.min(100, (state.stats.eggsSold / laid) * 100);
   const cookedUnsold = Math.max(

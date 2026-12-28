@@ -7,12 +7,12 @@ import {
   DATA_CENTER_MAX_LEVEL,
   getDataCenterCost,
 } from '../../../game';
-import { useT } from '../../../i18n/use-t';
+import { useTranslations } from '../../../i18n/use-translations';
 import { BankedPadRefund } from '../shared';
 import type { RefundablePanelProps } from '../upgrade-list';
 
 export function TowerPanel({ state, onRefundPad }: RefundablePanelProps) {
-  const t = useT();
+  const t = useTranslations();
   const isMaxed = state.dataCenterLevel >= DATA_CENTER_MAX_LEVEL;
   const isLocked = !areAllLoansPaidOff(state);
   const nextCost = getDataCenterCost(state.dataCenterLevel + 1);

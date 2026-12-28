@@ -11,7 +11,7 @@ import {
   NOON,
   type TimeOverride,
 } from '../../game';
-import { useT } from '../../i18n/use-t';
+import { useTranslations } from '../../i18n/use-translations';
 
 /**
  * Bottom-centre day-night wheel, drawn as an inline SVG: a fixed upper-half
@@ -78,7 +78,7 @@ export interface HudDayWheelProps {
 }
 
 export function HudDayWheel({ state }: HudDayWheelProps) {
-  const t = useT();
+  const t = useTranslations();
   const override: TimeOverride = state.cheats.timeOverride;
   const timeOfDay = getEffectiveTimeOfDay(state, override);
   const nightNow = isNightAt(timeOfDay, override);

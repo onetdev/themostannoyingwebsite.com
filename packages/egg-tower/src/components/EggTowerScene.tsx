@@ -9,7 +9,7 @@ import {
   type SimulationEvent,
   type Vec2,
 } from '../game';
-import { useT } from '../i18n/use-t';
+import { useTranslations } from '../i18n/use-translations';
 import {
   createFarmScene,
   type SceneHandle,
@@ -49,7 +49,7 @@ export function EggTowerScene({
   islandSeed,
   onSimulationEvents,
 }: EggTowerSceneProps) {
-  const t = useT();
+  const t = useTranslations();
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const feedLabel = {

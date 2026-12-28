@@ -2,7 +2,7 @@
 
 import { Button } from '@maw/ui-lib';
 import { useEffect, useRef } from 'react';
-import { useT } from '../i18n/use-t';
+import { useTranslations } from '../i18n/use-translations';
 
 interface ResetFarmDialogProps {
   onCancel: () => void;
@@ -10,7 +10,7 @@ interface ResetFarmDialogProps {
 }
 
 export function ResetFarmDialog({ onCancel, onConfirm }: ResetFarmDialogProps) {
-  const t = useT();
+  const t = useTranslations();
   const cancelRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {

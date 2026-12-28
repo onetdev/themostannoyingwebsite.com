@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useT } from '../i18n/use-t';
+import { useTranslations } from '../i18n/use-translations';
 
 const SAMPLE_INTERVAL_MS = 500;
 
@@ -17,7 +17,7 @@ function measureFps(frames: number, elapsedMs: number): number {
  * overlay is active. Samples once every half second so the number is stable.
  */
 export function DebugFps() {
-  const t = useT();
+  const t = useTranslations();
   const [fps, setFps] = useState(0);
 
   useEffect(() => {

@@ -3,7 +3,7 @@
 import { Button } from '@maw/ui-lib';
 import { useEffect, useState } from 'react';
 import type { GameState } from '../game';
-import { useT } from '../i18n/use-t';
+import { useTranslations } from '../i18n/use-translations';
 import { type GameSpeed, useClockControls } from '../stores/clock-controls';
 
 export interface DebugMenuProps {
@@ -23,7 +23,7 @@ export function DebugMenu({
   onToggleRedpill,
   onSetTimeOverride,
 }: DebugMenuProps) {
-  const t = useT();
+  const t = useTranslations();
   const [isOpen, setIsOpen] = useState(false);
   const speed = useClockControls((s) => s.speed);
   const setSpeed = useClockControls((s) => s.setSpeed);

@@ -24,14 +24,14 @@ workspace packages; this is the first product feature to cross that line.
 1. **The game is a workspace package, `@maw/egg-tower`.** It owns simulation,
    renderer, audio, persistence store, hooks, UI, docs, the map export script
    and its `i18n/en.ts`. It has no Next.js imports, no `@/` alias and no
-   `process.env` reads. Exports: `.` (components + `useT`), `./i18n`,
+   `process.env` reads. Exports: `.` (components + `useTranslations`), `./i18n`,
    `./scene` (lazy-load boundary for hosts), `./model-names`.
 2. **Translations travel with the package.** The package owns the whole
    `eggTower` namespace (`packages/egg-tower/src/i18n/en.ts`, pure data). The
    web app imports it into `src/i18n/messages/en/index.ts` under the same
    namespace, so non-English translations from the Content API keep merging
    unchanged. The package consumes messages through `use-intl` (which
-   `next-intl` already wraps); a small typed `useT()` hook keeps key checking
+   `next-intl` already wraps); a small typed `useTranslations()` wrapper keeps key checking
    local without augmenting `use-intl`'s global `AppConfig`. Shared
    Cancel/Confirm strings moved into `game.cancel` / `game.confirm` so the game
    no longer reaches into the app's `common` namespace.

@@ -4,7 +4,7 @@ import { Button } from '@maw/ui-lib';
 import { formatCurrency } from '@maw/utils/formatter';
 import type { ReactNode } from 'react';
 import type { AutomationId, GameState, LoanOfferId } from '../../game';
-import { useT } from '../../i18n/use-t';
+import { useTranslations } from '../../i18n/use-translations';
 
 export type OverlayPanelId =
   'loan' | 'farm' | 'staff' | 'goals' | 'progress' | 'sound' | 'help';
@@ -59,7 +59,7 @@ export function BankedPadRefund({
   bank: number;
   onRefundPad?: (stationId: string) => void;
 }) {
-  const t = useT();
+  const t = useTranslations();
   if (bank <= 0) {
     return null;
   }

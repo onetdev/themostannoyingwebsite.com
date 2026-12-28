@@ -12,7 +12,7 @@ import type {
 } from '../game';
 import { useGameFrameSize } from '../hooks/useGameFrameSize';
 import type { GamePreloadProgress } from '../hooks/useGamePreload';
-import { useT } from '../i18n/use-t';
+import { useTranslations } from '../i18n/use-translations';
 import type { StationTitleResolver } from '../render/scene';
 import { DebugFps } from './DebugFps';
 import { DebugMenu } from './DebugMenu';
@@ -101,7 +101,7 @@ export function GameFrame({
   SceneComponent,
   frameRef,
 }: GameFrameProps) {
-  const t = useT();
+  const t = useTranslations();
   const frameWrapperRef = useRef<HTMLDivElement>(null);
   const frameSize = useGameFrameSize(frameWrapperRef);
   const showScene = isSceneReady && isAudioPreloaded;

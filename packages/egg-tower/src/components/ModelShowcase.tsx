@@ -2,7 +2,7 @@
 
 import { Icon } from '@maw/ui-lib';
 import { useCallback, useEffect, useRef } from 'react';
-import { useT } from '../i18n/use-t';
+import { useTranslations } from '../i18n/use-translations';
 import {
   createShowcaseScene,
   type ShowcaseRowId,
@@ -21,7 +21,7 @@ const WHEEL_THRESHOLD = 24;
  * wheel, swipe or W/S scrolls between rows. Each model spins in place.
  */
 export function ModelShowcase({ onClose }: ModelShowcaseProps) {
-  const t = useT();
+  const t = useTranslations();
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sceneRef = useRef<ShowcaseSceneHandle | null>(null);

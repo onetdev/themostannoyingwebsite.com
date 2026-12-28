@@ -3,14 +3,14 @@
 import { Icon } from '@maw/ui-lib';
 import { formatCurrency } from '@maw/utils/formatter';
 import { type GameState, isNetBurn } from '../../game';
-import { useT } from '../../i18n/use-t';
+import { useTranslations } from '../../i18n/use-translations';
 
 /**
  * Top-left group: cash (icon + value) and today's daily expense (icon + value,
  * red only when the day's spending outruns the day's income).
  */
 export function HudTopLeft({ state }: { state: GameState }) {
-  const t = useT();
+  const t = useTranslations();
   const isNegative = state.coins < 0;
   const isBurning = isNetBurn(state.accounting);
 
