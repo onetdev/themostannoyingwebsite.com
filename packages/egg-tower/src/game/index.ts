@@ -21,6 +21,7 @@ export * from './sim/sim-employees';
 export * from './sim/sim-truck';
 export * from './sim/simulation';
 export * from './sim/truck-phase-machine';
+export * from './sim/weasel-phase-machine';
 export * from './sim/weasels';
 export * from './stations';
 export * from './stats-history';

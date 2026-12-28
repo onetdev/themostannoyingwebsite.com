@@ -16,6 +16,7 @@ import type {
   Vec2,
   WeaselState,
 } from '#/game/types';
+import { transitionWeaselPhase } from './weasel-phase-machine';
 
 function scheduleNextWeasel(state: GameState): void {
   const multiplier = getDerivedStats(state.upgrades).weaselIntervalMultiplier;
@@ -115,7 +116,7 @@ function updateSpawns(state: GameState, dt: number): void {
 }
 
 function finishRaid(weasel: WeaselState): void {
-  weasel.phase = 'retreating';
+  weasel.phase = transitionWeaselPhase(weasel.phase, 'ABORT');
   weasel.phaseTimer = 0;
 }
 
@@ -161,7 +162,7 @@ function stepBurrowRaid(
   weasel.phaseTimer += dt;
   if (weasel.phase === 'digging') {
     if (weasel.phaseTimer >= WEASEL_DIG_SECONDS) {
-      weasel.phase = 'grabbing';
+      weasel.phase = transitionWeaselPhase(weasel.phase, 'DIG_COMPLETE');
       weasel.phaseTimer = 0;
     }
     return;
@@ -170,7 +171,8 @@ function stepBurrowRaid(
     if (weasel.phaseTimer >= WEASEL_GRAB_SECONDS) {
       // The hen vanishes into the hole once the pull-down finishes.
       eatHen(state, weasel, events);
-      finishRaid(weasel);
+      weasel.phase = transitionWeaselPhase(weasel.phase, 'GRAB_COMPLETE');
+      weasel.phaseTimer = 0;
     }
   }
 }
