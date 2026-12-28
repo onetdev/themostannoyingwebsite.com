@@ -21,7 +21,7 @@ Use this skill to ensure all user-facing text is correctly localized according t
     Content API's translation source — never add
     `src/i18n/messages/{locale}/` or `src/features/*/i18n/{locale}` files.
 4.  **UI Implementation**:
-    - Import `useTranslations` from `next-intl` (or `use-intl` / the package's typed `useT()` hook when inside a standalone package).
+    - Import `useTranslations` from `next-intl` (or `use-intl` / the package's typed `useTranslations()` wrapper when inside a standalone package — it pins the package's namespace, so call it without arguments).
     - Use `const t = useTranslations('namespace')`.
     - Replace hardcoded text with `{t('key')}`.
 5.  **Validation**:
