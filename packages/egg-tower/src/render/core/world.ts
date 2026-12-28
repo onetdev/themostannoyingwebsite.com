@@ -102,7 +102,7 @@ export function createFarmWorld(
   };
   const materials = createMaterials();
   // Note: gradient maps are module-level shared textures; never dispose them
-  // here or closing one scene (e.g. the showcase) would break another.
+  // here or closing one scene would break another.
   const dispose = () => {
     for (const geometry of Object.values(geometries)) {
       geometry.dispose();

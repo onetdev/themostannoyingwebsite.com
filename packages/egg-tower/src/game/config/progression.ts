@@ -273,7 +273,7 @@ export const HARVESTER_BONUS_CAPACITY = 8;
 /** Extra movement speed multiplier for the harvester. */
 export const HARVESTER_SPEED_MULTIPLIER = 1.15;
 
-/** Order the classic helpers appear in staff UI, showcase/GLB variants and achievements. */
+/** Order the classic helpers appear in staff UI, GLB variants and achievements. */
 export const FULL_CREW_ORDER = [
   'autoCollector',
   'autoCook',

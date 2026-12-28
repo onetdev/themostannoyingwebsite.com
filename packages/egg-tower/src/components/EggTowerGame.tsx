@@ -19,7 +19,6 @@ import {
   type GameInput,
   type GameState,
   getGoalStatus,
-  isViewerCommand,
   LOAN_OFFERS,
   type LoanOfferId,
   refundPurchasePad,
@@ -48,7 +47,6 @@ import type { EggTowerSceneProps } from './EggTowerScene';
 import { getAnnouncementForEvents } from './event-announcements';
 import { GameFrame } from './GameFrame';
 import { eventToFeedEntry, useEventFeed } from './hud/HudEventFeed';
-import { ModelShowcase } from './ModelShowcase';
 import { syncPadLoop } from './pad-sfx';
 import { ResetFarmDialog } from './ResetFarmDialog';
 
@@ -83,7 +81,6 @@ export function EggTowerGame({
   const [hudState, setHudState] = useState<GameState>(storeGame);
   const [isWebglFallback, setIsWebglFallback] = useState(false);
   const [isResetDialogOpen, setIsResetDialogOpen] = useState(false);
-  const [isShowcaseOpen, setIsShowcaseOpen] = useState(false);
   const [announcement, setAnnouncement] = useState('');
   const { entries: feedEntries, push: pushFeed } = useEventFeed();
   const {
@@ -91,7 +88,7 @@ export function EggTowerGame({
     isPreloaded: isAudioPreloaded,
     isFailed: isAudioPreloadFailed,
   } = useGamePreload();
-  const isModalOpen = isResetDialogOpen || isShowcaseOpen;
+  const isModalOpen = isResetDialogOpen;
   const isOverlayOpenRef = useRef(false);
   // Auto-pause while any drawer or modal blocks the canvas; restore on close.
   useEffect(() => {
@@ -350,13 +347,6 @@ export function EggTowerGame({
 
   const handleCheat = useCallback(
     (code: CheatCode) => {
-      if (isViewerCommand(code)) {
-        // Viewer-only command: toggles the showcase without touching the save.
-        setIsShowcaseOpen((open) => !open);
-        sfx.play('cheat-redpill', 1);
-        setAnnouncement(t('announcements.cheatShowcase'));
-        return;
-      }
       // useCheatCode already applied the code to the transient state ref.
       const next = stateRef.current;
       commitGame(next);
@@ -418,7 +408,6 @@ export function EggTowerGame({
 
   const handleOpenReset = useCallback(() => setIsResetDialogOpen(true), []);
   const handleCloseReset = useCallback(() => setIsResetDialogOpen(false), []);
-  const handleCloseShowcase = useCallback(() => setIsShowcaseOpen(false), []);
   const isSceneReady = hasHydrated && !isWebglFallback;
   const resolveStationTitle = useStationTitleResolver();
 
@@ -473,8 +462,6 @@ export function EggTowerGame({
       {isResetDialogOpen ? (
         <ResetFarmDialog onCancel={handleCloseReset} onConfirm={handleReset} />
       ) : null}
-
-      {isShowcaseOpen ? <ModelShowcase onClose={handleCloseShowcase} /> : null}
     </div>
   );
 }
