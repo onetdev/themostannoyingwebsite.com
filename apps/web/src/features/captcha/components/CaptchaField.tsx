@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useCallback, useRef, useState } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { useAppConfigContext } from '@/platform/react';
+import { transitionChallengeStatus } from '../challenge-status-machine';
 import type { ChallengeStatus } from '../types';
 import { CaptchaDialog } from './CaptchaDialog';
 import { CaptchaTrigger } from './CaptchaTrigger';
@@ -31,11 +32,11 @@ export function CaptchaField({
   } = useAppConfigContext();
 
   const onResolved = () => {
-    setStatus('resolved');
+    setStatus((current) => transitionChallengeStatus(current, 'RESOLVED'));
     setValue(fieldName, 'true');
   };
   const onFailed = () => {
-    setStatus('failed');
+    setStatus((current) => transitionChallengeStatus(current, 'FAILED'));
     setValue(fieldName, '');
   };
 
@@ -44,10 +45,10 @@ export function CaptchaField({
       return;
     }
 
-    setStatus('loading');
+    setStatus((current) => transitionChallengeStatus(current, 'TRIGGER'));
     if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = setTimeout(() => {
-      setStatus('challenge');
+      setStatus((current) => transitionChallengeStatus(current, 'OPEN'));
     }, challengeTriggerTimeoutMs);
   }, [status, challengeTriggerTimeoutMs]);
 
