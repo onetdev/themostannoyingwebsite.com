@@ -1,8 +1,8 @@
 # Egg Tower — UI & feedback
 
-HUD/drawers, progress bars, visual feedback, audio summary and the model
-showcase. Gameplay rules live in [`gameplay.md`](gameplay.md); technical
-render/audio internals in [`architecture.md`](architecture.md).
+HUD/drawers, progress bars, visual feedback and audio summary. Gameplay rules
+live in [`gameplay.md`](gameplay.md); technical render/audio internals in
+[`architecture.md`](architecture.md).
 
 ## HUD regions
 
@@ -129,15 +129,3 @@ One visual convention (`mode: 'fill' | 'drain'`):
 - Sound/music levels and the mute toggle live in the Sound overlay panel and are
   persisted separately from the farm save; playback stays locked until the first
   user gesture arms the audio context.
-
-## Model showcase
-
-- Typing `youspinmeround` opens `ModelShowcase` (`render/showcase/showcase.ts`).
-  It builds one row per model family (`SHOWCASE_ROWS`, 15 rows), loads every
-  variant's GLB directly, normalizes it into its cell, draws fixed
-  `Object` / `Lv 1..5` headers and per-row pills, and shows exactly three rows
-  at a time. Pure grid/scroll math lives in
-  `render/showcase/showcase-layout.ts`.
-- `W`/`S`, wheel and touch wheel scroll rows with eased slide-in/out animation
-  while visible models rotate. The command is a viewer helper (`isViewerCommand`)
-  and does not touch the save or mark the player cheated.

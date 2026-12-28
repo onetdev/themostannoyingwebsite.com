@@ -38,8 +38,6 @@ const STATIC_FEEDBACK: Partial<Record<CheatCode, CheatFeedback>> = {
 /**
  * Maps a typed cheat code to the sound + announcement it should produce.
  * Pure (no React/sfx) so the shell's cheat handler stays a thin dispatcher.
- * Viewer-only commands (`youspinmeround`) are handled by the caller before
- * this lookup.
  */
 export function getCheatFeedback(
   code: CheatCode,

@@ -13,8 +13,6 @@ export const WIRED_CHEAT_CODE = 'wired';
 export const KABOOMERANG_CHEAT_CODE = 'kaboomerang';
 export const WHATWEDOINTHESHADOWS_CHEAT_CODE = 'whatwedointheshadows';
 export const ITSHIGHNOON_CHEAT_CODE = 'itshighnoon';
-/** Viewer-only command: opens the model showcase, never touches the save. */
-export const YOUSPINMEROUND_CHEAT_CODE = 'youspinmeround';
 
 export type CheatCode =
   | typeof MOTHERLOAD_CHEAT_CODE
@@ -25,8 +23,7 @@ export type CheatCode =
   | typeof WIRED_CHEAT_CODE
   | typeof KABOOMERANG_CHEAT_CODE
   | typeof WHATWEDOINTHESHADOWS_CHEAT_CODE
-  | typeof ITSHIGHNOON_CHEAT_CODE
-  | typeof YOUSPINMEROUND_CHEAT_CODE;
+  | typeof ITSHIGHNOON_CHEAT_CODE;
 
 export const CHEAT_CODES: readonly CheatCode[] = [
   MOTHERLOAD_CHEAT_CODE,
@@ -38,13 +35,7 @@ export const CHEAT_CODES: readonly CheatCode[] = [
   KABOOMERANG_CHEAT_CODE,
   WHATWEDOINTHESHADOWS_CHEAT_CODE,
   ITSHIGHNOON_CHEAT_CODE,
-  YOUSPINMEROUND_CHEAT_CODE,
 ];
-
-/** True for commands that only open a viewer and do not modify the game. */
-export function isViewerCommand(code: CheatCode): boolean {
-  return code === YOUSPINMEROUND_CHEAT_CODE;
-}
 
 function addCash(state: GameState, amount: number): GameState {
   const coins = roundCurrency(state.coins + amount);
@@ -211,9 +202,6 @@ export function applyCheatCode(state: GameState, code: CheatCode): GameState {
       return applyMidnightCheat(state);
     case ITSHIGHNOON_CHEAT_CODE:
       return applyNoonCheat(state);
-    case YOUSPINMEROUND_CHEAT_CODE:
-      // Viewer command: the shell toggles the showcase; state is untouched.
-      return state;
     default:
       return state;
   }

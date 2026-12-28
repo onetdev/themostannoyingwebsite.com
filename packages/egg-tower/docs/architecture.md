@@ -17,7 +17,7 @@ egg-tower/
   README.md                brief overview + doc index
   docs/                    gameplay, map, buildings, economy, automation, state,
                            ui, architecture
-  components/              React UI (game shell, HUD, drawers, dialogs, showcase)
+  components/              React UI (game shell, HUD, drawers, dialogs)
     hud/                   cash/expense, day wheel, play controls, event feed, status icons
     overlays/              drawer shell + shared pieces
       buildings/           Buildings drawer sections (tower, marketing, lamps, cows,
@@ -85,7 +85,6 @@ egg-tower/
       stations.ts          pad meshes and labels
       ...                  lamps, truck, weasels, status bars, etc.
     actors/                animated actors (customers, employees, chickens, flights, coins, bubbles)
-    showcase/              model showcase grid (layout, rows/fit, scene)
   audio/                   pre-rendered Web Audio SFX and Tone.js music
     sfx/*                  types, constants, helpers, voice, recipes/{core,farm,buildings,state,cheats}
     sfx-definitions.ts     barrel re-exporting audio/sfx
@@ -288,14 +287,6 @@ egg-tower/
   the pier-end spot spends one carried wheat after a dwell, sets a cooldown
   and emits `pond-fed`.
 
-## Model showcase
-
-`ModelShowcase.tsx` (`YOUSPINMEROUND`) mounts `render/showcase/showcase.ts`.
-`showcase-models.ts` lists the 15 model families (`SHOWCASE_ROWS`) and holds
-`fitModelInSlot`; every cell loads its GLB variant directly via
-`getShowcaseVariantName`. `showcase-layout.ts` holds the pure 3-row
-grid/scroll math.
-
 ## Farm map export
 
 - The tile layout in `game/layout/tile-map.ts`, shared spatial descriptors in
@@ -317,8 +308,8 @@ grid/scroll math.
   suites. Simulation tests share fixtures from `game/test-helpers.ts`
   (`stepMany`, `place`, `withBarn`, `buyStation`).
 - `game/contracts.test.ts` guards content wiring: every upgrade/automation
-  track has a pad tile, pad position and localized title, every showcase row
-  variant has a GLB on disk, and coop pads sit on the west edge of their yard.
+  track has a pad tile, pad position and localized title, every preloaded
+  model has a GLB on disk, and coop pads sit on the west edge of their yard.
 - `pnpm --filter @maw/egg-tower run verify:egg-tower-models` validates the GLB
   files and the runtime GLB preload list.
 
