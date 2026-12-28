@@ -246,9 +246,15 @@ catalogs:
     '@types/sanitize-html':
       specifier: ^2.16.2
       version: 2.16.2
+    '@types/three':
+      specifier: ^0.180.0
+      version: 0.180.0
     '@wrksz/themes':
       specifier: ^2.1.2
       version: 2.1.2
+    commander:
+      specifier: ^15.1.0
+      version: 15.1.0
     jest:
       specifier: ^30.5.2
       version: 30.5.2
@@ -288,6 +294,9 @@ catalogs:
     tailwindcss:
       specifier: ^4.3.5
       version: 4.3.5
+    three:
+      specifier: ^0.180.0
+      version: 0.180.0
     tsx:
       specifier: ^4.23.16
       version: 4.23.16
@@ -303,6 +312,9 @@ catalogs:
     zod:
       specifier: ^4.6.7
       version: 4.6.7
+    zustand:
+      specifier: ^5.1.0
+      version: 5.1.0
 
 overrides:
   glob@>=9.0.0 <14.0.6: 14.0.6
@@ -556,7 +568,7 @@ importers:
         specifier: 'catalog:'
         version: 4.6.7
       zustand:
-        specifier: ^5.1.0
+        specifier: 'catalog:'
         version: 5.1.0(@types/react@19.3.4)(immer@11.1.21)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
     devDependencies:
       '@biomejs/biome':
@@ -599,7 +611,7 @@ importers:
         specifier: 'catalog:'
         version: 19.3.0(@types/react@19.3.4)
       commander:
-        specifier: ^15.1.0
+        specifier: 'catalog:'
         version: 15.1.0
       favicons:
         specifier: ^7.3.1
@@ -726,7 +738,7 @@ importers:
         specifier: 'catalog:'
         version: 3.11.3(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react-is@19.3.1)(react@19.3.1)(redux@5.0.1)
       three:
-        specifier: ^0.180.0
+        specifier: 'catalog:'
         version: 0.180.0
       tone:
         specifier: ^15.1.22
@@ -735,7 +747,7 @@ importers:
         specifier: 'catalog:'
         version: 4.16.2(@types/react@19.3.4)(react@19.3.1)
       zustand:
-        specifier: ^5.1.0
+        specifier: 'catalog:'
         version: 5.1.0(@types/react@19.3.4)(immer@11.1.21)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
     devDependencies:
       '@biomejs/biome':
@@ -775,10 +787,10 @@ importers:
         specifier: 'catalog:'
         version: 19.3.0(@types/react@19.3.4)
       '@types/three':
-        specifier: ^0.180.0
+        specifier: 'catalog:'
         version: 0.180.0
       commander:
-        specifier: ^15.1.0
+        specifier: 'catalog:'
         version: 15.1.0
       jest:
         specifier: 'catalog:'
