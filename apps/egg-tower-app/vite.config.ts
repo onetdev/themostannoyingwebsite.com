@@ -73,6 +73,18 @@ function eggTowerAssets(): Plugin {
 export default defineConfig({
   publicDir: false,
   plugins: [eggTowerAssets()],
+  build: {
+    rolldownOptions: {
+      onwarn(warning, warn) {
+        // The harness is a client-only SPA, so React Server Component
+        // directives ("use client") have no meaning here and Rolldown's
+        // warning about stripped top-level directives is noise from both
+        // package source and third-party node_modules.
+        if (warning.code === 'MODULE_LEVEL_DIRECTIVE') return;
+        warn(warning);
+      },
+    },
+  },
   server: {
     port: 3002,
   },
