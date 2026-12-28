@@ -22,6 +22,7 @@ import type {
   SimulationEvent,
   Vec2,
 } from '#/game/types';
+import { transitionCustomerPhase } from './customer-phase-machine';
 import { getFrontCustomer } from './sim-customers';
 
 interface OrderProduct {
@@ -30,7 +31,7 @@ interface OrderProduct {
 }
 
 function finishCustomer(state: GameState, customer: CustomerState): void {
-  customer.phase = 'leaving';
+  customer.phase = transitionCustomerPhase(customer.phase, 'SERVED');
   customer.remaining = 0;
   customer.order.forEach((line) => {
     line.remaining = 0;

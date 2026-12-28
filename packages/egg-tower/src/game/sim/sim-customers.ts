@@ -21,6 +21,7 @@ import type {
   ProductId,
   Vec2,
 } from '#/game/types';
+import { transitionCustomerPhase } from './customer-phase-machine';
 import { moveToward } from './motion';
 
 export interface CreateCustomerOptions {
@@ -237,14 +238,14 @@ function advanceQueueSlot(
   if (distance > CUSTOMER_ARRIVE_DISTANCE) {
     const arrived = moveToward(customer, slot, CUSTOMER_WALK_SPEED * dt);
     if (!arrived) {
-      customer.phase = 'walking';
+      customer.phase = transitionCustomerPhase(customer.phase, 'WALK_TO_SLOT');
       customer.facing = Math.atan2(slot.x - customer.x, slot.z - customer.z);
       return;
     }
   }
   customer.x = slot.x;
   customer.z = slot.z;
-  customer.phase = 'waiting';
+  customer.phase = transitionCustomerPhase(customer.phase, 'REACHED_SLOT');
   customer.facing = QUEUE_FRONT_FACING;
 }
 
@@ -258,7 +259,7 @@ function updateQueuedCustomer(
   const distance = Math.hypot(customer.x - slot.x, customer.z - slot.z);
   // The next customer steps forward to slot 0 only when the slot is free.
   if (isFront && distance > CUSTOMER_ARRIVE_DISTANCE) {
-    customer.phase = 'walking';
+    customer.phase = transitionCustomerPhase(customer.phase, 'WALK_TO_SLOT');
   } else if (!isFront && customer.phase === 'walking') {
     // A new arrival still heading to their slot.
     advanceQueueSlot(customer, slotIndex, dt);
@@ -266,7 +267,7 @@ function updateQueuedCustomer(
   } else if (!isFront && distance > CUSTOMER_ARRIVE_DISTANCE) {
     // A waiting customer from a shifted queue (e.g. save) walks to their slot.
     if (customer.phase === 'waiting') {
-      customer.phase = 'walking';
+      customer.phase = transitionCustomerPhase(customer.phase, 'WALK_TO_SLOT');
     }
     advanceQueueSlot(customer, slotIndex, dt);
     return;
@@ -288,7 +289,7 @@ function updateQueuedCustomer(
     customer.anger + dt / Math.max(customer.patience, 0.1),
   );
   if (customer.anger >= 1) {
-    customer.phase = 'leaving';
+    customer.phase = transitionCustomerPhase(customer.phase, 'GAVE_UP');
     customer.remaining = 0;
     customer.order.forEach((line) => {
       line.remaining = 0;
