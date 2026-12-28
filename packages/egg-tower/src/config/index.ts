@@ -1,1 +1,38 @@
-export { EGG_TOWER_CONFIG } from './egg-tower-config';
+import { clockConfig } from './clock';
+import { customersConfig } from './customers';
+import { economyConfig } from './economy';
+import { farmConfig } from './farm';
+import { persistenceConfig } from './persistence';
+import { renderConfig } from './render';
+import { simulationConfig } from './simulation';
+import { truckConfig } from './truck';
+import { uiConfig } from './ui';
+import { weaselsConfig } from './weasels';
+import { worldConfig } from './world';
+
+export { clockConfig } from './clock';
+export { customersConfig } from './customers';
+export { economyConfig } from './economy';
+export { farmConfig } from './farm';
+export { persistenceConfig } from './persistence';
+export { renderConfig } from './render';
+export { simulationConfig } from './simulation';
+export { truckConfig } from './truck';
+export { uiConfig } from './ui';
+export { weaselsConfig } from './weasels';
+export { worldConfig } from './world';
+
+/** Central tunables for Egg Tower, composed from the focused config modules. */
+export const EGG_TOWER_CONFIG = {
+  clock: clockConfig,
+  economy: economyConfig,
+  farm: farmConfig,
+  customers: customersConfig,
+  truck: truckConfig,
+  weasels: weaselsConfig,
+  simulation: simulationConfig,
+  world: worldConfig,
+  persistence: persistenceConfig,
+  ui: uiConfig,
+  render: renderConfig,
+};

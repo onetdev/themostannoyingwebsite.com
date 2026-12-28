@@ -1,0 +1,41 @@
+export const simulationConfig = {
+  workerRadius: 0.35,
+  workerFenceClearance: 0.35,
+  lampCentreHalf: 0.25,
+  interactionRadius: {
+    coop: 1.9,
+    kitchen: 2.8,
+    market: 2.2,
+  },
+  trashInteractionRadius: 2.2,
+  wheatCutRadius: 0.75,
+  siloDepositRadius: 1.8,
+  dairyCollectRadius: 1.9,
+  barnDeliveryRadius: 2.4,
+  barnInteractionRadius: 3.4,
+  navSampleStep: 0.06,
+  pathMargin: 0.08,
+  nearestWalkableRadius: 4,
+  moveTowardEpsilon: 0.0001,
+
+  // Employees
+  employeeArriveDistance: 0.12,
+  employeePickupRadius: 0.2,
+  employeeActionPauseSeconds: 0.25,
+  employeeWaypointEpsilon: 0.05,
+  employeeMaxPathSteps: 8,
+  harvesterMinLevel: 2,
+  harvesterBonusCapacity: 8,
+  harvesterSpeedMultiplier: 1.15,
+  harvesterSoftSeparationRadius: 0.55,
+  harvesterSoftSeparationPush: 0.25,
+
+  // Cat
+  catGoalAttempts: 6,
+  catSitSecondsMin: 1.5,
+  catSitSecondsMax: 4,
+  catRunChance: 0.3,
+  catWalkSpeedMultiplier: 0.6,
+  catRunSpeedMultiplier: 1.6,
+  catGoalMargin: 1,
+};

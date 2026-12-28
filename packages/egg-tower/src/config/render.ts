@@ -1,0 +1,53 @@
+export const renderConfig = {
+  glb: {
+    basePath: '/assets/egg-tower/models',
+    version: '14',
+  },
+  camera: {
+    isoPitch: Math.atan(1 / Math.SQRT2),
+    near: 0.1,
+    far: 320,
+    orbitHeight: 26,
+    focusHeight: 0.6,
+    followSpeed: 6,
+    defaultVisibleCells: 14,
+    minVisibleCells: 6,
+    yawSnapSeconds: 0.3,
+    zoomSmoothSpeed: 9,
+    baseYaw: -Math.PI / 4,
+    billboardPitch: -Math.atan(1 / Math.SQRT2),
+  },
+  shadow: {
+    casterHeight: 7,
+    lightDistance: 120,
+    frustumMargin: 4,
+  },
+  controls: {
+    wheelZoomSensitivity: 0.0006,
+    wheelDeltaClamp: 240,
+    keyZoomStep: 1.07,
+    dragRotateThreshold: 60,
+  },
+  world: {
+    groundWidth: 76,
+    groundDepth: 64,
+    islandHeight: 2,
+    islandLipDepth: 0.18,
+    skyDomeRadius: 180,
+    waterMargin: 80,
+  },
+  atlas: {
+    tileSize: 256,
+    columns: 6,
+    rows: 3,
+  },
+  traffic: {
+    carColorCount: 5,
+    carPoolSize: 4,
+    minSpeed: 2.4,
+    maxSpeed: 4.4,
+    minDelay: 0.6,
+    maxDelay: 3.5,
+    edgeOvershoot: 2,
+  },
+};
