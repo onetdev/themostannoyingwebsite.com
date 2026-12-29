@@ -16,6 +16,7 @@ export type HudFeedKey =
   | 'hud.feed.truckSold'
   | 'hud.feed.truckDeparted'
   | 'hud.feed.weaselAte'
+  | 'hud.feed.ufoAbducted'
   | 'hud.feed.loanMilestone'
   | 'hud.feed.customerExploded'
   | 'hud.feed.dayRolled';
@@ -62,6 +63,8 @@ export function eventToFeedEntry(
       return { key: 'hud.feed.truckDeparted' };
     case 'weasel-ate':
       return { key: 'hud.feed.weaselAte' };
+    case 'ufo-abducted':
+      return { key: 'hud.feed.ufoAbducted' };
     case 'loan-milestone':
       return { key: 'hud.feed.loanMilestone' };
     case 'customer-exploded':

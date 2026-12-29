@@ -8,6 +8,7 @@ export { productionConfig } from './production';
 export { renderConfig } from './render';
 export { simulationConfig } from './simulation';
 export { truckConfig } from './truck';
+export { ufoConfig } from './ufo';
 export { uiConfig } from './ui';
 export { weaselsConfig } from './weasels';
 export { worldConfig } from './world';

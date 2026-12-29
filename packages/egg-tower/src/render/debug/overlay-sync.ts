@@ -199,6 +199,9 @@ function drawTargets(
       markers.set(getCoopFrontPoint(coop), 0.2);
     }
   }
+  if (state.ufo) {
+    markers.set({ x: state.ufo.x, z: state.ufo.z }, 0.18);
+  }
 }
 
 function drawRings(overlay: DebugOverlay, state: GameState): void {

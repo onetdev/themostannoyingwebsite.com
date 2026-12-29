@@ -1,4 +1,4 @@
-import { customersConfig, worldConfig } from '#/config';
+import { buildingsConfig, customersConfig, worldConfig } from '#/config';
 import {
   TILE_SIZE,
   type TilePoint,
@@ -165,6 +165,21 @@ export const FARM_LAYOUT = {
   },
   pondFeed: pointAtTile(POND_FEED_TILE),
 } as const;
+
+/**
+ * World-space position of a cow slot in the cattle area. Slots come from
+ * `buildingsConfig.dairy.cowSlots` (local to `FARM_LAYOUT.dairy`) so the sim,
+ * UFO beam and dairy renderer all agree on where each cow stands.
+ */
+export function getCowSlotPosition(index: number): Vec2 {
+  const slots = buildingsConfig.dairy.cowSlots;
+  const clamped = Math.max(0, Math.min(slots.length - 1, Math.floor(index)));
+  const [offsetX = 0, offsetZ = 0] = slots[clamped] ?? [];
+  return {
+    x: FARM_LAYOUT.dairy.x + offsetX,
+    z: FARM_LAYOUT.dairy.z + offsetZ,
+  };
+}
 
 function colliderFromCenter(center: Vec2, local: ColliderBox): ColliderBox {
   return {

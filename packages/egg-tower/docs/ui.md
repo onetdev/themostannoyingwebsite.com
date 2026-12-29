@@ -16,8 +16,9 @@ under `components/hud/`:
   Goals, Stats, Audio, Help — then Fullscreen and Restart (immediate). Fullscreen
   is also `G`. The Goals button shows a dot while a goal is claimable.
 - **Bottom-left:** feed of the 3 most recent notable events (purchases, truck
-  arrived/sold/departed, weasel raid, loan milestone, customer exploded, day
-  rollover). Transient UI ring buffer, not saved.
+  arrived/sold/departed, weasel stealing a hen, UFO abducting a cow, loan
+  milestone, customer exploded, day rollover). Transient UI ring buffer, not
+  saved.
 - **Bottom-centre:** inline SVG radial day-night wheel rotating with `timeOfDay`,
   plus pause/play and 1×/2×/3× speed controls. Opening an overlay auto-pauses and
   restores the prior speed on close.

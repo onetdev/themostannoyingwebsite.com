@@ -24,6 +24,18 @@ describe('eventToFeedEntry', () => {
       values: { day: 3 },
     });
     expect(
+      eventToFeedEntry({ type: 'ufo-abducted', x: 0, z: 0, cowsLeft: 1 }),
+    ).toEqual({ key: 'hud.feed.ufoAbducted' });
+    expect(
+      eventToFeedEntry({
+        type: 'weasel-ate',
+        coopIndex: 0,
+        x: 0,
+        z: 0,
+        hensLeft: 1,
+      }),
+    ).toEqual({ key: 'hud.feed.weaselAte' });
+    expect(
       eventToFeedEntry({
         type: 'purchase-complete',
         stationId: 'tool-scythe',
@@ -71,6 +83,7 @@ describe('event feed translation keys', () => {
       },
       { type: 'truck-departed', x: 0, z: 0 },
       { type: 'weasel-ate', coopIndex: 0, x: 0, z: 0, hensLeft: 1 },
+      { type: 'ufo-abducted', x: 0, z: 0, cowsLeft: 1 },
       {
         type: 'loan-milestone',
         offerId: 'small',

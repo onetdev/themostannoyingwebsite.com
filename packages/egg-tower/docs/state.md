@@ -42,8 +42,10 @@
 - Transient world coordinates are re-seeded on load: the worker returns to
   player spawn (`FARM_LAYOUT.playerSpawn`), the truck resets to `away`
   (keeping any banked bed load), customers re-queue at the front slots,
-  weasel raids clear, employees return to their homes idle and `purchaseDwell`
-  clears. `cheats.timeOverride` is persisted.
+  weasel raids clear, any active UFO visit is dropped (`ufo: null`) while the
+  per-night schedule (`nextUfoTimer`, `ufoNightDay`, `nextUfoId`) and
+  `stats.cowsLost` persist, employees return to their homes idle and
+  `purchaseDwell` clears. `cheats.timeOverride` is persisted.
 - Reset creates a fresh farm with a freshly rolled `islandSeed`; a saved
   `gameOver: true` state persists and still shows the game-over overlay on
   reload.

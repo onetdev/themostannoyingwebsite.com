@@ -113,6 +113,8 @@ const ALL_EVENTS: SfxEvent[] = [
   'weasel-eat',
   'hen-lost',
   'hen-bought',
+  'ufo-arrive',
+  'ufo-abduct',
   'purchase-complete',
   'barn-build',
   'silo-unlock',

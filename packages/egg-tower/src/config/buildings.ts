@@ -68,6 +68,17 @@ export const buildingsConfig = {
     fillIntervalSeconds: 4,
     milkIntervalSeconds: 45,
     maxCows: 4,
+    /**
+     * Local cow slot positions inside the cattle area (relative to
+     * `FARM_LAYOUT.dairy`). The first two match the authored `dairy-l1..l3.glb`
+     * cow nodes; the rest are procedural placeholder slots.
+     */
+    cowSlots: [
+      [-0.2, 0.35],
+      [0.7, 0.35],
+      [-0.65, 0.95],
+      [0.75, 0.95],
+    ],
     /** Cheese/butter stock capacity. */
     productCapacity: 10,
   },

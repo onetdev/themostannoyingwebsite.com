@@ -95,12 +95,20 @@ describe('egg tower persistence', () => {
           eggsCollected: 11,
           eggsCooked: 5,
           eggsSold: 9,
+          cowsLost: 2,
         },
+        nextUfoTimer: 42,
+        ufoNightDay: 3,
+        nextUfoId: 5,
       };
 
       const loaded = parseSavedState(serialized(state));
 
       expect(loaded.coins).toBe(42.5);
+      expect(loaded.stats.cowsLost).toBe(2);
+      expect(loaded.nextUfoTimer).toBe(42);
+      expect(loaded.ufoNightDay).toBe(3);
+      expect(loaded.nextUfoId).toBe(5);
       expect(loaded.elapsed).toBe(12.5);
       expect(loaded.timeOfDay).toBe(0.6);
       expect(loaded.day).toBe(4);
@@ -732,6 +740,15 @@ describe('egg tower persistence', () => {
         purchaseDwell: { stationId: 'upgrade-kitchen', elapsed: 2 },
         truck: { ...base.truck, phase: 'loading', x: 3.6, z: 4.7 },
         weasels: [{ id: 1, x: 0, z: 0, phase: 'digging', targetCoop: 0 }],
+        ufo: {
+          id: 4,
+          phase: 'beaming',
+          phaseTimer: 1,
+          x: -9.8,
+          z: 8.35,
+          targetCow: 1,
+          abducted: false,
+        },
         market: {
           ...base.market,
           customers: base.market.customers.map(
@@ -747,6 +764,7 @@ describe('egg tower persistence', () => {
       expect(parsed.purchaseDwell).toBeNull();
       expect(parsed.truck.phase).toBe('away');
       expect(parsed.weasels).toEqual([]);
+      expect(parsed.ufo).toBeNull();
       for (const slot of parsed.market.customers) {
         expect(slot.x).toBeGreaterThanOrEqual(-16);
         expect(slot.x).toBeLessThanOrEqual(16);

@@ -65,6 +65,25 @@ export const FARM_RECIPES = {
       ['triangle', 460, 220, 0.16, 0.18, 0.12],
     ]);
   },
+  'ufo-arrive': (voice) => {
+    // Eerie theremin glide as the saucer descends.
+    tones(voice, [
+      ['sine', 520, 880, 0.55, 0.08, 0, 0.12],
+      ['triangle', 1040, 1320, 0.5, 0.05, 0.18, 0.1],
+      ['sine', 260, 196, 0.6, 0.06, 0.4],
+    ]);
+    noises(voice, [[0.6, 'bandpass', 800, 1600, 3, 0.04, 0.1, 0.2]]);
+  },
+  'ufo-abduct': (voice) => {
+    // Rising tractor-beam sweep, then a falling moo-like slide.
+    tones(voice, [
+      ['sawtooth', 180, 720, 0.45, 0.07, 0, 0.05],
+      ['sine', 720, 900, 0.35, 0.06, 0.3],
+      ['triangle', 330, 150, 0.45, 0.14, 0.72],
+      ['sawtooth', 165, 110, 0.5, 0.08, 0.78, 0.04],
+    ]);
+    noises(voice, [[0.8, 'bandpass', 1200, 400, 2.5, 0.08, 0.1, 0.15]]);
+  },
   'hen-bought': (voice) => {
     tones(voice, [
       ['triangle', 480, 760, 0.09, 0.22],

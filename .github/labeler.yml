@@ -6,6 +6,10 @@ app/ui-docs:
   - changed-files:
       - any-glob-to-any-file:
           - apps/ui-docs/**
+app/egg-tower:
+  - changed-files:
+      - any-glob-to-any-file:
+          - apps/egg-tower-app/**
 ci/cd:
   - changed-files:
       - any-glob-to-any-file:
@@ -102,6 +106,10 @@ pkg/content-sdk:
   - changed-files:
       - any-glob-to-any-file:
           - packages/content-sdk/**
+pkg/egg-tower:
+  - changed-files:
+      - any-glob-to-any-file:
+          - packages/egg-tower/**
 pkg/logger:
   - changed-files:
       - any-glob-to-any-file:

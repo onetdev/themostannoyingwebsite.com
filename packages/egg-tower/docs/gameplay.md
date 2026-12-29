@@ -24,6 +24,10 @@ roles in [`automation.md`](automation.md); HUD/feedback in [`ui.md`](ui.md).
 - **Night effects:**
   - Weasels only raid at night: no new weasels spawn during the day, and any
     weasel still digging its way out retreats at dawn.
+  - A **UFO** may visit once per night at a random time when the cattle area
+    holds more than one cow: it glides in, switches on its blue beam, lifts the
+    last cow away and flies off. A saucer still flying in aborts at dawn; a beam
+    already lifting a cow finishes the abduction first.
   - No new customers arrive at night; customers already in the queue stay in
     line and keep their normal patience.
   - The sun fades out and shadows fade off (`shadow.intensity` → 0, with
@@ -157,7 +161,7 @@ roles in [`automation.md`](automation.md); HUD/feedback in [`ui.md`](ui.md).
 - **Weasels:** every 25–50 seconds at night (first raid after 30 s, max two
   active) a weasel burrows up (`weaselsConfig.digSeconds = 1.1`), grabs a hen
   (`weaselsConfig.grabSeconds = 0.9`) and retreats (`weaselsConfig.retreatSeconds = 0.8`),
-  incrementing `chickensLost`. Weasels never eat the last two hens. No upgrade
+  incrementing `chickensLost`. Weasels never eat the last hen. No upgrade
   track mitigates raids; the dog house is a decorative prop purchase.
 
 ## Cattle & milk
@@ -167,7 +171,16 @@ roles in [`automation.md`](automation.md); HUD/feedback in [`ui.md`](ui.md).
   to pasture capacity; the worker collects milk cans and carries them to the
   barn for churning. Cow limit and milk-storage tiers are in
   [`buildings.md`](buildings.md). Stats: `milkProduced`, `milkCollected`,
-  `milkChurned`, `milkSold`.
+  `milkChurned`, `milkSold`, `cowsLost`.
+- **UFO abductions:** once per night, at a random time in
+  `ufoConfig.delayMinSeconds`–`ufoConfig.delayMaxSeconds` after dusk, a
+  procedural saucer visits the cattle area when it holds more than one cow
+  (`ufoConfig.protectedCows = 1`). It flies in (`arriveSeconds = 2.2`), hovers
+  over the last cow slot, turns on a translucent blue beam (`beamSeconds =
+  2.6`) that lifts the cow, then climbs away (`leaveSeconds = 2.2`) — the cow
+  is removed at the end of the beam, increments `cowsLost`, and announces a feed
+  entry. God mode still shows the flyover and beam but never takes the cow. The
+  last cow is never abducted.
 
 ## Pickup truck
 
@@ -216,9 +229,9 @@ case-insensitively:
   `coinsEarned`; a positive wallet clears the negative-day streak and unpaid
   flags.
 - `hesoyam` — adds `$250,000` with the same accounting rules.
-- `iddqd` — toggles god mode: weasels still burrow up and retreat but cannot
-  eat hens, and the negative-day streak still tracks (dots turn red) but the
-  run never enters game over.
+- `iddqd` — toggles god mode: weasels still burrow up and retreat (and a UFO
+  can still beam) but cannot eat hens or abduct cows, and the negative-day
+  streak still tracks (dots turn red) but the run never enters game over.
 - `toobigtofail` — erases every taken loan (marks it fully paid and all
   milestones reached) without changing wallet, earnings or stats; the data
   center unlocks as if the loans had been repaid.
@@ -226,8 +239,8 @@ case-insensitively:
   grid (green walkable / amber driveable / blue swimmable / red blocked), the
   1×1 tile grid with `(x, z)` labels, building collision boxes with red
   diagonal hatching, purchase pad boxes, worker footprint, the player's active
-  click-path, AI target points, employee/weasel pathways and a live FPS
-  readout.
+  click-path, AI target points, employee/weasel pathways, the active UFO beam
+  target and a live FPS readout.
 - `kaboomerang` — instantly explodes every mad customer who already gave up
   waiting and is walking home angry (`phase === 'leaving' &&
   leaveReason === 'angry'`, plus any waiting customer whose anger has reached 1
