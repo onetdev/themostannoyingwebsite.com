@@ -7,6 +7,7 @@ import type {
   EggTowerGameProps,
 } from '@maw/egg-tower';
 import { act, render } from '@testing-library/react';
+import { env } from '@/config/env';
 import { useUserPreferencesStore } from '@/stores';
 import { EggTowerGameClient } from './EggTowerGameClient';
 
@@ -79,6 +80,7 @@ describe('EggTowerGameClient', () => {
 
     expect(latestProps?.enableSound).toBe(true);
     expect(latestProps?.sceneComponent).toEqual(expect.any(Function));
+    expect(latestProps?.isDevelopment).toBe(env.isDevelopment);
 
     act(() => {
       latestProps?.onEnableSoundChange(false);

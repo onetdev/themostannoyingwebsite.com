@@ -22,6 +22,7 @@ function StandaloneEggTower() {
         enableSound={enableSound}
         onEnableSoundChange={setEnableSound}
         onAchievement={handleAchievement}
+        isDevelopment={import.meta.env.DEV}
       />
     </div>
   );

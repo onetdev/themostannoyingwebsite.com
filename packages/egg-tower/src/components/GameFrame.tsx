@@ -14,7 +14,6 @@ import { useGameFrameSize } from '#/hooks/useGameFrameSize';
 import type { GamePreloadProgress } from '#/hooks/useGamePreload';
 import { useTranslations } from '#/i18n/use-translations';
 import type { StationTitleResolver } from '#/render/scene';
-import { isDevelopmentMode } from '#/utils/runtime-mode';
 import { DebugFps } from './DebugFps';
 import { DebugMenu } from './DebugMenu';
 import type { EggTowerSceneProps } from './EggTowerScene';
@@ -28,6 +27,8 @@ export interface GameFrameProps {
   movementRef: RefObject<GameInput>;
   resolveStationTitle: StationTitleResolver;
   isWebglFallback: boolean;
+  /** Host-provided development flag (scene recovery + fallback reload button). */
+  isDevelopment?: boolean;
   /** Bumped to remount the scene without resetting farm state (dev reload). */
   sceneEpoch?: number;
   onReloadScene?: () => void;
@@ -73,6 +74,7 @@ export function GameFrame({
   movementRef,
   resolveStationTitle,
   isWebglFallback,
+  isDevelopment = false,
   sceneEpoch = 0,
   onReloadScene,
   isSceneReady,
@@ -140,7 +142,7 @@ export function GameFrame({
             <p className="text-muted-foreground max-w-sm text-sm">
               {t('game.fallback')}
             </p>
-            {isDevelopmentMode() && onReloadScene ? (
+            {isDevelopment && onReloadScene ? (
               <button
                 type="button"
                 onClick={onReloadScene}
@@ -165,6 +167,7 @@ export function GameFrame({
                   resolveStationTitle={resolveStationTitle}
                   islandSeed={hudState.islandSeed}
                   onSimulationEvents={onSimulationEvents}
+                  isDevelopment={isDevelopment}
                 />
               ) : null}
             </div>

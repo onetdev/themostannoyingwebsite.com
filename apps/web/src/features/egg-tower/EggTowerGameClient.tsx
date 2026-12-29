@@ -3,6 +3,7 @@
 import { type EggTowerAchievementEvent, EggTowerGame } from '@maw/egg-tower';
 import dynamic from 'next/dynamic';
 import { useCallback } from 'react';
+import { env } from '@/config/env';
 import { emit } from '@/platform/events/event-bus';
 import { useRuntimeResourceRegistration } from '@/platform/events/runtime-resources';
 import { useUserPreferencesStore } from '@/stores';
@@ -40,6 +41,7 @@ export function EggTowerGameClient() {
         enableSound={enableSound}
         onEnableSoundChange={setEnableSound}
         onAchievement={handleAchievement}
+        isDevelopment={env.isDevelopment}
       />
     </div>
   );

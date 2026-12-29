@@ -58,6 +58,12 @@ export interface EggTowerGameProps {
   onEnableSoundChange: (enabled: boolean) => void;
   /** Emits achievement deltas to the host (web forwards them to the event bus). */
   onAchievement?: (event: EggTowerAchievementEvent) => void;
+  /**
+   * Host-provided development flag (`env.isDevelopment` in the web app,
+   * `import.meta.env.DEV` in the Vite harness). Enables dev-only scene
+   * recovery and the fallback reload button; defaults to off.
+   */
+  isDevelopment?: boolean;
 }
 
 /**
@@ -70,6 +76,7 @@ export function EggTowerGame({
   enableSound,
   onAchievement,
   onEnableSoundChange,
+  isDevelopment = false,
 }: EggTowerGameProps) {
   const t = useTranslations();
   const storeGame = useEggTowerStore((state) => state.game);
@@ -426,6 +433,7 @@ export function EggTowerGame({
         movementRef={movementRef}
         resolveStationTitle={resolveStationTitle}
         isWebglFallback={isWebglFallback}
+        isDevelopment={isDevelopment}
         sceneEpoch={sceneEpoch}
         onReloadScene={handleReloadScene}
         isSceneReady={isSceneReady}

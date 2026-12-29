@@ -34,10 +34,8 @@ describe('EggTowerScene', () => {
   const originalRaf = window.requestAnimationFrame;
   const originalCancel = window.cancelAnimationFrame;
   const originalResizeObserver = window.ResizeObserver;
-  const originalNodeEnv = process.env.NODE_ENV;
 
   beforeEach(() => {
-    process.env.NODE_ENV = 'development';
     shouldFail = false;
     mockTick.mockReset();
     mockResize.mockReset();
@@ -52,7 +50,6 @@ describe('EggTowerScene', () => {
   });
 
   afterEach(() => {
-    process.env.NODE_ENV = originalNodeEnv;
     window.requestAnimationFrame = originalRaf;
     window.cancelAnimationFrame = originalCancel;
     window.ResizeObserver = originalResizeObserver;
@@ -61,6 +58,7 @@ describe('EggTowerScene', () => {
   function renderScene(overrides?: {
     onPick?: jest.Mock;
     onFallback?: jest.Mock;
+    isDevelopment?: boolean;
   }) {
     const stateRef: React.RefObject<GameState> = {
       current: createInitialState(),
@@ -75,6 +73,7 @@ describe('EggTowerScene', () => {
         onPick={overrides?.onPick ?? jest.fn()}
         onFallback={overrides?.onFallback ?? jest.fn()}
         resolveStationTitle={() => ({ title: 'x' })}
+        isDevelopment={overrides?.isDevelopment ?? true}
       />,
     );
     return { stateRef, movementRef, ...result };
@@ -242,13 +241,12 @@ describe('EggTowerScene', () => {
       consoleError.mockRestore();
     });
 
-    it('does not auto-recover in production', () => {
-      process.env.NODE_ENV = 'production';
+    it('does not auto-recover when the host does not pass isDevelopment', () => {
       const createFarmScene = jest.mocked(
         require('#/render/scene').createFarmScene,
       );
       createFarmScene.mockClear();
-      const { container } = renderScene();
+      const { container } = renderScene({ isDevelopment: false });
       const canvas = container.querySelector('canvas');
 
       act(() => {

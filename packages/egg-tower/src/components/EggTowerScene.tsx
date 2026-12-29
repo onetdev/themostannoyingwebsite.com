@@ -11,7 +11,6 @@ import {
   type StationTitleResolver,
 } from '#/render/scene';
 import { useClockControls } from '#/stores/clock-controls';
-import { isDevelopmentMode } from '#/utils/runtime-mode';
 
 export interface EggTowerSceneProps {
   stateRef: RefObject<GameState>;
@@ -28,6 +27,13 @@ export interface EggTowerSceneProps {
     events: readonly SimulationEvent[],
     next: GameState,
   ) => void;
+  /**
+   * Host-provided development flag. Enables automatic scene rebuilds when the
+   * WebGL context is lost or a tick throws (dev remounts / Fast Refresh would
+   * otherwise leave a dead canvas). Off by default so production hosts need
+   * not pass it.
+   */
+  isDevelopment?: boolean;
 }
 
 /** Dev-only recovery budget: at most this many rebuilds per rolling window. */
@@ -53,6 +59,7 @@ export function EggTowerScene({
   resolveStationTitle,
   islandSeed,
   onSimulationEvents,
+  isDevelopment = false,
 }: EggTowerSceneProps) {
   const t = useTranslations();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -75,6 +82,7 @@ export function EggTowerScene({
     feedLabel,
     canvasLabel,
     isInputBlocked,
+    isDevelopment,
   });
   handlersRef.current = {
     onPick,
@@ -85,12 +93,13 @@ export function EggTowerScene({
     feedLabel,
     canvasLabel,
     isInputBlocked,
+    isDevelopment,
   };
 
   // Keep the recovery callback stable across effect re-runs.
   const recoverRef = useRef<() => void>(() => {});
   recoverRef.current = () => {
-    if (!isDevelopmentMode()) {
+    if (!handlersRef.current.isDevelopment) {
       return;
     }
     const now = performance.now();
@@ -157,7 +166,7 @@ export function EggTowerScene({
 
     const handleContextLost = (event: Event) => {
       event.preventDefault();
-      if (isDevelopmentMode()) {
+      if (handlersRef.current.isDevelopment) {
         requestRecovery();
       }
     };
@@ -197,7 +206,7 @@ export function EggTowerScene({
           stateRef.current = next;
         }
       } catch (error) {
-        if (!isDevelopmentMode()) {
+        if (!handlersRef.current.isDevelopment) {
           throw error;
         }
         console.error(
@@ -226,11 +235,9 @@ export function EggTowerScene({
         // rendering the last frame (requestAnimationFrame already scheduled).
         return;
       }
-      if (isDevelopmentMode()) {
-        if (scene?.isContextLost()) {
-          requestRecovery();
-          return;
-        }
+      if (handlersRef.current.isDevelopment && scene?.isContextLost()) {
+        requestRecovery();
+        return;
       }
       runTick(scene, realDelta * clock.speed);
     };
