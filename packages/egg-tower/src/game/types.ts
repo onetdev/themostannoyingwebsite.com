@@ -72,6 +72,13 @@ export interface WeaselAteEvent {
   hensLeft: number;
 }
 
+export interface UfoAbductedEvent {
+  type: 'ufo-abducted';
+  x: number;
+  z: number;
+  cowsLeft: number;
+}
+
 export interface TruckSoldEvent {
   type: 'truck-sold';
   count: number;
@@ -134,6 +141,7 @@ export type SimulationEvent =
   | SaleEvent
   | LoanMilestoneEvent
   | WeaselAteEvent
+  | UfoAbductedEvent
   | CustomerExplodedEvent
   | PurchaseCompleteEvent
   | PondFedEvent
@@ -418,6 +426,7 @@ export interface GameStats {
   upgradesBought: number;
   customersServed: number;
   chickensLost: number;
+  cowsLost: number;
   eggsRotten: number;
   eggsTrashed: number;
   /** Specialty goods (flour, bread, milk, cheese, butter) spoiled. */
@@ -456,6 +465,27 @@ export interface WeaselState {
   targetHen: number;
   /** Whether this raid already ate a hen (so it cannot eat twice). */
   ate: boolean;
+}
+
+/**
+ * Nightly UFO abduction lifecycle:
+ * - `arriving`: the saucer glides in from off-island toward the cow slot.
+ * - `beaming`: the blue beam is on and lifts the targeted cow.
+ * - `leaving`: the saucer climbs away after the abduction (or a dawn abort).
+ */
+export type UfoPhase = 'arriving' | 'beaming' | 'leaving';
+
+export interface UfoState {
+  id: number;
+  phase: UfoPhase;
+  phaseTimer: number;
+  /** World position of the targeted cow slot (the hover/beam point). */
+  x: number;
+  z: number;
+  /** Cow slot index inside the cattle area (always the last active slot). */
+  targetCow: number;
+  /** Whether this visit already removed a cow. */
+  abducted: boolean;
 }
 
 export interface PurchaseDwellState {
@@ -539,6 +569,13 @@ export interface GameState {
   weasels: WeaselState[];
   nextWeaselTimer: number;
   nextWeaselId: number;
+  /** Active UFO visit, or null when none is in the sky. */
+  ufo: UfoState | null;
+  /** Seconds until the current night's UFO visit (invalidated per night). */
+  nextUfoTimer: number;
+  /** `day` whose night already rolled/skipped its UFO visit. */
+  ufoNightDay: number;
+  nextUfoId: number;
   kitchen: KitchenState;
   market: MarketState;
   worker: WorkerState;

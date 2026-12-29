@@ -130,6 +130,7 @@ export function readStats(
     upgradesBought: readNonNegative(raw.upgradesBought),
     customersServed: readNonNegative(raw.customersServed),
     chickensLost: readNonNegative(raw.chickensLost),
+    cowsLost: readNonNegative(raw.cowsLost),
     eggsRotten: readNonNegative(raw.eggsRotten),
     eggsTrashed: readNonNegative(raw.eggsTrashed),
     goodsRotten: readNonNegative(raw.goodsRotten),

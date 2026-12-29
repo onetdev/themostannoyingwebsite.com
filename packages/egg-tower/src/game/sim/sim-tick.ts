@@ -19,6 +19,7 @@ import { updateKitchen } from './sim-kitchen';
 import { updateRottenEggs } from './sim-rot';
 import { updateTruck } from './sim-truck';
 import { moveWorker, updateWorkerInteractions } from './sim-worker';
+import { updateUfo } from './ufo';
 import { updateWeasels } from './weasels';
 
 function coopsForState(coops: CoopState[]): CoopState[] {
@@ -111,6 +112,7 @@ export function advanceSimulation(
     coops: coopsForState(state.coops),
     lamps: [...state.lamps],
     weasels: state.weasels.map((weasel) => ({ ...weasel })),
+    ufo: state.ufo ? { ...state.ufo } : null,
     kitchen: {
       ...state.kitchen,
     },
@@ -150,6 +152,7 @@ export function advanceSimulation(
   updateWheatField(next, dt);
   updateDairy(next, dt);
   updateWeasels(next, dt, events);
+  updateUfo(next, dt, events);
   updateTruck(next, dt, events);
   updateRottenEggs(next, dt);
   updateEmployees(next, dt, events);

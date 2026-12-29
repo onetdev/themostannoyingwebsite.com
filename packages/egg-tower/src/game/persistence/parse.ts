@@ -9,6 +9,7 @@ import {
   clockConfig,
   economyConfig,
   persistenceConfig,
+  ufoConfig,
   worldConfig,
 } from '#/config';
 import { getDerivedStats } from '#/game/derived-stats';
@@ -125,6 +126,18 @@ export function parseSavedState(raw: unknown): GameState {
       initial.nextWeaselId,
       clampInt(raw.nextWeaselId, 1, 999999),
     ),
+    // The UFO is transient like weasels: never resume a mid-air saucer from a
+    // save. The per-night schedule and id counter persist with defaults.
+    ufo: null,
+    nextUfoTimer:
+      raw.nextUfoTimer === undefined
+        ? initial.nextUfoTimer
+        : Math.min(
+            readNonNegative(raw.nextUfoTimer),
+            ufoConfig.delayMaxSeconds,
+          ),
+    ufoNightDay: readNonNegative(raw.ufoNightDay),
+    nextUfoId: Math.max(initial.nextUfoId, clampInt(raw.nextUfoId, 1, 999999)),
     kitchen: readKitchen(raw.kitchen, derived, initial.kitchen),
     buildings,
     market: isRecord(raw.market)

@@ -21,6 +21,7 @@ function stats(overrides: Partial<GameStats> = {}): GameStats {
     upgradesBought: 0,
     customersServed: 0,
     chickensLost: 0,
+    cowsLost: 0,
     eggsRotten: 0,
     eggsTrashed: 0,
     goodsRotten: 0,
