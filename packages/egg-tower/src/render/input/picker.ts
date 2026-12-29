@@ -1,4 +1,5 @@
 import type * as THREE from 'three';
+import { simulationConfig } from '#/config';
 import {
   buildNavGrid,
   type CellPermissions,
@@ -29,9 +30,6 @@ export interface PickResult {
   /** Station id when the click landed on a purchase pad. */
   stationId?: string;
 }
-
-/** Nearest-walkable search radius, in cells. */
-export const NEAREST_WALKABLE_RADIUS = 4;
 
 /** Ray-plane intersection helper shared by picking and tests. */
 export function groundPointFromRay(
@@ -78,7 +76,7 @@ export function cellPermissionsAt(
 export function nearestWalkableCell(
   grid: NavGrid,
   cell: { tx: number; tz: number },
-  radius = NEAREST_WALKABLE_RADIUS,
+  radius = simulationConfig.navigation.nearestWalkableRadius,
 ): { tx: number; tz: number } | null {
   return nearestWalkable(grid, { x: cell.tx + 0.5, z: cell.tz + 0.5 }, radius);
 }

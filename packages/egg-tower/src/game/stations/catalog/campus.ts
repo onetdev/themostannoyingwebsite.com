@@ -1,17 +1,6 @@
-import {
-  COW_PRICE,
-  DOG_HOUSE_COST,
-  DUCK_COST,
-  FARM_LAYOUT,
-  FISH_COST,
-  LAMP_POSTS,
-  LAMP_PRICE,
-  MARKETING_COST,
-  MAX_COWS,
-  PIER_COST,
-  REQUEST_TRUCK_COST,
-  WELL_COST,
-} from '#/game/config';
+import { buildingsConfig, economyConfig } from '#/config';
+import { FARM_LAYOUT } from '#/game/layout/positions';
+import { LAMP_POSTS } from '#/game/progression';
 import {
   COW_STATION_ID,
   DOG_HOUSE_STATION_ID,
@@ -46,7 +35,7 @@ export function getMarketingStation(state: GameState): PurchaseStation[] {
       x: position.x,
       z: position.z,
       radius: PURCHASE_PAD_RADIUS,
-      cost: MARKETING_COST,
+      cost: economyConfig.marketing.cost,
       bank: state.purchaseBanks[MARKETING_STATION_ID] ?? 0,
       locked: false,
     },
@@ -67,7 +56,7 @@ export function getLampStations(state: GameState): PurchaseStation[] {
       x: position.x,
       z: position.z,
       radius: PURCHASE_PAD_RADIUS,
-      cost: LAMP_PRICE,
+      cost: buildingsConfig.prices.lamp,
       bank: state.purchaseBanks[id] ?? 0,
       locked: false,
     });
@@ -77,7 +66,7 @@ export function getLampStations(state: GameState): PurchaseStation[] {
 
 export function getCowStation(state: GameState): PurchaseStation[] {
   const dairy = state.buildings.dairy;
-  if (!dairy.built || dairy.cows >= MAX_COWS) {
+  if (!dairy.built || dairy.cows >= buildingsConfig.dairy.maxCows) {
     return [];
   }
   const position = getCowPadPosition();
@@ -88,7 +77,7 @@ export function getCowStation(state: GameState): PurchaseStation[] {
       x: position.x,
       z: position.z,
       radius: PURCHASE_PAD_RADIUS,
-      cost: COW_PRICE,
+      cost: buildingsConfig.prices.cow,
       bank: state.purchaseBanks[COW_STATION_ID] ?? 0,
       locked: false,
     },
@@ -105,7 +94,7 @@ export function getOneTimeStations(state: GameState): PurchaseStation[] {
         kind: 'well',
         position: PURCHASE_PAD_POSITIONS[WELL_STATION_ID] ?? FARM_LAYOUT.well,
         radius: PURCHASE_PAD_RADIUS,
-        cost: WELL_COST,
+        cost: buildingsConfig.prices.well,
         bank: state.purchaseBanks[WELL_STATION_ID] ?? 0,
       }),
     );
@@ -119,7 +108,7 @@ export function getOneTimeStations(state: GameState): PurchaseStation[] {
           PURCHASE_PAD_POSITIONS[DOG_HOUSE_STATION_ID] ??
           padPosition(DOG_HOUSE_STATION_ID),
         radius: PURCHASE_PAD_RADIUS,
-        cost: DOG_HOUSE_COST,
+        cost: buildingsConfig.prices.dogHouse,
         bank: state.purchaseBanks[DOG_HOUSE_STATION_ID] ?? 0,
       }),
     );
@@ -131,7 +120,7 @@ export function getOneTimeStations(state: GameState): PurchaseStation[] {
         kind: 'pier',
         position: PURCHASE_PAD_POSITIONS[PIER_STATION_ID] ?? FARM_LAYOUT.pier,
         radius: PIER_PAD_RADIUS,
-        cost: PIER_COST,
+        cost: buildingsConfig.prices.pier,
         bank: state.purchaseBanks[PIER_STATION_ID] ?? 0,
         width: FARM_LAYOUT.pier.width,
         depth: FARM_LAYOUT.pier.depth,
@@ -148,7 +137,7 @@ export function getOneTimeStations(state: GameState): PurchaseStation[] {
           z: 0,
         },
         radius: PURCHASE_PAD_RADIUS,
-        cost: DUCK_COST,
+        cost: buildingsConfig.prices.duck,
         bank: state.purchaseBanks[DUCK_STATION_ID] ?? 0,
       }),
     );
@@ -163,7 +152,7 @@ export function getOneTimeStations(state: GameState): PurchaseStation[] {
           z: 0,
         },
         radius: PURCHASE_PAD_RADIUS,
-        cost: FISH_COST,
+        cost: buildingsConfig.prices.fish,
         bank: state.purchaseBanks[FISH_STATION_ID] ?? 0,
       }),
     );
@@ -186,7 +175,7 @@ export function getRequestTruckStation(state: GameState): PurchaseStation[] {
       x: position.x,
       z: position.z,
       radius: PURCHASE_PAD_RADIUS,
-      cost: REQUEST_TRUCK_COST,
+      cost: buildingsConfig.prices.requestTruck,
       bank: state.purchaseBanks[REQUEST_TRUCK_STATION_ID] ?? 0,
       locked: false,
     },

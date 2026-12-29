@@ -1,0 +1,13 @@
+export { buildingsConfig } from './buildings';
+export { clockConfig } from './clock';
+export { customersConfig } from './customers';
+export { economyConfig } from './economy';
+export { farmConfig } from './farm';
+export { persistenceConfig } from './persistence';
+export { productionConfig } from './production';
+export { renderConfig } from './render';
+export { simulationConfig } from './simulation';
+export { truckConfig } from './truck';
+export { uiConfig } from './ui';
+export { weaselsConfig } from './weasels';
+export { worldConfig } from './world';

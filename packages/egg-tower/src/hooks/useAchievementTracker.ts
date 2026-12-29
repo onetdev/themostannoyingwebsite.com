@@ -2,12 +2,10 @@
 
 import { useCallback, useRef } from 'react';
 import { sfx } from '#/audio';
-import {
-  areAllLoansPaidOff,
-  DATA_CENTER_MAX_LEVEL,
-  FULL_CREW_ORDER,
-  type GameState,
-} from '#/game';
+import { economyConfig } from '#/config';
+import { areAllLoansPaidOff, type GameState } from '#/game';
+import { FULL_CREW_ORDER } from '#/game/progression';
+
 import type { EggTowerAchievementEvent } from '#/types';
 
 interface AchievementBaseline {
@@ -23,7 +21,8 @@ function getAchievementBaseline(state: GameState): AchievementBaseline {
     eggsSold: state.stats.eggsSold,
     customersServed: state.stats.customersServed,
     loanPaid: areAllLoansPaidOff(state),
-    datacenterComplete: state.dataCenterLevel >= DATA_CENTER_MAX_LEVEL,
+    datacenterComplete:
+      state.dataCenterLevel >= economyConfig.dataCenter.maxLevel,
     fullCrew: FULL_CREW_ORDER.every((id) => state.automation[id]),
   };
 }

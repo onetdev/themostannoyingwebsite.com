@@ -3,13 +3,13 @@
 import { Icon } from '@maw/ui-lib';
 import { type ComponentType, type RefObject, useRef } from 'react';
 import type {
-  AutomationId,
   GameInput,
   GameState,
   LoanOfferId,
   SimulationEvent,
   Vec2,
 } from '#/game';
+import type { AutomationId } from '#/game/progression';
 import { useGameFrameSize } from '#/hooks/useGameFrameSize';
 import type { GamePreloadProgress } from '#/hooks/useGamePreload';
 import { useTranslations } from '#/i18n/use-translations';

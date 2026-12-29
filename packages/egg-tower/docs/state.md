@@ -23,8 +23,8 @@
 
 ## Saved payload
 
-- Format: `{ state: { game }, version }` under `egg-tower-save-v7`, with
-  `EGG_TOWER_SAVE_VERSION = 7`. Only saves written with this exact version are
+- Format: `{ state: { game }, version }` under `egg-tower-save`, with
+  `persistenceConfig.saveVersion = 7`. Only saves written with this exact version are
   read; any foreign or corrupt payload falls back to a fresh
   `createInitialState()` farm.
 - Persisted progression: wallet, loans, upgrades, automation (including the
@@ -57,9 +57,9 @@
 - `game/layout/tile-map.ts` holds `PAD_TILES`, `UPGRADE_PROP_TILES`,
   `TILE_PATH_SEGMENTS` / `TILE_PATH_RECTS`, building footprints, spawn points
   and dynamic cells.
-- `game/config/progression.ts` holds `UPGRADE_ORDER`, `UPGRADE_DEFINITIONS`,
+- `game/progression.ts` holds `UPGRADE_ORDER`, `UPGRADE_DEFINITIONS`,
   `AUTOMATION_ORDER` and `AUTOMATION_DEFINITIONS`.
-- `game/config/stats.ts` derives stats via `getDerivedStats`.
+- `game/derived-stats.ts` derives stats via `getDerivedStats`.
 - `game/station-registry.ts` re-exports the station modules: `game/stations/positions.ts`
   (ids, pad positions, radii), `game/stations/catalog/*` (station generators and
   `getPurchaseStations`) and `game/stations/lookup.ts` (`getStationAt`,

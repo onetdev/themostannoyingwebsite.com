@@ -1,24 +1,15 @@
 import * as THREE from 'three';
 import { buildSurfaceMap } from '#/game';
-import {
-  BASE_CAMERA_YAW,
-  getCameraYaw,
-  resetBillboardRegistry,
-} from './camera-state';
-import {
-  createFollowCamera,
-  DEFAULT_VISIBLE_CELLS,
-  MIN_VISIBLE_CELLS,
-  YAW_SNAP_SECONDS,
-} from './follow-camera';
+import { getCameraYaw, resetBillboardRegistry } from './camera-state';
+import { createFollowCamera } from './follow-camera';
 
 describe('v2 orthographic follow camera', () => {
   beforeEach(() => resetBillboardRegistry());
 
   it('starts at the diagonal isometric yaw with the default cell span', () => {
     const cam = createFollowCamera(buildSurfaceMap(), 16 / 9);
-    expect(cam.yaw()).toBeCloseTo(BASE_CAMERA_YAW, 12);
-    expect(cam.visibleCells()).toBe(DEFAULT_VISIBLE_CELLS);
+    expect(cam.yaw()).toBeCloseTo(-Math.PI / 4, 12);
+    expect(cam.visibleCells()).toBe(14);
   });
 
   it('is orthographic and centers exactly on a snapped target', () => {
@@ -48,24 +39,24 @@ describe('v2 orthographic follow camera', () => {
   it('eases a 90° yaw snap over ~0.3 s and updates the shared yaw', () => {
     const cam = createFollowCamera(buildSurfaceMap());
     cam.rotateBy(1);
-    cam.update(YAW_SNAP_SECONDS / 2);
+    cam.update(0.15);
     const mid = cam.yaw();
-    expect(mid).toBeGreaterThan(BASE_CAMERA_YAW);
-    expect(mid).toBeLessThan(BASE_CAMERA_YAW + Math.PI / 2);
-    cam.update(YAW_SNAP_SECONDS);
-    expect(cam.yaw()).toBeCloseTo(BASE_CAMERA_YAW + Math.PI / 2, 6);
+    expect(mid).toBeGreaterThan(-Math.PI / 4);
+    expect(mid).toBeLessThan(Math.PI / 4);
+    cam.update(0.3);
+    expect(cam.yaw()).toBeCloseTo(Math.PI / 4, 6);
     expect(cam.yawIndex()).toBe(1);
-    expect(getCameraYaw()).toBeCloseTo(BASE_CAMERA_YAW + Math.PI / 2, 6);
+    expect(getCameraYaw()).toBeCloseTo(Math.PI / 4, 6);
   });
 
   it('clamps zoom between 6 cells and the island footprint + 20%', () => {
     const cam = createFollowCamera(buildSurfaceMap(), 16 / 9);
     cam.setVisibleCells(1);
-    expect(cam.visibleCells()).toBe(MIN_VISIBLE_CELLS);
+    expect(cam.visibleCells()).toBe(6);
     cam.setVisibleCells(1000);
     const clamp = cam.cellsClamp();
     expect(cam.visibleCells()).toBe(clamp.max);
-    expect(clamp.max).toBeGreaterThan(DEFAULT_VISIBLE_CELLS);
+    expect(clamp.max).toBeGreaterThan(14);
     cam.zoomBy(0.5);
     // Zoom is smoothed: the target clamps immediately, the visible span eases.
     expect(cam.zoomTargetCells()).toBe(clamp.max * 0.5);

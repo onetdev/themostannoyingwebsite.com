@@ -1,16 +1,14 @@
 import type * as THREE from 'three';
 import {
   type BuildingsState,
-  FARM_LAYOUT,
   type GameState,
-  getPadTile,
-  pointAtTile,
   TILE_PLACEMENTS,
   tileCenter,
   tileRectCenter,
   type UpgradeLevels,
   type Vec2,
 } from '#/game';
+import { FARM_LAYOUT, getPadTile, pointAtTile } from '#/game/layout/positions';
 import type { FarmWorld } from '#/render/core/world';
 import {
   buildBushes,

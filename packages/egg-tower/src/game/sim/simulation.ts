@@ -1,4 +1,4 @@
-import { MAX_STEP_SECONDS } from '#/game/config';
+import { clockConfig } from '#/config';
 import type { GameInput, GameState, SimulationEvent } from '#/game/types';
 import { advanceSimulation } from './sim-tick';
 
@@ -15,6 +15,6 @@ export function stepSimulation(
     return state;
   }
 
-  const dt = Math.min(deltaSeconds, MAX_STEP_SECONDS);
+  const dt = Math.min(deltaSeconds, clockConfig.maxStepSeconds);
   return advanceSimulation(state, input, dt, events);
 }

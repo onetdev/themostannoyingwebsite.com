@@ -1,10 +1,10 @@
+import { buildingsConfig } from '#/config';
+import { createInitialState } from '#/game';
 import {
-  createInitialState,
   getBreadCapacity,
   getDerivedStats,
   getMilkStorageCapacity,
-  MILK_INTERVAL_SECONDS,
-} from '#/game';
+} from '#/game/derived-stats';
 import {
   getDairyMilkingStatus,
   getProcessingBarStatuses,
@@ -53,7 +53,7 @@ describe('world status bar computations', () => {
           cows: 2,
           level: 1,
           milk: 0,
-          fillTimer: MILK_INTERVAL_SECONDS / 2,
+          fillTimer: buildingsConfig.dairy.milkIntervalSeconds / 2,
         },
       },
     };

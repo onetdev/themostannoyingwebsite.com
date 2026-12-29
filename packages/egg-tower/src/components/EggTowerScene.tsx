@@ -2,13 +2,8 @@
 
 import type { RefObject } from 'react';
 import { useEffect, useRef } from 'react';
-import {
-  type GameInput,
-  type GameState,
-  MAX_STEP_SECONDS,
-  type SimulationEvent,
-  type Vec2,
-} from '#/game';
+import { clockConfig } from '#/config';
+import type { GameInput, GameState, SimulationEvent, Vec2 } from '#/game';
 import { useTranslations } from '#/i18n/use-translations';
 import {
   createFarmScene,
@@ -133,7 +128,7 @@ export function EggTowerScene({
 
       const realDelta = Math.min(
         Math.max((now - lastTime) / 1000, 0),
-        MAX_STEP_SECONDS,
+        clockConfig.maxStepSeconds,
       );
       lastTime = now;
       const clock = useClockControls.getState();

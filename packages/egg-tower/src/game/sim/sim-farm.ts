@@ -1,7 +1,7 @@
+import { buildingsConfig, farmConfig, simulationConfig } from '#/config';
 import {
   type DerivedStats,
   distanceBetween,
-  FARM_LAYOUT,
   getCoopEggCapacityForBuildings,
   getCoopLayInterval,
   getDerivedStats,
@@ -9,24 +9,14 @@ import {
   getMilkStorageCapacity,
   getSiloCapacity,
   hasBarn,
-  MAX_COWS,
-  MILK_INTERVAL_SECONDS,
-  WHEAT_FEED_PER_HEN_PER_SECOND,
-  WHEAT_HAND_PICK_YIELD,
-  WHEAT_PER_CUT,
-} from '#/game/config';
+} from '#/game/derived-stats';
+import { FARM_LAYOUT } from '#/game/layout/positions';
 import type { CoopState, GameState, SimulationEvent, Vec2 } from '#/game/types';
 
-const WHEAT_CUT_RADIUS = 0.75;
-const SILO_DEPOSIT_RADIUS = 1.8;
-const DAIRY_COLLECT_RADIUS = 1.9;
-const BARN_DELIVERY_RADIUS = 2.4;
-const BARN_INTERACTION_RADIUS = 3.4;
 /**
  * Wheat one cow eats per second while the pasture is producing. Mirrors the
  * per-hen feed rate: cows, like hens, pause production when the silo is empty.
  */
-const COW_FEED_PER_SECOND = WHEAT_FEED_PER_HEN_PER_SECOND;
 
 function coopHasEggRoom(
   coop: CoopState,
@@ -59,7 +49,7 @@ export function updateCoops(state: GameState, dt: number): void {
     if (hens > 0) {
       const consumed = Math.min(
         silo.wheat,
-        hens * WHEAT_FEED_PER_HEN_PER_SECOND * dt,
+        hens * farmConfig.wheat.feedPerHenPerSecond * dt,
       );
       silo.wheat = Math.max(0, silo.wheat - consumed);
     }
@@ -152,10 +142,10 @@ function cutWheatWithScythe(
       break;
     }
     const distance = Math.hypot(clump.x - worker.x, clump.z - worker.z);
-    if (distance > WHEAT_CUT_RADIUS) {
+    if (distance > simulationConfig.interaction.wheatCut) {
       continue;
     }
-    const take = Math.min(WHEAT_PER_CUT * derived.wheatYield, space);
+    const take = Math.min(farmConfig.wheat.perCut * derived.wheatYield, space);
     if (take <= 0) {
       continue;
     }
@@ -190,7 +180,10 @@ function handPickWheatAtWorker(
       return;
     }
     const distance = Math.hypot(clump.x - worker.x, clump.z - worker.z);
-    if (distance <= WHEAT_CUT_RADIUS && distance < nearestDistance) {
+    if (
+      distance <= simulationConfig.interaction.wheatCut &&
+      distance < nearestDistance
+    ) {
       nearest = index;
       nearestDistance = distance;
     }
@@ -215,7 +208,7 @@ function handPickWheatAtWorker(
     return 0;
   }
   const take = Math.min(
-    WHEAT_HAND_PICK_YIELD * derived.wheatYield,
+    farmConfig.wheat.handPickYield * derived.wheatYield,
     Math.ceil(workerCarrySpace(state)),
   );
   if (take <= 0) {
@@ -272,7 +265,8 @@ export function depositWheatAtSilo(
     z: FARM_LAYOUT.silo.z,
   };
   if (
-    Math.hypot(point.x - worker.x, point.z - worker.z) > SILO_DEPOSIT_RADIUS
+    Math.hypot(point.x - worker.x, point.z - worker.z) >
+    simulationConfig.interaction.siloDeposit
   ) {
     return;
   }
@@ -309,7 +303,7 @@ export function collectMilkAtDairy(
     distanceBetween(
       { x: FARM_LAYOUT.dairy.x, z: FARM_LAYOUT.dairy.z },
       worker,
-    ) > DAIRY_COLLECT_RADIUS
+    ) > simulationConfig.interaction.dairyCollect
   ) {
     return;
   }
@@ -334,7 +328,7 @@ export function collectMilkAtDairy(
 
 /**
  * Advances cattle-area milk production over time. Each cow contributes one
- * unit of progress every `MILK_INTERVAL_SECONDS`, up to the area's capacity.
+ * unit of progress every `buildingsConfig.dairy.milkIntervalSeconds`, up to the area's capacity.
  * Like hens, cows only produce while the silo holds wheat; an empty silo
  * pauses production without resetting progress.
  */
@@ -344,7 +338,10 @@ export function updateDairy(state: GameState, dt: number): void {
     dairy.fillTimer = 0;
     return;
   }
-  const cows = Math.min(MAX_COWS, Math.max(0, Math.floor(dairy.cows)));
+  const cows = Math.min(
+    buildingsConfig.dairy.maxCows,
+    Math.max(0, Math.floor(dairy.cows)),
+  );
   if (cows <= 0) {
     dairy.fillTimer = 0;
     return;
@@ -360,16 +357,19 @@ export function updateDairy(state: GameState, dt: number): void {
     // Empty silo pauses production without resetting progress.
     return;
   }
-  const consumed = Math.min(silo.wheat, cows * COW_FEED_PER_SECOND * dt);
+  const consumed = Math.min(
+    silo.wheat,
+    cows * farmConfig.cowFeedPerSecond * dt,
+  );
   silo.wheat = Math.max(0, silo.wheat - consumed);
   dairy.fillTimer += dt * cows;
   const room = capacity - dairy.milk;
   const produced = Math.min(
     room,
-    Math.floor(dairy.fillTimer / MILK_INTERVAL_SECONDS),
+    Math.floor(dairy.fillTimer / buildingsConfig.dairy.milkIntervalSeconds),
   );
   if (produced > 0) {
-    dairy.fillTimer -= produced * MILK_INTERVAL_SECONDS;
+    dairy.fillTimer -= produced * buildingsConfig.dairy.milkIntervalSeconds;
     dairy.milk += produced;
     state.stats.milkProduced += produced;
   }
@@ -391,7 +391,7 @@ export function depositMilkAtBarn(
     distanceBetween(
       { x: FARM_LAYOUT.kitchen.x, z: FARM_LAYOUT.kitchen.z },
       worker,
-    ) > BARN_DELIVERY_RADIUS
+    ) > simulationConfig.interaction.barnDelivery
   ) {
     return;
   }
@@ -427,6 +427,6 @@ export function workerNearBarn(state: GameState): boolean {
     distanceBetween(
       { x: FARM_LAYOUT.kitchen.x, z: FARM_LAYOUT.kitchen.z },
       { x: state.worker.x, z: state.worker.z },
-    ) <= BARN_INTERACTION_RADIUS
+    ) <= simulationConfig.interaction.barnInteraction
   );
 }

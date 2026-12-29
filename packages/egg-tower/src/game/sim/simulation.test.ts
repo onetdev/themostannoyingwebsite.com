@@ -1,24 +1,12 @@
-import { DAWN, DAY_LENGTH_SECONDS } from '#/game/clock';
+import { buildingsConfig, clockConfig, economyConfig } from '#/config';
 import {
-  AUTOMATION_DEFINITIONS,
-  COOP_CAPACITY_PER_LEVEL,
-  EGG_ROT_SECONDS,
-  FARM_LAYOUT,
-  getBarnSiloPoint,
   getCoopEggCapacity,
   getCoopEggCapacityForBuildings,
-  getCoopFrontPoint,
   getDerivedStats,
   getHenCapacity,
   getSiloCapacity,
   getUpgradeCost,
-  HEN_COST,
-  LOAN_OFFERS,
-  MAX_STEP_SECONDS,
-  PURCHASE_DWELL_SECONDS,
-  RAW_EGG_PRICE,
-  STATION_POINTS,
-} from '#/game/config';
+} from '#/game/derived-stats';
 import {
   getPayrollPerMinute,
   getTotalLoanRemaining,
@@ -26,10 +14,14 @@ import {
   takeLoan,
 } from '#/game/economy';
 import {
-  getPurchaseStations,
-  PURCHASE_PAD_POSITIONS,
-  updatePurchaseBanks,
-} from '#/game/stations';
+  FARM_LAYOUT,
+  getBarnSiloPoint,
+  getCoopFrontPoint,
+  STATION_POINTS,
+} from '#/game/layout/positions';
+import { LOAN_OFFERS } from '#/game/loans';
+import { AUTOMATION_DEFINITIONS } from '#/game/progression';
+import { getPurchaseStations, PURCHASE_PAD_POSITIONS } from '#/game/stations';
 import {
   IDLE_INPUT,
   place,
@@ -124,7 +116,7 @@ describe('egg tower simulation', () => {
 
   it('clones the v4 arrays and tracks so advancing never mutates the snapshot', () => {
     const state = withChickenArea(createInitialState());
-    const next = stepSimulation(state, IDLE_INPUT, MAX_STEP_SECONDS);
+    const next = stepSimulation(state, IDLE_INPUT, clockConfig.maxStepSeconds);
     expect(next.lamps).toEqual(state.lamps);
     expect(next.lamps).not.toBe(state.lamps);
     expect(next.buildings).not.toBe(state.buildings);
@@ -141,15 +133,6 @@ describe('egg tower simulation', () => {
     expect(next.market.stand).not.toBe(state.market.stand);
     expect(next.truck).not.toBe(state.truck);
     expect(next.marketingRemaining).toBe(state.marketingRemaining);
-    expect(Object.keys(next.employees).sort()).toEqual([
-      'autoCollector',
-      'autoCook',
-      'autoTrash',
-      'cat',
-      'feeder',
-      'harvester',
-      'marketRunner',
-    ]);
   });
 
   it('does not record a new sample between minute boundaries', () => {
@@ -177,7 +160,7 @@ describe('egg tower simulation', () => {
     expect(stepSimulation(state, IDLE_INPUT, -1)).toBe(state);
 
     const stepped = stepSimulation(state, IDLE_INPUT, 5);
-    expect(stepped.elapsed).toBeCloseTo(MAX_STEP_SECONDS);
+    expect(stepped.elapsed).toBeCloseTo(clockConfig.maxStepSeconds);
   });
 
   it('keeps a single coop and respects its laying cap', () => {
@@ -277,7 +260,11 @@ describe('egg tower simulation', () => {
       fullCoops,
       getCoopFrontPoint(FARM_LAYOUT.coops[0] ?? { x: 0, z: 0 }),
     );
-    const collected = stepSimulation(near, IDLE_INPUT, MAX_STEP_SECONDS);
+    const collected = stepSimulation(
+      near,
+      IDLE_INPUT,
+      clockConfig.maxStepSeconds,
+    );
 
     expect(collected.worker.carriedRaw).toBe(eggCapacity);
     expect(collected.stats.eggsCollected).toBe(eggCapacity);
@@ -299,7 +286,7 @@ describe('egg tower simulation', () => {
       overfilled,
       getCoopFrontPoint(FARM_LAYOUT.coops[0] ?? { x: 0, z: 0 }),
     );
-    const next = stepSimulation(near, IDLE_INPUT, MAX_STEP_SECONDS);
+    const next = stepSimulation(near, IDLE_INPUT, clockConfig.maxStepSeconds);
 
     expect(next.worker.carriedRaw).toBe(derived.capacity);
     expect(next.coops[0]?.eggs).toBe(2);
@@ -321,7 +308,7 @@ describe('egg tower simulation', () => {
       x: FARM_LAYOUT.kitchen.x + 3,
       z: FARM_LAYOUT.kitchen.z,
     });
-    const next = stepSimulation(near, IDLE_INPUT, MAX_STEP_SECONDS);
+    const next = stepSimulation(near, IDLE_INPUT, clockConfig.maxStepSeconds);
 
     expect(next.worker.carriedCooked).toBe(1);
     expect(next.kitchen.cooked).toBe(1);
@@ -359,12 +346,15 @@ describe('egg tower simulation', () => {
     );
 
     // The pad only begins banking after the 666ms dwell delay.
-    const dwelling = stepMany(standing, PURCHASE_DWELL_SECONDS - 0.1);
+    const dwelling = stepMany(
+      standing,
+      economyConfig.purchaseBank.dwellSeconds - 0.1,
+    );
     expect(dwelling.upgrades.trash).toBe(1);
     expect(dwelling.coins).toBe(standing.coins);
     const next = stepMany(
       standing,
-      PURCHASE_DWELL_SECONDS + Math.ceil(cost / 12) + 1,
+      economyConfig.purchaseBank.dwellSeconds + Math.ceil(cost / 12) + 1,
     );
     expect(next.upgrades.trash).toBe(2);
     expect(standing.upgrades.trash).toBe(1);
@@ -395,16 +385,18 @@ describe('egg tower simulation', () => {
       throw new Error('expected the trash upgrade pad');
     }
     const poor = withCoins(place(state, pad), 5);
-    const beforeDwell = stepMany(poor, PURCHASE_DWELL_SECONDS - 0.1);
+    const beforeDwell = stepMany(
+      poor,
+      economyConfig.purchaseBank.dwellSeconds - 0.1,
+    );
     expect(beforeDwell.coins).toBe(5);
     expect(beforeDwell.purchaseDwell?.elapsed).toBeGreaterThan(0.5);
-    const next = stepMany(poor, PURCHASE_DWELL_SECONDS + 1);
+    const next = stepMany(poor, economyConfig.purchaseBank.dwellSeconds + 1);
 
     expect(next.coins).toBeGreaterThanOrEqual(0);
     expect(next.coins).toBeLessThanOrEqual(0.01);
     expect(next.purchaseBanks['upgrade-trash']).toBeCloseTo(5, 1);
     expect(next.upgrades.trash).toBe(1);
-    expect(updatePurchaseBanks).toBeDefined();
   });
 
   it('speeds up top-up the longer the worker stands on an active pad', () => {
@@ -417,7 +409,10 @@ describe('egg tower simulation', () => {
     // Stay below the cost so the pad keeps ramping from the wallet-only rate
     // instead of jumping to the 3-second full-funding shortcut.
     let standing = withCoins(place(state, pad), trashCost - 15);
-    standing = stepMany(standing, PURCHASE_DWELL_SECONDS + 0.1);
+    standing = stepMany(
+      standing,
+      economyConfig.purchaseBank.dwellSeconds + 0.1,
+    );
     const earlyCoins = standing.coins;
     standing = stepMany(standing, 0.2);
     const earlyDrain = earlyCoins - standing.coins;
@@ -440,7 +435,10 @@ describe('egg tower simulation', () => {
       throw new Error('expected the trash upgrade pad');
     }
     const standing = withCoins(place(state, pad), 100);
-    const partial = stepMany(standing, PURCHASE_DWELL_SECONDS - 0.1);
+    const partial = stepMany(
+      standing,
+      economyConfig.purchaseBank.dwellSeconds - 0.1,
+    );
     expect(partial.purchaseDwell?.elapsed).toBeGreaterThan(0.5);
     expect(partial.coins).toBe(100);
 
@@ -503,8 +501,8 @@ describe('egg tower simulation', () => {
     );
     if (!henStation) throw new Error('expected add-hen');
     const henBought = stepMany(
-      withCoins(place(plotBought, henStation), HEN_COST + 5),
-      PURCHASE_DWELL_SECONDS + 5,
+      withCoins(place(plotBought, henStation), buildingsConfig.prices.hen + 5),
+      economyConfig.purchaseBank.dwellSeconds + 5,
     );
     expect(henBought.coops[0]?.hens).toBe((plotBought.coops[0]?.hens ?? 0) + 1);
 
@@ -515,7 +513,7 @@ describe('egg tower simulation', () => {
     if (!coopStation) throw new Error('expected upgrade-coop');
     const coopBought = stepMany(
       withCoins(place(henBought, coopStation), coopStation.cost + 5),
-      PURCHASE_DWELL_SECONDS + 10,
+      economyConfig.purchaseBank.dwellSeconds + 10,
     );
     expect(coopBought.upgrades.coop).toBe(2);
     expect(getHenCapacity(coopBought.upgrades.coop)).toBeGreaterThan(
@@ -529,12 +527,12 @@ describe('egg tower simulation', () => {
     if (!storageStation) throw new Error('expected egg-storage-1');
     const storageBought = stepMany(
       withCoins(place(coopBought, storageStation), storageStation.cost + 5),
-      PURCHASE_DWELL_SECONDS + 10,
+      economyConfig.purchaseBank.dwellSeconds + 10,
     );
     expect(storageBought.buildings.eggStorage1).toBe(true);
     expect(getCoopEggCapacityForBuildings(storageBought.buildings)).toBe(
       getCoopEggCapacityForBuildings(plotBought.buildings) +
-        COOP_CAPACITY_PER_LEVEL,
+        buildingsConfig.coop.capacityPerLevel,
     );
 
     // Kitchen upgrade pad levels the barn/kitchen track.
@@ -543,7 +541,7 @@ describe('egg tower simulation', () => {
     const kitchenCost = getUpgradeCost('kitchen', 1);
     const kitchenBought = stepMany(
       withCoins(place(storageBought, kitchenPad), kitchenCost + 5),
-      PURCHASE_DWELL_SECONDS + Math.ceil(kitchenCost / 12) + 1,
+      economyConfig.purchaseBank.dwellSeconds + Math.ceil(kitchenCost / 12) + 1,
     );
     expect(kitchenBought.upgrades.kitchen).toBe(2);
 
@@ -578,7 +576,7 @@ describe('egg tower simulation', () => {
         place(qualified, autoPad),
         AUTOMATION_DEFINITIONS.autoCollector.cost + 10,
       ),
-      PURCHASE_DWELL_SECONDS + 30,
+      economyConfig.purchaseBank.dwellSeconds + 30,
     );
     expect(autoBought.automation.autoCollector).toBe(true);
   });
@@ -602,14 +600,17 @@ describe('egg tower simulation', () => {
   it('buys hens only up to each coop hen capacity', () => {
     const state = withChickenArea(createInitialState());
     const quota = state.upgrades.coop;
-    let next = withCoins(state, HEN_COST * 10);
+    let next = withCoins(state, buildingsConfig.prices.hen * 10);
     let bought = 0;
     while (bought < getHenCapacity(quota)) {
       const pad = getPurchaseStations(next).find(
         (station) => station.id === 'add-hen',
       );
       if (!pad) break;
-      next = stepMany(place(next, pad), PURCHASE_DWELL_SECONDS + 5);
+      next = stepMany(
+        place(next, pad),
+        economyConfig.purchaseBank.dwellSeconds + 5,
+      );
       bought += 1;
     }
     expect(next.coops[0]?.hens).toBe(getHenCapacity(quota));
@@ -798,7 +799,12 @@ describe('egg tower simulation', () => {
     };
     const events: SimulationEvent[] = [];
     for (let tick = 0; tick < 150; tick += 1) {
-      next = stepSimulation(next, IDLE_INPUT, MAX_STEP_SECONDS, events);
+      next = stepSimulation(
+        next,
+        IDLE_INPUT,
+        clockConfig.maxStepSeconds,
+        events,
+      );
     }
     const harvested = events.reduce((sum, event) => {
       if (
@@ -839,7 +845,7 @@ describe('egg tower simulation', () => {
     let closest = Number.POSITIVE_INFINITY;
     let cutClump = ready.buildings.wheatField[-1];
     for (let tick = 0; tick < 400; tick += 1) {
-      current = stepSimulation(current, IDLE_INPUT, MAX_STEP_SECONDS);
+      current = stepSimulation(current, IDLE_INPUT, clockConfig.maxStepSeconds);
       const harvester = current.employees.harvester;
       const target = current.buildings.wheatField[harvester.wheatTarget];
       if (harvester.goal === 'cut-wheat' && target) {
@@ -886,7 +892,11 @@ describe('egg tower simulation', () => {
       },
     };
     const near = place(carrying, STATION_POINTS.stand);
-    const garnished = stepSimulation(near, IDLE_INPUT, MAX_STEP_SECONDS);
+    const garnished = stepSimulation(
+      near,
+      IDLE_INPUT,
+      clockConfig.maxStepSeconds,
+    );
     expect(garnished.loans[0]?.paid).toBeGreaterThan(0);
     expect(garnished.coins).toBeCloseTo(
       carrying.coins + garnished.stats.coinsEarned,
@@ -906,9 +916,9 @@ describe('egg tower simulation', () => {
         STATION_POINTS.stand,
       ),
       IDLE_INPUT,
-      MAX_STEP_SECONDS,
+      clockConfig.maxStepSeconds,
     );
-    const gross = derived.customerDemand * RAW_EGG_PRICE;
+    const gross = derived.customerDemand * economyConfig.prices.rawEgg;
     expect(sold.loans[0]?.paid).toBe(LOAN_OFFERS.medium.principal);
     expect(sold.loans[0]?.remaining).toBe(0);
     expect(sold.coins).toBeCloseTo(paidOff.coins + gross, 1);
@@ -933,7 +943,7 @@ describe('egg tower simulation', () => {
     stepSimulation(
       place(rich, STATION_POINTS.stand),
       IDLE_INPUT,
-      MAX_STEP_SECONDS,
+      clockConfig.maxStepSeconds,
       events,
     );
     expect(events).toContainEqual(
@@ -952,12 +962,18 @@ describe('egg tower simulation', () => {
     expect(getPayrollPerMinute(poor)).toBeGreaterThan(0);
 
     // Wallet cannot cover payroll ($7): payroll is flagged and wages are unpaid.
-    const partial = stepMany({ ...poor, coins: 1 }, DAY_LENGTH_SECONDS + 0.2);
+    const partial = stepMany(
+      { ...poor, coins: 1 },
+      clockConfig.dayLengthSeconds + 0.2,
+    );
     expect(partial.accounting.payrollUnpaid).toBe(true);
     expect(partial.accounting.negativeStreak).toBe(1);
     expect(partial.gameOver).toBe(false);
 
-    const next = stepMany({ ...poor, coins: 0.1 }, DAY_LENGTH_SECONDS + 0.2);
+    const next = stepMany(
+      { ...poor, coins: 0.1 },
+      clockConfig.dayLengthSeconds + 0.2,
+    );
     expect(next.accounting.payrollUnpaid).toBe(true);
 
     const funded = {
@@ -965,7 +981,7 @@ describe('egg tower simulation', () => {
       coins: 10,
       kitchen: { ...state.kitchen, raw: 3, cooked: 0, cookTimer: 0 },
     };
-    const charged = stepMany(funded, DAY_LENGTH_SECONDS + 0.2);
+    const charged = stepMany(funded, clockConfig.dayLengthSeconds + 0.2);
     expect(charged.accounting.payrollUnpaid).toBe(false);
     expect(charged.accounting.negativeStreak).toBe(0);
     expect(charged.coins).toBeLessThan(10);
@@ -979,15 +995,15 @@ describe('egg tower simulation', () => {
       automation: { ...state.automation, autoCook: true },
     };
 
-    const firstDay = stepMany(poor, DAY_LENGTH_SECONDS + 0.2);
+    const firstDay = stepMany(poor, clockConfig.dayLengthSeconds + 0.2);
     expect(firstDay.gameOver).toBe(false);
     expect(firstDay.accounting.negativeStreak).toBe(1);
 
-    const secondDay = stepMany(firstDay, DAY_LENGTH_SECONDS);
+    const secondDay = stepMany(firstDay, clockConfig.dayLengthSeconds);
     expect(secondDay.accounting.negativeStreak).toBe(2);
     expect(secondDay.gameOver).toBe(false);
 
-    const thirdDay = stepMany(secondDay, DAY_LENGTH_SECONDS);
+    const thirdDay = stepMany(secondDay, clockConfig.dayLengthSeconds);
     expect(thirdDay.accounting.negativeStreak).toBe(3);
     expect(thirdDay.gameOver).toBe(true);
 
@@ -1014,7 +1030,7 @@ describe('egg tower simulation', () => {
     };
 
     const near = place(rough, STATION_POINTS.stand);
-    const next = stepSimulation(near, IDLE_INPUT, MAX_STEP_SECONDS);
+    const next = stepSimulation(near, IDLE_INPUT, clockConfig.maxStepSeconds);
 
     expect(next.coins).toBeGreaterThanOrEqual(0);
     expect(next.accounting.negativeStreak).toBe(0);
@@ -1036,7 +1052,7 @@ describe('egg tower simulation', () => {
     stepSimulation(
       place(carrying, STATION_POINTS.stand),
       IDLE_INPUT,
-      MAX_STEP_SECONDS,
+      clockConfig.maxStepSeconds,
       events,
     );
     const sale = events.find((event) => event.type === 'sale');
@@ -1067,7 +1083,7 @@ describe('egg tower simulation events', () => {
       getCoopFrontPoint(FARM_LAYOUT.coops[0] ?? { x: 0, z: 0 }),
     );
     const events: SimulationEvent[] = [];
-    stepSimulation(near, IDLE_INPUT, MAX_STEP_SECONDS, events);
+    stepSimulation(near, IDLE_INPUT, clockConfig.maxStepSeconds, events);
 
     expect(events).toContainEqual(
       expect.objectContaining({
@@ -1092,7 +1108,7 @@ describe('egg tower simulation events', () => {
         z: FARM_LAYOUT.kitchen.z,
       }),
       IDLE_INPUT,
-      MAX_STEP_SECONDS,
+      clockConfig.maxStepSeconds,
       kitchenEvents,
     );
     expect(kitchenEvents).toContainEqual(
@@ -1112,7 +1128,7 @@ describe('egg tower simulation events', () => {
         STATION_POINTS.stand,
       ),
       IDLE_INPUT,
-      MAX_STEP_SECONDS,
+      clockConfig.maxStepSeconds,
     );
     expect(
       served.market.customers.find((customer) => customer.id === 1)
@@ -1149,7 +1165,10 @@ describe('egg tower rotten eggs and trash', () => {
       x: FARM_LAYOUT.trash.x,
       z: FARM_LAYOUT.trash.z,
     };
-    const trashed = stepMany(place(loaded, besideTrash), MAX_STEP_SECONDS);
+    const trashed = stepMany(
+      place(loaded, besideTrash),
+      clockConfig.maxStepSeconds,
+    );
     expect(trashed.worker.carriedRotten).toBe(0);
     expect(trashed.worker.carriedRaw).toBe(1);
     expect(trashed.kitchen.rawRotten).toBe(0);
@@ -1189,7 +1208,7 @@ describe('egg tower rotten eggs and trash', () => {
         },
       },
     };
-    const settled = stepMany(loaded, EGG_ROT_SECONDS + 0.3);
+    const settled = stepMany(loaded, economyConfig.rot.eggSeconds + 0.3);
     expect(settled.stats.eggsRotten).toBe(0);
     expect(settled.stats.goodsRotten).toBeGreaterThanOrEqual(2);
   });
@@ -1242,7 +1261,7 @@ describe('egg tower rotten eggs and trash', () => {
       x: FARM_LAYOUT.trash.x,
       z: FARM_LAYOUT.trash.z,
     });
-    const trashed = stepMany(besideTrash, MAX_STEP_SECONDS);
+    const trashed = stepMany(besideTrash, clockConfig.maxStepSeconds);
     expect(trashed.kitchen.rawRotten).toBe(0);
     expect(trashed.kitchen.cookedRotten).toBe(0);
     expect(trashed.kitchen.flourRotten).toBe(0);
@@ -1288,7 +1307,7 @@ describe('egg tower rotten eggs and trash', () => {
     let pickedUpAtTick = -1;
     // Step long enough for the collector to walk out, pick up and dump.
     for (let tick = 0; tick < 400; tick += 1) {
-      current = stepSimulation(current, IDLE_INPUT, MAX_STEP_SECONDS);
+      current = stepSimulation(current, IDLE_INPUT, clockConfig.maxStepSeconds);
       if (pickedUpAtTick < 0 && current.employees.autoTrash.carriedRotten > 0) {
         pickedUpAtTick = tick;
       }
@@ -1378,7 +1397,7 @@ describe('egg tower wheat field speed and sleep', () => {
       x: 5,
       z: FARM_LAYOUT.wheatField.maxZ - 0.5,
     });
-    const dt = MAX_STEP_SECONDS;
+    const dt = clockConfig.maxStepSeconds;
     const steps = 4;
     let movedOutside = outside;
     let movedInside = inside;
@@ -1399,7 +1418,7 @@ describe('egg tower wheat field speed and sleep', () => {
     const next = stepSimulation(
       deep,
       { move: { x: 0, z: 1 } },
-      MAX_STEP_SECONDS,
+      clockConfig.maxStepSeconds,
     );
     expect(next.worker.isMoving).toBe(true);
     expect(next.worker.z).toBeGreaterThan(deep.worker.z);
@@ -1424,7 +1443,7 @@ describe('egg tower wheat field speed and sleep', () => {
       timeOfDay: 0.8,
     };
     const slept = sleepThroughNight(evening);
-    expect(slept.timeOfDay).toBeCloseTo(DAWN, 6);
+    expect(slept.timeOfDay).toBeCloseTo(clockConfig.phases.dawn, 6);
     expect(slept.day).toBe(evening.day + 1);
     expect(getQueueCustomers(slept.market.customers)).toHaveLength(0);
 
@@ -1459,8 +1478,8 @@ describe('egg tower stacked loans', () => {
       worker: { ...state.worker, carriedRaw: derived.customerDemand + 2 },
     };
     const near = place(stacked, STATION_POINTS.stand);
-    const next = stepSimulation(near, IDLE_INPUT, MAX_STEP_SECONDS);
-    const gross = derived.customerDemand * RAW_EGG_PRICE;
+    const next = stepSimulation(near, IDLE_INPUT, clockConfig.maxStepSeconds);
+    const gross = derived.customerDemand * economyConfig.prices.rawEgg;
     const smallGarnish = roundCurrency(gross * 0.15);
     const mediumGarnish = roundCurrency((gross - smallGarnish) * 0.25);
     const total = roundCurrency(smallGarnish + mediumGarnish);

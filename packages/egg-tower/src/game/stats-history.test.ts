@@ -1,13 +1,11 @@
+import { persistenceConfig } from '#/config';
 import {
   createStatHistory,
   decodeStatHistory,
   encodeStatHistory,
   LEGACY_STAT_HISTORY_TOTALS_LENGTH,
   recordStatHistory,
-  STAT_HISTORY_MAX_STEPS,
-  STAT_HISTORY_SAMPLE_SECONDS,
   STAT_HISTORY_TOTALS_LENGTH,
-  STAT_HISTORY_WINDOW_SECONDS,
 } from './stats-history';
 import type { GameStats } from './types';
 
@@ -133,14 +131,19 @@ describe('egg tower stat history', () => {
     for (let minute = 1; minute <= 65; minute += 1) {
       history = recordStatHistory(
         history,
-        minute * STAT_HISTORY_SAMPLE_SECONDS,
+        minute * persistenceConfig.statHistorySampleSeconds,
         stats({ eggsLaid: minute }),
       );
     }
-    expect(history).toHaveLength(STAT_HISTORY_MAX_STEPS + 1);
-    expect(history[0]?.at).toBe(5 * STAT_HISTORY_SAMPLE_SECONDS);
+    expect(history).toHaveLength(
+      persistenceConfig.statHistoryWindowSeconds /
+        persistenceConfig.statHistorySampleSeconds +
+        1,
+    );
+    expect(history[0]?.at).toBe(5 * persistenceConfig.statHistorySampleSeconds);
     expect(history.at(-1)?.at).toBe(
-      STAT_HISTORY_WINDOW_SECONDS + 5 * STAT_HISTORY_SAMPLE_SECONDS,
+      persistenceConfig.statHistoryWindowSeconds +
+        5 * persistenceConfig.statHistorySampleSeconds,
     );
   });
 

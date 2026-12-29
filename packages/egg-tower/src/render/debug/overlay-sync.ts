@@ -1,19 +1,19 @@
 import type * as THREE from 'three';
+import { renderConfig, simulationConfig } from '#/config';
 import {
-  AUTOMATION_ORDER,
-  type AutomationId,
   type GameState,
   getActiveObstacles,
+  getPurchaseStations,
+  isEmployeeActive,
+  type Vec2,
+} from '#/game';
+import {
   getCoopFrontPoint,
   getDairyGatePoint,
-  getPurchaseStations,
   getTrashPoint,
-  isEmployeeActive,
   STATION_POINTS,
-  type Vec2,
-  WORKER_RADIUS,
-} from '#/game';
-import { GROUND_DEPTH, GROUND_WIDTH } from '#/render/core/world';
+} from '#/game/layout/positions';
+import { AUTOMATION_ORDER, type AutomationId } from '#/game/progression';
 import {
   setBoxOutline,
   setBoxOutlineVisible,
@@ -205,7 +205,11 @@ function drawRings(overlay: DebugOverlay, state: GameState): void {
   const { workerMarker } = overlay;
   workerMarker.visible = true;
   workerMarker.position.set(state.worker.x, LINE_Y + 0.02, state.worker.z);
-  workerMarker.scale.set(WORKER_RADIUS * 2, LINE_HEIGHT, WORKER_RADIUS * 2);
+  workerMarker.scale.set(
+    simulationConfig.worker.radius * 2,
+    LINE_HEIGHT,
+    simulationConfig.worker.radius * 2,
+  );
 }
 
 /**
@@ -230,8 +234,8 @@ export function syncShadowDebugFootprint(
     (rect.minZ + rect.maxZ) / 2,
   );
   overlay.shadowFootprint.scale.set(
-    width / GROUND_WIDTH,
-    depth / GROUND_DEPTH,
+    width / renderConfig.world.groundWidth,
+    depth / renderConfig.world.groundDepth,
     1,
   );
 }

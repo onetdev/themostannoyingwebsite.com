@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { GameState } from '#/game';
-import { COOP_HOUSE_MODEL_OFFSET, FULL_CREW_ORDER } from '#/game';
+import { COOP_HOUSE_MODEL_OFFSET } from '#/game/layout/positions';
+import { FULL_CREW_ORDER } from '#/game/progression';
 import type {
   Coop,
   Kitchen,
@@ -9,17 +10,16 @@ import type {
   Worker,
 } from '#/render/models/buildings';
 import type { FigureRig } from '#/render/models/figures';
+import {
+  createRuntimeGlbBindings,
+  type RuntimeGlbTargets,
+} from './glb-bindings';
 
 const acquireGltfModel = jest.fn();
 
 jest.mock('./gltf', () => ({
   acquireGltfModel: (...args: unknown[]) => acquireGltfModel(...args),
 }));
-
-import {
-  createRuntimeGlbBindings,
-  type RuntimeGlbTargets,
-} from './glb-bindings';
 
 function flush(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 0));

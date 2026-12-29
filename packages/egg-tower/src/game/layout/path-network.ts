@@ -1,3 +1,4 @@
+import { simulationConfig } from '#/config';
 import type { RectObstacle } from '#/game/sim/collision';
 import type { Vec2 } from '#/game/types';
 import { tileRectToWorld } from './grid';
@@ -27,8 +28,6 @@ export const FARM_PATH_PATCHES: readonly PathPatch[] = TILE_PATH_RECTS.map(
     };
   },
 );
-
-export const PATH_MARGIN = 0.08;
 
 /**
  * How far (in path-grid rings) an off-dirt point snaps to the nearest walkable
@@ -153,7 +152,11 @@ function buildWalkableGrid(obstacles: readonly RectObstacle[]): WalkableGrid {
     for (let col = 0; col < cols; col += 1) {
       const point = cellCenter(col, row);
       if (
-        isPointOnPath(point, FARM_PATH_PATCHES, PATH_MARGIN) &&
+        isPointOnPath(
+          point,
+          FARM_PATH_PATCHES,
+          simulationConfig.navigation.pathMargin,
+        ) &&
         !inObstacle(point.x, point.z, obstacles)
       ) {
         walkable[row * cols + col] = 1;
@@ -400,7 +403,11 @@ function lineOfSight(
     const x = from.x + (to.x - from.x) * t;
     const z = from.z + (to.z - from.z) * t;
     if (
-      !isPointOnPath({ x, z }, FARM_PATH_PATCHES, PATH_MARGIN) ||
+      !isPointOnPath(
+        { x, z },
+        FARM_PATH_PATCHES,
+        simulationConfig.navigation.pathMargin,
+      ) ||
       inObstacle(x, z, obstacles)
     ) {
       return false;

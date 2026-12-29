@@ -3,7 +3,7 @@ import {
   getDerivedStats,
   getDerivedStatsForState,
   getTrashCapacity,
-} from '#/game/config';
+} from '#/game/derived-stats';
 import type { CoopState, GameState } from '#/game/types';
 import { ageCarriedEggs, stepRot, stepStockPairRot } from './rot';
 

@@ -1,19 +1,16 @@
+import { getSiloPadPosition } from '#/game/derived-stats';
 import {
-  AUTOMATION_DEFINITIONS,
-  AUTOMATION_ORDER,
   COOP_HOUSE_COLLIDER,
   COOP_WORLD_BOUNDS,
   FARM_BOUNDS,
   FARM_LAYOUT,
   getBarnPoint,
   getDairyGatePoint,
-  getDerivedStats,
-  getSiloPadPosition,
   getTrashPoint,
-  PAD_TILES,
-  PURCHASE_DWELL_SECONDS,
   STATION_POINTS,
-} from '.';
+} from '#/game/layout/positions';
+import { AUTOMATION_DEFINITIONS, AUTOMATION_ORDER } from '#/game/progression';
+import { PAD_TILES } from '.';
 import {
   FARM_PATH_PATCHES,
   isPointOnPath,
@@ -347,9 +344,6 @@ describe('egg tower map layout', () => {
       10 +
       15;
     expect(totalCost).toBeLessThanOrEqual(starter.coins);
-    const derived = getDerivedStats(starter.upgrades);
-    expect(derived).toBeTruthy();
-    expect(PURCHASE_DWELL_SECONDS).toBeLessThan(1);
     expect(AUTOMATION_ORDER).not.toContain('farmhand');
     expect(AUTOMATION_ORDER).not.toContain('harvester');
     expect(AUTOMATION_ORDER).toContain('feeder');

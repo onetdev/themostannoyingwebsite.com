@@ -1,4 +1,4 @@
-import { COOP_HOUSE_LOCAL_BOX, COOP_YARD_ROAM } from '#/game';
+import { COOP_HOUSE_LOCAL_BOX, COOP_YARD_ROAM } from '#/game/layout/positions';
 import {
   CHICKEN_BODY_RADIUS,
   CHICKEN_FENCE_MARGIN,

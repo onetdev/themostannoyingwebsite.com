@@ -337,7 +337,7 @@ export class EggTowerSfx {
 
   /**
    * Rising soft ticking hum over `durationMs` (default 666 ms =
-   * PURCHASE_DWELL_SECONDS). Returns a stop handle.
+   * economyConfig.purchaseBank.dwellSeconds). Returns a stop handle.
    */
   public startPadDwell(durationMs = 666): () => void {
     this.stopPadDwell();

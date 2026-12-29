@@ -1,20 +1,12 @@
-import {
-  distanceBetween,
-  getPickupTruckPrices,
-  PICKUP_TRUCK_ARRIVAL_INTERVAL_MAX,
-  PICKUP_TRUCK_ARRIVAL_INTERVAL_MIN,
-  PICKUP_TRUCK_ARRIVAL_POINT,
-  PICKUP_TRUCK_CAPACITY,
-  PICKUP_TRUCK_DRIVE_SPEED,
-  PICKUP_TRUCK_LOAD_PER_SECOND,
-  PICKUP_TRUCK_LOAD_RADIUS,
-  PICKUP_TRUCK_MAX_WAIT_SECONDS,
-  PICKUP_TRUCK_OFFSCREEN,
-  PICKUP_TRUCK_PARK_SECONDS,
-  PICKUP_TRUCK_PARKED_FACING,
-  TRUCK_BOX_DEPTH,
-} from '#/game/config';
+import { truckConfig } from '#/config';
+import { distanceBetween, getPickupTruckPrices } from '#/game/derived-stats';
 import { applySaleProceeds, roundCurrency } from '#/game/economy';
+import { TRUCK_BOX_DEPTH } from '#/game/layout/positions';
+import {
+  PICKUP_TRUCK_ARRIVAL_POINT,
+  PICKUP_TRUCK_OFFSCREEN,
+  PICKUP_TRUCK_PARKED_FACING,
+} from '#/game/progression';
 import { nextRandomBetween } from '#/game/rng';
 import type { GameState, SimulationEvent, Vec2 } from '#/game/types';
 import { moveToward } from './motion';
@@ -39,7 +31,7 @@ function truckPathOccupied(state: GameState, target: Vec2): boolean {
   const dirX = toTargetX / length;
   const dirZ = toTargetZ / length;
   // Look one truck-length ahead of the front edge along the travel direction.
-  const lookAhead = TRUCK_BOX_DEPTH / 2 + 0.6;
+  const lookAhead = TRUCK_BOX_DEPTH / 2 + truckConfig.lookAheadExtra;
   const probeX = truck.x + dirX * lookAhead;
   const probeZ = truck.z + dirZ * lookAhead;
   return Object.values(state.employees).some(
@@ -50,8 +42,8 @@ function truckPathOccupied(state: GameState, target: Vec2): boolean {
 function scheduleNextArrival(state: GameState): void {
   state.truck.nextArrivalTimer = nextRandomBetween(
     state,
-    PICKUP_TRUCK_ARRIVAL_INTERVAL_MIN,
-    PICKUP_TRUCK_ARRIVAL_INTERVAL_MAX,
+    truckConfig.arrivalIntervalMin,
+    truckConfig.arrivalIntervalMax,
   );
 }
 
@@ -60,7 +52,7 @@ export function getPickupTruckLoad(state: GameState['truck']): number {
 }
 
 export function getPickupTruckFreeSpace(state: GameState['truck']): number {
-  return Math.max(0, PICKUP_TRUCK_CAPACITY - getPickupTruckLoad(state));
+  return Math.max(0, truckConfig.capacity - getPickupTruckLoad(state));
 }
 
 function departTruck(state: GameState, events: SimulationEvent[]): void {
@@ -103,7 +95,7 @@ function loadEggsFromWorker(
   }
   const near =
     distanceBetween({ x: worker.x, z: worker.z }, truck) <=
-    PICKUP_TRUCK_LOAD_RADIUS;
+    truckConfig.loadRadius;
   if (!near) {
     truck.loadTimer = 0;
     return;
@@ -113,7 +105,7 @@ function loadEggsFromWorker(
     truck.loadTimer = 0;
     return;
   }
-  truck.loadTimer += dt * PICKUP_TRUCK_LOAD_PER_SECOND;
+  truck.loadTimer += dt * truckConfig.loadPerSecond;
   const moves = Math.floor(truck.loadTimer);
   if (moves <= 0) {
     return;
@@ -196,12 +188,12 @@ export function updateTruck(
         moveToward(
           truck,
           PICKUP_TRUCK_ARRIVAL_POINT,
-          PICKUP_TRUCK_DRIVE_SPEED * dt,
+          truckConfig.driveSpeed * dt,
           PICKUP_TRUCK_PARKED_FACING,
         )
       ) {
         truck.phase = transitionPickupTruckPhase(truck.phase, 'ARRIVED');
-        truck.phaseTimer = PICKUP_TRUCK_PARK_SECONDS;
+        truck.phaseTimer = truckConfig.parkSeconds;
         // Every truck visit empties the trash bin.
         emptyTrashBin(state);
         events.push({
@@ -226,7 +218,7 @@ export function updateTruck(
     }
     case 'loading': {
       truck.phaseTimer += dt;
-      if (truck.phaseTimer >= PICKUP_TRUCK_MAX_WAIT_SECONDS) {
+      if (truck.phaseTimer >= truckConfig.maxWaitSeconds) {
         departTruck(state, events);
         return;
       }
@@ -241,7 +233,7 @@ export function updateTruck(
         moveToward(
           truck,
           PICKUP_TRUCK_OFFSCREEN,
-          PICKUP_TRUCK_DRIVE_SPEED * dt,
+          truckConfig.driveSpeed * dt,
           PICKUP_TRUCK_PARKED_FACING,
         )
       ) {

@@ -1,3 +1,4 @@
+import { simulationConfig } from '#/config';
 import type { Vec2 } from '#/game/types';
 
 export interface Mover {
@@ -21,7 +22,10 @@ export function moveToward(
   const deltaZ = target.z - actor.z;
   const distance = Math.hypot(deltaX, deltaZ);
 
-  if (distance <= step || distance < 0.0001) {
+  if (
+    distance <= step ||
+    distance < simulationConfig.navigation.moveTowardEpsilon
+  ) {
     actor.x = target.x;
     actor.z = target.z;
     if (fixedFacing !== undefined) {

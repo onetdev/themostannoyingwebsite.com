@@ -1,3 +1,4 @@
+import { customersConfig, worldConfig } from '#/config';
 import {
   TILE_SIZE,
   type TilePoint,
@@ -8,7 +9,6 @@ import {
   tileRectToWorld,
 } from '#/game/layout/grid';
 import {
-  DEFAULT_ISLAND_SEED,
   generateIslandLayout,
   getCustomerTravelSpan,
 } from '#/game/layout/island-layout';
@@ -111,26 +111,6 @@ export const COOP_HOUSE_MODEL_OFFSET = {
   x: (COOP_HOUSE_LOCAL_BOX.minX + COOP_HOUSE_LOCAL_BOX.maxX) / 2,
   z: (COOP_HOUSE_LOCAL_BOX.minZ + COOP_HOUSE_LOCAL_BOX.maxZ) / 2,
 } as const;
-export const PURCHASE_BANK_BASE_RATE = 12;
-/** Purchase bank rate is flat ($12/s); the per-worker bonus is 0. */
-export const PURCHASE_BANK_RATE_PER_WORKER_LEVEL = 0;
-export const PURCHASE_DWELL_SECONDS = 0.666;
-// Standing on an active pad ramps the top-up rate over time; the ramp now
-// reaches its cap much sooner so upgrades feel snappier.
-export const PURCHASE_BANK_RAMP_PER_SECOND = 0.25;
-export const PURCHASE_BANK_RAMP_MAX_MULTIPLIER = 2.5;
-// Any purchase with enough wallet cash completes within this many seconds of
-// standing on its pad (including the dwell delay).
-export const PURCHASE_MAX_COMPLETE_SECONDS = 3;
-
-export function getPurchaseBankRampMultiplier(activeSeconds: number): number {
-  const safeSeconds = Math.max(0, activeSeconds);
-  return Math.min(
-    PURCHASE_BANK_RAMP_MAX_MULTIPLIER,
-    1 + safeSeconds * PURCHASE_BANK_RAMP_PER_SECOND,
-  );
-}
-
 export const FARM_BOUNDS = {
   minX: FARM_TILE_BOUNDS.minTX * TILE_SIZE,
   maxX: FARM_TILE_BOUNDS.maxTX * TILE_SIZE,
@@ -262,7 +242,7 @@ export const STAND_WORLD_BOUNDS: WorldRect = STAND_COLLIDER;
 export const TRUCK_PARKED_WORLD_BOUNDS: WorldRect = TRUCK_PARKED_COLLIDER;
 
 export const QUEUE_SLOTS: readonly Vec2[] = Array.from(
-  { length: 7 },
+  { length: customersConfig.queue.slots },
   (_, index) => ({
     x: FARM_LAYOUT.market.x - index * TILE_SIZE,
     z: tileCenterZ(FARM_TILE_BOUNDS.maxTZ),
@@ -289,7 +269,7 @@ export const CUSTOMER_EXIT: Vec2 = {
  * outer edge on each side (farm width + road-row apron).
  */
 export function getCustomerTravelPoints(
-  islandSeed: number = DEFAULT_ISLAND_SEED,
+  islandSeed: number = worldConfig.defaultIslandSeed,
 ): { spawn: Vec2; exit: Vec2 } {
   const span = getCustomerTravelSpan(generateIslandLayout(islandSeed));
   return {
@@ -303,12 +283,6 @@ export function getQueueSlot(index: number): Vec2 {
   const safeIndex = Math.min(Math.max(index, 0), QUEUE_SLOTS.length - 1);
   return QUEUE_SLOTS[safeIndex] ?? QUEUE_SLOTS[0] ?? { x: 0, z: 6.5 };
 }
-
-export const INTERACTION_RADIUS = {
-  coop: 1.9,
-  kitchen: 2.8,
-  market: 2.2,
-} as const;
 
 /**
  * Map cell ids that differ from the runtime station id. L01 keys `PAD_TILES`

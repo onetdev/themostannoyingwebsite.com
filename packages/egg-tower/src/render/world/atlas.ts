@@ -1,5 +1,7 @@
 import { mulberry32 } from '@maw/utils/random';
 import * as THREE from 'three';
+import { renderConfig } from '#/config';
+
 import type { SurfaceType } from '#/game';
 
 /**
@@ -14,10 +16,6 @@ import type { SurfaceType } from '#/game';
  *   row 1: lip tiles     grass, dirt, path_with_rocks, sidewalk, road, water
  *   row 2: base strata   grass, dirt, path_with_rocks, sidewalk, road, water
  */
-
-export const ATLAS_TILE_SIZE = 256;
-export const ATLAS_COLUMNS = 6;
-export const ATLAS_ROWS = 3;
 
 const SURFACES: readonly SurfaceType[] = [
   'grass',
@@ -37,10 +35,12 @@ function columnOf(surface: SurfaceType): number {
 
 function slotIndex(slot: AtlasSlot): number {
   if (slot.startsWith('lip_')) {
-    return ATLAS_COLUMNS + columnOf(slot.slice(4) as SurfaceType);
+    return renderConfig.atlas.columns + columnOf(slot.slice(4) as SurfaceType);
   }
   if (slot.startsWith('base_')) {
-    return ATLAS_COLUMNS * 2 + columnOf(slot.slice(5) as SurfaceType);
+    return (
+      renderConfig.atlas.columns * 2 + columnOf(slot.slice(5) as SurfaceType)
+    );
   }
   return columnOf(slot as SurfaceType);
 }
@@ -67,14 +67,14 @@ export function sideUV(surface: SurfaceType): { lip: AtlasUV; base: AtlasUV } {
 
 function slotUV(slot: AtlasSlot): AtlasUV {
   const index = slotIndex(slot);
-  const col = index % ATLAS_COLUMNS;
-  const row = Math.floor(index / ATLAS_COLUMNS);
+  const col = index % renderConfig.atlas.columns;
+  const row = Math.floor(index / renderConfig.atlas.columns);
   // V grows upward in three.js UV space, but canvas rows grow downward, so
   // flip the row index when converting to V.
-  const u0 = col / ATLAS_COLUMNS;
-  const u1 = (col + 1) / ATLAS_COLUMNS;
-  const v0 = 1 - (row + 1) / ATLAS_ROWS;
-  const v1 = 1 - row / ATLAS_ROWS;
+  const u0 = col / renderConfig.atlas.columns;
+  const u1 = (col + 1) / renderConfig.atlas.columns;
+  const v0 = 1 - (row + 1) / renderConfig.atlas.rows;
+  const v1 = 1 - row / renderConfig.atlas.rows;
   return { u0, v0, u1, v1 };
 }
 
@@ -400,21 +400,21 @@ export function createAtlasCanvas(seed = 1337): HTMLCanvasElement | null {
     return null;
   }
   const canvas = document.createElement('canvas');
-  canvas.width = ATLAS_TILE_SIZE * ATLAS_COLUMNS;
-  canvas.height = ATLAS_TILE_SIZE * ATLAS_ROWS;
+  canvas.width = renderConfig.atlas.tileSize * renderConfig.atlas.columns;
+  canvas.height = renderConfig.atlas.tileSize * renderConfig.atlas.rows;
   const ctx = canvas.getContext('2d');
   if (!ctx) {
     return null;
   }
   const random = mulberry32(seed);
-  const size = ATLAS_TILE_SIZE;
+  const size = renderConfig.atlas.tileSize;
   const tileAt = (slot: AtlasSlot): TileContext => {
     const index = slotIndex(slot);
     return {
       ctx,
       random,
-      originX: (index % ATLAS_COLUMNS) * size,
-      originY: Math.floor(index / ATLAS_COLUMNS) * size,
+      originX: (index % renderConfig.atlas.columns) * size,
+      originY: Math.floor(index / renderConfig.atlas.columns) * size,
       size,
     };
   };

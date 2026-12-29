@@ -1,9 +1,11 @@
 import * as THREE from 'three';
-import type { GameState, PurchaseStation, PurchaseStationKind } from '#/game';
+import { economyConfig } from '#/config';
 import {
+  type GameState,
   getPurchaseStations,
-  PURCHASE_DWELL_SECONDS,
   PURCHASE_PAD_POSITIONS,
+  type PurchaseStation,
+  type PurchaseStationKind,
 } from '#/game';
 import {
   createLabelCanvas,
@@ -180,7 +182,7 @@ function isBankingActive(state: GameState, station: PurchaseStation): boolean {
   return (
     dwell !== null &&
     dwell.stationId === station.id &&
-    dwell.elapsed >= PURCHASE_DWELL_SECONDS
+    dwell.elapsed >= economyConfig.purchaseBank.dwellSeconds
   );
 }
 

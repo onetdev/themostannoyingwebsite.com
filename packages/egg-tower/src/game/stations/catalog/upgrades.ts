@@ -1,10 +1,10 @@
+import { getUpgradeCost } from '#/game/derived-stats';
 import {
-  getUpgradeCost,
   getUpgradeMaxLevel,
   isUpgradeUnlocked,
   UPGRADE_ORDER,
   upgradeStationId,
-} from '#/game/config';
+} from '#/game/progression';
 import {
   PURCHASE_PAD_POSITIONS,
   PURCHASE_PAD_RADIUS,

@@ -1,8 +1,5 @@
-import {
-  getDerivedStats,
-  getPurchaseBankRampMultiplier,
-  PURCHASE_DWELL_SECONDS,
-} from '#/game/config';
+import { economyConfig } from '#/config';
+import { getDerivedStats } from '#/game/derived-stats';
 import { createInitialState } from '#/game/sim/create-state';
 import {
   getPurchaseStations,
@@ -13,9 +10,9 @@ import { place, stepMany } from '#/game/test-helpers';
 import type { ProductId, UpgradeLevels } from '#/game/types';
 import {
   applySaleProceeds,
-  DATA_CENTER_PRICE_MULTIPLIER_PER_LEVEL,
   getDataCenterPriceMultiplier,
   getProductSalePrice,
+  getPurchaseBankRampMultiplier,
 } from './economy';
 
 /** Full upgrade tracks: nothing here may raise a base-only sale price. */
@@ -72,7 +69,6 @@ describe('purchase bank rate', () => {
 
 describe('data center sale multiplier', () => {
   it('adds 10% per level and clamps between 0 and 5 levels', () => {
-    expect(DATA_CENTER_PRICE_MULTIPLIER_PER_LEVEL).toBe(0.1);
     expect(getDataCenterPriceMultiplier(-2)).toBe(1);
     expect(getDataCenterPriceMultiplier(0)).toBe(1);
     expect(getDataCenterPriceMultiplier(1)).toBeCloseTo(1.1, 5);
@@ -157,12 +153,18 @@ describe('purchase banking on new station ids', () => {
 
   it('banks at the flat $12/s base rate with the documented ramp', () => {
     const standing = standOnPad();
-    const afterDwell = stepMany(standing, PURCHASE_DWELL_SECONDS - 0.1);
+    const afterDwell = stepMany(
+      standing,
+      economyConfig.purchaseBank.dwellSeconds - 0.1,
+    );
     expect(afterDwell.purchaseBanks[PAD_ID]).toBeUndefined();
     expect(afterDwell.coins).toBe(40);
 
     // One active second after the dwell: 12 * (1 + 0.25 * 0.5) ≈ 13.5 banked.
-    const banker = stepMany(standing, PURCHASE_DWELL_SECONDS + 1);
+    const banker = stepMany(
+      standing,
+      economyConfig.purchaseBank.dwellSeconds + 1,
+    );
     const banked = banker.purchaseBanks[PAD_ID] ?? 0;
     expect(banked).toBeGreaterThan(12);
     expect(banked).toBeLessThan(15);
@@ -170,7 +172,10 @@ describe('purchase banking on new station ids', () => {
   });
 
   it('refunds banked cash keyed by the new station id', () => {
-    const banker = stepMany(standOnPad(), PURCHASE_DWELL_SECONDS + 1);
+    const banker = stepMany(
+      standOnPad(),
+      economyConfig.purchaseBank.dwellSeconds + 1,
+    );
     const banked = banker.purchaseBanks[PAD_ID] ?? 0;
     expect(banked).toBeGreaterThan(0);
     expect(getStationBank(banker, PAD_ID)).toBe(banked);

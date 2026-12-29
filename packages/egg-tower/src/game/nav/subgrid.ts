@@ -1,3 +1,4 @@
+import { simulationConfig } from '#/config';
 /**
  * Shared grid navigation primitives for wandering farm actors.
  *
@@ -47,8 +48,6 @@ export interface NavWorld {
   routeClearance: number;
   domain?: (point: NavPoint) => boolean;
 }
-
-export const NAV_SAMPLE_STEP = 0.06;
 
 export interface BuildNavWorldOptions {
   bounds: NavRect;
@@ -202,7 +201,10 @@ export function isNavSegmentSafe(
     return false;
   }
   const distance = Math.hypot(to.x - from.x, to.z - from.z);
-  const samples = Math.max(1, Math.ceil(distance / NAV_SAMPLE_STEP));
+  const samples = Math.max(
+    1,
+    Math.ceil(distance / simulationConfig.navigation.navSampleStep),
+  );
   for (let sample = 1; sample <= samples; sample += 1) {
     const t = sample / samples;
     if (
@@ -223,7 +225,10 @@ function isSegmentClearForRoute(
   to: NavPoint,
 ): boolean {
   const distance = Math.hypot(to.x - from.x, to.z - from.z);
-  const samples = Math.max(1, Math.ceil(distance / NAV_SAMPLE_STEP));
+  const samples = Math.max(
+    1,
+    Math.ceil(distance / simulationConfig.navigation.navSampleStep),
+  );
   for (let sample = 0; sample <= samples; sample += 1) {
     const t = sample / samples;
     const point = {

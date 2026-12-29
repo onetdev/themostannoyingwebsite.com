@@ -1,10 +1,6 @@
 import * as THREE from 'three';
-import {
-  type ApronPlant,
-  FARM_LAYOUT,
-  type IslandLayout,
-  WILDFLOWER_TILES,
-} from '#/game';
+import { type ApronPlant, type IslandLayout, WILDFLOWER_TILES } from '#/game';
+import { FARM_LAYOUT } from '#/game/layout/positions';
 import { addMesh } from '#/render/core/mesh';
 import type { FarmWorld } from '#/render/core/world';
 import { getWheatModelAssets } from '#/render/models/corn-model';

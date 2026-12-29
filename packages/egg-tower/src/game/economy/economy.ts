@@ -1,11 +1,7 @@
-import {
-  AUTOMATION_DEFINITIONS,
-  AUTOMATION_ORDER,
-  DATA_CENTER_MAX_LEVEL,
-  type DerivedStats,
-  LOAN_OFFERS,
-  MAX_LOANS,
-} from '#/game/config';
+import { economyConfig } from '#/config';
+import type { DerivedStats } from '#/game/derived-stats';
+import { LOAN_OFFERS } from '#/game/loans';
+import { AUTOMATION_DEFINITIONS, AUTOMATION_ORDER } from '#/game/progression';
 import type {
   GameState,
   LoanMilestoneId,
@@ -15,12 +11,20 @@ import type {
 } from '#/game/types';
 import { addIncome } from './ledger';
 
-/** Each built data-center block adds 10% to every sale, up to 1.5x at level 5. */
-export const DATA_CENTER_PRICE_MULTIPLIER_PER_LEVEL = 0.1;
+export function getPurchaseBankRampMultiplier(activeSeconds: number): number {
+  const safeSeconds = Math.max(0, activeSeconds);
+  return Math.min(
+    economyConfig.purchaseBank.rampMaxMultiplier,
+    1 + safeSeconds * economyConfig.purchaseBank.rampPerSecond,
+  );
+}
 
 export function getDataCenterPriceMultiplier(dataCenterLevel: number): number {
-  const clamped = Math.min(Math.max(dataCenterLevel, 0), DATA_CENTER_MAX_LEVEL);
-  return 1 + DATA_CENTER_PRICE_MULTIPLIER_PER_LEVEL * clamped;
+  const clamped = Math.min(
+    Math.max(dataCenterLevel, 0),
+    economyConfig.dataCenter.maxLevel,
+  );
+  return 1 + economyConfig.dataCenter.priceMultiplierPerLevel * clamped;
 }
 
 /**
@@ -106,7 +110,7 @@ export function canTakeLoan(
   state: Pick<GameState, 'loans'>,
   offerId: LoanOfferId,
 ): boolean {
-  if (state.loans.length >= MAX_LOANS) {
+  if (state.loans.length >= economyConfig.maxLoans) {
     return false;
   }
   return !state.loans.some((loan) => loan.id === offerId);

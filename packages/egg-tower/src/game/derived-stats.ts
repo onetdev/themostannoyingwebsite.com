@@ -1,9 +1,26 @@
+import {
+  buildingsConfig,
+  customersConfig,
+  economyConfig,
+  farmConfig,
+  productionConfig,
+  simulationConfig,
+  truckConfig,
+  weaselsConfig,
+} from '#/config';
 import { tileCenter } from '#/game/layout/grid';
+import { FARM_BOUNDS, FARM_LAYOUT, pointAtTile } from '#/game/layout/positions';
 import {
   PAD_TILES,
   WHEAT_CLUMP_TILE_COLS,
   WHEAT_CLUMP_TILE_ROWS,
 } from '#/game/layout/tile-map';
+import {
+  AUTOMATION_DEFINITIONS,
+  type AutomationId,
+  UPGRADE_DEFINITIONS,
+  type UpgradeId,
+} from '#/game/progression';
 import type {
   BuildingsState,
   GameState,
@@ -11,63 +28,6 @@ import type {
   UpgradeLevels,
   Vec2,
 } from '#/game/types';
-import {
-  BREAD_BAKE_SECONDS,
-  BREAD_CAPACITY,
-  BREAD_PRICE,
-  BREAD_STORAGE_CAPACITY_PER_TIER,
-  BUTTER_CHURN_SECONDS,
-  BUTTER_PRICE,
-  CHEESE_CHURN_SECONDS,
-  CHEESE_PRICE,
-  COLD_CELLAR_ROT_REDUCTION_PER_LEVEL,
-  COOKED_EGG_PRICE,
-  COOP_BASE_CAPACITY,
-  COOP_CAPACITY_PER_LEVEL,
-  COOP_UPGRADE_MAX_LEVEL,
-  DAIRY_BASE_CAPACITY,
-  DAIRY_CAPACITY_PER_LEVEL,
-  DAIRY_PRODUCT_CAPACITY,
-  DATA_CENTER_BASE_COST,
-  DATA_CENTER_COST_GROWTH,
-  EMPLOYEE_BASE_CAPACITY,
-  EMPLOYEE_BASE_SPEED,
-  FLOUR_MILL_SECONDS,
-  HEN_BASE_CAPACITY,
-  HEN_CAPACITY_PER_LEVEL,
-  KITCHEN_BASE_BATCH,
-  KITCHEN_BASE_COOK_DURATION,
-  KITCHEN_BASE_RAW_CAPACITY,
-  KITCHEN_BATCH_PER_LEVEL,
-  KITCHEN_CAPACITY_PER_LEVEL,
-  KITCHEN_COOK_DURATION_PER_LEVEL,
-  LAY_INTERVAL_SECONDS,
-  MILK_PRICE,
-  RAW_EGG_PRICE,
-  SILO_BASE_CAPACITY,
-  SILO_CAPACITY_PER_LEVEL,
-  SILO_UPGRADE_COSTS,
-  STORAGE_TIER_COSTS,
-  TRASH_BASE_CAPACITY,
-  TRASH_CAPACITY_PER_LEVEL,
-  TRASH_MAX_LEVEL,
-  WELL_HAND_PICK_MULTIPLIER,
-  WELL_REGROW_MULTIPLIER,
-  WELL_WHEAT_YIELD_BONUS,
-  WHEAT_CLUMP_REGROW_SECONDS,
-  WHEAT_HAND_PICK_SECONDS,
-} from './balance';
-import { FARM_BOUNDS, FARM_LAYOUT, pointAtTile } from './layout';
-import {
-  AUTOMATION_DEFINITIONS,
-  type AutomationId,
-  HARVESTER_BONUS_CAPACITY,
-  PICKUP_TRUCK_COOKED_PRICE,
-  PICKUP_TRUCK_RAW_PRICE,
-  UPGRADE_DEFINITIONS,
-  type UpgradeId,
-  WEASEL_BASE_PROTECTED_HENS,
-} from './progression';
 
 export interface DerivedStats {
   capacity: number;
@@ -116,7 +76,7 @@ function roundPrice(value: number): number {
 }
 
 export function getCoopLayInterval(): number {
-  return LAY_INTERVAL_SECONDS;
+  return buildingsConfig.coop.layIntervalSeconds;
 }
 
 /**
@@ -126,8 +86,9 @@ export function getCoopLayInterval(): number {
  */
 export function getCoopEggCapacity(storageTierOrLevel = 1): number {
   return (
-    COOP_BASE_CAPACITY +
-    COOP_CAPACITY_PER_LEVEL * Math.min(2, Math.max(0, storageTierOrLevel - 1))
+    buildingsConfig.coop.baseCapacity +
+    buildingsConfig.coop.capacityPerLevel *
+      Math.min(2, Math.max(0, storageTierOrLevel - 1))
   );
 }
 
@@ -143,18 +104,20 @@ export function getCoopEggCapacityForBuildings(
 /** Max hens from the coop upgrade track (4 -> 8 -> 12). */
 export function getHenCapacity(coopLevel: number): number {
   return (
-    HEN_BASE_CAPACITY +
-    HEN_CAPACITY_PER_LEVEL * Math.min(2, Math.max(0, coopLevel - 1))
+    buildingsConfig.coop.henBaseCapacity +
+    buildingsConfig.coop.henCapacityPerLevel *
+      Math.min(2, Math.max(0, coopLevel - 1))
   );
 }
 
 export function getCoopUpgradeMaxLevel(): number {
-  return COOP_UPGRADE_MAX_LEVEL;
+  return buildingsConfig.upgrades.coopUpgradeMaxLevel;
 }
 
 export function getDataCenterCost(level: number): number {
   return Math.round(
-    DATA_CENTER_BASE_COST * DATA_CENTER_COST_GROWTH ** Math.max(0, level - 1),
+    economyConfig.dataCenter.baseCost *
+      economyConfig.dataCenter.costGrowth ** Math.max(0, level - 1),
   );
 }
 
@@ -164,29 +127,39 @@ export function getDataCenterCost(level: number): number {
  */
 export function getSiloCost(currentLevel: number): number {
   const index = Math.min(
-    SILO_UPGRADE_COSTS.length - 1,
+    buildingsConfig.silo.upgradeCosts.length - 1,
     Math.max(0, Math.round(currentLevel) - 1),
   );
-  return SILO_UPGRADE_COSTS[index] ?? 27;
+  return (
+    buildingsConfig.silo.upgradeCosts[index] ??
+    buildingsConfig.silo.upgradeCosts[0]
+  );
 }
 
 export function getSiloCapacity(level: number): number {
-  return SILO_BASE_CAPACITY + SILO_CAPACITY_PER_LEVEL * Math.max(0, level - 1);
+  return (
+    buildingsConfig.silo.baseCapacity +
+    buildingsConfig.silo.capacityPerLevel * Math.max(0, level - 1)
+  );
 }
 
 /** Cattle-area build cost (the old `dairy` pasture). */
 export function getDairyCost(currentLevel: number): number {
   if (currentLevel <= 0) {
-    return 240;
+    return buildingsConfig.prices.dairy;
   }
   // Build-only in the new map: no in-place level purchases, but keep a stable
   // price for UI callers that ask for the next level.
-  return Math.round(240 + currentLevel * 80);
+  return Math.round(
+    buildingsConfig.prices.dairy +
+      currentLevel * buildingsConfig.prices.dairyNextLevel,
+  );
 }
 
 export function getDairyCapacity(level: number): number {
   return (
-    DAIRY_BASE_CAPACITY + DAIRY_CAPACITY_PER_LEVEL * Math.max(0, level - 1)
+    buildingsConfig.dairy.baseCapacity +
+    buildingsConfig.dairy.capacityPerLevel * Math.max(0, level - 1)
   );
 }
 
@@ -202,24 +175,33 @@ export function getMilkStorageCapacity(
 /** One-time storage pad price for tier index 2 (#1) or 3 (#2). */
 export function getStorageTierCost(tierLevel: number): number {
   const index = Math.min(
-    STORAGE_TIER_COSTS.length - 1,
+    buildingsConfig.storage.tierCosts.length - 1,
     Math.max(0, Math.round(tierLevel) - 1),
   );
-  return STORAGE_TIER_COSTS[index] ?? STORAGE_TIER_COSTS[0];
+  return (
+    buildingsConfig.storage.tierCosts[index] ??
+    buildingsConfig.storage.tierCosts[0]
+  );
 }
 
 export function getBreadCapacity(
   buildings: Pick<BuildingsState, 'breadStorage1' | 'breadStorage2'>,
 ): number {
   const extra =
-    BREAD_STORAGE_CAPACITY_PER_TIER *
+    buildingsConfig.storage.breadCapacityPerTier *
     (Number(buildings.breadStorage1) + Number(buildings.breadStorage2));
-  return BREAD_CAPACITY + extra;
+  return productionConfig.breadCapacity + extra;
 }
 
 export function getTrashCapacity(level: number): number {
-  const safe = Math.min(TRASH_MAX_LEVEL, Math.max(1, Math.round(level)));
-  return TRASH_BASE_CAPACITY + TRASH_CAPACITY_PER_LEVEL * (safe - 1);
+  const safe = Math.min(
+    buildingsConfig.trash.maxLevel,
+    Math.max(1, Math.round(level)),
+  );
+  return (
+    buildingsConfig.trash.baseCapacity +
+    buildingsConfig.trash.capacityPerLevel * (safe - 1)
+  );
 }
 
 export function getDairyPadPosition(): Vec2 {
@@ -238,8 +220,8 @@ export function getPickupTruckPrices(_upgrades?: UpgradeLevels): {
   cooked: number;
 } {
   return {
-    raw: roundPrice(PICKUP_TRUCK_RAW_PRICE),
-    cooked: roundPrice(PICKUP_TRUCK_COOKED_PRICE),
+    raw: roundPrice(truckConfig.rawPrice),
+    cooked: roundPrice(truckConfig.cookedPrice),
   };
 }
 
@@ -281,58 +263,64 @@ export function getUpgradeCost(id: UpgradeId, currentLevel: number): number {
 export function getDerivedStats(upgrades: UpgradeLevels): DerivedStats {
   const { kitchen, coldCellar, coop, silo, harvester, trash } = upgrades;
   const coldCellarLevel = Math.max(0, coldCellar - 1);
-  const kitchenSpeed = 1 + KITCHEN_COOK_DURATION_PER_LEVEL * (kitchen - 1);
+  const kitchenSpeed =
+    1 + buildingsConfig.kitchen.cookDurationPerLevel * (kitchen - 1);
   void coop;
   void silo;
   void harvester;
 
   return {
     // Worker capacity/speed are fixed (the worker upgrade track is removed).
-    capacity: 8,
-    moveSpeed: 4.2,
-    employeeCapacity: EMPLOYEE_BASE_CAPACITY,
-    employeeSpeed: EMPLOYEE_BASE_SPEED,
-    rawPrice: roundPrice(RAW_EGG_PRICE),
-    cookedPrice: roundPrice(COOKED_EGG_PRICE),
-    customerDemand: 2,
-    customerPatience: 24,
-    customerSpawnMin: 2,
-    customerSpawnMax: 3.6,
-    queueCapacity: 3,
-    queueStandCapacity: 6,
-    starChance: 0.18,
+    capacity: simulationConfig.worker.capacity,
+    moveSpeed: simulationConfig.worker.moveSpeed,
+    employeeCapacity: simulationConfig.employees.baseCapacity,
+    employeeSpeed: simulationConfig.employees.baseSpeed,
+    rawPrice: roundPrice(economyConfig.prices.rawEgg),
+    cookedPrice: roundPrice(economyConfig.prices.cookedEgg),
+    customerDemand: customersConfig.demand,
+    customerPatience: customersConfig.patienceSeconds,
+    customerSpawnMin: customersConfig.spawnMinSeconds,
+    customerSpawnMax: customersConfig.spawnMaxSeconds,
+    queueCapacity: customersConfig.queue.capacity,
+    queueStandCapacity: customersConfig.queue.standCapacity,
+    starChance: customersConfig.starChance,
     kitchenRawCapacity:
-      KITCHEN_BASE_RAW_CAPACITY + KITCHEN_CAPACITY_PER_LEVEL * (kitchen - 1),
+      buildingsConfig.kitchen.baseRawCapacity +
+      buildingsConfig.kitchen.capacityPerLevel * (kitchen - 1),
     kitchenCookedCapacity:
-      KITCHEN_BASE_RAW_CAPACITY + KITCHEN_CAPACITY_PER_LEVEL * (kitchen - 1),
-    cookBatch: KITCHEN_BASE_BATCH + KITCHEN_BATCH_PER_LEVEL * (kitchen - 1),
-    cookDuration: KITCHEN_BASE_COOK_DURATION / kitchenSpeed,
+      buildingsConfig.kitchen.baseRawCapacity +
+      buildingsConfig.kitchen.capacityPerLevel * (kitchen - 1),
+    cookBatch:
+      buildingsConfig.kitchen.baseBatch +
+      buildingsConfig.kitchen.batchPerLevel * (kitchen - 1),
+    cookDuration:
+      buildingsConfig.kitchen.baseCookDurationSeconds / kitchenSpeed,
     // Flat base-only purchase banking rate ($12/s).
-    purchaseBankRate: 12,
-    millDuration: FLOUR_MILL_SECONDS / kitchenSpeed,
-    bakeDuration: BREAD_BAKE_SECONDS / kitchenSpeed,
-    cheeseChurnDuration: CHEESE_CHURN_SECONDS / kitchenSpeed,
-    butterChurnDuration: BUTTER_CHURN_SECONDS / kitchenSpeed,
-    breadPrice: roundPrice(BREAD_PRICE),
-    milkPrice: roundPrice(MILK_PRICE),
-    cheesePrice: roundPrice(CHEESE_PRICE),
-    butterPrice: roundPrice(BUTTER_PRICE),
+    purchaseBankRate: economyConfig.purchaseBank.baseRate,
+    millDuration: productionConfig.flourMillSeconds / kitchenSpeed,
+    bakeDuration: productionConfig.breadBakeSeconds / kitchenSpeed,
+    cheeseChurnDuration: productionConfig.cheeseChurnSeconds / kitchenSpeed,
+    butterChurnDuration: productionConfig.butterChurnSeconds / kitchenSpeed,
+    breadPrice: roundPrice(economyConfig.prices.bread),
+    milkPrice: roundPrice(economyConfig.prices.milk),
+    cheesePrice: roundPrice(economyConfig.prices.cheese),
+    butterPrice: roundPrice(economyConfig.prices.butter),
     rotMultiplier: Math.max(
-      0.4,
-      1 - COLD_CELLAR_ROT_REDUCTION_PER_LEVEL * coldCellarLevel,
+      economyConfig.rot.minMultiplier,
+      1 - economyConfig.rot.coldCellarReductionPerLevel * coldCellarLevel,
     ),
-    wheatRegrowSeconds: WHEAT_CLUMP_REGROW_SECONDS,
-    wheatYield: 1,
-    handPickSeconds: WHEAT_HAND_PICK_SECONDS,
+    wheatRegrowSeconds: farmConfig.wheat.clumpRegrowSeconds,
+    wheatYield: farmConfig.wheat.baseYield,
+    handPickSeconds: farmConfig.wheat.handPickSeconds,
     weaselIntervalMultiplier: 1,
-    weaselProtectedHens: WEASEL_BASE_PROTECTED_HENS,
-    marketingStarChanceBonus: 0.12,
-    marketingOrderBonus: 2,
+    weaselProtectedHens: weaselsConfig.baseProtectedHens,
+    marketingStarChanceBonus: economyConfig.marketing.starChanceBonus,
+    marketingOrderBonus: economyConfig.marketing.orderBonus,
     // Bakery and dairy batch sizes are base-only in the new economy.
     bakeryBatch: 0,
     dairyBatch: 0,
-    breadCapacity: BREAD_CAPACITY,
-    milkCapacity: DAIRY_PRODUCT_CAPACITY,
+    breadCapacity: productionConfig.breadCapacity,
+    milkCapacity: buildingsConfig.dairy.productCapacity,
     trashCapacity: getTrashCapacity(trash),
   };
 }
@@ -355,17 +343,17 @@ export function getDerivedStatsForState(
     rotMultiplier: coldCellarBuilt
       ? base.rotMultiplier
       : Math.max(
-          0.4,
-          1 - COLD_CELLAR_ROT_REDUCTION_PER_LEVEL * coldCellarLevel,
+          economyConfig.rot.minMultiplier,
+          1 - economyConfig.rot.coldCellarReductionPerLevel * coldCellarLevel,
         ),
     wheatRegrowSeconds: well
-      ? base.wheatRegrowSeconds * WELL_REGROW_MULTIPLIER
+      ? base.wheatRegrowSeconds * farmConfig.well.regrowMultiplier
       : base.wheatRegrowSeconds,
     wheatYield: well
-      ? base.wheatYield + WELL_WHEAT_YIELD_BONUS
+      ? base.wheatYield + farmConfig.well.wheatYieldBonus
       : base.wheatYield,
     handPickSeconds: well
-      ? base.handPickSeconds * WELL_HAND_PICK_MULTIPLIER
+      ? base.handPickSeconds * farmConfig.well.handPickMultiplier
       : base.handPickSeconds,
     breadCapacity: getBreadCapacity(buildings),
     milkCapacity: getMilkStorageCapacity(buildings),
@@ -379,8 +367,9 @@ export function getEmployeeCarryCapacity(
   id: AutomationId | 'harvester',
 ): number {
   return id === 'harvester'
-    ? EMPLOYEE_BASE_CAPACITY + HARVESTER_BONUS_CAPACITY
-    : EMPLOYEE_BASE_CAPACITY;
+    ? simulationConfig.employees.baseCapacity +
+        simulationConfig.harvester.bonusCapacity
+    : simulationConfig.employees.baseCapacity;
 }
 
 export function hasBarn(state: Pick<GameState, 'buildings'>): boolean {
@@ -410,23 +399,22 @@ export function clampToFarmBounds(point: Vec2): Vec2 {
   };
 }
 
-/**
- * Worker-radius inset from the perimeter fence. The fenced farm edge is
- * physical: the worker body (radius) stops before the rails instead of
- * standing flush against the tile boundary where the model would overlap.
- */
-export const WORKER_FENCE_CLEARANCE = 0.35;
-
 /** Keeps a worker point inside the fenced farm area, clear of the fence. */
 export function clampWorkerToFarmBounds(point: Vec2): Vec2 {
   return {
     x: Math.min(
-      Math.max(point.x, FARM_BOUNDS.minX + WORKER_FENCE_CLEARANCE),
-      FARM_BOUNDS.maxX - WORKER_FENCE_CLEARANCE,
+      Math.max(
+        point.x,
+        FARM_BOUNDS.minX + simulationConfig.worker.fenceClearance,
+      ),
+      FARM_BOUNDS.maxX - simulationConfig.worker.fenceClearance,
     ),
     z: Math.min(
-      Math.max(point.z, FARM_BOUNDS.minZ + WORKER_FENCE_CLEARANCE),
-      FARM_BOUNDS.maxZ - WORKER_FENCE_CLEARANCE,
+      Math.max(
+        point.z,
+        FARM_BOUNDS.minZ + simulationConfig.worker.fenceClearance,
+      ),
+      FARM_BOUNDS.maxZ - simulationConfig.worker.fenceClearance,
     ),
   };
 }

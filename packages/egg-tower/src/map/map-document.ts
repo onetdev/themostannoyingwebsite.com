@@ -1,3 +1,4 @@
+import { worldConfig } from '#/config';
 import {
   BARN_DOOR_RECT,
   CATTLE_GATE_RECT,
@@ -7,7 +8,6 @@ import {
 } from '#/game/layout/fences';
 import type { TileRect } from '#/game/layout/grid';
 import {
-  DEFAULT_ISLAND_SEED,
   generateIslandLayout,
   getApronCells,
   getCustomerAreaRects,
@@ -415,7 +415,7 @@ function placementCells(): MapCell[] {
 }
 
 function apronCells(): MapCell[] {
-  const layout = generateIslandLayout(DEFAULT_ISLAND_SEED);
+  const layout = generateIslandLayout(worldConfig.defaultIslandSeed);
   const rows = new Map<
     string,
     { minTX: number; maxTX: number; tz: number; side: 'west' | 'east' }
@@ -451,7 +451,7 @@ function apronCells(): MapCell[] {
 }
 
 function terrainCells(): MapCell[] {
-  const layout = generateIslandLayout(DEFAULT_ISLAND_SEED);
+  const layout = generateIslandLayout(worldConfig.defaultIslandSeed);
   const customer = getCustomerAreaRects(layout);
   return [
     ...apronCells(),

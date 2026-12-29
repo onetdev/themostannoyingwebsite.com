@@ -6,8 +6,6 @@ export interface RandomResult {
   value: number;
 }
 
-export const INITIAL_RNG_SEED = 0x1a2b3c4d;
-
 /**
  * Deterministic PRNG step backed by the shared `mulberry32Step` mixing so the
  * save can persist the seed explicitly and tests stay reproducible.

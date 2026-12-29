@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { DATA_CENTER_MAX_LEVEL, FARM_LAYOUT } from '#/game';
+import { economyConfig } from '#/config';
+import { FARM_LAYOUT } from '#/game/layout/positions';
 import type { FarmWorld } from '#/render/core/world';
 
 /**
@@ -34,7 +35,10 @@ export function syncDataCenter(
   elapsed: number,
   nightness = 0,
 ): void {
-  const clamped = Math.max(0, Math.min(DATA_CENTER_MAX_LEVEL, level));
+  const clamped = Math.max(
+    0,
+    Math.min(economyConfig.dataCenter.maxLevel, level),
+  );
   view.root.visible = clamped > 0;
   if (!view.root.visible) {
     return;
@@ -55,5 +59,6 @@ export function syncDataCenter(
   // Red aviation beacon blinks twice a second at night once the roof is built.
   const pulse = 0.55 + 0.45 * nightness;
   view.beacon.visible =
-    clamped >= DATA_CENTER_MAX_LEVEL && Math.sin(elapsed * 3.2) * pulse > -0.2;
+    clamped >= economyConfig.dataCenter.maxLevel &&
+    Math.sin(elapsed * 3.2) * pulse > -0.2;
 }

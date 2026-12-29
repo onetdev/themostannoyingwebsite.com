@@ -1,3 +1,4 @@
+import { economyConfig } from '#/config';
 import { getPayrollPerMinute, roundCurrency } from '#/game/economy/economy';
 import { addExpense, clearDayLedger } from '#/game/economy/ledger';
 import type { GameState, SimulationEvent } from '#/game/types';
@@ -18,11 +19,15 @@ function chargeDailyWages(state: GameState): void {
   state.coins = roundCurrency(state.coins - payroll);
   if (state.coins < 0) {
     state.accounting.payrollUnpaid = payrollUnpaid;
+    const streakLimit = economyConfig.negativeStreakDays;
     state.accounting.negativeStreak = Math.min(
-      3,
+      streakLimit,
       state.accounting.negativeStreak + 1,
     );
-    if (state.accounting.negativeStreak >= 3 && !state.cheats.godMode) {
+    if (
+      state.accounting.negativeStreak >= streakLimit &&
+      !state.cheats.godMode
+    ) {
       state.gameOver = true;
     }
   } else {

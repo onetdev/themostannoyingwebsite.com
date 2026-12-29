@@ -1,8 +1,5 @@
-import {
-  computeGameFrameSize,
-  type GameFrameSize,
-  MIN_FRAME_ASPECT,
-} from './useGameFrameSize';
+import { uiConfig } from '#/config';
+import { computeGameFrameSize, type GameFrameSize } from './useGameFrameSize';
 
 function requireSize(size: GameFrameSize | null): GameFrameSize {
   expect(size).not.toBeNull();
@@ -37,7 +34,7 @@ describe('computeGameFrameSize', () => {
       }),
     );
 
-    expect(size.width / size.height).toBeCloseTo(MIN_FRAME_ASPECT);
+    expect(size.width / size.height).toBeCloseTo(uiConfig.frame.minAspect);
     expect(size.height).toBeCloseTo(1200 - 80 - 24);
   });
 

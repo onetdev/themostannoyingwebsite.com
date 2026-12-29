@@ -1,12 +1,9 @@
-import { BARN_WORLD_BOUNDS } from '#/game/config';
+import { simulationConfig } from '#/config';
+import { BARN_WORLD_BOUNDS } from '#/game/layout/positions';
 import { buildNavGrid, NAV_WALK, permissionsAt, planPath } from '#/game/nav';
 import type { GameState, Vec2 } from '#/game/types';
 import { buildSurfaceMap } from '#/game/world';
-import {
-  getActiveObstacles,
-  resolveWorkerPositionForState,
-  WORKER_RADIUS,
-} from './collision';
+import { getActiveObstacles, resolveWorkerPositionForState } from './collision';
 import {
   createInitialState,
   setWorkerTarget,
@@ -50,7 +47,7 @@ function pathFor(from: Vec2, to: Vec2, state: GameState) {
   const grid = buildNavGrid(buildSurfaceMap(), state);
   return planPath(grid, from, to, {
     mask: NAV_WALK,
-    clearance: WORKER_RADIUS,
+    clearance: simulationConfig.worker.radius,
   });
 }
 

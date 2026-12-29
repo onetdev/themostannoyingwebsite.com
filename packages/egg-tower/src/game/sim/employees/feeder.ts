@@ -1,6 +1,6 @@
-import { getCoopFrontPoint, getDairyGatePoint } from '#/game/config';
+import { simulationConfig } from '#/config';
+import { getCoopFrontPoint, getDairyGatePoint } from '#/game/layout/positions';
 import {
-  ACTION_PAUSE,
   employeeSpace,
   employeeSpeed,
   hasReached,
@@ -159,7 +159,7 @@ function stepFeederDeliver(
   }
   employee.goal =
     employee.targetCoop === YARD_CHICKEN ? 'feeder-chicken' : 'feeder-cattle';
-  employee.timer = ACTION_PAUSE;
+  employee.timer = simulationConfig.employees.actionPauseSeconds;
 }
 
 function stepFeederUnload(

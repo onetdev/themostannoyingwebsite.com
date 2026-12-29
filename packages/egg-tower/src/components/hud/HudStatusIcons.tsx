@@ -1,14 +1,13 @@
 'use client';
 
 import { Icon, type IconAliaseKey } from '@maw/ui-lib';
+import { economyConfig } from '#/config';
+import { type GameState, getQueueCustomers } from '#/game';
 import {
-  type GameState,
   getCoopEggCapacityForBuildings,
   getDerivedStats,
   getMilkStorageCapacity,
-  getQueueCustomers,
-  MARKETING_DURATION,
-} from '#/game';
+} from '#/game/derived-stats';
 import { useTranslations } from '#/i18n/use-translations';
 
 /** A single bottom-right status condition. */
@@ -79,7 +78,8 @@ export function deriveStatusFlags(state: GameState): HudStatusFlag[] {
   }
 
   if (state.marketingRemaining > 0) {
-    const isRunningOut = state.marketingRemaining <= MARKETING_DURATION * 0.2;
+    const isRunningOut =
+      state.marketingRemaining <= economyConfig.marketing.durationSeconds * 0.2;
     flags.push({
       id: 'marketing-active',
       tone: 'green',

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { FARM_BOUNDS, WORKER_RADIUS } from '#/game';
+import { simulationConfig } from '#/config';
+import { FARM_BOUNDS } from '#/game/layout/positions';
 import { addMesh } from '#/render/core/mesh';
 import type { FarmWorld } from '#/render/core/world';
 import {
@@ -116,7 +117,11 @@ export function createDebugOverlay(world: FarmWorld): DebugOverlay {
     geometry: geometries.box,
     program: materials.duck,
     position: [0, LINE_Y + 0.02, 0],
-    scale: [WORKER_RADIUS * 2, LINE_HEIGHT, WORKER_RADIUS * 2],
+    scale: [
+      simulationConfig.worker.radius * 2,
+      LINE_HEIGHT,
+      simulationConfig.worker.radius * 2,
+    ],
   });
   workerMarker.visible = false;
 

@@ -1,9 +1,8 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+import { persistenceConfig } from '#/config';
 import {
   createInitialState,
-  EGG_TOWER_SAVE_KEY,
-  EGG_TOWER_SAVE_VERSION,
   type GameState,
   parseSavedState,
   rollIslandSeed,
@@ -67,8 +66,8 @@ export const useEggTowerStore = create<EggTowerStoreState>()(
       setHasHydrated: (hasHydrated) => set({ hasHydrated }),
     }),
     {
-      name: EGG_TOWER_SAVE_KEY,
-      version: EGG_TOWER_SAVE_VERSION,
+      name: persistenceConfig.saveKey,
+      version: persistenceConfig.saveVersion,
       storage: createJSONStorage(() => localStorage),
       skipHydration: true,
       partialize: (state): PersistedEggTowerState => ({

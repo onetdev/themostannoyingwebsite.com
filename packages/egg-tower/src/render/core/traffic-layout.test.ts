@@ -3,11 +3,7 @@ import {
   getCustomerPavementSpan,
   getCustomerRoadSpan,
 } from './road-layout';
-import {
-  CAR_EDGE_OVERSHOOT,
-  getCarLaneZ,
-  rerollCarState,
-} from './traffic-layout';
+import { getCarLaneZ, rerollCarState } from './traffic-layout';
 
 const SPAN = { minX: -17, maxX: 17 };
 
@@ -20,7 +16,8 @@ describe('road traffic layout', () => {
   it('spawns cars in both directions with a random delay when rerolled', () => {
     const rerolled = rerollCarState(() => 0.8, SPAN);
     expect(rerolled.direction).toBe(-1);
-    expect(rerolled.x).toBe(SPAN.maxX + CAR_EDGE_OVERSHOOT);
+    // Cars enter from just outside the road edge (2 units of overshoot).
+    expect(rerolled.x).toBe(SPAN.maxX + 2);
     expect(rerolled.delay).toBeGreaterThan(0);
   });
 

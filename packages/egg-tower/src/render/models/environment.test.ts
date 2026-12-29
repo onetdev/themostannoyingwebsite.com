@@ -1,16 +1,15 @@
 import * as THREE from 'three';
+import { clockConfig } from '#/config';
 import {
-  buildSurfaceMap,
-  FARM_LAYOUT,
   FARM_TILE_BOUNDS,
   PERIMETER_FENCE_RUNS,
   surfaceAt,
   TRUCK_GATE_TILE_RECT,
   tileRectToWorld,
 } from '#/game';
-import { getDayNightLighting, NOON } from '#/render/core/day-night';
+import { FARM_LAYOUT } from '#/game/layout/positions';
+import { getDayNightLighting } from '#/render/core/day-night';
 import { createFarmWorld } from '#/render/core/world';
-import { ISLAND_HEIGHT } from '#/render/world/island';
 import { updateWaterPlane } from '#/render/world/water';
 import { createStaticEnvironment } from './environment';
 
@@ -52,19 +51,16 @@ describe('static environment terrain', () => {
     const meshes = terrainMeshes(world.scene, world);
     expect(meshes).toHaveLength(1);
     expect(meshes[0]?.material).toBe(world.materials.terrain);
-    expect(world.surfaceMap).toBeDefined();
-    void buildSurfaceMap();
-    void surfaceAt;
     world.dispose();
   });
 
   it('floats the island above the water so the full slab wall shows', () => {
     const world = createFarmWorld(null);
     createStaticEnvironment(world);
+    // Water sits at or below the island base, not partway up the wall, so the
+    // full slab is visible.
     expect(world.water).toBeDefined();
-    // Water sits at or below the island base (-ISLAND_HEIGHT), not partway up
-    // the wall, so the 2-unit slab is visible.
-    expect(world.water?.mesh.position.y).toBeLessThanOrEqual(-ISLAND_HEIGHT);
+    expect(world.water?.mesh.position.y).toBeLessThanOrEqual(-2);
     world.dispose();
   });
 
@@ -198,7 +194,7 @@ describe('static environment terrain', () => {
       throw new Error('expected the water plane');
     }
     const night = getDayNightLighting(0);
-    const noon = getDayNightLighting(NOON);
+    const noon = getDayNightLighting(clockConfig.phases.noon);
     updateWaterPlane(water, night, 10);
     const nightSea = water.uniforms.uColor.value;
     expect(nightSea.r).toBeLessThan(0.02);

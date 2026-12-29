@@ -1,4 +1,5 @@
-import { FARM_LAYOUT, TILE_PLACEMENTS, tileRectToWorld } from '#/game';
+import { TILE_PLACEMENTS, tileRectToWorld } from '#/game';
+import { FARM_LAYOUT } from '#/game/layout/positions';
 import {
   buildNavWorld,
   isNavPointSafe,

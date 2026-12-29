@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { renderConfig } from '#/config';
 
 /**
  * GLB asset pipeline for the farm.
@@ -12,15 +13,6 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
  * - Every model family mounts its GLB directly; a failed load leaves the slot
  *   empty instead of drawing a duplicate procedural model.
  */
-export const GLB_MODEL_BASE_PATH = '/assets/egg-tower/models';
-
-/**
- * Cache-busting revision appended to every GLB URL. `/assets/*` is served with
- * a one-year immutable cache, so re-exported models at the same path would be
- * hidden behind already-cached responses. Bump this whenever models are
- * re-exported from `assets/source/models.blend` with `models:export`.
- */
-export const GLB_MODEL_VERSION = '14';
 
 export interface LoadedGltfModel {
   scene: THREE.Group;
@@ -130,7 +122,7 @@ function disposeGltfScene(root: THREE.Object3D): void {
 }
 
 function modelUrl(name: string): string {
-  return `${GLB_MODEL_BASE_PATH}/${name}?v=${GLB_MODEL_VERSION}`;
+  return `${renderConfig.glb.basePath}/${name}?v=${renderConfig.glb.version}`;
 }
 
 function loadEntry(url: string): CacheEntry {

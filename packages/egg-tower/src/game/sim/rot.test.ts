@@ -1,20 +1,17 @@
-import {
-  EGG_ROT_SECONDS,
-  getDerivedStats,
-  getTrashCapacity,
-} from '#/game/config';
+import { getDerivedStats, getTrashCapacity } from '#/game/derived-stats';
 import { createInitialState } from './create-state';
 import { stepRot } from './rot';
 import { discardStockRotten, updateRottenEggs } from './sim-rot';
 
 describe('egg rot', () => {
   it('turns one egg rotten per rot interval', () => {
-    const half = stepRot(3, 0, 0, EGG_ROT_SECONDS / 2);
+    // 120 s rot interval: half an interval rots nothing, just past it rots one.
+    const half = stepRot(3, 0, 0, 60);
     expect(half.rotted).toBe(0);
     expect(half.fresh).toBe(3);
-    expect(half.timer).toBeCloseTo(EGG_ROT_SECONDS / 2, 5);
+    expect(half.timer).toBeCloseTo(60, 5);
 
-    const full = stepRot(3, 0, 0, EGG_ROT_SECONDS + 0.1);
+    const full = stepRot(3, 0, 0, 120.1);
     expect(full.rotted).toBe(1);
     expect(full.fresh).toBe(2);
     expect(full.rotten).toBe(1);
@@ -78,7 +75,7 @@ describe('updateRottenEggs specialty stock', () => {
       butterRotTimer: 0,
     };
 
-    updateRottenEggs(state, EGG_ROT_SECONDS / rotMultiplier + 0.01);
+    updateRottenEggs(state, 120 / rotMultiplier + 0.01);
 
     expect(state.kitchen.flour).toBe(0);
     expect(state.kitchen.flourRotten).toBe(3);
@@ -121,7 +118,7 @@ describe('updateRottenEggs specialty stock', () => {
       },
     };
 
-    updateRottenEggs(state, EGG_ROT_SECONDS / rotMultiplier + 0.01);
+    updateRottenEggs(state, 120 / rotMultiplier + 0.01);
 
     expect(state.market.stand.bread).toBe(0);
     expect(state.market.stand.breadRotten).toBe(3);
@@ -147,7 +144,7 @@ describe('updateRottenEggs specialty stock', () => {
     state.kitchen.bread = 1;
     state.kitchen.breadRotten = 4;
 
-    updateRottenEggs(state, EGG_ROT_SECONDS / rotMultiplier);
+    updateRottenEggs(state, 120 / rotMultiplier);
 
     expect(state.market.stand.bread).toBe(1);
     expect(state.market.stand.breadRotten).toBe(4);
@@ -170,7 +167,7 @@ describe('updateRottenEggs carried stock', () => {
       carriedWheat: 3,
     };
 
-    updateRottenEggs(state, (EGG_ROT_SECONDS * 2) / rotMultiplier + 0.01);
+    updateRottenEggs(state, (120 * 2) / rotMultiplier + 0.01);
 
     expect(state.worker.carriedRaw).toBe(0);
     expect(state.worker.carriedCooked).toBe(0);

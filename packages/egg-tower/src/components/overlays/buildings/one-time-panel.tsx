@@ -4,15 +4,8 @@ import { Badge, Icon, type IconAliaseKey, Progress } from '@maw/ui-lib';
 import { formatCurrency } from '@maw/utils/formatter';
 import { BankedPadRefund, SectionCard } from '#/components/overlays/shared';
 import type { RefundablePanelProps } from '#/components/overlays/upgrade-list';
-import {
-  COLD_CELLAR_COST,
-  DOG_HOUSE_COST,
-  DUCK_COST,
-  FISH_COST,
-  getTrashCapacity,
-  PIER_COST,
-  WELL_COST,
-} from '#/game';
+import { buildingsConfig } from '#/config';
+import { getTrashCapacity } from '#/game/derived-stats';
 import { useTranslations } from '#/i18n/use-translations';
 import {
   COLD_CELLAR_STATION_ID,
@@ -37,11 +30,11 @@ export function OneTimePanel({ state, onRefundPad }: RefundablePanelProps) {
           label={t('buildings.coldCellar')}
           icon="warehouse"
           owned={buildings.coldCellar}
-          cost={COLD_CELLAR_COST}
+          cost={buildingsConfig.prices.coldCellar}
           stationId={COLD_CELLAR_STATION_ID}
           description={t('buildings.coldCellarDescription')}
           padLabel={t('buildings.coldCellarPad', {
-            cost: formatCurrency(COLD_CELLAR_COST),
+            cost: formatCurrency(buildingsConfig.prices.coldCellar),
           })}
           bank={state.purchaseBanks[COLD_CELLAR_STATION_ID] ?? 0}
           onRefundPad={onRefundPad}
@@ -52,10 +45,12 @@ export function OneTimePanel({ state, onRefundPad }: RefundablePanelProps) {
         label={t('buildings.well')}
         icon="flask"
         owned={buildings.wellBuilt}
-        cost={WELL_COST}
+        cost={buildingsConfig.prices.well}
         stationId={WELL_STATION_ID}
         description={t('buildings.wellDescription')}
-        padLabel={t('buildings.wellPad', { cost: formatCurrency(WELL_COST) })}
+        padLabel={t('buildings.wellPad', {
+          cost: formatCurrency(buildingsConfig.prices.well),
+        })}
         bank={state.purchaseBanks[WELL_STATION_ID] ?? 0}
         onRefundPad={onRefundPad}
       />
@@ -64,11 +59,11 @@ export function OneTimePanel({ state, onRefundPad }: RefundablePanelProps) {
         label={t('buildings.dogHouse')}
         icon="heart"
         owned={buildings.dogHouseBuilt}
-        cost={DOG_HOUSE_COST}
+        cost={buildingsConfig.prices.dogHouse}
         stationId={DOG_HOUSE_STATION_ID}
         description={t('buildings.dogHouseDescription')}
         padLabel={t('buildings.dogHousePad', {
-          cost: formatCurrency(DOG_HOUSE_COST),
+          cost: formatCurrency(buildingsConfig.prices.dogHouse),
         })}
         bank={state.purchaseBanks[DOG_HOUSE_STATION_ID] ?? 0}
         onRefundPad={onRefundPad}
@@ -78,11 +73,11 @@ export function OneTimePanel({ state, onRefundPad }: RefundablePanelProps) {
         label={t('buildings.pier')}
         icon="mapMarker"
         owned={buildings.pierBuilt}
-        cost={PIER_COST}
+        cost={buildingsConfig.prices.pier}
         stationId={PIER_STATION_ID}
         description={t('buildings.pierDescription')}
         padLabel={t('buildings.pierPad', {
-          cost: formatCurrency(PIER_COST),
+          cost: formatCurrency(buildingsConfig.prices.pier),
         })}
         bank={state.purchaseBanks[PIER_STATION_ID] ?? 0}
         onRefundPad={onRefundPad}
@@ -92,11 +87,11 @@ export function OneTimePanel({ state, onRefundPad }: RefundablePanelProps) {
         label={t('buildings.duck')}
         icon="heart"
         owned={buildings.pondDuck}
-        cost={DUCK_COST}
+        cost={buildingsConfig.prices.duck}
         stationId={DUCK_STATION_ID}
         description={t('buildings.duckDescription')}
         padLabel={t('buildings.duckPad', {
-          cost: formatCurrency(DUCK_COST),
+          cost: formatCurrency(buildingsConfig.prices.duck),
         })}
         bank={state.purchaseBanks[DUCK_STATION_ID] ?? 0}
         onRefundPad={onRefundPad}
@@ -106,11 +101,11 @@ export function OneTimePanel({ state, onRefundPad }: RefundablePanelProps) {
         label={t('buildings.fish')}
         icon="heart"
         owned={buildings.pondFish}
-        cost={FISH_COST}
+        cost={buildingsConfig.prices.fish}
         stationId={FISH_STATION_ID}
         description={t('buildings.fishDescription')}
         padLabel={t('buildings.fishPad', {
-          cost: formatCurrency(FISH_COST),
+          cost: formatCurrency(buildingsConfig.prices.fish),
         })}
         bank={state.purchaseBanks[FISH_STATION_ID] ?? 0}
         onRefundPad={onRefundPad}

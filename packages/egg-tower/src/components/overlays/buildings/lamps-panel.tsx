@@ -4,7 +4,8 @@ import { Badge, Icon, Progress } from '@maw/ui-lib';
 import { formatCurrency } from '@maw/utils/formatter';
 import { BankedPadRefund, SectionCard } from '#/components/overlays/shared';
 import type { RefundablePanelProps } from '#/components/overlays/upgrade-list';
-import { LAMP_POSTS, LAMP_PRICE } from '#/game';
+import { buildingsConfig } from '#/config';
+import { LAMP_POSTS } from '#/game/progression';
 import { useTranslations } from '#/i18n/use-translations';
 import { LAMP_STATION_IDS } from './constants';
 
@@ -40,15 +41,15 @@ function LampRow({
       {owned ? null : (
         <>
           <Progress
-            value={Math.min(bank, LAMP_PRICE)}
-            max={LAMP_PRICE}
+            value={Math.min(bank, buildingsConfig.prices.lamp)}
+            max={buildingsConfig.prices.lamp}
             aria-label={t('buildings.lampPad', {
-              cost: formatCurrency(LAMP_PRICE),
+              cost: formatCurrency(buildingsConfig.prices.lamp),
             })}
           />
           <span className="text-muted-foreground text-xs">
             {t('buildings.lampPad', {
-              cost: formatCurrency(LAMP_PRICE),
+              cost: formatCurrency(buildingsConfig.prices.lamp),
             })}
           </span>
           <BankedPadRefund

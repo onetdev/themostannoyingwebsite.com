@@ -1,7 +1,8 @@
+import { simulationConfig } from '#/config';
 import { buildNavGrid, NAV_WALK, planPath } from '#/game/nav';
 import type { GameState, Vec2 } from '#/game/types';
 import { buildSurfaceMap } from '#/game/world';
-import { resolveWorkerPositionForState, WORKER_RADIUS } from './collision';
+import { resolveWorkerPositionForState } from './collision';
 
 export function setWorkerTarget(state: GameState, target: Vec2): GameState {
   if (!Number.isFinite(target.x) || !Number.isFinite(target.z)) {
@@ -16,7 +17,7 @@ export function setWorkerTarget(state: GameState, target: Vec2): GameState {
     resolved,
     {
       mask: NAV_WALK,
-      clearance: WORKER_RADIUS,
+      clearance: simulationConfig.worker.radius,
     },
   );
   return {

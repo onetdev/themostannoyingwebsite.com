@@ -1,10 +1,11 @@
 /**
  * @jest-environment jsdom
  */
-import '@testing-library/jest-dom';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { createInitialState, GOALS, TOTAL_GOALS } from '#/game';
+import { createInitialState } from '#/game';
+import { GOALS, TOTAL_GOALS } from '#/game/goals';
 import { GoalsPanel } from './goals-panel';
+import '@testing-library/jest-dom';
 
 jest.mock('use-intl', () => ({
   useTranslations: () => (key: string, values?: Record<string, unknown>) =>

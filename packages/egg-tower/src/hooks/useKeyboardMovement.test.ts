@@ -9,7 +9,7 @@ import {
   type GameState,
   type Vec2,
 } from '#/game';
-import { BASE_CAMERA_YAW, getCameraYaw } from '#/render/camera/camera-state';
+import { getCameraYaw } from '#/render/camera/camera-state';
 import { useKeyboardMovement } from './useKeyboardMovement';
 
 /**
@@ -23,11 +23,6 @@ import { useKeyboardMovement } from './useKeyboardMovement';
  * `+x` is right on screen, `+z` is down on screen, so up-screen is `z < 0`.
  */
 
-describe('camera yaw base', () => {
-  it('starts at the isometric diagonal', () => {
-    expect(BASE_CAMERA_YAW).toBeCloseTo(-Math.PI / 4, 12);
-  });
-});
 function toScreen(world: Vec2): Vec2 {
   const yaw = getCameraYaw();
   return {

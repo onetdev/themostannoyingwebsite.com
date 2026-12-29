@@ -1,10 +1,5 @@
-import {
-  FARM_LAYOUT,
-  POND_FEED_COOLDOWN_SECONDS,
-  POND_FEED_CRUMB_COUNT,
-  POND_FEED_DWELL_SECONDS,
-  POND_FEED_RADIUS,
-} from '#/game/config';
+import { farmConfig } from '#/config';
+import { FARM_LAYOUT } from '#/game/layout/positions';
 import type { GameState, SimulationEvent } from '#/game/types';
 
 /**
@@ -25,7 +20,7 @@ export function updatePondFeeding(
     Math.hypot(
       worker.x - FARM_LAYOUT.pondFeed.x,
       worker.z - FARM_LAYOUT.pondFeed.z,
-    ) <= POND_FEED_RADIUS;
+    ) <= farmConfig.pond.feedRadius;
   if (
     !isUnlocked ||
     !isAtSpot ||
@@ -37,16 +32,16 @@ export function updatePondFeeding(
     return;
   }
   pondFeed.elapsed += dt;
-  if (pondFeed.elapsed < POND_FEED_DWELL_SECONDS) {
+  if (pondFeed.elapsed < farmConfig.pond.feedDwellSeconds) {
     return;
   }
   worker.carriedWheat = Math.max(0, worker.carriedWheat - 1);
   pondFeed.elapsed = 0;
-  pondFeed.cooldown = POND_FEED_COOLDOWN_SECONDS;
+  pondFeed.cooldown = farmConfig.pond.feedCooldownSeconds;
   events.push({
     type: 'pond-fed',
     x: FARM_LAYOUT.pondFeed.x,
     z: FARM_LAYOUT.pondFeed.z,
-    count: POND_FEED_CRUMB_COUNT,
+    count: farmConfig.pond.feedCrumbCount,
   });
 }

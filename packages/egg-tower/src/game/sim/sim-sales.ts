@@ -1,9 +1,5 @@
-import {
-  FARM_LAYOUT,
-  getDerivedStats,
-  QUEUE_STAND,
-  STAR_BONUS_MULTIPLIER,
-} from '#/game/config';
+import { economyConfig } from '#/config';
+import { getDerivedStats } from '#/game/derived-stats';
 import {
   applySaleProceeds,
   getProductSalePrice,
@@ -14,6 +10,7 @@ import {
   getStandProduct,
   takeStandProduct,
 } from '#/game/economy/goods';
+import { FARM_LAYOUT, QUEUE_STAND } from '#/game/layout/positions';
 import type {
   CustomerState,
   GameState,
@@ -298,7 +295,7 @@ export function sellToCustomer({
   });
   customer.remaining = getOrderRemaining(customer.order);
 
-  const multiplier = customer.isStar ? STAR_BONUS_MULTIPLIER : 1;
+  const multiplier = customer.isStar ? economyConfig.starBonusMultiplier : 1;
   const derived = getDerivedStats(state.upgrades);
   const gross = roundCurrency(
     result.sold.reduce(

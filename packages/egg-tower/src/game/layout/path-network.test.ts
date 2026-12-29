@@ -1,11 +1,6 @@
-import { getDerivedStats, MAX_STEP_SECONDS } from '#/game/config';
-import { getActiveObstacles } from '#/game/sim/collision';
-import { createInitialState, stepSimulation } from '#/game/sim/simulation';
-import { IDLE_INPUT as IDLE, place, withBarn } from '#/game/test-helpers';
-import type { GameState, Vec2 } from '#/game/types';
+import { clockConfig, weaselsConfig } from '#/config';
+import { getDerivedStats } from '#/game/derived-stats';
 import {
-  AUTOMATION_DEFINITIONS,
-  AUTOMATION_ORDER,
   FARM_LAYOUT,
   getBarnPoint,
   getBarnSiloPoint,
@@ -14,8 +9,12 @@ import {
   getTrashPoint,
   getWheatFieldActionPoint,
   STATION_POINTS,
-  WEASEL_FIRST_INTERVAL,
-} from '..';
+} from '#/game/layout/positions';
+import { AUTOMATION_DEFINITIONS, AUTOMATION_ORDER } from '#/game/progression';
+import { getActiveObstacles } from '#/game/sim/collision';
+import { createInitialState, stepSimulation } from '#/game/sim/simulation';
+import { IDLE_INPUT as IDLE, place, withBarn } from '#/game/test-helpers';
+import type { GameState, Vec2 } from '#/game/types';
 import {
   arePathsConnected,
   FARM_PATH_PATCHES,
@@ -137,7 +136,7 @@ describe('farm dirt path network', () => {
     const fresh = withBarnBuilt(createInitialState());
     const state: GameState = {
       ...fresh,
-      nextWeaselTimer: WEASEL_FIRST_INTERVAL,
+      nextWeaselTimer: weaselsConfig.firstIntervalSeconds,
       automation: {
         autoCollector: true,
         autoCook: true,
@@ -164,7 +163,7 @@ describe('farm dirt path network', () => {
     // machine and may drive off-dirt to reach the wheat rows.
     const dirtOnlyRoles = AUTOMATION_ORDER.filter((id) => id !== 'cat');
     for (let tick = 0; tick < 160; tick += 1) {
-      current = stepSimulation(current, IDLE, MAX_STEP_SECONDS);
+      current = stepSimulation(current, IDLE, clockConfig.maxStepSeconds);
       for (const id of dirtOnlyRoles) {
         const employee =
           current.employees[id as keyof typeof current.employees];

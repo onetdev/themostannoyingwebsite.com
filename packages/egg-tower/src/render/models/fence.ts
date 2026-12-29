@@ -1,10 +1,10 @@
 import {
-  FARM_BOUNDS,
   FENCE_STRIP_TILES,
   PERIMETER_FENCE_RUNS,
   type TileRect,
   tileRectToWorld,
 } from '#/game';
+import { FARM_BOUNDS } from '#/game/layout/positions';
 import { addMesh } from '#/render/core/mesh';
 import type { FarmWorld } from '#/render/core/world';
 

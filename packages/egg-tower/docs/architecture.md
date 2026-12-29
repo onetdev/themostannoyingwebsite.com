@@ -25,6 +25,9 @@ egg-tower/
       progress/            progress drawer parts (charts, funnels, fate bar, stat tiles)
   hooks/                   React hooks (input, fullscreen, cheats, preload, titles, achievements)
   stores/                  Zustand stores (farm save + volume settings)
+  config/                  focused config modules (clock, economy, buildings, production, farm,
+                           customers, truck, weasels, simulation, world, persistence, ui, render)
+                           exported through the `#/config` barrel
   utils/                   small framework-free helpers
   game/                    pure simulation, no React or WebGL imports
     index.ts               barrel: the only import path other layers need
@@ -42,7 +45,9 @@ egg-tower/
     clock/                 normalized timeOfDay clock, day counter, phases, sleep
     world/                 authored surface matrix (grass/dirt/path_with_rocks/sidewalk/road/water) + base permissions
     nav/                   unified cell nav grid (permissions, A*, nearest walkable, vehicle conflict) + subgrid actor navigator
-    config/                balance constants, layout, progression tables, derived stats, goal ladder (`goals.ts`)
+    derived-stats.ts       formulas and derived stat helpers over config values
+    loans.ts               loan offer table
+    progression.ts         upgrade/automation tables and helpers
     layout/                1×1 tile grid helpers, authored tile map, off-grid ColliderBoxes, dirt path network
     economy/               money/loans/payroll helpers, day ledger, generic goods stock helpers
     sim/                   simulation tick and subsystems
@@ -162,7 +167,7 @@ egg-tower/
   of the half circle sits flush on the frame bottom.
 - Sky & backdrop: `render/sky/sky-dome.ts` draws a one-draw-call gradient dome;
   `render/world/water.ts` is the surrounding backdrop plane just below the
-  island (`-(ISLAND_HEIGHT + 0.35)`), driven each frame by the same lighting
+  island (`-(renderConfig.world.islandHeight + 0.35)`), driven each frame by the same lighting
   curve (`updateEnvironmentBackdrop`): bright sea blue by day, near-black navy
   with a procedural starfield at night. `core/day-night.ts` is the pure
   palette/sun-arc curve (30° tilt off zenith, east→west) that drives the dome,
@@ -229,7 +234,7 @@ egg-tower/
   bars, smoke puffs, zzz, the sign sprite, customer marks, the weasel burrow,
   the wheat field) and placeholder slots for authored nodes. A failed load
   leaves the slot empty.
-- Cache busting: `GLB_MODEL_VERSION` in `render/glb/gltf.ts` is appended to
+- Cache busting: `renderConfig.glb.version` is appended to
   every GLB URL; bump it whenever models are re-exported.
 - Source of truth: `packages/egg-tower/assets/source/models.blend` holds one
   Blender scene per GLB (`coop-l1`, `worker`, ...). Objects are stored as
@@ -293,7 +298,7 @@ egg-tower/
   `game/layout/spatial.ts` / `game/layout/fences.ts` and the seed-driven island
   layout in `game/layout/island-layout.ts` are the single source of truth for
   buildings, pads, paths, fences, gates, apron and decor. The exported map
-  uses `DEFAULT_ISLAND_SEED`.
+  uses `worldConfig.defaultIslandSeed`.
 - `src/map/map-document.ts` turns those descriptors into a
   pure cell list (no coordinates of its own); `map-svg.ts` renders it at 100 px
   per tile.
@@ -316,11 +321,11 @@ egg-tower/
 ## Checklist: adding a new upgrade track
 
 1. Add the id to `UPGRADE_ORDER` and an entry to `UPGRADE_DEFINITIONS`
-   (`game/config/progression.ts`).
+   (`game/progression.ts`).
 2. Add a pad tile to `PAD_TILES` in `game/layout/tile-map.ts`; pads do not own
    dirt tiles (employees snap to the nearest authored dirt strip at runtime).
 3. Add the localized title to `en.ts` under `station.upgrades`.
-4. Use the track's derived stat in `getDerivedStats` (`game/config/stats.ts`)
+4. Use the track's derived stat in `getDerivedStats` (`game/derived-stats.ts`)
    and in the relevant simulation subsystem.
 5. If the track unlocks a physical prop, add a tile in `UPGRADE_PROP_TILES`
    (`game/layout/tile-map.ts`) and a builder/visibility entry in
@@ -333,7 +338,7 @@ egg-tower/
 ## Checklist: adding a new automation role
 
 1. Add the id to `AUTOMATION_ORDER` and `AUTOMATION_DEFINITIONS`
-   (`game/config/progression.ts`).
+   (`game/progression.ts`).
 2. Add the pad tile and `PURCHASE_PAD_POSITIONS` entry; add the localized
    title under `station.automation`.
 3. Add the employee to `AutomationState`/`EmployeeState` (`game/types.ts`),
@@ -346,4 +351,4 @@ egg-tower/
    `render/glb/glb-bindings.ts`) so the role is rendered.
 6. Add or update the scene in `assets/source/models.blend` if the role
    has an authored model, run `pnpm run models:export`, bump
-   `GLB_MODEL_VERSION`, and add any required nodes to the verifier contracts.
+   `renderConfig.glb.version`, and add any required nodes to the verifier contracts.

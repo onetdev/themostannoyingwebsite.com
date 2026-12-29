@@ -29,14 +29,13 @@ import {
   faWheatAwn,
   type IconDefinition,
 } from '@fortawesome/free-solid-svg-icons';
+import type { PurchaseStation, PurchaseStationKind } from '#/game';
 import {
   type AUTOMATION_ORDER,
   automationIdForStationId,
-  type PurchaseStation,
-  type PurchaseStationKind,
   type UpgradeId,
   upgradeIdForStationId,
-} from '#/game';
+} from '#/game/progression';
 
 export type PadTone = 'upgrade' | 'build' | 'storage' | 'crew' | 'action';
 

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { renderConfig } from '#/config';
 import {
   FARM_MAP_TILE_EXTENTS,
   TILE_SIZE,
@@ -6,7 +7,6 @@ import {
   tileCenterZ,
 } from '#/game';
 import type { FarmWorld } from '#/render/core/world';
-import { GROUND_DEPTH, GROUND_WIDTH } from '#/render/core/world';
 import {
   GRID_LABEL_CELL_PIXELS,
   GRID_LABEL_FONT,
@@ -127,7 +127,11 @@ export function createGrid(world: FarmWorld, parent: THREE.Group): THREE.Mesh {
   const mesh = new THREE.Mesh(geometries.ground, material);
   mesh.rotation.x = -Math.PI / 2;
   mesh.position.set(cx, GRID_Y, cz);
-  mesh.scale.set(width / GROUND_WIDTH, depth / GROUND_DEPTH, 1);
+  mesh.scale.set(
+    width / renderConfig.world.groundWidth,
+    depth / renderConfig.world.groundDepth,
+    1,
+  );
   parent.add(mesh);
   return mesh;
 }
@@ -183,7 +187,11 @@ export function createGridLabels(
   const mesh = new THREE.Mesh(geometries.ground, material);
   mesh.rotation.x = -Math.PI / 2;
   mesh.position.set(cx, GRID_LABEL_Y, cz);
-  mesh.scale.set(width / GROUND_WIDTH, depth / GROUND_DEPTH, 1);
+  mesh.scale.set(
+    width / renderConfig.world.groundWidth,
+    depth / renderConfig.world.groundDepth,
+    1,
+  );
   mesh.renderOrder = 2;
   mesh.visible = false;
   parent.add(mesh);

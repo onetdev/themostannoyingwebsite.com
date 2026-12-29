@@ -1,25 +1,21 @@
+import { clampInt, isRecord, readNonNegative } from '@maw/utils/sanitize';
 import {
-  AUTOMATION_ORDER,
-  type AutomationId,
-  BREAD_CAPACITY,
-  DAIRY_MAX_LEVEL,
-  DAIRY_PRODUCT_CAPACITY,
-  EGG_ROT_SECONDS,
-  FARM_LAYOUT,
-  FLOUR_CAPACITY,
+  buildingsConfig,
+  economyConfig,
+  farmConfig,
+  productionConfig,
+} from '#/config';
+import {
   type getDerivedStats,
   getEmployeeCarryCapacity,
   getMilkStorageCapacity,
-  getQueueSlot,
   getSiloCapacity,
   getTrashCapacity,
   getWheatClumpPositions,
-  MAX_COWS,
-  POND_FEED_COOLDOWN_SECONDS,
-  SILO_MAX_LEVEL,
-  TRASH_MAX_LEVEL,
-} from '#/game/config';
+} from '#/game/derived-stats';
 import { roundCurrency } from '#/game/economy';
+import { FARM_LAYOUT, getQueueSlot } from '#/game/layout/positions';
+import { AUTOMATION_ORDER, type AutomationId } from '#/game/progression';
 import type {
   BuildingsState,
   CustomerState,
@@ -31,7 +27,6 @@ import type {
   UpgradeLevels,
   WheatClumpState,
 } from '#/game/types';
-import { clampInt, isRecord, readNonNegative } from './values';
 
 function readEmployee(raw: unknown, fallback: EmployeeState): EmployeeState {
   if (!isRecord(raw)) {
@@ -44,7 +39,7 @@ function readEmployee(raw: unknown, fallback: EmployeeState): EmployeeState {
     carriedRotten: readNonNegative(raw.carriedRotten),
     carriedRotTimer: Math.min(
       readNonNegative(raw.carriedRotTimer),
-      EGG_ROT_SECONDS,
+      economyConfig.rot.eggSeconds,
     ),
     carriedWheat: readNonNegative(raw.carriedWheat),
     carriedMilk: readNonNegative(raw.carriedMilk),
@@ -174,64 +169,76 @@ export function readKitchen(
       ),
     ),
     cookTimer: readNonNegative(raw.cookTimer),
-    rawRotTimer: Math.min(readNonNegative(raw.rawRotTimer), EGG_ROT_SECONDS),
+    rawRotTimer: Math.min(
+      readNonNegative(raw.rawRotTimer),
+      economyConfig.rot.eggSeconds,
+    ),
     cookedRotTimer: Math.min(
       readNonNegative(raw.cookedRotTimer),
-      EGG_ROT_SECONDS,
+      economyConfig.rot.eggSeconds,
     ),
-    flour: Math.min(Math.floor(readNonNegative(raw.flour)), FLOUR_CAPACITY),
+    flour: Math.min(
+      Math.floor(readNonNegative(raw.flour)),
+      productionConfig.flourCapacity,
+    ),
     flourRotten: Math.min(
       Math.floor(readNonNegative(raw.flourRotten)),
-      FLOUR_CAPACITY,
+      productionConfig.flourCapacity,
     ),
-    bread: Math.min(Math.floor(readNonNegative(raw.bread)), BREAD_CAPACITY),
+    bread: Math.min(
+      Math.floor(readNonNegative(raw.bread)),
+      productionConfig.breadCapacity,
+    ),
     milk: Math.min(
       Math.floor(readNonNegative(raw.milk)),
-      DAIRY_PRODUCT_CAPACITY,
+      buildingsConfig.dairy.productCapacity,
     ),
     milkRotten: Math.min(
       Math.floor(readNonNegative(raw.milkRotten)),
-      DAIRY_PRODUCT_CAPACITY,
+      buildingsConfig.dairy.productCapacity,
     ),
     cheese: Math.min(
       Math.floor(readNonNegative(raw.cheese)),
-      DAIRY_PRODUCT_CAPACITY,
+      buildingsConfig.dairy.productCapacity,
     ),
     butter: Math.min(
       Math.floor(readNonNegative(raw.butter)),
-      DAIRY_PRODUCT_CAPACITY,
+      buildingsConfig.dairy.productCapacity,
     ),
     breadRotten: Math.min(
       Math.floor(readNonNegative(raw.breadRotten)),
-      BREAD_CAPACITY,
+      productionConfig.breadCapacity,
     ),
     cheeseRotten: Math.min(
       Math.floor(readNonNegative(raw.cheeseRotten)),
-      DAIRY_PRODUCT_CAPACITY,
+      buildingsConfig.dairy.productCapacity,
     ),
     butterRotten: Math.min(
       Math.floor(readNonNegative(raw.butterRotten)),
-      DAIRY_PRODUCT_CAPACITY,
+      buildingsConfig.dairy.productCapacity,
     ),
     bakeTimer: readNonNegative(raw.bakeTimer),
     churnTimer: readNonNegative(raw.churnTimer),
     millTimer: readNonNegative(raw.millTimer),
     flourRotTimer: Math.min(
       readNonNegative(raw.flourRotTimer),
-      EGG_ROT_SECONDS,
+      economyConfig.rot.eggSeconds,
     ),
     breadRotTimer: Math.min(
       readNonNegative(raw.breadRotTimer),
-      EGG_ROT_SECONDS,
+      economyConfig.rot.eggSeconds,
     ),
-    milkRotTimer: Math.min(readNonNegative(raw.milkRotTimer), EGG_ROT_SECONDS),
+    milkRotTimer: Math.min(
+      readNonNegative(raw.milkRotTimer),
+      economyConfig.rot.eggSeconds,
+    ),
     cheeseRotTimer: Math.min(
       readNonNegative(raw.cheeseRotTimer),
-      EGG_ROT_SECONDS,
+      economyConfig.rot.eggSeconds,
     ),
     butterRotTimer: Math.min(
       readNonNegative(raw.butterRotTimer),
-      EGG_ROT_SECONDS,
+      economyConfig.rot.eggSeconds,
     ),
   };
 }
@@ -264,8 +271,12 @@ export function readBuildings(
     milkStorage1: raw.milkStorage1 === true,
     milkStorage2: raw.milkStorage2 === true,
   };
-  const siloLevel = clampInt(siloRaw.level, 1, SILO_MAX_LEVEL);
-  const trashLevel = clampInt(trashRaw.level, 1, TRASH_MAX_LEVEL);
+  const siloLevel = clampInt(siloRaw.level, 1, buildingsConfig.silo.maxLevel);
+  const trashLevel = clampInt(
+    trashRaw.level,
+    1,
+    buildingsConfig.trash.maxLevel,
+  );
   return {
     chickenArea: raw.chickenArea === true,
     chickenBank: roundCurrency(readNonNegative(raw.chickenBank)),
@@ -287,12 +298,12 @@ export function readBuildings(
     },
     dairy: {
       built: dairyRaw.built === true,
-      cows: clampInt(dairyRaw.cows, 0, MAX_COWS),
+      cows: clampInt(dairyRaw.cows, 0, buildingsConfig.dairy.maxCows),
       milk: Math.min(
         readNonNegative(dairyRaw.milk),
         getMilkStorageCapacity(storageFlags),
       ),
-      level: clampInt(dairyRaw.level, 1, DAIRY_MAX_LEVEL),
+      level: clampInt(dairyRaw.level, 1, buildingsConfig.dairy.maxLevel),
       bank: roundCurrency(readNonNegative(dairyRaw.bank)),
       fillTimer: readNonNegative(dairyRaw.fillTimer),
     },
@@ -318,7 +329,7 @@ export function readPondFeed(raw: unknown): PondFeedState {
     elapsed: readNonNegative(raw.elapsed),
     cooldown: Math.min(
       readNonNegative(raw.cooldown),
-      POND_FEED_COOLDOWN_SECONDS,
+      farmConfig.pond.feedCooldownSeconds,
     ),
   };
 }

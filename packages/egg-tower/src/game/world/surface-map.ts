@@ -1,6 +1,6 @@
+import { worldConfig } from '#/config';
 import type { TilePoint, TileRect } from '#/game/layout/grid';
 import {
-  DEFAULT_ISLAND_SEED,
   generateIslandLayout,
   getApronCells,
   getCustomerAreaRects,
@@ -169,7 +169,7 @@ function paintDirtPaths(cells: Map<string, SurfaceType>): void {
  * painted over it.
  */
 export function buildSurfaceMap(
-  seed: number | IslandLayout = DEFAULT_ISLAND_SEED,
+  seed: number | IslandLayout = worldConfig.defaultIslandSeed,
 ): SurfaceMap {
   const layout = typeof seed === 'number' ? generateIslandLayout(seed) : seed;
   const cells = new Map<string, SurfaceType>();

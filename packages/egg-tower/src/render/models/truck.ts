@@ -1,12 +1,10 @@
 import * as THREE from 'three';
+import { truckConfig } from '#/config';
+import { type GameState, getPickupTruckLoad } from '#/game';
 import {
-  type GameState,
-  getPickupTruckLoad,
-  PICKUP_TRUCK_CAPACITY,
   PICKUP_TRUCK_GATE_Z,
-  PICKUP_TRUCK_MAX_WAIT_SECONDS,
   PICKUP_TRUCK_PARKED_FACING,
-} from '#/game';
+} from '#/game/progression';
 import { addMesh } from '#/render/core/mesh';
 import {
   createProgressBar,
@@ -219,7 +217,7 @@ export function syncTruck(view: TruckView, state: GameState): void {
 
   // Subtle suspension bob + wheel spin while driving.
   const load = getPickupTruckLoad(truck);
-  const loadRatio = Math.min(1, load / PICKUP_TRUCK_CAPACITY);
+  const loadRatio = Math.min(1, load / truckConfig.capacity);
   const driving = truck.phase === 'arriving' || truck.phase === 'leaving';
   if (driving) {
     const spin = state.elapsed * 14;
@@ -239,7 +237,7 @@ export function syncTruck(view: TruckView, state: GameState): void {
 
   // Loading progress bar appears while parked/loading; flashes full as the
   // bed fills up before the truck drives off. A departure countdown bar drains
-  // directly beneath it over PICKUP_TRUCK_MAX_WAIT_SECONDS, turning amber then
+  // directly beneath it over truckConfig.maxWaitSeconds, turning amber then
   // red as the window closes.
   const loading = truck.phase === 'parked' || truck.phase === 'loading';
   if (!loading) {
@@ -254,7 +252,7 @@ export function syncTruck(view: TruckView, state: GameState): void {
   });
   const waited =
     truck.phase === 'loading'
-      ? Math.max(0, truck.phaseTimer / PICKUP_TRUCK_MAX_WAIT_SECONDS)
+      ? Math.max(0, truck.phaseTimer / truckConfig.maxWaitSeconds)
       : 0;
   updateWorldBar(view.departure, waited, 'drain', {
     elapsed: state.elapsed,

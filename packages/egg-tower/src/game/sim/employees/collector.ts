@@ -1,11 +1,11 @@
+import { simulationConfig } from '#/config';
 import {
-  getCoopFrontPoint,
   getDerivedStats,
   getEmployeeCarryCapacity,
-} from '#/game/config';
+} from '#/game/derived-stats';
+import { getCoopFrontPoint } from '#/game/layout/positions';
 import type { EmployeeStep } from '#/game/sim/sim-employees';
 import {
-  ACTION_PAUSE,
   employeeSpace,
   employeeSpeed,
   hasReached,
@@ -93,7 +93,7 @@ function deliverToKitchen(
 
 function nextCollectorGoal(state: GameState, employee: EmployeeState): void {
   setEmployeeGoal(employee, 'deliver-kitchen');
-  employee.timer = ACTION_PAUSE;
+  employee.timer = simulationConfig.employees.actionPauseSeconds;
   setDestination(employee, kitchenPoint(), state);
 }
 
@@ -151,12 +151,12 @@ const stepCollectorDelivering: EmployeeStep = (state, employee, dt, events) => {
       employee.carriedRaw > 0 ? 'deliver-kitchen' : 'idle',
     );
     if (employee.carriedRaw > 0) {
-      employee.timer = ACTION_PAUSE;
+      employee.timer = simulationConfig.employees.actionPauseSeconds;
     }
     return;
   }
   setEmployeeGoal(employee, 'idle');
-  employee.timer = ACTION_PAUSE;
+  employee.timer = simulationConfig.employees.actionPauseSeconds;
 };
 
 export function stepCollector(

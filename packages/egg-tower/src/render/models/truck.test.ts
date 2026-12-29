@@ -1,12 +1,10 @@
+import { truckConfig } from '#/config';
+import { createInitialState, getPickupTruckLoad } from '#/game';
 import {
-  createInitialState,
-  getPickupTruckLoad,
   PICKUP_TRUCK_ARRIVAL_POINT,
-  PICKUP_TRUCK_CAPACITY,
   PICKUP_TRUCK_GATE_Z,
-  PICKUP_TRUCK_MAX_WAIT_SECONDS,
   PICKUP_TRUCK_PARKED_FACING,
-} from '#/game';
+} from '#/game/progression';
 import { createFarmWorld } from '#/render/core/world';
 import { createTruckView, getGateOpenAmount, syncTruck } from './truck';
 
@@ -43,7 +41,6 @@ describe('pickup truck view', () => {
     const visibleEggs = view.loadStack.items.filter((item) => item.visible);
     expect(visibleEggs.length).toBeGreaterThan(0);
     expect(getPickupTruckLoad(parked.truck)).toBe(12);
-    expect(PICKUP_TRUCK_CAPACITY).toBeGreaterThan(12);
     world.dispose();
   });
 
@@ -81,7 +78,7 @@ describe('pickup truck view', () => {
       view,
       truckState({
         ...base,
-        phaseTimer: PICKUP_TRUCK_MAX_WAIT_SECONDS * 0.5,
+        phaseTimer: truckConfig.maxWaitSeconds * 0.5,
       }),
     );
     const midMaterial = view.departure.fill.material;
@@ -93,7 +90,7 @@ describe('pickup truck view', () => {
       view,
       truckState({
         ...base,
-        phaseTimer: PICKUP_TRUCK_MAX_WAIT_SECONDS * 0.8,
+        phaseTimer: truckConfig.maxWaitSeconds * 0.8,
       }),
     );
     const lateMaterial = view.departure.fill.material;

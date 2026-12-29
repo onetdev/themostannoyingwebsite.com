@@ -1,11 +1,10 @@
+import { worldConfig } from '#/config';
 import {
   buildSurfaceMap,
   cellKey,
   type SurfaceMap,
 } from '#/game/world/surface-map';
 import {
-  APRON_TREE_CHANCE,
-  DEFAULT_ISLAND_SEED,
   FARM_ROW_COUNT,
   generateIslandLayout,
   getApronCells,
@@ -56,7 +55,7 @@ describe('seed-driven island layout', () => {
     expect(a).toEqual(b);
     const separateCall = generateIslandLayout();
     expect(separateCall).toEqual(generateIslandLayout());
-    expect(separateCall.seed).toBe(DEFAULT_ISLAND_SEED);
+    expect(separateCall.seed).toBe(worldConfig.defaultIslandSeed);
   });
 
   it('generates different outlines for different seeds (sanity sample)', () => {
@@ -71,7 +70,7 @@ describe('seed-driven island layout', () => {
   });
 
   it('keeps every per-row depth within 0..MAX_APRON_DEPTH and road depth in range', () => {
-    for (const seed of [DEFAULT_ISLAND_SEED, 7, 101, 0x12345678]) {
+    for (const seed of [worldConfig.defaultIslandSeed, 7, 101, 0x12345678]) {
       const layout = generateIslandLayout(seed);
       expect(layout.westDepths).toHaveLength(FARM_ROW_COUNT);
       expect(layout.eastDepths).toHaveLength(FARM_ROW_COUNT);
@@ -104,7 +103,7 @@ describe('seed-driven island layout', () => {
   });
 
   it('places every plant on an apron cell of its own side, never inside the farm or road', () => {
-    for (const seed of [DEFAULT_ISLAND_SEED, 11, 222, 3333]) {
+    for (const seed of [worldConfig.defaultIslandSeed, 11, 222, 3333]) {
       const layout = generateIslandLayout(seed);
       const apronKeys = new Set(
         getApronCells(layout).map((cell) => `${cell.tx},${cell.tz}`),
@@ -135,13 +134,15 @@ describe('seed-driven island layout', () => {
   });
 
   it('plants roughly half of the apron cells, mostly shrubs with occasional trees', () => {
-    const layout = generateIslandLayout(DEFAULT_ISLAND_SEED);
+    const layout = generateIslandLayout(worldConfig.defaultIslandSeed);
     const apron = getApronCells(layout).length;
     expect(layout.plants.length).toBeGreaterThan(0);
     expect(layout.plants.length / apron).toBeGreaterThan(0.3);
     expect(layout.plants.length / apron).toBeLessThan(0.7);
     const trees = layout.plants.filter((plant) => plant.kind === 'tree').length;
-    expect(trees / layout.plants.length).toBeLessThan(APRON_TREE_CHANCE + 0.1);
+    expect(trees / layout.plants.length).toBeLessThan(
+      worldConfig.apronTreeChance + 0.1,
+    );
     expect(trees).toBeGreaterThanOrEqual(1);
   });
 
@@ -216,7 +217,16 @@ function expectApronRowDepth(
 }
 
 describe('surface map connectivity (the island stays one 4-connected piece)', () => {
-  const seeds = [DEFAULT_ISLAND_SEED, 1, 2, 3, 17, 256, 9999, 0xabcdef];
+  const seeds = [
+    worldConfig.defaultIslandSeed,
+    1,
+    2,
+    3,
+    17,
+    256,
+    9999,
+    0xabcdef,
+  ];
 
   it('4-connects every occupied cell to the farm yard', () => {
     for (const seed of seeds) {
@@ -253,8 +263,8 @@ describe('surface map connectivity (the island stays one 4-connected piece)', ()
   });
 
   it('ends the island flush at the road outer edge (no cells beyond the road, no south grass strip)', () => {
-    const layout = generateIslandLayout(DEFAULT_ISLAND_SEED);
-    const map = buildSurfaceMap(DEFAULT_ISLAND_SEED);
+    const layout = generateIslandLayout(worldConfig.defaultIslandSeed);
+    const map = buildSurfaceMap(worldConfig.defaultIslandSeed);
     const rects = getCustomerAreaRects(layout);
     const roadBottom = rects.road.tz + rects.road.td;
     for (const key of map.cells.keys()) {

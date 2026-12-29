@@ -1,4 +1,5 @@
-import { getDerivedStats, MAX_STEP_SECONDS } from '#/game/config';
+import { clockConfig } from '#/config';
+import { getDerivedStats } from '#/game/derived-stats';
 import { place, stepMany, withBarn } from '#/game/test-helpers';
 import type { CustomerState, GameState, ProductId } from '#/game/types';
 import { createInitialState } from './create-state';
@@ -180,7 +181,7 @@ describe('customer patience and partial orders', () => {
     const ticked = stepSimulation(
       near,
       { move: { x: 0, z: 0 } },
-      MAX_STEP_SECONDS,
+      clockConfig.maxStepSeconds,
     );
     const front = ticked.market.customers[0];
     expect(front?.anger).toBeGreaterThan(0);

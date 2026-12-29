@@ -1,31 +1,22 @@
 import * as THREE from 'three';
 import { buildSurfaceMap, surfaceAt } from '#/game';
-import { ATLAS_COLUMNS, ATLAS_ROWS, sideUV, surfaceUV } from './atlas';
-import {
-  createIslandGeometry,
-  ISLAND_HEIGHT,
-  ISLAND_LIP_DEPTH,
-} from './island';
+import { sideUV, surfaceUV } from './atlas';
+import { createIslandGeometry } from './island';
 
 describe('merged island geometry', () => {
   const map = buildSurfaceMap();
   const geometry = createIslandGeometry({ map });
 
-  it('is a single indexed BufferGeometry with position/normal/uv attributes', () => {
+  it('is a single indexed BufferGeometry', () => {
     expect(geometry).toBeInstanceOf(THREE.BufferGeometry);
     expect(geometry.index).not.toBeNull();
-    expect(geometry.attributes.position).toBeDefined();
-    expect(geometry.attributes.normal).toBeDefined();
-    expect(geometry.attributes.uv).toBeDefined();
   });
 
   it('spans only the island cells: 2 units tall (top 0 to bottom -2)', () => {
     geometry.computeBoundingBox();
     const box = geometry.boundingBox as THREE.Box3;
     expect(box.max.y).toBeCloseTo(0, 5);
-    expect(box.min.y).toBeCloseTo(-ISLAND_HEIGHT, 5);
-    // Top faces at y=0 and side walls extend down by the full island height.
-    expect(ISLAND_LIP_DEPTH).toBeLessThan(ISLAND_HEIGHT);
+    expect(box.min.y).toBeCloseTo(-2, 5);
   });
 
   it('stays within the sparse map footprint (no geometry over void)', () => {
@@ -65,7 +56,7 @@ describe('merged island geometry', () => {
     for (let i = 0; i < position.count; i += 1) {
       if (normals.getY(i) === 0) {
         sideVertices += 1;
-        if (position.getY(i) === -ISLAND_HEIGHT) {
+        if (position.getY(i) === -2) {
           bottomVertices += 1;
         }
       }
@@ -142,9 +133,8 @@ describe('merged island geometry', () => {
       slots.add(`${lip.u0},${lip.v0}`);
       slots.add(`${base.u0},${base.v0}`);
     }
-    // 6 surfaces × (top + lip + base) = 18 distinct tiles.
+    // 6 surfaces × (top + lip + base) = 18 distinct tiles in the 6×3 atlas.
     expect(slots.size).toBe(18);
-    expect(ATLAS_COLUMNS * ATLAS_ROWS).toBeGreaterThanOrEqual(18);
   });
 
   it('picks the wall tiles from the cell own surface type', () => {

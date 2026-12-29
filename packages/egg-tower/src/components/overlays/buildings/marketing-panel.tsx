@@ -4,7 +4,7 @@ import { Badge, Icon, Progress } from '@maw/ui-lib';
 import { formatCurrency } from '@maw/utils/formatter';
 import { BankedPadRefund, SectionCard } from '#/components/overlays/shared';
 import type { RefundablePanelProps } from '#/components/overlays/upgrade-list';
-import { MARKETING_COST, MARKETING_DURATION } from '#/game';
+import { economyConfig } from '#/config';
 import { useTranslations } from '#/i18n/use-translations';
 import { MARKETING_STATION_ID } from './constants';
 
@@ -45,7 +45,7 @@ export function MarketingPanel({ state, onRefundPad }: RefundablePanelProps) {
         <Badge variant={isActive ? 'default' : 'outline'}>
           {isActive
             ? t('buildings.marketingActive', { seconds: secondsLeft })
-            : formatCurrency(MARKETING_COST)}
+            : formatCurrency(economyConfig.marketing.cost)}
         </Badge>
       </div>
       <p className="text-muted-foreground text-xs">
@@ -54,7 +54,7 @@ export function MarketingPanel({ state, onRefundPad }: RefundablePanelProps) {
       {isActive ? (
         <Progress
           value={secondsLeft}
-          max={MARKETING_DURATION}
+          max={economyConfig.marketing.durationSeconds}
           aria-label={t('buildings.marketingActive', { seconds: secondsLeft })}
         />
       ) : (
@@ -63,15 +63,15 @@ export function MarketingPanel({ state, onRefundPad }: RefundablePanelProps) {
             {t('buildings.marketingIdle')}
           </span>
           <Progress
-            value={Math.min(bank, MARKETING_COST)}
-            max={MARKETING_COST}
+            value={Math.min(bank, economyConfig.marketing.cost)}
+            max={economyConfig.marketing.cost}
             aria-label={t('buildings.marketingPad', {
-              cost: formatCurrency(MARKETING_COST),
+              cost: formatCurrency(economyConfig.marketing.cost),
             })}
           />
           <span className="text-muted-foreground text-xs">
             {t('buildings.marketingPad', {
-              cost: formatCurrency(MARKETING_COST),
+              cost: formatCurrency(economyConfig.marketing.cost),
             })}
           </span>
           <BankedPadRefund

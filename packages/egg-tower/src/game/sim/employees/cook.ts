@@ -1,5 +1,5 @@
+import { simulationConfig } from '#/config';
 import {
-  ARRIVE_DISTANCE,
   employeeSpeed,
   hasReached,
   idle,
@@ -20,7 +20,9 @@ function cookAtWindow(
     return;
   }
   const kitchen = kitchenPoint();
-  if (!hasReached(employee, kitchen, ARRIVE_DISTANCE)) {
+  if (
+    !hasReached(employee, kitchen, simulationConfig.employees.arriveDistance)
+  ) {
     if (!isHeadingTo(employee, kitchen)) {
       setDestination(employee, kitchen, state);
     }

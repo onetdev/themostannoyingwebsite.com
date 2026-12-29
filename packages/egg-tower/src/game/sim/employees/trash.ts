@@ -1,10 +1,10 @@
+import { simulationConfig } from '#/config';
 import {
   distanceBetween,
-  getCoopFrontPoint,
   getEmployeeCarryCapacity,
-} from '#/game/config';
+} from '#/game/derived-stats';
+import { getCoopFrontPoint } from '#/game/layout/positions';
 import {
-  ACTION_PAUSE,
   employeeCarriedTotal,
   employeeSpeed,
   hasReached,
@@ -380,7 +380,7 @@ function stepTrashCollecting(
   pickUpRottenEggs(state, employee, events);
   employee.rottenSource = null;
   setEmployeeGoal(employee, hasTrashLoad(employee) ? 'deliver-trash' : 'idle');
-  employee.timer = ACTION_PAUSE;
+  employee.timer = simulationConfig.employees.actionPauseSeconds;
 }
 
 function stepTrashDelivering(

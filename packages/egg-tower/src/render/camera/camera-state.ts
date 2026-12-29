@@ -1,4 +1,5 @@
 import type * as THREE from 'three';
+import { renderConfig } from '#/config';
 
 /**
  * Shared camera yaw + billboard orientation state.
@@ -9,19 +10,13 @@ import type * as THREE from 'three';
  * updated by the camera rig during a snap animation.
  */
 
-/** Classic isometric yaw around the vertical axis (grid reads as a diamond). */
-export const BASE_CAMERA_YAW = -Math.PI / 4;
-
-/** canvas billboards pitch back by the camera pitch to stay upright facing the rig. */
-export const BILLBOARD_PITCH = -Math.atan(1 / Math.SQRT2);
-
 /**
  * Euler order every billboard must use: yaw first then pitch in the camera's
  * own frame, so a yawed camera sees the sprite upright with no roll.
  */
 export const BILLBOARD_ORDER = 'YXZ' as const;
 
-let currentCameraYaw = BASE_CAMERA_YAW;
+let currentCameraYaw = renderConfig.camera.baseYaw;
 
 interface YawFollower {
   object: THREE.Object3D;
@@ -52,7 +47,12 @@ export function setCameraYaw(yaw: number): void {
 
 /** Applies the billboard rotation for a yaw (pitch + yaw in YXZ order). */
 export function orientBillboard(mesh: THREE.Object3D, yaw: number): void {
-  mesh.rotation.set(BILLBOARD_PITCH, yaw, 0, BILLBOARD_ORDER);
+  mesh.rotation.set(
+    renderConfig.camera.billboardPitch,
+    yaw,
+    0,
+    BILLBOARD_ORDER,
+  );
 }
 
 /** Registers a billboard so it follows future camera yaw changes. */
@@ -70,7 +70,7 @@ export function unregisterBillboard(mesh: THREE.Object3D): void {
 export function resetBillboardRegistry(): void {
   billboards.clear();
   yawFollowers.clear();
-  currentCameraYaw = BASE_CAMERA_YAW;
+  currentCameraYaw = renderConfig.camera.baseYaw;
 }
 
 function orientYawFollower(follower: YawFollower, yaw: number): void {

@@ -1,3 +1,4 @@
+import { clockConfig } from '#/config';
 import {
   applyCheatCode,
   applyIddqdCheat,
@@ -7,7 +8,6 @@ import {
   applyWiredCheat,
   MOTHERLOAD_CHEAT_AMOUNT,
 } from './cheats';
-import { DAY_LENGTH_SECONDS } from './clock';
 import { createInitialState } from './sim/create-state';
 import { stepMany } from './test-helpers';
 
@@ -43,7 +43,7 @@ describe('egg tower cheats', () => {
 
     let current = god;
     for (let day = 0; day < 4; day += 1) {
-      current = stepMany(current, DAY_LENGTH_SECONDS);
+      current = stepMany(current, clockConfig.dayLengthSeconds);
     }
     expect(current.gameOver).toBe(false);
   });

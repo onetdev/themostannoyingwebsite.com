@@ -1,8 +1,5 @@
-import {
-  automationStationId,
-  type PurchaseStationKind,
-  upgradeStationId,
-} from '#/game';
+import { automationStationId, type PurchaseStationKind } from '#/game';
+import { upgradeStationId } from '#/game/progression';
 import {
   BANKING_PAD_PALETTE,
   LOCKED_PAD_PALETTE,

@@ -1,12 +1,5 @@
-import {
-  COW_PRICE,
-  HALF_DAY_SECONDS,
-  LAMP_POSTS,
-  LAMP_PRICE,
-  MARKETING_COST,
-  MARKETING_DURATION,
-  MAX_COWS,
-} from './config';
+import { buildingsConfig, clockConfig, economyConfig } from '#/config';
+import { LAMP_POSTS } from '#/game/progression';
 import { hasActiveLoan, takeLoan } from './economy';
 import { createInitialState } from './sim/create-state';
 import {
@@ -154,13 +147,13 @@ describe('egg tower station registry', () => {
     const pad = findStation(state, 'marketing');
     expect(pad).toMatchObject({
       kind: 'marketing',
-      cost: MARKETING_COST,
+      cost: economyConfig.marketing.cost,
       locked: false,
     });
 
     const active: GameState = {
       ...state,
-      marketingRemaining: MARKETING_DURATION - 1,
+      marketingRemaining: economyConfig.marketing.durationSeconds - 1,
     };
     expect(findStation(active, 'marketing')).toBeUndefined();
 
@@ -176,7 +169,10 @@ describe('egg tower station registry', () => {
     expect(lamps).toHaveLength(LAMP_POSTS.length);
     for (let index = 0; index < LAMP_POSTS.length; index += 1) {
       const pad = findStation(state, `lamp-${index}`);
-      expect(pad).toMatchObject({ kind: 'lamp', cost: LAMP_PRICE });
+      expect(pad).toMatchObject({
+        kind: 'lamp',
+        cost: buildingsConfig.prices.lamp,
+      });
     }
 
     const bought = buyStation(state, 'lamp-3');
@@ -194,13 +190,20 @@ describe('egg tower station registry', () => {
 
     const cattle = withCattleArea(state);
     const pad = findStation(cattle, 'cow');
-    expect(pad).toMatchObject({ kind: 'cow', cost: COW_PRICE, locked: false });
+    expect(pad).toMatchObject({
+      kind: 'cow',
+      cost: buildingsConfig.prices.cow,
+      locked: false,
+    });
 
     const full: GameState = {
       ...cattle,
       buildings: {
         ...cattle.buildings,
-        dairy: { ...cattle.buildings.dairy, cows: MAX_COWS },
+        dairy: {
+          ...cattle.buildings.dairy,
+          cows: buildingsConfig.dairy.maxCows,
+        },
       },
     };
     expect(findStation(full, 'cow')).toBeUndefined();
@@ -241,7 +244,9 @@ describe('egg tower station registry', () => {
 
     const bought = buyStation(state, 'request-truck');
     expect(bought.requestTruckCooldown).toBeGreaterThan(0);
-    expect(bought.requestTruckCooldown).toBeLessThanOrEqual(HALF_DAY_SECONDS);
+    expect(bought.requestTruckCooldown).toBeLessThanOrEqual(
+      clockConfig.dayLengthSeconds / 2,
+    );
     expect(findStation(bought, 'request-truck')).toBeUndefined();
 
     const ready: GameState = { ...bought, requestTruckCooldown: 0 };
@@ -321,7 +326,7 @@ describe('egg tower purchase pad refunds', () => {
     const active = {
       ...state,
       coins: 0,
-      marketingRemaining: MARKETING_DURATION,
+      marketingRemaining: economyConfig.marketing.durationSeconds,
       purchaseBanks: { marketing: 15 },
     };
     expect(findStation(active, 'marketing')).toBeUndefined();

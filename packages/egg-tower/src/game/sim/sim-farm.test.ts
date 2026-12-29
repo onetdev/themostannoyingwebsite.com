@@ -1,15 +1,10 @@
 import {
-  FARM_LAYOUT,
   getCoopEggCapacityForBuildings,
   getDerivedStats,
   getDerivedStatsForState,
   getMilkStorageCapacity,
-  MAX_COWS,
-  MILK_INTERVAL_SECONDS,
-  WEASEL_FIRST_INTERVAL,
-  WHEAT_HAND_PICK_YIELD,
-  WHEAT_PER_CUT,
-} from '#/game/config';
+} from '#/game/derived-stats';
+import { FARM_LAYOUT } from '#/game/layout/positions';
 import { withChickenArea } from '#/game/test-helpers';
 import type { GameState } from '#/game/types';
 import { createInitialState } from './create-state';
@@ -156,9 +151,7 @@ describe('wheat and silo interactions', () => {
     expect(derived.wheatYield).toBe(2);
     const events: never[] = [];
     cutWheatAtWorker(irrigated, events, derived.handPickSeconds + 0.1);
-    expect(irrigated.worker.carriedWheat).toBe(
-      WHEAT_HAND_PICK_YIELD * derived.wheatYield,
-    );
+    expect(irrigated.worker.carriedWheat).toBe(1 * derived.wheatYield);
 
     const fresh = createInitialState();
     const cutter: GameState = {
@@ -167,7 +160,7 @@ describe('wheat and silo interactions', () => {
       worker: { ...fresh.worker, x: clump.x, z: clump.z },
     };
     cutWheatAtWorker(cutter, events, 0.1);
-    expect(cutter.worker.carriedWheat).toBe(WHEAT_PER_CUT * derived.wheatYield);
+    expect(cutter.worker.carriedWheat).toBe(2 * derived.wheatYield);
   });
 
   it('regrows wheat faster around the well', () => {
@@ -224,7 +217,7 @@ describe('wheat and silo interactions', () => {
         worker: { ...base.worker, x: clump.x, z: clump.z },
       };
       cutWheatAtWorker(cutter, [], 0.1);
-      expect(cutter.worker.carriedWheat).toBe(WHEAT_PER_CUT);
+      expect(cutter.worker.carriedWheat).toBe(2);
       const cut = cutter.buildings.wheatField.find(
         (entry) => entry.id === clump.id,
       );
@@ -298,7 +291,7 @@ describe('dairy helpers', () => {
 
   it('produces one milk per cow every 45 seconds while fed', () => {
     const state = withFedDairy(createInitialState(), { cows: 1 });
-    updateDairy(state, MILK_INTERVAL_SECONDS - 0.1);
+    updateDairy(state, 45 - 0.1);
     expect(state.buildings.dairy.milk).toBe(0);
     expect(state.stats.milkProduced).toBe(0);
 
@@ -308,30 +301,34 @@ describe('dairy helpers', () => {
   });
 
   it('scales production with the number of cows', () => {
-    const state = withFedDairy(createInitialState(), { cows: MAX_COWS });
-    updateDairy(state, MILK_INTERVAL_SECONDS);
-    expect(state.buildings.dairy.milk).toBe(MAX_COWS);
-    expect(state.stats.milkProduced).toBe(MAX_COWS);
+    const state = withFedDairy(createInitialState(), {
+      cows: 4,
+    });
+    updateDairy(state, 45);
+    expect(state.buildings.dairy.milk).toBe(4);
+    expect(state.stats.milkProduced).toBe(4);
   });
 
   it('stops producing milk at the milk storage capacity', () => {
     const state = withFedDairy(createInitialState(), {
-      cows: MAX_COWS,
+      cows: 4,
     });
     const capacity = getMilkStorageCapacity(state.buildings);
-    expect(capacity).toBeGreaterThanOrEqual(MAX_COWS);
-    updateDairy(state, MILK_INTERVAL_SECONDS * 40);
+    expect(capacity).toBeGreaterThanOrEqual(4);
+    updateDairy(state, 45 * 40);
     expect(state.buildings.dairy.milk).toBe(capacity);
     expect(state.stats.milkProduced).toBe(capacity);
     expect(state.buildings.dairy.fillTimer).toBe(0);
 
-    updateDairy(state, MILK_INTERVAL_SECONDS * 5);
+    updateDairy(state, 45 * 5);
     expect(state.buildings.dairy.milk).toBe(capacity);
     expect(state.stats.milkProduced).toBe(capacity);
   });
 
   it('raises the milk cap when a milk storage pad is bought', () => {
-    const state = withFedDairy(createInitialState(), { cows: MAX_COWS });
+    const state = withFedDairy(createInitialState(), {
+      cows: 4,
+    });
     const base = getMilkStorageCapacity(state.buildings);
     const upgraded: GameState = {
       ...state,
@@ -342,7 +339,7 @@ describe('dairy helpers', () => {
 
   it('collects milk near the gate and tracks milkCollected', () => {
     const state = withFedDairy(createInitialState(), { cows: 1 });
-    updateDairy(state, MILK_INTERVAL_SECONDS);
+    updateDairy(state, 45);
     expect(state.buildings.dairy.milk).toBe(1);
 
     state.worker = {
@@ -396,7 +393,7 @@ describe('dairy helpers', () => {
 describe('weasel timing defaults', () => {
   it('aligns the initial raid timer with the configured first interval', () => {
     const state = createInitialState();
-    state.nextWeaselTimer = WEASEL_FIRST_INTERVAL;
-    expect(state.nextWeaselTimer).toBe(WEASEL_FIRST_INTERVAL);
+    state.nextWeaselTimer = 30;
+    expect(state.nextWeaselTimer).toBe(30);
   });
 });

@@ -1,10 +1,6 @@
-import {
-  EGG_TOWER_SAVE_VERSION,
-  getTrashCapacity,
-  HALF_DAY_SECONDS,
-  TOTAL_GOALS,
-  TRASH_MAX_LEVEL,
-} from './config';
+import { buildingsConfig, clockConfig, persistenceConfig } from '#/config';
+import { getTrashCapacity } from '#/game/derived-stats';
+import { TOTAL_GOALS } from '#/game/goals';
 import { parseSavedState } from './persistence';
 import { updateTruck } from './sim/sim-truck';
 import { createInitialState } from './sim/simulation';
@@ -27,7 +23,7 @@ describe('egg tower persistence', () => {
     {
       const initial = createInitialState();
       const parsed = parseSavedState({
-        version: EGG_TOWER_SAVE_VERSION,
+        version: persistenceConfig.saveVersion,
         coins: -50,
         upgrades: { kitchen: 3, coop: 'x', silo: 0 },
       });
@@ -537,7 +533,7 @@ describe('egg tower persistence', () => {
           trash: { level: 99, units: -3 },
         },
       });
-      expect(parsed.buildings.trash.level).toBe(TRASH_MAX_LEVEL);
+      expect(parsed.buildings.trash.level).toBe(3);
       expect(parsed.buildings.trash.units).toBe(0);
     }
     {
@@ -546,7 +542,9 @@ describe('egg tower persistence', () => {
         ...base,
         requestTruckCooldown: 999,
       });
-      expect(parsed.requestTruckCooldown).toBe(HALF_DAY_SECONDS);
+      expect(parsed.requestTruckCooldown).toBe(
+        clockConfig.dayLengthSeconds / 2,
+      );
     }
     {
       const base = serialized(createInitialState());
@@ -577,7 +575,7 @@ describe('egg tower persistence', () => {
       ]);
       expect(parsed.marketingRemaining).toBe(37);
       expect(parsed.buildings.dairy.cows).toBe(4);
-      expect(parsed.version).toBe(EGG_TOWER_SAVE_VERSION);
+      expect(parsed.version).toBe(persistenceConfig.saveVersion);
     }
   });
 

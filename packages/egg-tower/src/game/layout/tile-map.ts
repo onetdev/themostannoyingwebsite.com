@@ -3,7 +3,7 @@ import type { TilePoint, TileRect } from './grid';
 /**
  * Authored tile map for the whole farm. Every building, pad, path strip and
  * prop footprint lives on the 1×1 tile grid; world-space helpers in
- * `config/layout.ts` and friends derive their positions and collision rectangles from this table.
+ * `src/game/layout/positions.ts` and friends derive their positions and collision rectangles from this table.
  *
  * Farm bounds use half-open tile coordinates: `x ∈ [minTX, maxTX)` and
  * `z ∈ [minTZ, maxTZ)`. The south fence sits on `tz = maxTZ`.

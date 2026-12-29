@@ -1,5 +1,9 @@
 import * as THREE from 'three';
-import { COOP_HOUSE_MODEL_OFFSET, FARM_LAYOUT, QUEUE_STAND } from '#/game';
+import {
+  COOP_HOUSE_MODEL_OFFSET,
+  FARM_LAYOUT,
+  QUEUE_STAND,
+} from '#/game/layout/positions';
 import { createZzzIndicator, type ZzzIndicator } from '#/render/actors/zzz';
 import { addMesh } from '#/render/core/mesh';
 import { createProgressBar, type ProgressBar } from '#/render/core/progress';

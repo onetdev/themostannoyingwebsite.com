@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { FARM_LAYOUT } from '#/game';
+import { FARM_LAYOUT } from '#/game/layout/positions';
 import { createDuckSwim } from '#/render/actors/duck-swim';
 import { createFishSchool, FISH_COUNT } from '#/render/actors/fish-school';
 import { createLabelCanvas, createSpriteMesh } from '#/render/core/draw-sprite';

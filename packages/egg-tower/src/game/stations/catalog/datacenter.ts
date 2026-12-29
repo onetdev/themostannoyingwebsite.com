@@ -1,9 +1,7 @@
-import {
-  DATA_CENTER_MAX_LEVEL,
-  FARM_LAYOUT,
-  getDataCenterCost,
-} from '#/game/config';
+import { economyConfig } from '#/config';
+import { getDataCenterCost } from '#/game/derived-stats';
 import { areAllLoansPaidOff } from '#/game/economy';
+import { FARM_LAYOUT } from '#/game/layout/positions';
 import {
   DATA_CENTER_PAD_RADIUS,
   DATA_CENTER_STATION_ID,
@@ -32,7 +30,7 @@ export function getDataCenterStations(state: GameState): PurchaseStation[] {
   }
   if (
     state.dataCenterLevel >= 1 &&
-    state.dataCenterLevel < DATA_CENTER_MAX_LEVEL
+    state.dataCenterLevel < economyConfig.dataCenter.maxLevel
   ) {
     const position = getDataCenterPadPosition(state.dataCenterLevel);
     stations.push({

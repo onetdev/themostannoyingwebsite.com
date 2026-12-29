@@ -1,4 +1,4 @@
-import { PURCHASE_DWELL_SECONDS } from '#/game';
+import { economyConfig } from '#/config';
 import { syncPadLoop } from './pad-sfx';
 
 describe('syncPadLoop', () => {
@@ -11,10 +11,14 @@ describe('syncPadLoop', () => {
 
   it('switches to the bank loop once the dwell completes', () => {
     expect(
-      syncPadLoop('dwell', { elapsed: PURCHASE_DWELL_SECONDS + 0.1 }),
+      syncPadLoop('dwell', {
+        elapsed: economyConfig.purchaseBank.dwellSeconds + 0.1,
+      }),
     ).toBe('bank');
-    expect(syncPadLoop('bank', { elapsed: PURCHASE_DWELL_SECONDS + 0.5 })).toBe(
-      'bank',
-    );
+    expect(
+      syncPadLoop('bank', {
+        elapsed: economyConfig.purchaseBank.dwellSeconds + 0.5,
+      }),
+    ).toBe('bank');
   });
 });

@@ -1,3 +1,5 @@
+import { clockConfig } from '#/config';
+
 /**
  * Single normalized game clock. `timeOfDay` runs 0..1 around one in-game day:
  * 0.0 = midnight, 0.25 = dawn, 0.5 = noon, 0.75 = dusk. A day starts at dawn,
@@ -7,17 +9,7 @@
  * for animations and stat-history sampling; it is not used for time-of-day.
  */
 
-/** Real seconds for one full in-game day (dawn -> next dawn). */
-export const DAY_LENGTH_SECONDS = 240;
-
-export const MIDNIGHT = 0;
-export const DAWN = 0.25;
-export const NOON = 0.5;
-export const DUSK = 0.75;
-
-/** Night runs from dusk through midnight to dawn. */
-export const NIGHT_START = DUSK;
-export const NIGHT_END = DAWN;
+const { phases: clockPhases } = clockConfig;
 
 export type DayPhase = 'morning' | 'noon' | 'dusk' | 'night';
 
@@ -46,23 +38,23 @@ export function getEffectiveTimeOfDay(
   override?: TimeOverride,
 ): number {
   if (override === 'midnight') {
-    return MIDNIGHT;
+    return clockPhases.midnight;
   }
   if (override === 'noon') {
-    return NOON;
+    return clockPhases.noon;
   }
   return clock.timeOfDay;
 }
 
 export function getPhase(timeOfDay: number, override?: TimeOverride): DayPhase {
   const t = getEffectiveTimeOfDay({ timeOfDay }, override);
-  if (t >= NIGHT_START || t < NIGHT_END) {
+  if (t >= clockPhases.nightStart || t < clockPhases.nightEnd) {
     return 'night';
   }
-  if (t < 0.4) {
+  if (t < clockPhases.morningEnd) {
     return 'morning';
   }
-  if (t < 0.6) {
+  if (t < clockPhases.noonEnd) {
     return 'noon';
   }
   return 'dusk';
@@ -75,7 +67,7 @@ export function isNight(timeOfDay: number, override?: TimeOverride): boolean {
 /** Evening begins at dusk; the Sleep pad is usable from here on. */
 export function isEvening(timeOfDay: number, override?: TimeOverride): boolean {
   const t = getEffectiveTimeOfDay({ timeOfDay }, override);
-  return t >= NIGHT_START;
+  return t >= clockPhases.nightStart;
 }
 
 /** Seconds of real time until night begins (0 while night). */
@@ -87,7 +79,7 @@ export function secondsUntilNight(
   if (isNight(t, override)) {
     return 0;
   }
-  return (NIGHT_START - t) * DAY_LENGTH_SECONDS;
+  return (clockPhases.nightStart - t) * clockConfig.dayLengthSeconds;
 }
 
 /** Seconds until dawn (0 during the day, full night remainder at night). */
@@ -99,8 +91,11 @@ export function secondsUntilDawn(
   if (!isNight(t, override)) {
     return 0;
   }
-  const delta = t < NIGHT_END ? NIGHT_END - t : 1 - t + NIGHT_END;
-  return delta * DAY_LENGTH_SECONDS;
+  const delta =
+    t < clockPhases.nightEnd
+      ? clockPhases.nightEnd - t
+      : 1 - t + clockPhases.nightEnd;
+  return delta * clockConfig.dayLengthSeconds;
 }
 
 /**
@@ -111,8 +106,10 @@ export function advanceClock(timeOfDay: number, dt: number): ClockAdvance {
   if (!Number.isFinite(dt) || dt <= 0) {
     return { timeOfDay, dawnsCrossed: 0 };
   }
-  const total = timeOfDay + dt / DAY_LENGTH_SECONDS;
-  const dawnsCrossed = Math.floor(total - DAWN) - Math.floor(timeOfDay - DAWN);
+  const total = timeOfDay + dt / clockConfig.dayLengthSeconds;
+  const dawnsCrossed =
+    Math.floor(total - clockPhases.dawn) -
+    Math.floor(timeOfDay - clockPhases.dawn);
   return { timeOfDay: wrapTimeOfDay(total), dawnsCrossed };
 }
 
@@ -128,7 +125,7 @@ export function sleepToDawn(
   if (override === 'midnight' || override === 'noon') {
     return { timeOfDay, dawnsCrossed: 0 };
   }
-  return { timeOfDay: DAWN, dawnsCrossed: 1 };
+  return { timeOfDay: clockPhases.dawn, dawnsCrossed: 1 };
 }
 
 /** Formats time-of-day as a display day number starting at 1. */

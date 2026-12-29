@@ -1,18 +1,17 @@
+import { simulationConfig, truckConfig } from '#/config';
+import { getPickupTruckPrices } from '#/game/derived-stats';
 import {
   FARM_BOUNDS,
-  getPickupTruckPrices,
-  PICKUP_TRUCK_ARRIVAL_POINT,
-  PICKUP_TRUCK_CAPACITY,
-  PICKUP_TRUCK_DRIVE_SPEED,
-  PICKUP_TRUCK_MAX_WAIT_SECONDS,
-  PICKUP_TRUCK_OFFSCREEN,
-  PICKUP_TRUCK_PARK_SECONDS,
-  PICKUP_TRUCK_PARKED_FACING,
   TRUCK_PARKED_WORLD_BOUNDS,
-} from '#/game/config';
+} from '#/game/layout/positions';
 import { parseSavedState } from '#/game/persistence';
+import {
+  PICKUP_TRUCK_ARRIVAL_POINT,
+  PICKUP_TRUCK_OFFSCREEN,
+  PICKUP_TRUCK_PARKED_FACING,
+} from '#/game/progression';
 import type { GameState, SimulationEvent } from '#/game/types';
-import { getTruckObstacle, WORKER_RADIUS } from './collision';
+import { getTruckObstacle } from './collision';
 import { createInitialState } from './create-state';
 import {
   getPickupTruckFreeSpace,
@@ -85,13 +84,13 @@ describe('pickup truck', () => {
     expect(state.truck.z).toBeCloseTo(PICKUP_TRUCK_ARRIVAL_POINT.z, 4);
     expect(events.some((event) => event.type === 'truck-arrived')).toBe(true);
     // Parked for a short beat before loading opens.
-    const loading = step(state, PICKUP_TRUCK_PARK_SECONDS + 0.2);
+    const loading = step(state, truckConfig.parkSeconds + 0.2);
     expect(loading.truck.phase).toBe('loading');
   });
 
   it('loads carried eggs into the bed once the worker stands near the truck', () => {
     const parked = arriveTruck(createInitialState());
-    const loading = step(parked, PICKUP_TRUCK_PARK_SECONDS + 0.2);
+    const loading = step(parked, truckConfig.parkSeconds + 0.2);
     const nearby: GameState = {
       ...loading,
       worker: {
@@ -109,13 +108,13 @@ describe('pickup truck', () => {
     expect(loaded.worker.carriedRaw).toBe(0);
     expect(loaded.worker.carriedCooked).toBe(0);
     expect(getPickupTruckFreeSpace(loaded.truck)).toBe(
-      PICKUP_TRUCK_CAPACITY - 8,
+      truckConfig.capacity - 8,
     );
   });
 
   it('loads only when the worker is close to the truck', () => {
     const parked = arriveTruck(createInitialState());
-    const loading = step(parked, PICKUP_TRUCK_PARK_SECONDS + 0.2);
+    const loading = step(parked, truckConfig.parkSeconds + 0.2);
     const far: GameState = {
       ...loading,
       worker: {
@@ -133,7 +132,7 @@ describe('pickup truck', () => {
   it('drives off once full and pays the reduced truck price through loans', () => {
     const events: SimulationEvent[] = [];
     const base = arriveTruck(createInitialState());
-    const loading = step(base, PICKUP_TRUCK_PARK_SECONDS + 0.2);
+    const loading = step(base, truckConfig.parkSeconds + 0.2);
     const withLoan: GameState = {
       ...loading,
       loans: [{ id: 'small', remaining: 1_000, paid: 0, milestonesReached: 0 }],
@@ -141,14 +140,14 @@ describe('pickup truck', () => {
         ...loading.worker,
         x: PICKUP_TRUCK_ARRIVAL_POINT.x,
         z: PICKUP_TRUCK_ARRIVAL_POINT.z + 1,
-        carriedRaw: PICKUP_TRUCK_CAPACITY,
+        carriedRaw: truckConfig.capacity,
       },
     };
     const shipped = step(withLoan, 12, events);
     expect(shipped.truck.phase).not.toBe('loading');
-    expect(shipped.stats.eggsShipped).toBe(PICKUP_TRUCK_CAPACITY);
+    expect(shipped.stats.eggsShipped).toBe(40);
     expect(shipped.stats.truckTrips).toBe(1);
-    expect(shipped.stats.eggsSold).toBe(PICKUP_TRUCK_CAPACITY);
+    expect(shipped.stats.eggsSold).toBe(40);
     const sold = events.find((event) => event.type === 'truck-sold');
     expect(sold).toBeDefined();
     if (sold?.type === 'truck-sold') {
@@ -166,21 +165,21 @@ describe('pickup truck', () => {
     expect(leavingZ).toBeGreaterThanOrEqual(PICKUP_TRUCK_ARRIVAL_POINT.z);
     expect(away.truck.nextArrivalTimer).toBeGreaterThan(0);
     expect(Math.abs(away.truck.z - PICKUP_TRUCK_OFFSCREEN.z)).toBeLessThan(
-      PICKUP_TRUCK_DRIVE_SPEED,
+      truckConfig.driveSpeed,
     );
   });
 
   it('leaves with a partial load after the patience window', () => {
     const events: SimulationEvent[] = [];
     const parked = arriveTruck(createInitialState());
-    const loading = step(parked, PICKUP_TRUCK_PARK_SECONDS + 0.2);
+    const loading = step(parked, truckConfig.parkSeconds + 0.2);
     const withLoad: GameState = {
       ...loading,
       worker: {
         ...loading.worker,
         x: PICKUP_TRUCK_ARRIVAL_POINT.x,
         z: PICKUP_TRUCK_ARRIVAL_POINT.z + 1,
-        carriedRaw: PICKUP_TRUCK_CAPACITY,
+        carriedRaw: truckConfig.capacity,
       },
     };
     // Load one egg, then walk away so loading stalls.
@@ -190,7 +189,7 @@ describe('pickup truck', () => {
       ...started,
       worker: { ...started.worker, x: -8, z: -8 },
     };
-    const left = step(stalled, PICKUP_TRUCK_MAX_WAIT_SECONDS + 1, events);
+    const left = step(stalled, truckConfig.maxWaitSeconds + 1, events);
     expect(left.truck.phase).not.toBe('loading');
     expect(
       events.some((event) => event.type === 'truck-sold' && event.count > 0),
@@ -237,7 +236,7 @@ describe('pickup truck', () => {
     // The truck barely moved (paused) while the employee blocks the bay.
     expect(
       Math.abs(arriving.truck.z - (PICKUP_TRUCK_ARRIVAL_POINT.z - 0.5)),
-    ).toBeLessThan(PICKUP_TRUCK_DRIVE_SPEED * 0.05 + 1e-6);
+    ).toBeLessThan(truckConfig.driveSpeed * 0.05 + 1e-6);
 
     // Clear the employee and the truck completes arrival.
     const cleared: GameState = {
@@ -295,7 +294,7 @@ describe('pickup truck', () => {
 
   it('blocks the worker from walking into the parked and arriving truck', () => {
     const parked = arriveTruck(createInitialState());
-    const loading = step(parked, PICKUP_TRUCK_PARK_SECONDS + 0.2);
+    const loading = step(parked, truckConfig.parkSeconds + 0.2);
     const blocker = getTruckObstacle(loading.truck);
     expect(blocker).not.toBeNull();
     if (!blocker) return;
@@ -304,7 +303,7 @@ describe('pickup truck', () => {
       ...loading,
       worker: {
         ...loading.worker,
-        x: blocker.minX - WORKER_RADIUS - 0.3,
+        x: blocker.minX - simulationConfig.worker.radius - 0.3,
         z: (blocker.minZ + blocker.maxZ) / 2,
         target: null,
         path: [],
@@ -316,11 +315,11 @@ describe('pickup truck', () => {
       const obstacle = getTruckObstacle(current.truck);
       if (!obstacle) continue;
       expect(current.worker.x).toBeLessThanOrEqual(
-        obstacle.minX - WORKER_RADIUS + 0.001,
+        obstacle.minX - simulationConfig.worker.radius + 0.001,
       );
     }
     expect(current.worker.x).toBeLessThanOrEqual(
-      blocker.minX - WORKER_RADIUS + 0.001,
+      blocker.minX - simulationConfig.worker.radius + 0.001,
     );
 
     // While the truck drives in through the gate its footprint still blocks.
@@ -361,7 +360,7 @@ describe('pickup truck', () => {
     expect(state.truck.facing).toBeCloseTo(PICKUP_TRUCK_PARKED_FACING, 4);
     expect(state.truck.facing).toBeCloseTo(0, 4);
     // Backing in keeps that facing through arrival, parking and leaving.
-    const loading = step(state, PICKUP_TRUCK_PARK_SECONDS + 0.2);
+    const loading = step(state, truckConfig.parkSeconds + 0.2);
     expect(loading.truck.facing).toBeCloseTo(0, 4);
   });
 });
