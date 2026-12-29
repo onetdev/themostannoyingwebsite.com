@@ -21,11 +21,7 @@ import {
 } from '#/game/layout/positions';
 import { LOAN_OFFERS } from '#/game/loans';
 import { AUTOMATION_DEFINITIONS } from '#/game/progression';
-import {
-  getPurchaseStations,
-  PURCHASE_PAD_POSITIONS,
-  updatePurchaseBanks,
-} from '#/game/stations';
+import { getPurchaseStations, PURCHASE_PAD_POSITIONS } from '#/game/stations';
 import {
   IDLE_INPUT,
   place,
@@ -137,15 +133,6 @@ describe('egg tower simulation', () => {
     expect(next.market.stand).not.toBe(state.market.stand);
     expect(next.truck).not.toBe(state.truck);
     expect(next.marketingRemaining).toBe(state.marketingRemaining);
-    expect(Object.keys(next.employees).sort()).toEqual([
-      'autoCollector',
-      'autoCook',
-      'autoTrash',
-      'cat',
-      'feeder',
-      'harvester',
-      'marketRunner',
-    ]);
   });
 
   it('does not record a new sample between minute boundaries', () => {
@@ -410,7 +397,6 @@ describe('egg tower simulation', () => {
     expect(next.coins).toBeLessThanOrEqual(0.01);
     expect(next.purchaseBanks['upgrade-trash']).toBeCloseTo(5, 1);
     expect(next.upgrades.trash).toBe(1);
-    expect(updatePurchaseBanks).toBeDefined();
   });
 
   it('speeds up top-up the longer the worker stands on an active pad', () => {

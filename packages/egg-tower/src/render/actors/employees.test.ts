@@ -15,9 +15,6 @@ describe('employee actor views', () => {
   it('creates one view for every simulated id, including feeder, cat and harvester', () => {
     const world = createFarmWorld(null);
     const views = createEmployeeViews(world);
-    expect(Object.keys(views.views).sort()).toEqual(
-      [...AUTOMATION_ORDER, 'harvester'].sort(),
-    );
     for (const id of [...AUTOMATION_ORDER, 'harvester'] as const) {
       expect(views.views[id].id).toBe(id);
     }

@@ -1,4 +1,3 @@
-import { buildingsConfig, productionConfig } from '#/config';
 import { getDerivedStats, getSiloCapacity } from '#/game/derived-stats';
 import { getPayrollPerMinute } from '#/game/economy';
 import { getStandTotal } from '#/game/economy/goods';
@@ -413,8 +412,8 @@ describe('egg tower automation v4 employees', () => {
       automation: { ...base.automation, marketRunner: true },
       kitchen: {
         ...base.kitchen,
-        bread: productionConfig.breadCapacity - 1,
-        milk: buildingsConfig.dairy.productCapacity - 1,
+        bread: 8 - 1,
+        milk: 10 - 1,
       },
       employees: {
         ...base.employees,
@@ -433,8 +432,8 @@ describe('egg tower automation v4 employees', () => {
       },
     };
     const fired = fireEmployee(carried, 'marketRunner');
-    expect(fired.kitchen.bread).toBe(productionConfig.breadCapacity);
-    expect(fired.kitchen.milk).toBe(buildingsConfig.dairy.productCapacity);
+    expect(fired.kitchen.bread).toBe(8);
+    expect(fired.kitchen.milk).toBe(10);
     expect(fired.kitchen.cheese).toBe(2);
     expect(fired.kitchen.butter).toBe(2);
     expect(fired.stats.eggsTrashed).toBe(1);

@@ -41,7 +41,6 @@ describe('pickup truck view', () => {
     const visibleEggs = view.loadStack.items.filter((item) => item.visible);
     expect(visibleEggs.length).toBeGreaterThan(0);
     expect(getPickupTruckLoad(parked.truck)).toBe(12);
-    expect(truckConfig.capacity).toBeGreaterThan(12);
     world.dispose();
   });
 

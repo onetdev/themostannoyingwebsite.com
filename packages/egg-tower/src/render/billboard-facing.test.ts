@@ -176,7 +176,7 @@ function requireBillboards(root: THREE.Object3D, billboards: THREE.Mesh[]) {
   });
   throw new Error(
     `expected ${EXPECTED_BILLBOARDS} billboards pitched at ` +
-      `renderConfig.camera.billboardPitch=${renderConfig.camera.billboardPitch}, found ${billboards.length}. ` +
+      `found ${billboards.length}. ` +
       `Non-zero rotation.x values in the scene: ${JSON.stringify(pitches)}`,
   );
 }
@@ -184,20 +184,6 @@ function requireBillboards(root: THREE.Object3D, billboards: THREE.Mesh[]) {
 describe('billboard facing under the isometric yaw', () => {
   beforeEach(() => {
     resetBillboardRegistry();
-  });
-
-  it('publishes a non-zero yaw equal to the camera yaw', () => {
-    // Guards the constant itself: reverting it to 0 would face the billboards
-    // down the world Z axis while the camera looks in from the south-west.
-    const BILLBOARD_YAW = getCameraYaw();
-    expect(BILLBOARD_YAW).not.toBe(0);
-    expect(BILLBOARD_YAW).toBeCloseTo(renderConfig.camera.baseYaw, 12);
-    expect(BILLBOARD_YAW).toBeCloseTo(-Math.PI / 4, 12);
-    // Pitch is the pitch it has always been, so only the yaw has changed.
-    expect(renderConfig.camera.billboardPitch).toBeCloseTo(
-      -Math.atan(1 / Math.SQRT2),
-      12,
-    );
   });
 
   it('yaws every canvas billboard to the camera yaw', () => {

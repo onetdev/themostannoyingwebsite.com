@@ -1,7 +1,6 @@
 import * as THREE from 'three';
-import { clockConfig, renderConfig } from '#/config';
+import { clockConfig } from '#/config';
 import {
-  buildSurfaceMap,
   FARM_TILE_BOUNDS,
   PERIMETER_FENCE_RUNS,
   surfaceAt,
@@ -52,21 +51,16 @@ describe('static environment terrain', () => {
     const meshes = terrainMeshes(world.scene, world);
     expect(meshes).toHaveLength(1);
     expect(meshes[0]?.material).toBe(world.materials.terrain);
-    expect(world.surfaceMap).toBeDefined();
-    void buildSurfaceMap();
-    void surfaceAt;
     world.dispose();
   });
 
   it('floats the island above the water so the full slab wall shows', () => {
     const world = createFarmWorld(null);
     createStaticEnvironment(world);
+    // Water sits at or below the island base, not partway up the wall, so the
+    // full slab is visible.
     expect(world.water).toBeDefined();
-    // Water sits at or below the island base (-renderConfig.world.islandHeight), not partway up
-    // the wall, so the 2-unit slab is visible.
-    expect(world.water?.mesh.position.y).toBeLessThanOrEqual(
-      -renderConfig.world.islandHeight,
-    );
+    expect(world.water?.mesh.position.y).toBeLessThanOrEqual(-2);
     world.dispose();
   });
 

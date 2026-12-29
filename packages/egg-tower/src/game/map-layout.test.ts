@@ -1,5 +1,4 @@
-import { economyConfig } from '#/config';
-import { getDerivedStats, getSiloPadPosition } from '#/game/derived-stats';
+import { getSiloPadPosition } from '#/game/derived-stats';
 import {
   COOP_HOUSE_COLLIDER,
   COOP_WORLD_BOUNDS,
@@ -345,9 +344,6 @@ describe('egg tower map layout', () => {
       10 +
       15;
     expect(totalCost).toBeLessThanOrEqual(starter.coins);
-    const derived = getDerivedStats(starter.upgrades);
-    expect(derived).toBeTruthy();
-    expect(economyConfig.purchaseBank.dwellSeconds).toBeLessThan(1);
     expect(AUTOMATION_ORDER).not.toContain('farmhand');
     expect(AUTOMATION_ORDER).not.toContain('harvester');
     expect(AUTOMATION_ORDER).toContain('feeder');

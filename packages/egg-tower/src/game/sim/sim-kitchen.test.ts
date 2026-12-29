@@ -1,4 +1,3 @@
-import { buildingsConfig, productionConfig } from '#/config';
 import { getBreadCapacity, getDerivedStats } from '#/game/derived-stats';
 import type { GameState } from '#/game/types';
 import { createInitialState } from './create-state';
@@ -125,13 +124,11 @@ describe('egg tower kitchen recipes', () => {
 
     const cheeseFull = makeKitchenState((s) => {
       withDairy(s);
-      s.kitchen.cheese = buildingsConfig.dairy.productCapacity;
+      s.kitchen.cheese = 10;
       s.kitchen.milk = 2;
     });
     updateKitchen(cheeseFull, 5, true);
-    expect(cheeseFull.kitchen.cheese).toBe(
-      buildingsConfig.dairy.productCapacity,
-    );
+    expect(cheeseFull.kitchen.cheese).toBe(10);
     expect(cheeseFull.kitchen.butter).toBe(1);
     expect(cheeseFull.kitchen.milk).toBe(1);
     expect(cheeseFull.stats.cheeseMade).toBe(0);
@@ -188,11 +185,11 @@ describe('egg tower kitchen recipes', () => {
   it('does not consume rotten stock or count rot as free room', () => {
     const mill = makeKitchenState((s) => {
       withBakery(s, 2);
-      s.kitchen.flour = productionConfig.flourCapacity - 3;
+      s.kitchen.flour = 8 - 3;
       s.kitchen.flourRotten = 1;
     });
     updateKitchen(mill, 20, true);
-    expect(mill.kitchen.flour).toBe(productionConfig.flourCapacity - 1);
+    expect(mill.kitchen.flour).toBe(8 - 1);
     expect(mill.kitchen.flourRotten).toBe(1);
     expect(mill.buildings.silo.wheat).toBe(0);
 
@@ -217,18 +214,18 @@ describe('egg tower kitchen recipes', () => {
       withBakery(s, 20);
     });
     updateKitchen(mill, 100, true);
-    expect(mill.kitchen.flour).toBe(productionConfig.flourCapacity);
-    expect(mill.buildings.silo.wheat).toBe(20 - productionConfig.flourCapacity);
+    expect(mill.kitchen.flour).toBe(8);
+    expect(mill.buildings.silo.wheat).toBe(20 - 8);
 
     const bake = makeKitchenState((s) => {
       withBakery(s);
       fillCookedCapacity(s);
-      s.kitchen.bread = productionConfig.breadCapacity - 1;
+      s.kitchen.bread = 8 - 1;
       s.kitchen.flour = 2;
       s.kitchen.raw = 2;
     });
     updateKitchen(bake, 6, true);
-    expect(bake.kitchen.bread).toBe(productionConfig.breadCapacity);
+    expect(bake.kitchen.bread).toBe(8);
     expect(bake.kitchen.flour).toBe(1);
     expect(bake.kitchen.raw).toBe(1);
     expect(bake.stats.breadBaked).toBe(1);
@@ -246,27 +243,27 @@ describe('egg tower kitchen recipes', () => {
       updateKitchen(roomy, 6, true);
     }
     expect(roomy.kitchen.bread).toBe(getBreadCapacity(roomy.buildings));
-    expect(roomy.kitchen.bread).toBeGreaterThan(productionConfig.breadCapacity);
+    expect(roomy.kitchen.bread).toBeGreaterThan(8);
 
     const cheese = makeKitchenState((s) => {
       withDairy(s);
-      s.kitchen.cheese = buildingsConfig.dairy.productCapacity - 1;
+      s.kitchen.cheese = 10 - 1;
       s.kitchen.milk = 4;
     });
     updateKitchen(cheese, 8, true);
-    expect(cheese.kitchen.cheese).toBe(buildingsConfig.dairy.productCapacity);
+    expect(cheese.kitchen.cheese).toBe(10);
     expect(cheese.kitchen.milk).toBe(2);
     expect(cheese.stats.cheeseMade).toBe(1);
     expect(cheese.stats.milkChurned).toBe(2);
 
     const butter = makeKitchenState((s) => {
       withDairy(s);
-      s.kitchen.cheese = buildingsConfig.dairy.productCapacity;
-      s.kitchen.butter = buildingsConfig.dairy.productCapacity - 1;
+      s.kitchen.cheese = 10;
+      s.kitchen.butter = 10 - 1;
       s.kitchen.milk = 3;
     });
     updateKitchen(butter, 5, true);
-    expect(butter.kitchen.butter).toBe(buildingsConfig.dairy.productCapacity);
+    expect(butter.kitchen.butter).toBe(10);
     expect(butter.kitchen.milk).toBe(2);
     expect(butter.stats.butterMade).toBe(1);
   });

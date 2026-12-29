@@ -145,9 +145,9 @@ describe('pickup truck', () => {
     };
     const shipped = step(withLoan, 12, events);
     expect(shipped.truck.phase).not.toBe('loading');
-    expect(shipped.stats.eggsShipped).toBe(truckConfig.capacity);
+    expect(shipped.stats.eggsShipped).toBe(40);
     expect(shipped.stats.truckTrips).toBe(1);
-    expect(shipped.stats.eggsSold).toBe(truckConfig.capacity);
+    expect(shipped.stats.eggsSold).toBe(40);
     const sold = events.find((event) => event.type === 'truck-sold');
     expect(sold).toBeDefined();
     if (sold?.type === 'truck-sold') {

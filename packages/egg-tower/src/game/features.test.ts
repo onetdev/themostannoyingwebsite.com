@@ -1,4 +1,4 @@
-import { buildingsConfig, clockConfig, economyConfig } from '#/config';
+import { clockConfig, economyConfig } from '#/config';
 import {
   getDerivedStats,
   getDerivedStatsForState,
@@ -184,7 +184,6 @@ describe('egg tower buildings, wheat and feeding', () => {
     expect(getPurchaseStations(bought).map((s) => s.id)).not.toContain(
       'barn-plot',
     );
-    expect(buildingsConfig.prices.barnPlot).toBeGreaterThan(0);
   });
 
   it('requires the scythe to cut wheat and stacks sheaves on the worker', () => {

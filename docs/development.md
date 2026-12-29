@@ -193,6 +193,8 @@ This project includes **agentic skills** to streamline development workflows for
   - **Trigger**: "Add a shadcn component"
 - **quick-iterator** – Keeps the loop on runnable output while requirements are still moving, deferring docs, ADRs, tests, and E2E to a freeze checklist.
   - **Trigger**: "Just build it", "iterate first", or requirements changing between exchanges
+- **behavior-focused-testing** – Writes behavior-first tests and prunes tautological, static, or mirror-implementation assertions.
+  - **Trigger**: "Write tests", "review tests", or "refactor tests"
 
 ### Setup
 

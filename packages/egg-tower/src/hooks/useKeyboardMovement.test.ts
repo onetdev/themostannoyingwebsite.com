@@ -3,7 +3,6 @@
  */
 import { act, renderHook } from '@testing-library/react';
 import type { RefObject } from 'react';
-import { renderConfig } from '#/config';
 import {
   createInitialState,
   type GameInput,
@@ -24,11 +23,6 @@ import { useKeyboardMovement } from './useKeyboardMovement';
  * `+x` is right on screen, `+z` is down on screen, so up-screen is `z < 0`.
  */
 
-describe('camera yaw base', () => {
-  it('starts at the isometric diagonal', () => {
-    expect(renderConfig.camera.baseYaw).toBeCloseTo(-Math.PI / 4, 12);
-  });
-});
 function toScreen(world: Vec2): Vec2 {
   const yaw = getCameraYaw();
   return {

@@ -533,7 +533,7 @@ describe('egg tower persistence', () => {
           trash: { level: 99, units: -3 },
         },
       });
-      expect(parsed.buildings.trash.level).toBe(buildingsConfig.trash.maxLevel);
+      expect(parsed.buildings.trash.level).toBe(3);
       expect(parsed.buildings.trash.units).toBe(0);
     }
     {

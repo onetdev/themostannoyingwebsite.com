@@ -1,4 +1,3 @@
-import { clockConfig } from '#/config';
 import {
   advanceClock,
   getEffectiveTimeOfDay,
@@ -18,12 +17,12 @@ describe('egg tower clock', () => {
   it('maps spec phase boundaries', () => {
     expect(getPhase(0)).toBe('night');
     expect(getPhase(0.24)).toBe('night');
-    expect(getPhase(clockConfig.phases.dawn)).toBe('morning');
+    expect(getPhase(0.25)).toBe('morning');
     expect(getPhase(0.35)).toBe('morning');
     expect(getPhase(0.45)).toBe('noon');
-    expect(getPhase(clockConfig.phases.noon)).toBe('noon');
+    expect(getPhase(0.5)).toBe('noon');
     expect(getPhase(0.7)).toBe('dusk');
-    expect(getPhase(clockConfig.phases.dusk)).toBe('night');
+    expect(getPhase(0.75)).toBe('night');
     expect(getPhase(0.9)).toBe('night');
   });
 
@@ -36,20 +35,17 @@ describe('egg tower clock', () => {
   });
 
   it('advances by real seconds and counts dawn crossings', () => {
-    const quarter = clockConfig.dayLengthSeconds / 4;
-    const noon = advanceClock(clockConfig.phases.dawn, quarter);
-    expect(noon.timeOfDay).toBeCloseTo(clockConfig.phases.noon, 6);
+    // A 240 s day: 60 s from dawn (0.25) reaches noon (0.5).
+    const noon = advanceClock(0.25, 60);
+    expect(noon.timeOfDay).toBeCloseTo(0.5, 6);
     expect(noon.dawnsCrossed).toBe(0);
 
-    // Dusk to the next dawn is half a day.
-    const nextDawn = advanceClock(
-      clockConfig.phases.dusk,
-      clockConfig.dayLengthSeconds / 2,
-    );
-    expect(nextDawn.timeOfDay).toBeCloseTo(clockConfig.phases.dawn, 6);
+    // Dusk to the next dawn is half a day (120 s).
+    const nextDawn = advanceClock(0.75, 120);
+    expect(nextDawn.timeOfDay).toBeCloseTo(0.25, 6);
     expect(nextDawn.dawnsCrossed).toBe(1);
 
-    const twoDays = advanceClock(0.1, clockConfig.dayLengthSeconds * 2);
+    const twoDays = advanceClock(0.1, 480);
     expect(twoDays.timeOfDay).toBeCloseTo(0.1, 6);
     expect(twoDays.dawnsCrossed).toBe(2);
 

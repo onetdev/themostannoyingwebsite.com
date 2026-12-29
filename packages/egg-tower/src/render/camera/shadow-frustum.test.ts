@@ -4,17 +4,23 @@ import { buildSurfaceMap } from '#/game';
 import { applyShadowLight, computeShadowFrustum } from './shadow-frustum';
 
 describe('static shadow frustum', () => {
-  it('covers the whole island footprint plus caster height', () => {
+  it('covers the whole island footprint plus caster height and margin', () => {
     const map = buildSurfaceMap();
     const frustum = computeShadowFrustum(map);
     const width = map.bounds.maxTX - map.bounds.minTX;
     const depth = map.bounds.maxTZ - map.bounds.minTZ;
     const halfDiagonal = Math.hypot(width, depth) / 2;
-    expect(frustum.halfExtent).toBeGreaterThanOrEqual(
-      halfDiagonal + renderConfig.shadow.casterHeight,
-    );
+    // Independent check: every corner of the island plus the tallest caster at
+    // the edge must fit inside the light-space box.
+    const sweep =
+      renderConfig.shadow.casterHeight + renderConfig.shadow.frustumMargin;
+    expect(frustum.halfExtent).toBeCloseTo(halfDiagonal + sweep, 5);
     expect(frustum.centreX).toBeCloseTo(
       (map.bounds.minTX + map.bounds.maxTX) / 2,
+      6,
+    );
+    expect(frustum.centreZ).toBeCloseTo(
+      (map.bounds.minTZ + map.bounds.maxTZ) / 2,
       6,
     );
   });

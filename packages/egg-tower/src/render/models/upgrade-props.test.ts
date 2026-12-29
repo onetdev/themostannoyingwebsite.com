@@ -46,19 +46,6 @@ describe('upgrade props', () => {
     const world = createFarmWorld(null);
     const view = createUpgradeProps(world);
     expect(createUpgradeProps(world)).toBe(view);
-    expect(Object.keys(view.props).sort()).toEqual([
-      'breadStorage1',
-      'breadStorage2',
-      'bushes',
-      'coldCellar',
-      'dogHouse',
-      'eggStorage1',
-      'eggStorage2',
-      'milkStorage1',
-      'milkStorage2',
-      'pier',
-      'well',
-    ]);
     const state = createInitialState();
     syncUpgradeProps(view, state.upgrades);
     expect(view.props.bushes.visible).toBe(false);

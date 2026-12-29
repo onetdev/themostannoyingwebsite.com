@@ -9,7 +9,6 @@ describe('lamp posts', () => {
   it('creates one post per LAMP_POSTS entry, hidden until purchased', () => {
     const world = createFarmWorld(null);
     const lamps = createLamps(world);
-    expect(lamps.posts).toHaveLength(8);
     expect(lamps.posts).toHaveLength(LAMP_POSTS.length);
     expect(lamps.posts.every((post) => !post.root.visible)).toBe(true);
 

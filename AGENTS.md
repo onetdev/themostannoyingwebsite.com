@@ -42,6 +42,7 @@ The project includes specialized skills that you SHOULD use for specific tasks. 
 - **`dependency-upgrade`**: Use to bump dependency versions across the monorepo and verify the repository still works.
 - **`shadcn`**: Use when adding, searching, fixing, debugging, styling, or composing shadcn/ui components in `packages/ui-lib` (see `adr/0031-base-ui-shadcn-adoption.md`).
 - **`quick-iterator`**: Use while requirements are still moving. Keeps the loop on runnable output and defers docs, ADRs, new tests and E2E to the freeze checklist.
+- **`behavior-focused-testing`**: Use when writing, reviewing, or refactoring tests to keep them behavior-first and avoid tautological, static, or mirror-implementation assertions.
 
 > **Load the skill before inventing a workflow.** Every repeated task above already
 > has a written procedure; re-deriving it from scratch is the main source of wasted
