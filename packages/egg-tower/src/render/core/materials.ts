@@ -82,6 +82,9 @@ export const COLORS = {
   fish: '#e08a3c',
   fishFin: '#c46b2a',
   splash: '#eaf7fb',
+  ufoHull: '#9aa7b8',
+  ufoDome: '#7fd8ff',
+  ufoLight: '#b8f0ff',
 } as const;
 
 export type ColorKey = keyof typeof COLORS;

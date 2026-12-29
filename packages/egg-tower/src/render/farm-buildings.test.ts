@@ -79,6 +79,35 @@ describe('silo, dairy and bakery runtime views', () => {
     world.dispose();
   });
 
+  it('lifts the targeted cow into the UFO beam and restores it afterwards', () => {
+    const world = createFarmWorld(null);
+    const view = createDairy(world);
+    syncDairy(view, { built: true, cows: 3, milk: 0, elapsed: 1 });
+    const cow = view.extraCows[0];
+    if (!cow) {
+      throw new Error('missing extra cow');
+    }
+    const restY = cow.position.y;
+
+    syncDairy(view, {
+      built: true,
+      cows: 3,
+      milk: 0,
+      elapsed: 1.4,
+      abduction: { cowIndex: 2, lift: 0.5 },
+    });
+    expect(cow.position.y).toBeGreaterThan(restY);
+    expect(cow.rotation.z).not.toBe(0);
+    // Other cows stay grounded.
+    expect(view.cows[0]?.position.y).toBe(0);
+
+    syncDairy(view, { built: true, cows: 3, milk: 0, elapsed: 2 });
+    expect(cow.position.y).toBe(restY);
+    expect(cow.rotation.z).toBe(0);
+    expect(cow.scale.x).toBe(1);
+    world.dispose();
+  });
+
   it('toggles bakery oven glow and chimney smoke while active', () => {
     const world = createFarmWorld(null);
     const view = createBakery(world);

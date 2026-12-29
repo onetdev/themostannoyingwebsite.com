@@ -90,14 +90,16 @@ function createPlaceholderCow(world: FarmWorld, name: string): THREE.Group {
 }
 
 const GLB_COW_SLOTS = 2;
-const FALLBACK_COW_POSITIONS: readonly [number, number][] = [
-  [-0.2, 0.35],
-  [0.7, 0.35],
-];
-const EXTRA_COW_POSITIONS: readonly [number, number][] = [
-  [-0.65, 0.95],
-  [0.75, 0.95],
-];
+function cowSlotAt(
+  index: number,
+  fallback: [number, number],
+): [number, number] {
+  const slot = buildingsConfig.dairy.cowSlots[index];
+  if (!slot) {
+    return fallback;
+  }
+  return [slot[0] ?? fallback[0], slot[1] ?? fallback[1]];
+}
 
 function createDairyCow(
   world: FarmWorld,
@@ -134,11 +136,7 @@ export function createDairy(world: FarmWorld): DairyView {
   const cows: THREE.Object3D[] = [];
   for (let index = 0; index < GLB_COW_SLOTS; index += 1) {
     const name = index === 0 ? 'cow' : `cow${String(index).padStart(3, '0')}`;
-    const cow = createDairyCow(
-      world,
-      name,
-      FALLBACK_COW_POSITIONS[index] ?? [0, 0.35],
-    );
+    const cow = createDairyCow(world, name, cowSlotAt(index, [0, 0.35]));
     root.add(cow);
     cows.push(cow);
   }
@@ -152,7 +150,7 @@ export function createDairy(world: FarmWorld): DairyView {
     const cow = createDairyCow(
       world,
       name,
-      EXTRA_COW_POSITIONS[index] ?? [0, 0.95],
+      cowSlotAt(GLB_COW_SLOTS + index, [0, 0.95]),
     );
     root.add(cow);
     extraCows.push(cow);
@@ -190,6 +188,41 @@ export interface DairySyncState {
   cows: number;
   milk: number;
   elapsed: number;
+  /** Active UFO abduction: which cow slot is lifting and how far (0..1). */
+  abduction?: { cowIndex: number; lift: number } | null;
+}
+
+const COW_ABDUCTION_HEIGHT = 3.4;
+
+/** Resting local Y for a cow node (remembered before any abduction lift). */
+function readBaseY(cow: THREE.Object3D): number {
+  const stored = cow.userData.eggTowerBaseY as number | undefined;
+  if (stored !== undefined) {
+    return stored;
+  }
+  cow.userData.eggTowerBaseY = cow.position.y;
+  return cow.position.y;
+}
+
+function applyCowAbduction(
+  cow: THREE.Object3D,
+  elapsed: number,
+  rawLift: number,
+): void {
+  const baseY = readBaseY(cow);
+  if (rawLift <= 0) {
+    cow.position.y = baseY;
+    cow.rotation.z = 0;
+    cow.scale.set(1, 1, 1);
+    return;
+  }
+  const lift = Math.max(0, Math.min(1, rawLift));
+  // Rise out of the slot toward the beam's top with a wobble.
+  cow.position.y = baseY + lift * COW_ABDUCTION_HEIGHT;
+  cow.rotation.y += Math.sin(elapsed * 18) * 0.4 * lift;
+  cow.rotation.z = Math.sin(elapsed * 13) * 0.35 * lift;
+  const scale = 1 - 0.25 * lift;
+  cow.scale.set(scale, scale, scale);
 }
 
 export function syncDairy(view: DairyView, state: DairySyncState): void {
@@ -225,11 +258,18 @@ export function syncDairy(view: DairyView, state: DairySyncState): void {
       placeholder.visible = false;
     }
   }
+  const abduction = state.abduction ?? null;
   slots.forEach((cow, index) => {
     cow.visible = built && index < cowLimit;
-    if (cow.visible) {
-      cow.rotation.y = Math.sin(elapsed * 0.7 + index * 2.1) * 0.12;
+    if (!cow.visible) {
+      return;
     }
+    cow.rotation.y = Math.sin(elapsed * 0.7 + index * 2.1) * 0.12;
+    applyCowAbduction(
+      cow,
+      elapsed,
+      abduction && abduction.cowIndex === index ? abduction.lift : 0,
+    );
   });
   if (!built) {
     updateWorldBar(view.milkProgress, 0, 'fill', { state: 'idle' });

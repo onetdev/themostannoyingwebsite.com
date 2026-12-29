@@ -72,6 +72,7 @@ import {
 import { createStationViews } from './models/stations';
 import { createTraffic, updateTraffic } from './models/traffic';
 import { createTruckView, getGateOpenAmount } from './models/truck';
+import { createUfoView } from './models/ufo';
 import { createWeaselPool } from './models/weasels';
 import {
   createSkyDome,
@@ -205,6 +206,7 @@ export function createFarmScene(
   const salePopups = createSalePopups(world);
   const traffic = createTraffic(world);
   const weasels = createWeaselPool(world);
+  const ufo = createUfoView(world);
   const explosions = createExplosionPool(world);
   const dataCenter = createDataCenter(world);
   const silo = createSilo(world);
@@ -238,6 +240,7 @@ export function createFarmScene(
     salePopups,
     marker,
     weasels,
+    ufo,
     explosions,
     dataCenter,
     silo,

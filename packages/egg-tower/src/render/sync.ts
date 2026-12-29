@@ -49,6 +49,7 @@ import {
   getWheatHandPickStatus,
 } from './models/status-bars';
 import { syncTruck, type TruckView } from './models/truck';
+import { syncUfo, type UfoView } from './models/ufo';
 import { syncWeasels, type WeaselPool } from './models/weasels';
 
 type CoopView = ReturnType<typeof createCoop>;
@@ -67,6 +68,7 @@ export interface SceneViews {
   flights: EggFlights;
   marker: THREE.Mesh;
   weasels: WeaselPool;
+  ufo: UfoView;
   explosions: ExplosionPool;
   trashBin: TrashBin;
   dataCenter: DataCenterView;
@@ -379,6 +381,26 @@ function syncMarker(marker: THREE.Mesh, target: Vec2 | null) {
   marker.position.set(target.x, 0.03, target.z);
 }
 
+/** Syncs the saucer and the cattle-area cows, lifting the targeted cow into the beam. */
+function syncDairyAndUfo(
+  dairy: DairyView,
+  ufo: UfoView,
+  state: GameState,
+): void {
+  syncUfo(ufo, state.ufo, state.elapsed, state.cheats.godMode);
+  const abduction =
+    state.ufo?.phase === 'beaming' && ufo.pose && state.ufo.targetCow >= 0
+      ? { cowIndex: state.ufo.targetCow, lift: ufo.pose.lift }
+      : null;
+  syncDairy(dairy, {
+    built: state.buildings.dairy.built,
+    cows: state.buildings.dairy.cows,
+    milk: state.buildings.dairy.milk,
+    elapsed: state.elapsed,
+    abduction,
+  });
+}
+
 export interface SyncOptions {
   formatStation: (station: PurchaseStation) => StationLabel;
   runtime?: SceneRuntime;
@@ -405,6 +427,7 @@ export function syncSceneViews(
     flights,
     marker,
     weasels,
+    ufo,
     explosions,
     dataCenter,
     silo,
@@ -427,12 +450,7 @@ export function syncSceneViews(
   // GLB binding from `upgrades.kitchen`.
   kitchen.group.visible = state.buildings.barnBuilt;
   syncSilo(silo, state.buildings.silo.built, state.buildings.silo.wheat);
-  syncDairy(dairy, {
-    built: state.buildings.dairy.built,
-    cows: state.buildings.dairy.cows,
-    milk: state.buildings.dairy.milk,
-    elapsed: state.elapsed,
-  });
+  syncDairyAndUfo(dairy, ufo, state);
   const processingBars = getProcessingBarStatuses(state);
   syncDairyBars(
     dairy,
