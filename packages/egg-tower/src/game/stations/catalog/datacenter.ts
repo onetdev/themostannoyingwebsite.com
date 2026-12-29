@@ -1,7 +1,6 @@
 import { economyConfig } from '#/config';
 import { getDataCenterCost } from '#/game/derived-stats';
 import { areAllLoansPaidOff } from '#/game/economy';
-import { FARM_LAYOUT } from '#/game/layout/positions';
 import {
   DATA_CENTER_PAD_RADIUS,
   DATA_CENTER_STATION_ID,
@@ -10,21 +9,21 @@ import {
   type PurchaseStation,
 } from '#/game/stations/positions';
 import type { GameState } from '#/game/types';
+import { plotStation } from './shared';
 
 export function getDataCenterStations(state: GameState): PurchaseStation[] {
   const stations: PurchaseStation[] = [];
   const unlocked = areAllLoansPaidOff(state);
   if (state.dataCenterLevel < 1) {
-    // Block 1 is bought from the plot pad at the datacenter plot centre.
-    const base = FARM_LAYOUT.dataCenter;
+    // Block 1 is bought from the 5×5 plot centred on the datacenter lot.
     stations.push({
-      id: DATA_CENTER_STATION_ID,
-      kind: 'data-center',
-      x: base.x,
-      z: base.z,
-      radius: DATA_CENTER_PAD_RADIUS,
-      cost: getDataCenterCost(1),
-      bank: state.purchaseBanks[DATA_CENTER_STATION_ID] ?? 0,
+      ...plotStation({
+        id: DATA_CENTER_STATION_ID,
+        kind: 'data-center',
+        radius: DATA_CENTER_PAD_RADIUS,
+        cost: getDataCenterCost(1),
+        bank: state.purchaseBanks[DATA_CENTER_STATION_ID] ?? 0,
+      }),
       locked: !unlocked,
     });
   }

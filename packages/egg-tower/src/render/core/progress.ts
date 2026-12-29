@@ -6,8 +6,11 @@ import type { FarmWorld } from './world';
 
 export interface ProgressBar {
   group: THREE.Group;
+  back: THREE.Mesh;
   fill: THREE.Mesh;
   width: number;
+  /** Last displayed 0..1 ratio, kept so a width change can re-lay the fill. */
+  progress: number;
   fillProgram: THREE.Material;
   fullProgram: THREE.Material;
   /** Optional traffic-light material set used by `updateWorldBar`. */
@@ -59,7 +62,8 @@ export const WORLD_BAR_THRESHOLDS: Required<WorldBarThresholds> = {
 
 // Tilt the bar so it faces the fixed follow camera from above.
 const BAR_TILT = 0.86;
-const FULL_FLASH_SPEED = 7;
+/** Angular speed of the full-state flash, shared with canvas-drawn bars. */
+export const FULL_FLASH_SPEED = 7;
 
 let sharedPalette: WorldBarPalette | null = null;
 
@@ -109,7 +113,7 @@ export function createProgressBar(
   registerYawFollower(group, BAR_TILT);
   group.visible = false;
 
-  addMesh(gl, {
+  const back = addMesh(gl, {
     parent: group,
     geometry: geometries.box,
     program: materials.barBack,
@@ -126,12 +130,27 @@ export function createProgressBar(
   group.visible = false;
   return {
     group,
+    back,
     fill,
     width,
+    progress: 0,
     fillProgram,
     fullProgram: materials.barFull,
     palette,
   };
+}
+
+/** Resizes a progress bar to the width of its station footprint. */
+export function setProgressBarWidth(bar: ProgressBar, width: number): void {
+  if (bar.width === width) {
+    return;
+  }
+  bar.width = width;
+  bar.back.scale.x = width + 0.1;
+  const clamped = Math.min(Math.max(bar.progress, 0), 1);
+  const fillWidth = Math.max(width * clamped, 0.02);
+  bar.fill.scale.x = fillWidth;
+  bar.fill.position.x = -(width - fillWidth) / 2;
 }
 
 /**
@@ -162,6 +181,7 @@ export function updateProgressBar(
   }
 
   const clamped = Math.min(Math.max(progress, 0), 1);
+  bar.progress = clamped;
   const width = Math.max(bar.width * clamped, 0.02);
   bar.fill.scale.x = width;
   bar.fill.position.x = -(bar.width - width) / 2;

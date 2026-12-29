@@ -4,6 +4,7 @@ import {
   createWorldBar,
   getWorldBarTone,
   type ProgressBar,
+  setProgressBarWidth,
   updateWorldBar,
 } from './progress';
 import { createFarmWorld } from './world';
@@ -72,6 +73,23 @@ describe('world progress bar helper', () => {
     expect(getWorldBarTone(0.26)).toBe('amber');
     expect(getWorldBarTone(0.25)).toBe('red');
     expect(getWorldBarTone(0)).toBe('red');
+  });
+
+  it('keeps the fill ratio when the bar is resized to a plot width', () => {
+    const world = createFarmWorld(null);
+    const bar = makeBar(world);
+
+    updateWorldBar(bar, 0.5, 'fill');
+    setProgressBarWidth(bar, 2);
+    expect(bar.width).toBe(2);
+    expect(bar.back.scale.x).toBeCloseTo(2.1);
+    expect(bar.fill.scale.x).toBeCloseTo(1);
+    expect(bar.fill.position.x).toBeCloseTo(-0.5);
+    // No-op when the width is unchanged.
+    const before = bar.fill.scale.x;
+    setProgressBarWidth(bar, 2);
+    expect(bar.fill.scale.x).toBe(before);
+    world.dispose();
   });
 
   it('flashes full bars between the fill and full-flash programs', () => {

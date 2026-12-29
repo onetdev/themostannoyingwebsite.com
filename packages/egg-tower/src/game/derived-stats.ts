@@ -205,8 +205,7 @@ export function getTrashCapacity(level: number): number {
 }
 
 export function getDairyPadPosition(): Vec2 {
-  const tile = PAD_TILES['milk-storage-1'];
-  return tile ? pointAtTile(tile) : FARM_LAYOUT.cattle;
+  return FARM_LAYOUT.cattle;
 }
 
 export function getSiloPadPosition(): Vec2 {

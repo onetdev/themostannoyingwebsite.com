@@ -106,9 +106,20 @@ One visual convention (`mode: 'fill' | 'drain'`):
   (marketing, request truck). The icon is a FontAwesome Solid glyph in a round
   medallion above the title. Locked pads override the family colour with slate
   grey and a locked mark; partially funded (banking) pads override it with
-  amber; locked wins over banking. Locked barn, bakery and cattle plots are
-  ground outlines with floor text, a tone-coloured icon medallion and a
-  progress strip.
+  amber; locked wins over banking.
+- Building plots (barn, chicken area, cattle area, bakery, cold cellar, data
+  center, well, dog house, pier) merge the pad into a full-footprint layer with
+  a very translucent family-coloured fill, a rounded-rectangle footprint with a
+  small radius and a thin dashed border, drawn at 128 px per tile so the dashes
+  stay uniform. Within the footprint the layer is faint; once the worker dwells
+  on an unlocked plot and starts funding it, the fill and border brighten to
+  the stronger opacity. Locked plots (the grey data-center lot) never brighten.
+  Lock/banking precedence matches pads. Plot labels use the same lettering and
+  icon medallion at ground-pad size plus the purchase progress strip in the
+  same canvas, auto-centred on the plot's mathematical centre, and face the
+  camera as billboards so the text stays readable at every yaw. The data-center
+  plot is shown grey/locked from the start; the cattle-area plot is centred on
+  the fenced yard.
 - Sale popups show the wallet/garnish split in compact pills near the customer
   (`LABEL_SCALE = 0.006`, `360×96` canvases).
 - The cat visibly walks, sits and runs around the map.

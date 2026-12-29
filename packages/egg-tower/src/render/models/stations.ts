@@ -1,19 +1,30 @@
 import * as THREE from 'three';
-import { economyConfig } from '#/config';
+import { economyConfig, renderConfig } from '#/config';
 import {
   type GameState,
   getPurchaseStations,
   PURCHASE_PAD_POSITIONS,
   type PurchaseStation,
-  type PurchaseStationKind,
 } from '#/game';
+import {
+  registerBillboard,
+  unregisterBillboard,
+} from '#/render/camera/camera-state';
 import {
   createLabelCanvas,
   createSpriteMesh,
+  drawFootprintLayer,
+  drawPlotBillboardLabel,
   drawSquircleLabel,
+  FOOTPRINT_PIXELS_PER_TILE,
+  type PlotProgressState,
 } from '#/render/core/draw-sprite';
-import { addMesh } from '#/render/core/mesh';
-import { createProgressBar, updateProgressBar } from '#/render/core/progress';
+import {
+  createProgressBar,
+  FULL_FLASH_SPEED,
+  setProgressBarWidth,
+  updateProgressBar,
+} from '#/render/core/progress';
 import {
   createCanvasSprite,
   refreshCanvasSprite,
@@ -32,11 +43,18 @@ export type { StationLabel };
 export interface StationView {
   id: string;
   group: THREE.Group;
-  outline: THREE.Object3D[];
+  /** Flat semi-opaque / dashed layer for building-plot stations. */
+  footprintMesh: THREE.Mesh;
+  footprintCanvas: ReturnType<typeof createLabelCanvas>;
+  footprintSprite: ReturnType<typeof createCanvasSprite>;
   labelMesh: THREE.Mesh;
   labelCanvas: ReturnType<typeof createLabelCanvas>;
   sprite: ReturnType<typeof createCanvasSprite>;
   progress: ReturnType<typeof createProgressBar>;
+  /** Whether this view currently renders as a building plot. */
+  isFootprint: boolean;
+  /** Whether the label sprite is registered in the billboard registry. */
+  isBillboard: boolean;
 }
 
 export interface StationViews {
@@ -49,41 +67,43 @@ const LABEL_SIZE = 512;
 const LABEL_SCALE = 0.00195;
 const PAD_SIZE = 1;
 const PAD_LABEL_Y = 0.06;
+const PLOT_FOOTPRINT_Y = 0.035;
+const PLOT_LABEL_Y = 0.5;
+const PROGRESS_KEY_BUCKETS = 200;
+
+/**
+ * The progress strip is quantized into 200 buckets, and the full-state flash
+ * toggles ~every 0.45 s, so the plot billboard only redraws when the visible
+ * strip actually changes.
+ */
 
 function createStationView(
   world: FarmWorld,
   id: string,
   position: { x: number; z: number },
 ): StationView {
-  const { gl, scene, geometries, materials } = world;
+  const { gl, scene, geometries } = world;
   const group = new THREE.Group();
   group.position.set(position.x, 0, position.z);
   scene.add(group);
 
-  // Four thin slabs form the ground outline used by plot stations; each is
-  // resized to the station's tile footprint when synced.
-  const outline: THREE.Object3D[] = [];
-  for (const side of [-1, 1]) {
-    outline.push(
-      addMesh(gl, {
-        parent: group,
-        geometry: geometries.box,
-        program: materials.fenceDark,
-        position: [0, 0.03, side * 0.5],
-        scale: [1, 0.06, 0.1],
-      }),
-      addMesh(gl, {
-        parent: group,
-        geometry: geometries.box,
-        program: materials.fenceDark,
-        position: [side * 0.5, 0.03, 0],
-        scale: [0.1, 0.06, 1],
-      }),
-    );
-  }
-  outline.forEach((mesh) => {
-    mesh.visible = false;
-  });
+  // Footprint layer for building plots. The canvas resizes to the plot's tile
+  // footprint on sync, so initially it is a 1×1 tile.
+  const footprintCanvas = createLabelCanvas(
+    FOOTPRINT_PIXELS_PER_TILE,
+    FOOTPRINT_PIXELS_PER_TILE,
+  );
+  const footprintSprite = createCanvasSprite(gl, footprintCanvas.canvas);
+  const footprintMesh = new THREE.Mesh(
+    geometries.ground,
+    footprintSprite.material,
+  );
+  footprintMesh.rotation.x = -Math.PI / 2;
+  footprintMesh.position.set(0, PLOT_FOOTPRINT_Y, 0);
+  footprintMesh.castShadow = false;
+  footprintMesh.receiveShadow = false;
+  footprintMesh.visible = false;
+  group.add(footprintMesh);
 
   const labelCanvas = createLabelCanvas(LABEL_SIZE, LABEL_SIZE);
   const sprite = createCanvasSprite(gl, labelCanvas.canvas);
@@ -99,7 +119,7 @@ function createStationView(
     parent: group,
     position: [0, PAD_LABEL_Y + 0.01, PAD_SIZE / 2 - 0.088],
     width: 0.7425,
-    fillProgram: materials.star,
+    fillProgram: world.materials.star,
   });
   // Lay the progress bar flat on the ground instead of tilting toward camera.
   progress.group.rotation.x = -Math.PI / 2;
@@ -107,11 +127,15 @@ function createStationView(
   return {
     id,
     group,
-    outline,
+    footprintMesh,
+    footprintCanvas,
+    footprintSprite,
     labelMesh,
     labelCanvas,
     sprite,
     progress,
+    isFootprint: false,
+    isBillboard: false,
   };
 }
 
@@ -120,61 +144,11 @@ export function createStationViews(world: FarmWorld): StationViews {
   // Cover every authored pad position up front; any additional station returned
   // by getPurchaseStations (marketing, lamp, cow, ...) is created lazily by
   // ensureStationViews() so new station kinds need no renderer changes.
-  // Plot footprints (barn, chicken area, silo, cattle area) outline their rect
-  // until built; 1×1 pads share this same lazy path.
   for (const [id, position] of Object.entries(PURCHASE_PAD_POSITIONS)) {
     views.push(createStationView(world, id, position));
   }
   const upgradeProps = createUpgradeProps(world);
   return { views, world, upgradeProps };
-}
-
-const OUTLINE_KINDS: ReadonlySet<PurchaseStationKind> = new Set([
-  'barn-plot',
-  'chicken-area',
-]);
-
-function isOutlineKind(station: PurchaseStation, state: GameState): boolean {
-  if (OUTLINE_KINDS.has(station.kind)) {
-    if (station.kind === 'barn-plot') {
-      return !state.buildings.barnBuilt;
-    }
-    if (station.kind === 'chicken-area') {
-      return !state.buildings.chickenArea;
-    }
-    return true;
-  }
-  if (station.kind === 'silo') {
-    return !state.buildings.silo.built;
-  }
-  if (station.kind === 'cattle-area') {
-    return !state.buildings.dairy.built;
-  }
-  return false;
-}
-
-function syncPlotOutline(
-  view: StationView,
-  station: PurchaseStation,
-  state: GameState,
-): void {
-  const outline = isOutlineKind(station, state);
-  const width = station.width ?? 2;
-  const depth = station.depth ?? 2;
-  const halfWidth = width / 2;
-  const halfDepth = depth / 2;
-  const [north, south, west, east] = view.outline;
-  north?.position.set(0, 0.03, -halfDepth);
-  north?.scale.set(width + 0.1, 0.06, 0.1);
-  south?.position.set(0, 0.03, halfDepth);
-  south?.scale.set(width + 0.1, 0.06, 0.1);
-  west?.position.set(-halfWidth, 0.03, 0);
-  west?.scale.set(0.1, 0.06, depth);
-  east?.position.set(halfWidth, 0.03, 0);
-  east?.scale.set(0.1, 0.06, depth);
-  view.outline.forEach((mesh) => {
-    mesh.visible = outline;
-  });
 }
 
 function isBankingActive(state: GameState, station: PurchaseStation): boolean {
@@ -218,6 +192,46 @@ function progressStateFor(
   return ratio > 0 || active ? 'progress' : 'idle';
 }
 
+function hasFootprint(station: PurchaseStation): boolean {
+  return station.width !== undefined && station.depth !== undefined;
+}
+
+function syncFootprintLayer(
+  view: StationView,
+  station: PurchaseStation,
+  surface: { border: string; fill: string },
+  engaged: boolean,
+): void {
+  const width = station.width ?? 1;
+  const depth = station.depth ?? 1;
+  const canvasWidth = Math.max(
+    1,
+    Math.round(width * FOOTPRINT_PIXELS_PER_TILE),
+  );
+  const canvasHeight = Math.max(
+    1,
+    Math.round(depth * FOOTPRINT_PIXELS_PER_TILE),
+  );
+  const canvas = view.footprintCanvas.canvas;
+  if (canvas.width !== canvasWidth || canvas.height !== canvasHeight) {
+    canvas.width = canvasWidth;
+    canvas.height = canvasHeight;
+    view.footprintSprite.lastDrawKey = null;
+  }
+  const key = `${width}x${depth}|${surface.fill}|${surface.border}|${engaged}`;
+  refreshCanvasSprite(
+    view.footprintSprite,
+    () => drawFootprintLayer(view.footprintCanvas, { surface, engaged }),
+    key,
+  );
+  // The shared ground plane is the full island size; scale it to the plot.
+  view.footprintMesh.scale.set(
+    width / renderConfig.world.groundWidth,
+    depth / renderConfig.world.groundDepth,
+    1,
+  );
+}
+
 interface StationViewSync {
   view: StationView;
   station: PurchaseStation;
@@ -233,12 +247,10 @@ function syncStationView({
 }: StationViewSync): void {
   view.group.visible = true;
   view.group.position.set(station.x, 0, station.z);
-  const isPlot = isOutlineKind(station, state);
-  const hasFootprint =
-    station.width !== undefined && station.depth !== undefined;
-  const scale = hasFootprint ? 1 : Math.max(0.72, station.radius / 0.5);
+  const isPlot = hasFootprint(station);
+  view.isFootprint = isPlot;
+  const scale = isPlot ? 1 : Math.max(0.72, station.radius / 0.5);
   view.group.scale.set(scale, 1, scale);
-  syncPlotOutline(view, station, state);
 
   const label = formatStation(station);
   const banking = station.bank > 0;
@@ -247,6 +259,53 @@ function syncStationView({
     locked: station.locked,
     banking,
   });
+
+  const ratio = Math.min(1, station.bank / Math.max(station.cost, 0.01));
+  const isActive = !station.locked && isBankingActive(state, station);
+  // Only an unlocked, dwelled plot gets the stronger footprint opacity.
+  const engaged = !station.locked && isActive;
+
+  if (isPlot) {
+    syncFootprintLayer(view, station, surface, engaged);
+  }
+  view.footprintMesh.visible = isPlot;
+
+  // Plot labels are billboards so the text stays readable from any camera
+  // yaw; pad labels stay flat on the ground like the squircle they sit on.
+  if (isPlot && !view.isBillboard) {
+    registerBillboard(view.labelMesh);
+    view.isBillboard = true;
+  } else if (!isPlot && view.isBillboard) {
+    unregisterBillboard(view.labelMesh);
+    view.isBillboard = false;
+  }
+  if (isPlot) {
+    view.labelMesh.position.set(0, PLOT_LABEL_Y, 0);
+  } else {
+    view.labelMesh.position.set(0, PAD_LABEL_Y, 0);
+    view.labelMesh.rotation.set(-Math.PI / 2, 0, 0);
+  }
+
+  const progressState: PlotProgressState = progressStateFor(
+    station.locked,
+    ratio,
+    isActive,
+  );
+  if (isPlot) {
+    syncPlotBillboard({
+      view,
+      station,
+      state,
+      label,
+      banking,
+      style,
+      surface,
+      ratio,
+      progressState,
+    });
+    return;
+  }
+
   refreshCanvasSprite(
     view.sprite,
     () =>
@@ -256,19 +315,68 @@ function syncStationView({
         locked: station.locked,
         lockedLabel: label.lockedLabel,
         banking,
-        outlineOnly: isPlot,
+        outlineOnly: false,
         icon: PAD_ICONS[style.icon],
         surface,
       }),
     `${label.title}|${label.cost}|${label.lockedLabel ?? ''}|${station.locked}|${banking}|${station.kind}|${style.tone}|${style.icon}`,
   );
 
-  const ratio = Math.min(1, station.bank / Math.max(station.cost, 0.01));
-  const isActive = !station.locked && isBankingActive(state, station);
+  const depth = station.depth ?? 1;
+  setProgressBarWidth(view.progress, 0.7425);
+  view.progress.group.position.set(0, PAD_LABEL_Y + 0.01, depth / 2 - 0.088);
   updateProgressBar(view.progress, ratio, {
     elapsed: state.elapsed,
-    state: progressStateFor(station.locked, ratio, isActive),
+    state: progressState,
   });
+}
+
+interface PlotBillboardSync {
+  view: StationView;
+  station: PurchaseStation;
+  state: GameState;
+  label: StationLabel;
+  banking: boolean;
+  style: ReturnType<typeof resolvePadStyle>;
+  surface: { border: string; fill: string };
+  ratio: number;
+  progressState: PlotProgressState;
+}
+
+/** Plot billboards carry the progress strip inside the same canvas. */
+function syncPlotBillboard({
+  view,
+  station,
+  state,
+  label,
+  banking,
+  style,
+  surface,
+  ratio,
+  progressState,
+}: PlotBillboardSync): void {
+  view.progress.group.visible = false;
+  const bucket = Math.round(ratio * PROGRESS_KEY_BUCKETS);
+  const flash =
+    progressState === 'full'
+      ? Math.sin(state.elapsed * FULL_FLASH_SPEED) > 0
+      : false;
+  refreshCanvasSprite(
+    view.sprite,
+    () =>
+      drawPlotBillboardLabel(view.labelCanvas, {
+        title: label.title,
+        cost: label.cost,
+        locked: station.locked,
+        lockedLabel: label.lockedLabel,
+        icon: PAD_ICONS[style.icon],
+        surface,
+        progress: ratio,
+        progressState,
+        flash,
+      }),
+    `${label.title}|${label.cost}|${label.lockedLabel ?? ''}|${station.locked}|${banking}|${station.kind}|${style.tone}|${style.icon}|${bucket}|${progressState}|${flash}`,
+  );
 }
 
 export function syncStations(
