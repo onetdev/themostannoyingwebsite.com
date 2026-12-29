@@ -26,7 +26,7 @@ egg-tower/
   hooks/                   React hooks (input, fullscreen, cheats, preload, titles, achievements)
   stores/                  Zustand stores (farm save + volume settings)
   config/                  focused config modules (clock, economy, buildings, production, farm,
-                           customers, truck, weasels, simulation, world, persistence, ui, render)
+                           customers, truck, ufo, weasels, simulation, world, persistence, ui, render)
                            exported through the `#/config` barrel
   utils/                   small framework-free helpers
   game/                    pure simulation, no React or WebGL imports
@@ -62,6 +62,7 @@ egg-tower/
       sim-sales.ts         selling to customers (worker or stand)
       sim-employees.ts     employee dispatch
       sim-truck.ts         pickup truck lifecycle
+      ufo.ts               nightly UFO cow abduction (state machine: ufo-phase)
       weasels.ts           nocturnal weasel raids
       targeting.ts         click-to-move target and path planning (nav grid)
       collision.ts         obstacles and movement resolution
@@ -78,7 +79,8 @@ egg-tower/
     world/                 merged atlas island BufferGeometry, procedural atlas, starry backdrop plane
     core/                  shared materials/geometry, layouts, sprites, day-night palette
     glb/                   GLB loader, direct mount, state-driven bindings, model list + preload
-    models/                runtime scaffolding and procedural builders
+    models/                runtime scaffolding and procedural builders (ufo.ts saucer + beam,
+                           ufo-pose.ts pure flight/beam/lift math)
       buildings.ts         coop/kitchen/stand/worker/trash scaffolding
       buildings-farm.ts    barrel -> farm/{wheat-field,silo,dairy,bakery}.ts
       corn-model.ts        barrel -> wheat/{geometry,assets}.ts
