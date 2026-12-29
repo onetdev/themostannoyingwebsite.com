@@ -23,16 +23,6 @@ export interface CameraControls {
 }
 
 /**
- * Exponential wheel zoom sensitivity per normalised pixel of `deltaY`.
- * A 100 px mouse notch (one line-based notch) changes the zoom target by
- * exp(100 * 0.0006) ≈ 1.062, i.e. about 6% — gentle enough to read while
- * still converging in a few ticks.
- */
-/** Clamp per event so page-scroll / momentum spikes cannot jump the zoom. */
-/** Keyboard zoom step per key press (smoothed in the camera). */
-/** Right-drag pixels per 90° rotation step. */
-
-/**
  * Converts a raw wheel event delta to a multiplicative zoom factor for the
  * visible cell span. Normalises `deltaMode` (line/page) to pixels, clamps the
  * magnitude, and applies a gentle exponential curve: positive delta zooms out.

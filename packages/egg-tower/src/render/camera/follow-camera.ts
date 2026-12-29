@@ -15,15 +15,6 @@ import { getCameraYaw, setCameraYaw } from './camera-state';
  *   full island footprint + 20% margin.
  */
 
-/** Isometric elevation: the classic 2:1 diamond look (`atan(1/√2)` ≈ 35.264°). */
-
-/** Height above the focus the rig keeps constant while orbiting. */
-/** Frame-rate independent follow decay rate (1/s). */
-/** Default horizontal cells framed across the viewport at start. */
-/** Fully zoomed in: about 6 cells across. */
-/** Yaw snap duration in seconds. */
-/** Smoothing rate for wheel/keyboard zoom (1/s): higher = snappier. */
-
 export interface CellsClamp {
   min: number;
   max: number;

@@ -13,11 +13,6 @@ export interface RoadSpan {
   maxX: number;
 }
 
-/**
- * Extra driving distance past each road edge before a car wraps: the road's
- * fixed width is the authored road span, so cars enter and leave just off-screen.
- */
-
 /** Lane z for a direction: +1 drives east on the south lane, -1 west. */
 export function getCarLaneZ(direction: 1 | -1): number {
   return CUSTOMER_ROAD.z + direction * CUSTOMER_ROAD.laneOffset;

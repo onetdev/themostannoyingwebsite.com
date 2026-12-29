@@ -23,8 +23,8 @@
 
 ## Saved payload
 
-- Format: `{ state: { game }, version }` under `egg-tower-save-v7`, with
-  `EGG_TOWER_SAVE_VERSION = 7`. Only saves written with this exact version are
+- Format: `{ state: { game }, version }` under `egg-tower-save`, with
+  `persistenceConfig.saveVersion = 7`. Only saves written with this exact version are
   read; any foreign or corrupt payload falls back to a fresh
   `createInitialState()` farm.
 - Persisted progression: wallet, loans, upgrades, automation (including the

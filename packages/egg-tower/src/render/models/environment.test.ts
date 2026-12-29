@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { renderConfig } from '#/config';
+import { clockConfig, renderConfig } from '#/config';
 import {
   buildSurfaceMap,
   FARM_TILE_BOUNDS,
@@ -9,7 +9,7 @@ import {
   tileRectToWorld,
 } from '#/game';
 import { FARM_LAYOUT } from '#/game/layout/positions';
-import { getDayNightLighting, NOON } from '#/render/core/day-night';
+import { getDayNightLighting } from '#/render/core/day-night';
 import { createFarmWorld } from '#/render/core/world';
 import { updateWaterPlane } from '#/render/world/water';
 import { createStaticEnvironment } from './environment';
@@ -200,7 +200,7 @@ describe('static environment terrain', () => {
       throw new Error('expected the water plane');
     }
     const night = getDayNightLighting(0);
-    const noon = getDayNightLighting(NOON);
+    const noon = getDayNightLighting(clockConfig.phases.noon);
     updateWaterPlane(water, night, 10);
     const nightSea = water.uniforms.uColor.value;
     expect(nightSea.r).toBeLessThan(0.02);

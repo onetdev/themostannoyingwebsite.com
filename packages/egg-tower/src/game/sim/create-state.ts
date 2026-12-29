@@ -1,11 +1,11 @@
 import {
+  clockConfig,
   economyConfig,
   persistenceConfig,
   truckConfig,
   weaselsConfig,
   worldConfig,
 } from '#/config';
-import { DAWN } from '#/game/clock';
 import { getDerivedStats, getWheatClumpPositions } from '#/game/derived-stats';
 
 import { FARM_LAYOUT } from '#/game/layout/positions';
@@ -33,7 +33,7 @@ export function createInitialState(
   return {
     version: persistenceConfig.saveVersion,
     elapsed: 0,
-    timeOfDay: DAWN,
+    timeOfDay: clockConfig.phases.dawn,
     day: 1,
     coins: economyConfig.starterCash,
     gameOver: false,

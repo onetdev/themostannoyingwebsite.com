@@ -71,7 +71,7 @@ One visual convention (`mode: 'fill' | 'drain'`):
   capacity (`loaded / 40`); purchase pads (bottom-edge strip after the `666 ms`
   dwell).
 - **Countdown bars (100% → 0%):** pickup truck departure timer (over
-  `PICKUP_TRUCK_MAX_WAIT_SECONDS`, green → amber → red in the final 25%);
+  `truckConfig.maxWaitSeconds`, green → amber → red in the final 25%);
   customer patience (inside or beneath the order bubble); marketing campaign
   (remaining `60 s` window); request-truck cooldown (half-day / `120 s` pad
   countdown).

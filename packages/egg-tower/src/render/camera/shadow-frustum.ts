@@ -15,11 +15,6 @@ import type { SurfaceMap } from '#/game';
  * azimuth.
  */
 
-/** Tallest caster on the farm, in world units (data centre towers). */
-
-/** Distance of the light from the island centre; must exceed the frustum depth. */
-/** Shadow map padding around the caster volume. */
-
 export interface ShadowFrustum {
   /** Fixed light-space half extents that cover the island + casters. */
   halfExtent: number;

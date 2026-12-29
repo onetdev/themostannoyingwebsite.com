@@ -6,12 +6,6 @@ import { createGableGeometry } from './geometry';
 import { createMaterials, type Materials } from './materials';
 
 /**
- * Flat decal plane size in world units. Ground-level overlays (debug grid,
- * wheat-field soil, hatch decals) are drawn on a plane of this size and
- * scaled to their rectangle; it is not the island footprint.
- */
-
-/**
  * Shared render world for the farm: one three.js scene with cached primitives
  * (scaled unit geometries) and a shared toon-material palette. `gl` stays on
  * the interface for compatibility with the builders, but it now carries the

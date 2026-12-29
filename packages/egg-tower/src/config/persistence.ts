@@ -1,5 +1,5 @@
 export const persistenceConfig = {
-  saveKey: 'egg-tower-save-v7',
+  saveKey: 'egg-tower-save',
   saveVersion: 7 as const,
   /** Seconds between rolling stat-history samples. */
   statHistorySampleSeconds: 60,

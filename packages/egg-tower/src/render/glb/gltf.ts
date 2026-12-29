@@ -14,13 +14,6 @@ import { renderConfig } from '#/config';
  *   empty instead of drawing a duplicate procedural model.
  */
 
-/**
- * Cache-busting revision appended to every GLB URL. `/assets/*` is served with
- * a one-year immutable cache, so re-exported models at the same path would be
- * hidden behind already-cached responses. Bump this whenever models are
- * re-exported from `assets/source/models.blend` with `models:export`.
- */
-
 export interface LoadedGltfModel {
   scene: THREE.Group;
   dispose(): void;

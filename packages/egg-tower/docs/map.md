@@ -152,7 +152,7 @@ Dirt and pads are independent layers: `path-trash-link` runs under the
 `trash-upgrade` pad at (23.2, 31). Its 1×4 span (y 28–31) joins
 `path-east-link` at row 28 and ends directly north of the trash can at (23.2,
 32); the worker interacts with the bin from the dirt within
-`TRASH_INTERACTION_RADIUS = 2.2`. **No fence is cut at the trashcan.**
+`simulationConfig.interaction.trash = 2.2`. **No fence is cut at the trashcan.**
 
 ## Dynamic cells and overlays
 

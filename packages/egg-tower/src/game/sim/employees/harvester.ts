@@ -26,8 +26,6 @@ import type {
 
 /* ----------------------------- Harvester ----------------------------- */
 
-/** Upgrade-track level that owns the harvester machine (first purchase). */
-
 /**
  * The harvester is a tracked machine that is deliberately not a hard collision
  * obstacle (paths and the worker never route around it). It only nudges itself

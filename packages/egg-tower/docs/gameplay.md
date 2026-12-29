@@ -8,7 +8,7 @@ roles in [`automation.md`](automation.md); HUD/feedback in [`ui.md`](ui.md).
 ## Day / night cycle
 
 - The clock is a normalized `timeOfDay` running `0..1` around one **240-second**
-  day (`DAY_LENGTH_SECONDS = 240`): `0.0` midnight, `0.25` dawn, `0.5` noon,
+  day (`clockConfig.dayLengthSeconds = 240`): `0.0` midnight, `0.25` dawn, `0.5` noon,
   `0.75` dusk (`game/clock/clock.ts`). A day starts at dawn; crossing `0.25`
   increments the integer `day` counter and resets the daily ledger.
 - The same clock drives the sky gradient/sun arc, shadows, ambient fill, the
@@ -51,7 +51,7 @@ roles in [`automation.md`](automation.md); HUD/feedback in [`ui.md`](ui.md).
 
 1. **Wheat field:** harvest wheat clumps (see §Wheat field below) and deposit
    sheaves at the silo by walking near it. Without the scythe, hand-pick takes
-   `WHEAT_HAND_PICK_SECONDS = 2.5` s per sheaf; with the scythe, walking through
+   `farmConfig.wheat.handPickSeconds = 2.5` s per sheaf; with the scythe, walking through
    a mature clump cuts it for two sheaves. Carried sheaves stack on the
    worker's head up to carry capacity. While inside the field the worker moves
    at a flat 50% speed; there is no depth-based slowdown and no ejection.
@@ -63,8 +63,7 @@ roles in [`automation.md`](automation.md); HUD/feedback in [`ui.md`](ui.md).
    [`automation.md`](automation.md). Laying and milking remain automatic from
    the silo; the Caretaker adds a visible delivery route.
 3. **Chicken coop:** walking near the coop collects laid eggs into the basket
-   up to carry capacity. Each hen lays one egg per fixed `LAY_INTERVAL_SECONDS =
-   90` s while fed wheat, capped at coop egg capacity; there is no laying-speed
+   up to carry capacity. Each hen lays one egg per fixed `buildingsConfig.coop.layIntervalSeconds = 90` s while fed wheat, capped at coop egg capacity; there is no laying-speed
    upgrade. Coop capacity, level and hen limit come from the coop pads —
    [`buildings.md`](buildings.md) §Coop pads.
 4. **Barn kitchen / bakery:** walk near the kitchen to deposit carried raw
@@ -82,7 +81,7 @@ roles in [`automation.md`](automation.md); HUD/feedback in [`ui.md`](ui.md).
 7. **Purchase pads:** all purchases happen on the map (see `buildings.md` for
    the full pad list). Dwell/banking/refund mechanics live in
    [`economy.md`](economy.md) §Purchase banking.
-8. **Rotten goods & trash:** eggs rot after `EGG_ROT_SECONDS = 120` s. One
+8. **Rotten goods & trash:** eggs rot after `economyConfig.rot.eggSeconds = 120` s. One
    fresh egg per stock turns rotten every 120 s in the coop (`eggs` +
    `rotten`), the kitchen (`raw`/`cooked` + `rawRotten`/`cookedRotten`, separate
    timers per stock) and the stand; carried eggs (worker and employees) rot
@@ -90,7 +89,7 @@ roles in [`automation.md`](automation.md); HUD/feedback in [`ui.md`](ui.md).
    cooking or delivered to the stand; they still occupy storage and render in a
    dark green-grey (`rottenEgg`) tint. Walking close to the **trash can**
    discards the worker's carried rotten goods and the rotten stock of any coop,
-   kitchen or stand within `TRASH_INTERACTION_RADIUS = 2.2` (free). The bin
+   kitchen or stand within `simulationConfig.interaction.trash = 2.2` (free). The bin
    holds **5 / 10 / 15** trash units by level and is emptied by pickup-truck
    visits; see [`buildings.md`](buildings.md) §Trash can details.
    `stats.eggsRotten`/`eggsTrashed` track eggs;
@@ -156,8 +155,8 @@ roles in [`automation.md`](automation.md); HUD/feedback in [`ui.md`](ui.md).
   its level (base coop; second nest box, dormer window and feed barrel; side
   extension, weathervane and flower boxes).
 - **Weasels:** every 25–50 seconds at night (first raid after 30 s, max two
-  active) a weasel burrows up (`WEASEL_DIG_SECONDS = 1.1`), grabs a hen
-  (`WEASEL_GRAB_SECONDS = 0.9`) and retreats (`WEASEL_RETREAT_SECONDS = 0.8`),
+  active) a weasel burrows up (`weaselsConfig.digSeconds = 1.1`), grabs a hen
+  (`weaselsConfig.grabSeconds = 0.9`) and retreats (`weaselsConfig.retreatSeconds = 0.8`),
   incrementing `chickensLost`. Weasels never eat the last two hens. No upgrade
   track mitigates raids; the dog house is a decorative prop purchase.
 
@@ -183,10 +182,10 @@ roles in [`automation.md`](automation.md); HUD/feedback in [`ui.md`](ui.md).
   stand is full, or eggs are about to rot. It trades per-egg margin
   (`getPickupTruckPrices`: raw `$1.10`, cooked `$1.70`, flat) for instant
   40-egg liquidation.
-- **Interaction:** after `PICKUP_TRUCK_PARK_SECONDS`, walking within
-  `PICKUP_TRUCK_LOAD_RADIUS` loads carried eggs (cooked first) at
-  `PICKUP_TRUCK_LOAD_PER_SECOND` until the 40-egg bed is full. A full bed or
-  expired `PICKUP_TRUCK_MAX_WAIT_SECONDS` timer sends it out through the gate,
+- **Interaction:** after `truckConfig.parkSeconds`, walking within
+  `truckConfig.loadRadius` loads carried eggs (cooked first) at
+  `truckConfig.loadPerSecond` until the 40-egg bed is full. A full bed or
+  expired `truckConfig.maxWaitSeconds` timer sends it out through the gate,
   paying through the normal loan-garnish `applySaleProceeds` path.
   `stats.eggsShipped` and `stats.truckTrips` track hauls.
 - **Truck visits empty the trash can** (and the bin stops accepting trash when

@@ -4,13 +4,6 @@ import type { GameState, WeaselState } from '#/game';
 import { addMesh } from '#/render/core/mesh';
 import type { FarmWorld } from '#/render/core/world';
 
-/** Per-phase timing shared with the simulation. */
-export const WEASEL_TIMING = {
-  dig: weaselsConfig.digSeconds,
-  grab: weaselsConfig.grabSeconds,
-  retreat: weaselsConfig.retreatSeconds,
-} as const;
-
 export interface WeaselView {
   /** Root at the burrow, facing the coop. */
   group: THREE.Group;
@@ -118,29 +111,39 @@ export function createWeaselPool(world: FarmWorld): WeaselPool {
 
 /** 0 → 1 progress of the weasel's emergence from its hole. */
 function getSurfacingProgress(weasel: WeaselState): number {
-  const timing = WEASEL_TIMING;
   if (weasel.phase === 'digging') {
-    return THREE.MathUtils.clamp(weasel.phaseTimer / timing.dig, 0, 1);
+    return THREE.MathUtils.clamp(
+      weasel.phaseTimer / weaselsConfig.digSeconds,
+      0,
+      1,
+    );
   }
   if (weasel.phase === 'grabbing') {
     return 1;
   }
-  return 1 - THREE.MathUtils.clamp(weasel.phaseTimer / timing.retreat, 0, 1);
+  return (
+    1 -
+    THREE.MathUtils.clamp(
+      weasel.phaseTimer / weaselsConfig.retreatSeconds,
+      0,
+      1,
+    )
+  );
 }
 
 function animateBurrow(view: WeaselView, weasel: WeaselState): void {
-  const timing = WEASEL_TIMING;
   view.burrow.visible = true;
   const elapsed = weasel.phaseTimer;
   // The hole punches open in the first third of the dig, stays open through
   // the grab and seals again during the retreat.
   const open =
     weasel.phase === 'digging'
-      ? THREE.MathUtils.clamp(elapsed / (timing.dig * 0.45), 0, 1)
+      ? THREE.MathUtils.clamp(elapsed / (weaselsConfig.digSeconds * 0.45), 0, 1)
       : weasel.phase === 'retreating'
         ? 1 -
           THREE.MathUtils.clamp(
-            (elapsed - timing.retreat * 0.4) / (timing.retreat * 0.6),
+            (elapsed - weaselsConfig.retreatSeconds * 0.4) /
+              (weaselsConfig.retreatSeconds * 0.6),
             0,
             1,
           )
@@ -177,7 +180,7 @@ function syncWeasel(
   if (weasel.phase === 'grabbing') {
     // Lunge up when the weasel clamps onto the hen, then sink with it.
     const progress = THREE.MathUtils.clamp(
-      weasel.phaseTimer / WEASEL_TIMING.grab,
+      weasel.phaseTimer / weaselsConfig.grabSeconds,
       0,
       1,
     );

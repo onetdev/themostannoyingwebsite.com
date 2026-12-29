@@ -399,12 +399,6 @@ export function clampToFarmBounds(point: Vec2): Vec2 {
   };
 }
 
-/**
- * Worker-radius inset from the perimeter fence. The fenced farm edge is
- * physical: the worker body (radius) stops before the rails instead of
- * standing flush against the tile boundary where the model would overlap.
- */
-
 /** Keeps a worker point inside the fenced farm area, clear of the fence. */
 export function clampWorkerToFarmBounds(point: Vec2): Vec2 {
   return {

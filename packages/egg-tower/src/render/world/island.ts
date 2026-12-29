@@ -17,9 +17,6 @@ import { type AtlasUV, sideUV, surfaceUV } from './atlas';
  * Built once from the authored surface matrix and never touched per frame.
  */
 
-/** Island block height in world units (top at y = 0, bottom at y = -2). */
-/** Depth of the light turf lip band at the top of each side wall. */
-
 export interface IslandBuildOptions {
   /** Surface map to build from; defaults to the default-seed authored map. */
   map?: SurfaceMap;

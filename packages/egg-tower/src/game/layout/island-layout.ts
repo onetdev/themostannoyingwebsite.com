@@ -52,9 +52,6 @@ export type ApronSide = (typeof APRON_SIDES)[number];
 
 export const FARM_ROW_COUNT = FARM_TILE_BOUNDS.maxTZ - FARM_TILE_BOUNDS.minTZ;
 
-/** Probability that an apron cell gets a plant. */
-/** Probability that a planted apron cell is a tree rather than a shrub. */
-
 /** A random 32-bit island seed for a fresh farm. */
 export function rollIslandSeed(random: () => number = Math.random): number {
   return Math.floor(random() * 0xffffffff) >>> 0;

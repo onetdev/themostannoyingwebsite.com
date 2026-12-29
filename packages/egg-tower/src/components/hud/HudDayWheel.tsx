@@ -1,6 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import { clockConfig } from '#/config';
 import {
   type GameState,
   getDayDisplay,
@@ -8,7 +9,6 @@ import {
   isNight as isNightAt,
   type TimeOverride,
 } from '#/game';
-import { DAWN, DUSK, NOON } from '#/game/clock';
 import { useTranslations } from '#/i18n/use-translations';
 
 /**
@@ -65,10 +65,10 @@ function arcStroke(fromTime: number, toTime: number, color: string): ReactNode {
 }
 
 const SEGMENTS: readonly [number, number, string][] = [
-  [DAWN, NOON, '#7cc4f2'],
-  [NOON, DUSK, '#f2b35e'],
-  [DUSK, 1, '#3a3f7a'],
-  [0, DAWN, '#232a55'],
+  [clockConfig.phases.dawn, clockConfig.phases.noon, '#7cc4f2'],
+  [clockConfig.phases.noon, clockConfig.phases.dusk, '#f2b35e'],
+  [clockConfig.phases.dusk, 1, '#3a3f7a'],
+  [0, clockConfig.phases.dawn, '#232a55'],
 ];
 
 export interface HudDayWheelProps {
@@ -82,7 +82,7 @@ export function HudDayWheel({ state }: HudDayWheelProps) {
   const nightNow = isNightAt(timeOfDay, override);
   const dayNumber = getDayDisplay(state.day);
   const angle = getWheelAngleDegrees(timeOfDay);
-  const sunPos = polar(RADIUS - 17, dialAngle(NOON));
+  const sunPos = polar(RADIUS - 17, dialAngle(clockConfig.phases.noon));
   const moonPos = polar(RADIUS - 17, dialAngle(0));
   const pointer = polar(RADIUS + 5, -90);
   // Semicircular backing: the visible upper half of the dial.

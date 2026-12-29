@@ -10,10 +10,6 @@ import { renderConfig } from '#/config';
  * updated by the camera rig during a snap animation.
  */
 
-/** Classic isometric yaw around the vertical axis (grid reads as a diamond). */
-
-/** canvas billboards pitch back by the camera pitch to stay upright facing the rig. */
-
 /**
  * Euler order every billboard must use: yaw first then pitch in the camera's
  * own frame, so a yawed camera sees the sprite upright with no roll.

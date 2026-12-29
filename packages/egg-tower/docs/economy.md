@@ -1,6 +1,6 @@
 # Egg Tower — Economy
 
-One in-game day is **240 seconds** (`DAY_LENGTH_SECONDS = 240`, dawn → next dawn). Coop, cattle,
+One in-game day is **240 seconds** (`clockConfig.dayLengthSeconds = 240`, dawn → next dawn). Coop, cattle,
 lamp and building cost/tier details live in [`buildings.md`](buildings.md).
 
 ## Price table
@@ -37,13 +37,13 @@ lamp and building cost/tier details live in [`buildings.md`](buildings.md).
 | Pond duck / Pond fish                      | `$60` / `$70` one-time (feeding costs 1 carried wheat per feed)                                                                                           |
 | Lamp posts (×8)                            | Individually purchasable per post                                                                                                                         |
 | Loan offers                                | Small `$1,000`/`15%`, Medium `$3,000`/`25%`, Large `$7,000`/`30%`                                                                                         |
-| Egg rot time                               | `120 s` (`EGG_ROT_SECONDS`)                                                                                                                               |
+| Egg rot time                               | `120 s` (`economyConfig.rot.eggSeconds`)                                                                                                                  |
 | Data center                                | 5 strips after loan payoff, `$3,000` base, `×2` per level (`$93,000` total); `+10%` sale multiplier per strip (`1.5×` max); strips 2–5 from the block pad |
 | Pickup truck prices                        | Raw `$1.10`, cooked `$1.70`; 40-egg bed, 55–80 s visits; visits empty the trash can                                                                       |
 | Wheat hand-pick bar                        | `2.5 s` fill-up bar (scaled by irrigation)                                                                                                                |
 | Purchase bank fill rate                    | `$12/s` flat, ramping `+0.25/s` to `2.5×`                                                                                                                 |
-| Pad activation delay                       | `0.666 s` (`PURCHASE_DWELL_SECONDS`)                                                                                                                      |
-| Max funded purchase time                   | `3 s` (`PURCHASE_MAX_COMPLETE_SECONDS`)                                                                                                                   |
+| Pad activation delay                       | `0.666 s` (`economyConfig.purchaseBank.dwellSeconds`)                                                                                                     |
+| Max funded purchase time                   | `3 s` (`economyConfig.purchaseBank.maxCompleteSeconds`)                                                                                                   |
 
 > All prices are base-only: no market, kitchen, worker, irrigation or guard-dog
 > multipliers. The purchase bank rate is flat `$12/s`.
@@ -52,14 +52,14 @@ lamp and building cost/tier details live in [`buildings.md`](buildings.md).
 
 - Each purchase is a flat **ground squircle** with the type and remaining
   amount printed on the floor and a slim progress strip on its bottom edge.
-  The worker must **stop on a pad for 666 ms** (`PURCHASE_DWELL_SECONDS`)
+  The worker must **stop on a pad for 666 ms** (`economyConfig.purchaseBank.dwellSeconds`)
   before the bank activates; walking off or moving resets the dwell timer and
   pauses banking.
 - Once active, standing on the pad moves wallet money into that purchase's
   bank at `$12/s`, ramping
   `+0.25/s` per second of active standing up to `2.5×`. **Any purchase fully
   covered by wallet cash completes within 3 seconds**
-  (`PURCHASE_MAX_COMPLETE_SECONDS`).
+  (`economyConfig.purchaseBank.maxCompleteSeconds`).
 - Partially banked pads can be refunded from the Buildings drawer — the banked
   cash returns to the wallet and the pad resets.
 - The bank completes the purchase automatically when it reaches the cost.

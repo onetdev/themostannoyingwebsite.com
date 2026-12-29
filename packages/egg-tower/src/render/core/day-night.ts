@@ -1,9 +1,12 @@
+import { clockConfig } from '#/config';
 import {
   getEffectiveTimeOfDay,
   type TimeOverride,
   wrapTimeOfDay,
 } from '#/game';
-import { DAWN, DUSK, MIDNIGHT, NOON } from '#/game/clock';
+
+const { phases: clockPhases } = clockConfig;
+
 /**
  * Pure sky / sun / light palette derived from `timeOfDay` (0 midnight, 0.25
  * dawn, 0.5 noon, 0.75 dusk). Every consumer — sky dome shader, sun arc,
@@ -79,7 +82,8 @@ export const SUN_ARC_TILT = (30 * Math.PI) / 180;
 export function getSunDirection(timeOfDay: number): ColorRGB {
   const t = wrapTimeOfDay(timeOfDay);
   // Day fraction: 0 at dawn, 0.5 at noon, 1 at dusk.
-  const dayProgress = (t - DAWN) / (DUSK - DAWN);
+  const dayProgress =
+    (t - clockPhases.dawn) / (clockPhases.dusk - clockPhases.dawn);
   const isDay = dayProgress >= 0 && dayProgress <= 1;
   if (isDay) {
     const arc = dayProgress * Math.PI; // 0 east -> PI west
@@ -96,8 +100,10 @@ export function getSunDirection(timeOfDay: number): ColorRGB {
     ]);
   }
   // Night: moon hangs high on the opposite side.
-  const nightProgress = t < DAWN ? t + 1 - DUSK : t - DUSK;
-  const nightArc = (nightProgress / (1 - (DUSK - DAWN))) * Math.PI;
+  const nightProgress =
+    t < clockPhases.dawn ? t + 1 - clockPhases.dusk : t - clockPhases.dusk;
+  const nightArc =
+    (nightProgress / (1 - (clockPhases.dusk - clockPhases.dawn))) * Math.PI;
   const elevation = Math.sin(nightArc);
   return normalize([
     Math.cos(nightArc) * 0.6,
@@ -123,7 +129,7 @@ export function getDayNightLighting(
   const t = getEffectiveTimeOfDay({ timeOfDay }, override);
   const daylight = getDaylight(t);
   const twilight = getTwilight(t);
-  const isDusk = t >= NOON;
+  const isDusk = t >= clockPhases.noon;
 
   const skyTop = mixColor(SKY_TOP_NIGHT, SKY_TOP_DAY, daylight);
   const horizonDayBase = mixColor(
@@ -158,8 +164,10 @@ export function getDayNightLighting(
 
 /** 0 at night, 1 in full day. */
 function getDaylight(t: number): number {
-  if (t >= DAWN && t <= DUSK) {
-    const arc = ((t - DAWN) / (DUSK - DAWN)) * Math.PI;
+  if (t >= clockPhases.dawn && t <= clockPhases.dusk) {
+    const arc =
+      ((t - clockPhases.dawn) / (clockPhases.dusk - clockPhases.dawn)) *
+      Math.PI;
     return smoothstep(0, 1, Math.sin(arc));
   }
   return 0;
@@ -167,8 +175,8 @@ function getDaylight(t: number): number {
 
 /** Warm transient strength peaking at dawn/dusk. */
 function getTwilight(t: number): number {
-  const dawnBand = 1 - Math.abs(t - DAWN) / 0.12;
-  const duskBand = 1 - Math.abs(t - DUSK) / 0.12;
+  const dawnBand = 1 - Math.abs(t - clockPhases.dawn) / 0.12;
+  const duskBand = 1 - Math.abs(t - clockPhases.dusk) / 0.12;
   return Math.max(0, Math.min(1, Math.max(dawnBand, duskBand)));
 }
 
@@ -190,5 +198,3 @@ export function skyColor(lighting: DayNightLighting): ColorRGB4 {
     1,
   ];
 }
-
-export { DAWN, DUSK, MIDNIGHT, NOON };

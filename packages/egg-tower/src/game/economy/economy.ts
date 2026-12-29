@@ -19,16 +19,12 @@ export function getPurchaseBankRampMultiplier(activeSeconds: number): number {
   );
 }
 
-/** Each built data-center block adds 10% to every sale, up to 1.5x at level 5. */
-export const DATA_CENTER_PRICE_MULTIPLIER_PER_LEVEL =
-  economyConfig.dataCenter.priceMultiplierPerLevel;
-
 export function getDataCenterPriceMultiplier(dataCenterLevel: number): number {
   const clamped = Math.min(
     Math.max(dataCenterLevel, 0),
     economyConfig.dataCenter.maxLevel,
   );
-  return 1 + DATA_CENTER_PRICE_MULTIPLIER_PER_LEVEL * clamped;
+  return 1 + economyConfig.dataCenter.priceMultiplierPerLevel * clamped;
 }
 
 /**

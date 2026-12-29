@@ -1,4 +1,5 @@
-import { DAWN, wrapTimeOfDay } from '#/game/clock';
+import { clockConfig } from '#/config';
+import { wrapTimeOfDay } from '#/game/clock';
 import {
   AUTOMATION_ORDER,
   createDefaultAutomation,
@@ -100,7 +101,7 @@ export function readClock(raw: unknown): {
   const timeOfDay =
     typeof source.timeOfDay === 'number' && Number.isFinite(source.timeOfDay)
       ? wrapTimeOfDay(source.timeOfDay)
-      : DAWN;
+      : clockConfig.phases.dawn;
   return {
     elapsed: readNonNegative(source.elapsed),
     timeOfDay,

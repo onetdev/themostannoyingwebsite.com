@@ -27,7 +27,7 @@ egg-tower/
   stores/                  Zustand stores (farm save + volume settings)
   config/                  focused config modules (clock, economy, buildings, production, farm,
                            customers, truck, weasels, simulation, world, persistence, ui, render)
-                           plus the combined `EGG_TOWER_CONFIG` barrel export
+                           exported through the `#/config` barrel
   utils/                   small framework-free helpers
   game/                    pure simulation, no React or WebGL imports
     index.ts               barrel: the only import path other layers need
@@ -167,7 +167,7 @@ egg-tower/
   of the half circle sits flush on the frame bottom.
 - Sky & backdrop: `render/sky/sky-dome.ts` draws a one-draw-call gradient dome;
   `render/world/water.ts` is the surrounding backdrop plane just below the
-  island (`-(ISLAND_HEIGHT + 0.35)`), driven each frame by the same lighting
+  island (`-(renderConfig.world.islandHeight + 0.35)`), driven each frame by the same lighting
   curve (`updateEnvironmentBackdrop`): bright sea blue by day, near-black navy
   with a procedural starfield at night. `core/day-night.ts` is the pure
   palette/sun-arc curve (30° tilt off zenith, east→west) that drives the dome,
@@ -234,7 +234,7 @@ egg-tower/
   bars, smoke puffs, zzz, the sign sprite, customer marks, the weasel burrow,
   the wheat field) and placeholder slots for authored nodes. A failed load
   leaves the slot empty.
-- Cache busting: `GLB_MODEL_VERSION` in `render/glb/gltf.ts` is appended to
+- Cache busting: `renderConfig.glb.version` is appended to
   every GLB URL; bump it whenever models are re-exported.
 - Source of truth: `packages/egg-tower/assets/source/models.blend` holds one
   Blender scene per GLB (`coop-l1`, `worker`, ...). Objects are stored as
@@ -298,7 +298,7 @@ egg-tower/
   `game/layout/spatial.ts` / `game/layout/fences.ts` and the seed-driven island
   layout in `game/layout/island-layout.ts` are the single source of truth for
   buildings, pads, paths, fences, gates, apron and decor. The exported map
-  uses `DEFAULT_ISLAND_SEED`.
+  uses `worldConfig.defaultIslandSeed`.
 - `src/map/map-document.ts` turns those descriptors into a
   pure cell list (no coordinates of its own); `map-svg.ts` renders it at 100 px
   per tile.
@@ -351,4 +351,4 @@ egg-tower/
    `render/glb/glb-bindings.ts`) so the role is rendered.
 6. Add or update the scene in `assets/source/models.blend` if the role
    has an authored model, run `pnpm run models:export`, bump
-   `GLB_MODEL_VERSION`, and add any required nodes to the verifier contracts.
+   `renderConfig.glb.version`, and add any required nodes to the verifier contracts.

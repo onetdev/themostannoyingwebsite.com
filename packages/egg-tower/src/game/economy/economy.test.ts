@@ -10,7 +10,6 @@ import { place, stepMany } from '#/game/test-helpers';
 import type { ProductId, UpgradeLevels } from '#/game/types';
 import {
   applySaleProceeds,
-  DATA_CENTER_PRICE_MULTIPLIER_PER_LEVEL,
   getDataCenterPriceMultiplier,
   getProductSalePrice,
   getPurchaseBankRampMultiplier,
@@ -70,7 +69,6 @@ describe('purchase bank rate', () => {
 
 describe('data center sale multiplier', () => {
   it('adds 10% per level and clamps between 0 and 5 levels', () => {
-    expect(DATA_CENTER_PRICE_MULTIPLIER_PER_LEVEL).toBe(0.1);
     expect(getDataCenterPriceMultiplier(-2)).toBe(1);
     expect(getDataCenterPriceMultiplier(0)).toBe(1);
     expect(getDataCenterPriceMultiplier(1)).toBeCloseTo(1.1, 5);

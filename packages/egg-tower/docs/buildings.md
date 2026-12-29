@@ -47,7 +47,7 @@ once X exists. **“lvl N–M”** = an upgrade track across those levels.
   spoiled specialty good) the bin can hold before rot disposal stops. Upgraded
   by the `trash-upgrade` pad at (23.2, 31), which shares its tile with the
   `path-trash-link` dirt spur and is reached from the dirt. The worker is
-  within `TRASH_INTERACTION_RADIUS = 2.2` when standing on the dirt beside it.
+  within `simulationConfig.interaction.trash = 2.2` when standing on the dirt beside it.
 - Checked at the trash: depositing rotten goods fills the bin; a full bin stops
   accepting trash until a pickup-truck visit empties it.
 - Stats: `stats.eggsTrashed`, `stats.goodsTrashed`.

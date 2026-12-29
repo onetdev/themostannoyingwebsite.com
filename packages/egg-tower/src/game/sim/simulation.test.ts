@@ -1,5 +1,4 @@
 import { buildingsConfig, clockConfig, economyConfig } from '#/config';
-import { DAWN, DAY_LENGTH_SECONDS } from '#/game/clock';
 import {
   getCoopEggCapacity,
   getCoopEggCapacityForBuildings,
@@ -977,12 +976,18 @@ describe('egg tower simulation', () => {
     expect(getPayrollPerMinute(poor)).toBeGreaterThan(0);
 
     // Wallet cannot cover payroll ($7): payroll is flagged and wages are unpaid.
-    const partial = stepMany({ ...poor, coins: 1 }, DAY_LENGTH_SECONDS + 0.2);
+    const partial = stepMany(
+      { ...poor, coins: 1 },
+      clockConfig.dayLengthSeconds + 0.2,
+    );
     expect(partial.accounting.payrollUnpaid).toBe(true);
     expect(partial.accounting.negativeStreak).toBe(1);
     expect(partial.gameOver).toBe(false);
 
-    const next = stepMany({ ...poor, coins: 0.1 }, DAY_LENGTH_SECONDS + 0.2);
+    const next = stepMany(
+      { ...poor, coins: 0.1 },
+      clockConfig.dayLengthSeconds + 0.2,
+    );
     expect(next.accounting.payrollUnpaid).toBe(true);
 
     const funded = {
@@ -990,7 +995,7 @@ describe('egg tower simulation', () => {
       coins: 10,
       kitchen: { ...state.kitchen, raw: 3, cooked: 0, cookTimer: 0 },
     };
-    const charged = stepMany(funded, DAY_LENGTH_SECONDS + 0.2);
+    const charged = stepMany(funded, clockConfig.dayLengthSeconds + 0.2);
     expect(charged.accounting.payrollUnpaid).toBe(false);
     expect(charged.accounting.negativeStreak).toBe(0);
     expect(charged.coins).toBeLessThan(10);
@@ -1004,15 +1009,15 @@ describe('egg tower simulation', () => {
       automation: { ...state.automation, autoCook: true },
     };
 
-    const firstDay = stepMany(poor, DAY_LENGTH_SECONDS + 0.2);
+    const firstDay = stepMany(poor, clockConfig.dayLengthSeconds + 0.2);
     expect(firstDay.gameOver).toBe(false);
     expect(firstDay.accounting.negativeStreak).toBe(1);
 
-    const secondDay = stepMany(firstDay, DAY_LENGTH_SECONDS);
+    const secondDay = stepMany(firstDay, clockConfig.dayLengthSeconds);
     expect(secondDay.accounting.negativeStreak).toBe(2);
     expect(secondDay.gameOver).toBe(false);
 
-    const thirdDay = stepMany(secondDay, DAY_LENGTH_SECONDS);
+    const thirdDay = stepMany(secondDay, clockConfig.dayLengthSeconds);
     expect(thirdDay.accounting.negativeStreak).toBe(3);
     expect(thirdDay.gameOver).toBe(true);
 
@@ -1452,7 +1457,7 @@ describe('egg tower wheat field speed and sleep', () => {
       timeOfDay: 0.8,
     };
     const slept = sleepThroughNight(evening);
-    expect(slept.timeOfDay).toBeCloseTo(DAWN, 6);
+    expect(slept.timeOfDay).toBeCloseTo(clockConfig.phases.dawn, 6);
     expect(slept.day).toBe(evening.day + 1);
     expect(getQueueCustomers(slept.market.customers)).toHaveLength(0);
 

@@ -31,8 +31,6 @@ export interface PickResult {
   stationId?: string;
 }
 
-/** Nearest-walkable search radius, in cells. */
-
 /** Ray-plane intersection helper shared by picking and tests. */
 export function groundPointFromRay(
   origin: THREE.Vector3,

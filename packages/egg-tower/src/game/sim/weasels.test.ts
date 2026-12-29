@@ -1,11 +1,11 @@
-import { DUSK, NOON } from '#/game/clock';
+import { clockConfig } from '#/config';
 import { withChickenArea } from '#/game/test-helpers';
 import type { GameState } from '#/game/types';
 import { createInitialState } from './create-state';
 import { updateWeasels } from './weasels';
 
-const NIGHT_TIME = DUSK + 0.05;
-const DAY_TIME = NOON;
+const NIGHT_TIME = clockConfig.phases.dusk + 0.05;
+const DAY_TIME = clockConfig.phases.noon;
 
 function nightState(overrides: Partial<GameState> = {}): GameState {
   const state = withChickenArea(createInitialState());

@@ -240,8 +240,6 @@ export function automationIdForStationId(
 export const HARVESTER_REQUIREMENT: { stat: RequirementStat; target: number } =
   { stat: 'wheatHarvested', target: 12 };
 
-/** Extra carrying capacity a harvester gets on top of the shared crew size. */
-
 /** Order the classic helpers appear in staff UI, GLB variants and achievements. */
 export const FULL_CREW_ORDER = [
   'autoCollector',

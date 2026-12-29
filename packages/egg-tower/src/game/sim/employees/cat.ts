@@ -24,9 +24,6 @@ import type { EmployeeState, GameState, Vec2 } from '#/game/types';
  * replaying the same inputs produces the same cat route.
  */
 
-/** Small paws: the cat strolls slower than the crew but sprints faster. */
-/** Inset from the fence so the cat never rubs the rails. */
-
 function catSpeed(state: GameState, employee: EmployeeState): number {
   const base = employeeSpeed(state, employee.id);
   return employee.goal === 'cat-run'
