@@ -140,6 +140,25 @@ describe('SfxDirector', () => {
     expect(played).toEqual(['achievement-unlock']);
   });
 
+  it('plays the saucer arrival and abduction sounds', () => {
+    const { director, played, base: prev } = collect();
+    const ufo = {
+      id: 1,
+      phase: 'arriving' as const,
+      phaseTimer: 0,
+      x: -9.8,
+      z: 8.35,
+      targetCow: 1,
+      abducted: false,
+    };
+    const next: GameState = { ...prev, ufo };
+    director.process(prev, next);
+    director.process(next, { ...next, ufo: { ...ufo, abducted: true } }, [
+      { type: 'ufo-abducted', x: ufo.x, z: ufo.z, cowsLeft: 1 },
+    ]);
+    expect(played).toEqual(['ufo-arrive', 'ufo-abduct']);
+  });
+
   it('throttles ambient stat deltas', () => {
     const { director, played, advance, base: prev } = collect();
     const next: GameState = {

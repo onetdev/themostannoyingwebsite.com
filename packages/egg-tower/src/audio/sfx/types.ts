@@ -34,6 +34,9 @@ export type SfxEvent =
   | 'weasel-eat'
   | 'hen-lost'
   | 'hen-bought'
+  // UFO cow abduction
+  | 'ufo-arrive'
+  | 'ufo-abduct'
   // Buildings, upgrades & staff
   | 'purchase-complete'
   | 'barn-build'

@@ -166,6 +166,10 @@ export class SfxDirector {
       this.sink('hen-lost');
       return;
     }
+    if (event.type === 'ufo-abducted') {
+      this.sink('ufo-abduct');
+      return;
+    }
     if (event.type === 'pond-fed') {
       this.sink('fish-feed');
       return;
@@ -195,6 +199,9 @@ export class SfxDirector {
     }
     if (next.weasels.length > prev.weasels.length) {
       this.sink('weasel-alert');
+    }
+    if (next.ufo && !prev.ufo) {
+      this.sink('ufo-arrive');
     }
     const dayRolled = next.day > prev.day;
     if (dayRolled) {
