@@ -105,6 +105,12 @@ function runScripted(minutes: number): {
   const fresh = withChickenArea(createInitialState());
   let state: GameState = {
     ...fresh,
+    // Economy pacing scenario: keep nightly weasel raids out of the scripted
+    // farm so the test measures the wheat -> egg -> sale loop, not raid luck.
+    // `nextWeaselId: 2` marks the farm as past the fresh-save first-night
+    // shortcut (which otherwise pulls the timer down to 0.5 s every daytime).
+    nextWeaselTimer: 9999,
+    nextWeaselId: 2,
     buildings: {
       ...fresh.buildings,
       barnBuilt: true,
