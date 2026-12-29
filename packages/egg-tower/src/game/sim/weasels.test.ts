@@ -7,8 +7,8 @@ import { updateWeasels } from './weasels';
 const NIGHT_TIME = clockConfig.phases.dusk + 0.05;
 const DAY_TIME = clockConfig.phases.noon;
 
-function nightState(overrides: Partial<GameState> = {}): GameState {
-  const state = withChickenArea(createInitialState());
+function nightState(overrides: Partial<GameState> = {}, hens = 2): GameState {
+  const state = withChickenArea(createInitialState(), hens);
   return {
     ...state,
     timeOfDay: NIGHT_TIME,
@@ -29,11 +29,6 @@ describe('updateWeasels', () => {
 
   it('spawns a burrowing weasel at night when the timer elapses', () => {
     const state = nightState();
-    const coop = state.coops[0];
-    if (!coop) {
-      throw new Error('missing coop');
-    }
-    state.coops[0] = { ...coop, hens: 3 };
     const before = state.nextWeaselId;
     updateWeasels(state, 0.1, []);
     expect(state.weasels).toHaveLength(1);
@@ -41,12 +36,23 @@ describe('updateWeasels', () => {
     expect(state.nextWeaselId).toBe(before + 1);
   });
 
-  it('does not target a coop where the protected hens cannot be eaten', () => {
-    const state = nightState();
+  it('does not target a coop that only has its protected last hen', () => {
+    const state = nightState({}, 1);
     const before = state.nextWeaselId;
     updateWeasels(state, 0.1, []);
     expect(state.weasels).toHaveLength(0);
     expect(state.nextWeaselId).toBe(before);
+  });
+
+  it('steals a hen from a two-hen coop and leaves the protected last hen', () => {
+    const state = nightState({}, 2);
+    updateWeasels(state, 0.1, []);
+    expect(state.weasels).toHaveLength(1);
+    for (let step = 0; step < 30; step += 1) {
+      updateWeasels(state, 0.1, []);
+    }
+    expect(state.coops[0]?.hens).toBe(1);
+    expect(state.stats.chickensLost).toBe(1);
   });
 
   it('aborts a burrow raid at dawn so the hen is not eaten', () => {

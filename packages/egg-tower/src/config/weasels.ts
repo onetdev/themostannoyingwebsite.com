@@ -4,8 +4,8 @@ export const weaselsConfig = {
   minIntervalSeconds: 25,
   maxIntervalSeconds: 50,
   maxActive: 2,
-  /** Hens a coop keeps safe from weasels at baseline. */
-  baseProtectedHens: 2,
+  /** Hens a coop keeps safe from weasels at baseline (the last hen). */
+  baseProtectedHens: 1,
   /** Seconds the hole opens and the weasel climbs out. */
   digSeconds: 1.1,
   /** Seconds the weasel grabs the hen and pulls it down into the hole. */

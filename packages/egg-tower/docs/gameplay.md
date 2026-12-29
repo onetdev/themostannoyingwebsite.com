@@ -157,7 +157,7 @@ roles in [`automation.md`](automation.md); HUD/feedback in [`ui.md`](ui.md).
 - **Weasels:** every 25–50 seconds at night (first raid after 30 s, max two
   active) a weasel burrows up (`weaselsConfig.digSeconds = 1.1`), grabs a hen
   (`weaselsConfig.grabSeconds = 0.9`) and retreats (`weaselsConfig.retreatSeconds = 0.8`),
-  incrementing `chickensLost`. Weasels never eat the last two hens. No upgrade
+  incrementing `chickensLost`. Weasels never eat the last hen. No upgrade
   track mitigates raids; the dog house is a decorative prop purchase.
 
 ## Cattle & milk
