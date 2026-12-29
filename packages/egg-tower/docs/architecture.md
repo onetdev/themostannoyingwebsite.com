@@ -137,6 +137,18 @@ egg-tower/
   backdrop, follow camera and world, and exposes the tick loop. The scene pump
   skips the tick while paused/auto-paused and scales `deltaSeconds` by the
   speed multiplier (`stores/clock-controls.ts`).
+- Each scene instance creates its own `<canvas>` and `scene.destroy()` calls
+  `renderer.dispose()` + `renderer.forceContextLoss()` (and drops the disposed
+  subtree from the billboard/yaw-follower registries), so dev remounts never
+  leave a stale WebGL context behind.
+- **Dev-only scene recovery** (`utils/runtime-mode.ts`, `process.env.NODE_ENV
+  !== 'production'`): the scene rebuilds itself automatically on a fresh canvas
+  when the `webglcontextlost` event fires, `scene.isContextLost()` reports a
+  lost context, or a tick throws (logged, never swallowed). Rebuilds are capped
+  at 3 per 30 s; past that the WebGL fallback screen appears with a
+  **Reload canvas** button that resets the budget and remounts the scene via
+  `sceneEpoch` in the frame key. Farm state lives in `stateRef`, so recovery
+  never resets progress. Production skips all of this.
 - `render/sync.ts` maps simulation state to scene views each frame (models,
   actors, progress bars, labels). Every model family mounts authored GLBs under
   `assets/dist/models/`; TS only supplies runtime scaffolding
