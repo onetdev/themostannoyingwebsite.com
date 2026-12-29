@@ -80,6 +80,7 @@ export function EggTowerGame({
   const frameRef = useRef<HTMLDivElement>(null);
   const [hudState, setHudState] = useState<GameState>(storeGame);
   const [isWebglFallback, setIsWebglFallback] = useState(false);
+  const [sceneEpoch, setSceneEpoch] = useState(0);
   const [isResetDialogOpen, setIsResetDialogOpen] = useState(false);
   const [announcement, setAnnouncement] = useState('');
   const { entries: feedEntries, push: pushFeed } = useEventFeed();
@@ -244,6 +245,13 @@ export function EggTowerGame({
 
   const handleFallback = useCallback(() => {
     setIsWebglFallback(true);
+  }, []);
+
+  // Dev-only recovery from the fallback screen: remount a fresh scene without
+  // touching the farm state.
+  const handleReloadScene = useCallback(() => {
+    setIsWebglFallback(false);
+    setSceneEpoch((value) => value + 1);
   }, []);
 
   const commitGame = useCallback(
@@ -418,6 +426,8 @@ export function EggTowerGame({
         movementRef={movementRef}
         resolveStationTitle={resolveStationTitle}
         isWebglFallback={isWebglFallback}
+        sceneEpoch={sceneEpoch}
+        onReloadScene={handleReloadScene}
         isSceneReady={isSceneReady}
         isAudioPreloaded={isAudioPreloaded}
         audioProgress={audioProgress}

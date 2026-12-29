@@ -14,6 +14,7 @@ import { useGameFrameSize } from '#/hooks/useGameFrameSize';
 import type { GamePreloadProgress } from '#/hooks/useGamePreload';
 import { useTranslations } from '#/i18n/use-translations';
 import type { StationTitleResolver } from '#/render/scene';
+import { isDevelopmentMode } from '#/utils/runtime-mode';
 import { DebugFps } from './DebugFps';
 import { DebugMenu } from './DebugMenu';
 import type { EggTowerSceneProps } from './EggTowerScene';
@@ -27,6 +28,9 @@ export interface GameFrameProps {
   movementRef: RefObject<GameInput>;
   resolveStationTitle: StationTitleResolver;
   isWebglFallback: boolean;
+  /** Bumped to remount the scene without resetting farm state (dev reload). */
+  sceneEpoch?: number;
+  onReloadScene?: () => void;
   isSceneReady: boolean;
   isAudioPreloaded: boolean;
   audioProgress: GamePreloadProgress | null;
@@ -69,6 +73,8 @@ export function GameFrame({
   movementRef,
   resolveStationTitle,
   isWebglFallback,
+  sceneEpoch = 0,
+  onReloadScene,
   isSceneReady,
   isAudioPreloaded,
   audioProgress,
@@ -134,13 +140,23 @@ export function GameFrame({
             <p className="text-muted-foreground max-w-sm text-sm">
               {t('game.fallback')}
             </p>
+            {isDevelopmentMode() && onReloadScene ? (
+              <button
+                type="button"
+                onClick={onReloadScene}
+                data-testid="egg-tower-fallback-reload"
+                className="bg-background hover:bg-muted rounded-md border px-3 py-1.5 text-xs shadow-sm transition-colors"
+              >
+                {t('game.reloadCanvas')}
+              </button>
+            ) : null}
           </div>
         ) : (
           <>
             <div className="absolute inset-0">
               {showScene ? (
                 <SceneComponent
-                  key={hudState.islandSeed}
+                  key={`${hudState.islandSeed}:${sceneEpoch}`}
                   stateRef={stateRef}
                   movementRef={movementRef}
                   isInputBlocked={isInputBlocked}

@@ -4,6 +4,7 @@ export default {
     'Run a wobbly farm: gather eggs, sell them to hungry customers, cook the rest and climb out of debt — or take a loan to grow faster.',
   game: {
     fallback: 'This game needs WebGL, but it could not start on this device.',
+    reloadCanvas: 'Reload canvas',
     helpTitle: 'How to play',
     closeOverlay: 'Close',
     canvasLabel: '3D egg farm',
