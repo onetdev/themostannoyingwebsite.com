@@ -1,3 +1,9 @@
+import {
+  clampInt,
+  isRecord,
+  readCoordinate,
+  readNonNegative,
+} from '@maw/utils/sanitize';
 import { economyConfig, persistenceConfig } from '#/config';
 import {
   getCoopEggCapacityForBuildings,
@@ -20,7 +26,6 @@ import type {
   LoanOfferId,
   LoanState,
 } from '#/game/types';
-import { clampInt, isRecord, readCoordinate, readNonNegative } from './values';
 
 function isLoanOfferId(value: unknown): value is LoanOfferId {
   return LOAN_OFFER_ORDER.includes(value as LoanOfferId);

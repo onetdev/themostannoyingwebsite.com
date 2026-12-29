@@ -1,4 +1,11 @@
 import {
+  clampInt,
+  isRecord,
+  readCoordinate,
+  readFinite,
+  readNonNegative,
+} from '@maw/utils/sanitize';
+import {
   clockConfig,
   economyConfig,
   persistenceConfig,
@@ -7,30 +14,23 @@ import {
 import { getDerivedStats } from '#/game/derived-stats';
 import { roundCurrency } from '#/game/economy';
 import { TOTAL_GOALS } from '#/game/goals';
-
 import { FARM_LAYOUT } from '#/game/layout/positions';
-
 import { createInitialState } from '#/game/sim/simulation';
 import type { GameState } from '#/game/types';
 import {
-  clampInt,
   clampStand,
-  isRecord,
   readAccounting,
   readAutomation,
   readBuildings,
   readCheats,
   readClock,
   readCoops,
-  readCoordinate,
   readCustomers,
   readEmployees,
   readExplosions,
-  readFinite,
   readKitchen,
   readLamps,
   readLoans,
-  readNonNegative,
   readPondFeed,
   readPurchaseBanks,
   readStand,

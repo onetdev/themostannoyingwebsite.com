@@ -1,3 +1,10 @@
+import {
+  clampInt,
+  clampUnit,
+  isRecord,
+  readCoordinate,
+  readNonNegative,
+} from '@maw/utils/sanitize';
 import { customersConfig, economyConfig, truckConfig } from '#/config';
 import type { getDerivedStats } from '#/game/derived-stats';
 import type {
@@ -8,13 +15,6 @@ import type {
   ProductId,
   QueueStandState,
 } from '#/game/types';
-import {
-  clampInt,
-  clampUnit,
-  isRecord,
-  readCoordinate,
-  readNonNegative,
-} from './values';
 
 const MAX_SAVED_CUSTOMERS = 64;
 

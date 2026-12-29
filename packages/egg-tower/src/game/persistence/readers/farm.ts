@@ -1,3 +1,4 @@
+import { clampInt, isRecord, readNonNegative } from '@maw/utils/sanitize';
 import {
   buildingsConfig,
   economyConfig,
@@ -26,7 +27,6 @@ import type {
   UpgradeLevels,
   WheatClumpState,
 } from '#/game/types';
-import { clampInt, isRecord, readNonNegative } from './values';
 
 function readEmployee(raw: unknown, fallback: EmployeeState): EmployeeState {
   if (!isRecord(raw)) {
