@@ -66,6 +66,21 @@ export function unregisterBillboard(mesh: THREE.Object3D): void {
   billboards.delete(mesh);
 }
 
+/**
+ * Removes every billboard / yaw follower in a disposed subtree so the shared
+ * registries do not retain meshes from torn-down scenes (dev remounts).
+ */
+export function unregisterBillboardTree(root: THREE.Object3D): void {
+  root.traverse((object) => {
+    billboards.delete(object);
+    for (const follower of yawFollowers) {
+      if (follower.object === object) {
+        yawFollowers.delete(follower);
+      }
+    }
+  });
+}
+
 /** Test helper: clears the billboard registry between suites. */
 export function resetBillboardRegistry(): void {
   billboards.clear();

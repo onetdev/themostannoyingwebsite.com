@@ -83,10 +83,18 @@ export function nearestWalkableCell(
 
 function findPadAt(
   state: GameState,
+  point: Vec2,
   tx: number,
   tz: number,
 ): { id: string } | null {
   const station = getPurchaseStations(state).find((entry) => {
+    // Plot stations cover a multi-tile rectangle; pads are their anchor tile.
+    if (entry.width !== undefined && entry.depth !== undefined) {
+      return (
+        Math.abs(point.x - entry.x) <= entry.width / 2 &&
+        Math.abs(point.z - entry.z) <= entry.depth / 2
+      );
+    }
     const cell = worldToCell(entry.x, entry.z);
     return cell.tx === tx && cell.tz === tz;
   });
@@ -117,7 +125,7 @@ export function resolvePickOnGrid(
   entities: readonly EntityTarget[] = [],
 ): PickResult {
   const cell = worldToCell(point.x, point.z);
-  const pad = findPadAt(state, cell.tx, cell.tz);
+  const pad = findPadAt(state, point, cell.tx, cell.tz);
   if (pad) {
     return {
       priority: 'pad',

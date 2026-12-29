@@ -89,9 +89,11 @@ cell. Dirt path tiles are the only walkable dirt.
 | `stand`        | 14.2, 31, 3 × 2         | STAND 3×2 · non-walkable · sales counter                                                                |
 | `trash-can`    | 23.2, 32, 1 × 1         | TRASH CAN 1×1 · building · starts lvl 1 (capacity 5 → 10 → 15)                                          |
 
-Unlabelled yard is walkable grass. Unpurchased plots are flat ground outlines
-and stay walkable. Buildings become collidable only once built (the silo starts
-built).
+Unlabelled yard is walkable grass. Unpurchased plots are flat,
+semi-opaque dashed footprint layers sized to their tile rect above and stay
+walkable. Buildings become collidable only once built (the silo starts built).
+Each building plot's station centre is its tile-rect centre, so standing
+anywhere on the plot footprint funds that purchase.
 
 ## Purchase pads and actions
 

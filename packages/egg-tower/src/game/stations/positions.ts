@@ -1,11 +1,10 @@
-import { getDairyPadPosition } from '#/game/derived-stats';
-import { tileCenter, tileRectCenter } from '#/game/layout/grid';
+import { type TileRect, tileCenter, tileRectCenter } from '#/game/layout/grid';
+import { DAIRY_WORLD_BOUNDS, getPadTile } from '#/game/layout/positions';
 import {
-  DAIRY_WORLD_BOUNDS,
-  FARM_LAYOUT,
-  getPadTile,
-} from '#/game/layout/positions';
-import { DATA_CENTER_NEXT_PAD_TILE, PAD_TILES } from '#/game/layout/tile-map';
+  DATA_CENTER_NEXT_PAD_TILE,
+  PAD_TILES,
+  TILE_PLACEMENTS,
+} from '#/game/layout/tile-map';
 import {
   type AutomationId,
   LAMP_POSTS,
@@ -48,9 +47,101 @@ export interface PurchaseStation {
   cost: number;
   bank: number;
   locked: boolean;
-  /** Footprint for plot outlines (full width/depth); pads are round. */
+  /** Footprint for building plots (full width/depth); pads are round. */
   width?: number;
   depth?: number;
+}
+
+/** Station kinds rendered as full-footprint building plots. */
+export const BUILDING_PLOT_STATION_KINDS = [
+  'barn-plot',
+  'chicken-area',
+  'cattle-area',
+  'bakery',
+  'cold-cellar',
+  'data-center',
+  'pier',
+  'well',
+  'dog-house',
+] as const satisfies readonly PurchaseStationKind[];
+
+/** Runtime station ids that resolve to an authored `PAD_TILES` cell id. */
+const RUNTIME_PAD_STATION_IDS = [
+  'automation-autoCollector',
+  'automation-autoCook',
+  'automation-marketRunner',
+  'automation-autoTrash',
+  'automation-feeder',
+  'automation-cat',
+  'tool-scythe',
+  'scythe',
+  'silo-capacity',
+  'barn-upgrade',
+  'upgrade-kitchen',
+  'cellar-capacity',
+  'upgrade-coldCellar',
+  'upgrade-silo',
+  'upgrade-harvester',
+  'upgrade-trash',
+  'upgrade-coop',
+  'silo-harvester',
+  'feeder',
+  'cat',
+] as const;
+
+export interface StationFootprint {
+  x: number;
+  z: number;
+  width: number;
+  depth: number;
+}
+
+function footprintFromRect(rect: TileRect): StationFootprint {
+  const center = tileRectCenter(rect);
+  return { x: center.x, z: center.z, width: rect.tw, depth: rect.td };
+}
+
+function footprintFromPadTile(tile: {
+  tx: number;
+  tz: number;
+}): StationFootprint {
+  return footprintFromRect({ tx: tile.tx, tz: tile.tz, tw: 1, td: 1 });
+}
+
+/**
+ * Footprint of a building plot station, derived from the authored tile layout.
+ * Non-plot stations (upgrades, storage, crew, actions, lamps) return null and
+ * keep their 1×1 ground pad.
+ */
+export function getStationFootprint(
+  kind: PurchaseStationKind,
+): StationFootprint | null {
+  switch (kind) {
+    case 'barn-plot':
+      return footprintFromRect(TILE_PLACEMENTS.barn);
+    case 'chicken-area':
+      return footprintFromRect(TILE_PLACEMENTS.chickenArea);
+    case 'cattle-area':
+      return footprintFromRect(TILE_PLACEMENTS.cattleArea);
+    case 'bakery':
+      return footprintFromRect(TILE_PLACEMENTS.bakery);
+    case 'cold-cellar':
+      return footprintFromRect(TILE_PLACEMENTS.coldCellar);
+    case 'data-center':
+      return footprintFromRect(TILE_PLACEMENTS.datacenter);
+    case 'pier':
+      return footprintFromRect(TILE_PLACEMENTS.pier);
+    case 'well': {
+      const tile = getPadTile(WELL_STATION_ID);
+      return tile ? footprintFromPadTile(tile) : null;
+    }
+    case 'dog-house': {
+      const tile = getPadTile(DOG_HOUSE_STATION_ID);
+      return tile ? footprintFromPadTile(tile) : null;
+    }
+    default:
+      return null;
+  }
 }
 
 export function padPosition(stationId: string): Vec2 {
@@ -153,51 +244,25 @@ export const PURCHASE_PAD_POSITIONS: Record<string, Vec2> = (() => {
   for (const cellId of Object.keys(PAD_TILES)) {
     positions[cellId] = padPosition(cellId);
   }
-  // Runtime station ids that differ from the authored map cell ids.
-  for (const stationId of [
-    'automation-autoCollector',
-    'automation-autoCook',
-    'automation-marketRunner',
-    'automation-autoTrash',
-    'automation-feeder',
-    'automation-cat',
-    'tool-scythe',
-    'scythe',
-    'silo-capacity',
-    'barn-upgrade',
-    'upgrade-kitchen',
-    'cellar-capacity',
-    'upgrade-coldCellar',
-    'upgrade-silo',
-    'upgrade-harvester',
-    'upgrade-trash',
-    'upgrade-coop',
-    'silo-harvester',
-    'feeder',
-    'cat',
-  ]) {
+  for (const stationId of RUNTIME_PAD_STATION_IDS) {
     const position = getPadPositionOrNull(stationId);
     if (position) {
       positions[stationId] = position;
     }
   }
-  positions['barn-plot'] = {
-    x: FARM_LAYOUT.kitchen.x,
-    z: FARM_LAYOUT.kitchen.z,
-  };
-  positions['chicken-area'] = FARM_LAYOUT.coops[0] ?? tileCenter(9, 3);
-  positions['cattle-area'] = getDairyPadPosition();
+  // Building plots use their authored footprint centre and size so every
+  // consumer (views, picker, debug overlay) agrees on the rectangle.
+  for (const kind of BUILDING_PLOT_STATION_KINDS) {
+    const footprint = getStationFootprint(kind);
+    if (footprint) {
+      positions[kind] = { x: footprint.x, z: footprint.z };
+    }
+  }
   positions[MARKETING_STATION_ID] = getMarketingPadPosition();
   LAMP_POSTS.forEach((_post, index) => {
     positions[lampStationId(index)] = getLampPadPosition(index);
   });
   positions[COW_STATION_ID] = getCowPadPosition();
-  positions[WELL_STATION_ID] = padPosition(WELL_STATION_ID);
-  positions[DOG_HOUSE_STATION_ID] = padPosition(DOG_HOUSE_STATION_ID);
-  positions[PIER_STATION_ID] = {
-    x: FARM_LAYOUT.pier.x,
-    z: FARM_LAYOUT.pier.z,
-  };
   positions[SLEEP_STATION_ID] = padPosition('sleep');
   positions[REQUEST_TRUCK_STATION_ID] = padPosition('request-truck');
   positions[DATACENTER_BLOCK_STATION_ID] = getDataCenterPadPosition(0);

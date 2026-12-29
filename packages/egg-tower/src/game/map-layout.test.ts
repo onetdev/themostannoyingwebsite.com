@@ -10,7 +10,7 @@ import {
   STATION_POINTS,
 } from '#/game/layout/positions';
 import { AUTOMATION_DEFINITIONS, AUTOMATION_ORDER } from '#/game/progression';
-import { PAD_TILES } from '.';
+import { PAD_TILES, TILE_PLACEMENTS } from '.';
 import {
   FARM_PATH_PATCHES,
   isPointOnPath,
@@ -255,6 +255,66 @@ describe('egg tower map layout', () => {
         }).toEqual({ level, station: station.id, reachable: true });
       }
     }
+  });
+
+  it('places every building-plot footprint on authored tile rectangles', () => {
+    const base = createInitialState();
+    const unbuilt: GameState = {
+      ...base,
+      buildings: {
+        ...base.buildings,
+        barnBuilt: true,
+        scythe: true,
+        // Keep the plots unbuilt so all plot stations are offered.
+        bakery: false,
+        coldCellar: false,
+        wellBuilt: false,
+        dogHouseBuilt: false,
+        pierBuilt: false,
+        dairy: { ...base.buildings.dairy, built: false },
+      },
+    };
+    const plotIds = [
+      'chicken-area',
+      'cattle-area',
+      'bakery',
+      'cold-cellar',
+      'data-center',
+      'well-irrigation',
+      'dog-house',
+      'pier',
+    ];
+    const stations = getPurchaseStations(unbuilt);
+    for (const id of plotIds) {
+      const station = stations.find((entry) => entry.id === id);
+      if (!station) throw new Error(`missing plot station ${id}`);
+      expect(station.width).toBeGreaterThan(0);
+      expect(station.depth).toBeGreaterThan(0);
+      // The centre sits inside the farm bounds and the footprint corners match
+      // the authored rect edges.
+      expect(station.x - (station.width ?? 0) / 2).toBeGreaterThanOrEqual(
+        FARM_BOUNDS.minX,
+      );
+      expect(station.x + (station.width ?? 0) / 2).toBeLessThanOrEqual(
+        FARM_BOUNDS.maxX,
+      );
+    }
+    // The cattle plot covers the fenced yard, not the milk-storage pad tile.
+    const cattle = stations.find((entry) => entry.id === 'cattle-area');
+    expect(cattle).toMatchObject({
+      x: -10.5,
+      z: 8,
+      width: TILE_PLACEMENTS.cattleArea.tw,
+      depth: TILE_PLACEMENTS.cattleArea.td,
+    });
+    // The cold cellar covers its whole 1×2 rect rather than the top tile only.
+    const cellar = stations.find((entry) => entry.id === 'cold-cellar');
+    expect(cellar).toMatchObject({
+      x: -0.5,
+      z: 4,
+      width: TILE_PLACEMENTS.coldCellar.tw,
+      depth: TILE_PLACEMENTS.coldCellar.td,
+    });
   });
 
   it('never overlaps active obstacle footprints', () => {

@@ -178,14 +178,23 @@ const PAD_ICON_CENTER_Y = 106;
 const PAD_ICON_BADGE_RADIUS = 48;
 const PAD_ICON_SIZE = 58;
 
-function drawPadIcon(
-  ctx: CanvasRenderingContext2D,
-  icon: IconDefinition,
-  surface: SquircleSurface,
-  locked: boolean,
-): void {
+interface PadIconOptions {
+  ctx: CanvasRenderingContext2D;
+  icon: IconDefinition;
+  surface: SquircleSurface;
+  locked: boolean;
+  centerY: number;
+}
+
+function drawPadIconAt({
+  ctx,
+  icon,
+  surface,
+  locked,
+  centerY,
+}: PadIconOptions): void {
   ctx.beginPath();
-  ctx.arc(256, PAD_ICON_CENTER_Y, PAD_ICON_BADGE_RADIUS, 0, Math.PI * 2);
+  ctx.arc(256, centerY, PAD_ICON_BADGE_RADIUS, 0, Math.PI * 2);
   ctx.fillStyle = surface.border;
   ctx.fill();
 
@@ -193,14 +202,20 @@ function drawPadIcon(
   const path = Array.isArray(pathData) ? pathData.join(' ') : pathData;
   const scale = PAD_ICON_SIZE / Math.max(width, height);
   ctx.save();
-  ctx.translate(
-    256 - (width * scale) / 2,
-    PAD_ICON_CENTER_Y - (height * scale) / 2,
-  );
+  ctx.translate(256 - (width * scale) / 2, centerY - (height * scale) / 2);
   ctx.scale(scale, scale);
   ctx.fillStyle = locked ? '#cbd5e1' : '#f8fafc';
   ctx.fill(new Path2D(path));
   ctx.restore();
+}
+
+function drawPadIcon(
+  ctx: CanvasRenderingContext2D,
+  icon: IconDefinition,
+  surface: SquircleSurface,
+  locked: boolean,
+): void {
+  drawPadIconAt({ ctx, icon, surface, locked, centerY: PAD_ICON_CENTER_Y });
 }
 
 function drawLockedNote(options: {
@@ -223,10 +238,262 @@ function drawLockedNote(options: {
   });
 }
 
+/** Pixels per tile for the building-plot footprint layer canvas. */
+export const FOOTPRINT_PIXELS_PER_TILE = 128;
+const FOOTPRINT_MARGIN = 8;
+const FOOTPRINT_RADIUS = 28;
+const FOOTPRINT_LINE_WIDTH = 5;
+const FOOTPRINT_DASH: [number, number] = [14, 10];
+const FOOTPRINT_FILL_ALPHA = 0.28;
+const FOOTPRINT_BORDER_ALPHA = 0.55;
+const FOOTPRINT_ENGAGED_FILL_ALPHA = 0.55;
+const FOOTPRINT_ENGAGED_BORDER_ALPHA = 0.95;
+
+export interface FootprintLayerOptions {
+  surface: SquircleSurface;
+  /** Worker dwelled on the plot and is actively funding it. */
+  engaged?: boolean;
+}
+
+/**
+ * Draws the unbuilt building-plot layer: a rounded rectangle with a small
+ * radius, semi-opaque palette fill, and a thin dashed border. The canvas
+ * matches the plot footprint in tiles, so the dash/border scale stays uniform
+ * at any plot size. Engaged (dwelling) plots get a stronger fill/border.
+ */
+export function drawFootprintLayer(
+  label: LabelCanvas,
+  options: FootprintLayerOptions,
+): void {
+  const { ctx, canvas } = label;
+  const { surface, engaged = false } = options;
+  clearLabelCanvas(label);
+  const inset = FOOTPRINT_MARGIN;
+  const width = canvas.width - inset * 2;
+  const height = canvas.height - inset * 2;
+  const radius = Math.min(FOOTPRINT_RADIUS, Math.min(width, height) / 2);
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(inset, inset, width, height, radius);
+  ctx.globalAlpha = engaged
+    ? FOOTPRINT_ENGAGED_FILL_ALPHA
+    : FOOTPRINT_FILL_ALPHA;
+  ctx.fillStyle = surface.fill;
+  ctx.fill();
+  ctx.globalAlpha = engaged
+    ? FOOTPRINT_ENGAGED_BORDER_ALPHA
+    : FOOTPRINT_BORDER_ALPHA;
+  ctx.setLineDash(FOOTPRINT_DASH);
+  ctx.lineWidth = FOOTPRINT_LINE_WIDTH;
+  ctx.strokeStyle = surface.border;
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+}
+
+export type PlotProgressState = 'idle' | 'progress' | 'full';
+
+export interface PlotBillboardLabelOptions {
+  title: string;
+  cost: string;
+  locked?: boolean;
+  lockedLabel?: string;
+  icon?: IconDefinition;
+  surface: SquircleSurface;
+  progress: number;
+  progressState: PlotProgressState;
+  flash?: boolean;
+}
+
+const PLOT_GAP = 14;
+const PLOT_PROGRESS_WIDTH = 320;
+const PLOT_PROGRESS_HEIGHT = 22;
+const PLOT_PROGRESS_COLOR = '#ffd23f';
+const PLOT_PROGRESS_TRACK = '#2f3b2f';
+const PLOT_PROGRESS_FULL_FLASH = '#e23a3a';
+
+/**
+ * Draws the whole building-plot billboard: icon medallion, title, cost,
+ * optional locked note and optional purchase progress strip as one auto-centred
+ * vertical stack on a transparent canvas. The stack is centred on the canvas
+ * centre so the billboard's anchor is the content's mathematical centre.
+ */
+export function drawPlotBillboardLabel(
+  label: LabelCanvas,
+  options: PlotBillboardLabelOptions,
+): void {
+  const {
+    title,
+    cost,
+    locked = false,
+    lockedLabel = 'Locked',
+    icon,
+    surface,
+    progress,
+    progressState,
+    flash = false,
+  } = options;
+  const { ctx, canvas } = label;
+  clearLabelCanvas(label);
+  const centerX = canvas.width / 2;
+  const centerY = canvas.height / 2;
+
+  const titleSize = fitText({
+    ctx,
+    text: title,
+    x: centerX,
+    y: 0,
+    maxWidth: canvas.width - 110,
+    baseSize: 82,
+    fill: '',
+  });
+  const costSize = fitText({
+    ctx,
+    text: cost,
+    x: centerX,
+    y: 0,
+    maxWidth: canvas.width - 110,
+    baseSize: 94,
+    fill: '',
+  });
+  const lockedSize = locked
+    ? fitText({
+        ctx,
+        text: lockedLabel,
+        x: centerX,
+        y: 0,
+        maxWidth: canvas.width - 150,
+        baseSize: 46,
+        fill: '',
+      })
+    : 0;
+
+  // Vertical layout: icon badge, title, cost, locked note, progress strip.
+  const items: {
+    height: number;
+    draw: (top: number) => void;
+  }[] = [];
+  if (icon) {
+    const height = PAD_ICON_BADGE_RADIUS * 2;
+    items.push({
+      height,
+      draw: (top) =>
+        drawPadIconAt({
+          ctx,
+          icon,
+          surface,
+          locked,
+          centerY: top + height / 2,
+        }),
+    });
+  }
+  items.push({
+    height: titleSize,
+    draw: (top) =>
+      drawCenteredText({
+        ctx,
+        text: title,
+        x: centerX,
+        y: top + titleSize / 2,
+        maxWidth: canvas.width - 110,
+        baseSize: 82,
+        fill: locked ? '#cbd5e1' : '#f8fafc',
+        stroke: 'rgba(38, 31, 20, 0.82)',
+      }),
+  });
+  items.push({
+    height: costSize,
+    draw: (top) =>
+      drawCenteredText({
+        ctx,
+        text: cost,
+        x: centerX,
+        y: top + costSize / 2,
+        maxWidth: canvas.width - 110,
+        baseSize: 94,
+        fill: locked ? '#cbd5e1' : '#ffe08a',
+        stroke: 'rgba(38, 31, 20, 0.82)',
+      }),
+  });
+  if (locked) {
+    items.push({
+      height: lockedSize,
+      draw: (top) =>
+        drawCenteredText({
+          ctx,
+          text: lockedLabel,
+          x: centerX,
+          y: top + lockedSize / 2,
+          maxWidth: canvas.width - 150,
+          baseSize: 46,
+          fill: '#e2e8f0',
+          stroke: 'rgba(38, 31, 20, 0.82)',
+        }),
+    });
+  }
+  const showProgress = progressState !== 'idle';
+  if (showProgress) {
+    const clamped = Math.min(Math.max(progress, 0), 1);
+    const fillColor =
+      progressState === 'full' && flash
+        ? PLOT_PROGRESS_FULL_FLASH
+        : PLOT_PROGRESS_COLOR;
+    items.push({
+      height: PLOT_PROGRESS_HEIGHT,
+      draw: (top) => {
+        drawPlotProgressStrip(ctx, {
+          centerX,
+          top,
+          width: PLOT_PROGRESS_WIDTH,
+          height: PLOT_PROGRESS_HEIGHT,
+          ratio: clamped,
+          fillColor,
+        });
+      },
+    });
+  }
+
+  const totalHeight =
+    items.reduce((sum, item) => sum + item.height, 0) +
+    PLOT_GAP * Math.max(0, items.length - 1);
+  let y = centerY - totalHeight / 2;
+  for (const item of items) {
+    item.draw(y);
+    y += item.height + PLOT_GAP;
+  }
+}
+
+function drawPlotProgressStrip(
+  ctx: CanvasRenderingContext2D,
+  options: {
+    centerX: number;
+    top: number;
+    width: number;
+    height: number;
+    ratio: number;
+    fillColor: string;
+  },
+): void {
+  const { centerX, top, width, height, ratio, fillColor } = options;
+  const x = centerX - width / 2;
+  const radius = height / 2;
+  ctx.save();
+  ctx.fillStyle = PLOT_PROGRESS_TRACK;
+  ctx.beginPath();
+  ctx.roundRect(x, top, width, height, radius);
+  ctx.fill();
+  const fillWidth = Math.max(height, width * ratio);
+  ctx.fillStyle = fillColor;
+  ctx.beginPath();
+  ctx.roundRect(x, top, fillWidth, height, radius);
+  ctx.fill();
+  ctx.restore();
+}
+
 /**
  * Draws a ground squircle with the purchase type and cost printed directly on
- * the floor. Plot stations use the same lettering over a transparent canvas so
- * the ground outline stays visible.
+ * the floor. Plot stations draw the same lettering over a transparent canvas;
+ * that canvas is mounted as a camera-facing billboard above the footprint.
  */
 export function drawSquircleLabel(
   label: LabelCanvas,

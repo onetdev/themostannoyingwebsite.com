@@ -19,6 +19,7 @@ import type { EggTowerSceneProps } from './EggTowerScene';
 
 let latestStateRef: React.RefObject<GameState> | null = null;
 let latestOnPick: ((point: { x: number; z: number }) => void) | null = null;
+let latestOnFallback: (() => void) | null = null;
 
 const mockOnAchievement = jest.fn();
 const mockOnEnableSoundChange = jest.fn();
@@ -35,6 +36,7 @@ jest.mock('use-intl', () => ({
 function MockScene(props: EggTowerSceneProps) {
   latestStateRef = props.stateRef;
   latestOnPick = props.onPick;
+  latestOnFallback = props.onFallback;
   return <canvas data-testid="egg-tower-canvas" />;
 }
 
@@ -72,6 +74,7 @@ describe('EggTowerGame', () => {
     window.localStorage.clear();
     latestStateRef = null;
     latestOnPick = null;
+    latestOnFallback = null;
   });
 
   it('renders the HUD and reflects stored or negative balances', async () => {
@@ -575,5 +578,39 @@ describe('EggTowerGame progress panel', () => {
     expect(screen.getByTestId('egg-tower-stat-eggsRotten')).toHaveTextContent(
       '5',
     );
+  });
+
+  it('reloads the canvas from the dev fallback screen without resetting the farm', async () => {
+    render(<GameHarness isDevelopment />);
+    await waitFor(() =>
+      expect(screen.queryByTestId('egg-tower-loading')).toBeNull(),
+    );
+    const saved: GameState = {
+      ...initialState,
+      coins: 321,
+    };
+    act(() => {
+      useEggTowerStore.setState({ game: saved });
+    });
+    act(() => latestOnFallback?.());
+
+    expect(screen.getByTestId('egg-tower-fallback')).toBeInTheDocument();
+    const reload = screen.getByTestId('egg-tower-fallback-reload');
+    fireEvent.click(reload);
+
+    expect(screen.queryByTestId('egg-tower-fallback')).toBeNull();
+    expect(screen.getByTestId('egg-tower-canvas')).toBeInTheDocument();
+    expect(latestStateRef?.current.coins).toBe(321);
+  });
+
+  it('hides the fallback reload button unless the host flags development', async () => {
+    render(<GameHarness />);
+    await waitFor(() =>
+      expect(screen.queryByTestId('egg-tower-loading')).toBeNull(),
+    );
+    act(() => latestOnFallback?.());
+
+    expect(screen.getByTestId('egg-tower-fallback')).toBeInTheDocument();
+    expect(screen.queryByTestId('egg-tower-fallback-reload')).toBeNull();
   });
 });

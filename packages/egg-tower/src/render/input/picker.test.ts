@@ -47,6 +47,21 @@ describe('grid picker', () => {
     expect(pick.stationId).toBeDefined();
   });
 
+  it('picks a wide building plot anywhere inside its footprint', () => {
+    const state = {
+      ...createInitialState(),
+      buildings: {
+        ...createInitialState().buildings,
+        barnBuilt: true,
+      },
+    };
+    // Cattle yard spans tiles x -13..-8, z 6..10 (centre -10.5, 8).
+    // A corner tile far from the plot centre must still resolve the plot.
+    const pick = resolvePick(map, state, { x: -12.5, z: 9.5 });
+    expect(pick.priority).toBe('pad');
+    expect(pick.stationId).toBe('cattle-area');
+  });
+
   it('finds the nearest walkable cell within 4 cells of a blocked tile', () => {
     const state = createInitialState();
     const blockedState: GameState = {

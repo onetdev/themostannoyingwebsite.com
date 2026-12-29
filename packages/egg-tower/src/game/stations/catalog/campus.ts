@@ -1,5 +1,4 @@
 import { buildingsConfig, economyConfig } from '#/config';
-import { FARM_LAYOUT } from '#/game/layout/positions';
 import { LAMP_POSTS } from '#/game/progression';
 import {
   COW_STATION_ID,
@@ -16,12 +15,11 @@ import {
   PURCHASE_PAD_POSITIONS,
   PURCHASE_PAD_RADIUS,
   type PurchaseStation,
-  padPosition,
   REQUEST_TRUCK_STATION_ID,
   WELL_STATION_ID,
 } from '#/game/stations/positions';
 import type { GameState } from '#/game/types';
-import { buildingStation } from './shared';
+import { buildingStation, plotStation } from './shared';
 
 export function getMarketingStation(state: GameState): PurchaseStation[] {
   if (state.marketingRemaining > 0) {
@@ -89,10 +87,9 @@ export function getOneTimeStations(state: GameState): PurchaseStation[] {
   const buildings = state.buildings;
   if (!buildings.wellBuilt) {
     stations.push(
-      buildingStation({
+      plotStation({
         id: WELL_STATION_ID,
         kind: 'well',
-        position: PURCHASE_PAD_POSITIONS[WELL_STATION_ID] ?? FARM_LAYOUT.well,
         radius: PURCHASE_PAD_RADIUS,
         cost: buildingsConfig.prices.well,
         bank: state.purchaseBanks[WELL_STATION_ID] ?? 0,
@@ -101,12 +98,9 @@ export function getOneTimeStations(state: GameState): PurchaseStation[] {
   }
   if (!buildings.dogHouseBuilt) {
     stations.push(
-      buildingStation({
+      plotStation({
         id: DOG_HOUSE_STATION_ID,
         kind: 'dog-house',
-        position:
-          PURCHASE_PAD_POSITIONS[DOG_HOUSE_STATION_ID] ??
-          padPosition(DOG_HOUSE_STATION_ID),
         radius: PURCHASE_PAD_RADIUS,
         cost: buildingsConfig.prices.dogHouse,
         bank: state.purchaseBanks[DOG_HOUSE_STATION_ID] ?? 0,
@@ -115,15 +109,12 @@ export function getOneTimeStations(state: GameState): PurchaseStation[] {
   }
   if (!buildings.pierBuilt) {
     stations.push(
-      buildingStation({
+      plotStation({
         id: PIER_STATION_ID,
         kind: 'pier',
-        position: PURCHASE_PAD_POSITIONS[PIER_STATION_ID] ?? FARM_LAYOUT.pier,
         radius: PIER_PAD_RADIUS,
         cost: buildingsConfig.prices.pier,
         bank: state.purchaseBanks[PIER_STATION_ID] ?? 0,
-        width: FARM_LAYOUT.pier.width,
-        depth: FARM_LAYOUT.pier.depth,
       }),
     );
   }

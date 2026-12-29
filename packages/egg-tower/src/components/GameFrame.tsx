@@ -27,6 +27,11 @@ export interface GameFrameProps {
   movementRef: RefObject<GameInput>;
   resolveStationTitle: StationTitleResolver;
   isWebglFallback: boolean;
+  /** Host-provided development flag (scene recovery + fallback reload button). */
+  isDevelopment?: boolean;
+  /** Bumped to remount the scene without resetting farm state (dev reload). */
+  sceneEpoch?: number;
+  onReloadScene?: () => void;
   isSceneReady: boolean;
   isAudioPreloaded: boolean;
   audioProgress: GamePreloadProgress | null;
@@ -69,6 +74,9 @@ export function GameFrame({
   movementRef,
   resolveStationTitle,
   isWebglFallback,
+  isDevelopment = false,
+  sceneEpoch = 0,
+  onReloadScene,
   isSceneReady,
   isAudioPreloaded,
   audioProgress,
@@ -134,13 +142,23 @@ export function GameFrame({
             <p className="text-muted-foreground max-w-sm text-sm">
               {t('game.fallback')}
             </p>
+            {isDevelopment && onReloadScene ? (
+              <button
+                type="button"
+                onClick={onReloadScene}
+                data-testid="egg-tower-fallback-reload"
+                className="bg-background hover:bg-muted rounded-md border px-3 py-1.5 text-xs shadow-sm transition-colors"
+              >
+                {t('game.reloadCanvas')}
+              </button>
+            ) : null}
           </div>
         ) : (
           <>
             <div className="absolute inset-0">
               {showScene ? (
                 <SceneComponent
-                  key={hudState.islandSeed}
+                  key={`${hudState.islandSeed}:${sceneEpoch}`}
                   stateRef={stateRef}
                   movementRef={movementRef}
                   isInputBlocked={isInputBlocked}
@@ -149,6 +167,7 @@ export function GameFrame({
                   resolveStationTitle={resolveStationTitle}
                   islandSeed={hudState.islandSeed}
                   onSimulationEvents={onSimulationEvents}
+                  isDevelopment={isDevelopment}
                 />
               ) : null}
             </div>

@@ -18,7 +18,7 @@ import {
   spawnSalePopups,
   updateSalePopups,
 } from './actors/floating-coins';
-import { getCameraYaw } from './camera/camera-state';
+import { getCameraYaw, unregisterBillboardTree } from './camera/camera-state';
 import { createFollowCamera } from './camera/follow-camera';
 import {
   applyShadowLight,
@@ -101,6 +101,8 @@ export interface SceneTick {
 export interface SceneHandle {
   tick(params: SceneTick): GameState;
   resize(width: number, height: number): void;
+  /** True once the WebGL context has been lost (rendering silently stalls). */
+  isContextLost(): boolean;
   destroy(): void;
 }
 
@@ -390,15 +392,26 @@ export function createFarmScene(
       return next;
     },
     resize,
+    isContextLost() {
+      return renderer.getContext().isContextLost();
+    },
     destroy() {
       canvas.removeEventListener('pointerup', handlePointerUp);
       cameraControls.dispose();
       disposeSkyDome(skyDome);
       glbBindings.dispose();
       workerOutline.dispose();
+      // The yaw/billboard registries hold Object3D references from this scene;
+      // drop them before the scene graph is cleared.
+      unregisterBillboardTree(world.scene);
       disposeObject(world.scene);
       world.dispose();
+      // Release the GPU context right away: in dev, remounts (Fast Refresh /
+      // HMR) otherwise leave the old context alive until the browser evicts it
+      // and the live canvas goes black. Safe when the context was already lost
+      // (the scene component's recovery path).
       renderer.dispose();
+      renderer.forceContextLoss();
     },
   };
 }
