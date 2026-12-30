@@ -1,6 +1,12 @@
 'use client';
 
-import { Icon, type IconAliaseKey } from '@maw/ui-lib';
+import {
+  Icon,
+  type IconAliaseKey,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@maw/ui-lib';
 import { economyConfig } from '#/config';
 import { type GameState, getQueueCustomers } from '#/game';
 import {
@@ -89,7 +95,7 @@ export function deriveStatusFlags(state: GameState): HudStatusFlag[] {
   return flags;
 }
 
-/** Bottom-right conditional status icon group (hidden when inactive). */
+/** Bottom-bar right conditional status icon group (hidden when inactive). */
 export function HudStatusIcons({ state }: { state: GameState }) {
   const t = useTranslations();
   const flags = deriveStatusFlags(state);
@@ -98,32 +104,32 @@ export function HudStatusIcons({ state }: { state: GameState }) {
   }
   return (
     <div
-      className="pointer-events-none flex flex-wrap items-center justify-end gap-1.5"
+      className="pointer-events-auto flex shrink-0 flex-nowrap items-center justify-end gap-1.5"
       data-testid="egg-tower-status-icons"
     >
       {flags.map((flag) => {
         const label = t(`hud.status.${flag.id}` as const);
         return (
-          <div
-            key={flag.id}
-            role="img"
-            aria-label={label}
-            title={label}
-            data-testid={`egg-tower-status-${flag.id}`}
-            data-tone={flag.tone}
-            data-flashing={flag.flashes ? 'true' : 'false'}
-            className={`flex size-7 items-center justify-center rounded-full shadow-sm ${
-              flag.tone === 'red'
-                ? 'bg-destructive/90 text-white'
-                : 'bg-emerald-600/90 text-white'
-            } ${flag.flashes ? 'animate-pulse' : ''}`}
-          >
-            <Icon
-              icon={STATUS_ICON[flag.id]}
-              aria-hidden
-              className="size-3.5"
-            />
-          </div>
+          <Tooltip key={flag.id}>
+            <TooltipTrigger
+              aria-label={label}
+              data-testid={`egg-tower-status-${flag.id}`}
+              data-tone={flag.tone}
+              data-flashing={flag.flashes ? 'true' : 'false'}
+              className={`flex size-7 shrink-0 items-center justify-center rounded-full shadow-sm ${
+                flag.tone === 'red'
+                  ? 'bg-destructive/90 text-white'
+                  : 'bg-emerald-600/90 text-white'
+              } ${flag.flashes ? 'animate-pulse' : ''}`}
+            >
+              <Icon
+                icon={STATUS_ICON[flag.id]}
+                aria-hidden
+                className="size-3.5"
+              />
+            </TooltipTrigger>
+            <TooltipContent side="top">{label}</TooltipContent>
+          </Tooltip>
         );
       })}
     </div>

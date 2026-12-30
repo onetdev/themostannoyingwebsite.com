@@ -1,7 +1,14 @@
 'use client';
 
 import { Icon } from '@maw/ui-lib';
-import { type ComponentType, type RefObject, useRef } from 'react';
+import {
+  type ComponentType,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import type {
   GameInput,
   GameState,
@@ -18,9 +25,11 @@ import { DebugFps } from './DebugFps';
 import { DebugMenu } from './DebugMenu';
 import type { EggTowerSceneProps } from './EggTowerScene';
 import { GameHud } from './GameHud';
+import type { OverlayPanelId } from './GameInfoOverlays';
 import { GameLoadingScreen } from './GameLoadingScreen';
 import { GameSidePanel } from './GameSidePanel';
 import type { HudFeedEntry } from './hud/HudEventFeed';
+import { TopBarActions } from './hud/TopBarActions';
 
 export interface GameFrameProps {
   stateRef: RefObject<GameState>;
@@ -57,7 +66,10 @@ export interface GameFrameProps {
   onRepayLoan: (offerId: LoanOfferId, amount?: number) => void;
   onFireEmployee: (id: AutomationId) => void;
   onRefundPad: (stationId: string) => void;
+  onBuyStation: (stationId: string) => void;
   onClaimGoal: () => void;
+  /** True while the player manually paused the farm. */
+  isPaused?: boolean;
   onMusicVolumeChange: (volume: number) => void;
   onSfxVolumeChange: (volume: number) => void;
   onResetVolumes: () => void;
@@ -99,7 +111,9 @@ export function GameFrame({
   onRepayLoan,
   onFireEmployee,
   onRefundPad,
+  onBuyStation,
   onClaimGoal,
+  isPaused = false,
   onMusicVolumeChange,
   onSfxVolumeChange,
   onResetVolumes,
@@ -115,6 +129,21 @@ export function GameFrame({
   const showScene = isSceneReady && isAudioPreloaded;
   const showFps = hudState.cheats.debugPaths;
   const showLoading = !isAudioPreloaded;
+  const [activePanel, setActivePanel] = useState<OverlayPanelId | null>(null);
+  const togglePanel = useCallback((panel: OverlayPanelId) => {
+    setActivePanel((current) => (current === panel ? null : panel));
+  }, []);
+  const closePanel = useCallback(() => setActivePanel(null), []);
+  // Game over closes any open drawer; the overlay covers the frame.
+  useEffect(() => {
+    if (hudState.gameOver) {
+      setActivePanel(null);
+    }
+  }, [hudState.gameOver]);
+  const handleReset = useCallback(() => {
+    setActivePanel(null);
+    onOpenReset();
+  }, [onOpenReset]);
   const frameClassName = isFullscreen
     ? 'bg-card relative h-dvh w-screen overflow-hidden rounded-none border-0 shadow-none'
     : 'bg-card relative mx-auto aspect-[4/5] w-full overflow-hidden rounded-xl border shadow-sm sm:aspect-[16/10] lg:aspect-[4/3]';
@@ -173,20 +202,37 @@ export function GameFrame({
                 />
               ) : null}
             </div>
-            <GameHud state={hudState} feedEntries={[...feedEntries]} />
+            <GameHud
+              state={hudState}
+              feedEntries={[...feedEntries]}
+              topBarActions={
+                <TopBarActions
+                  state={hudState}
+                  activePanel={activePanel}
+                  isFullscreen={isFullscreen}
+                  onTogglePanel={togglePanel}
+                  onToggleFullscreen={onToggleFullscreen}
+                  onReset={handleReset}
+                />
+              }
+              onOpenLoans={() => togglePanel('loan')}
+              isLoansOpen={activePanel === 'loan'}
+              isPaused={isPaused}
+              onRestart={onOpenReset}
+            />
             <GameSidePanel
               state={hudState}
+              activePanel={activePanel}
+              onClose={closePanel}
               soundEnabled={enableSound}
-              isFullscreen={isFullscreen}
-              onToggleFullscreen={onToggleFullscreen}
               onToggleSound={onToggleSound}
-              onReset={onOpenReset}
               onOverlayOpenChange={onOverlayOpenChange}
               keyboardTargetRef={frameRef}
               onTakeLoan={onTakeLoan}
               onRepayLoan={onRepayLoan}
               onFireEmployee={onFireEmployee}
               onRefundPad={onRefundPad}
+              onBuyStation={onBuyStation}
               onClaimGoal={onClaimGoal}
               musicVolume={musicVolume}
               sfxVolume={sfxVolume}

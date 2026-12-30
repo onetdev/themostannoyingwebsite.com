@@ -46,6 +46,7 @@ export function GameInfoPanel({
   onRepayLoan,
   onFireEmployee,
   onRefundPad,
+  onBuyStation,
   onClaimGoal,
   musicVolume,
   sfxVolume,
@@ -65,13 +66,20 @@ export function GameInfoPanel({
         />
       );
     case 'farm':
-      return <BuildingsPanel state={state} onRefundPad={onRefundPad} />;
+      return (
+        <BuildingsPanel
+          state={state}
+          onRefundPad={onRefundPad}
+          onBuyStation={onBuyStation}
+        />
+      );
     case 'staff':
       return (
         <AutomationList
           state={state}
           onFireEmployee={onFireEmployee}
           onRefundPad={onRefundPad}
+          onBuyStation={onBuyStation}
         />
       );
     case 'goals':

@@ -19,6 +19,7 @@ import {
   type GameState,
   getGoalStatus,
   type LoanOfferId,
+  purchaseStation,
   refundPurchasePad,
   repayLoan,
   rollIslandSeed,
@@ -98,12 +99,12 @@ export function EggTowerGame({
     isFailed: isAudioPreloadFailed,
   } = useGamePreload();
   const isModalOpen = isResetDialogOpen;
+  const isPaused = useClockControls((state) => state.isPaused);
   const isOverlayOpenRef = useRef(false);
-  // Auto-pause while any drawer or modal blocks the canvas; restore on close.
+  // Only the blocking Reset dialog auto-pauses the world. Side drawers block
+  // canvas input but let the simulation (and panel countdowns) keep running.
   useEffect(() => {
-    useClockControls
-      .getState()
-      .setOverlayOpen(isModalOpen || isOverlayOpenRef.current);
+    useClockControls.getState().setOverlayOpen(isModalOpen);
   }, [isModalOpen]);
   const isModalOpenRef = useRef(isModalOpen);
   isModalOpenRef.current = isModalOpen;
@@ -111,9 +112,10 @@ export function EggTowerGame({
     () => isModalOpenRef.current || isOverlayOpenRef.current,
     [],
   );
+  // Manual pause only: the Reset dialog unpauses on close (setOverlayOpen).
   const isInteractionEnabled = isAudioPreloaded && !isModalOpen;
   const movementRef = useKeyboardMovement(stateRef, {
-    enabled: isInteractionEnabled,
+    enabled: isInteractionEnabled && !hudState.gameOver,
     isBlocked: isInputBlocked,
     targetRef: frameRef,
   });
@@ -125,9 +127,7 @@ export function EggTowerGame({
   }, [enableSound, onEnableSoundChange]);
   const handleOverlayOpenChange = useCallback((isOpen: boolean) => {
     isOverlayOpenRef.current = isOpen;
-    useClockControls
-      .getState()
-      .setOverlayOpen(isOpen || isModalOpenRef.current);
+    useClockControls.getState().setOverlayOpen(isModalOpenRef.current);
   }, []);
   const musicVolume = useEggTowerVolumeStore((state) => state.musicVolume);
   const sfxVolume = useEggTowerVolumeStore((state) => state.sfxVolume);
@@ -347,6 +347,27 @@ export function EggTowerGame({
     [commitGame, t],
   );
 
+  const handleBuyStation = useCallback(
+    (stationId: string) => {
+      const current = stateRef.current;
+      const { state: next, purchased } = purchaseStation(current, stationId);
+      if (!purchased) {
+        return;
+      }
+      commitGame(next);
+      sfx.play('purchase-complete');
+      const entry = eventToFeedEntry({
+        type: 'purchase-complete',
+        stationId,
+        kind: 'upgrade',
+      });
+      if (entry) {
+        pushFeed(entry);
+      }
+    },
+    [commitGame, pushFeed],
+  );
+
   const handleClaimGoal = useCallback(() => {
     const current = stateRef.current;
     const { state: next, reward } = claimGoal(current);
@@ -472,7 +493,9 @@ export function EggTowerGame({
         onRepayLoan={handleRepayLoan}
         onFireEmployee={handleFireEmployee}
         onRefundPad={handleRefundPad}
+        onBuyStation={handleBuyStation}
         onClaimGoal={handleClaimGoal}
+        isPaused={isPaused}
         onMusicVolumeChange={setMusicVolume}
         onSfxVolumeChange={setSfxVolume}
         onResetVolumes={resetVolumes}

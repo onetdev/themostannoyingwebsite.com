@@ -88,7 +88,7 @@ describe('EggTowerGame', () => {
     expect(screen.getByTestId('egg-tower-daily-expense')).toBeInTheDocument();
     expect(screen.getByTestId('egg-tower-day-wheel')).toBeInTheDocument();
     expect(screen.getByTestId('egg-tower-play-controls')).toBeInTheDocument();
-    expect(screen.getByTestId('egg-tower-overlay-help')).toBeInTheDocument();
+    expect(screen.getByTestId('egg-tower-settings-toggle')).toBeInTheDocument();
     expect(screen.getByTestId('egg-tower-overlay-rail')).toBeInTheDocument();
     cleanup();
     useEggTowerStore.setState({
@@ -127,7 +127,7 @@ describe('EggTowerGame', () => {
     render(<GameHarness />);
     await waitFor(() => expect(latestStateRef).not.toBeNull());
 
-    fireEvent.click(screen.getByTestId('egg-tower-overlay-loan'));
+    fireEvent.click(screen.getByTestId('egg-tower-open-loans'));
     fireEvent.click(screen.getByTestId('egg-tower-take-loan-small'));
 
     expect(latestStateRef?.current.loans).toEqual([
@@ -135,9 +135,7 @@ describe('EggTowerGame', () => {
     ]);
     expect(latestStateRef?.current.coins).toBe(1_050);
     await waitFor(() =>
-      expect(screen.getByTestId('egg-tower-coins')).toHaveTextContent(
-        '$1,050.00',
-      ),
+      expect(screen.getByTestId('egg-tower-coins')).toHaveTextContent('$1.1K'),
     );
     expect(screen.getByTestId('egg-tower-announcement')).toHaveTextContent(
       'announcements.loanTaken',
@@ -248,11 +246,10 @@ describe('EggTowerGame', () => {
     render(<GameHarness />);
     fireEvent.click(screen.getByTestId('egg-tower-overlay-farm'));
 
-    expect(screen.getByTestId('egg-tower-upgrade-kitchen')).toBeInTheDocument();
-    expect(
-      screen.getByTestId('egg-tower-upgrade-harvester'),
-    ).toBeInTheDocument();
+    expect(screen.getByTestId('egg-tower-barn')).toBeInTheDocument();
+    expect(screen.getByTestId('egg-tower-silo')).toBeInTheDocument();
     expect(screen.getByTestId('egg-tower-plot-0')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('egg-tower-buildings-tab-structures'));
     expect(screen.getByTestId('egg-tower-datacenter')).toBeInTheDocument();
     expect(
       screen.queryByTestId('egg-tower-upgrade-worker'),
@@ -291,9 +288,7 @@ describe('EggTowerGame', () => {
       fireEvent.keyDown(gameFrame(), { key });
     }
     await waitFor(() =>
-      expect(screen.getByTestId('egg-tower-coins')).toHaveTextContent(
-        '$50,050.00',
-      ),
+      expect(screen.getByTestId('egg-tower-coins')).toHaveTextContent('$50.1K'),
     );
     expect(latestStateRef?.current.coins).toBe(50_050);
     expect(useEggTowerStore.getState().game.coins).toBe(50_050);
@@ -419,7 +414,8 @@ describe('EggTowerGame', () => {
   it('returns focus to the game when the reset dialog closes', async () => {
     render(<GameHarness />);
     await waitFor(() => expect(latestStateRef).not.toBeNull());
-    fireEvent.click(screen.getByTestId('egg-tower-reset'));
+    fireEvent.click(screen.getByTestId('egg-tower-settings-toggle'));
+    fireEvent.click(screen.getByTestId('egg-tower-settings-restart'));
     expect(screen.getByTestId('egg-tower-reset-dialog')).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: 'Escape' });
@@ -433,7 +429,8 @@ describe('EggTowerGame', () => {
     fireEvent.click(screen.getByTestId('egg-tower-overlay-farm'));
     expect(screen.getByTestId('egg-tower-overlay-panel')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByTestId('egg-tower-reset'));
+    fireEvent.click(screen.getByTestId('egg-tower-settings-toggle'));
+    fireEvent.click(screen.getByTestId('egg-tower-settings-restart'));
     expect(screen.getByTestId('egg-tower-reset-dialog')).toBeInTheDocument();
     expect(screen.queryByTestId('egg-tower-overlay-panel')).toBeNull();
 
@@ -530,7 +527,8 @@ describe('EggTowerGame', () => {
       expect(screen.queryByTestId('egg-tower-loading')).toBeNull(),
     );
     await waitFor(() => expect(latestStateRef).not.toBeNull());
-    fireEvent.click(screen.getByTestId('egg-tower-reset'));
+    fireEvent.click(screen.getByTestId('egg-tower-settings-toggle'));
+    fireEvent.click(screen.getByTestId('egg-tower-settings-restart'));
     expect(screen.getByTestId('egg-tower-reset-dialog')).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('egg-tower-reset-confirm'));
     expect(
@@ -560,7 +558,8 @@ describe('EggTowerGame sound panel', () => {
   it('opens the sound panel with Music and SFX volume sliders at default levels', () => {
     render(<GameHarness />);
 
-    fireEvent.click(screen.getByTestId('egg-tower-overlay-sound'));
+    fireEvent.click(screen.getByTestId('egg-tower-settings-toggle'));
+    fireEvent.click(screen.getByTestId('egg-tower-settings-audio'));
     expect(screen.getByTestId('egg-tower-sound-panel')).toBeInTheDocument();
     expect(screen.getByTestId('egg-tower-music-volume')).toHaveTextContent(
       '50%',
@@ -614,9 +613,9 @@ describe('EggTowerGame progress panel', () => {
     expect(screen.queryByTestId('egg-tower-overlay-upgrades')).toBeNull();
 
     fireEvent.click(screen.getByTestId('egg-tower-overlay-farm'));
-    expect(screen.getByTestId('egg-tower-datacenter')).toBeInTheDocument();
     expect(screen.getByTestId('egg-tower-plot-0')).toBeInTheDocument();
-    expect(screen.getByTestId('egg-tower-upgrade-kitchen')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('egg-tower-buildings-tab-structures'));
+    expect(screen.getByTestId('egg-tower-datacenter')).toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId('egg-tower-overlay-progress'));
     expect(screen.getByTestId('egg-tower-progress-funnel')).toBeInTheDocument();

@@ -1,35 +1,86 @@
 'use client';
 
 import { Icon } from '@maw/ui-lib';
-import { formatCurrency } from '@maw/utils/formatter';
+import { formatCompactCurrency, formatCurrency } from '@maw/utils/formatter';
 import { type GameState, isNetBurn } from '#/game';
 import { useTranslations } from '#/i18n/use-translations';
+import { hasActionablePanel } from '../overlays/purchasable';
 
 /**
- * Top-left group: cash (icon + value) and today's daily expense (icon + value,
- * red only when the day's spending outruns the day's income).
+ * Top-bar left group: cash and today's daily expense side by side in compact
+ * form (`$47.7K`), with exact amounts and income in the hover tooltips. The
+ * expense turns red only when the day's spending outruns the day's income.
  */
-export function HudTopLeft({ state }: { state: GameState }) {
+export function HudTopLeft({
+  state,
+  onOpenLoans,
+  isLoansOpen = false,
+}: {
+  state: GameState;
+  /** Opens the loans drawer; the cash pill doubles as the loan trigger. */
+  onOpenLoans?: () => void;
+  isLoansOpen?: boolean;
+}) {
   const t = useTranslations();
   const isNegative = state.coins < 0;
   const isBurning = isNetBurn(state.accounting);
+  const cashTitle = t('hud.cashTooltip', {
+    amount: formatCurrency(state.coins),
+  });
+  const hasLoanAction = hasActionablePanel(state, 'loan');
+  const cashBody = (
+    <>
+      <Icon icon="coins" aria-hidden className="size-4 shrink-0" />
+      <span
+        className={`font-semibold whitespace-nowrap tabular-nums ${
+          isNegative ? 'text-destructive' : ''
+        }`}
+        data-testid="egg-tower-coins"
+      >
+        {formatCompactCurrency(state.coins)}
+      </span>
+      {hasLoanAction ? (
+        <span
+          className="bg-destructive size-2 shrink-0 rounded-full"
+          data-testid="egg-tower-loans-dot"
+          data-dot="actionable"
+          aria-hidden
+        />
+      ) : null}
+    </>
+  );
 
   return (
-    <div className="flex flex-col gap-1" data-testid="egg-tower-hud-top-left">
-      <div
-        className="bg-background/80 flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm shadow-sm backdrop-blur-sm"
-        title={t('hud.cashTooltip', { amount: formatCurrency(state.coins) })}
-      >
-        <Icon icon="coins" aria-hidden className="size-4" />
-        <span
-          className={`font-semibold tabular-nums ${isNegative ? 'text-destructive' : ''}`}
-          data-testid="egg-tower-coins"
+    <div
+      className="pointer-events-auto flex shrink-0 items-center gap-2"
+      data-testid="egg-tower-hud-top-left"
+    >
+      {onOpenLoans ? (
+        <button
+          type="button"
+          onClick={onOpenLoans}
+          aria-label={t('hud.openLoans')}
+          aria-expanded={isLoansOpen}
+          title={cashTitle}
+          data-testid="egg-tower-open-loans"
+          className={`flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-sm transition-colors ${
+            isLoansOpen
+              ? 'bg-primary/15 text-primary'
+              : 'hover:bg-foreground/10'
+          }`}
         >
-          {formatCurrency(state.coins)}
-        </span>
-      </div>
+          {cashBody}
+        </button>
+      ) : (
+        <div
+          className="flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-sm"
+          title={cashTitle}
+        >
+          {cashBody}
+        </div>
+      )}
       <div
-        className="bg-background/80 flex items-center gap-2 rounded-lg px-2.5 py-1 text-xs shadow-sm backdrop-blur-sm"
+        className="flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-xs"
         title={t('hud.dailyExpenseTooltip', {
           expense: formatCurrency(state.accounting.expenseToday),
           income: formatCurrency(state.accounting.incomeToday),
@@ -37,14 +88,18 @@ export function HudTopLeft({ state }: { state: GameState }) {
         data-testid="egg-tower-daily-expense"
         data-net-burn={isBurning ? 'true' : 'false'}
       >
-        <Icon icon="handHoldingDollar" aria-hidden className="size-3.5" />
+        <Icon
+          icon="handHoldingDollar"
+          aria-hidden
+          className="size-3.5 shrink-0"
+        />
         <span
-          className={`font-medium tabular-nums ${
+          className={`font-medium whitespace-nowrap tabular-nums ${
             isBurning ? 'text-destructive' : 'text-muted-foreground'
           }`}
           data-testid="egg-tower-daily-expense-value"
         >
-          {formatCurrency(state.accounting.expenseToday)}
+          {formatCompactCurrency(state.accounting.expenseToday)}
         </span>
       </div>
     </div>
