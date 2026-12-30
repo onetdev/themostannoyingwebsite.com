@@ -16,7 +16,6 @@ import {
   type PanelProps,
   SectionCard,
 } from './shared';
-import { useAutoPaused } from './use-auto-paused';
 
 const AUTOMATION_ICONS: Record<AutomationId, IconAliaseKey> = {
   autoCollector: 'egg',

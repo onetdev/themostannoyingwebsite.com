@@ -4,6 +4,7 @@ import {
   type GameState,
   getPurchaseStations,
   getUpgradeMaxLevel,
+  isStationAffordable,
   type PurchaseStation,
 } from '#/game';
 
@@ -186,17 +187,9 @@ export function sortByItemStatus<T extends { status: ItemStatus }>(
   );
 }
 
-/** True when a station's remaining cost is covered by the wallet. */
-export function isStationAffordable(
-  state: Pick<GameState, 'coins'>,
-  station: { cost: number; bank: number },
-): boolean {
-  const remaining = Math.max(0, station.cost - station.bank);
-  return remaining <= 0 || state.coins + 0.005 >= remaining;
-}
-
 const FARM_STATION_IDS = new Set([
   'barn-plot',
+  'scythe',
   'silo',
   'cold-cellar',
   'upgrade-kitchen',
@@ -242,7 +235,5 @@ export function hasActionableBuildingsTab(
   if (tab === 'farm') {
     return stations.some((station) => FARM_STATION_IDS.has(station.id));
   }
-  return stations.some(
-    (station) => !FARM_STATION_IDS.has(station.id) && station.kind !== 'lamp',
-  );
+  return stations.some((station) => STRUCTURES_STATION_IDS.has(station.id));
 }

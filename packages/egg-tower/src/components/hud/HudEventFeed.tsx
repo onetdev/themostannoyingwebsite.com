@@ -1,9 +1,10 @@
 'use client';
 
 import { Icon } from '@maw/ui-lib';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { uiConfig } from '#/config';
 import type { SimulationEvent } from '#/game';
+import { useDismissMenu } from '#/hooks/useDismissMenu';
 import { useTranslations } from '#/i18n/use-translations';
 
 /**
@@ -87,29 +88,10 @@ export function HudEventFeed({ entries }: { entries: HudFeedEntry[] }) {
   const t = useTranslations();
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const closeHistory = useCallback(() => setIsOpen(false), []);
   const newest = entries.at(-1);
 
-  useEffect(() => {
-    if (!isOpen) {
-      return;
-    }
-    const onPointerDown = (event: PointerEvent) => {
-      if (!containerRef.current?.contains(event.target as Node)) {
-        setIsOpen(false);
-      }
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setIsOpen(false);
-      }
-    };
-    window.addEventListener('pointerdown', onPointerDown);
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      window.removeEventListener('pointerdown', onPointerDown);
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [isOpen]);
+  useDismissMenu(containerRef, isOpen, closeHistory);
 
   return (
     <div

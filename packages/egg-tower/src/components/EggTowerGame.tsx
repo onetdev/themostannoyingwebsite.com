@@ -206,7 +206,7 @@ export function EggTowerGame({
       // The data center ambience is silent until a block is built, then gets
       // louder and slightly higher-pitched with every added level (1–5).
       sfx.syncDataCenterHum(next.dataCenterLevel);
-      // Feed the bottom-left event feed (3 most recent notable events).
+      // Feed the bottom-bar event history pill.
       for (const event of events) {
         const entry = eventToFeedEntry(event);
         if (entry) {

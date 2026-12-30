@@ -5,8 +5,8 @@ import { formatCurrency } from '@maw/utils/formatter';
 import {
   BankedPadRefund,
   BuyStationButton,
+  type RefundablePanelProps,
 } from '#/components/overlays/shared';
-import type { RefundablePanelProps } from '#/components/overlays/upgrade-list';
 import { buildingsConfig } from '#/config';
 import { lampNameKey } from '#/game/layout/tile-map';
 import { LAMP_POSTS } from '#/game/progression';

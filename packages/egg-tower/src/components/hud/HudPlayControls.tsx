@@ -6,8 +6,8 @@ import { type GameSpeed, useClockControls } from '#/stores/clock-controls';
 
 /**
  * Pause/play + 1x/2x/3x speed controls shown beside the day-night wheel.
- * Transient runtime state (not saved); opening an overlay auto-pauses and
- * restores the previous speed on close.
+ * Transient runtime state (not saved). Only the blocking Reset dialog
+ * auto-pauses; drawers keep the simulation running.
  */
 export function HudPlayControls() {
   const t = useTranslations();

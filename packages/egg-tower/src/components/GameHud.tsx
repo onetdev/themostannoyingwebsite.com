@@ -29,7 +29,7 @@ export interface GameHudProps {
  * HTML overlay HUD. Two edge-locked bars frame the canvas, plus the bottom
  * centre controls:
  *  - top bar: cash + daily expense on the left (HudTopLeft); the top-bar
- *    actions (drawer triggers, fullscreen, reset) render on the right from the
+ *    actions (drawer triggers, fullscreen, settings) render on the right from the
  *    shell's TopBarActions so they share the drawer state.
  *  - bottom bar: newest event pill + expandable history on the left
  *    (HudEventFeed), active status icons on the right (HudStatusIcons).

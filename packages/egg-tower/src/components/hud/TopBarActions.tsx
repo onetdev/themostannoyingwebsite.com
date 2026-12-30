@@ -3,6 +3,7 @@
 import { Icon, type IconAliaseKey } from '@maw/ui-lib';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { type GameState, getGoalStatus } from '#/game';
+import { useDismissMenu } from '#/hooks/useDismissMenu';
 import { useTranslations } from '#/i18n/use-translations';
 import type { OverlayPanelId } from '../GameInfoOverlays';
 import { hasActionablePanel } from '../overlays/purchasable';
@@ -262,35 +263,6 @@ function ActionButton({
   );
 }
 
-/** Shared outside-click / Escape dismissal for the top-bar popover menus. */
-function useDismissMenu(
-  containerRef: React.RefObject<HTMLDivElement | null>,
-  isOpen: boolean,
-  setIsOpen: (open: boolean) => void,
-) {
-  useEffect(() => {
-    if (!isOpen) {
-      return;
-    }
-    const onPointerDown = (event: PointerEvent) => {
-      if (!containerRef.current?.contains(event.target as Node)) {
-        setIsOpen(false);
-      }
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setIsOpen(false);
-      }
-    };
-    window.addEventListener('pointerdown', onPointerDown);
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      window.removeEventListener('pointerdown', onPointerDown);
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [isOpen, containerRef, setIsOpen]);
-}
-
 function OverflowMenu({
   hiddenActions,
   hasDot,
@@ -302,7 +274,8 @@ function OverflowMenu({
   const t = useTranslations();
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
-  useDismissMenu(containerRef, isOpen, setIsOpen);
+  const closeMenu = useCallback(() => setIsOpen(false), []);
+  useDismissMenu(containerRef, isOpen, closeMenu);
 
   return (
     <div ref={containerRef} className="relative shrink-0">
@@ -392,8 +365,8 @@ function SettingsMenu({
   const t = useTranslations();
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
-  const setIsOpenStable = useCallback((open: boolean) => setIsOpen(open), []);
-  useDismissMenu(containerRef, isOpen, setIsOpenStable);
+  const closeMenu = useCallback(() => setIsOpen(false), []);
+  useDismissMenu(containerRef, isOpen, closeMenu);
 
   const items: SettingsItem[] = [
     {

@@ -5,13 +5,13 @@ import { formatCurrency } from '@maw/utils/formatter';
 import {
   BankedPadRefund,
   BuyStationButton,
+  type RefundablePanelProps,
 } from '#/components/overlays/shared';
-import type { RefundablePanelProps } from '#/components/overlays/upgrade-list';
 import { buildingsConfig } from '#/config';
+import { CATTLE_AREA_STATION_ID, COW_STATION_ID } from '#/game';
 import { getDairyCost, getMilkStorageCapacity } from '#/game/derived-stats';
 import { useTranslations } from '#/i18n/use-translations';
 import { type BuildingChip, BuildingItemRow } from './building-item-row';
-import { CATTLE_AREA_STATION_ID, COW_STATION_ID } from './constants';
 import { getBuildingItemStatus } from './item-status';
 import { purchaseChip } from './station-chips';
 import { whole } from './whole';

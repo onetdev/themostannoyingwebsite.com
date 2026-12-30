@@ -5,8 +5,8 @@ import { formatCurrency } from '@maw/utils/formatter';
 import {
   BankedPadRefund,
   BuyStationButton,
+  type RefundablePanelProps,
 } from '#/components/overlays/shared';
-import type { RefundablePanelProps } from '#/components/overlays/upgrade-list';
 import { getSiloCapacity, getUpgradeCost } from '#/game/derived-stats';
 import { getUpgradeMaxLevel, isUpgradeUnlocked } from '#/game/progression';
 import { useTranslations } from '#/i18n/use-translations';

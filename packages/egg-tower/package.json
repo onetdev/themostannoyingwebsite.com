@@ -18,7 +18,6 @@
     "#/game/nav": "./src/game/nav/index.ts",
     "#/game/world": "./src/game/world/index.ts",
     "#/components/overlays/shared": "./src/components/overlays/shared.tsx",
-    "#/components/overlays/upgrade-list": "./src/components/overlays/upgrade-list.tsx",
     "#/*": "./src/*.ts"
   },
   "scripts": {

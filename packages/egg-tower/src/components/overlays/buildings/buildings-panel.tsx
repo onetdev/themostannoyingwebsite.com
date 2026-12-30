@@ -4,7 +4,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@maw/ui-lib';
 import { type ReactNode, useState } from 'react';
 import type { PanelProps } from '#/components/overlays/shared';
 import { useTranslations } from '#/i18n/use-translations';
-import { useAutoPaused } from '../use-auto-paused';
 import { BakeryCard } from './bakery-card';
 import { BarnCard } from './barn-card';
 import { ChickenAreaCard } from './chicken-area-card';
@@ -20,7 +19,7 @@ import {
   sortByItemStatus,
 } from './item-status';
 import { LampsPanel } from './lamps-panel';
-import { OneTimePanel, TrashCard } from './one-time-panel';
+import { OneTimeRow, TrashCard } from './one-time-panel';
 import { SiloCard } from './silo-card';
 import { TowerPanel } from './tower-panel';
 
@@ -31,7 +30,7 @@ export { ColdCellarCard } from './cold-cellar-card';
 export * from './constants';
 export { CowsPanel } from './cows-panel';
 export { LampsPanel } from './lamps-panel';
-export { OneTimePanel, TrashCard } from './one-time-panel';
+export { OneTimePanel, OneTimeRow, TrashCard } from './one-time-panel';
 export { SiloCard } from './silo-card';
 export { TowerPanel } from './tower-panel';
 
@@ -77,6 +76,15 @@ function renderStructureItem(
 ): ReactNode {
   if (key === 'trash') return <TrashCard key={key} {...props} />;
   if (key === 'datacenter') return <TowerPanel key={key} {...props} />;
+  if (
+    key === 'well' ||
+    key === 'dog-house' ||
+    key === 'pier' ||
+    key === 'duck' ||
+    key === 'fish'
+  ) {
+    return <OneTimeRow key={key} item={key} {...props} />;
+  }
   return null;
 }
 
@@ -84,8 +92,7 @@ export function BuildingsPanel(props: RefundProps) {
   const { state } = props;
   const t = useTranslations();
   const [tab, setTab] = useState<BuildingsTab>('farm');
-  const isPaused = useAutoPaused();
-  const refundProps = { ...props, isPaused };
+  const refundProps = props;
 
   return (
     <Tabs
@@ -129,9 +136,9 @@ export function BuildingsPanel(props: RefundProps) {
       </TabsContent>
 
       <TabsContent value="structures" className="flex flex-col gap-3 p-3">
-        <OneTimePanel {...refundProps} />
-        {renderStructureItem('trash', refundProps)}
-        {renderStructureItem('datacenter', refundProps)}
+        {sortedKeys(state, STRUCTURES_TAB_ITEMS).map((key) =>
+          renderStructureItem(key, refundProps),
+        )}
       </TabsContent>
 
       <TabsContent value="extras">

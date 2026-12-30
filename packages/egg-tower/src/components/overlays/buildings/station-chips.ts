@@ -1,8 +1,7 @@
 import type { IconAliaseKey } from '@maw/ui-lib';
 import { formatCurrency } from '@maw/utils/formatter';
-import { type GameState, getPurchaseStations } from '#/game';
+import { type GameState, getStationById, isStationAffordable } from '#/game';
 import type { BuildingChip } from './building-item-row';
-import { isStationAffordable } from './item-status';
 
 export interface PurchaseChipOptions {
   state: GameState;
@@ -15,8 +14,6 @@ export interface PurchaseChipOptions {
   completeMeta?: string;
   /** Static label suffix (e.g. `#1`) shown after the label. */
   metaLabel?: string;
-  /** Mark the chip complete when the station is not offered (owned/maxed). */
-  isCompleteWhenMissing?: boolean;
   testId?: string;
 }
 
@@ -34,20 +31,17 @@ export function purchaseChip({
   onBuyStation,
   completeMeta,
   metaLabel,
-  isCompleteWhenMissing = true,
   testId,
 }: PurchaseChipOptions): BuildingChip {
   const chipLabel = metaLabel ? `${label} ${metaLabel}` : label;
-  const station = getPurchaseStations(state).find(
-    (entry) => entry.id === stationId,
-  );
+  const station = getStationById(state, stationId);
   if (!station) {
     return {
       id,
       icon,
       label: chipLabel,
       meta: completeMeta,
-      status: isCompleteWhenMissing ? 'complete' : 'locked',
+      status: 'complete',
       testId: testId ?? `egg-tower-chip-${stationId}`,
     };
   }
@@ -119,9 +113,7 @@ export function upgradeChip({
       testId: `egg-tower-chip-${id}`,
     };
   }
-  const station = getPurchaseStations(state).find(
-    (entry) => entry.id === stationId,
-  );
+  const station = getStationById(state, stationId);
   if (!station || station.locked) {
     return {
       id,

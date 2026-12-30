@@ -16,10 +16,10 @@ export type GameSpeed = 1 | 2 | 3;
 
 interface ClockControlsState {
   phase: ClockPhase;
-  /** Derived: the player paused manually or an overlay auto-paused. */
+  /** Derived: the player paused manually or the Reset dialog auto-paused. */
   isPaused: boolean;
   speed: GameSpeed;
-  /** True while auto-paused because an overlay/modal is open. */
+  /** True while auto-paused because the blocking Reset dialog is open. */
   isAutoPaused: boolean;
   isOverlayOpen: boolean;
   /** Speed the player selected before auto-pause kicked in (restored on close). */

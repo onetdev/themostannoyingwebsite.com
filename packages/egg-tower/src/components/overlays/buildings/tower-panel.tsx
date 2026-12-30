@@ -5,10 +5,14 @@ import { formatCurrency } from '@maw/utils/formatter';
 import {
   BankedPadRefund,
   BuyStationButton,
+  type RefundablePanelProps,
 } from '#/components/overlays/shared';
-import type { RefundablePanelProps } from '#/components/overlays/upgrade-list';
 import { economyConfig } from '#/config';
-import { areAllLoansPaidOff, getPurchaseStations } from '#/game';
+import {
+  areAllLoansPaidOff,
+  getStationById,
+  isStationAffordable,
+} from '#/game';
 import { getDataCenterCost } from '#/game/derived-stats';
 import { useTranslations } from '#/i18n/use-translations';
 import { type BuildingChip, BuildingItemRow } from './building-item-row';
@@ -34,9 +38,7 @@ export function TowerPanel({
   const bank = state.purchaseBanks[stationId] ?? 0;
   const status = getBuildingItemStatus(state, 'datacenter');
 
-  const offered = getPurchaseStations(state).find(
-    (station) => station.id === stationId,
-  );
+  const offered = getStationById(state, stationId);
   const chips: BuildingChip[] = isLocked
     ? [
         {
@@ -68,8 +70,7 @@ export function TowerPanel({
               offered && !offered.locked && onBuyStation
                 ? () => onBuyStation(stationId)
                 : undefined,
-            disabled:
-              !offered || state.coins + 0.005 < Math.max(0, nextCost - bank),
+            disabled: !offered || !isStationAffordable(state, offered),
             testId: 'egg-tower-chip-datacenter-next',
           },
         ];

@@ -78,6 +78,30 @@ function resolveBankSlot(state: GameState, stationId: string): BankSlot {
   };
 }
 
+/** Finds the currently offered purchase station with the given id. */
+export function getStationById(
+  state: GameState,
+  stationId: string,
+): PurchaseStation | undefined {
+  return getPurchaseStations(state).find((station) => station.id === stationId);
+}
+
+/** Remaining wallet cost after subtracting any money banked on the pad. */
+export function getStationRemainingCost(
+  station: Pick<PurchaseStation, 'cost' | 'bank'>,
+): number {
+  return Math.max(0, station.cost - station.bank);
+}
+
+/** True when the wallet covers a station's remaining cost (small epsilon for rounding). */
+export function isStationAffordable(
+  state: Pick<GameState, 'coins'>,
+  station: Pick<PurchaseStation, 'cost' | 'bank'>,
+): boolean {
+  const remaining = getStationRemainingCost(station);
+  return remaining <= 0 || state.coins + 0.005 >= remaining;
+}
+
 export function getStationBank(state: GameState, stationId: string): number {
   return resolveBankSlot(state, stationId).read();
 }
@@ -448,14 +472,12 @@ export function purchaseStation(
   if (state.gameOver) {
     return { state, purchased: false };
   }
-  const station = getPurchaseStations(state).find(
-    (entry) => entry.id === stationId,
-  );
+  const station = getStationById(state, stationId);
   if (!station || station.locked) {
     return { state, purchased: false };
   }
-  const remaining = roundCurrency(Math.max(0, station.cost - station.bank));
-  if (state.coins + 0.005 < remaining) {
+  const remaining = roundCurrency(getStationRemainingCost(station));
+  if (!isStationAffordable(state, station)) {
     return { state, purchased: false };
   }
   const next = cloneForPurchase(state);

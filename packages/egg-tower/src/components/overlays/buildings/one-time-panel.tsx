@@ -5,74 +5,127 @@ import { formatCurrency } from '@maw/utils/formatter';
 import {
   BankedPadRefund,
   BuyStationButton,
+  type RefundablePanelProps,
 } from '#/components/overlays/shared';
-import type { RefundablePanelProps } from '#/components/overlays/upgrade-list';
 import { buildingsConfig } from '#/config';
-import { getTrashCapacity } from '#/game/derived-stats';
-import { useTranslations } from '#/i18n/use-translations';
-import { type BuildingChip, BuildingItemRow } from './building-item-row';
 import {
   DOG_HOUSE_STATION_ID,
   DUCK_STATION_ID,
   FISH_STATION_ID,
   PIER_STATION_ID,
   WELL_STATION_ID,
-} from './constants';
+} from '#/game';
+import { getTrashCapacity } from '#/game/derived-stats';
+import { useTranslations } from '#/i18n/use-translations';
+import { type BuildingChip, BuildingItemRow } from './building-item-row';
 import { type BuildingItemKey, getBuildingItemStatus } from './item-status';
 import { purchaseChip } from './station-chips';
 
-interface OneTimeRowProps {
-  state: RefundablePanelProps['state'];
-  item: BuildingItemKey;
-  testId: string;
-  label: string;
-  icon: Parameters<typeof BuildingItemRow>[0]['icon'];
-  owned: boolean;
-  cost: number;
+type OneTimeItemKey = 'well' | 'dog-house' | 'pier' | 'duck' | 'fish';
+
+interface OneTimeItemDef {
   stationId: string;
-  description: string;
-  padLabel: string;
-  bank: number;
-  onRefundPad?: (stationId: string) => void;
-  onBuyStation?: (stationId: string) => void;
+  icon: Parameters<typeof BuildingItemRow>[0]['icon'];
+  labelKey: string;
+  descriptionKey: string;
+  padKey: string;
+  cost: number;
+  owned: (buildings: RefundablePanelProps['state']['buildings']) => boolean;
 }
 
-function OneTimeRow({
+const ONE_TIME_ITEMS: Record<OneTimeItemKey, OneTimeItemDef> = {
+  well: {
+    stationId: WELL_STATION_ID,
+    icon: 'flask',
+    labelKey: 'buildings.well',
+    descriptionKey: 'buildings.wellDescription',
+    padKey: 'buildings.wellPad',
+    cost: buildingsConfig.prices.well,
+    owned: (buildings) => buildings.wellBuilt,
+  },
+  'dog-house': {
+    stationId: DOG_HOUSE_STATION_ID,
+    icon: 'heart',
+    labelKey: 'buildings.dogHouse',
+    descriptionKey: 'buildings.dogHouseDescription',
+    padKey: 'buildings.dogHousePad',
+    cost: buildingsConfig.prices.dogHouse,
+    owned: (buildings) => buildings.dogHouseBuilt,
+  },
+  pier: {
+    stationId: PIER_STATION_ID,
+    icon: 'mapMarker',
+    labelKey: 'buildings.pier',
+    descriptionKey: 'buildings.pierDescription',
+    padKey: 'buildings.pierPad',
+    cost: buildingsConfig.prices.pier,
+    owned: (buildings) => buildings.pierBuilt,
+  },
+  duck: {
+    stationId: DUCK_STATION_ID,
+    icon: 'heart',
+    labelKey: 'buildings.duck',
+    descriptionKey: 'buildings.duckDescription',
+    padKey: 'buildings.duckPad',
+    cost: buildingsConfig.prices.duck,
+    owned: (buildings) => buildings.pondDuck,
+  },
+  fish: {
+    stationId: FISH_STATION_ID,
+    icon: 'heart',
+    labelKey: 'buildings.fish',
+    descriptionKey: 'buildings.fishDescription',
+    padKey: 'buildings.fishPad',
+    cost: buildingsConfig.prices.fish,
+    owned: (buildings) => buildings.pondFish,
+  },
+};
+
+const ONE_TIME_ITEM_KEYS: readonly OneTimeItemKey[] = [
+  'well',
+  'dog-house',
+  'pier',
+  'duck',
+  'fish',
+];
+
+export function OneTimeRow({
   state,
   item,
-  testId,
-  label,
-  icon,
-  owned,
-  cost,
-  stationId,
-  description,
-  padLabel,
-  bank,
   onRefundPad,
   onBuyStation,
-}: OneTimeRowProps) {
+}: {
+  state: RefundablePanelProps['state'];
+  item: OneTimeItemKey;
+  onRefundPad?: (stationId: string) => void;
+  onBuyStation?: (stationId: string) => void;
+}) {
   const t = useTranslations();
+  const def = ONE_TIME_ITEMS[item];
+  const owned = def.owned(state.buildings);
+  const bank = state.purchaseBanks[def.stationId] ?? 0;
   const status = getBuildingItemStatus(state, item);
+  const label = t(def.labelKey as never);
+  const padLabel = t(def.padKey as never, {
+    cost: formatCurrency(def.cost),
+  });
   const chips: BuildingChip[] = owned
     ? []
     : [
-        {
-          id: stationId,
-          icon,
-          label: t('buildings.owned'),
-          status: 'purchasable',
-          meta: formatCurrency(cost),
-          onSelect: onBuyStation ? () => onBuyStation(stationId) : undefined,
-          disabled: state.coins + 0.005 < Math.max(0, cost - bank),
-          testId: `egg-tower-chip-${stationId}`,
-        },
+        purchaseChip({
+          state,
+          stationId: def.stationId,
+          id: def.stationId,
+          icon: def.icon,
+          label,
+          onBuyStation,
+        }),
       ];
 
   return (
     <BuildingItemRow
-      testId={testId}
-      icon={icon}
+      testId={`egg-tower-${item}`}
+      icon={def.icon}
       title={label}
       status={status}
       chips={chips}
@@ -83,20 +136,22 @@ function OneTimeRow({
           </span>
         ) : (
           <>
-            <p className="text-muted-foreground text-xs">{description}</p>
+            <p className="text-muted-foreground text-xs">
+              {t(def.descriptionKey as never)}
+            </p>
             <Progress
-              value={Math.min(bank, cost)}
-              max={cost}
+              value={Math.min(bank, def.cost)}
+              max={def.cost}
               aria-label={padLabel}
             />
             <span className="text-muted-foreground text-xs">{padLabel}</span>
             <BuyStationButton
               state={state}
-              stationId={stationId}
+              stationId={def.stationId}
               onBuyStation={onBuyStation}
             />
             <BankedPadRefund
-              stationId={stationId}
+              stationId={def.stationId}
               bank={bank}
               onRefundPad={onRefundPad}
             />
@@ -113,96 +168,17 @@ export function OneTimePanel({
   onRefundPad,
   onBuyStation,
 }: RefundablePanelProps) {
-  const t = useTranslations();
-  const buildings = state.buildings;
-
   return (
     <div className="flex flex-col gap-3">
-      <OneTimeRow
-        state={state}
-        item="well"
-        testId="egg-tower-well"
-        label={t('buildings.well')}
-        icon="flask"
-        owned={buildings.wellBuilt}
-        cost={buildingsConfig.prices.well}
-        stationId={WELL_STATION_ID}
-        description={t('buildings.wellDescription')}
-        padLabel={t('buildings.wellPad', {
-          cost: formatCurrency(buildingsConfig.prices.well),
-        })}
-        bank={state.purchaseBanks[WELL_STATION_ID] ?? 0}
-        onRefundPad={onRefundPad}
-        onBuyStation={onBuyStation}
-      />
-      <OneTimeRow
-        state={state}
-        item="dog-house"
-        testId="egg-tower-dog-house"
-        label={t('buildings.dogHouse')}
-        icon="heart"
-        owned={buildings.dogHouseBuilt}
-        cost={buildingsConfig.prices.dogHouse}
-        stationId={DOG_HOUSE_STATION_ID}
-        description={t('buildings.dogHouseDescription')}
-        padLabel={t('buildings.dogHousePad', {
-          cost: formatCurrency(buildingsConfig.prices.dogHouse),
-        })}
-        bank={state.purchaseBanks[DOG_HOUSE_STATION_ID] ?? 0}
-        onRefundPad={onRefundPad}
-        onBuyStation={onBuyStation}
-      />
-      <OneTimeRow
-        state={state}
-        item="pier"
-        testId="egg-tower-pier"
-        label={t('buildings.pier')}
-        icon="mapMarker"
-        owned={buildings.pierBuilt}
-        cost={buildingsConfig.prices.pier}
-        stationId={PIER_STATION_ID}
-        description={t('buildings.pierDescription')}
-        padLabel={t('buildings.pierPad', {
-          cost: formatCurrency(buildingsConfig.prices.pier),
-        })}
-        bank={state.purchaseBanks[PIER_STATION_ID] ?? 0}
-        onRefundPad={onRefundPad}
-        onBuyStation={onBuyStation}
-      />
-      <OneTimeRow
-        state={state}
-        item="duck"
-        testId="egg-tower-duck"
-        label={t('buildings.duck')}
-        icon="heart"
-        owned={buildings.pondDuck}
-        cost={buildingsConfig.prices.duck}
-        stationId={DUCK_STATION_ID}
-        description={t('buildings.duckDescription')}
-        padLabel={t('buildings.duckPad', {
-          cost: formatCurrency(buildingsConfig.prices.duck),
-        })}
-        bank={state.purchaseBanks[DUCK_STATION_ID] ?? 0}
-        onRefundPad={onRefundPad}
-        onBuyStation={onBuyStation}
-      />
-      <OneTimeRow
-        state={state}
-        item="fish"
-        testId="egg-tower-fish"
-        label={t('buildings.fish')}
-        icon="heart"
-        owned={buildings.pondFish}
-        cost={buildingsConfig.prices.fish}
-        stationId={FISH_STATION_ID}
-        description={t('buildings.fishDescription')}
-        padLabel={t('buildings.fishPad', {
-          cost: formatCurrency(buildingsConfig.prices.fish),
-        })}
-        bank={state.purchaseBanks[FISH_STATION_ID] ?? 0}
-        onRefundPad={onRefundPad}
-        onBuyStation={onBuyStation}
-      />
+      {ONE_TIME_ITEM_KEYS.map((item) => (
+        <OneTimeRow
+          key={item}
+          state={state}
+          item={item}
+          onRefundPad={onRefundPad}
+          onBuyStation={onBuyStation}
+        />
+      ))}
     </div>
   );
 }

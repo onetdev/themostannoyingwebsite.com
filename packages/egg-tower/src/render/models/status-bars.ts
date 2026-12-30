@@ -5,6 +5,7 @@ import {
   getDerivedStats,
   getMilkStorageCapacity,
 } from '#/game/derived-stats';
+import { selectDairyRecipe } from '#/game/sim/sim-cold-cellar';
 import type { ProgressBarState } from '#/render/core/progress';
 
 /**
@@ -135,24 +136,23 @@ function getChurnStatus(state: GameState): WorldBarStatus {
     return IDLE;
   }
   const kitchen = state.kitchen;
-  const cheeseRoom =
-    buildingsConfig.dairy.productCapacity -
-    (kitchen.cheese + kitchen.cheeseRotten);
-  const butterRoom =
-    buildingsConfig.dairy.productCapacity -
-    (kitchen.butter + kitchen.butterRotten);
-  if (cheeseRoom <= 0 && butterRoom <= 0) {
-    return { ratio: 1, state: 'full' };
-  }
-  const canCheese = kitchen.milk >= 2 && cheeseRoom > 0;
-  const canButter = kitchen.milk >= 1 && butterRoom > 0;
-  if (!canCheese && !canButter) {
-    return IDLE;
+  const recipe = selectDairyRecipe(kitchen);
+  if (recipe === null) {
+    const cheeseRoom =
+      buildingsConfig.dairy.productCapacity -
+      (kitchen.cheese + kitchen.cheeseRotten);
+    const butterRoom =
+      buildingsConfig.dairy.productCapacity -
+      (kitchen.butter + kitchen.butterRotten);
+    return cheeseRoom <= 0 && butterRoom <= 0
+      ? { ratio: 1, state: 'full' }
+      : IDLE;
   }
   const derived = getDerivedStats(state.upgrades);
-  const duration = canCheese
-    ? derived.cheeseChurnDuration
-    : derived.butterChurnDuration;
+  const duration =
+    recipe === 'cheese'
+      ? derived.cheeseChurnDuration
+      : derived.butterChurnDuration;
   return {
     ratio: clamp01(kitchen.churnTimer / Math.max(duration, 0.01)),
     state: 'progress',

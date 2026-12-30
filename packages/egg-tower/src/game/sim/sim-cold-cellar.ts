@@ -1,6 +1,6 @@
 import { buildingsConfig } from '#/config';
 import { type DerivedStats, getDerivedStats } from '#/game/derived-stats';
-import { FARM_LAYOUT, getColdCellarPoint } from '#/game/layout/positions';
+import { getColdCellarPoint } from '#/game/layout/positions';
 import type { GameState, KitchenState } from '#/game/types';
 
 /**
@@ -130,10 +130,3 @@ export function updateColdCellar(
     batches += 1;
   }
 }
-
-/**
- * Legacy barn fallback: before the cold cellar existed, milk was delivered to
- * the barn and churned there. The barn no longer churns; this is kept only so
- * the old transfer point and imports stay typed. New code targets the cellar.
- */
-export const COLD_CELLAR_TRANSFER_POINT = FARM_LAYOUT.coldCellar;

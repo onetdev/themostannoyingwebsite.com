@@ -5,9 +5,10 @@ import { formatCurrency } from '@maw/utils/formatter';
 import {
   BankedPadRefund,
   BuyStationButton,
+  type RefundablePanelProps,
 } from '#/components/overlays/shared';
-import type { RefundablePanelProps } from '#/components/overlays/upgrade-list';
 import { buildingsConfig } from '#/config';
+import { ADD_HEN_STATION_ID, CHICKEN_AREA_STATION_ID } from '#/game';
 import {
   getCoopEggCapacityForBuildings,
   getHenCapacity,
@@ -15,7 +16,6 @@ import {
 import { getUpgradeMaxLevel } from '#/game/progression';
 import { useTranslations } from '#/i18n/use-translations';
 import { type BuildingChip, BuildingItemRow } from './building-item-row';
-import { ADD_HEN_STATION_ID, CHICKEN_AREA_STATION_ID } from './constants';
 import { getBuildingItemStatus } from './item-status';
 import { purchaseChip, upgradeChip } from './station-chips';
 import { whole } from './whole';

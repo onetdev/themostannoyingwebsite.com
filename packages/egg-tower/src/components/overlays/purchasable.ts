@@ -3,18 +3,11 @@ import {
   type GameState,
   getPurchaseStations,
   hasActiveLoan,
+  isStationAffordable,
 } from '#/game';
 
 /** Panels whose top-bar icon can show a red "something is actionable" dot. */
 export type PurchasablePanel = 'farm' | 'staff' | 'loan';
-
-function isAffordable(
-  state: GameState,
-  station: { cost: number; bank: number },
-): boolean {
-  const remaining = Math.max(0, station.cost - station.bank);
-  return remaining <= 0 || state.coins + 0.005 >= remaining;
-}
 
 /**
  * True when the panel behind the icon has at least one action the player can
@@ -33,7 +26,7 @@ export function hasActionablePanel(
     return canBorrow || (hasActiveLoan(state) && state.coins > 0);
   }
   const affordable = getPurchaseStations(state).filter(
-    (station) => !station.locked && isAffordable(state, station),
+    (station) => !station.locked && isStationAffordable(state, station),
   );
   if (panel === 'farm') {
     return affordable.some((station) => station.kind !== 'automation');

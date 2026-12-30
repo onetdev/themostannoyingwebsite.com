@@ -3,7 +3,13 @@
 import { Button } from '@maw/ui-lib';
 import { formatCurrency } from '@maw/utils/formatter';
 import type { ReactNode } from 'react';
-import { type GameState, getPurchaseStations, type LoanOfferId } from '#/game';
+import {
+  type GameState,
+  getStationById,
+  getStationRemainingCost,
+  isStationAffordable,
+  type LoanOfferId,
+} from '#/game';
 import type { AutomationId } from '#/game/progression';
 import { useTranslations } from '#/i18n/use-translations';
 
@@ -12,6 +18,11 @@ export type OverlayPanelId =
 
 export interface PanelProps {
   state: GameState;
+}
+
+export interface RefundablePanelProps extends PanelProps {
+  onRefundPad?: (stationId: string) => void;
+  onBuyStation?: (stationId: string) => void;
 }
 
 export interface SoundPanelProps {
@@ -52,14 +63,12 @@ export function BuyStationButton({
   onBuyStation?: (stationId: string) => void;
 }) {
   const t = useTranslations();
-  const station = getPurchaseStations(state).find(
-    (entry) => entry.id === stationId,
-  );
+  const station = getStationById(state, stationId);
   if (!station || station.locked || !onBuyStation) {
     return null;
   }
-  const remaining = Math.max(0, station.cost - station.bank);
-  const canAfford = remaining <= 0 || state.coins + 0.005 >= remaining;
+  const remaining = getStationRemainingCost(station);
+  const canAfford = isStationAffordable(state, station);
   return (
     <Button
       type="button"

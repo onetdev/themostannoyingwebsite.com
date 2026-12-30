@@ -5,14 +5,14 @@ import { formatCurrency } from '@maw/utils/formatter';
 import {
   BankedPadRefund,
   BuyStationButton,
+  type RefundablePanelProps,
 } from '#/components/overlays/shared';
-import type { RefundablePanelProps } from '#/components/overlays/upgrade-list';
 import { buildingsConfig } from '#/config';
+import { BARN_STATION_ID } from '#/game';
 import { getUpgradeCost } from '#/game/derived-stats';
 import { getUpgradeMaxLevel } from '#/game/progression';
 import { useTranslations } from '#/i18n/use-translations';
 import { type BuildingChip, BuildingItemRow } from './building-item-row';
-import { BARN_STATION_ID } from './constants';
 import { getBuildingItemStatus } from './item-status';
 import { upgradeChip } from './station-chips';
 
