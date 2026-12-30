@@ -116,6 +116,8 @@ const HIRE_PAD_ICONS: Record<(typeof AUTOMATION_ORDER)[number], PadIconKey> = {
   autoTrash: 'broom',
   feeder: 'wheat',
   cat: 'cat',
+  milkHand: 'milk',
+  shopkeeper: 'store',
 };
 
 const PAD_KIND_STYLES: Record<PurchaseStationKind, PadStyle> = {

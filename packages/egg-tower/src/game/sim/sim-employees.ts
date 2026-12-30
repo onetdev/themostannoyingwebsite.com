@@ -41,7 +41,9 @@ import { stepCollector } from './employees/collector';
 import { stepCook } from './employees/cook';
 import { stepFeeder } from './employees/feeder';
 import { stepHarvester } from './employees/harvester';
+import { stepMilkHand } from './employees/milk-hand';
 import { stepRunner } from './employees/runner';
+import { stepShopkeeper } from './employees/shopkeeper';
 import { stepTrashCollector } from './employees/trash';
 import { ageCarriedEggs } from './rot';
 import { transitionEmployeeGoal } from './state-machine/employee-goal';
@@ -85,6 +87,8 @@ export function createEmployees(): Record<AutomationId, EmployeeState> {
     autoTrash: createEmployeeState('autoTrash'),
     feeder: createEmployeeState('feeder'),
     cat: createEmployeeState('cat'),
+    milkHand: createEmployeeState('milkHand'),
+    shopkeeper: createEmployeeState('shopkeeper'),
     harvester: createEmployeeState('harvester'),
   };
 }
@@ -316,6 +320,7 @@ const STOCK_CARRYING_ROLES: readonly AutomationId[] = [
   'marketRunner',
   'autoTrash',
   'harvester',
+  'milkHand',
 ];
 
 function carriesRealStock(id: AutomationId): boolean {
@@ -348,7 +353,9 @@ export function fireEmployee(state: GameState, id: AutomationId): GameState {
     const milkResult = returnMilkToDairy(nextBuildings, employee);
     nextBuildings = milkResult.buildings;
     goodsTrashed += milkResult.goodsTrashed;
-    if (id === 'autoCollector') {
+    if (id === 'milkHand') {
+      // Only milk is real stock for this role; fresh/rotten egg fields stay 0.
+    } else if (id === 'autoCollector') {
       const coopResult = returnEggsToCoop(nextCoops, nextBuildings, employee);
       nextCoops = coopResult.coops;
       eggsTrashed += coopResult.eggsTrashed;
@@ -885,6 +892,8 @@ const EMPLOYEE_STEPS: Record<AutomationId, EmployeeStep> = {
   autoTrash: stepTrashCollector,
   feeder: stepFeeder,
   cat: stepCat,
+  milkHand: stepMilkHand,
+  shopkeeper: stepShopkeeper,
   harvester: stepHarvester,
 };
 

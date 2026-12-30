@@ -24,13 +24,19 @@ const AUTOMATION_ICONS: Record<AutomationId, IconAliaseKey> = {
   autoTrash: 'trash',
   feeder: 'basket',
   cat: 'heart',
+  milkHand: 'basket',
+  shopkeeper: 'store',
   harvester: 'truck',
 };
 
 const BARN_GATED_AUTOMATION: readonly AutomationId[] = [
   'autoCollector',
   'autoCook',
+  'shopkeeper',
 ];
+
+/** Roles that need the cattle area (their hire pad is hidden until built). */
+const CATTLE_GATED_AUTOMATION: readonly AutomationId[] = ['milkHand'];
 
 /** The cat is decorative: no job, no wage, no full-crew contribution. */
 const DECORATIVE_AUTOMATION: readonly AutomationId[] = ['cat'];
@@ -67,7 +73,9 @@ export function AutomationRow({
   const isDecorative = DECORATIVE_AUTOMATION.includes(id);
   const needsBarn =
     BARN_GATED_AUTOMATION.includes(id) && !state.buildings.barnBuilt;
-  const canHire = requirement.met && !needsBarn;
+  const needsCattle =
+    CATTLE_GATED_AUTOMATION.includes(id) && !state.buildings.dairy.built;
+  const canHire = requirement.met && !needsBarn && !needsCattle;
   const statusLabel = hired
     ? t('automation.active')
     : canHire
@@ -112,6 +120,14 @@ export function AutomationRow({
           data-testid={`egg-tower-automation-${id}-barn-lock`}
         >
           {t('automation.requiresBarn')}
+        </p>
+      ) : null}
+      {needsCattle ? (
+        <p
+          className="text-muted-foreground text-xs"
+          data-testid={`egg-tower-automation-${id}-cattle-lock`}
+        >
+          {t('automation.requiresCattle')}
         </p>
       ) : null}
       {hired ? (

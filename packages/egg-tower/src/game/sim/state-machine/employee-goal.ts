@@ -25,6 +25,9 @@ export const EMPLOYEE_GOAL_OWNER: Partial<Record<EmployeeGoal, EmployeeId>> = {
   'cat-run': 'cat',
   'cat-sit': 'cat',
   'cat-flee': 'cat',
+  'collect-milk': 'milkHand',
+  'deliver-barn': 'milkHand',
+  'shop-stand': 'shopkeeper',
 };
 
 const ALLOWED_TRANSITIONS: Record<EmployeeGoal, readonly EmployeeGoal[]> = {
@@ -40,6 +43,7 @@ const ALLOWED_TRANSITIONS: Record<EmployeeGoal, readonly EmployeeGoal[]> = {
   'deliver-silo': ['deliver-silo'],
   'collect-milk': ['collect-milk', 'deliver-barn'],
   'deliver-barn': ['deliver-barn'],
+  'shop-stand': ['shop-stand'],
   'load-silo': ['load-silo', 'feeder-deliver'],
   'feeder-deliver': ['feeder-deliver', 'feeder-chicken', 'feeder-cattle'],
   'feeder-chicken': ['feeder-chicken', 'load-silo'],

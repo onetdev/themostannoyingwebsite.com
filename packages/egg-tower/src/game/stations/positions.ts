@@ -74,6 +74,8 @@ const RUNTIME_PAD_STATION_IDS = [
   'automation-autoTrash',
   'automation-feeder',
   'automation-cat',
+  'automation-milkHand',
+  'automation-shopkeeper',
   'dog',
   'tool-scythe',
   'scythe',

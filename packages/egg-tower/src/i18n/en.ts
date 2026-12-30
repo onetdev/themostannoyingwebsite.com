@@ -431,6 +431,7 @@ export default {
     fireLabel: 'Fire {name}',
     fired: '{name} was fired.',
     requiresBarn: 'Requires the barn first.',
+    requiresCattle: 'Requires the cattle area first.',
     autoCollector: {
       label: 'Collector',
       description: 'Gathers eggs from the coop and carries them to the barn.',
@@ -458,6 +459,16 @@ export default {
     cat: {
       label: 'Cat',
       description: 'A cat that roams the farm, sometimes stopping to sit.',
+    },
+    milkHand: {
+      label: 'Milk Hand',
+      description:
+        'Carries milk cans from the cattle area gate to the barn kitchen or cold cellar.',
+    },
+    shopkeeper: {
+      label: 'Shopkeeper',
+      description:
+        'Staffs the sales stand so customers are served while the worker and Seller are away.',
     },
     harvester: {
       label: 'Harvester',
@@ -519,6 +530,8 @@ export default {
       autoTrash: 'Trashman',
       feeder: 'Caretaker',
       cat: 'Cat',
+      milkHand: 'Milk Hand',
+      shopkeeper: 'Shopkeeper',
       harvester: 'Harvester',
     },
   },

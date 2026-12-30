@@ -578,6 +578,14 @@
       <text x="1150" y="2250.96" class="n" font-size="7">purchase pad ·</text>
       <text x="1150" y="2259.92" class="n" font-size="7">employee · one-time</text>
     </g>
+    <g data-cell-id="milk-hand" class="k-pad">
+      <title>Milk Hand</title>
+      <rect x="1500" y="2200" width="100" height="100"/>
+      <text x="1550" y="2236.56" class="h" font-size="8.5">MILK HAND</text>
+      <text x="1550" y="2246.48" class="n" font-size="7">purchase pad ·</text>
+      <text x="1550" y="2255.44" class="n" font-size="7">employee · one-time ·</text>
+      <text x="1550" y="2264.4" class="n" font-size="7">requires CATTLE AREA</text>
+    </g>
     <g data-cell-id="dog" class="k-pad">
       <title>Dog</title>
       <rect x="1600" y="2200" width="100" height="100"/>
@@ -619,6 +627,14 @@
       <text x="1150" y="2341.04" class="h" font-size="8.5">LAMP POST</text>
       <text x="1150" y="2350.96" class="n" font-size="7">purchasable · center</text>
       <text x="1150" y="2359.92" class="n" font-size="7">50% blocked when built</text>
+    </g>
+    <g data-cell-id="shopkeeper" class="k-pad">
+      <title>Shopkeeper</title>
+      <rect x="1600" y="2300" width="100" height="100"/>
+      <text x="1650" y="2336.56" class="h" font-size="8.5">SHOPKEEPER</text>
+      <text x="1650" y="2346.48" class="n" font-size="7">purchase pad ·</text>
+      <text x="1650" y="2355.44" class="n" font-size="7">employee · one-time ·</text>
+      <text x="1650" y="2364.4" class="n" font-size="7">requires BARN</text>
     </g>
     <g data-cell-id="truck-parking" class="k-dynamic">
       <title>Truck parking spot 2x3</title>

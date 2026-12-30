@@ -144,6 +144,8 @@ describe('farm dirt path network', () => {
         autoTrash: false,
         feeder: false,
         cat: false,
+        milkHand: false,
+        shopkeeper: false,
         harvester: true,
       },
       coops: fresh.coops.map((coop) =>

@@ -276,6 +276,8 @@ export interface AutomationState {
   autoTrash: boolean;
   feeder: boolean;
   cat: boolean;
+  milkHand: boolean;
+  shopkeeper: boolean;
   /** The silo-wheat harvester is a machine owned by the `harvester` upgrade track. */
   harvester: boolean;
 }
@@ -287,6 +289,8 @@ export type EmployeeId =
   | 'autoTrash'
   | 'feeder'
   | 'cat'
+  | 'milkHand'
+  | 'shopkeeper'
   | 'harvester';
 export type EmployeeGoal =
   | 'idle'
@@ -303,6 +307,7 @@ export type EmployeeGoal =
   | 'feeder-cattle'
   | 'load-silo'
   | 'feeder-deliver'
+  | 'shop-stand'
   | 'cat-walk'
   | 'cat-sit'
   | 'cat-run'

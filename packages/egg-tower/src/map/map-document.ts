@@ -227,6 +227,8 @@ const PAD_MAP_IDS: Record<string, string> = {
   'automation-autoTrash': 'trashman',
   'automation-feeder': 'feeder',
   'automation-cat': 'cat',
+  'automation-milkHand': 'milk-hand',
+  'automation-shopkeeper': 'shopkeeper',
 };
 
 /** Text-only pad copy keyed by the target map cell id. */
@@ -368,6 +370,16 @@ const PAD_COPY: Record<
     title: 'Cat',
     label: 'CAT',
     note: 'purchase pad · employee · one-time',
+  },
+  'milk-hand': {
+    title: 'Milk Hand',
+    label: 'MILK HAND',
+    note: 'purchase pad · employee · one-time · requires CATTLE AREA',
+  },
+  shopkeeper: {
+    title: 'Shopkeeper',
+    label: 'SHOPKEEPER',
+    note: 'purchase pad · employee · one-time · requires BARN',
   },
   marketing: {
     title: 'Marketing',
