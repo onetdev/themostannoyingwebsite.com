@@ -100,6 +100,8 @@ export interface SceneTick {
 
 export interface SceneHandle {
   tick(params: SceneTick): GameState;
+  /** Re-renders the current scene graph without advancing the simulation. */
+  renderFrame(): void;
   resize(width: number, height: number): void;
   /** True once the WebGL context has been lost (rendering silently stalls). */
   isContextLost(): boolean;
@@ -331,6 +333,11 @@ export function createFarmScene(
 
   resize(1, 1);
 
+  function renderFrame(): void {
+    renderer.render(world.scene, camera);
+    workerOutline.render(renderer, world.scene, camera);
+  }
+
   return {
     tick({ state, input, deltaSeconds, onPick, onSimulationEvents }) {
       pickHandler = onPick;
@@ -390,10 +397,10 @@ export function createFarmScene(
         debugOverlay,
         next.cheats.debugPaths ? shadowFrustumFootprint(shadowFrustum) : null,
       );
-      renderer.render(world.scene, camera);
-      workerOutline.render(renderer, world.scene, camera);
+      renderFrame();
       return next;
     },
+    renderFrame,
     resize,
     isContextLost() {
       return renderer.getContext().isContextLost();
