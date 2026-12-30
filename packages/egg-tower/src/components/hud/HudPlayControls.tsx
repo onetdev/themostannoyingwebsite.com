@@ -2,7 +2,11 @@
 
 import { Icon } from '@maw/ui-lib';
 import { useTranslations } from '#/i18n/use-translations';
-import { type GameSpeed, useClockControls } from '#/stores/clock-controls';
+import {
+  type GameSpeed,
+  selectIsPaused,
+  useClockControls,
+} from '#/stores/clock-controls';
 
 /**
  * Pause/play + 1x/2x/3x speed controls shown beside the day-night wheel.
@@ -11,12 +15,10 @@ import { type GameSpeed, useClockControls } from '#/stores/clock-controls';
  */
 export function HudPlayControls() {
   const t = useTranslations();
-  const isPaused = useClockControls((state) => state.isPaused);
-  const isAutoPaused = useClockControls((state) => state.isAutoPaused);
+  const pausedNow = useClockControls(selectIsPaused);
   const speed = useClockControls((state) => state.speed);
   const togglePaused = useClockControls((state) => state.togglePaused);
   const setSpeed = useClockControls((state) => state.setSpeed);
-  const pausedNow = isPaused || isAutoPaused;
 
   return (
     <div

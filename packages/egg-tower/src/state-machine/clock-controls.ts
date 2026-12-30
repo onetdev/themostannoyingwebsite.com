@@ -3,32 +3,46 @@
  *
  * - `running`: clock advances at `speed`.
  * - `paused`: the player paused manually.
- * - `auto-paused`: an overlay/modal is open; the player's speed is saved and
- *   restored when the overlay closes.
+ * - `auto-paused`: the blocking Reset dialog is open. `pausedBeforeModal`
+ *   remembers whether closing it should resume or stay manually paused.
  */
 export type ClockPhase = 'running' | 'paused' | 'auto-paused';
+
+export interface ClockPhaseState {
+  phase: ClockPhase;
+  pausedBeforeModal: boolean;
+}
 
 export type ClockEvent =
   | { type: 'TOGGLE_PAUSE' }
   | { type: 'SET_PAUSED'; paused: boolean }
-  | { type: 'OVERLAY_OPENED' }
-  | { type: 'OVERLAY_CLOSED' };
+  | { type: 'MODAL_OPENED' }
+  | { type: 'MODAL_CLOSED' };
 
 export function transitionClockPhase(
-  phase: ClockPhase,
+  state: ClockPhaseState,
   event: ClockEvent,
-): ClockPhase {
+): ClockPhaseState {
   switch (event.type) {
     case 'SET_PAUSED':
-      if (phase === 'auto-paused') return phase;
-      return event.paused ? 'paused' : 'running';
-    case 'TOGGLE_PAUSE':
-      if (phase === 'auto-paused') return phase;
-      return phase === 'paused' ? 'running' : 'paused';
-    case 'OVERLAY_OPENED':
-      return 'auto-paused';
-    case 'OVERLAY_CLOSED':
-      return phase === 'auto-paused' ? 'running' : phase;
+    case 'TOGGLE_PAUSE': {
+      if (state.phase === 'auto-paused') return state;
+      const paused =
+        event.type === 'SET_PAUSED' ? event.paused : state.phase !== 'paused';
+      return { phase: paused ? 'paused' : 'running', pausedBeforeModal: false };
+    }
+    case 'MODAL_OPENED':
+      if (state.phase === 'auto-paused') return state;
+      return {
+        phase: 'auto-paused',
+        pausedBeforeModal: state.phase === 'paused',
+      };
+    case 'MODAL_CLOSED':
+      if (state.phase !== 'auto-paused') return state;
+      return {
+        phase: state.pausedBeforeModal ? 'paused' : 'running',
+        pausedBeforeModal: false,
+      };
   }
 }
 

@@ -37,6 +37,6 @@ load); leaving the frame releases the keyboard back to the page.
 - Click the ground: pathfind to that cell (pad clicks pathfind to the pad).
 - Right-drag or `Q` / `E`: rotate the camera 90°. Scroll or `R`/`F` (and
   `PageUp`/`PageDown`): zoom.
-- `G`: toggle fullscreen. `Esc`: close drawers. `F3`: dev menu (WIRED/REDPILL,
-  time override, speed).
+- `G`: toggle fullscreen. `Esc`: close drawers. In development only, `F3`
+  opens the dev menu (WIRED/REDPILL, time override, speed).
 - Walking close to a station performs its interaction automatically.

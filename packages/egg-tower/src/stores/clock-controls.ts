@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import {
   type ClockPhase,
+  type ClockPhaseState,
   isClockPausedPhase,
   transitionClockPhase,
 } from '../state-machine/clock-controls';
@@ -14,73 +15,42 @@ export type { ClockPhase };
  */
 export type GameSpeed = 1 | 2 | 3;
 
-interface ClockControlsState {
-  phase: ClockPhase;
-  /** Derived: the player paused manually or the Reset dialog auto-paused. */
-  isPaused: boolean;
+interface ClockControlsState extends ClockPhaseState {
   speed: GameSpeed;
-  /** True while auto-paused because the blocking Reset dialog is open. */
-  isAutoPaused: boolean;
-  isOverlayOpen: boolean;
-  /** Speed the player selected before auto-pause kicked in (restored on close). */
-  speedBeforeAutoPause: GameSpeed;
   setPaused: (paused: boolean) => void;
   togglePaused: () => void;
   setSpeed: (speed: GameSpeed) => void;
   cycleSpeed: () => void;
-  setOverlayOpen: (open: boolean) => void;
-  /** Effective: paused manually or by an overlay. */
-  isPausedNow: () => boolean;
+  setModalPaused: (paused: boolean) => void;
 }
 
-const pausedFields = (phase: ClockPhase) => ({
-  phase,
-  isPaused: phase === 'paused',
-  isAutoPaused: phase === 'auto-paused',
-});
+type ClockPhaseSnapshot = Pick<ClockControlsState, 'phase'>;
 
-export const useClockControls = create<ClockControlsState>((set, get) => ({
-  ...pausedFields('running'),
+/** Effective pause for simulation and combined playback controls. */
+export const selectIsPaused = (state: ClockPhaseSnapshot): boolean =>
+  isClockPausedPhase(state.phase);
+
+/** Player-owned pause, excluding the temporary Reset-dialog auto-pause. */
+export const selectIsManuallyPaused = (state: ClockPhaseSnapshot): boolean =>
+  state.phase === 'paused';
+
+export const useClockControls = create<ClockControlsState>((set) => ({
+  phase: 'running',
+  pausedBeforeModal: false,
   speed: 1,
-  isOverlayOpen: false,
-  speedBeforeAutoPause: 1,
   setPaused: (paused) =>
-    set((state) =>
-      pausedFields(
-        transitionClockPhase(state.phase, { type: 'SET_PAUSED', paused }),
-      ),
-    ),
+    set((state) => transitionClockPhase(state, { type: 'SET_PAUSED', paused })),
   togglePaused: () =>
-    set((state) =>
-      pausedFields(transitionClockPhase(state.phase, { type: 'TOGGLE_PAUSE' })),
-    ),
+    set((state) => transitionClockPhase(state, { type: 'TOGGLE_PAUSE' })),
   setSpeed: (speed) => set({ speed }),
   cycleSpeed: () =>
     set((state) => ({
       speed: state.speed === 1 ? 2 : state.speed === 2 ? 3 : 1,
     })),
-  setOverlayOpen: (open) =>
-    set((state) => {
-      if (open === state.isOverlayOpen) {
-        return state;
-      }
-      if (open) {
-        // Auto-pause on overlay open; remember the player's speed for restore.
-        return {
-          ...pausedFields(
-            transitionClockPhase(state.phase, { type: 'OVERLAY_OPENED' }),
-          ),
-          isOverlayOpen: true,
-          speedBeforeAutoPause: state.speed,
-        };
-      }
-      return {
-        ...pausedFields(
-          transitionClockPhase(state.phase, { type: 'OVERLAY_CLOSED' }),
-        ),
-        isOverlayOpen: false,
-        speed: state.speedBeforeAutoPause,
-      };
-    }),
-  isPausedNow: () => isClockPausedPhase(get().phase),
+  setModalPaused: (paused) =>
+    set((state) =>
+      transitionClockPhase(state, {
+        type: paused ? 'MODAL_OPENED' : 'MODAL_CLOSED',
+      }),
+    ),
 }));

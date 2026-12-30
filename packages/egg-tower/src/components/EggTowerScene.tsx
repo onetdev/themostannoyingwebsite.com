@@ -11,7 +11,7 @@ import {
   type SceneHandle,
   type StationTitleResolver,
 } from '#/render/scene';
-import { useClockControls } from '#/stores/clock-controls';
+import { selectIsPaused, useClockControls } from '#/stores/clock-controls';
 import { focusGameCanvas, focusGameCanvasIfIdle } from '#/utils/game-focus';
 
 export interface EggTowerSceneProps {
@@ -259,7 +259,7 @@ export function EggTowerScene({
         return;
       }
       const clock = useClockControls.getState();
-      if (clock.isPaused || clock.isAutoPaused) {
+      if (selectIsPaused(clock)) {
         // Paused: freeze the simulation, snapshot the last frame once and
         // ramp the pixelation overlay on top of it.
         if (!isPauseCaptured) {
