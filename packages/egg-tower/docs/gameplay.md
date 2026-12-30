@@ -75,7 +75,7 @@ roles in [`automation.md`](automation.md); HUD/feedback in [`ui.md`](ui.md).
    Once the **bakery** is built, the barn mills silo wheat into `flour` and
    bakes `flour + rawEgg` into `bread`. See [`buildings.md`](buildings.md).
 5. **Cattle area:** walking near the yard collects milk cans manually; milk is
-   churned into `cheese` and `butter` in the barn. Cows produce milk on measured
+   churned into `cheese` and `butter` in the cold cellar. Cows produce milk on measured
    timers. See [`buildings.md`](buildings.md) §Plots and buildings.
 6. **Sales stand:** walking near the stand sells carried goods straight to the
    front waiting customer's order. The stand also holds stock delivered by the
@@ -169,7 +169,7 @@ roles in [`automation.md`](automation.md); HUD/feedback in [`ui.md`](ui.md).
 - The fenced 5×4 cattle area requires the barn and has one player-only gate
   (12.2, 26); its barn-side door is visual only. Cows produce milk over time up
   to pasture capacity; the worker collects milk cans and carries them to the
-  barn for churning. Cow limit and milk-storage tiers are in
+  cold cellar for churning. Cow limit and milk-storage tiers are in
   [`buildings.md`](buildings.md). Stats: `milkProduced`, `milkCollected`,
   `milkChurned`, `milkSold`, `cowsLost`.
 - **UFO abductions:** once per night, at a random time in
