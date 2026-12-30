@@ -1,13 +1,17 @@
 'use client';
 
+import { Icon } from '@maw/ui-lib';
 import { useCallback, useRef, useState } from 'react';
 import { uiConfig } from '#/config';
 import type { SimulationEvent } from '#/game';
+import { useDismissMenu } from '#/hooks/useDismissMenu';
 import { useTranslations } from '#/i18n/use-translations';
 
 /**
- * Transient UI ring buffer of the three most recent notable simulation events.
- * Not persisted; fed from the shell's simulation-event callback.
+ * Transient UI ring buffer of the most recent notable simulation events
+ * (session only, not persisted; fed from the shell's simulation-event
+ * callback). The bottom bar shows the newest entry in a compact pill; clicking
+ * it opens the full scrollable history.
  */
 /** Literal translation keys owned by the event feed (under the `eggTower` namespace). */
 export type HudFeedKey =
@@ -76,27 +80,79 @@ export function eventToFeedEntry(
   }
 }
 
-/** Bottom-left feed of the three most recent notable events. */
+/**
+ * Bottom-bar left group: a single-line pill showing only the newest event.
+ * Clicking it opens the session history as a scrollable list (newest first).
+ */
 export function HudEventFeed({ entries }: { entries: HudFeedEntry[] }) {
   const t = useTranslations();
-  if (entries.length === 0) {
-    return null;
-  }
+  const [isOpen, setIsOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const closeHistory = useCallback(() => setIsOpen(false), []);
+  const newest = entries.at(-1);
+
+  useDismissMenu(containerRef, isOpen, closeHistory);
+
   return (
-    <ol
-      className="pointer-events-none flex w-56 flex-col gap-1"
+    <div
+      ref={containerRef}
+      className="pointer-events-auto relative min-w-0"
       data-testid="egg-tower-event-feed"
-      reversed
     >
-      {[...entries].reverse().map((entry) => (
-        <li
-          key={entry.id}
-          className="bg-background/80 truncate rounded-md px-2 py-1 text-[11px] shadow-sm backdrop-blur-sm"
-          data-testid="egg-tower-event-feed-entry"
+      <button
+        type="button"
+        aria-expanded={isOpen}
+        aria-label={t(isOpen ? 'hud.history.close' : 'hud.history.open')}
+        title={t(isOpen ? 'hud.history.close' : 'hud.history.open')}
+        onClick={() => setIsOpen((open) => !open)}
+        data-testid="egg-tower-event-feed-pill"
+        className="flex max-w-full min-w-0 items-center gap-1.5 rounded-lg px-1.5 py-1 text-left text-[11px] transition-colors hover:bg-foreground/10 sm:max-w-64"
+      >
+        <Icon
+          icon="chevronUp"
+          aria-hidden
+          className={`size-3 shrink-0 transition-transform ${
+            isOpen ? 'rotate-180' : ''
+          }`}
+        />
+        <span
+          className={`truncate ${
+            newest ? 'text-foreground' : 'text-muted-foreground'
+          }`}
+          data-testid="egg-tower-event-feed-latest"
         >
-          {t(entry.key as never, entry.values as never)}
-        </li>
-      ))}
-    </ol>
+          {newest
+            ? t(newest.key as never, newest.values as never)
+            : t('hud.history.empty')}
+        </span>
+      </button>
+      {isOpen ? (
+        <div
+          data-testid="egg-tower-event-history"
+          className="bg-background/95 absolute bottom-full left-0 z-30 mb-1 w-64 max-w-[calc(100vw-1.5rem)] rounded-xl border p-1.5 shadow-lg backdrop-blur-sm"
+        >
+          <div className="text-muted-foreground px-1.5 pb-1 text-[10px] font-semibold uppercase tracking-wide">
+            {t('hud.history.title')}
+          </div>
+          {entries.length === 0 ? (
+            <p className="text-muted-foreground px-1.5 py-1 text-[11px]">
+              {t('hud.history.empty')}
+            </p>
+          ) : (
+            <ol className="flex max-h-56 flex-col gap-0.5 overflow-y-auto pr-0.5">
+              {[...entries].reverse().map((entry) => (
+                <li
+                  key={entry.id}
+                  className="hover:bg-muted/60 truncate rounded-md px-1.5 py-1 text-[11px]"
+                  data-testid="egg-tower-event-feed-entry"
+                >
+                  {t(entry.key as never, entry.values as never)}
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
+      ) : null}
+    </div>
   );
 }

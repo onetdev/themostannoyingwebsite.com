@@ -1,6 +1,7 @@
 import { getBreadCapacity, getDerivedStats } from '#/game/derived-stats';
 import type { GameState } from '#/game/types';
 import { createInitialState } from './create-state';
+import { updateColdCellar } from './sim-cold-cellar';
 import { updateKitchen } from './sim-kitchen';
 
 function makeKitchenState(mutate: (state: GameState) => void): GameState {
@@ -19,6 +20,7 @@ function withBakery(state: GameState, wheat = 0): GameState {
 
 function withDairy(state: GameState): GameState {
   state.buildings.dairy.built = true;
+  state.buildings.coldCellar = true;
   return state;
 }
 
@@ -85,12 +87,12 @@ describe('egg tower kitchen recipes', () => {
       withDairy(s);
       s.kitchen.milk = 2;
     });
-    updateKitchen(state, 7.999, true);
+    updateColdCellar(state, 7.999, true);
     expect(state.kitchen.cheese).toBe(0);
     expect(state.kitchen.milk).toBe(2);
     expect(state.kitchen.churnTimer).toBeCloseTo(7.999);
 
-    updateKitchen(state, 0.001, true);
+    updateColdCellar(state, 0.001, true);
     expect(state.kitchen.cheese).toBe(1);
     expect(state.kitchen.milk).toBe(0);
     expect(state.stats.cheeseMade).toBe(1);
@@ -102,11 +104,11 @@ describe('egg tower kitchen recipes', () => {
       withDairy(s);
       s.kitchen.milk = 1;
     });
-    updateKitchen(state, 4.999, true);
+    updateColdCellar(state, 4.999, true);
     expect(state.kitchen.butter).toBe(0);
     expect(state.kitchen.milk).toBe(1);
 
-    updateKitchen(state, 0.001, true);
+    updateColdCellar(state, 0.001, true);
     expect(state.kitchen.butter).toBe(1);
     expect(state.kitchen.milk).toBe(0);
     expect(state.stats.butterMade).toBe(1);
@@ -118,7 +120,7 @@ describe('egg tower kitchen recipes', () => {
       withDairy(s);
       s.kitchen.milk = 2;
     });
-    updateKitchen(preferred, 8, true);
+    updateColdCellar(preferred, 8, true);
     expect(preferred.kitchen.cheese).toBe(1);
     expect(preferred.kitchen.butter).toBe(0);
 
@@ -127,7 +129,7 @@ describe('egg tower kitchen recipes', () => {
       s.kitchen.cheese = 10;
       s.kitchen.milk = 2;
     });
-    updateKitchen(cheeseFull, 5, true);
+    updateColdCellar(cheeseFull, 5, true);
     expect(cheeseFull.kitchen.cheese).toBe(10);
     expect(cheeseFull.kitchen.butter).toBe(1);
     expect(cheeseFull.kitchen.milk).toBe(1);
@@ -250,7 +252,7 @@ describe('egg tower kitchen recipes', () => {
       s.kitchen.cheese = 10 - 1;
       s.kitchen.milk = 4;
     });
-    updateKitchen(cheese, 8, true);
+    updateColdCellar(cheese, 8, true);
     expect(cheese.kitchen.cheese).toBe(10);
     expect(cheese.kitchen.milk).toBe(2);
     expect(cheese.stats.cheeseMade).toBe(1);
@@ -262,7 +264,7 @@ describe('egg tower kitchen recipes', () => {
       s.kitchen.butter = 10 - 1;
       s.kitchen.milk = 3;
     });
-    updateKitchen(butter, 5, true);
+    updateColdCellar(butter, 5, true);
     expect(butter.kitchen.butter).toBe(10);
     expect(butter.kitchen.milk).toBe(2);
     expect(butter.stats.butterMade).toBe(1);

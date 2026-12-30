@@ -6,7 +6,8 @@ export const uiConfig = {
   /** Safety timeout that releases the loading screen if preload stalls. */
   preloadSafetyTimeoutMs: 8_000,
   debugFpsSampleIntervalMs: 500,
-  maxFeedEntries: 3,
+  /** Session-only event history ring buffer size (the newest entry shows in the pill). */
+  maxFeedEntries: 100,
   frame: {
     minAspect: 4 / 5,
     maxAspect: 16 / 9,

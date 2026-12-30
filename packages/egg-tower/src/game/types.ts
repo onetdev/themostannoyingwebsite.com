@@ -25,6 +25,7 @@ export type TransferTarget =
   | 'worker'
   | 'employee'
   | 'kitchen'
+  | 'cold-cellar'
   | 'stand'
   | 'market'
   | 'trash'

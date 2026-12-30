@@ -49,8 +49,9 @@
 - Reset creates a fresh farm with a freshly rolled `islandSeed`; a saved
   `gameOver: true` state persists and still shows the game-over overlay on
   reload.
-- Playback state (paused, 1×/2×/3× speed, auto-pause) is transient
-  (`stores/clock-controls.ts`) and deliberately not saved.
+- Playback state (paused, 1×/2×/3× speed, and the Reset-dialog modal
+  auto-pause) is transient (`stores/clock-controls.ts`) and deliberately not
+  saved.
 
 ## Layout/config descriptors
 

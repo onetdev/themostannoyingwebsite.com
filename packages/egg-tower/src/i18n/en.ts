@@ -13,9 +13,10 @@ export default {
     cheatsHelp:
       'Cheats: motherload, hesoyam, toobigtofail, iddqd, redpill, wired, kaboomerang, whatwedointheshadows, itshighnoon. Gameplay cheats disqualify achievements.',
     controls:
-      'Move with WASD or arrow keys, or tap the ground to walk there. Press G to toggle fullscreen. Gameplay keys only work while the game canvas is focused. Walk close to stations to act. Stop on a purchase pad or coop plot for 666 ms to fund its remaining amount; the longer you stay, the faster it fills, and partially funded pads can be refunded from the Buildings drawer. The farm is laid out on a 1×1 tile grid. The silo starts built at level 1 and the scythe pad sits right beside the silo upgrade pad: buy the scythe, cut wheat in the field and deposit it in the pre-built silo so hens keep laying — or hand-pick wheat slowly without one, one sheaf every couple of seconds. Buy the barn plot and bakery to mill flour and bake bread, and build the cattle area so cows produce milk that is churned into cheese and butter. Buy the chicken area plot to build the fenced yard and coop, start a flock of 2 hens and 1 egg, and unlock the coop Egg storage, Upgrade coop and Add hen pads; the player is moved outside the new yard. All 8 lamp posts are individually purchasable and light up the darker nights. Buy the silo-wheat harvester upgrade to bring in every ripe wheat clump automatically. Open the loan drawer to borrow up to three stacked loans; a fully repaid loan unlocks the data center, whose blocks each add a +10% sale bonus (up to 1.5× at 5 blocks) and are built from the plot centre and the datacenter-block pad. A pickup truck periodically backs in through the gate, faces the road while parked, and blocks movement while it is on the farm: carry eggs to it to load a bulk haul for a lower per-egg price, and it drives out once full.',
+      'Move with WASD or arrow keys, or tap the ground to walk there. Press G to toggle fullscreen. Gameplay keys only work while the game canvas is focused. Walk close to stations to act. Stop on a purchase pad or coop plot for 666 ms to fund its remaining amount; the longer you stay, the faster it fills, and partially funded pads can be refunded from the Buildings drawer. The farm is laid out on a 1×1 tile grid. The silo starts built at level 1 and the scythe pad sits right beside the silo upgrade pad: buy the scythe, cut wheat in the field and deposit it in the pre-built silo so hens keep laying — or hand-pick wheat slowly without one, one sheaf every couple of seconds. Buy the barn plot and bakery to mill flour and bake bread, and build the cattle area and cold cellar so cows produce milk that is churned into cheese and butter. Buy the chicken area plot to build the fenced yard and coop, start a flock of 2 hens and 1 egg, and unlock the coop Egg storage, Upgrade coop and Add hen pads; the player is moved outside the new yard. All 8 lamp posts are individually purchasable and light up the darker nights. Buy the silo-wheat harvester upgrade to bring in every ripe wheat clump automatically. Open the loan drawer to borrow up to three stacked loans; a fully repaid loan unlocks the data center, whose blocks each add a +10% sale bonus (up to 1.5× at 5 blocks) and are built from the plot centre and the datacenter-block pad. A pickup truck periodically backs in through the gate, faces the road while parked, and blocks movement while it is on the farm: carry eggs to it to load a bulk haul for a lower per-egg price, and it drives out once full.',
     mapHint:
-      'The chicken area, its Egg storage and Upgrade coop and Add hen pads, individually purchasable lamp posts, hired help and the post-loan data center are bought on the tile-grid farm map: stop on a 1×1 pad for 666 ms and your cash fills its remaining balance automatically, speeding up the longer you stand there. Partially funded pads can be refunded from the Buildings drawer, returning their banked cash to your wallet. There is no queue upgrade — queue capacity, arrivals and patience are fixed — and no upgradable farmhand; the crew is the Collector, Baker, Seller, Trashman and caretaker, plus the optional silo-wheat harvester machine and a decorative cat. New purchases add small physical props once bought: the well speeds wheat regrowth and hand-picking, a dog house adds a decorative dog, a pier extends walkable ground over the pond, a pond duck and pond fish stock the pond (stand at the pier end with wheat to feed the fish and watch them splash), a cold cellar slows rot, a 1-day marketing campaign brings more star customers and bigger orders, and the cattle area with milk, bread and egg storage tiers raise capacity. Eggs go rotten over time: step near the 1×1 trash bin to toss carried or nearby rotten eggs, or hire the Trashman. Flour, bread, milk, cheese and butter also spoil; the trash upgrade and the request-truck pad are bought on the map too.',
+      'The chicken area, its Egg storage and Upgrade coop and Add hen pads, individually purchasable lamp posts, hired help and the post-loan data center are bought on the tile-grid farm map: stop on a 1×1 pad for 666 ms and your cash fills its remaining balance automatically, speeding up the longer you stand there. Partially funded pads can be refunded from the Buildings drawer, returning their banked cash to your wallet. There is no queue upgrade — queue capacity, arrivals and patience are fixed — and no upgradable farmhand; the crew is the Collector, Baker, Seller, Trashman and caretaker, plus the optional silo-wheat harvester machine and a decorative cat. New purchases add small physical props once bought: the well speeds wheat regrowth and hand-picking, a dog house adds a decorative dog, a pier extends walkable ground over the pond, a pond duck and pond fish stock the pond (stand at the pier end with wheat to feed the fish and watch them splash), a cold cellar slows rot and churns milk into cheese and butter, a 1-day marketing campaign brings more star customers and bigger orders, and the cattle area with milk, bread and egg storage tiers raise capacity. Eggs go rotten over time: step near the 1×1 trash bin to toss carried or nearby rotten eggs, or hire the Trashman. Flour, bread, milk, cheese and butter also spoil; the trash upgrade and the request-truck pad are bought on the map too.',
+    settingsTitle: 'Settings',
     soundTitle: 'Audio',
     soundHelp:
       'Adjust the background music and sound effects levels independently. The mute button turns all game audio off without changing these levels.',
@@ -28,6 +29,7 @@ export default {
     enterFullscreen: 'Enter fullscreen',
     exitFullscreen: 'Exit fullscreen',
     gameOverTitle: 'Game over',
+    gameOverDays: 'You survived {days} days.',
     gameOverDescription:
       'The wallet stayed negative for three days in a row. Start over to try a fresh farm.',
     resetConfirmTitle: 'Reset the farm?',
@@ -45,6 +47,16 @@ export default {
   },
   hud: {
     coins: 'Cash',
+    openLoans: 'Open loans',
+    overflowActions: 'More actions',
+    history: {
+      open: 'Show event history',
+      close: 'Hide event history',
+      title: 'Recent events',
+      empty: 'No events yet',
+    },
+    pausedLabel: 'Paused',
+    pausedHint: 'Press play to resume the farm.',
     feed: {
       purchase: 'Purchased {station}',
       truckArrived: 'Pickup truck arrived',
@@ -81,7 +93,6 @@ export default {
       butter: 'butter',
     },
     unpaidPayroll: 'Wages unpaid — staff is idle',
-    negativeStreak: 'Negative balance days: {count} of 3',
     rawEggs: 'Raw',
     cookedEggs: 'Cooked',
     rottenEggs: 'Rotten {count}',
@@ -119,6 +130,10 @@ export default {
       dusk: 'Dusk',
       night: 'Night',
     },
+  },
+  purchases: {
+    buy: 'Buy {cost}',
+    buyLabel: 'Buy for {cost}',
   },
   loan: {
     title: 'Loans',
@@ -207,7 +222,7 @@ export default {
       },
       'make-cheese-1': {
         title: 'Make 5 cheese',
-        description: 'Churn 5 wheels of cheese in the barn.',
+        description: 'Churn 5 wheels of cheese in the cold cellar.',
       },
       'serve-customers-2': {
         title: 'Serve 50 customers',
@@ -257,30 +272,51 @@ export default {
   },
   buildings: {
     title: 'Buildings',
+    tabs: {
+      farm: 'Farm',
+      structures: 'Structures',
+      extras: 'Extras',
+    },
+    collapse: 'Collapse details',
+    expand: 'Show details',
+    lockedRequires: 'Requires {requirement}',
+    lockedRequiresLoans: 'Pay off every taken loan',
+    itemState: {
+      purchasable: 'Available',
+      locked: 'Locked',
+      complete: 'Done',
+    },
+    silo: 'Silo',
+    siloes: 'Silo storage',
+    coldCellar: 'Cold cellar',
+    coldCellarDescription:
+      'Slows rot everywhere and churns milk into cheese and butter. Upgraded by the Cellar capacity track.',
+    coldCellarPad: 'Stand on the cold-cellar pad to build it for {cost}',
+    coldCellarChurn: 'Churns milk into cheese and butter.',
+    coldCellarStock: 'Cheese {cheese} · Butter {butter}',
+    coldCellarMilk: 'Milk {milk} / {capacity}',
+    coldCellarSpoiled:
+      'Spoiled: {cheese} cheese · {butter} butter · {milk} milk',
+    coldCellarSpoiledBadge: '{count} spoiled goods',
+    siloCapacityNote: 'Stores wheat sheaves (capacity {capacity}).',
+    scythe: 'Scythe',
     coops: 'Chicken area',
     upgrades: 'Barn & farm upgrades',
     marketing: 'Marketing campaign',
     lamps: 'Lamp posts',
     cattleArea: 'Cattle area',
     bakery: 'Bakery',
-    oneTimeBuildings: 'Extra buildings',
     datacenter: 'Data center',
     owned: 'Built',
     banked: '{amount} banked',
     refund: 'Refund',
     refundLabel: 'Refund {amount}',
-    marketingDescription:
-      'A 1-day campaign brings more star customers and bigger orders.',
-    marketingActive: 'Campaign active — {seconds}s left',
-    marketingIdle: 'No campaign active.',
-    marketingPad:
-      'Stand on the marketing pad to start a 1-day campaign for {cost}',
     lampsCount: '{owned} / {total} lamps built',
     lampNumber: 'Lamp {number}',
     lampOwned: 'Owned',
-    lampPurchasable: 'Purchasable',
     lampPad: 'Stand on a lamp pad to buy one for {cost}',
     cows: '{count} / {max} cows',
+    cattleMilk: 'Milk {milk} / {capacity}',
     cattleBuilt: 'Cattle area level {level}',
     cattleNotBuilt: 'Cattle area not built',
     cowsRequireCattle: 'Build the cattle area to buy cows.',
@@ -291,10 +327,6 @@ export default {
     wellDescription:
       'One-time well that shortens wheat regrowth and hand-picking and adds an extra sheaf to scythe cuts.',
     wellPad: 'Stand on the well pad to build it for {cost}',
-    coldCellar: 'Cold cellar',
-    coldCellarDescription:
-      'Slows rot everywhere. Upgraded by the Cellar capacity track.',
-    coldCellarPad: 'Stand on the cold-cellar pad to build it for {cost}',
     dogHouse: 'Dog house',
     dogHouseDescription:
       'Builds a dog house and a guard dog that roams the yard. Decor only — no gameplay effect.',
@@ -324,6 +356,23 @@ export default {
     storageTier: 'Tier #{number}',
     storageOwned: 'Built',
     storagePad: 'Stand on the pad to buy this tier for {cost}',
+    loft: 'Loft storage',
+    loftOwned: 'Built',
+    loftNotBuilt: 'Not built yet',
+    barnLevel: 'Barn level {level}',
+    barnNotBuilt: 'Barn not built',
+    coopBuilt: 'Chicken area built',
+    coopNotBuilt: 'Chicken area not built',
+    coopFull: 'Coop full',
+    henPad: 'Stand on the pad to add a hen for {cost}',
+    coopPad: 'Stand on the chicken-area pad to build the yard for {cost}',
+    bakeryBuilt: 'Bakery built',
+    bakeryNotBuilt: 'Bakery not built',
+    bakeryPad: 'Stand on the bakery pad to build it for {cost}',
+    scytheDescription: 'Walk through wheat to cut it instantly.',
+    scythePad: 'Stand on the scythe pad to buy it for {cost}',
+    barnPad: 'Build the barn for {cost}',
+    breadStorageCount: '{count} bread capacity',
   },
   upgrades: {
     title: 'Farm upgrades',
@@ -385,7 +434,7 @@ export default {
     autoCook: {
       label: 'Baker',
       description:
-        'Stays at the barn window to cook eggs, mill flour, bake bread and churn milk.',
+        'Works the barn kitchen and walks to the cold cellar to churn milk.',
     },
     marketRunner: {
       label: 'Seller',
@@ -440,6 +489,16 @@ export default {
     coldCellar: 'Cold cellar',
     marketing: 'Marketing',
     lamp: 'Lamp',
+    lamps: {
+      marketStand: 'Lamp · Market stand',
+      cattleGate: 'Lamp · Cattle gate',
+      northPath: 'Lamp · North path',
+      siloCorner: 'Lamp · Silo corner',
+      chickenCorner: 'Lamp · Chicken corner',
+      bakery: 'Lamp · Bakery',
+      truckGate: 'Lamp · Truck gate',
+      trashCorner: 'Lamp · Trash corner',
+    },
     cow: 'Cow',
     well: 'Well (irrigation)',
     dogHouse: 'Dog house',

@@ -9,6 +9,12 @@ import {
   type Vec2,
 } from '#/game';
 import { FARM_LAYOUT, getPadTile, pointAtTile } from '#/game/layout/positions';
+import {
+  createProgressBar,
+  type ProgressBar,
+  type ProgressBarState,
+  updateWorldBar,
+} from '#/render/core/progress';
 import type { FarmWorld } from '#/render/core/world';
 import {
   buildBushes,
@@ -41,6 +47,8 @@ export type FarmPropId =
 
 export interface UpgradePropsView {
   props: Record<FarmPropId, THREE.Group>;
+  /** Churn progress bar hovering above the cold cellar hatch. */
+  churnProgress: ProgressBar;
   world: FarmWorld;
 }
 
@@ -137,9 +145,34 @@ export function createUpgradeProps(world: FarmWorld): UpgradePropsView {
     world.scene.add(root);
     props[id] = root;
   }
-  const view = { props, world };
+  const coldCellar = props.coldCellar;
+  const churnProgress = createProgressBar(world, {
+    parent: coldCellar,
+    position: [0, 1.35, 0],
+    width: 0.7,
+    fillProgram: world.materials.butter,
+  });
+  const view = { props, churnProgress, world };
   PROP_VIEWS.set(world, view);
   return view;
+}
+
+/**
+ * Updates the cold cellar churn bar. Hidden while the cellar is unbuilt or
+ * there is nothing to churn (state `idle`).
+ */
+export function syncColdCellarChurnBar(
+  view: UpgradePropsView,
+  status: { ratio: number; state: ProgressBarState },
+  elapsed: number,
+): void {
+  const built = view.props.coldCellar.visible;
+  updateWorldBar(
+    view.churnProgress,
+    built ? status.ratio : 0,
+    'fill',
+    built ? { elapsed, state: status.state } : { state: 'idle' },
+  );
 }
 
 /**

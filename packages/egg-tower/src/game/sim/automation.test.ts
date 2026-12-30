@@ -4,6 +4,7 @@ import { getStandTotal } from '#/game/economy/goods';
 import {
   FARM_BOUNDS,
   getBarnSiloPoint,
+  getColdCellarPoint,
   getCoopFrontPoint,
   getDairyGatePoint,
   STATION_POINTS,
@@ -179,12 +180,14 @@ describe('egg tower automation v4 employees', () => {
     expect(baked.stats.breadBaked).toBeGreaterThan(0);
     expect(baked.kitchen.bread).toBeGreaterThan(0);
 
+    const cellar = getColdCellarPoint();
     const churning = setCook(
       kitchenEmployeePositions(
         {
           ...base,
           buildings: {
             ...base.buildings,
+            coldCellar: true,
             dairy: {
               ...base.buildings.dairy,
               built: true,
@@ -195,8 +198,8 @@ describe('egg tower automation v4 employees', () => {
           kitchen: { ...base.kitchen, raw: 0, milk: 4 },
         },
         'autoCook',
-        window.x,
-        window.z,
+        cellar.x,
+        cellar.z,
       ),
     );
     const churned = stepMany(place(churning, { x: 0.5, z: 8.5 }), 10);

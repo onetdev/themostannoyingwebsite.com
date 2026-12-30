@@ -16,8 +16,9 @@ roles in [`automation.md`](automation.md); HUD/feedback in [`ui.md`](ui.md).
   A monotonic `elapsed` (simulated seconds) stays alongside it for animations
   and stat-history sampling.
 - **Playback:** the game can be paused and run at 1× / 2× / 3× (transient
-  runtime controls, not saved). Opening an overlay auto-pauses and restores the
-  previous speed on close.
+  runtime controls, not saved). Only the blocking Reset dialog auto-pauses and
+  restores the previous speed on close; side drawers keep the simulation
+  running.
 - **Night window:** dusk `0.75` through midnight to dawn `0.25`. The clock can
   be pinned to midnight or noon with the `whatwedointheshadows` / `itshighnoon`
   cheats (or the F3 dev menu).
@@ -74,9 +75,12 @@ roles in [`automation.md`](automation.md); HUD/feedback in [`ui.md`](ui.md).
    eggs (up to raw capacity) and pick up cooked eggs (carried, cooked first).
    Once the **bakery** is built, the barn mills silo wheat into `flour` and
    bakes `flour + rawEgg` into `bread`. See [`buildings.md`](buildings.md).
-5. **Cattle area:** walking near the yard collects milk cans manually; milk is
-   churned into `cheese` and `butter` in the barn. Cows produce milk on measured
-   timers. See [`buildings.md`](buildings.md) §Plots and buildings.
+5. **Cattle area & cold cellar:** walking near the yard collects milk cans
+   manually. Once the **cold cellar** is built, carried milk is delivered at
+   its hatch and churns into `cheese` and `butter` while the worker stands
+   there or the Baker works the hatch. Before the cellar exists milk falls
+   back to the barn, but the barn no longer churns it. Cows produce milk on
+   measured timers. See [`buildings.md`](buildings.md) §Plots and buildings.
 6. **Sales stand:** walking near the stand sells carried goods straight to the
    front waiting customer's order. The stand also holds stock delivered by the
    Seller and serves only **fresh** stock while staffed (worker within
@@ -169,7 +173,7 @@ roles in [`automation.md`](automation.md); HUD/feedback in [`ui.md`](ui.md).
 - The fenced 5×4 cattle area requires the barn and has one player-only gate
   (12.2, 26); its barn-side door is visual only. Cows produce milk over time up
   to pasture capacity; the worker collects milk cans and carries them to the
-  barn for churning. Cow limit and milk-storage tiers are in
+  cold cellar for churning. Cow limit and milk-storage tiers are in
   [`buildings.md`](buildings.md). Stats: `milkProduced`, `milkCollected`,
   `milkChurned`, `milkSold`, `cowsLost`.
 - **UFO abductions:** once per night, at a random time in
@@ -220,8 +224,9 @@ keyboard back to the page and its global shortcuts; click the canvas to return.
 - Scroll wheel / `R` / `PageUp` (zoom in) and `F` / `PageDown` (zoom out).
 - `G`: toggle fullscreen on the game frame. `Esc` closes drawers.
 - `F3`: hidden dev menu (WIRED/REDPILL, time override, speed).
-- Opening any drawer or modal blocks canvas input and auto-pauses; closing
-  restores the previous speed.
+- Opening any drawer or modal blocks canvas input. Only the blocking Reset
+  dialog auto-pauses the simulation and restores the previous speed on close;
+  side drawers let the simulation and panel countdowns keep running.
 - Walking close to a station performs its interaction automatically.
 
 ## Cheat codes

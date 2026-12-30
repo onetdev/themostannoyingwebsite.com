@@ -15,6 +15,7 @@ import {
   depositWheatAtSilo,
   workerCarrySpace,
   workerNearBarn,
+  workerNearColdCellar,
 } from './sim-farm';
 import { discardStockRotten } from './sim-rot';
 import { sellStandToCustomer, sellToCustomer } from './sim-sales';
@@ -379,10 +380,12 @@ function updateWorkerInteractions(
   events: SimulationEvent[],
 ): {
   nearKitchen: boolean;
+  nearCellar: boolean;
 } {
   const derived = getDerivedStats(state.upgrades);
   const workerPosition: Vec2 = { x: state.worker.x, z: state.worker.z };
   const nearKitchen = workerNearBarn(state);
+  const nearCellar = workerNearColdCellar(state);
   const nearMarket =
     distanceBetween(workerPosition, FARM_LAYOUT.market) <=
     simulationConfig.interaction.market;
@@ -427,7 +430,7 @@ function updateWorkerInteractions(
     sellStandToCustomer(state, events);
   }
 
-  return { nearKitchen };
+  return { nearKitchen, nearCellar };
 }
 
 export { moveWorker, updateWorkerInteractions };

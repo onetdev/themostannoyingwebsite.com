@@ -364,3 +364,8 @@ export function getWheatFieldActionPoint(): Vec2 {
 export function getBarnPoint(): Vec2 {
   return pointAtTile(BARN_POINT_TILE);
 }
+
+/** World-space centre of the cold-cellar building (its hatch faces south). */
+export function getColdCellarPoint(): Vec2 {
+  return tileRectCenter(TILE_PLACEMENTS.coldCellar);
+}

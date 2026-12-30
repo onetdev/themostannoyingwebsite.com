@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { clockConfig } from '#/config';
 import type { GameInput, GameState, SimulationEvent, Vec2 } from '#/game';
 import { useTranslations } from '#/i18n/use-translations';
+import { createPauseEffect } from '#/render/pause-effect';
 import {
   createFarmScene,
   type SceneHandle,
@@ -143,7 +144,8 @@ export function EggTowerScene({
     canvas.tabIndex = 0;
     canvas.setAttribute('role', 'application');
     canvas.setAttribute('aria-label', handlersRef.current.canvasLabel);
-    container.replaceChildren(canvas);
+    const pauseEffect = createPauseEffect();
+    container.replaceChildren(canvas, pauseEffect.canvas);
 
     let scene: SceneHandle | null = null;
     try {
@@ -171,6 +173,7 @@ export function EggTowerScene({
     let lastTime = performance.now();
     let isHidden = document.hidden;
     let isRecovering = false;
+    let isPauseCaptured = false;
 
     const requestRecovery = () => {
       if (isRecovering) {
@@ -250,17 +253,46 @@ export function EggTowerScene({
         clockConfig.maxStepSeconds,
       );
       lastTime = now;
+      // Game over freezes the world: keep the last frame, stop the tick loop
+      // and skip the pause pixelation.
+      if (stateRef.current.gameOver) {
+        return;
+      }
       const clock = useClockControls.getState();
       if (clock.isPaused || clock.isAutoPaused) {
-        // Paused: skip simulation and animation work; the canvas keeps
-        // rendering the last frame (requestAnimationFrame already scheduled).
+        // Paused: freeze the simulation, snapshot the last frame once and
+        // ramp the pixelation overlay on top of it.
+        if (!isPauseCaptured) {
+          isPauseCaptured = true;
+          try {
+            if (typeof scene?.renderFrame === 'function') {
+              scene.renderFrame();
+            }
+          } catch {
+            // Rendering a paused frame must never break the game loop.
+          }
+          if (scene && !scene.isContextLost()) {
+            pauseEffect.capture(canvas, now);
+          }
+        } else {
+          pauseEffect.tick(now);
+        }
         return;
+      }
+      if (isPauseCaptured) {
+        isPauseCaptured = false;
+        // Resume: ramp the frozen snapshot back down to 1:1 while the live
+        // simulation runs underneath, then hide the overlay.
+        pauseEffect.release(now);
       }
       if (handlersRef.current.isDevelopment && scene?.isContextLost()) {
         requestRecovery();
         return;
       }
       runTick(scene, realDelta * clock.speed);
+      if (pauseEffect.isActive()) {
+        pauseEffect.tick(now);
+      }
     };
 
     rafId = requestAnimationFrame(pump);
@@ -272,6 +304,7 @@ export function EggTowerScene({
       document.removeEventListener('visibilitychange', handleVisibility);
       canvas.removeEventListener('webglcontextlost', handleContextLost);
       canvas.removeEventListener('pointerdown', handleCanvasPointerDown);
+      pauseEffect.dispose();
       scene?.destroy();
     };
   }, [stateRef, movementRef, generation, keyboardTargetRef]);

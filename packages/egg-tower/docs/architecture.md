@@ -18,10 +18,11 @@ egg-tower/
   docs/                    gameplay, map, buildings, economy, automation, state,
                            ui, architecture
   components/              React UI (game shell, HUD, drawers, dialogs)
-    hud/                   cash/expense, day wheel, play controls, event feed, status icons
+    hud/                   top/bottom bars: cash/expense, top-bar actions/settings,
+                           day wheel, play controls, event feed, status icons
     overlays/              drawer shell + shared pieces
-      buildings/           Buildings drawer sections (tower, marketing, lamps, cows,
-                           storage tiers, one-time purchases)
+      buildings/           Buildings drawer sections (farm cards, structures, lamps,
+                           one-time purchases, tower)
       progress/            progress drawer parts (charts, funnels, fate bar, stat tiles)
   hooks/                   React hooks (input, fullscreen, cheats, preload, titles, achievements)
   stores/                  Zustand stores (farm save + volume settings)
@@ -56,6 +57,7 @@ egg-tower/
       create-state.ts      fresh-farm state
       sim-worker.ts        worker movement and interactions
       sim-kitchen.ts       kitchen processing and operating costs
+      sim-cold-cellar.ts   cold-cellar dairy churn (cheese/butter)
       sim-farm.ts          coop, wheat field, silo, cows/milk, cattle area
       sim-rot.ts           egg spoilage
       sim-customers.ts     customer spawn, queue and patience
@@ -70,6 +72,7 @@ egg-tower/
       employees/           one route per hired role
   render/                  three.js scene and model builders
     scene.ts               scene composition and tick entry
+    pause-effect.ts        frozen-frame pause pixelation overlay
     sync.ts                syncs scene views from simulation state
     debug-overlay.ts       barrel -> debug/overlay-{types,grid,primitives,create,sync}.ts
     debug/                 redpill overlay modules + redpill-nav permission layer
@@ -137,8 +140,10 @@ egg-tower/
   the lazy-loading boundary (`apps/web` wraps it in `next/dynamic` with
   `ssr: false`); `render/scene.ts` builds the renderer, lights, sky dome,
   backdrop, follow camera and world, and exposes the tick loop. The scene pump
-  skips the tick while paused/auto-paused and scales `deltaSeconds` by the
-  speed multiplier (`stores/clock-controls.ts`).
+  skips the tick while paused/auto-paused, scales `deltaSeconds` by the speed
+  multiplier (`stores/clock-controls.ts`), snapshots the frozen WebGL frame into
+  `render/pause-effect.ts` for the pixel ramp, and returns early on game over so
+  the last frame stays on screen.
 - Each scene instance creates its own `<canvas>` and `scene.destroy()` calls
   `renderer.dispose()` + `renderer.forceContextLoss()` (and drops the disposed
   subtree from the billboard/yaw-follower registries), so dev remounts never

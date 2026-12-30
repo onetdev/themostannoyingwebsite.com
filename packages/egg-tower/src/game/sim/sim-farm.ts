@@ -10,7 +10,7 @@ import {
   getSiloCapacity,
   hasBarn,
 } from '#/game/derived-stats';
-import { FARM_LAYOUT } from '#/game/layout/positions';
+import { FARM_LAYOUT, getColdCellarPoint } from '#/game/layout/positions';
 import type { CoopState, GameState, SimulationEvent, Vec2 } from '#/game/types';
 
 /**
@@ -378,7 +378,11 @@ export function updateDairy(state: GameState, dt: number): void {
   }
 }
 
-/** Delivers carried milk into the barn churn when the worker is near it. */
+/**
+ * Delivers carried milk into the cold cellar's churn when the worker is near
+ * it. Before the cold cellar exists milk still goes to the barn (the old
+ * churn point), but the barn no longer produces cheese/butter from it.
+ */
 export function depositMilkAtBarn(
   state: GameState,
   events: SimulationEvent[],
@@ -387,11 +391,12 @@ export function depositMilkAtBarn(
   if (!hasBarn(state) || worker.carriedMilk <= 0) {
     return;
   }
+  const deliveryPoint = state.buildings.coldCellar
+    ? getColdCellarPoint()
+    : { x: FARM_LAYOUT.kitchen.x, z: FARM_LAYOUT.kitchen.z };
   if (
-    distanceBetween(
-      { x: FARM_LAYOUT.kitchen.x, z: FARM_LAYOUT.kitchen.z },
-      worker,
-    ) > simulationConfig.interaction.barnDelivery
+    distanceBetween(deliveryPoint, worker) >
+    simulationConfig.interaction.barnDelivery
   ) {
     return;
   }
@@ -410,12 +415,25 @@ export function depositMilkAtBarn(
   events.push({
     type: 'egg-transfer',
     from: { x: worker.x, z: worker.z },
-    to: { x: FARM_LAYOUT.kitchen.x, z: FARM_LAYOUT.kitchen.z },
-    toTarget: 'kitchen',
+    to: deliveryPoint,
+    toTarget: state.buildings.coldCellar ? 'cold-cellar' : 'kitchen',
     count: deposit,
     cooked: true,
     product: 'milk',
   });
+}
+
+/** True when the worker is close enough to the cold cellar hatch. */
+export function workerNearColdCellar(state: GameState): boolean {
+  if (!state.buildings.coldCellar) {
+    return false;
+  }
+  return (
+    distanceBetween(getColdCellarPoint(), {
+      x: state.worker.x,
+      z: state.worker.z,
+    }) <= simulationConfig.interaction.barnInteraction
+  );
 }
 
 /** True when the worker is close enough to the barn to interact with it. */

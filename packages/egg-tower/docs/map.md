@@ -217,7 +217,8 @@ trashcan** — the trash spur approaches it from the north.
   **Crosswalk:** customers + truck; customers wait while the truck moves.
   **Road:** vehicles only.
 - **Lamp post (1×1):** the centre 50% (0.5 × 0.5 tile) becomes non-walkable
-  once built.
+  once built. Posts are named after their nearby landmark (`station.lamps.*`)
+  on their pads and in the Buildings drawer.
 - **Wheat field (28×5):** walkable; every tile is harvestable (140 clumps);
   movement speed is a flat 50% while inside the field — no depth penalty, no
   ejection.

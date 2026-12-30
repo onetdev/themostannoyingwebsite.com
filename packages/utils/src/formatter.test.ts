@@ -1,4 +1,8 @@
-import { formatCurrency, formatSecondsToHHMMSS } from './formatter';
+import {
+  formatCompactCurrency,
+  formatCurrency,
+  formatSecondsToHHMMSS,
+} from './formatter';
 
 describe('formatCurrency', () => {
   it('formats USD correctly by default', () => {
@@ -39,5 +43,20 @@ describe('time utils', () => {
     it('should format large hours correctly', () => {
       expect(formatSecondsToHHMMSS(360000)).toBe('100:00:00');
     });
+  });
+});
+
+describe('formatCompactCurrency', () => {
+  it('keeps exact currency below 1,000', () => {
+    expect(formatCompactCurrency(42.5)).toBe('$42.50');
+    expect(formatCompactCurrency(-12)).toBe('-$12.00');
+    expect(formatCompactCurrency(999.99)).toBe('$999.99');
+  });
+
+  it('abbreviates thousands, millions and billions to one decimal', () => {
+    expect(formatCompactCurrency(1000)).toBe('$1K');
+    expect(formatCompactCurrency(47720.25)).toBe('$47.7K');
+    expect(formatCompactCurrency(1234567)).toBe('$1.2M');
+    expect(formatCompactCurrency(3.4e9)).toBe('$3.4B');
   });
 });

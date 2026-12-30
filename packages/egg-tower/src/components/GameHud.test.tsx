@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 import '@testing-library/jest-dom';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { createInitialState } from '#/game';
 import { GameHud } from './GameHud';
 
@@ -112,9 +112,29 @@ describe('GameHud v2 regions', () => {
         ]}
       />,
     );
+    expect(screen.getByTestId('egg-tower-event-feed-latest')).toHaveTextContent(
+      'feed.truckSold',
+    );
+    fireEvent.click(screen.getByTestId('egg-tower-event-feed-pill'));
     const entries = screen.getAllByTestId('egg-tower-event-feed-entry');
     expect(entries).toHaveLength(2);
     expect(entries[0]).toHaveTextContent('feed.truckSold');
+  });
+
+  it('shows the days survived and a restart button on game over', () => {
+    const onRestart = jest.fn();
+    render(
+      <GameHud
+        state={{ ...createInitialState(), gameOver: true, day: 12 }}
+        onRestart={onRestart}
+      />,
+    );
+    expect(screen.getByTestId('egg-tower-game-over')).toBeInTheDocument();
+    expect(screen.getByTestId('egg-tower-game-over-days')).toHaveTextContent(
+      'game.gameOverDays:{"days":12}',
+    );
+    fireEvent.click(screen.getByTestId('egg-tower-game-over-restart'));
+    expect(onRestart).toHaveBeenCalledTimes(1);
   });
 
   it('renders the day-night wheel and pause/speed controls at bottom-centre', () => {
