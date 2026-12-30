@@ -377,6 +377,10 @@ export function seedEmployeesForGrid(
       path: [],
       wheatTarget: -1,
       timer: 0,
+      routeRetryTimer: 0,
+      stuckTimer: 0,
+      stuckX: home.x,
+      stuckZ: home.z,
     };
   }
   return seeded;

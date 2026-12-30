@@ -60,6 +60,10 @@ function createEmployeeState(id: AutomationId): EmployeeState {
     carriedSpecialty: [],
     wheatTarget: -1,
     timer: 0,
+    routeRetryTimer: 0,
+    stuckTimer: 0,
+    stuckX: home.x,
+    stuckZ: home.z,
   };
 }
 
@@ -489,11 +493,17 @@ function planRoute(from: Vec2, to: Vec2, state: GameState, id: EmployeeId) {
   return planPath(from, to, state);
 }
 
+/**
+ * Plans a route to `target`. Returns false when no route exists or when a
+ * previous failure is still on retry cooldown; an unreachable target leaves
+ * the employee unrouted and sets the cooldown so callers stop running A* every
+ * tick. Only a recorded destination counts as an arrival in `hasReached`.
+ */
 export function setDestination(
   employee: EmployeeState,
   target: Vec2,
   state: GameState,
-): void {
+): boolean {
   // Already at the destination: no detour. The dirt grid snaps to cell
   // centers, so planning from a point onto itself can yield a tiny loop that
   // makes an idle employee step away and back every frame.
@@ -503,7 +513,13 @@ export function setDestination(
   ) {
     employee.path = [];
     employee.destination = { x: target.x, z: target.z };
-    return;
+    employee.routeRetryTimer = 0;
+    return true;
+  }
+  if (employee.routeRetryTimer > 0) {
+    employee.path = [];
+    employee.destination = null;
+    return false;
   }
   const planned = planRoute(
     { x: employee.x, z: employee.z },
@@ -511,12 +527,50 @@ export function setDestination(
     state,
     employee.id,
   );
-  // Only record a destination when a route exists. Recording one for an
-  // unreachable target would make `hasReached` report an arrival the employee
-  // never made.
   employee.path = planned;
   employee.destination =
     planned.length > 0 ? { x: target.x, z: target.z } : null;
+  if (planned.length === 0) {
+    employee.routeRetryTimer = simulationConfig.employees.routeRetrySeconds;
+    return false;
+  }
+  employee.routeRetryTimer = 0;
+  employee.stuckTimer = 0;
+  employee.stuckX = employee.x;
+  employee.stuckZ = employee.z;
+  return true;
+}
+
+export type ApproachStatus = 'arrived' | 'moving' | 'blocked';
+
+/**
+ * Advances an employee toward `target` along the planned route. Plans a route
+ * when the target changed, respects the unreachable-target retry cooldown,
+ * and reports `blocked` when no route is currently available.
+ */
+export function approachPoint(
+  state: GameState,
+  employee: EmployeeState,
+  target: Vec2,
+  dt: number,
+): ApproachStatus {
+  const tolerance = simulationConfig.employees.arriveDistance;
+  if (hasReached(employee, target, tolerance)) {
+    return 'arrived';
+  }
+  if (!isHeadingTo(employee, target)) {
+    if (employee.routeRetryTimer > 0) {
+      return 'blocked';
+    }
+    if (!setDestination(employee, target, state)) {
+      return 'blocked';
+    }
+  }
+  if (employee.path.length === 0) {
+    return hasReached(employee, target, tolerance) ? 'arrived' : 'blocked';
+  }
+  moveAlongPath(employee, employeeSpeed(state, employee.id), dt);
+  return 'moving';
 }
 
 export function setEmployeeGoal(
@@ -527,10 +581,13 @@ export function setEmployeeGoal(
 }
 
 export function idle(employee: EmployeeState): void {
-  // Idle employees stand still: no route home, no wandering.
+  // Idle employees stand still: no route home, no wandering. Work that has to
+  // wait on an unreachable target keeps its retry cooldown so the A* planner
+  // is not rebuilt every tick; the timer only paces work re-checks.
   setEmployeeGoal(employee, 'idle');
   employee.path = [];
   employee.destination = null;
+  employee.stuckTimer = 0;
   employee.timer = simulationConfig.employees.actionPauseSeconds;
 }
 
@@ -552,11 +609,43 @@ export function isHeadingTo(employee: EmployeeState, target: Vec2): boolean {
   );
 }
 
+/**
+ * Drops a route whose owner stopped making progress (e.g. a building bought or
+ * the truck parked across the waypoint). Returns true when the route was
+ * dropped so the caller can re-plan instead of sliding along a dead path.
+ */
+function dropStalledRoute(employee: EmployeeState, dt: number): boolean {
+  if (employee.path.length === 0) {
+    employee.stuckTimer = 0;
+    return false;
+  }
+  const moved =
+    Math.hypot(employee.x - employee.stuckX, employee.z - employee.stuckZ) >
+    1e-3;
+  if (moved) {
+    employee.stuckX = employee.x;
+    employee.stuckZ = employee.z;
+    employee.stuckTimer = 0;
+    return false;
+  }
+  employee.stuckTimer += dt;
+  if (employee.stuckTimer < simulationConfig.employees.stuckSeconds) {
+    return false;
+  }
+  employee.path = [];
+  employee.destination = null;
+  employee.stuckTimer = 0;
+  return true;
+}
+
 export function moveAlongPath(
   employee: EmployeeState,
   speed: number,
   dt: number,
 ) {
+  if (dropStalledRoute(employee, dt)) {
+    return;
+  }
   let remaining = speed * dt;
   let safety = 0;
   while (
@@ -666,6 +755,9 @@ export function updateEmployees(
     const employee = state.employees[id];
     if (!employee) {
       continue;
+    }
+    if (employee.routeRetryTimer > 0) {
+      employee.routeRetryTimer = Math.max(0, employee.routeRetryTimer - dt);
     }
     const rotted = updateEmployeeCarryRot(
       employee,

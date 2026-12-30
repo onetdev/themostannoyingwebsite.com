@@ -5,13 +5,10 @@ import {
 } from '#/game/derived-stats';
 import { getCoopFrontPoint } from '#/game/layout/positions';
 import {
+  approachPoint,
   employeeCarriedTotal,
-  employeeSpeed,
-  hasReached,
   idle,
-  isHeadingTo,
   kitchenPoint,
-  moveAlongPath,
   setDestination,
   setEmployeeGoal,
   standPoint,
@@ -367,11 +364,13 @@ function stepTrashCollecting(
     employee.rottenSource = null;
     return;
   }
-  if (!hasReached(employee, sourcePoint)) {
-    if (!isHeadingTo(employee, sourcePoint)) {
-      setDestination(employee, sourcePoint, state);
-    }
-    moveAlongPath(employee, employeeSpeed(state, employee.id), dt);
+  const approach = approachPoint(state, employee, sourcePoint, dt);
+  if (approach === 'blocked') {
+    idle(employee);
+    employee.rottenSource = null;
+    return;
+  }
+  if (approach !== 'arrived') {
     return;
   }
   if (!waitForPause(employee, dt)) {
@@ -390,11 +389,12 @@ function stepTrashDelivering(
   events: SimulationEvent[],
 ): void {
   const trash = trashPoint();
-  if (!hasReached(employee, trash)) {
-    if (!isHeadingTo(employee, trash)) {
-      setDestination(employee, trash, state);
-    }
-    moveAlongPath(employee, employeeSpeed(state, employee.id), dt);
+  const approach = approachPoint(state, employee, trash, dt);
+  if (approach === 'blocked') {
+    idle(employee);
+    return;
+  }
+  if (approach !== 'arrived') {
     return;
   }
   if (!waitForPause(employee, dt)) {

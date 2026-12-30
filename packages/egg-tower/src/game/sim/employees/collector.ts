@@ -6,11 +6,10 @@ import {
 import { getCoopFrontPoint } from '#/game/layout/positions';
 import type { EmployeeStep } from '#/game/sim/sim-employees';
 import {
+  approachPoint,
   employeeSpace,
-  employeeSpeed,
-  hasReached,
+  idle,
   kitchenPoint,
-  moveAlongPath,
   setDestination,
   setEmployeeGoal,
   waitForPause,
@@ -125,8 +124,16 @@ function startCollectorGoal(
 const stepCollectorAtCoop: EmployeeStep = (state, employee, dt, events) => {
   const coop = state.coops[employee.targetCoop];
   const target = coop ? getCoopFrontPoint(coop) : null;
-  if (target && !hasReached(employee, target)) {
-    moveAlongPath(employee, employeeSpeed(state, employee.id), dt);
+  if (!target) {
+    idle(employee);
+    return;
+  }
+  const approach = approachPoint(state, employee, target, dt);
+  if (approach === 'blocked') {
+    idle(employee);
+    return;
+  }
+  if (approach !== 'arrived') {
     return;
   }
   if (!waitForPause(employee, dt)) {
@@ -137,8 +144,12 @@ const stepCollectorAtCoop: EmployeeStep = (state, employee, dt, events) => {
 };
 
 const stepCollectorDelivering: EmployeeStep = (state, employee, dt, events) => {
-  if (!hasReached(employee, kitchenPoint())) {
-    moveAlongPath(employee, employeeSpeed(state, employee.id), dt);
+  const approach = approachPoint(state, employee, kitchenPoint(), dt);
+  if (approach === 'blocked') {
+    idle(employee);
+    return;
+  }
+  if (approach !== 'arrived') {
     return;
   }
   if (!waitForPause(employee, dt)) {

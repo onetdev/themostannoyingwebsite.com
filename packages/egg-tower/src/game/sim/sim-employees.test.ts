@@ -1,3 +1,4 @@
+import { simulationConfig } from '#/config';
 import { planDirtPath } from '#/game/layout/path-network';
 import {
   getBarnSiloPoint,
@@ -5,8 +6,10 @@ import {
   getDairyGatePoint,
   getTrashPoint,
 } from '#/game/layout/positions';
-import type { GameState } from '#/game/types';
+import { stepMany, withBarn } from '#/game/test-helpers';
+import type { GameState, Vec2 } from '#/game/types';
 import {
+  approachPoint,
   createEmployees,
   employeeSpeed,
   fireEmployee,
@@ -213,5 +216,91 @@ describe('dismissing decor roles', () => {
     expect(fired.buildings.silo.wheat).toBe(hired.buildings.silo.wheat);
     expect(fired.stats.eggsTrashed).toBe(0);
     expect(fired.stats.goodsTrashed).toBe(0);
+  });
+});
+
+describe('route recovery', () => {
+  it('puts an unreachable target on a retry cooldown instead of planning every call', () => {
+    const state = createInitialState();
+    const employee = createEmployees().autoCollector;
+    const unreachable: Vec2 = { x: 999, z: 999 };
+
+    expect(setDestination(employee, unreachable, state)).toBe(false);
+    expect(employee.path).toEqual([]);
+    expect(employee.destination).toBeNull();
+    expect(employee.routeRetryTimer).toBe(
+      simulationConfig.employees.routeRetrySeconds,
+    );
+
+    // While cooling down, even a reachable target is left unplanned.
+    expect(setDestination(employee, getTrashPoint(), state)).toBe(false);
+    expect(employee.routeRetryTimer).toBe(
+      simulationConfig.employees.routeRetrySeconds,
+    );
+
+    // A successful plan clears the cooldown and resets the watchdog anchor.
+    employee.routeRetryTimer = 0;
+    expect(setDestination(employee, getTrashPoint(), state)).toBe(true);
+    expect(employee.path.length).toBeGreaterThan(0);
+    expect(employee.routeRetryTimer).toBe(0);
+    expect(employee.stuckTimer).toBe(0);
+  });
+
+  it('reports blocked from approachPoint while the retry cooldown runs', () => {
+    const state = createInitialState();
+    const employee = createEmployees().autoCollector;
+    employee.routeRetryTimer = simulationConfig.employees.routeRetrySeconds;
+
+    const result = approachPoint(state, employee, getTrashPoint(), 0.1);
+
+    expect(result).toBe('blocked');
+    expect(employee.path).toEqual([]);
+  });
+
+  it('drops a route that makes no progress after the watchdog window', () => {
+    const state = createInitialState();
+    const employee = createEmployees().autoCollector;
+    setDestination(employee, getTrashPoint(), state);
+    expect(employee.path.length).toBeGreaterThan(0);
+    // Speed 0 keeps the waypoint in place while the tick still runs.
+    employee.x = 0;
+    employee.z = 0;
+    const steps = Math.ceil(simulationConfig.employees.stuckSeconds / 0.1 + 1);
+    for (let index = 0; index < steps && employee.path.length > 0; index += 1) {
+      moveAlongPath(employee, 0, 0.1);
+    }
+
+    expect(employee.path).toEqual([]);
+    expect(employee.destination).toBeNull();
+    expect(employee.stuckTimer).toBe(0);
+  });
+
+  it('lets a collector give up an unreachable coop and idle instead of hanging', () => {
+    const state = withBarn(createInitialState());
+    const ready: GameState = {
+      ...state,
+      automation: { ...state.automation, autoCollector: true },
+      coops: state.coops.map((coop) => ({
+        ...coop,
+        unlocked: true,
+        eggs: 3,
+        rotten: 0,
+      })),
+      employees: {
+        ...state.employees,
+        autoCollector: {
+          ...state.employees.autoCollector,
+          x: 999,
+          z: 999,
+        },
+      },
+    };
+
+    const next = stepMany(ready, 3);
+    const collector = next.employees.autoCollector;
+
+    expect(collector.goal).toBe('idle');
+    expect(collector.path).toEqual([]);
+    expect(next.coops[0]?.eggs).toBe(3);
   });
 });

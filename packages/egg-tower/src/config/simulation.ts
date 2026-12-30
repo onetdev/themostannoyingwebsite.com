@@ -37,6 +37,10 @@ export const simulationConfig = {
     maxPathSteps: 8,
     baseCapacity: 4,
     baseSpeed: 3.4,
+    /** Seconds to wait after an unreachable target before re-planning. */
+    routeRetrySeconds: 0.75,
+    /** Seconds without movement on an active path before the route is dropped. */
+    stuckSeconds: 1.5,
   },
 
   harvester: {

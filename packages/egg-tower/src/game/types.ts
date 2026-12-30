@@ -329,6 +329,13 @@ export interface EmployeeState {
   carriedSpecialty: { product: ProductId; count: number }[];
   wheatTarget: number;
   timer: number;
+  /** Seconds left before an unreachable route may be planned again. */
+  routeRetryTimer: number;
+  /** Seconds spent standing still on an active path (stuck watchdog). */
+  stuckTimer: number;
+  /** Last position that counted as movement progress. */
+  stuckX: number;
+  stuckZ: number;
 }
 
 export interface UpgradeLevels {
