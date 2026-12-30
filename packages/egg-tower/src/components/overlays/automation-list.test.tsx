@@ -18,10 +18,12 @@ const HIRED_ROLES = [
   'autoTrash',
   'feeder',
   'cat',
+  'milkHand',
+  'shopkeeper',
 ] as const;
 
 describe('AutomationList v4', () => {
-  it('lists the five hires plus the decorative cat and omits the harvester machine', () => {
+  it('lists the hires, the cat and the two assists and omits the harvester machine', () => {
     render(<AutomationList state={createInitialState()} />);
 
     for (const id of HIRED_ROLES) {
@@ -41,5 +43,16 @@ describe('AutomationList v4', () => {
     expect(
       screen.getByTestId('egg-tower-automation-cat'),
     ).not.toHaveTextContent('automation.wage');
+  });
+
+  it('gates the Milk Hand on the cattle area and the Shopkeeper on the barn', () => {
+    render(<AutomationList state={createInitialState()} />);
+
+    expect(
+      screen.getByTestId('egg-tower-automation-milkHand-cattle-lock'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByTestId('egg-tower-automation-shopkeeper-barn-lock'),
+    ).toBeInTheDocument();
   });
 });

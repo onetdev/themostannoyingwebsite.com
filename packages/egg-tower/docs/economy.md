@@ -26,6 +26,9 @@ lamp and building cost/tier details live in [`buildings.md`](buildings.md).
 | Trashman (trash collector)                 | `$180` hire + `$3.00`/day wage                                                                                                                            |
 | Caretaker (feeder)                         | `$160` hire + `$4.00`/day wage (requires `wheatHarvested >= 12`)                                                                                          |
 | Cat                                        | `$50` one-time; wage `$0`                                                                                                                                 |
+| Dog                                        | `$60` one-time (requires Dog house); wage `$0`                                                                                                            |
+| Milk Hand                                  | `$140` hire + `$3.00`/day wage (requires cattle area)                                                                                                     |
+| Shopkeeper                                 | `$160` hire + `$3.00`/day wage (requires `eggsSold >= 10` and the barn)                                                                                   |
 | Silo-wheat harvester                       | `$320` (machine, lvl 2–3; not an employee)                                                                                                                |
 | Cow                                        | `$60` (Cattle area; max 4)                                                                                                                                |
 | Cattle area                                | `$240`; requires barn; includes 1 cow                                                                                                                     |

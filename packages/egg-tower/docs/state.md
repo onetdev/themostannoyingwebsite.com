@@ -29,7 +29,7 @@
   `createInitialState()` farm.
 - Persisted progression: wallet, loans, upgrades, automation (including the
   feeder/cat hires and the harvester machine flag), stats, buildings (barn,
-  chicken area, bakery, cold cellar, cattle area, well, dog house, pier,
+  chicken area, bakery, cold cellar, cattle area, well, dog house, dog purchase flag, pier,
   storage pad tiers, trash bin level/units, silo level/wheat), the single
   coop level, cows/milk stock, kitchen/stand stock, individual lamp
   purchases, active marketing timer, request-truck cooldown, data-center
@@ -42,7 +42,7 @@
 - Transient world coordinates are re-seeded on load: the worker returns to
   player spawn (`FARM_LAYOUT.playerSpawn`), the truck resets to `away`
   (keeping any banked bed load), customers re-queue at the front slots,
-  weasel raids clear, any active UFO visit is dropped (`ufo: null`) while the
+  weasel raids clear, the dog is parked back at its pad, any active UFO visit is dropped (`ufo: null`) while the
   per-night schedule (`nextUfoTimer`, `ufoNightDay`, `nextUfoId`) and
   `stats.cowsLost` persist, employees return to their homes idle and
   `purchaseDwell` clears. `cheats.timeOverride` is persisted.

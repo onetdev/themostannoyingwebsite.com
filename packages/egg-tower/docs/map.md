@@ -116,7 +116,8 @@ levels. “Purchase pad” = floor pad stood on to buy; “employee” = one-tim
 | `egg-storage-2`        | 24.2, 20    | EGG STORAGE #2 · purchasable · requires CHICKEN COOP                |
 | `upgrade-coop`         | 24.2, 21    | UPGRADE COOP · purchasable · lvl 2–3                                |
 | `sleep`                | 12.2, 22    | SLEEP · action · skips the night                                    |
-| `dog-house`            | 17.2, 22    | DOG HOUSE · purchasable · spawns dog · one-time                     |
+| `dog-house`            | 17.2, 22    | DOG HOUSE · purchasable · unlock dog · one-time                     |
+| `dog`                  | 15.2, 33    | DOG · purchasable · requires DOG HOUSE · one-time                   |
 | `bread-storage-1`      | 22.2, 22    | BREAD STORAGE #1 · purchasable · requires BAKERY                    |
 | `bread-storage-2`      | 22.2, 23    | BREAD STORAGE #2 · purchasable · requires BAKERY                    |
 | `add-hen`              | 24.2, 24    | ADD HEN · purchasable · requires CHICKEN COOP                       |
@@ -232,7 +233,11 @@ trashcan** — the trash spur approaches it from the north.
 - **Caretaker:** `feeder`; carries wheat food between the silo and the animal
   gates (chicken area gate at 24.2, 23; cattle area gate at 12.2, 26).
 - **Cat:** purely decorative; roams the map with pathfinding — walks, stops to
-  sit, sometimes runs.
+  sit, sometimes runs; flees from a nearby dog.
+- **Dog:** one-time purchase after the dog house; roams the map, chases the cat
+  off and deters weasels within 5 tiles of the chicken area at night.
+- **Milk Hand:** carries milk from the cattle gate to the barn / cold cellar.
+- **Shopkeeper:** staffs the sales stand so customers are served.
 - **Trash can:** building, 3 levels, capacity only (5 → 10 → 15 trash units,
   one unit = one rotten egg or one spoiled specialty good). Truck visits empty
   it.

@@ -136,7 +136,7 @@ One visual convention (`mode: 'fill' | 'drain'`):
   the fenced yard.
 - Sale popups show the wallet/garnish split in compact pills near the customer
   (`LABEL_SCALE = 0.006`, `360×96` canvases).
-- The cat visibly walks, sits and runs around the map.
+- The cat visibly walks, sits and runs around the map, and sprints away from a nearby dog. The bought dog walks, sits and runs around the walkable farm; idle crew slowly roam the farm when they have no work.
 - The pickup truck gate leaves swing outward; the truck has a cab facing the
   road and two progress bars above it.
 - Sleep pad appears in the evening; there is no dedicated sleep animation yet.
