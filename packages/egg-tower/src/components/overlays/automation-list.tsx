@@ -10,7 +10,13 @@ import {
   type AutomationId,
 } from '#/game/progression';
 import { useTranslations } from '#/i18n/use-translations';
-import { BankedPadRefund, type PanelProps, SectionCard } from './shared';
+import {
+  BankedPadRefund,
+  BuyStationButton,
+  type PanelProps,
+  SectionCard,
+} from './shared';
+import { useAutoPaused } from './use-auto-paused';
 
 const AUTOMATION_ICONS: Record<AutomationId, IconAliaseKey> = {
   autoCollector: 'egg',
@@ -35,6 +41,7 @@ interface AutomationRowProps {
   id: AutomationId;
   onFireEmployee?: (id: AutomationId) => void;
   onRefundPad?: (stationId: string) => void;
+  onBuyStation?: (stationId: string) => void;
 }
 
 export function AutomationRow({
@@ -42,6 +49,7 @@ export function AutomationRow({
   id,
   onFireEmployee,
   onRefundPad,
+  onBuyStation,
 }: AutomationRowProps) {
   const t = useTranslations();
   const hired = state.automation[id];
@@ -134,6 +142,13 @@ export function AutomationRow({
               requirementLabel={requirementLabel}
             />
           )}
+          {canHire ? (
+            <BuyStationButton
+              state={state}
+              stationId={stationId}
+              onBuyStation={onBuyStation}
+            />
+          ) : null}
           <BankedPadRefund
             stationId={stationId}
             bank={bank}
@@ -204,9 +219,11 @@ export function AutomationList({
   state,
   onFireEmployee,
   onRefundPad,
+  onBuyStation,
 }: PanelProps & {
   onFireEmployee?: (id: AutomationId) => void;
   onRefundPad?: (stationId: string) => void;
+  onBuyStation?: (stationId: string) => void;
 }) {
   return (
     <div className="flex flex-col gap-3">
@@ -217,6 +234,7 @@ export function AutomationList({
           id={id}
           onFireEmployee={onFireEmployee}
           onRefundPad={onRefundPad}
+          onBuyStation={onBuyStation}
         />
       ))}
     </div>

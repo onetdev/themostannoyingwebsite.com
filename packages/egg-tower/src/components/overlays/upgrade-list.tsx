@@ -13,7 +13,12 @@ import {
   type UpgradeId,
 } from '#/game/progression';
 import { useTranslations } from '#/i18n/use-translations';
-import { BankedPadRefund, type PanelProps, SectionCard } from './shared';
+import {
+  BankedPadRefund,
+  BuyStationButton,
+  type PanelProps,
+  SectionCard,
+} from './shared';
 
 const UPGRADE_ICONS: Record<UpgradeId, IconAliaseKey> = {
   kitchen: 'kitchen',
@@ -26,9 +31,16 @@ const UPGRADE_ICONS: Record<UpgradeId, IconAliaseKey> = {
 
 export interface RefundablePanelProps extends PanelProps {
   onRefundPad?: (stationId: string) => void;
+  onBuyStation?: (stationId: string) => void;
+  /** True while the game clock is frozen (manual pause or drawer auto-pause). */
+  isPaused?: boolean;
 }
 
-export function UpgradeList({ state, onRefundPad }: RefundablePanelProps) {
+export function UpgradeList({
+  state,
+  onRefundPad,
+  onBuyStation,
+}: RefundablePanelProps) {
   const t = useTranslations();
 
   return (
@@ -79,6 +91,11 @@ export function UpgradeList({ state, onRefundPad }: RefundablePanelProps) {
                     cost: formatCurrency(cost),
                   })}
                 </span>
+                <BuyStationButton
+                  state={state}
+                  stationId={stationId}
+                  onBuyStation={onBuyStation}
+                />
                 <BankedPadRefund
                   stationId={stationId}
                   bank={bank}
@@ -93,7 +110,11 @@ export function UpgradeList({ state, onRefundPad }: RefundablePanelProps) {
   );
 }
 
-export function PlotList({ state, onRefundPad }: RefundablePanelProps) {
+export function PlotList({
+  state,
+  onRefundPad,
+  onBuyStation,
+}: RefundablePanelProps) {
   const t = useTranslations();
   const coop = state.coops[0];
   if (!coop) {
@@ -147,6 +168,11 @@ export function PlotList({ state, onRefundPad }: RefundablePanelProps) {
             </span>
           ) : null}
         </div>
+        <BuyStationButton
+          state={state}
+          stationId="add-hen"
+          onBuyStation={onBuyStation}
+        />
         <BankedPadRefund
           stationId="add-hen"
           bank={henBank}

@@ -1,72 +1,142 @@
 'use client';
 
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@maw/ui-lib';
+import { type ReactNode, useState } from 'react';
 import type { PanelProps } from '#/components/overlays/shared';
-import { PlotList, UpgradeList } from '#/components/overlays/upgrade-list';
 import { useTranslations } from '#/i18n/use-translations';
+import { useAutoPaused } from '../use-auto-paused';
+import { BakeryCard } from './bakery-card';
+import { BarnCard } from './barn-card';
+import { ChickenAreaCard } from './chicken-area-card';
+import { ColdCellarCard } from './cold-cellar-card';
 import { CowsPanel } from './cows-panel';
+import {
+  type BuildingItemKey,
+  type BuildingsTab,
+  FARM_TAB_ITEMS,
+  getBuildingItemStatus,
+  hasActionableBuildingsTab,
+  STRUCTURES_TAB_ITEMS,
+  sortByItemStatus,
+} from './item-status';
 import { LampsPanel } from './lamps-panel';
-import { MarketingPanel } from './marketing-panel';
-import { OneTimePanel } from './one-time-panel';
-import { BreadStorageTiers, EggStorageTiers } from './storage-tiers';
+import { OneTimePanel, TrashCard } from './one-time-panel';
+import { SiloCard } from './silo-card';
 import { TowerPanel } from './tower-panel';
 
+export { BakeryCard } from './bakery-card';
+export { BarnCard } from './barn-card';
+export { ChickenAreaCard } from './chicken-area-card';
+export { ColdCellarCard } from './cold-cellar-card';
 export * from './constants';
 export { CowsPanel } from './cows-panel';
 export { LampsPanel } from './lamps-panel';
-export { MarketingPanel } from './marketing-panel';
-export { OneTimePanel } from './one-time-panel';
-export {
-  BreadStorageTiers,
-  EggStorageTiers,
-  MilkStorageTiers,
-} from './storage-tiers';
+export { OneTimePanel, TrashCard } from './one-time-panel';
+export { SiloCard } from './silo-card';
 export { TowerPanel } from './tower-panel';
 
-export function BuildingsPanel({
-  state,
-  onRefundPad,
-}: PanelProps & { onRefundPad?: (stationId: string) => void }) {
+const TABS: readonly BuildingsTab[] = ['farm', 'structures', 'extras'];
+
+/** Orders a tab's items purchasable -> locked -> complete. */
+function sortedKeys(
+  state: PanelProps['state'],
+  keys: readonly BuildingItemKey[],
+): BuildingItemKey[] {
+  return sortByItemStatus(
+    keys.map((key) => ({ key, status: getBuildingItemStatus(state, key) })),
+  ).map((entry) => entry.key);
+}
+
+type RefundProps = PanelProps & {
+  onRefundPad?: (stationId: string) => void;
+  onBuyStation?: (stationId: string) => void;
+};
+
+function renderFarmItem(key: BuildingItemKey, props: RefundProps): ReactNode {
+  switch (key) {
+    case 'barn':
+      return <BarnCard key={key} {...props} />;
+    case 'silo':
+      return <SiloCard key={key} {...props} />;
+    case 'cold-cellar':
+      return <ColdCellarCard key={key} {...props} />;
+    case 'chicken-area':
+      return <ChickenAreaCard key={key} {...props} />;
+    case 'cattle-area':
+      return <CowsPanel key={key} {...props} />;
+    case 'bakery':
+      return <BakeryCard key={key} {...props} />;
+    default:
+      return null;
+  }
+}
+
+function renderStructureItem(
+  key: BuildingItemKey,
+  props: RefundProps,
+): ReactNode {
+  if (key === 'trash') return <TrashCard key={key} {...props} />;
+  if (key === 'datacenter') return <TowerPanel key={key} {...props} />;
+  return null;
+}
+
+export function BuildingsPanel(props: RefundProps) {
+  const { state } = props;
   const t = useTranslations();
+  const [tab, setTab] = useState<BuildingsTab>('farm');
+  const isPaused = useAutoPaused();
+  const refundProps = { ...props, isPaused };
 
   return (
-    <div className="flex flex-col gap-4">
-      <section className="flex flex-col gap-2">
-        <h3 className="text-sm font-semibold">{t('buildings.coops')}</h3>
-        <PlotList state={state} onRefundPad={onRefundPad} />
-        {state.buildings.chickenArea ? (
-          <EggStorageTiers state={state} onRefundPad={onRefundPad} />
-        ) : null}
-      </section>
-      <section className="flex flex-col gap-2">
-        <h3 className="text-sm font-semibold">{t('buildings.cattleArea')}</h3>
-        <CowsPanel state={state} onRefundPad={onRefundPad} />
-      </section>
-      <section className="flex flex-col gap-2">
-        <h3 className="text-sm font-semibold">{t('buildings.bakery')}</h3>
-        <BreadStorageTiers state={state} onRefundPad={onRefundPad} />
-      </section>
-      <section className="flex flex-col gap-2">
-        <h3 className="text-sm font-semibold">
-          {t('buildings.oneTimeBuildings')}
-        </h3>
-        <OneTimePanel state={state} onRefundPad={onRefundPad} />
-      </section>
-      <section className="flex flex-col gap-2">
-        <h3 className="text-sm font-semibold">{t('buildings.marketing')}</h3>
-        <MarketingPanel state={state} onRefundPad={onRefundPad} />
-      </section>
-      <section className="flex flex-col gap-2">
-        <h3 className="text-sm font-semibold">{t('buildings.lamps')}</h3>
-        <LampsPanel state={state} onRefundPad={onRefundPad} />
-      </section>
-      <section className="flex flex-col gap-2">
-        <h3 className="text-sm font-semibold">{t('buildings.upgrades')}</h3>
-        <UpgradeList state={state} onRefundPad={onRefundPad} />
-      </section>
-      <section className="flex flex-col gap-2">
-        <h3 className="text-sm font-semibold">{t('buildings.datacenter')}</h3>
-        <TowerPanel state={state} onRefundPad={onRefundPad} />
-      </section>
-    </div>
+    <Tabs
+      value={tab}
+      onValueChange={(value) => setTab(value as BuildingsTab)}
+      className="w-full gap-0"
+    >
+      <TabsList
+        variant="line"
+        className="bg-background sticky top-0 z-10 w-full justify-start gap-1 rounded-none border-b px-3 pt-1 pb-1"
+      >
+        {TABS.map((id) => {
+          const hasDot = hasActionableBuildingsTab(state, id);
+          return (
+            <TabsTrigger
+              key={id}
+              value={id}
+              data-testid={`egg-tower-buildings-tab-${id}`}
+              className="flex-1 px-1.5 text-xs"
+            >
+              <span className="relative">
+                {t(`buildings.tabs.${id}`)}
+                {hasDot ? (
+                  <span
+                    className="bg-destructive absolute -top-0.5 -right-2 size-1.5 rounded-full"
+                    data-testid={`egg-tower-buildings-tab-${id}-dot`}
+                    data-dot="actionable"
+                    aria-hidden
+                  />
+                ) : null}
+              </span>
+            </TabsTrigger>
+          );
+        })}
+      </TabsList>
+
+      <TabsContent value="farm" className="flex flex-col gap-3 p-3">
+        {sortedKeys(state, FARM_TAB_ITEMS).map((key) =>
+          renderFarmItem(key, refundProps),
+        )}
+      </TabsContent>
+
+      <TabsContent value="structures" className="flex flex-col gap-3 p-3">
+        <OneTimePanel {...refundProps} />
+        {renderStructureItem('trash', refundProps)}
+        {renderStructureItem('datacenter', refundProps)}
+      </TabsContent>
+
+      <TabsContent value="extras">
+        <LampsPanel {...refundProps} />
+      </TabsContent>
+    </Tabs>
   );
 }

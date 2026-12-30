@@ -3,7 +3,7 @@
 import { Button } from '@maw/ui-lib';
 import { formatCurrency } from '@maw/utils/formatter';
 import type { ReactNode } from 'react';
-import type { GameState, LoanOfferId } from '#/game';
+import { type GameState, getPurchaseStations, type LoanOfferId } from '#/game';
 import type { AutomationId } from '#/game/progression';
 import { useTranslations } from '#/i18n/use-translations';
 
@@ -31,7 +31,51 @@ export interface GameInfoPanelProps extends PanelProps, SoundPanelProps {
   onRepayLoan?: (offerId: LoanOfferId, amount?: number) => void;
   onFireEmployee?: (id: AutomationId) => void;
   onRefundPad?: (stationId: string) => void;
+  onBuyStation?: (stationId: string) => void;
   onClaimGoal?: () => void;
+}
+
+/**
+ * Buy button for a purchase station shown in a drawer. Paying the remaining
+ * cost completes the same purchase as dwelling on the world pad. Renders
+ * nothing when the station is not currently offered (owned, maxed, locked by
+ * a requirement, cooling down or not yet unlocked); shows a disabled state
+ * when the player cannot afford the remaining amount.
+ */
+export function BuyStationButton({
+  state,
+  stationId,
+  onBuyStation,
+}: {
+  state: GameState;
+  stationId: string;
+  onBuyStation?: (stationId: string) => void;
+}) {
+  const t = useTranslations();
+  const station = getPurchaseStations(state).find(
+    (entry) => entry.id === stationId,
+  );
+  if (!station || station.locked || !onBuyStation) {
+    return null;
+  }
+  const remaining = Math.max(0, station.cost - station.bank);
+  const canAfford = remaining <= 0 || state.coins + 0.005 >= remaining;
+  return (
+    <Button
+      type="button"
+      size="xs"
+      variant={canAfford ? 'default' : 'outline'}
+      disabled={!canAfford}
+      aria-label={t('purchases.buyLabel', {
+        cost: formatCurrency(remaining),
+      })}
+      onClick={() => onBuyStation(stationId)}
+      data-testid={`egg-tower-buy-${stationId}`}
+      className="w-fit"
+    >
+      {t('purchases.buy', { cost: formatCurrency(remaining) })}
+    </Button>
+  );
 }
 
 export function SectionCard({
