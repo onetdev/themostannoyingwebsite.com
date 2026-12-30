@@ -54,21 +54,43 @@ export const GATE_GAP_TILES = {
 export const CHICKEN_GATE_TILE: TilePoint = { tx: 4, tz: 4 };
 export const CATTLE_GATE_TILE: TilePoint = { tx: -8, tz: 7 };
 
+/**
+ * Lamp name keys, one per post in `LAMP_TILE_POSTS` order. Keys resolve to
+ * localized location names (`station.lamps.<key>`) in the HUD and on pads.
+ */
+export const LAMP_NAME_KEYS = [
+  'marketStand',
+  'cattleGate',
+  'northPath',
+  'siloCorner',
+  'chickenCorner',
+  'bakery',
+  'truckGate',
+  'trashCorner',
+] as const;
+
+export type LampNameKey = (typeof LAMP_NAME_KEYS)[number];
+
 /** Lamp posts and their purchase pads share one 1×1 target-map cell. */
 export const LAMP_TILE_POSTS: readonly {
   tx: number;
   tz: number;
   rotationY: number;
 }[] = [
-  { tx: -7, tz: 13, rotationY: 0 },
-  { tx: -6, tz: 8, rotationY: -Math.PI / 2 },
-  { tx: -6, tz: 1, rotationY: Math.PI },
-  { tx: -6, tz: -1, rotationY: 0 },
-  { tx: 2, tz: 1, rotationY: Math.PI / 2 },
-  { tx: 1, tz: 5, rotationY: 0 },
-  { tx: -1, tz: 11, rotationY: Math.PI },
-  { tx: 2, tz: 11, rotationY: 0 },
+  { tx: -7, tz: 13, rotationY: 0 }, // market stand
+  { tx: -6, tz: 8, rotationY: -Math.PI / 2 }, // cattle gate
+  { tx: -6, tz: 1, rotationY: Math.PI }, // north path
+  { tx: -6, tz: -1, rotationY: 0 }, // silo corner
+  { tx: 2, tz: 1, rotationY: Math.PI / 2 }, // chicken corner
+  { tx: 1, tz: 5, rotationY: 0 }, // bakery
+  { tx: -1, tz: 11, rotationY: Math.PI }, // truck gate
+  { tx: 2, tz: 11, rotationY: 0 }, // trash corner
 ];
+
+/** Localization key suffix for a lamp index (`lamp-0` -> `marketStand`). */
+export function lampNameKey(index: number): LampNameKey | null {
+  return LAMP_NAME_KEYS[index] ?? null;
+}
 
 export const LAMP_PAD_TILES: Record<string, TilePoint> = Object.fromEntries(
   LAMP_TILE_POSTS.map((post, index) => [

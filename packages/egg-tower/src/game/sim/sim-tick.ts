@@ -12,6 +12,7 @@ import type {
 } from '#/game/types';
 import { rollOverDay } from './day-rollover';
 import { updatePondFeeding } from './pond';
+import { updateColdCellar } from './sim-cold-cellar';
 import { dismissCustomerQueue, updateCustomers } from './sim-customers';
 import { updateEmployees } from './sim-employees';
 import { updateCoops, updateDairy, updateWheatField } from './sim-farm';
@@ -156,10 +157,15 @@ export function advanceSimulation(
   updateTruck(next, dt, events);
   updateRottenEggs(next, dt);
   updateEmployees(next, dt, events);
-  const { nearKitchen } = updateWorkerInteractions(next, dt, events);
+  const { nearKitchen, nearCellar } = updateWorkerInteractions(
+    next,
+    dt,
+    events,
+  );
   updatePurchaseBanks(next, dt, events);
   updatePondFeeding(next, dt, events);
   updateKitchen(next, dt, nearKitchen);
+  updateColdCellar(next, dt, nearCellar);
   rollOverDay(next, clock.dawnsCrossed, events);
   next.explosions = next.explosions.filter(
     (explosion) => next.elapsed - explosion.startedAt < 1,

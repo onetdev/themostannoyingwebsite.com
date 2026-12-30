@@ -50,6 +50,7 @@ import {
 } from './models/status-bars';
 import { syncTruck, type TruckView } from './models/truck';
 import { syncUfo, type UfoView } from './models/ufo';
+import { syncColdCellarChurnBar } from './models/upgrade-props';
 import { syncWeasels, type WeaselPool } from './models/weasels';
 
 type CoopView = ReturnType<typeof createCoop>;
@@ -455,10 +456,7 @@ export function syncSceneViews(
   syncDairyBars(
     dairy,
     state.buildings.dairy.built,
-    {
-      milk: getDairyMilkingStatus(state),
-      churn: processingBars.churn,
-    },
+    { milk: getDairyMilkingStatus(state) },
     state.elapsed,
   );
   const isBakeryActive =
@@ -486,6 +484,11 @@ export function syncSceneViews(
   syncCustomers(customers, state);
   syncEmployees(employees, state);
   syncStations(stations, state, options.formatStation);
+  syncColdCellarChurnBar(
+    stations.upgradeProps,
+    processingBars.churn,
+    state.elapsed,
+  );
   syncWeasels(weasels, state);
   syncExplosions(explosions, state);
   const nightness = options.nightness ?? 0;

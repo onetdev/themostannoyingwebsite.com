@@ -17,7 +17,6 @@ export interface DairyView {
   placeholders: THREE.Object3D[];
   milkCans: THREE.Object3D[];
   milkProgress: ProgressBar;
-  churnProgress: ProgressBar;
 }
 
 function createPlaceholderCow(world: FarmWorld, name: string): THREE.Group {
@@ -161,12 +160,6 @@ export function createDairy(world: FarmWorld): DairyView {
     width: 1.2,
     fillProgram: materials.milk,
   });
-  const churnProgress = createProgressBar(world, {
-    parent: root,
-    position: [0, 2.28, 0],
-    width: 1.0,
-    fillProgram: materials.butter,
-  });
   return {
     root,
     cows,
@@ -174,13 +167,11 @@ export function createDairy(world: FarmWorld): DairyView {
     placeholders: [...cows, ...extraCows],
     milkCans,
     milkProgress,
-    churnProgress,
   };
 }
 
 export interface DairyBarStatuses {
   milk: { ratio: number; state: ProgressBarState };
-  churn: { ratio: number; state: ProgressBarState };
 }
 
 export interface DairySyncState {
@@ -273,30 +264,20 @@ export function syncDairy(view: DairyView, state: DairySyncState): void {
   });
   if (!built) {
     updateWorldBar(view.milkProgress, 0, 'fill', { state: 'idle' });
-    updateWorldBar(view.churnProgress, 0, 'fill', { state: 'idle' });
   }
 }
 
-/** Updates the dairy milking and churn bars from precomputed statuses. */
+/** Updates the cattle-area milking bar from the precomputed status. */
 export function syncDairyBars(
   view: DairyView,
   built: boolean,
   bars: DairyBarStatuses,
   elapsed: number,
 ): void {
-  const statuses = built
-    ? bars
-    : {
-        milk: { ratio: 0, state: 'idle' as const },
-        churn: { ratio: 0, state: 'idle' as const },
-      };
-  updateWorldBar(view.milkProgress, statuses.milk.ratio, 'fill', {
+  const milk = built ? bars.milk : { ratio: 0, state: 'idle' as const };
+  updateWorldBar(view.milkProgress, milk.ratio, 'fill', {
     elapsed,
-    state: statuses.milk.state,
-  });
-  updateWorldBar(view.churnProgress, statuses.churn.ratio, 'fill', {
-    elapsed,
-    state: statuses.churn.state,
+    state: milk.state,
   });
 }
 

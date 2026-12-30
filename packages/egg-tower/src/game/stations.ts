@@ -3,8 +3,13 @@ import { getDerivedStats, getHenCapacity } from '#/game/derived-stats';
 import { FARM_LAYOUT } from '#/game/layout/positions';
 import type { AutomationId, UpgradeId } from '#/game/progression';
 import { getUpgradeMaxLevel } from '#/game/progression';
-import { getPurchaseBankRampMultiplier, roundCurrency } from './economy';
 import {
+  addExpense,
+  getPurchaseBankRampMultiplier,
+  roundCurrency,
+} from './economy';
+import {
+  getPurchaseStations,
   getStationAt,
   type PurchaseStation,
   type PurchaseStationKind,
@@ -398,6 +403,68 @@ function completeStationWithEvent(
     stationId: station.id,
     kind: station.kind,
   });
+}
+
+/**
+ * Clones the mutable slices `completeStation` touches so a panel purchase can
+ * reuse the same completion rules as the world pads without mutating the live
+ * state.
+ */
+function cloneForPurchase(state: GameState): GameState {
+  return {
+    ...state,
+    buildings: {
+      ...state.buildings,
+      silo: { ...state.buildings.silo },
+      dairy: { ...state.buildings.dairy },
+    },
+    coops: state.coops.map((coop) => ({ ...coop })),
+    stats: { ...state.stats },
+    upgrades: { ...state.upgrades },
+    lamps: [...state.lamps],
+    automation: { ...state.automation },
+    purchaseBanks: { ...state.purchaseBanks },
+    truck: { ...state.truck },
+    accounting: { ...state.accounting },
+    worker: {
+      ...state.worker,
+      target: state.worker.target ? { ...state.worker.target } : null,
+      path: state.worker.path.map((point) => ({ ...point })),
+    },
+    purchaseDwell: null,
+  };
+}
+
+/**
+ * Buys a purchase station straight from a UI panel: pays the remaining cost
+ * out of the wallet (any banked pad money counts toward it) and completes the
+ * same purchase as dwelling on its pad. Locked, maxed, missing or unaffordable
+ * stations return the state unchanged with `purchased: false`.
+ */
+export function purchaseStation(
+  state: GameState,
+  stationId: string,
+): { state: GameState; purchased: boolean } {
+  if (state.gameOver) {
+    return { state, purchased: false };
+  }
+  const station = getPurchaseStations(state).find(
+    (entry) => entry.id === stationId,
+  );
+  if (!station || station.locked) {
+    return { state, purchased: false };
+  }
+  const remaining = roundCurrency(Math.max(0, station.cost - station.bank));
+  if (state.coins + 0.005 < remaining) {
+    return { state, purchased: false };
+  }
+  const next = cloneForPurchase(state);
+  next.coins = roundCurrency(next.coins - remaining);
+  if (remaining > 0) {
+    addExpense(next.accounting, remaining);
+  }
+  completeStation(next, { ...station, bank: station.cost });
+  return { state: next, purchased: true };
 }
 
 /**

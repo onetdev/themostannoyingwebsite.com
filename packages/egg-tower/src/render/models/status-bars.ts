@@ -131,7 +131,7 @@ function getBakeStatus(state: GameState, bakeDuration: number): WorldBarStatus {
 }
 
 function getChurnStatus(state: GameState): WorldBarStatus {
-  if (!state.buildings.dairy.built) {
+  if (!state.buildings.coldCellar) {
     return IDLE;
   }
   const kitchen = state.kitchen;

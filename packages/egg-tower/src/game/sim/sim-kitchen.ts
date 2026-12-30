@@ -5,7 +5,7 @@ import {
   getDerivedStats,
 } from '#/game/derived-stats';
 import { STATION_POINTS } from '#/game/layout/positions';
-import type { GameState, KitchenState } from '#/game/types';
+import type { GameState } from '#/game/types';
 
 function roomFor(fresh: number, rotten: number, capacity: number): number {
   return Math.max(0, capacity - fresh - rotten);
@@ -143,117 +143,11 @@ function runBake(state: GameState, derived: DerivedStats, dt: number): boolean {
   return true;
 }
 
-type DairyRecipe = 'cheese' | 'butter';
-
-/**
- * The kitchen contract has a single `churnTimer`, so it tracks progress for the
- * selected dairy recipe. Cheese is preferred whenever two milk are available
- * and there is cheese room; butter runs only for a lone milk or when cheese
- * storage is full.
- */
-function selectDairyRecipe(kitchen: KitchenState): DairyRecipe | null {
-  const cheeseRoom =
-    kitchen.cheese + kitchen.cheeseRotten <
-    buildingsConfig.dairy.productCapacity;
-  const butterRoom =
-    kitchen.butter + kitchen.butterRotten <
-    buildingsConfig.dairy.productCapacity;
-  if (kitchen.milk >= 2 && cheeseRoom) {
-    return 'cheese';
-  }
-  if (kitchen.milk >= 1 && butterRoom) {
-    return 'butter';
-  }
-  return null;
-}
-
-export function hasDairyWork(state: GameState): boolean {
-  return (
-    state.buildings.dairy.built && selectDairyRecipe(state.kitchen) !== null
-  );
-}
-
 export function hasKitchenWork(state: GameState): boolean {
   const derived = getDerivedStats(state.upgrades);
   return (
-    hasCookWork(state, derived) ||
-    hasMillWork(state) ||
-    hasBakeWork(state) ||
-    hasDairyWork(state)
+    hasCookWork(state, derived) || hasMillWork(state) || hasBakeWork(state)
   );
-}
-
-function dairyDuration(recipe: DairyRecipe, derived: DerivedStats): number {
-  return recipe === 'cheese'
-    ? derived.cheeseChurnDuration
-    : derived.butterChurnDuration;
-}
-
-function churnRecipe(
-  state: GameState,
-  recipe: DairyRecipe,
-  derived: DerivedStats,
-): void {
-  const { kitchen } = state;
-  if (recipe === 'cheese') {
-    const room =
-      buildingsConfig.dairy.productCapacity -
-      (kitchen.cheese + kitchen.cheeseRotten);
-    const cheeseMake = Math.min(
-      1 + derived.dairyBatch,
-      Math.floor(kitchen.milk / 2),
-      room,
-    );
-    if (cheeseMake <= 0) {
-      return;
-    }
-    const milkUsed = cheeseMake * 2;
-    kitchen.milk -= milkUsed;
-    kitchen.cheese += cheeseMake;
-    state.stats.cheeseMade += cheeseMake;
-    state.stats.milkChurned += milkUsed;
-    return;
-  }
-  const room =
-    buildingsConfig.dairy.productCapacity -
-    (kitchen.butter + kitchen.butterRotten);
-  const butterMake = Math.min(1 + derived.dairyBatch, kitchen.milk, room);
-  if (butterMake <= 0) {
-    return;
-  }
-  kitchen.milk -= butterMake;
-  kitchen.butter += butterMake;
-  state.stats.butterMade += butterMake;
-  state.stats.milkChurned += butterMake;
-}
-
-function runChurn(
-  state: GameState,
-  derived: DerivedStats,
-  dt: number,
-): boolean {
-  const { kitchen } = state;
-  if (selectDairyRecipe(kitchen) === null) {
-    kitchen.churnTimer = 0;
-    return false;
-  }
-  kitchen.churnTimer += dt;
-  let batches = 0;
-  while (batches < buildingsConfig.kitchen.maxRecipeBatches) {
-    const recipe = selectDairyRecipe(kitchen);
-    if (recipe === null) {
-      kitchen.churnTimer = 0;
-      break;
-    }
-    const duration = dairyDuration(recipe, derived);
-    if (kitchen.churnTimer < duration) {
-      break;
-    }
-    kitchen.churnTimer -= duration;
-    churnRecipe(state, recipe, derived);
-    batches += 1;
-  }
-  return true;
 }
 
 function kitchenRecipeRuns(
@@ -282,13 +176,6 @@ function kitchenRecipeRuns(
     kitchen.breadRotTimer = 0;
     kitchen.millTimer = 0;
     kitchen.bakeTimer = 0;
-  }
-
-  // Dairy: churn milk into cheese and butter.
-  if (state.buildings.dairy.built) {
-    runChurn(state, derived, dt);
-  } else {
-    kitchen.churnTimer = 0;
   }
 }
 

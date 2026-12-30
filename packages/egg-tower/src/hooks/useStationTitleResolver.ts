@@ -1,7 +1,11 @@
 'use client';
 
 import { useCallback } from 'react';
-import type { PurchaseStation } from '#/game';
+import {
+  lampNameKey,
+  type PurchaseStation,
+  parseLampStationIndex,
+} from '#/game';
 import { useTranslations } from '#/i18n/use-translations';
 import type { StationTitleResolver } from '#/render/scene';
 
@@ -74,8 +78,16 @@ export function useStationTitleResolver(): StationTitleResolver {
           return { title: t('station.coldCellar'), lockedLabel };
         case 'marketing':
           return { title: t('station.marketing'), lockedLabel };
-        case 'lamp':
-          return { title: t('station.lamp'), lockedLabel };
+        case 'lamp': {
+          const index = parseLampStationIndex(station.id);
+          const nameKey = index === null ? null : lampNameKey(index);
+          return {
+            title: nameKey
+              ? t(`station.lamps.${nameKey}` as never)
+              : t('station.lamp'),
+            lockedLabel,
+          };
+        }
         case 'cow':
           return { title: t('station.cow'), lockedLabel };
         case 'well':

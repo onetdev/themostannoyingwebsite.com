@@ -36,6 +36,8 @@ function targetStackKey(event: EggTransferEvent): StackKey | null {
       return 'worker';
     case 'kitchen':
       return event.cooked ? 'kitchenCooked' : 'kitchenRaw';
+    case 'cold-cellar':
+      return 'kitchenCooked';
     case 'stand':
       return event.cooked ? 'standCooked' : 'standRaw';
     default:
