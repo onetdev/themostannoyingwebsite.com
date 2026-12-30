@@ -381,6 +381,8 @@ export function seedEmployeesForGrid(
       stuckTimer: 0,
       stuckX: home.x,
       stuckZ: home.z,
+      roaming: false,
+      wandering: false,
     };
   }
   return seeded;

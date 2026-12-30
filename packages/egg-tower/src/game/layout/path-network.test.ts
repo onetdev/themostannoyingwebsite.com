@@ -132,7 +132,7 @@ describe('farm dirt path network', () => {
     }
   });
 
-  it('keeps hired employees near the dirt network and stationary when idle', () => {
+  it('keeps hired employees on the dirt network, roaming the walkable farm when idle', () => {
     const fresh = withBarnBuilt(createInitialState());
     const state: GameState = {
       ...fresh,
@@ -167,12 +167,14 @@ describe('farm dirt path network', () => {
       for (const id of dirtOnlyRoles) {
         const employee =
           current.employees[id as keyof typeof current.employees];
-        // Routes only ever touch dirt cells, so an employee is on dirt or on
-        // the short hop between its home and the nearest dirt cell.
-        for (const waypoint of employee.path) {
-          expect(isPointOnPath(waypoint, FARM_PATH_PATCHES, 0.02)).toBe(true);
+        // Work routes only ever touch dirt cells. Idle workers roam the
+        // walkable farm, so only work goals are held to the dirt-only rule.
+        if (employee.goal !== 'idle') {
+          for (const waypoint of employee.path) {
+            expect(isPointOnPath(waypoint, FARM_PATH_PATCHES, 0.02)).toBe(true);
+          }
+          expect(distanceToDirt(employee)).toBeLessThanOrEqual(maxGap + 0.05);
         }
-        expect(distanceToDirt(employee)).toBeLessThanOrEqual(maxGap + 0.05);
       }
     }
   });

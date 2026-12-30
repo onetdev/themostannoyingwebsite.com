@@ -61,4 +61,15 @@ export const simulationConfig = {
     runSpeedMultiplier: 1.6,
     goalMargin: 1,
   },
+
+  /** Crew idle roaming: slow wander legs between pauses when there is no work. */
+  idleWander: {
+    goalAttempts: 8,
+    /** Minimum straight-line distance to make a roam leg worth taking. */
+    minDistance: 2,
+    pauseSecondsMin: 2,
+    pauseSecondsMax: 6,
+    walkSpeedMultiplier: 0.45,
+    goalMargin: 1,
+  },
 };

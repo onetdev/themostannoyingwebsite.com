@@ -336,6 +336,10 @@ export interface EmployeeState {
   /** Last position that counted as movement progress. */
   stuckX: number;
   stuckZ: number;
+  /** True while the idle roam loop is active (paused or walking a leg). */
+  roaming: boolean;
+  /** True while the employee is walking an idle roam leg. */
+  wandering: boolean;
 }
 
 export interface UpgradeLevels {

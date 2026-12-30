@@ -714,7 +714,7 @@ describe('egg tower simulation', () => {
     expect(next.employees.marketRunner.goal).toBe('idle');
   });
 
-  it('keeps the harvester still while the silo is full', () => {
+  it('keeps the harvester roaming idly while the silo is full and delivers when room opens', () => {
     const state = withBarn(withChickenArea(createInitialState()));
     const siloPoint = getBarnSiloPoint();
     const fullSilo: GameState = {
@@ -748,17 +748,23 @@ describe('egg tower simulation', () => {
       },
     };
     let next = fullSilo;
-    for (let second = 0; second < 4; second += 1) {
+    // The machine stays in the idle goal with its load, but idles by slowly
+    // roaming instead of freezing on the silo spot.
+    let moved = false;
+    for (let second = 0; second < 8; second += 1) {
       next = stepMany(next, 1);
       const employee = next.employees.harvester;
       expect(employee.goal).toBe('idle');
-      expect(employee.path).toEqual([]);
       expect(employee.carriedWheat).toBe(2);
-      expect(employee.x).toBe(siloPoint.x);
-      expect(employee.z).toBe(siloPoint.z);
+      if (
+        Math.hypot(employee.x - siloPoint.x, employee.z - siloPoint.z) > 0.2
+      ) {
+        moved = true;
+      }
     }
-    // Wheat is consumed from the silo: room opens and the waiting load is
-    // delivered at the silo without first walking off.
+    expect(moved).toBe(true);
+    // Wheat is consumed from the silo: room opens and the wandering load is
+    // still delivered once the machine gets back to the silo.
     next = stepMany(
       {
         ...next,
@@ -767,7 +773,7 @@ describe('egg tower simulation', () => {
           silo: { ...next.buildings.silo, wheat: 8 },
         },
       },
-      0.1,
+      30,
     );
     expect(next.employees.harvester.carriedWheat).toBe(0);
     expect(next.buildings.silo.wheat).toBeGreaterThanOrEqual(8);

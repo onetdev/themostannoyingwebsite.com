@@ -18,6 +18,7 @@ import {
   isHeadingTo,
   moveAlongPath,
   setDestination,
+  updateEmployees,
 } from './sim-employees';
 import { createInitialState } from './simulation';
 
@@ -302,5 +303,99 @@ describe('route recovery', () => {
     expect(collector.goal).toBe('idle');
     expect(collector.path).toEqual([]);
     expect(next.coops[0]?.eggs).toBe(3);
+  });
+});
+
+describe('idle roaming', () => {
+  function quietWithIdle(staff: Partial<GameState['automation']>): GameState {
+    const base = withBarn(createInitialState());
+    return {
+      ...base,
+      nextWeaselTimer: 9999,
+      automation: { ...base.automation, ...staff },
+      market: { ...base.market, customers: [], nextCustomerTimer: 9999 },
+      coops: base.coops.map((coop) => ({
+        ...coop,
+        unlocked: coop.unlocked,
+        eggs: 0,
+        rotten: 0,
+      })),
+    };
+  }
+
+  function runEmployees(state: GameState, seconds: number): GameState {
+    const next: GameState = {
+      ...state,
+      employees: Object.fromEntries(
+        Object.entries(state.employees).map(([id, employee]) => [
+          id,
+          { ...employee, path: employee.path.map((point) => ({ ...point })) },
+        ]),
+      ) as GameState['employees'],
+    };
+    const steps = Math.ceil(seconds / 0.05);
+    for (let index = 0; index < steps; index += 1) {
+      updateEmployees(next, 0.05, []);
+    }
+    return next;
+  }
+
+  it('lets an idle cook slowly roam the walkable farm after its pause', () => {
+    const state = quietWithIdle({ autoCook: true });
+    const start = state.employees.autoCook;
+    const next = runEmployees(state, 10);
+    const cook = next.employees.autoCook;
+
+    expect(cook.goal).toBe('idle');
+    expect(cook.roaming).toBe(true);
+    expect(Math.hypot(cook.x - start.x, cook.z - start.z)).toBeGreaterThan(0.5);
+  });
+
+  function runUntilWalking(state: GameState, maxSeconds: number): GameState {
+    let current = state;
+    for (let seconds = 0; seconds < maxSeconds; seconds += 0.05) {
+      current = runEmployees(current, 0.05);
+      if (current.employees.autoCook.wandering) {
+        return current;
+      }
+    }
+    return current;
+  }
+
+  it('does not cancel an active roam leg when the role keeps checking for work', () => {
+    const state = quietWithIdle({ autoCook: true });
+    const walking = runUntilWalking(state, 10);
+    const cook = walking.employees.autoCook;
+    expect(cook.wandering).toBe(true);
+    expect(cook.path.length).toBeGreaterThan(0);
+
+    // A role step that calls idle() again on the next tick must leave the
+    // in-progress roam leg alone.
+    const next = runEmployees(walking, 0.05);
+    expect(next.employees.autoCook.wandering).toBe(true);
+    expect(next.employees.autoCook.path.length).toBeGreaterThan(0);
+    expect(next.employees.autoCook.destination).toEqual(cook.destination);
+  });
+
+  it('hands control back to work when a job appears mid-roam', () => {
+    const state = quietWithIdle({ autoCook: true });
+    const roaming = runUntilWalking(state, 10);
+    expect(roaming.employees.autoCook.wandering).toBe(true);
+
+    const withWork: GameState = {
+      ...roaming,
+      kitchen: { ...roaming.kitchen, raw: 2 },
+    };
+    const working = runEmployees(withWork, 0.05);
+    const cook = working.employees.autoCook;
+
+    // The cook only notices kitchen work on the next kitchen tick, so the
+    // idle roam leg is cancelled by the work route as soon as it plans.
+    expect(cook.wandering).toBe(false);
+    expect(cook.goal).toBe('idle');
+    const working2 = runEmployees(withWork, 0.2);
+    expect(working2.employees.autoCook.destination).not.toEqual(
+      roaming.employees.autoCook.destination,
+    );
   });
 });
