@@ -13,11 +13,13 @@ controls:
   day's **daily expense** next to it on the left; the cash pill opens the Loans
   drawer. On the right: Buildings, Employees, Goals and Stats icons, Fullscreen
   and always-visible Settings cog (Audio, How to play, Start over). Actions fold
-  into an `…` overflow menu when the bar runs out of width. Goals, Buildings and
-  Employees show a red dot while something behind them is actionable/claimable.
+  into an `…` overflow menu when the bar runs out of width. Goals, Buildings,
+  Employees and the Loans cash pill show a red dot while something behind them
+  is actionable/claimable; the overflow button also carries a dot when a hidden
+  action needs attention. Buildings tabs show a dot for affordable purchases.
   Contents/details use whole numbers for stock counts.
 - **Bottom bar:** newest event pill on the left (click to expand the session
-  history, oldest first in a scrollable list, newest last; ring buffer capped at
+  history, newest first in a scrollable list; ring buffer capped at
   `uiConfig.maxFeedEntries`) and the six conditional status icons on the right
   (no-wheat, queue-full, egg-storage-full, truck-parking, dairy-full,
   marketing-active) with hover tooltips.
@@ -27,13 +29,17 @@ controls:
   countdowns keep running.
 - **Pause effect:** paused frames snapshot the WebGL canvas into a 2D overlay and
   pixelate up to 15px blocks over 300ms on an ease-in-out curve, ramping back on
-  resume. Manual pause also shows a centred `PAUSED` pill. Game over stops the
-  tick loop, closes drawers and shows the days survived with a Start over button.
+  resume. With `prefers-reduced-motion` the ramp is skipped and the frame holds
+  at the max block size. Manual pause also shows a centred `PAUSED` pill. Game
+  over stops the tick loop, closes drawers and shows the days survived with a
+  Start over button.
 - **Buildings drawer:** sticky `Farm | Structures | Extras` tabs. Each row shows
   icon, title and level with a lock/check glyph, inline chips for that building's
   upgrades and sub-purchases (buy from the chip when affordable), and collapsed
   details with progress, stats, spoiled goods and refunds. Rows sort purchasable
-  → locked → complete. Lamp posts are named after their landmark.
+  → locked → complete on every tab, and chips/buy buttons complete the same
+  purchase as dwelling on the map pad. Lamp posts are named after their nearby
+  landmark.
 - The frame follows the window aspect ratio clamped between 4:5 (portrait
   phones) and 16:9 (ultrawide), fitted to content width and visible viewport
   height below the frame's offset. Browser fullscreen fills the viewport
@@ -48,13 +54,13 @@ controls:
 
 ## Goals drawer
 
-The Goals drawer (rail icon `trophy`, `components/overlays/goals-panel.tsx`)
+The Goals drawer (top-bar icon `trophy`, `components/overlays/goals-panel.tsx`)
 shows the sequential goal ladder:
 
 - active goal card with title, description, reward badge, `Progress` bar
   (`current / target`) and a **Claim** button, enabled only when the target is
   reached and the save is not frozen;
-- claimed count and a small badge on the rail button while a goal is claimable;
+- claimed count and a red dot on the top-bar button while a goal is claimable;
 - the next two goals under "Up next";
 - a frozen notice when `cheats.cheated` blocks rewards;
 - an all-done card once every goal is claimed.

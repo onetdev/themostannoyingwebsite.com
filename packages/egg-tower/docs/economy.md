@@ -63,6 +63,9 @@ lamp and building cost/tier details live in [`buildings.md`](buildings.md).
 - Partially banked pads can be refunded from the Buildings drawer — the banked
   cash returns to the wallet and the pad resets.
 - The bank completes the purchase automatically when it reaches the cost.
+- The Buildings and Employees drawers also expose buy buttons/chips that pay
+  the remaining cost out of the wallet (counting any banked amount) and reuse
+  the same purchase completion as the map pad.
 
 ## Daily costs & negative balance
 
@@ -102,16 +105,15 @@ zero, the unpaid flag clears and staff resumes.
   Partial payments still garnish future sales until the loan reaches `$0`.
 - The data-center pad stays locked until at least one taken loan is fully
   repaid and no other taken loan still has a balance.
-- **Negative-day rule:** the daily wages charge can push the wallet negative.
-  The HUD shows **three dots under the cash badge**: they start white and turn
-  red one by one as the consecutive negative streak reaches 1, 2 and 3. Any
-  sale that brings the wallet back to zero or positive immediately settles the
-  overdue amount, resets the streak (all dots white) and clears the unpaid
-  flags. If the wallet is still negative after the **third consecutive** daily
-  charge, the run ends (`gameOver: true`): the simulation freezes, a game-over
-  overlay explains the outcome, and the player can restart. Reset creates a
-  fresh farm; the saved game-over state is persisted so a reload shows the same
-  outcome.
+- **Negative-day rule:** the daily wages charge can push the wallet negative
+  (three consecutive negative days end the run; `economyConfig.negativeStreakDays`).
+  Any sale that brings the wallet back to zero or positive immediately settles
+  the overdue amount and clears the unpaid flags. If the wallet is still
+  negative after the **third consecutive** daily charge, the run ends
+  (`gameOver: true`): the simulation freezes, open drawers close, a game-over
+  overlay explains the outcome with the days survived, and the player can start
+  over. Reset creates a fresh farm; the saved game-over state is persisted so a
+  reload shows the same outcome.
 - `motherload`, `hesoyam` and `toobigtofail` affect these rules per
   [`gameplay.md`](gameplay.md) §Cheat codes.
 
