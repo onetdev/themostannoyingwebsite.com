@@ -43,7 +43,6 @@ export default {
     sfx: 'Synthesizing sounds {done} / {total}',
     music: 'Rendering music {done} / {total}',
     models: 'Loading models {done} / {total}',
-    fallback: 'Audio pre-rendering is unavailable — using live synthesis.',
   },
   hud: {
     coins: 'Cash',

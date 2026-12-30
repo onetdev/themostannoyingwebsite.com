@@ -2,16 +2,14 @@
 
 import { Icon } from '@maw/ui-lib';
 import type { GamePreloadProgress } from '#/hooks/useGamePreload';
-import { GAME_PRELOAD_TOTAL } from '#/hooks/useGamePreload';
 import { useTranslations } from '#/i18n/use-translations';
 
 interface GameLoadingScreenProps {
-  progress: GamePreloadProgress | null;
-  isFailed?: boolean;
+  progress: GamePreloadProgress;
 }
 
-function getProgressPercent(progress: GamePreloadProgress | null): number {
-  if (!progress || progress.total <= 0) {
+function getProgressPercent(progress: GamePreloadProgress): number {
+  if (progress.total <= 0) {
     return 6;
   }
   return Math.max(
@@ -25,16 +23,13 @@ function getProgressPercent(progress: GamePreloadProgress | null): number {
  * and authored GLB models are fetched, so gameplay starts with every sound
  * and model ready.
  */
-export function GameLoadingScreen({
-  progress,
-  isFailed = false,
-}: GameLoadingScreenProps) {
+export function GameLoadingScreen({ progress }: GameLoadingScreenProps) {
   const t = useTranslations();
-  const stage = progress?.stage ?? 'sfx';
+  const stage = progress.stage;
   const percent = getProgressPercent(progress);
   const label = t(`loading.${stage}` as const, {
-    done: progress?.done ?? 0,
-    total: progress?.total ?? GAME_PRELOAD_TOTAL,
+    done: progress.stageDone,
+    total: progress.stageTotal,
   });
 
   return (
@@ -54,7 +49,7 @@ export function GameLoadingScreen({
           className="text-muted-foreground text-sm"
           data-testid="egg-tower-loading-label"
         >
-          {isFailed ? t('loading.fallback') : label}
+          {label}
         </p>
       </div>
       <div

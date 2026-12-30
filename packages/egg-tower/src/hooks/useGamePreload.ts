@@ -1,7 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { AUDIO_PRELOAD_TOTAL, music, preloadAudio } from '#/audio';
+import {
+  MUSIC_PLAYLIST,
+  music,
+  preloadAudio,
+  SFX_PRELOAD_STEPS,
+} from '#/audio';
 import { uiConfig } from '#/config';
 import { GLB_MODEL_NAMES } from '#/render/glb/model-names';
 import { preloadGltfModels } from '#/render/glb/preload';
@@ -10,24 +15,30 @@ import {
   type PreloadStatus,
   transitionPreloadStatus,
 } from '../state-machine/preload';
+import {
+  createGamePreloadTracker,
+  type GamePreloadProgress,
+  type GamePreloadStage,
+  type GamePreloadStageTotals,
+  updateGamePreloadTracker,
+} from './game-preload-progress';
 
-export type GamePreloadStage = 'sfx' | 'music' | 'models';
-
-export interface GamePreloadProgress {
-  stage: GamePreloadStage;
-  done: number;
-  total: number;
-}
+export type {
+  GamePreloadProgress,
+  GamePreloadStage,
+} from './game-preload-progress';
 
 export interface GamePreloadState {
-  progress: GamePreloadProgress | null;
+  progress: GamePreloadProgress;
   status: PreloadStatus;
   isPreloaded: boolean;
-  isFailed: boolean;
 }
 
-/** Total preload work: every audio step plus every authored GLB. */
-export const GAME_PRELOAD_TOTAL = AUDIO_PRELOAD_TOTAL + GLB_MODEL_NAMES.length;
+const GAME_PRELOAD_STAGE_TOTALS: GamePreloadStageTotals = {
+  sfx: SFX_PRELOAD_STEPS,
+  music: MUSIC_PLAYLIST.length,
+  models: GLB_MODEL_NAMES.length,
+};
 
 /**
  * Pre-renders every SFX and music loop and preloads every GLB behind the
@@ -37,10 +48,11 @@ export const GAME_PRELOAD_TOTAL = AUDIO_PRELOAD_TOTAL + GLB_MODEL_NAMES.length;
  * forever.
  */
 export function useGamePreload(): GamePreloadState {
-  const [progress, setProgress] = useState<GamePreloadProgress | null>(null);
+  const [tracker, setTracker] = useState(() =>
+    createGamePreloadTracker(GAME_PRELOAD_STAGE_TOTALS),
+  );
   const [status, setStatus] = useState<PreloadStatus>('loading');
   const isPreloaded = isPreloadUnlocked(status);
-  const isFailed = status === 'failed';
 
   useEffect(() => {
     if (typeof window === 'undefined') {
@@ -57,7 +69,9 @@ export function useGamePreload(): GamePreloadState {
 
     const publish = (stage: GamePreloadStage, done: number) => {
       if (!cancelled) {
-        setProgress({ stage, done, total: GAME_PRELOAD_TOTAL });
+        setTracker((current) =>
+          updateGamePreloadTracker(current, { stage, done }),
+        );
       }
     };
 
@@ -65,7 +79,7 @@ export function useGamePreload(): GamePreloadState {
       publish(nextProgress.stage, nextProgress.done);
     });
     const modelsPromise = preloadGltfModels((nextProgress) => {
-      publish('models', AUDIO_PRELOAD_TOTAL + nextProgress.done);
+      publish('models', nextProgress.done);
     });
 
     void Promise.all([audioPromise, modelsPromise]).then(([audioResult]) => {
@@ -93,5 +107,5 @@ export function useGamePreload(): GamePreloadState {
     }
   }, [isPreloaded]);
 
-  return { progress, status, isPreloaded, isFailed };
+  return { progress: tracker.progress, status, isPreloaded };
 }

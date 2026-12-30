@@ -43,8 +43,7 @@ export interface GameFrameProps {
   onReloadScene?: () => void;
   isSceneReady: boolean;
   isAudioPreloaded: boolean;
-  audioProgress: GamePreloadProgress | null;
-  isAudioPreloadFailed: boolean;
+  audioProgress: GamePreloadProgress;
   hudState: GameState;
   feedEntries: readonly HudFeedEntry[];
   isInputBlocked: () => boolean;
@@ -92,7 +91,6 @@ export function GameFrame({
   isSceneReady,
   isAudioPreloaded,
   audioProgress,
-  isAudioPreloadFailed,
   hudState,
   feedEntries,
   isInputBlocked,
@@ -249,10 +247,7 @@ export function GameFrame({
               onSetTimeOverride={onSetTimeOverride}
             />
             {showLoading ? (
-              <GameLoadingScreen
-                progress={audioProgress}
-                isFailed={isAudioPreloadFailed}
-              />
+              <GameLoadingScreen progress={audioProgress} />
             ) : null}
           </>
         )}

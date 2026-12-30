@@ -93,11 +93,8 @@ export function EggTowerGame({
   const [isResetDialogOpen, setIsResetDialogOpen] = useState(false);
   const [announcement, setAnnouncement] = useState('');
   const { entries: feedEntries, push: pushFeed } = useEventFeed();
-  const {
-    progress: audioProgress,
-    isPreloaded: isAudioPreloaded,
-    isFailed: isAudioPreloadFailed,
-  } = useGamePreload();
+  const { progress: audioProgress, isPreloaded: isAudioPreloaded } =
+    useGamePreload();
   const isModalOpen = isResetDialogOpen;
   const isPaused = useClockControls((state) => state.isPaused);
   const isOverlayOpenRef = useRef(false);
@@ -474,7 +471,6 @@ export function EggTowerGame({
         isSceneReady={isSceneReady}
         isAudioPreloaded={isAudioPreloaded}
         audioProgress={audioProgress}
-        isAudioPreloadFailed={isAudioPreloadFailed}
         hudState={hudState}
         feedEntries={feedEntries}
         isInputBlocked={isInputBlocked}
