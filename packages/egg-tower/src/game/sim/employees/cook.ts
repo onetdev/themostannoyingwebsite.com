@@ -1,36 +1,18 @@
-import { simulationConfig } from '#/config';
 import { getColdCellarPoint } from '#/game/layout/positions';
 import { hasColdCellarWork } from '#/game/sim/sim-cold-cellar';
-import {
-  employeeSpeed,
-  hasReached,
-  idle,
-  isHeadingTo,
-  kitchenPoint,
-  moveAlongPath,
-  setDestination,
-} from '#/game/sim/sim-employees';
+import { approachPoint, idle, kitchenPoint } from '#/game/sim/sim-employees';
 import { hasKitchenWork } from '#/game/sim/sim-kitchen';
-import type { EmployeeState, GameState } from '#/game/types';
-
-function employeeAt(point: { x: number; z: number }) {
-  return (state: GameState, employee: EmployeeState) =>
-    hasReached(employee, point, simulationConfig.employees.arriveDistance);
-}
+import type { EmployeeState, GameState, Vec2 } from '#/game/types';
 
 function moveTo(
   state: GameState,
   employee: EmployeeState,
-  point: { x: number; z: number },
+  point: Vec2,
   dt: number,
 ): void {
-  if (employeeAt(point)(state, employee)) {
-    return;
+  if (approachPoint(state, employee, point, dt) === 'blocked') {
+    idle(employee);
   }
-  if (!isHeadingTo(employee, point)) {
-    setDestination(employee, point, state);
-  }
-  moveAlongPath(employee, employeeSpeed(state, employee.id), dt);
 }
 
 /**
@@ -49,8 +31,12 @@ function cookAtWorkstation(
     return;
   }
   const point = hasKitchen ? kitchenPoint() : getColdCellarPoint();
-  if (!employeeAt(point)(state, employee)) {
-    moveTo(state, employee, point, dt);
+  const approach = approachPoint(state, employee, point, dt);
+  if (approach === 'blocked') {
+    idle(employee);
+    return;
+  }
+  if (approach !== 'arrived') {
     return;
   }
   if (hasKitchen && !hasKitchenWork(state) && hasCellar) {

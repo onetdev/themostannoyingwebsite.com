@@ -8,6 +8,7 @@ export const buildingsConfig = {
     coldCellar: 70,
     well: 60,
     dogHouse: 80,
+    dog: 60,
     pier: 90,
     duck: 60,
     fish: 70,

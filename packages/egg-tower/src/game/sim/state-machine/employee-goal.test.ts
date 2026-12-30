@@ -112,10 +112,70 @@ describe('employee goal machine', () => {
     ).toBe('deliver-trash');
   });
 
+  it('lets work goals re-enter themselves when a route is re-planned', () => {
+    expect(transitionEmployeeGoal('autoCollector', 'collect', 'collect')).toBe(
+      'collect',
+    );
+    expect(
+      transitionEmployeeGoal(
+        'autoCollector',
+        'deliver-kitchen',
+        'deliver-kitchen',
+      ),
+    ).toBe('deliver-kitchen');
+    expect(
+      transitionEmployeeGoal('marketRunner', 'deliver-stand', 'deliver-stand'),
+    ).toBe('deliver-stand');
+    expect(
+      transitionEmployeeGoal('autoTrash', 'collect-rotten', 'collect-rotten'),
+    ).toBe('collect-rotten');
+    expect(
+      transitionEmployeeGoal('autoTrash', 'deliver-trash', 'deliver-trash'),
+    ).toBe('deliver-trash');
+    expect(transitionEmployeeGoal('harvester', 'cut-wheat', 'cut-wheat')).toBe(
+      'cut-wheat',
+    );
+    expect(
+      transitionEmployeeGoal('harvester', 'deliver-silo', 'deliver-silo'),
+    ).toBe('deliver-silo');
+    expect(transitionEmployeeGoal('feeder', 'load-silo', 'load-silo')).toBe(
+      'load-silo',
+    );
+    expect(
+      transitionEmployeeGoal('feeder', 'feeder-deliver', 'feeder-deliver'),
+    ).toBe('feeder-deliver');
+    expect(
+      transitionEmployeeGoal('feeder', 'feeder-chicken', 'feeder-chicken'),
+    ).toBe('feeder-chicken');
+    expect(
+      transitionEmployeeGoal('feeder', 'feeder-cattle', 'feeder-cattle'),
+    ).toBe('feeder-cattle');
+  });
+
+  it('still routes pick-up returns through idle after a delivery', () => {
+    for (const [role, goal] of [
+      ['autoCollector', 'deliver-kitchen'],
+      ['autoTrash', 'deliver-trash'],
+      ['harvester', 'deliver-silo'],
+    ] as const) {
+      expect(transitionEmployeeGoal(role, goal, 'idle')).toBe('idle');
+    }
+    expect(
+      transitionEmployeeGoal('feeder', 'feeder-chicken', 'load-silo'),
+    ).toBe('load-silo');
+  });
+
   it('rejects transitions outside the allowed table', () => {
     expect(
-      transitionEmployeeGoal('autoCollector', 'deliver-kitchen', 'collect'),
+      transitionEmployeeGoal(
+        'autoCollector',
+        'deliver-kitchen',
+        'deliver-stand',
+      ),
     ).toBe('deliver-kitchen');
+    expect(
+      transitionEmployeeGoal('autoCollector', 'collect', 'collect-milk'),
+    ).toBe('collect');
     expect(
       transitionEmployeeGoal('feeder', 'load-silo', 'feeder-chicken'),
     ).toBe('load-silo');
@@ -123,7 +183,7 @@ describe('employee goal machine', () => {
       transitionEmployeeGoal('marketRunner', 'deliver-stand', 'idle'),
     ).toBe('idle');
     expect(
-      transitionEmployeeGoal('harvester', 'deliver-silo', 'cut-wheat'),
+      transitionEmployeeGoal('harvester', 'deliver-silo', 'deliver-kitchen'),
     ).toBe('deliver-silo');
     expect(
       transitionEmployeeGoal('feeder', 'feeder-deliver', 'load-silo'),

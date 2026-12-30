@@ -1,13 +1,19 @@
 import { buildingsConfig, productionConfig, simulationConfig } from '#/config';
 import {
+  clampWorkerToFarmBounds,
   getCoopEggCapacityForBuildings,
   getDairyCapacity,
   getDerivedStats,
   getEmployeeCarryCapacity,
   getSiloCapacity,
 } from '#/game/derived-stats';
-import { planDirtPath } from '#/game/layout/path-network';
 import {
+  FARM_PATH_PATCHES,
+  isPointOnPath,
+  planDirtPath,
+} from '#/game/layout/path-network';
+import {
+  FARM_BOUNDS,
   getBarnPoint,
   getBarnSiloPoint,
   getTrashPoint,
@@ -19,6 +25,7 @@ import {
   AUTOMATION_ORDER,
   type AutomationId,
 } from '#/game/progression';
+import { nextRandomBetween, nextRandomValue } from '#/game/rng';
 import type {
   EmployeeGoal,
   EmployeeId,
@@ -34,7 +41,9 @@ import { stepCollector } from './employees/collector';
 import { stepCook } from './employees/cook';
 import { stepFeeder } from './employees/feeder';
 import { stepHarvester } from './employees/harvester';
+import { stepMilkHand } from './employees/milk-hand';
 import { stepRunner } from './employees/runner';
+import { stepShopkeeper } from './employees/shopkeeper';
 import { stepTrashCollector } from './employees/trash';
 import { ageCarriedEggs } from './rot';
 import { transitionEmployeeGoal } from './state-machine/employee-goal';
@@ -60,6 +69,13 @@ function createEmployeeState(id: AutomationId): EmployeeState {
     carriedSpecialty: [],
     wheatTarget: -1,
     timer: 0,
+    routeRetryTimer: 0,
+    stuckTimer: 0,
+    stuckX: home.x,
+    stuckZ: home.z,
+    roaming: false,
+    wandering: false,
+    fleeTimer: 0,
   };
 }
 
@@ -71,6 +87,8 @@ export function createEmployees(): Record<AutomationId, EmployeeState> {
     autoTrash: createEmployeeState('autoTrash'),
     feeder: createEmployeeState('feeder'),
     cat: createEmployeeState('cat'),
+    milkHand: createEmployeeState('milkHand'),
+    shopkeeper: createEmployeeState('shopkeeper'),
     harvester: createEmployeeState('harvester'),
   };
 }
@@ -302,6 +320,7 @@ const STOCK_CARRYING_ROLES: readonly AutomationId[] = [
   'marketRunner',
   'autoTrash',
   'harvester',
+  'milkHand',
 ];
 
 function carriesRealStock(id: AutomationId): boolean {
@@ -334,7 +353,9 @@ export function fireEmployee(state: GameState, id: AutomationId): GameState {
     const milkResult = returnMilkToDairy(nextBuildings, employee);
     nextBuildings = milkResult.buildings;
     goodsTrashed += milkResult.goodsTrashed;
-    if (id === 'autoCollector') {
+    if (id === 'milkHand') {
+      // Only milk is real stock for this role; fresh/rotten egg fields stay 0.
+    } else if (id === 'autoCollector') {
       const coopResult = returnEggsToCoop(nextCoops, nextBuildings, employee);
       nextCoops = coopResult.coops;
       eggsTrashed += coopResult.eggsTrashed;
@@ -451,12 +472,23 @@ function planWalkableGridPath(from: Vec2, to: Vec2, state: GameState): Vec2[] {
 
 function planPath(from: Vec2, to: Vec2, state: GameState): Vec2[] {
   const planned = planDirtPath(from, to, activeObstacles(state));
-  if (planned.length > 0) {
+  if (planned.length === 0) {
+    // No dirt route exists (e.g. an unlocked building blocks every spur):
+    // wait in place rather than walking across grass.
+    return [];
+  }
+  // Crew roam the walkable farm while idle, so they may start a work route
+  // off the dirt. Walk on the walkable grid back to the dirt entry first, then
+  // follow the dirt route so they never cut through buildings.
+  if (isPointOnPath(from, FARM_PATH_PATCHES, 0)) {
     return planned;
   }
-  // No dirt route exists (e.g. an unlocked building blocks every spur):
-  // wait in place rather than walking across grass.
-  return [];
+  const entry = planned[0];
+  if (!entry) {
+    return planned;
+  }
+  const returnRoute = planWalkableGridPath(from, entry, state);
+  return returnRoute.length > 0 ? [...returnRoute, ...planned] : planned;
 }
 
 /**
@@ -489,11 +521,26 @@ function planRoute(from: Vec2, to: Vec2, state: GameState, id: EmployeeId) {
   return planPath(from, to, state);
 }
 
+/** Walkable-grid route used by the idle roam legs and the cat. */
+export function planWalkableRoute(
+  from: Vec2,
+  to: Vec2,
+  state: GameState,
+): Vec2[] {
+  return planWalkableGridPath(from, to, state);
+}
+
+/**
+ * Plans a route to `target`. Returns false when no route exists or when a
+ * previous failure is still on retry cooldown; an unreachable target leaves
+ * the employee unrouted and sets the cooldown so callers stop running A* every
+ * tick. Only a recorded destination counts as an arrival in `hasReached`.
+ */
 export function setDestination(
   employee: EmployeeState,
   target: Vec2,
   state: GameState,
-): void {
+): boolean {
   // Already at the destination: no detour. The dirt grid snaps to cell
   // centers, so planning from a point onto itself can yield a tiny loop that
   // makes an idle employee step away and back every frame.
@@ -503,20 +550,67 @@ export function setDestination(
   ) {
     employee.path = [];
     employee.destination = { x: target.x, z: target.z };
-    return;
+    employee.routeRetryTimer = 0;
+    return true;
   }
+  if (employee.routeRetryTimer > 0) {
+    employee.path = [];
+    employee.destination = null;
+    return false;
+  }
+  // A work route replaces any idle roam leg.
+  employee.roaming = false;
+  employee.wandering = false;
   const planned = planRoute(
     { x: employee.x, z: employee.z },
     target,
     state,
     employee.id,
   );
-  // Only record a destination when a route exists. Recording one for an
-  // unreachable target would make `hasReached` report an arrival the employee
-  // never made.
   employee.path = planned;
   employee.destination =
     planned.length > 0 ? { x: target.x, z: target.z } : null;
+  if (planned.length === 0) {
+    employee.routeRetryTimer = simulationConfig.employees.routeRetrySeconds;
+    return false;
+  }
+  employee.routeRetryTimer = 0;
+  employee.stuckTimer = 0;
+  employee.stuckX = employee.x;
+  employee.stuckZ = employee.z;
+  return true;
+}
+
+export type ApproachStatus = 'arrived' | 'moving' | 'blocked';
+
+/**
+ * Advances an employee toward `target` along the planned route. Plans a route
+ * when the target changed, respects the unreachable-target retry cooldown,
+ * and reports `blocked` when no route is currently available.
+ */
+export function approachPoint(
+  state: GameState,
+  employee: EmployeeState,
+  target: Vec2,
+  dt: number,
+): ApproachStatus {
+  const tolerance = simulationConfig.employees.arriveDistance;
+  if (hasReached(employee, target, tolerance)) {
+    return 'arrived';
+  }
+  if (!isHeadingTo(employee, target)) {
+    if (employee.routeRetryTimer > 0) {
+      return 'blocked';
+    }
+    if (!setDestination(employee, target, state)) {
+      return 'blocked';
+    }
+  }
+  if (employee.path.length === 0) {
+    return hasReached(employee, target, tolerance) ? 'arrived' : 'blocked';
+  }
+  moveAlongPath(employee, employeeSpeed(state, employee.id), dt);
+  return 'moving';
 }
 
 export function setEmployeeGoal(
@@ -524,14 +618,131 @@ export function setEmployeeGoal(
   goal: EmployeeGoal,
 ): void {
   employee.goal = transitionEmployeeGoal(employee.id, employee.goal, goal);
+  if (employee.goal !== 'idle') {
+    // Real work takes over: cancel any idle roam leg in progress.
+    employee.roaming = false;
+    employee.wandering = false;
+  }
 }
 
 export function idle(employee: EmployeeState): void {
-  // Idle employees stand still: no route home, no wandering.
+  // Idle crew pause and then slowly roam the walkable farm (`stepIdleWander`).
+  // A role that checks for work every tick calls this repeatedly: keep the
+  // active roam loop (pause timer or walk leg) untouched. Entering idle from a
+  // work goal drops the work route and starts a fresh pause.
+  const alreadyRoaming = employee.goal === 'idle' && employee.roaming;
   setEmployeeGoal(employee, 'idle');
+  if (alreadyRoaming) {
+    return;
+  }
   employee.path = [];
   employee.destination = null;
+  employee.stuckTimer = 0;
+  employee.wandering = false;
+  employee.roaming = true;
   employee.timer = simulationConfig.employees.actionPauseSeconds;
+}
+
+/** True when the employee is free to roam (idle with the roam loop armed). */
+function canRoam(employee: EmployeeState): boolean {
+  return employee.goal === 'idle' && employee.roaming;
+}
+
+/** Random walkable farm point, inset from the fence, at least minDistance away. */
+function randomWanderGoal(state: GameState, employee: EmployeeState): Vec2 {
+  const { goalMargin, minDistance } = simulationConfig.idleWander;
+  const spanX = FARM_BOUNDS.maxX - FARM_BOUNDS.minX - 2 * goalMargin;
+  const spanZ = FARM_BOUNDS.maxZ - FARM_BOUNDS.minZ - 2 * goalMargin;
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    const point = clampWorkerToFarmBounds({
+      x: FARM_BOUNDS.minX + goalMargin + nextRandomValue(state) * spanX,
+      z: FARM_BOUNDS.minZ + goalMargin + nextRandomValue(state) * spanZ,
+    });
+    if (Math.hypot(point.x - employee.x, point.z - employee.z) >= minDistance) {
+      return point;
+    }
+  }
+  return clampWorkerToFarmBounds({
+    x: FARM_BOUNDS.minX + goalMargin + nextRandomValue(state) * spanX,
+    z: FARM_BOUNDS.minZ + goalMargin + nextRandomValue(state) * spanZ,
+  });
+}
+
+function startIdleWander(state: GameState, employee: EmployeeState): void {
+  for (
+    let attempt = 0;
+    attempt < simulationConfig.idleWander.goalAttempts;
+    attempt += 1
+  ) {
+    const goal = randomWanderGoal(state, employee);
+    const path = planWalkableRoute(
+      { x: employee.x, z: employee.z },
+      goal,
+      state,
+    );
+    if (path.length > 0) {
+      employee.path = path;
+      employee.destination = goal;
+      employee.wandering = true;
+      employee.stuckTimer = 0;
+      employee.stuckX = employee.x;
+      employee.stuckZ = employee.z;
+      return;
+    }
+  }
+  // Fully blocked farm: wait before trying again.
+  employee.timer = simulationConfig.idleWander.pauseSecondsMax;
+}
+
+/**
+ * Idle roam loop: pause, walk slowly to a random reachable point, pause again.
+ * Any role step that starts real work runs first and takes over the path, so
+ * wandering only continues while the employee has nothing to do.
+ */
+export function stepIdleWander(
+  state: GameState,
+  employee: EmployeeState,
+  dt: number,
+): void {
+  if (!canRoam(employee)) {
+    if (employee.goal !== 'idle') {
+      employee.wandering = false;
+    }
+    return;
+  }
+  if (employee.wandering) {
+    if (employee.path.length === 0) {
+      employee.wandering = false;
+      employee.destination = null;
+      employee.timer = nextRandomBetween(
+        state,
+        simulationConfig.idleWander.pauseSecondsMin,
+        simulationConfig.idleWander.pauseSecondsMax,
+      );
+      return;
+    }
+    moveAlongPath(
+      employee,
+      employeeSpeed(state, employee.id) *
+        simulationConfig.idleWander.walkSpeedMultiplier,
+      dt,
+    );
+    if (employee.path.length === 0) {
+      employee.wandering = false;
+      employee.destination = null;
+      employee.timer = nextRandomBetween(
+        state,
+        simulationConfig.idleWander.pauseSecondsMin,
+        simulationConfig.idleWander.pauseSecondsMax,
+      );
+    }
+    return;
+  }
+  if (employee.timer > 0) {
+    employee.timer = Math.max(0, employee.timer - dt);
+    return;
+  }
+  startIdleWander(state, employee);
 }
 
 export function isHeadingTo(employee: EmployeeState, target: Vec2): boolean {
@@ -552,11 +763,44 @@ export function isHeadingTo(employee: EmployeeState, target: Vec2): boolean {
   );
 }
 
-export function moveAlongPath(
-  employee: EmployeeState,
-  speed: number,
-  dt: number,
-) {
+/**
+ * Drops a route whose owner stopped making progress (e.g. a building bought or
+ * the truck parked across the waypoint). Returns true when the route was
+ * dropped so the caller can re-plan instead of sliding along a dead path.
+ */
+export function dropStalledRoute(employee: EmployeeState, dt: number): boolean {
+  if (employee.path.length === 0) {
+    employee.stuckTimer = 0;
+    return false;
+  }
+  const moved =
+    Math.hypot(employee.x - employee.stuckX, employee.z - employee.stuckZ) >
+    1e-3;
+  if (moved) {
+    employee.stuckX = employee.x;
+    employee.stuckZ = employee.z;
+    employee.stuckTimer = 0;
+    return false;
+  }
+  employee.stuckTimer += dt;
+  if (employee.stuckTimer < simulationConfig.employees.stuckSeconds) {
+    return false;
+  }
+  employee.path = [];
+  employee.destination = null;
+  employee.stuckTimer = 0;
+  return true;
+}
+
+/** Anything that walks a waypoint list with a facing direction. */
+export interface PathWalker {
+  x: number;
+  z: number;
+  facing: number;
+  path: Vec2[];
+}
+
+export function moveAlongPath(employee: PathWalker, speed: number, dt: number) {
   let remaining = speed * dt;
   let safety = 0;
   while (
@@ -648,6 +892,8 @@ const EMPLOYEE_STEPS: Record<AutomationId, EmployeeStep> = {
   autoTrash: stepTrashCollector,
   feeder: stepFeeder,
   cat: stepCat,
+  milkHand: stepMilkHand,
+  shopkeeper: stepShopkeeper,
   harvester: stepHarvester,
 };
 
@@ -667,6 +913,10 @@ export function updateEmployees(
     if (!employee) {
       continue;
     }
+    if (employee.routeRetryTimer > 0) {
+      employee.routeRetryTimer = Math.max(0, employee.routeRetryTimer - dt);
+    }
+    dropStalledRoute(employee, dt);
     const rotted = updateEmployeeCarryRot(
       employee,
       dt,
@@ -676,5 +926,10 @@ export function updateEmployees(
       state.stats.eggsRotten += rotted;
     }
     EMPLOYEE_STEPS[id](state, employee, dt, events);
+    // Roles only call `idle()` when they have nothing to do. If they still
+    // stand idle after their own step (no work taken), roam slowly instead.
+    if (id !== 'cat') {
+      stepIdleWander(state, employee, dt);
+    }
   }
 }

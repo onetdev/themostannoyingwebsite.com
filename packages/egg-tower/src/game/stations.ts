@@ -206,6 +206,7 @@ type OneTimeBuildingFlag =
   | 'coldCellar'
   | 'wellBuilt'
   | 'dogHouseBuilt'
+  | 'dogBought'
   | 'pierBuilt'
   | 'pondDuck'
   | 'pondFish';
@@ -216,6 +217,7 @@ const ONE_TIME_BUILDING_BY_KIND: Partial<
   'cold-cellar': 'coldCellar',
   well: 'wellBuilt',
   'dog-house': 'dogHouseBuilt',
+  dog: 'dogBought',
   pier: 'pierBuilt',
   duck: 'pondDuck',
   fish: 'pondFish',

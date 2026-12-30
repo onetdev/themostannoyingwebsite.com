@@ -7,13 +7,10 @@ import {
   getStandTotal,
 } from '#/game/economy/goods';
 import {
+  approachPoint,
   employeeSpace,
-  employeeSpeed,
-  hasReached,
   idle,
-  isHeadingTo,
   kitchenPoint,
-  moveAlongPath,
   setDestination,
   setEmployeeGoal,
   standPoint,
@@ -232,16 +229,13 @@ function moveRunnerToSource(
   employee: EmployeeState,
   sourcePoint: Vec2,
   dt: number,
-): void {
-  if (
-    hasReached(employee, sourcePoint, simulationConfig.employees.pickupRadius)
-  ) {
-    return;
+): boolean {
+  const approach = approachPoint(state, employee, sourcePoint, dt);
+  if (approach === 'blocked') {
+    idle(employee);
+    return false;
   }
-  if (!isHeadingTo(employee, sourcePoint)) {
-    setDestination(employee, sourcePoint, state);
-  }
-  moveAlongPath(employee, employeeSpeed(state, employee.id), dt);
+  return approach === 'arrived';
 }
 
 function pickUpRunnerLoad(
@@ -271,8 +265,12 @@ function runnerDeliverAtStand(
   dt: number,
   events: SimulationEvent[],
 ): void {
-  if (!hasReached(employee, standPoint())) {
-    moveAlongPath(employee, employeeSpeed(state, employee.id), dt);
+  const approach = approachPoint(state, employee, standPoint(), dt);
+  if (approach === 'blocked') {
+    idle(employee);
+    return;
+  }
+  if (approach !== 'arrived') {
     return;
   }
   if (!waitForPause(employee, dt)) {
@@ -322,18 +320,14 @@ export function stepRunner(
   if (hasLoad) {
     setEmployeeGoal(employee, 'deliver-stand');
     employee.timer = 0;
-    setDestination(employee, standPoint(), state);
-    moveAlongPath(employee, employeeSpeed(state, employee.id), dt);
+    runnerDeliverAtStand(state, employee, dt, events);
     return;
   }
   const sourcePoint = runnerHasSource(state) ? kitchenPoint() : null;
   if (!sourcePoint) {
     return;
   }
-  if (
-    !hasReached(employee, sourcePoint, simulationConfig.employees.pickupRadius)
-  ) {
-    moveRunnerToSource(state, employee, sourcePoint, dt);
+  if (!moveRunnerToSource(state, employee, sourcePoint, dt)) {
     return;
   }
   pickUpRunnerLoad(state, employee, sourcePoint, events);

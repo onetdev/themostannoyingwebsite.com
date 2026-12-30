@@ -160,6 +160,8 @@ export const AUTOMATION_ORDER = [
   'autoTrash',
   'feeder',
   'cat',
+  'milkHand',
+  'shopkeeper',
 ] as const;
 /**
  * Hired automation ids plus the harvester machine. The harvester is not an
@@ -216,6 +218,17 @@ export const AUTOMATION_DEFINITIONS: Record<
     cost: 50,
     wagePerMinute: 0,
     home: pointAtTile(PAD_TILES.cat ?? { tx: -9, tz: 12 }),
+  },
+  milkHand: {
+    cost: 140,
+    wagePerMinute: 3,
+    home: { x: STATION_POINTS.kitchen.x, z: STATION_POINTS.kitchen.z },
+  },
+  shopkeeper: {
+    cost: 160,
+    wagePerMinute: 3,
+    home: { x: STATION_POINTS.stand.x, z: STATION_POINTS.stand.z },
+    requirement: { stat: 'eggsSold', target: 10 },
   },
   // Machine entry (purchased via the `harvester` upgrade track, not a hire).
   harvester: {

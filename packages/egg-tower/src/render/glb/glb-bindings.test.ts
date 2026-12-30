@@ -122,12 +122,14 @@ function makeTargets() {
   } as unknown as Worker;
 
   const employeeViews = Object.fromEntries(
-    [...FULL_CREW_ORDER, 'cat', 'harvester'].map((id) => {
-      const group = new THREE.Group();
-      const carried = makeStack([0, 1.96, 0]);
-      group.add(carried.parent);
-      return [id, { id, group, rig: fakeRig(group), carried }];
-    }),
+    [...FULL_CREW_ORDER, 'cat', 'milkHand', 'shopkeeper', 'harvester'].map(
+      (id) => {
+        const group = new THREE.Group();
+        const carried = makeStack([0, 1.96, 0]);
+        group.add(carried.parent);
+        return [id, { id, group, rig: fakeRig(group), carried }];
+      },
+    ),
   );
   const weaselGroup = new THREE.Group();
   const weaselBody = new THREE.Group();
@@ -167,6 +169,7 @@ function makeTargets() {
     },
     employees: {
       views: employeeViews as RuntimeGlbTargets['employees']['views'],
+      dog: {} as RuntimeGlbTargets['employees']['dog'],
     },
     weasels: { views: [weasel] },
     silo: {

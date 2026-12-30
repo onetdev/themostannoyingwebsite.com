@@ -85,3 +85,66 @@ describe('updateWeasels', () => {
     expect(state.coops[0]?.hens).toBe(hens);
   });
 });
+
+describe('dog deterrence', () => {
+  it('keeps weasels off a coop the dog is standing near at night', () => {
+    const state = nightState({}, 3);
+    const coop = state.coops[0];
+    if (!coop) throw new Error('missing coop');
+    const withDog: GameState = {
+      ...state,
+      buildings: { ...state.buildings, dogHouseBuilt: true, dogBought: true },
+      dog: { ...state.dog, x: coop.x, z: coop.z },
+    };
+    const before = withDog.nextWeaselId;
+    updateWeasels(withDog, 0.1, []);
+    expect(withDog.weasels).toHaveLength(0);
+    expect(withDog.nextWeaselId).toBe(before);
+  });
+
+  it('does not deter weasels when the dog is far from the coop', () => {
+    const state = nightState({}, 3);
+    const withDog: GameState = {
+      ...state,
+      buildings: { ...state.buildings, dogHouseBuilt: true, dogBought: true },
+      dog: { ...state.dog, x: 999, z: 999 },
+    };
+    updateWeasels(withDog, 0.1, []);
+    expect(withDog.weasels).toHaveLength(1);
+  });
+
+  it('aborts an in-progress raid when the dog arrives near the coop', () => {
+    const state = nightState({}, 3);
+    const coop = state.coops[0];
+    if (!coop) throw new Error('missing coop');
+    const withRaid: GameState = {
+      ...state,
+      buildings: { ...state.buildings, dogHouseBuilt: true, dogBought: true },
+      nextWeaselTimer: 9999,
+      dog: { ...state.dog, x: 999, z: 999 },
+      weasels: [
+        {
+          id: 1,
+          x: coop.x,
+          z: coop.z,
+          facing: 0,
+          phase: 'digging',
+          targetCoop: 0,
+          phaseTimer: 0,
+          targetHen: 0,
+          ate: false,
+        },
+      ],
+    };
+    updateWeasels(withRaid, 0.1, []);
+    expect(withRaid.weasels[0]?.phase).toBe('digging');
+
+    // The dog walks up to the coop: the raid aborts without eating a hen.
+    withRaid.dog = { ...withRaid.dog, x: coop.x, z: coop.z };
+    const hensBefore = coop.hens;
+    updateWeasels(withRaid, 0.1, []);
+    expect(withRaid.weasels[0]?.phase).toBe('retreating');
+    expect(withRaid.weasels[0]?.ate).toBe(false);
+    expect(withRaid.coops[0]?.hens).toBe(hensBefore);
+  });
+});

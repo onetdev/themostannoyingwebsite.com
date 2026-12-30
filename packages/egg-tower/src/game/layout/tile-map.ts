@@ -137,6 +137,10 @@ export const PAD_TILES: Record<string, TilePoint> = {
   'automation-marketRunner': { tx: -7, tz: 12 },
   'automation-autoTrash': { tx: 4, tz: 12 },
   'automation-cat': { tx: -9, tz: 12 },
+  'automation-milkHand': { tx: -3, tz: 12 },
+  'automation-shopkeeper': { tx: -2, tz: 13 },
+  // One-time camp additions.
+  dog: { tx: -2, tz: 12 },
   // Campaign.
   marketing: { tx: -10, tz: 12 },
   ...LAMP_PAD_TILES,

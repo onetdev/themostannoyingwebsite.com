@@ -16,8 +16,11 @@ export function getAutomationStations(state: GameState): PurchaseStation[] {
     }
     if (
       !state.buildings.barnBuilt &&
-      (id === 'autoCollector' || id === 'autoCook')
+      (id === 'autoCollector' || id === 'autoCook' || id === 'shopkeeper')
     ) {
+      continue;
+    }
+    if (id === 'milkHand' && !state.buildings.dairy.built) {
       continue;
     }
     const stationId = automationStationId(id);

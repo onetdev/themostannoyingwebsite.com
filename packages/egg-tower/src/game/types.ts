@@ -276,6 +276,8 @@ export interface AutomationState {
   autoTrash: boolean;
   feeder: boolean;
   cat: boolean;
+  milkHand: boolean;
+  shopkeeper: boolean;
   /** The silo-wheat harvester is a machine owned by the `harvester` upgrade track. */
   harvester: boolean;
 }
@@ -287,6 +289,8 @@ export type EmployeeId =
   | 'autoTrash'
   | 'feeder'
   | 'cat'
+  | 'milkHand'
+  | 'shopkeeper'
   | 'harvester';
 export type EmployeeGoal =
   | 'idle'
@@ -303,9 +307,11 @@ export type EmployeeGoal =
   | 'feeder-cattle'
   | 'load-silo'
   | 'feeder-deliver'
+  | 'shop-stand'
   | 'cat-walk'
   | 'cat-sit'
-  | 'cat-run';
+  | 'cat-run'
+  | 'cat-flee';
 
 export type RottenSource = 'coop' | 'kitchen' | 'stand';
 
@@ -328,6 +334,32 @@ export interface EmployeeState {
   carriedMilk: number;
   carriedSpecialty: { product: ProductId; count: number }[];
   wheatTarget: number;
+  timer: number;
+  /** Seconds left before an unreachable route may be planned again. */
+  routeRetryTimer: number;
+  /** Seconds spent standing still on an active path (stuck watchdog). */
+  stuckTimer: number;
+  /** Last position that counted as movement progress. */
+  stuckX: number;
+  stuckZ: number;
+  /** True while the idle roam loop is active (paused or walking a leg). */
+  roaming: boolean;
+  /** True while the employee is walking an idle roam leg. */
+  wandering: boolean;
+  /** Seconds the cat keeps fleeing after the dog leaves the flee radius. */
+  fleeTimer: number;
+}
+
+export type DogGoal = 'dog-walk' | 'dog-run' | 'dog-sit';
+
+/** The purchased dog: a walkable-map roamer like the cat, owned by the dog house. */
+export interface DogState {
+  x: number;
+  z: number;
+  facing: number;
+  goal: DogGoal;
+  destination: Vec2 | null;
+  path: Vec2[];
   timer: number;
 }
 
@@ -401,6 +433,8 @@ export interface BuildingsState {
   dairy: DairyState;
   wellBuilt: boolean;
   dogHouseBuilt: boolean;
+  /** One-time dog purchase; requires the dog house first. */
+  dogBought: boolean;
   pierBuilt: boolean;
   /** Pond duck bought; the mallard only swims after purchase. */
   pondDuck: boolean;
@@ -568,6 +602,8 @@ export interface GameState {
   /** Remaining request-truck cooldown in seconds (0 = ready). */
   requestTruckCooldown: number;
   weasels: WeaselState[];
+  /** The farm dog, active only after its one-time purchase. */
+  dog: DogState;
   nextWeaselTimer: number;
   nextWeaselId: number;
   /** Active UFO visit, or null when none is in the sky. */

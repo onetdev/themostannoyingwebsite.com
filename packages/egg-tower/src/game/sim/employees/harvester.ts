@@ -7,11 +7,9 @@ import {
 } from '#/game/derived-stats';
 import type { AutomationId } from '#/game/progression';
 import {
+  approachPoint,
   employeeSpace,
-  employeeSpeed,
-  hasReached,
   idle,
-  moveAlongPath,
   setDestination,
   setEmployeeGoal,
   siloPoint,
@@ -204,8 +202,16 @@ function stepHarvesterCore(
   if (employee.goal === 'idle') {
     return;
   }
-  if (!hasReached(employee, harvesterGoalPoint(state, employee))) {
-    moveAlongPath(employee, employeeSpeed(state, employee.id), dt);
+  const approach = approachPoint(
+    state,
+    employee,
+    harvesterGoalPoint(state, employee),
+    dt,
+  );
+  if (approach !== 'arrived') {
+    if (approach === 'blocked') {
+      idle(employee);
+    }
     return;
   }
   if (!waitForPause(employee, dt)) {

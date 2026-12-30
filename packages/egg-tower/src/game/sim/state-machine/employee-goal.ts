@@ -24,26 +24,34 @@ export const EMPLOYEE_GOAL_OWNER: Partial<Record<EmployeeGoal, EmployeeId>> = {
   'cat-walk': 'cat',
   'cat-run': 'cat',
   'cat-sit': 'cat',
+  'cat-flee': 'cat',
+  'collect-milk': 'milkHand',
+  'deliver-barn': 'milkHand',
+  'shop-stand': 'shopkeeper',
 };
 
 const ALLOWED_TRANSITIONS: Record<EmployeeGoal, readonly EmployeeGoal[]> = {
   idle: [],
-  collect: ['deliver-kitchen'],
+  // A route can be dropped (blocked target or stuck watchdog) and re-planned
+  // to the same goal, so every work goal may re-enter itself.
+  collect: ['collect', 'deliver-kitchen'],
   'deliver-kitchen': ['deliver-kitchen'],
   'deliver-stand': ['deliver-stand'],
-  'collect-rotten': ['deliver-trash'],
-  'deliver-trash': [],
-  'cut-wheat': ['deliver-silo'],
-  'deliver-silo': [],
-  'collect-milk': [],
-  'deliver-barn': [],
-  'load-silo': ['feeder-deliver'],
-  'feeder-deliver': ['feeder-chicken', 'feeder-cattle'],
-  'feeder-chicken': ['load-silo'],
-  'feeder-cattle': ['load-silo'],
-  'cat-walk': ['cat-sit'],
-  'cat-run': ['cat-sit'],
-  'cat-sit': ['cat-walk', 'cat-run'],
+  'collect-rotten': ['collect-rotten', 'deliver-trash'],
+  'deliver-trash': ['deliver-trash'],
+  'cut-wheat': ['cut-wheat', 'deliver-silo'],
+  'deliver-silo': ['deliver-silo'],
+  'collect-milk': ['collect-milk', 'deliver-barn'],
+  'deliver-barn': ['deliver-barn'],
+  'shop-stand': ['shop-stand'],
+  'load-silo': ['load-silo', 'feeder-deliver'],
+  'feeder-deliver': ['feeder-deliver', 'feeder-chicken', 'feeder-cattle'],
+  'feeder-chicken': ['feeder-chicken', 'load-silo'],
+  'feeder-cattle': ['feeder-cattle', 'load-silo'],
+  'cat-walk': ['cat-walk', 'cat-sit', 'cat-flee'],
+  'cat-run': ['cat-run', 'cat-sit', 'cat-flee'],
+  'cat-sit': ['cat-sit', 'cat-walk', 'cat-run', 'cat-flee'],
+  'cat-flee': ['cat-flee', 'cat-sit', 'cat-walk', 'cat-run'],
 };
 
 export function canEmployeeGoalBeOwnedBy(

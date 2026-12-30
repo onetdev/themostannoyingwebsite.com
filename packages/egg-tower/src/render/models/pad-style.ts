@@ -116,6 +116,8 @@ const HIRE_PAD_ICONS: Record<(typeof AUTOMATION_ORDER)[number], PadIconKey> = {
   autoTrash: 'broom',
   feeder: 'wheat',
   cat: 'cat',
+  milkHand: 'milk',
+  shopkeeper: 'store',
 };
 
 const PAD_KIND_STYLES: Record<PurchaseStationKind, PadStyle> = {
@@ -139,6 +141,7 @@ const PAD_KIND_STYLES: Record<PurchaseStationKind, PadStyle> = {
   cow: { tone: 'build', icon: 'cow' },
   well: { tone: 'build', icon: 'droplet' },
   'dog-house': { tone: 'build', icon: 'dog' },
+  dog: { tone: 'build', icon: 'dog' },
   pier: { tone: 'build', icon: 'bridge' },
   duck: { tone: 'build', icon: 'duck' },
   fish: { tone: 'build', icon: 'fish' },

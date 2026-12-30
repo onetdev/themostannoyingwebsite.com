@@ -329,8 +329,12 @@ export default {
     wellPad: 'Stand on the well pad to build it for {cost}',
     dogHouse: 'Dog house',
     dogHouseDescription:
-      'Builds a dog house and a guard dog that roams the yard. Decor only — no gameplay effect.',
+      'Builds a dog house. Buy a dog next to it — the dog roams the farm, chases the cat off and keeps weasels away from the chicken area at night.',
     dogHousePad: 'Stand on the dog-house pad to build it for {cost}',
+    dog: 'Dog',
+    dogDescription:
+      'Buys a guard dog that roams the farm, scares the cat away and deters weasels within 5 tiles of the chicken area at night.',
+    dogPad: 'Stand on the dog pad to buy a dog for {cost}',
     pier: 'Pier',
     pierDescription:
       'A wooden walkway over the pond, walkable only once built. Its far end becomes a feeding spot for stocked fish.',
@@ -427,6 +431,7 @@ export default {
     fireLabel: 'Fire {name}',
     fired: '{name} was fired.',
     requiresBarn: 'Requires the barn first.',
+    requiresCattle: 'Requires the cattle area first.',
     autoCollector: {
       label: 'Collector',
       description: 'Gathers eggs from the coop and carries them to the barn.',
@@ -454,6 +459,16 @@ export default {
     cat: {
       label: 'Cat',
       description: 'A cat that roams the farm, sometimes stopping to sit.',
+    },
+    milkHand: {
+      label: 'Milk Hand',
+      description:
+        'Carries milk cans from the cattle area gate to the barn kitchen or cold cellar.',
+    },
+    shopkeeper: {
+      label: 'Shopkeeper',
+      description:
+        'Staffs the sales stand so customers are served while the worker and Seller are away.',
     },
     harvester: {
       label: 'Harvester',
@@ -502,6 +517,7 @@ export default {
     cow: 'Cow',
     well: 'Well (irrigation)',
     dogHouse: 'Dog house',
+    dog: 'Dog',
     pier: 'Pier',
     duck: 'Pond duck',
     fish: 'Pond fish',
@@ -514,6 +530,8 @@ export default {
       autoTrash: 'Trashman',
       feeder: 'Caretaker',
       cat: 'Cat',
+      milkHand: 'Milk Hand',
+      shopkeeper: 'Shopkeeper',
       harvester: 'Harvester',
     },
   },

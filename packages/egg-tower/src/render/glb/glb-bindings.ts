@@ -260,10 +260,16 @@ export function createRuntimeGlbBindings(
   );
 
   // Employees: one authored variant per crew role (`employee-l1..l5` by
-  // FULL_CREW_ORDER index), carried stack stays live. The cat is procedural
-  // and never mounts a GLB, so it is skipped here.
+  // FULL_CREW_ORDER index). The assist hires (Milk Hand, Shopkeeper) reuse the
+  // classic crew variants since they have no authored model yet. The cat is
+  // procedural and never mounts a GLB, so it is skipped here.
+  const glbEmployeeIds: readonly AutomationId[] = [
+    ...FULL_CREW_ORDER,
+    'milkHand',
+    'shopkeeper',
+  ];
   const employeeMounts = new Map<AutomationId, GlbMount>();
-  for (const id of FULL_CREW_ORDER) {
+  for (const id of glbEmployeeIds) {
     const view: EmployeeView = targets.employees.views[id];
     const fallback = view.rig;
     const carried = createAnchorAttachment(view.carried.parent, 'carry');
@@ -475,8 +481,13 @@ export function createRuntimeGlbBindings(
       trashMount.setModel('trash.glb');
       workerMount.setModel('worker.glb');
 
-      for (const [index, id] of FULL_CREW_ORDER.entries()) {
-        employeeMounts.get(id)?.setModel(`employee-l${index + 1}.glb`);
+      for (const [index, id] of glbEmployeeIds.entries()) {
+        // Assist hires have no authored variant: they reuse the crew GLBs.
+        const variant =
+          index < FULL_CREW_ORDER.length
+            ? index + 1
+            : index - FULL_CREW_ORDER.length + 1;
+        employeeMounts.get(id)?.setModel(`employee-l${variant}.glb`);
       }
       harvesterMount.setModel('harvester.glb');
 

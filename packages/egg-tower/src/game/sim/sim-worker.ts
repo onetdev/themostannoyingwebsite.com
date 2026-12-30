@@ -8,6 +8,7 @@ import {
 } from '#/game/layout/positions';
 import type { GameInput, GameState, SimulationEvent, Vec2 } from '#/game/types';
 import { resolveWorkerPositionForState } from './collision';
+import { isShopkeeperAtStand } from './employees/shopkeeper';
 import {
   collectMilkAtDairy,
   cutWheatAtWorker,
@@ -418,14 +419,16 @@ function updateWorkerInteractions(
   }
 
   // The stand only serves when someone is actually behind the counter: the
-  // worker near the stall or a paid carrier physically standing at the stand.
+  // worker near the stall, a paid carrier physically standing at the stand,
+  // or a hired Shopkeeper working the stand.
   const runner = state.employees.marketRunner;
   const runnerAtStand =
     state.automation.marketRunner &&
     !state.accounting.payrollUnpaid &&
     runner !== undefined &&
     distanceBetween(runner, STATION_POINTS.stand) <= 1.4;
-  const standStaffed = nearMarket || runnerAtStand;
+  const standStaffed =
+    nearMarket || runnerAtStand || isShopkeeperAtStand(state);
   if (standStaffed) {
     sellStandToCustomer(state, events);
   }

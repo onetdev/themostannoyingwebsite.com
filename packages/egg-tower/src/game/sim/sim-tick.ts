@@ -11,6 +11,7 @@ import type {
   SimulationEvent,
 } from '#/game/types';
 import { rollOverDay } from './day-rollover';
+import { updateDog } from './dog';
 import { updatePondFeeding } from './pond';
 import { updateColdCellar } from './sim-cold-cellar';
 import { dismissCustomerQueue, updateCustomers } from './sim-customers';
@@ -113,6 +114,11 @@ export function advanceSimulation(
     coops: coopsForState(state.coops),
     lamps: [...state.lamps],
     weasels: state.weasels.map((weasel) => ({ ...weasel })),
+    dog: {
+      ...state.dog,
+      destination: state.dog.destination ? { ...state.dog.destination } : null,
+      path: state.dog.path.map((point) => ({ ...point })),
+    },
     ufo: state.ufo ? { ...state.ufo } : null,
     kitchen: {
       ...state.kitchen,
@@ -152,6 +158,7 @@ export function advanceSimulation(
   updateCoops(next, dt);
   updateWheatField(next, dt);
   updateDairy(next, dt);
+  updateDog(next, dt);
   updateWeasels(next, dt, events);
   updateUfo(next, dt, events);
   updateTruck(next, dt, events);

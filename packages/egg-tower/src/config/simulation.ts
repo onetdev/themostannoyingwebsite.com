@@ -37,6 +37,10 @@ export const simulationConfig = {
     maxPathSteps: 8,
     baseCapacity: 4,
     baseSpeed: 3.4,
+    /** Seconds to wait after an unreachable target before re-planning. */
+    routeRetrySeconds: 0.75,
+    /** Seconds without movement on an active path before the route is dropped. */
+    stuckSeconds: 1.5,
   },
 
   harvester: {
@@ -55,6 +59,35 @@ export const simulationConfig = {
     runChance: 0.3,
     walkSpeedMultiplier: 0.6,
     runSpeedMultiplier: 1.6,
+    goalMargin: 1,
+  },
+
+  dog: {
+    goalAttempts: 6,
+    sitSecondsMin: 1.5,
+    sitSecondsMax: 4.5,
+    runChance: 0.25,
+    walkSpeedMultiplier: 0.7,
+    runSpeedMultiplier: 1.5,
+    goalMargin: 1,
+    /** Cat flees when the dog comes within this many world units. */
+    catFleeRadius: 3.5,
+    /** The cat stops fleeing once the dog is farther than this away. */
+    catSafeRadius: 5,
+    /** Seconds the cat keeps fleeing after the dog leaves the flee radius. */
+    catFleeCooldownSeconds: 2,
+    /** The dog deters weasel raids on a coop within this many tiles of it. */
+    weaselDeterRadius: 5,
+  },
+
+  /** Crew idle roaming: slow wander legs between pauses when there is no work. */
+  idleWander: {
+    goalAttempts: 8,
+    /** Minimum straight-line distance to make a roam leg worth taking. */
+    minDistance: 2,
+    pauseSecondsMin: 2,
+    pauseSecondsMax: 6,
+    walkSpeedMultiplier: 0.45,
     goalMargin: 1,
   },
 };

@@ -369,3 +369,9 @@ export function getBarnPoint(): Vec2 {
 export function getColdCellarPoint(): Vec2 {
   return tileRectCenter(TILE_PLACEMENTS.coldCellar);
 }
+
+/** World-space point in front of the dog house where the dog rests. */
+export function getDogHousePoint(): Vec2 {
+  const tile = PAD_TILES.dog ?? { tx: -2, tz: 12 };
+  return pointAtTile(tile);
+}

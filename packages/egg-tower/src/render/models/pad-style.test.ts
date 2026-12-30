@@ -30,6 +30,7 @@ const EXPECTED_KIND_TONES: Record<PurchaseStationKind, PadTone> = {
   cow: 'build',
   well: 'build',
   'dog-house': 'build',
+  dog: 'build',
   pier: 'build',
   duck: 'build',
   fish: 'build',

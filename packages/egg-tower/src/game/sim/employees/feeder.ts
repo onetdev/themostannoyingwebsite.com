@@ -1,11 +1,9 @@
 import { simulationConfig } from '#/config';
 import { getCoopFrontPoint, getDairyGatePoint } from '#/game/layout/positions';
 import {
+  approachPoint,
   employeeSpace,
-  employeeSpeed,
-  hasReached,
   idle,
-  moveAlongPath,
   setDestination,
   setEmployeeGoal,
   siloPoint,
@@ -108,12 +106,11 @@ function stepFeederLoad(
   employee: EmployeeState,
   dt: number,
 ): void {
-  if (!hasReached(employee, siloPoint())) {
-    if (employee.path.length === 0) {
+  const approach = approachPoint(state, employee, siloPoint(), dt);
+  if (approach !== 'arrived') {
+    if (approach === 'blocked') {
       idle(employee);
-      return;
     }
-    moveAlongPath(employee, employeeSpeed(state, employee.id), dt);
     return;
   }
   if (!waitForPause(employee, dt)) {
@@ -146,12 +143,11 @@ function stepFeederDeliver(
     idle(employee);
     return;
   }
-  if (!hasReached(employee, gate)) {
-    if (employee.path.length === 0) {
+  const approach = approachPoint(state, employee, gate, dt);
+  if (approach !== 'arrived') {
+    if (approach === 'blocked') {
       idle(employee);
-      return;
     }
-    moveAlongPath(employee, employeeSpeed(state, employee.id), dt);
     return;
   }
   if (!waitForPause(employee, dt)) {
