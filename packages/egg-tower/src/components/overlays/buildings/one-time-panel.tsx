@@ -10,6 +10,7 @@ import {
 import { buildingsConfig } from '#/config';
 import {
   DOG_HOUSE_STATION_ID,
+  DOG_STATION_ID,
   DUCK_STATION_ID,
   FISH_STATION_ID,
   PIER_STATION_ID,
@@ -21,7 +22,7 @@ import { type BuildingChip, BuildingItemRow } from './building-item-row';
 import { type BuildingItemKey, getBuildingItemStatus } from './item-status';
 import { purchaseChip } from './station-chips';
 
-type OneTimeItemKey = 'well' | 'dog-house' | 'pier' | 'duck' | 'fish';
+type OneTimeItemKey = 'well' | 'dog-house' | 'dog' | 'pier' | 'duck' | 'fish';
 
 interface OneTimeItemDef {
   stationId: string;
@@ -51,6 +52,15 @@ const ONE_TIME_ITEMS: Record<OneTimeItemKey, OneTimeItemDef> = {
     padKey: 'buildings.dogHousePad',
     cost: buildingsConfig.prices.dogHouse,
     owned: (buildings) => buildings.dogHouseBuilt,
+  },
+  dog: {
+    stationId: DOG_STATION_ID,
+    icon: 'heart',
+    labelKey: 'buildings.dog',
+    descriptionKey: 'buildings.dogDescription',
+    padKey: 'buildings.dogPad',
+    cost: buildingsConfig.prices.dog,
+    owned: (buildings) => buildings.dogBought,
   },
   pier: {
     stationId: PIER_STATION_ID,
@@ -84,6 +94,7 @@ const ONE_TIME_ITEMS: Record<OneTimeItemKey, OneTimeItemDef> = {
 const ONE_TIME_ITEM_KEYS: readonly OneTimeItemKey[] = [
   'well',
   'dog-house',
+  'dog',
   'pier',
   'duck',
   'fish',

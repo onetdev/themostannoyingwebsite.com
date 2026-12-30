@@ -16,6 +16,7 @@ import { getDerivedStats } from '#/game/derived-stats';
 import { roundCurrency } from '#/game/economy';
 import { TOTAL_GOALS } from '#/game/goals';
 import { FARM_LAYOUT } from '#/game/layout/positions';
+import { createDogState } from '#/game/sim/dog';
 import { createInitialState } from '#/game/sim/simulation';
 import type { GameState } from '#/game/types';
 import {
@@ -118,6 +119,8 @@ export function parseSavedState(raw: unknown): GameState {
     goalsCompleted: clampInt(raw.goalsCompleted, 0, TOTAL_GOALS),
     coops,
     weasels: [],
+    // The dog is transient like the crew: a save load parks it home.
+    dog: createDogState(),
     nextWeaselTimer:
       raw.nextWeaselTimer === undefined
         ? initial.nextWeaselTimer

@@ -307,7 +307,12 @@ const PAD_COPY: Record<
   'dog-house': {
     title: 'Dog house',
     label: 'DOG HOUSE',
-    note: 'purchasable · spawns dog · one-time',
+    note: 'purchasable · unlock dog · one-time',
+  },
+  dog: {
+    title: 'Dog',
+    label: 'DOG',
+    note: 'purchasable · requires DOG HOUSE · one-time',
   },
   'barn-upgrade': {
     title: 'Barn upgrade',

@@ -309,6 +309,7 @@ export function readBuildings(
     },
     wellBuilt: raw.wellBuilt === true,
     dogHouseBuilt: raw.dogHouseBuilt === true,
+    dogBought: raw.dogBought === true,
     pierBuilt: raw.pierBuilt === true,
     pondDuck: raw.pondDuck === true,
     pondFish: raw.pondFish === true,
@@ -383,6 +384,7 @@ export function seedEmployeesForGrid(
       stuckZ: home.z,
       roaming: false,
       wandering: false,
+      fleeTimer: 0,
     };
   }
   return seeded;

@@ -79,6 +79,7 @@ function renderStructureItem(
   if (
     key === 'well' ||
     key === 'dog-house' ||
+    key === 'dog' ||
     key === 'pier' ||
     key === 'duck' ||
     key === 'fish'

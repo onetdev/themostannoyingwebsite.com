@@ -29,6 +29,7 @@ export type BuildingItemKey =
   | 'bakery'
   | 'well'
   | 'dog-house'
+  | 'dog'
   | 'pier'
   | 'duck'
   | 'fish'
@@ -48,6 +49,7 @@ export const FARM_TAB_ITEMS: readonly BuildingItemKey[] = [
 export const STRUCTURES_TAB_ITEMS: readonly BuildingItemKey[] = [
   'well',
   'dog-house',
+  'dog',
   'pier',
   'duck',
   'fish',
@@ -152,6 +154,11 @@ export function getBuildingItemStatus(
       return offerStatus(stations.get('well-irrigation'));
     case 'dog-house':
       return offerStatus(stations.get('dog-house'));
+    case 'dog':
+      if (!buildings.dogHouseBuilt) {
+        return 'locked';
+      }
+      return offerStatus(stations.get('dog'));
     case 'pier':
       return offerStatus(stations.get('pier'));
     case 'duck':
@@ -213,6 +220,7 @@ const FARM_STATION_IDS = new Set([
 const STRUCTURES_STATION_IDS = new Set([
   'well-irrigation',
   'dog-house',
+  'dog',
   'pier',
   'duck',
   'fish',

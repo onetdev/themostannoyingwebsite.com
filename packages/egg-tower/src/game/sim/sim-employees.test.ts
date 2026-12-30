@@ -11,6 +11,7 @@ import type { GameState, Vec2 } from '#/game/types';
 import {
   approachPoint,
   createEmployees,
+  dropStalledRoute,
   employeeSpeed,
   fireEmployee,
   hasReached,
@@ -263,12 +264,13 @@ describe('route recovery', () => {
     const employee = createEmployees().autoCollector;
     setDestination(employee, getTrashPoint(), state);
     expect(employee.path.length).toBeGreaterThan(0);
-    // Speed 0 keeps the waypoint in place while the tick still runs.
+    // Pin the employee in place: the watchdog drops a route after
+    // `stuckSeconds` without movement progress.
     employee.x = 0;
     employee.z = 0;
     const steps = Math.ceil(simulationConfig.employees.stuckSeconds / 0.1 + 1);
     for (let index = 0; index < steps && employee.path.length > 0; index += 1) {
-      moveAlongPath(employee, 0, 0.1);
+      dropStalledRoute(employee, 0.1);
     }
 
     expect(employee.path).toEqual([]);

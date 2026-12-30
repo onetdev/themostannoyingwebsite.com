@@ -24,6 +24,7 @@ export const EMPLOYEE_GOAL_OWNER: Partial<Record<EmployeeGoal, EmployeeId>> = {
   'cat-walk': 'cat',
   'cat-run': 'cat',
   'cat-sit': 'cat',
+  'cat-flee': 'cat',
 };
 
 const ALLOWED_TRANSITIONS: Record<EmployeeGoal, readonly EmployeeGoal[]> = {
@@ -43,9 +44,10 @@ const ALLOWED_TRANSITIONS: Record<EmployeeGoal, readonly EmployeeGoal[]> = {
   'feeder-deliver': ['feeder-deliver', 'feeder-chicken', 'feeder-cattle'],
   'feeder-chicken': ['feeder-chicken', 'load-silo'],
   'feeder-cattle': ['feeder-cattle', 'load-silo'],
-  'cat-walk': ['cat-walk', 'cat-sit'],
-  'cat-run': ['cat-run', 'cat-sit'],
-  'cat-sit': ['cat-sit', 'cat-walk', 'cat-run'],
+  'cat-walk': ['cat-walk', 'cat-sit', 'cat-flee'],
+  'cat-run': ['cat-run', 'cat-sit', 'cat-flee'],
+  'cat-sit': ['cat-sit', 'cat-walk', 'cat-run', 'cat-flee'],
+  'cat-flee': ['cat-flee', 'cat-sit', 'cat-walk', 'cat-run'],
 };
 
 export function canEmployeeGoalBeOwnedBy(

@@ -18,6 +18,7 @@ import {
 
 import { createStatHistory } from '#/game/stats-history';
 import type { GameState } from '#/game/types';
+import { createDogState } from './dog';
 import { createQueueCustomer } from './sim-customers';
 import { createEmployees } from './sim-employees';
 
@@ -63,6 +64,7 @@ export function createInitialState(
       expenseToday: 0,
     },
     weasels: [],
+    dog: createDogState(),
     nextWeaselTimer: weaselsConfig.firstIntervalSeconds,
     nextWeaselId: 1,
     ufo: null,
@@ -131,6 +133,7 @@ export function createInitialState(
       },
       wellBuilt: false,
       dogHouseBuilt: false,
+      dogBought: false,
       pierBuilt: false,
       pondDuck: false,
       pondFish: false,

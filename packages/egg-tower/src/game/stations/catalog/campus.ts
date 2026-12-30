@@ -3,6 +3,7 @@ import { LAMP_POSTS } from '#/game/progression';
 import {
   COW_STATION_ID,
   DOG_HOUSE_STATION_ID,
+  DOG_STATION_ID,
   DUCK_STATION_ID,
   FISH_STATION_ID,
   getCowPadPosition,
@@ -106,6 +107,21 @@ export function getOneTimeStations(state: GameState): PurchaseStation[] {
         bank: state.purchaseBanks[DOG_HOUSE_STATION_ID] ?? 0,
       }),
     );
+  }
+  if (buildings.dogHouseBuilt && !buildings.dogBought) {
+    const position = PURCHASE_PAD_POSITIONS[DOG_STATION_ID];
+    if (position) {
+      stations.push(
+        buildingStation({
+          id: DOG_STATION_ID,
+          kind: 'dog',
+          position,
+          radius: PURCHASE_PAD_RADIUS,
+          cost: buildingsConfig.prices.dog,
+          bank: state.purchaseBanks[DOG_STATION_ID] ?? 0,
+        }),
+      );
+    }
   }
   if (!buildings.pierBuilt) {
     stations.push(

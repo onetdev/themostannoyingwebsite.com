@@ -329,8 +329,12 @@ export default {
     wellPad: 'Stand on the well pad to build it for {cost}',
     dogHouse: 'Dog house',
     dogHouseDescription:
-      'Builds a dog house and a guard dog that roams the yard. Decor only — no gameplay effect.',
+      'Builds a dog house. Buy a dog next to it — the dog roams the farm, chases the cat off and keeps weasels away from the chicken area at night.',
     dogHousePad: 'Stand on the dog-house pad to build it for {cost}',
+    dog: 'Dog',
+    dogDescription:
+      'Buys a guard dog that roams the farm, scares the cat away and deters weasels within 5 tiles of the chicken area at night.',
+    dogPad: 'Stand on the dog pad to buy a dog for {cost}',
     pier: 'Pier',
     pierDescription:
       'A wooden walkway over the pond, walkable only once built. Its far end becomes a feeding spot for stocked fish.',
@@ -502,6 +506,7 @@ export default {
     cow: 'Cow',
     well: 'Well (irrigation)',
     dogHouse: 'Dog house',
+    dog: 'Dog',
     pier: 'Pier',
     duck: 'Pond duck',
     fish: 'Pond fish',

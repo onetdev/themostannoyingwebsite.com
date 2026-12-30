@@ -33,6 +33,7 @@ export type PurchaseStationKind =
   | 'cow'
   | 'well'
   | 'dog-house'
+  | 'dog'
   | 'pier'
   | 'duck'
   | 'fish'
@@ -73,6 +74,7 @@ const RUNTIME_PAD_STATION_IDS = [
   'automation-autoTrash',
   'automation-feeder',
   'automation-cat',
+  'dog',
   'tool-scythe',
   'scythe',
   'silo-capacity',
@@ -169,6 +171,7 @@ export const FISH_STATION_ID = 'fish';
 /** The well pad keeps its authored map cell id. */
 export const WELL_STATION_ID = 'well-irrigation';
 export const DOG_HOUSE_STATION_ID = 'dog-house';
+export const DOG_STATION_ID = 'dog';
 export const REQUEST_TRUCK_STATION_ID = 'request-truck';
 export const DATA_CENTER_STATION_ID = 'data-center';
 export const DATACENTER_BLOCK_STATION_ID = 'datacenter-block';

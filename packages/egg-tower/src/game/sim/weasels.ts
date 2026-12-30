@@ -1,6 +1,6 @@
-import { weaselsConfig } from '#/config';
+import { simulationConfig, weaselsConfig } from '#/config';
 import { isNight } from '#/game/clock';
-import { getDerivedStats } from '#/game/derived-stats';
+import { distanceBetween, getDerivedStats } from '#/game/derived-stats';
 import { COOP_YARD_ROAM } from '#/game/layout/positions';
 import { nextRandomBetween, nextRandomValue } from '#/game/rng';
 import type {
@@ -9,7 +9,24 @@ import type {
   Vec2,
   WeaselState,
 } from '#/game/types';
+import { isDogActive } from './dog';
 import { transitionWeaselPhase } from './state-machine/weasel-phase';
+
+/**
+ * True while the farm dog is close enough to a coop to scare weasels off it.
+ * The dog has to be bought and physically standing within the deter radius.
+ */
+export function isCoopDeterredByDog(
+  state: Pick<GameState, 'buildings' | 'dog'>,
+  coop: { x: number; z: number },
+): boolean {
+  if (!isDogActive(state)) {
+    return false;
+  }
+  return (
+    distanceBetween(state.dog, coop) <= simulationConfig.dog.weaselDeterRadius
+  );
+}
 
 function scheduleNextWeasel(state: GameState): void {
   const multiplier = getDerivedStats(state.upgrades).weaselIntervalMultiplier;
@@ -24,7 +41,11 @@ function pickTargetCoop(state: GameState): number {
   const protectedHens = getDerivedStats(state.upgrades).weaselProtectedHens;
   const candidates: number[] = [];
   state.coops.forEach((coop, index) => {
-    if (coop.unlocked && coop.hens > protectedHens) {
+    if (
+      coop.unlocked &&
+      coop.hens > protectedHens &&
+      !isCoopDeterredByDog(state, coop)
+    ) {
       candidates.push(index);
     }
   });
@@ -119,7 +140,10 @@ function protectedHenCount(state: GameState): number {
 
 function canEatFromCoop(state: GameState, coopIndex: number): boolean {
   const coop = state.coops[coopIndex];
-  return coop?.unlocked === true && coop.hens > protectedHenCount(state);
+  if (!coop?.unlocked || coop.hens <= protectedHenCount(state)) {
+    return false;
+  }
+  return !isCoopDeterredByDog(state, coop);
 }
 
 function eatHen(

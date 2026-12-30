@@ -70,7 +70,8 @@ export function buildWell(world: FarmWorld): THREE.Group {
 export function buildDogHouse(world: FarmWorld): THREE.Group {
   const { gl, geometries, materials } = world;
   const root = new THREE.Group();
-  // Doghouse with pitched roof, plus a sitting dog in front.
+  // Doghouse with a pitched roof; the dog itself is its own roaming actor
+  // (`render/actors/employees.ts`) once bought.
   addMesh(gl, {
     parent: root,
     geometry: geometries.box,
@@ -92,29 +93,6 @@ export function buildDogHouse(world: FarmWorld): THREE.Group {
     position: [-0.18, 0.28, 0.15],
     scale: [0.3, 0.4, 0.04],
   });
-  addMesh(gl, {
-    parent: root,
-    geometry: geometries.sphere,
-    program: materials.weasel,
-    position: [0.42, 0.26, 0.22],
-    scale: [0.32, 0.42, 0.36],
-  });
-  addMesh(gl, {
-    parent: root,
-    geometry: geometries.sphere,
-    program: materials.weaselTail,
-    position: [0.42, 0.48, 0.28],
-    scale: [0.26, 0.24, 0.26],
-  });
-  for (const side of [-1, 1]) {
-    addMesh(gl, {
-      parent: root,
-      geometry: geometries.sphere,
-      program: materials.weasel,
-      position: [0.42 + side * 0.11, 0.58, 0.24],
-      scale: [0.1, 0.14, 0.08],
-    });
-  }
   return root;
 }
 

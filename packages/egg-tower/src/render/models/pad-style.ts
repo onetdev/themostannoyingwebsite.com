@@ -139,6 +139,7 @@ const PAD_KIND_STYLES: Record<PurchaseStationKind, PadStyle> = {
   cow: { tone: 'build', icon: 'cow' },
   well: { tone: 'build', icon: 'droplet' },
   'dog-house': { tone: 'build', icon: 'dog' },
+  dog: { tone: 'build', icon: 'dog' },
   pier: { tone: 'build', icon: 'bridge' },
   duck: { tone: 'build', icon: 'duck' },
   fish: { tone: 'build', icon: 'fish' },

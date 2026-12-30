@@ -167,6 +167,7 @@ function makeTargets() {
     },
     employees: {
       views: employeeViews as RuntimeGlbTargets['employees']['views'],
+      dog: {} as RuntimeGlbTargets['employees']['dog'],
     },
     weasels: { views: [weasel] },
     silo: {

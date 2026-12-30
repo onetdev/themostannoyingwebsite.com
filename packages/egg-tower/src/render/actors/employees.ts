@@ -1,5 +1,13 @@
 import * as THREE from 'three';
-import { type EmployeeGoal, type GameState, isEmployeeActive } from '#/game';
+import {
+  type DogGoal,
+  type DogState,
+  type EmployeeGoal,
+  type EmployeeState,
+  type GameState,
+  isDogActive,
+  isEmployeeActive,
+} from '#/game';
 import { AUTOMATION_ORDER, type AutomationId } from '#/game/progression';
 import { addMesh } from '#/render/core/mesh';
 import type { FarmWorld } from '#/render/core/world';
@@ -11,8 +19,8 @@ import {
   type FigureRig,
 } from '#/render/models/figures';
 
-/** Actor shape: humanoid crew, tracked machine or the decorative cat. */
-export type EmployeeActorKind = 'humanoid' | 'machine' | 'cat';
+/** Actor shape: humanoid crew, tracked machine, decorative cat or dog. */
+export type EmployeeActorKind = 'humanoid' | 'machine' | 'cat' | 'dog';
 
 /** Procedural cat parts animated by `applyCatPose`. */
 export interface CatParts {
@@ -24,6 +32,9 @@ export interface CatParts {
   legs: THREE.Object3D[];
 }
 
+/** Procedural dog parts use the same rig shape as the cat. */
+export type DogParts = CatParts;
+
 export interface EmployeeView {
   id: AutomationId;
   group: THREE.Group;
@@ -34,11 +45,15 @@ export interface EmployeeView {
   carryMaterial?: THREE.Material;
   /** Procedural cat parts; only set for the decorative `cat` role. */
   cat?: CatParts;
+  /** Procedural dog parts; only set for the one-time dog purchase. */
+  dog?: DogParts;
 }
 
 export interface EmployeeViews {
   /** One view per simulated id (every hire plus the harvester machine). */
   views: Record<AutomationId, EmployeeView>;
+  /** The farm dog, visible only after its one-time purchase. */
+  dog: EmployeeView;
 }
 
 /** Every id the sim steps: the hired crew, the cat and the harvester. */
@@ -254,6 +269,139 @@ function createCatView(world: FarmWorld): EmployeeView {
   };
 }
 
+/**
+ * The farm dog: a slightly larger low-poly shepherd built from the same
+ * box/sphere/cylinder primitives as the cat. Visible only once bought.
+ */
+function createDogView(world: FarmWorld): EmployeeView {
+  const { gl, geometries, materials } = world;
+  const group = new THREE.Group();
+  world.scene.add(group);
+  group.visible = false;
+  const rig = createFigureRig(group);
+  const carried = createEggStack(gl, {
+    parent: group,
+    sphere: geometries.sphere,
+    rawProgram: materials.egg,
+    cookedProgram: materials.cookedEgg,
+    rottenProgram: materials.rottenEgg,
+    offset: [0, 1.96, 0],
+    maxVisible: 0,
+    layout: 'tower',
+  });
+
+  const body = new THREE.Group();
+  body.position.set(0, 0.38, 0);
+  group.add(body);
+  // Torso, pale chest and haunches (a touch larger than the cat).
+  addMesh(gl, {
+    parent: body,
+    geometry: geometries.sphere,
+    program: materials.weasel,
+    position: [0, 0, -0.02],
+    scale: [0.36, 0.32, 0.76],
+  });
+  addMesh(gl, {
+    parent: body,
+    geometry: geometries.sphere,
+    program: materials.coopPlank,
+    position: [0, -0.04, 0.2],
+    scale: [0.24, 0.22, 0.34],
+  });
+  addMesh(gl, {
+    parent: body,
+    geometry: geometries.sphere,
+    program: materials.weasel,
+    position: [0, 0.04, -0.32],
+    scale: [0.38, 0.36, 0.36],
+  });
+
+  // Head with muzzle, eyes and two fold-down ears.
+  const head = new THREE.Group();
+  head.position.set(0, 0.2, 0.42);
+  body.add(head);
+  addMesh(gl, {
+    parent: head,
+    geometry: geometries.sphere,
+    program: materials.weasel,
+    position: [0, 0, 0],
+    scale: [0.3, 0.28, 0.28],
+  });
+  addMesh(gl, {
+    parent: head,
+    geometry: geometries.sphere,
+    program: materials.coopPlank,
+    position: [0, -0.05, 0.14],
+    scale: [0.18, 0.14, 0.14],
+  });
+  addMesh(gl, {
+    parent: head,
+    geometry: geometries.sphere,
+    program: materials.tire,
+    position: [0, -0.02, 0.22],
+    scale: [0.06, 0.05, 0.05],
+  });
+  for (const side of [-1, 1]) {
+    addMesh(gl, {
+      parent: head,
+      geometry: geometries.sphere,
+      program: materials.tire,
+      position: [side * 0.08, 0.05, 0.12],
+      scale: [0.05, 0.05, 0.04],
+    });
+    addMesh(gl, {
+      parent: head,
+      geometry: geometries.box,
+      program: materials.weaselPaw,
+      position: [side * 0.16, 0.18, -0.02],
+      scale: [0.1, 0.16, 0.08],
+      rotationY: side * 0.35,
+    });
+  }
+
+  // Tail pivots at the rump; the segment lies back along -Z.
+  const tail = new THREE.Group();
+  tail.position.set(0, 0.1, -0.42);
+  body.add(tail);
+  const tailSegment = addMesh(gl, {
+    parent: tail,
+    geometry: geometries.cylinder,
+    program: materials.weaselTail,
+    position: [0, 0.04, -0.18],
+    scale: [0.09, 0.46, 0.09],
+  });
+  tailSegment.rotation.x = Math.PI / 2;
+
+  const legs: THREE.Object3D[] = [];
+  for (const [x, z] of [
+    [-0.15, 0.26],
+    [0.15, 0.26],
+    [-0.15, -0.22],
+    [0.15, -0.22],
+  ] as const) {
+    const leg = new THREE.Group();
+    leg.position.set(x, -0.04, z);
+    body.add(leg);
+    addMesh(gl, {
+      parent: leg,
+      geometry: geometries.box,
+      program: materials.coopPlank,
+      position: [0, -0.17, 0],
+      scale: [0.11, 0.34, 0.11],
+    });
+    legs.push(leg);
+  }
+
+  return {
+    id: 'cat',
+    group,
+    rig,
+    carried,
+    kind: 'dog',
+    dog: { body, head, tail, legs },
+  };
+}
+
 export function createEmployeeViews(world: FarmWorld): EmployeeViews {
   const views = {} as Record<AutomationId, EmployeeView>;
   for (const id of SIMULATED_ORDER) {
@@ -266,19 +414,23 @@ export function createEmployeeViews(world: FarmWorld): EmployeeViews {
             ? createFeederView(world)
             : createEmployeeView(world, id);
   }
-  return { views };
+  return { views, dog: createDogView(world) };
 }
 
 /** Cat animation mood, derived from the sim goal. */
 export type CatGait = 'idle' | 'walk' | 'run' | 'sit';
 
-export function getCatGait(goal: EmployeeGoal): CatGait {
+export function getCatGait(goal: EmployeeGoal | DogGoal): CatGait {
   switch (goal) {
     case 'cat-sit':
+    case 'dog-sit':
       return 'sit';
     case 'cat-run':
+    case 'cat-flee':
+    case 'dog-run':
       return 'run';
     case 'cat-walk':
+    case 'dog-walk':
       return 'walk';
     default:
       return 'idle';
@@ -405,6 +557,22 @@ function syncCarriedStack(
   });
 }
 
+function syncPawedActor(
+  view: EmployeeView,
+  actor: DogState | EmployeeState,
+  goal: EmployeeGoal | DogGoal,
+  elapsed: number,
+): void {
+  const parts = view.kind === 'dog' ? view.dog : view.cat;
+  if (!parts) {
+    return;
+  }
+  view.group.position.set(actor.x, 0, actor.z);
+  view.group.rotation.y = actor.facing;
+  const gait = getCatGait(goal);
+  view.group.position.y = applyCatPose(parts, gait, elapsed);
+}
+
 export function syncEmployees(views: EmployeeViews, state: GameState): void {
   for (const id of SIMULATED_ORDER) {
     const view = views.views[id];
@@ -433,5 +601,12 @@ export function syncEmployees(views: EmployeeViews, state: GameState): void {
       view.group.position.y = 0;
     }
     syncCarriedStack(view, employee);
+  }
+
+  // The dog is not an employee: it shows only once bought.
+  const dogActive = isDogActive(state);
+  views.dog.group.visible = dogActive;
+  if (dogActive) {
+    syncPawedActor(views.dog, state.dog, state.dog.goal, state.elapsed);
   }
 }

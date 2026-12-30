@@ -62,6 +62,24 @@ export const simulationConfig = {
     goalMargin: 1,
   },
 
+  dog: {
+    goalAttempts: 6,
+    sitSecondsMin: 1.5,
+    sitSecondsMax: 4.5,
+    runChance: 0.25,
+    walkSpeedMultiplier: 0.7,
+    runSpeedMultiplier: 1.5,
+    goalMargin: 1,
+    /** Cat flees when the dog comes within this many world units. */
+    catFleeRadius: 3.5,
+    /** The cat stops fleeing once the dog is farther than this away. */
+    catSafeRadius: 5,
+    /** Seconds the cat keeps fleeing after the dog leaves the flee radius. */
+    catFleeCooldownSeconds: 2,
+    /** The dog deters weasel raids on a coop within this many tiles of it. */
+    weaselDeterRadius: 5,
+  },
+
   /** Crew idle roaming: slow wander legs between pauses when there is no work. */
   idleWander: {
     goalAttempts: 8,

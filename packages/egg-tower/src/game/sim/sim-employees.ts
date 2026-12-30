@@ -73,6 +73,7 @@ function createEmployeeState(id: AutomationId): EmployeeState {
     stuckZ: home.z,
     roaming: false,
     wandering: false,
+    fleeTimer: 0,
   };
 }
 
@@ -760,7 +761,7 @@ export function isHeadingTo(employee: EmployeeState, target: Vec2): boolean {
  * the truck parked across the waypoint). Returns true when the route was
  * dropped so the caller can re-plan instead of sliding along a dead path.
  */
-function dropStalledRoute(employee: EmployeeState, dt: number): boolean {
+export function dropStalledRoute(employee: EmployeeState, dt: number): boolean {
   if (employee.path.length === 0) {
     employee.stuckTimer = 0;
     return false;
@@ -784,14 +785,15 @@ function dropStalledRoute(employee: EmployeeState, dt: number): boolean {
   return true;
 }
 
-export function moveAlongPath(
-  employee: EmployeeState,
-  speed: number,
-  dt: number,
-) {
-  if (dropStalledRoute(employee, dt)) {
-    return;
-  }
+/** Anything that walks a waypoint list with a facing direction. */
+export interface PathWalker {
+  x: number;
+  z: number;
+  facing: number;
+  path: Vec2[];
+}
+
+export function moveAlongPath(employee: PathWalker, speed: number, dt: number) {
   let remaining = speed * dt;
   let safety = 0;
   while (
@@ -905,6 +907,7 @@ export function updateEmployees(
     if (employee.routeRetryTimer > 0) {
       employee.routeRetryTimer = Math.max(0, employee.routeRetryTimer - dt);
     }
+    dropStalledRoute(employee, dt);
     const rotted = updateEmployeeCarryRot(
       employee,
       dt,

@@ -834,3 +834,20 @@ describe('egg tower persistence', () => {
     }
   });
 });
+
+describe('dog purchase persistence', () => {
+  it('round-trips the dog purchase flag and resets the dog at home', () => {
+    const base = serialized(createInitialState());
+    const parsed = parseSavedState({
+      ...base,
+      buildings: { ...base.buildings, dogHouseBuilt: true, dogBought: true },
+      dog: { ...base.dog, x: 5, z: 5, goal: 'dog-walk' },
+    });
+    expect(parsed.buildings.dogHouseBuilt).toBe(true);
+    expect(parsed.buildings.dogBought).toBe(true);
+    expect(parsed.dog.goal).toBe('dog-sit');
+    expect(parsed.dog.x).toBe(base.dog.x);
+    expect(parsed.dog.z).toBe(base.dog.z);
+    expect(parseSavedState(base).buildings.dogBought).toBe(false);
+  });
+});
