@@ -128,6 +128,7 @@ export function GameFrame({
       <div
         ref={frameRef}
         data-testid="egg-tower-frame"
+        data-keyboard-owner=""
         data-fullscreen={isFullscreen ? 'true' : undefined}
         style={frameStyle}
         className={frameClassName}
@@ -167,6 +168,7 @@ export function GameFrame({
                   resolveStationTitle={resolveStationTitle}
                   islandSeed={hudState.islandSeed}
                   onSimulationEvents={onSimulationEvents}
+                  keyboardTargetRef={frameRef}
                   isDevelopment={isDevelopment}
                 />
               ) : null}
@@ -180,6 +182,7 @@ export function GameFrame({
               onToggleSound={onToggleSound}
               onReset={onOpenReset}
               onOverlayOpenChange={onOverlayOpenChange}
+              keyboardTargetRef={frameRef}
               onTakeLoan={onTakeLoan}
               onRepayLoan={onRepayLoan}
               onFireEmployee={onFireEmployee}
@@ -194,6 +197,7 @@ export function GameFrame({
             {showFps ? <DebugFps /> : null}
             <DebugMenu
               state={hudState}
+              targetRef={frameRef}
               onToggleWired={onToggleWired}
               onToggleRedpill={onToggleRedpill}
               onSetTimeOverride={onSetTimeOverride}

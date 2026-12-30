@@ -53,4 +53,25 @@ describe('useGuardedHotkeys', () => {
 
     expect(callback).not.toHaveBeenCalled();
   });
+  it('does not consume keys or leave sequences while the game owns the keyboard', () => {
+    const callback = jest.fn();
+    renderHarness(callback);
+    const owner = document.createElement('div');
+    owner.setAttribute('data-keyboard-owner', '');
+    const canvas = document.createElement('canvas');
+    canvas.tabIndex = 0;
+    owner.append(canvas);
+    document.body.append(owner);
+    canvas.focus();
+
+    const event = new KeyboardEvent('keydown', {
+      key: 'F9',
+      bubbles: true,
+      cancelable: true,
+    });
+    canvas.dispatchEvent(event);
+
+    expect(callback).not.toHaveBeenCalled();
+    expect(event.defaultPrevented).toBe(false);
+  });
 });

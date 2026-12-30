@@ -40,4 +40,20 @@ describe('hasBlockingOverlay', () => {
 
     expect(hasBlockingOverlay()).toBe(true);
   });
+
+  it('yields the keyboard while focus is inside a keyboard-owner surface', () => {
+    const owner = document.createElement('div');
+    owner.setAttribute('data-keyboard-owner', '');
+    const canvas = document.createElement('canvas');
+    canvas.tabIndex = 0;
+    owner.append(canvas);
+    const outside = document.createElement('button');
+    document.body.append(owner, outside);
+
+    canvas.focus();
+    expect(hasBlockingOverlay()).toBe(true);
+
+    outside.focus();
+    expect(hasBlockingOverlay()).toBe(false);
+  });
 });

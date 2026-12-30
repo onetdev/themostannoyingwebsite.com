@@ -42,6 +42,7 @@ import { useClockControls } from '#/stores/clock-controls';
 import { useEggTowerStore } from '#/stores/egg-tower';
 import { useEggTowerVolumeStore } from '#/stores/volume-settings';
 import type { EggTowerAchievementEvent } from '#/types';
+import { restoreGameFocus } from '#/utils/game-focus';
 import { getCheatFeedback } from './cheat-feedback';
 import type { EggTowerSceneProps } from './EggTowerScene';
 import { getAnnouncementForEvents } from './event-announcements';
@@ -113,6 +114,8 @@ export function EggTowerGame({
   const isInteractionEnabled = isAudioPreloaded && !isModalOpen;
   const movementRef = useKeyboardMovement(stateRef, {
     enabled: isInteractionEnabled,
+    isBlocked: isInputBlocked,
+    targetRef: frameRef,
   });
   const { isFullscreen, toggleFullscreen } = useFullscreen(frameRef);
   const toggleSound = useCallback(() => {
@@ -187,6 +190,7 @@ export function EggTowerGame({
   useFullscreenHotkey({
     targetRef: frameRef,
     enabled: isAudioPreloaded && !isModalOpen,
+    isBlocked: isInputBlocked,
     onToggle: toggleFullscreen,
   });
 
@@ -375,6 +379,8 @@ export function EggTowerGame({
   useCheatCode({
     stateRef,
     onCheat: handleCheat,
+    targetRef: frameRef,
+    isBlocked: isInputBlocked,
     enabled: isInteractionEnabled,
   });
 
@@ -423,6 +429,14 @@ export function EggTowerGame({
 
   const handleOpenReset = useCallback(() => setIsResetDialogOpen(true), []);
   const handleCloseReset = useCallback(() => setIsResetDialogOpen(false), []);
+  const wasResetDialogOpenRef = useRef(false);
+  useEffect(() => {
+    const wasOpen = wasResetDialogOpenRef.current;
+    wasResetDialogOpenRef.current = isResetDialogOpen;
+    if (wasOpen && !isResetDialogOpen) {
+      restoreGameFocus(frameRef.current);
+    }
+  }, [isResetDialogOpen]);
   const isSceneReady = hasHydrated && !isWebglFallback;
   const resolveStationTitle = useStationTitleResolver();
 

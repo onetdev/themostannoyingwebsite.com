@@ -37,7 +37,7 @@ function MockScene(props: EggTowerSceneProps) {
   latestStateRef = props.stateRef;
   latestOnPick = props.onPick;
   latestOnFallback = props.onFallback;
-  return <canvas data-testid="egg-tower-canvas" />;
+  return <canvas data-testid="egg-tower-canvas" tabIndex={0} />;
 }
 
 function GameHarness(overrides: Partial<EggTowerGameProps> = {}) {
@@ -57,6 +57,10 @@ function GameHarness(overrides: Partial<EggTowerGameProps> = {}) {
 }
 
 const initialState = createInitialState();
+
+function gameFrame() {
+  return screen.getByTestId('egg-tower-frame');
+}
 
 function setStoreGame(overrides: Partial<GameState>) {
   const current = useEggTowerStore.getState().game;
@@ -228,7 +232,7 @@ describe('EggTowerGame', () => {
     });
 
     for (const key of 'KABOOMERANG') {
-      fireEvent.keyDown(window, { key: key.toLowerCase() });
+      fireEvent.keyDown(gameFrame(), { key: key.toLowerCase() });
     }
 
     await waitFor(() =>
@@ -284,7 +288,7 @@ describe('EggTowerGame', () => {
     render(<GameHarness />);
     await waitFor(() => expect(latestStateRef).not.toBeNull());
     for (const key of 'motherload') {
-      fireEvent.keyDown(window, { key });
+      fireEvent.keyDown(gameFrame(), { key });
     }
     await waitFor(() =>
       expect(screen.getByTestId('egg-tower-coins')).toHaveTextContent(
@@ -307,7 +311,7 @@ describe('EggTowerGame', () => {
     );
     await waitFor(() => expect(latestStateRef).not.toBeNull());
     for (const key of 'toobigtofail') {
-      fireEvent.keyDown(window, { key });
+      fireEvent.keyDown(gameFrame(), { key });
     }
     await waitFor(() =>
       expect(latestStateRef?.current.cheats.cheated).toBe(true),
@@ -328,7 +332,7 @@ describe('EggTowerGame', () => {
     );
     await waitFor(() => expect(latestStateRef).not.toBeNull());
     for (const key of 'WHATWEDOINTHESHADOWS') {
-      fireEvent.keyDown(window, { key: key.toLowerCase() });
+      fireEvent.keyDown(gameFrame(), { key: key.toLowerCase() });
     }
     await waitFor(() =>
       expect(latestStateRef?.current.cheats.timeOverride).toBe('midnight'),
@@ -338,7 +342,7 @@ describe('EggTowerGame', () => {
       'announcements.cheatMidnightOn',
     );
     for (const key of 'ITSHIGHNOON') {
-      fireEvent.keyDown(window, { key: key.toLowerCase() });
+      fireEvent.keyDown(gameFrame(), { key: key.toLowerCase() });
     }
     await waitFor(() =>
       expect(latestStateRef?.current.cheats.timeOverride).toBe('noon'),
@@ -347,7 +351,7 @@ describe('EggTowerGame', () => {
       'announcements.cheatNoonOn',
     );
     for (const key of 'ITSHIGHNOON') {
-      fireEvent.keyDown(window, { key: key.toLowerCase() });
+      fireEvent.keyDown(gameFrame(), { key: key.toLowerCase() });
     }
     await waitFor(() =>
       expect(latestStateRef?.current.cheats.timeOverride).toBeNull(),
@@ -365,14 +369,14 @@ describe('EggTowerGame', () => {
       expect(screen.queryByTestId('egg-tower-loading')).toBeNull(),
     );
     await waitFor(() => expect(latestStateRef).not.toBeNull());
-    for (const key of 'redpill') fireEvent.keyDown(window, { key });
+    for (const key of 'redpill') fireEvent.keyDown(gameFrame(), { key });
     await waitFor(() =>
       expect(latestStateRef?.current.cheats.debugPaths).toBe(true),
     );
     expect(screen.getByTestId('egg-tower-announcement')).toHaveTextContent(
       'announcements.cheatRedpillOn',
     );
-    for (const key of 'redpill') fireEvent.keyDown(window, { key });
+    for (const key of 'redpill') fireEvent.keyDown(gameFrame(), { key });
     await waitFor(() =>
       expect(latestStateRef?.current.cheats.debugPaths).toBe(false),
     );
@@ -407,9 +411,20 @@ describe('EggTowerGame', () => {
 
     expect(latestStateRef?.current.worker.target).toEqual({ x: 3, z: 2 });
 
-    fireEvent.keyDown(window, { key: 'w' });
+    fireEvent.keyDown(gameFrame(), { key: 'w' });
     expect(latestStateRef?.current.worker.target).toBeNull();
-    fireEvent.keyUp(window, { key: 'w' });
+    fireEvent.keyUp(gameFrame(), { key: 'w' });
+  });
+
+  it('returns focus to the game when the reset dialog closes', async () => {
+    render(<GameHarness />);
+    await waitFor(() => expect(latestStateRef).not.toBeNull());
+    fireEvent.click(screen.getByTestId('egg-tower-reset'));
+    expect(screen.getByTestId('egg-tower-reset-dialog')).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+
+    expect(gameFrame().contains(document.activeElement)).toBe(true);
   });
 
   it('closes an active side panel when opening the reset dialog', () => {
@@ -426,6 +441,43 @@ describe('EggTowerGame', () => {
     expect(
       screen.queryByTestId('egg-tower-reset-dialog'),
     ).not.toBeInTheDocument();
+  });
+
+  it('ignores gameplay keys dispatched outside the game frame', async () => {
+    render(<GameHarness />);
+    await waitFor(() => expect(latestStateRef).not.toBeNull());
+    for (const key of 'motherload') {
+      fireEvent.keyDown(window, { key });
+    }
+
+    expect(latestStateRef?.current.coins).toBe(50);
+  });
+
+  it('ignores movement keys while a drawer is open', async () => {
+    render(<GameHarness />);
+    await waitFor(() => expect(latestStateRef).not.toBeNull());
+    const workerBefore = latestStateRef?.current.worker;
+    fireEvent.click(screen.getByTestId('egg-tower-overlay-farm'));
+
+    fireEvent.keyDown(gameFrame(), { key: 'w' });
+
+    expect(latestStateRef?.current.worker).toEqual(workerBefore);
+    fireEvent.keyDown(window, { key: 'Escape' });
+    fireEvent.keyUp(gameFrame(), { key: 'w' });
+  });
+
+  it('returns focus to the game when a side panel closes', async () => {
+    render(<GameHarness />);
+    await waitFor(() => expect(latestStateRef).not.toBeNull());
+
+    fireEvent.click(screen.getByTestId('egg-tower-overlay-farm'));
+    const closeButton = screen.getByTestId('egg-tower-overlay-close');
+    closeButton.focus();
+    expect(document.activeElement).toBe(closeButton);
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+
+    expect(gameFrame().contains(document.activeElement)).toBe(true);
   });
 
   it('emits achievement progress for sold eggs but not after cheating', async () => {

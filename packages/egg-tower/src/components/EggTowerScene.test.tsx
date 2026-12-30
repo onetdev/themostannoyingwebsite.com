@@ -173,6 +173,75 @@ describe('EggTowerScene', () => {
     expect(secondCanvas).not.toBe(firstCanvas);
   });
 
+  it('creates a focusable canvas with an accessible role and focus ring', () => {
+    const { container } = renderScene();
+    const canvas = container.querySelector('canvas');
+    expect(canvas).not.toBeNull();
+    expect(canvas?.tabIndex).toBe(0);
+    expect(canvas?.getAttribute('role')).toBe('application');
+    expect(canvas?.getAttribute('aria-label')).toBe('game.canvasLabel');
+    expect(canvas?.className).toContain('focus-visible:outline-2');
+  });
+
+  it('auto-focuses the canvas on first mount when nothing else has focus', () => {
+    document.body.focus();
+    const { container } = renderScene();
+    expect(document.activeElement).toBe(container.querySelector('canvas'));
+  });
+
+  it('does not steal focus from an input the user already reached', () => {
+    const input = document.createElement('input');
+    document.body.append(input);
+    input.focus();
+
+    renderScene();
+
+    expect(document.activeElement).toBe(input);
+    input.remove();
+  });
+
+  it('focuses the canvas on pointer down', () => {
+    const { container } = renderScene();
+    const canvas = container.querySelector('canvas') as HTMLCanvasElement;
+    canvas.blur();
+    expect(document.activeElement).not.toBe(canvas);
+
+    act(() => {
+      canvas.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+    });
+
+    expect(document.activeElement).toBe(canvas);
+  });
+
+  it('keeps focus on the replacement canvas after development recovery', () => {
+    const { container } = renderScene();
+    const firstCanvas = container.querySelector('canvas') as HTMLCanvasElement;
+    firstCanvas.focus();
+
+    act(() => {
+      firstCanvas.dispatchEvent(new Event('webglcontextlost'));
+    });
+
+    const secondCanvas = container.querySelector('canvas');
+    expect(secondCanvas).not.toBe(firstCanvas);
+    expect(document.activeElement).toBe(secondCanvas);
+  });
+
+  it('does not move focus to the replacement canvas when it was not focused', () => {
+    const input = document.createElement('input');
+    document.body.append(input);
+    input.focus();
+
+    const { container } = renderScene();
+    const firstCanvas = container.querySelector('canvas') as HTMLCanvasElement;
+    act(() => {
+      firstCanvas.dispatchEvent(new Event('webglcontextlost'));
+    });
+
+    expect(document.activeElement).toBe(input);
+    input.remove();
+  });
+
   describe('development recovery', () => {
     it('rebuilds the scene on a new canvas when the WebGL context is lost', () => {
       const createFarmScene = jest.mocked(
