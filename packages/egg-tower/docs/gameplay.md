@@ -206,6 +206,10 @@ roles in [`automation.md`](automation.md); HUD/feedback in [`ui.md`](ui.md).
 
 ## Controls
 
+Gameplay keys only apply while focus is inside the game frame (the canvas is
+focused automatically on first load). Tab out of the frame to release the
+keyboard back to the page and its global shortcuts; click the canvas to return.
+
 - `WASD` / arrow keys: move the worker (screen-relative, rotated by the
   current camera yaw).
 - Tap / click the ground: walk to that cell (grid A* pathfinds around live

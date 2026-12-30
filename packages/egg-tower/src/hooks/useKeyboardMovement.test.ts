@@ -38,21 +38,41 @@ function makeStateRef(target: Vec2 | null = null): RefObject<GameState> {
   };
 }
 
-function press(key: string, target?: EventTarget): KeyboardEvent {
+function makeTarget(): {
+  target: HTMLElement;
+  targetRef: RefObject<HTMLElement>;
+} {
+  const target = document.createElement('div');
+  document.body.append(target);
+  return { target, targetRef: { current: target } };
+}
+
+function renderMovement(
+  stateRef: RefObject<GameState>,
+  options: { enabled?: boolean; isBlocked?: () => boolean } = {},
+) {
+  const { target, targetRef } = makeTarget();
+  const rendered = renderHook(() =>
+    useKeyboardMovement(stateRef, { ...options, targetRef }),
+  );
+  return { ...rendered, target, targetRef };
+}
+
+function press(key: string, target: EventTarget): KeyboardEvent {
   const event = new KeyboardEvent('keydown', {
     key,
     bubbles: true,
     cancelable: true,
   });
   act(() => {
-    (target ?? window).dispatchEvent(event);
+    target.dispatchEvent(event);
   });
   return event;
 }
 
-function release(key: string): void {
+function release(key: string, target: EventTarget): void {
   act(() => {
-    window.dispatchEvent(
+    target.dispatchEvent(
       new KeyboardEvent('keyup', { key, bubbles: true, cancelable: true }),
     );
   });
@@ -64,38 +84,42 @@ function move(movementRef: RefObject<GameInput>): Vec2 {
 }
 
 describe('useKeyboardMovement', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
   it('maps w up-screen and s down-screen', () => {
     const stateRef = makeStateRef();
-    const { result } = renderHook(() => useKeyboardMovement(stateRef));
+    const { result, target } = renderMovement(stateRef);
 
-    const event = press('w');
+    const event = press('w', target);
     expect(event.defaultPrevented).toBe(true);
     expect(toScreen(move(result.current)).z).toBeLessThan(-0.9);
 
-    release('w');
+    release('w', target);
     expect(move(result.current)).toEqual({ x: 0, z: 0 });
 
-    press('s');
+    press('s', target);
     expect(toScreen(move(result.current)).z).toBeGreaterThan(0.9);
   });
 
   it('maps a left-screen and d right-screen', () => {
     const stateRef = makeStateRef();
-    const { result } = renderHook(() => useKeyboardMovement(stateRef));
+    const { result, target } = renderMovement(stateRef);
 
-    press('a');
+    press('a', target);
     expect(toScreen(move(result.current)).x).toBeLessThan(-0.9);
-    release('a');
+    release('a', target);
 
-    press('d');
+    press('d', target);
     expect(toScreen(move(result.current)).x).toBeGreaterThan(0.9);
   });
 
   it('is no longer a plain world-axis mapping', () => {
     const stateRef = makeStateRef();
-    const { result } = renderHook(() => useKeyboardMovement(stateRef));
+    const { result, target } = renderMovement(stateRef);
 
-    press('w');
+    press('w', target);
     const up = move(result.current);
     // The pre-yaw table had `w: { x: 0, z: -1 }`. Under the 45 deg yaw the
     // world vector has to be diagonal, and still unit length.
@@ -107,10 +131,10 @@ describe('useKeyboardMovement', () => {
 
   it('combines w + d into an up-right diagonal', () => {
     const stateRef = makeStateRef();
-    const { result } = renderHook(() => useKeyboardMovement(stateRef));
+    const { result, target } = renderMovement(stateRef);
 
-    press('w');
-    press('d');
+    press('w', target);
+    press('d', target);
     const diagonal = move(result.current);
     const screen = toScreen(diagonal);
     // Both screen components must be *substantially* off-axis, not a rounding
@@ -123,7 +147,7 @@ describe('useKeyboardMovement', () => {
 
   it('treats each arrow key exactly like its letter key', () => {
     const stateRef = makeStateRef();
-    const { result } = renderHook(() => useKeyboardMovement(stateRef));
+    const { result, target } = renderMovement(stateRef);
 
     const pairs = [
       ['arrowup', 'w'],
@@ -133,74 +157,85 @@ describe('useKeyboardMovement', () => {
     ] as const;
 
     for (const [arrow, letter] of pairs) {
-      press(letter);
+      press(letter, target);
       const fromLetter = move(result.current);
-      release(letter);
+      release(letter, target);
 
-      press(arrow);
+      press(arrow, target);
       expect(move(result.current)).toEqual(fromLetter);
-      release(arrow);
+      release(arrow, target);
     }
   });
 
   it('points every arrow the right way on screen', () => {
     const stateRef = makeStateRef();
-    const { result } = renderHook(() => useKeyboardMovement(stateRef));
+    const { result, target } = renderMovement(stateRef);
 
-    press('arrowup');
+    press('arrowup', target);
     expect(toScreen(move(result.current)).z).toBeLessThan(0);
-    release('arrowup');
+    release('arrowup', target);
 
-    press('arrowdown');
+    press('arrowdown', target);
     expect(toScreen(move(result.current)).z).toBeGreaterThan(0);
-    release('arrowdown');
+    release('arrowdown', target);
 
-    press('arrowleft');
+    press('arrowleft', target);
     expect(toScreen(move(result.current)).x).toBeLessThan(0);
-    release('arrowleft');
+    release('arrowleft', target);
 
-    press('arrowright');
+    press('arrowright', target);
     expect(toScreen(move(result.current)).x).toBeGreaterThan(0);
   });
 
   it('drops a released key and recomputes from the remaining ones', () => {
     const stateRef = makeStateRef();
-    const { result } = renderHook(() => useKeyboardMovement(stateRef));
+    const { result, target } = renderMovement(stateRef);
 
-    press('d');
+    press('d', target);
     const rightOnly = move(result.current);
-    release('d');
+    release('d', target);
 
-    press('w');
-    press('d');
+    press('w', target);
+    press('d', target);
     expect(move(result.current)).not.toEqual(rightOnly);
 
-    release('w');
+    release('w', target);
     // Only `d`'s contribution may survive, at its exact single-key value.
     expect(move(result.current)).toEqual(rightOnly);
   });
 
+  it('ignores movement keys dispatched outside the game target', () => {
+    const stateRef = makeStateRef();
+    const { result } = renderMovement(stateRef);
+    const outside = document.createElement('input');
+    document.body.append(outside);
+
+    const event = press('w', outside);
+    expect(event.defaultPrevented).toBe(false);
+    expect(move(result.current)).toEqual({ x: 0, z: 0 });
+  });
+
   it('reports no movement and ignores keydown while disabled', () => {
     const stateRef = makeStateRef();
-    const { result } = renderHook(() =>
-      useKeyboardMovement(stateRef, { enabled: false }),
-    );
+    const { result, target } = renderMovement(stateRef, { enabled: false });
 
     expect(move(result.current)).toEqual({ x: 0, z: 0 });
-    const event = press('w');
+    const event = press('w', target);
     expect(event.defaultPrevented).toBe(false);
     expect(move(result.current)).toEqual({ x: 0, z: 0 });
   });
 
   it('clears held keys when disabled mid-hold', () => {
     const stateRef = makeStateRef();
+    const { target } = makeTarget();
+    const targetRef = { current: target };
     const { result, rerender } = renderHook(
       ({ enabled }: { enabled: boolean }) =>
-        useKeyboardMovement(stateRef, { enabled }),
+        useKeyboardMovement(stateRef, { enabled, targetRef }),
       { initialProps: { enabled: true } },
     );
 
-    press('w');
+    press('w', target);
     expect(move(result.current)).not.toEqual({ x: 0, z: 0 });
 
     rerender({ enabled: false });
@@ -211,22 +246,71 @@ describe('useKeyboardMovement', () => {
     const stateRef = makeStateRef();
     const input = document.createElement('input');
     document.body.append(input);
-    const { result } = renderHook(() => useKeyboardMovement(stateRef));
+    const { result, target } = renderMovement(stateRef);
 
-    const event = press('w', input);
+    const event = new KeyboardEvent('keydown', {
+      key: 'w',
+      bubbles: true,
+      cancelable: true,
+    });
+    input.dispatchEvent(event);
+    // The input is not inside the game keyboard target.
     expect(event.defaultPrevented).toBe(false);
     expect(move(result.current)).toEqual({ x: 0, z: 0 });
 
-    input.remove();
+    // An editable control inside the game target is still ignored.
+    const nested = document.createElement('input');
+    target.append(nested);
+    press('w', nested);
+    expect(move(result.current)).toEqual({ x: 0, z: 0 });
+  });
+
+  it('clears held keys when focus leaves the game target', () => {
+    const stateRef = makeStateRef();
+    const { result, target } = renderMovement(stateRef);
+    press('w', target);
+    expect(move(result.current)).not.toEqual({ x: 0, z: 0 });
+
+    act(() => {
+      target.dispatchEvent(
+        new FocusEvent('focusout', {
+          bubbles: true,
+          relatedTarget: document.body,
+        }),
+      );
+    });
+    expect(move(result.current)).toEqual({ x: 0, z: 0 });
+  });
+
+  it('ignores movement while blocked and clears held keys once blocked', () => {
+    const stateRef = makeStateRef();
+    const { target, targetRef } = makeTarget();
+    const { result, rerender } = renderHook(
+      ({ blocked }: { blocked: boolean }) =>
+        useKeyboardMovement(stateRef, {
+          isBlocked: () => blocked,
+          targetRef,
+        }),
+      { initialProps: { blocked: false } },
+    );
+
+    press('w', target);
+    expect(move(result.current)).not.toEqual({ x: 0, z: 0 });
+
+    rerender({ blocked: true });
+    expect(move(result.current)).toEqual({ x: 0, z: 0 });
+
+    press('d', target);
+    expect(move(result.current)).toEqual({ x: 0, z: 0 });
   });
 
   it('clears the worker target when a movement key is pressed', () => {
     const target = { x: 3, z: -4 };
     const stateRef = makeStateRef(target);
-    renderHook(() => useKeyboardMovement(stateRef));
+    const { target: element } = renderMovement(stateRef);
     expect(stateRef.current.worker.target).toEqual(target);
 
-    press('w');
+    press('w', element);
     expect(stateRef.current.worker.target).toBeNull();
   });
 });

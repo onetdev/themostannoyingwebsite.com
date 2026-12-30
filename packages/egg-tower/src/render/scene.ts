@@ -148,6 +148,8 @@ export interface FarmSceneOptions {
   resolvePondFeedLabel?: () => PondFeedLabel;
   /** True while an HTML overlay/modal is open: blocks canvas input. */
   isInputBlocked?: () => boolean;
+  /** Element that owns gameplay keys; defaults to the canvas itself. */
+  keyboardTarget?: HTMLElement;
   /** Seed the island apron/vegetation layout is generated from. */
   islandSeed?: number;
 }
@@ -322,6 +324,7 @@ export function createFarmScene(
   canvas.addEventListener('pointerup', handlePointerUp);
   const cameraControls = bindCameraControls({
     canvas,
+    keyboardTarget: options.keyboardTarget ?? canvas,
     camera: followCamera,
     isEnabled: () => !isInputBlocked(),
   });

@@ -30,6 +30,9 @@ pnpm --filter @maw/egg-tower test
 
 ## Controls
 
+Gameplay keys are scoped to the focused game frame (the canvas is focused on
+load); leaving the frame releases the keyboard back to the page.
+
 - `WASD` / arrow keys: move the worker (screen-relative to the camera yaw).
 - Click the ground: pathfind to that cell (pad clicks pathfind to the pad).
 - Right-drag or `Q` / `E`: rotate the camera 90°. Scroll or `R`/`F` (and

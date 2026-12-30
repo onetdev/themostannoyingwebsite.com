@@ -1,13 +1,15 @@
 'use client';
 
 import { Button } from '@maw/ui-lib';
-import { useEffect, useState } from 'react';
+import { type RefObject, useEffect, useState } from 'react';
 import type { GameState } from '#/game';
 import { useTranslations } from '#/i18n/use-translations';
 import { type GameSpeed, useClockControls } from '#/stores/clock-controls';
 
 export interface DebugMenuProps {
   state: GameState;
+  /** Keyboard owner element; F3 only applies while focus is inside it. */
+  targetRef: RefObject<HTMLElement | null>;
   onToggleWired: () => void;
   onToggleRedpill: () => void;
   onSetTimeOverride: (value: GameState['cheats']['timeOverride']) => void;
@@ -19,6 +21,7 @@ export interface DebugMenuProps {
  */
 export function DebugMenu({
   state,
+  targetRef,
   onToggleWired,
   onToggleRedpill,
   onSetTimeOverride,
@@ -29,15 +32,19 @@ export function DebugMenu({
   const setSpeed = useClockControls((s) => s.setSpeed);
 
   useEffect(() => {
+    const target = targetRef.current;
+    if (!target) {
+      return;
+    }
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'F3') {
         event.preventDefault();
         setIsOpen((open) => !open);
       }
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+    target.addEventListener('keydown', onKeyDown);
+    return () => target.removeEventListener('keydown', onKeyDown);
+  }, [targetRef]);
 
   if (!isOpen) {
     return null;

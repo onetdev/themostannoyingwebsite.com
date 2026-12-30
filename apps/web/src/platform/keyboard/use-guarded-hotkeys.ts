@@ -24,6 +24,12 @@ export function useGuardedHotkeys(hotkeys: GuardedHotkey[]) {
         callback();
       },
       hotkey,
+      options: {
+        // Soft-disable instead of only guarding the callback so shortcuts
+        // owned by an overlay or focused game surface do not call
+        // preventDefault/stopPropagation on keys that belong to them.
+        enabled: () => !hasBlockingOverlay(),
+      },
     })),
   );
 }

@@ -4,9 +4,11 @@ import { type RefObject, useEffect } from 'react';
 import { isEditableTarget } from '#/utils/editable-target';
 
 export interface FullscreenHotkeyOptions {
-  /** The element to request fullscreen on. */
+  /** The element to request fullscreen on (also the keyboard owner). */
   targetRef: RefObject<HTMLElement | null>;
   enabled: boolean;
+  /** Additional dynamic blocker (e.g. an open drawer). */
+  isBlocked?: () => boolean;
   onToggle: () => void;
 }
 
@@ -18,12 +20,18 @@ export interface FullscreenHotkeyOptions {
 export function useFullscreenHotkey({
   targetRef,
   enabled,
+  isBlocked,
   onToggle,
 }: FullscreenHotkeyOptions): void {
   useEffect(() => {
+    const target = targetRef.current;
+    if (!target) {
+      return;
+    }
     const onKeyDown = (event: KeyboardEvent) => {
       if (
         !enabled ||
+        isBlocked?.() ||
         event.metaKey ||
         event.ctrlKey ||
         event.altKey ||
@@ -33,9 +41,8 @@ export function useFullscreenHotkey({
       ) {
         return;
       }
-      const target = targetRef.current;
       if (
-        target?.requestFullscreen === undefined ||
+        target.requestFullscreen === undefined ||
         (typeof document !== 'undefined' &&
           document.fullscreenEnabled === false)
       ) {
@@ -44,7 +51,7 @@ export function useFullscreenHotkey({
       event.preventDefault();
       onToggle();
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [enabled, onToggle, targetRef]);
+    target.addEventListener('keydown', onKeyDown);
+    return () => target.removeEventListener('keydown', onKeyDown);
+  }, [enabled, isBlocked, onToggle, targetRef]);
 }

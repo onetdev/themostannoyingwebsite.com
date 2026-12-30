@@ -9,9 +9,12 @@ const BLOCKING_OVERLAY_SELECTOR = [
   '[role="listbox"]',
 ].join(',');
 
+const KEYBOARD_OWNER_SELECTOR = '[data-keyboard-owner]';
+
 /**
- * Overlays that own the keyboard. Global shortcuts must stay out of their way
- * so `/` or `G H` cannot fire behind an open dialog, menu, or the shorts feed.
+ * Overlays and embedded surfaces that own the keyboard. Global shortcuts must
+ * stay out of their way so `/` or `G H` cannot fire behind an open dialog,
+ * menu, shorts feed, or the focused game canvas/frame.
  */
 export function hasBlockingOverlay(): boolean {
   if (typeof document === 'undefined') {
@@ -19,6 +22,11 @@ export function hasBlockingOverlay(): boolean {
   }
 
   if (document.body.dataset.shortsPlayer === 'true') {
+    return true;
+  }
+
+  const active = document.activeElement;
+  if (active instanceof Element && active.closest(KEYBOARD_OWNER_SELECTOR)) {
     return true;
   }
 

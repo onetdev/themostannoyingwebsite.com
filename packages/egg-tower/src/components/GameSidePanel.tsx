@@ -1,7 +1,13 @@
 'use client';
 
 import { Icon } from '@maw/ui-lib';
-import { useEffect, useState } from 'react';
+import {
+  type RefObject,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { type GameState, getGoalStatus, type LoanOfferId } from '#/game';
 import type { AutomationId } from '#/game/progression';
 import { useTranslations } from '#/i18n/use-translations';
@@ -9,6 +15,7 @@ import {
   DEFAULT_MUSIC_VOLUME,
   DEFAULT_SFX_VOLUME,
 } from '#/stores/volume-settings';
+import { restoreGameFocus } from '#/utils/game-focus';
 import {
   GameInfoPanel,
   OVERLAY_PANELS,
@@ -25,6 +32,8 @@ interface GameOverlaysProps {
   onReset: () => void;
   /** Reports drawer open/close so the shell can block canvas input. */
   onOverlayOpenChange?: (isOpen: boolean) => void;
+  /** Keyboard owner frame; focus returns to the canvas when a drawer closes. */
+  keyboardTargetRef?: RefObject<HTMLElement | null>;
   onTakeLoan: (offerId: LoanOfferId) => void;
   onRepayLoan: (offerId: LoanOfferId, amount?: number) => void;
   onFireEmployee: (id: AutomationId) => void;
@@ -49,6 +58,7 @@ export function GameSidePanel({
   onToggleSound,
   onReset,
   onOverlayOpenChange,
+  keyboardTargetRef,
   onTakeLoan,
   onRepayLoan,
   onFireEmployee,
@@ -63,9 +73,24 @@ export function GameSidePanel({
   const t = useTranslations();
   const [activePanel, setActivePanel] = useState<OverlayPanelId | null>(null);
 
+  const closePanel = useCallback(() => {
+    setActivePanel(null);
+  }, []);
+
   useEffect(() => {
     onOverlayOpenChange?.(activePanel !== null);
   }, [activePanel, onOverlayOpenChange]);
+
+  // Return focus to the canvas after the drawer closes so gameplay keys keep
+  // working without requiring another click.
+  const wasOpenRef = useRef(false);
+  useEffect(() => {
+    const wasOpen = wasOpenRef.current;
+    wasOpenRef.current = activePanel !== null;
+    if (wasOpen && activePanel === null) {
+      restoreGameFocus(keyboardTargetRef?.current ?? null);
+    }
+  }, [activePanel, keyboardTargetRef]);
 
   useEffect(() => {
     if (!activePanel) {
@@ -73,12 +98,13 @@ export function GameSidePanel({
     }
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        setActivePanel(null);
+        event.preventDefault();
+        closePanel();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activePanel]);
+  }, [activePanel, closePanel]);
 
   const titleOf = (panel: OverlayPanelId) =>
     overlayPanelTitle(panel, (key) => t(key as never));
@@ -100,7 +126,7 @@ export function GameSidePanel({
               aria-expanded={isOpen}
               aria-label={titleOf(id)}
               title={titleOf(id)}
-              onClick={() => setActivePanel(isOpen ? null : id)}
+              onClick={() => (isOpen ? closePanel() : setActivePanel(id))}
               data-testid={`egg-tower-overlay-${id}`}
               className={`bg-background/85 hover:bg-background relative flex size-8 items-center justify-center rounded-lg border shadow-sm backdrop-blur-sm transition-colors sm:size-9 ${
                 isOpen ? 'border-primary text-primary' : 'text-foreground'
@@ -170,7 +196,7 @@ export function GameSidePanel({
             </span>
             <button
               type="button"
-              onClick={() => setActivePanel(null)}
+              onClick={closePanel}
               aria-label={t('game.closeOverlay')}
               data-testid="egg-tower-overlay-close"
               className="text-muted-foreground hover:text-foreground flex size-6 shrink-0 items-center justify-center rounded-md text-xs"

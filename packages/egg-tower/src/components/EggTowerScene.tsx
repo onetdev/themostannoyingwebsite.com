@@ -11,12 +11,15 @@ import {
   type StationTitleResolver,
 } from '#/render/scene';
 import { useClockControls } from '#/stores/clock-controls';
+import { focusGameCanvas, focusGameCanvasIfIdle } from '#/utils/game-focus';
 
 export interface EggTowerSceneProps {
   stateRef: RefObject<GameState>;
   movementRef: RefObject<GameInput>;
   /** True while an HTML overlay/modal is open: blocks canvas input. */
   isInputBlocked?: () => boolean;
+  /** Keyboard owner element (the game frame); keyboard input is scoped to it. */
+  keyboardTargetRef?: RefObject<HTMLElement | null>;
   onPick: (point: Vec2) => void;
   onFallback: () => void;
   resolveStationTitle: StationTitleResolver;
@@ -54,6 +57,7 @@ export function EggTowerScene({
   stateRef,
   movementRef,
   isInputBlocked,
+  keyboardTargetRef,
   onPick,
   onFallback,
   resolveStationTitle,
@@ -121,7 +125,7 @@ export function EggTowerScene({
   // The scene is created once; station labels resolve through a ref so
   // translation updates don't tear down WebGL. `generation` is the deliberate
   // rebuild trigger: bumping it mounts a fresh canvas and WebGL context.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: generation is the rebuild trigger
+  // biome-ignore lint/correctness/useExhaustiveDependencies: generation is the rebuild trigger; keyboardTargetRef is stable
   useEffect(() => {
     const container = containerRef.current;
     if (!container) {
@@ -129,9 +133,15 @@ export function EggTowerScene({
     }
     // A brand-new canvas per scene instance: remounts (Fast Refresh, HMR,
     // StrictMode) must not reuse a canvas whose WebGL context was released.
+    const previousCanvas = container.querySelector('canvas');
+    const hadCanvasFocus =
+      previousCanvas instanceof HTMLCanvasElement &&
+      document.activeElement === previousCanvas;
     const canvas = document.createElement('canvas');
-    canvas.className = 'block size-full touch-none';
-    canvas.setAttribute('role', 'img');
+    canvas.className =
+      'block size-full touch-none outline-none focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-[-2px]';
+    canvas.tabIndex = 0;
+    canvas.setAttribute('role', 'application');
     canvas.setAttribute('aria-label', handlersRef.current.canvasLabel);
     container.replaceChildren(canvas);
 
@@ -144,10 +154,17 @@ export function EggTowerScene({
           handlersRef.current.resolveStationTitle(station),
         resolvePondFeedLabel: () => handlersRef.current.feedLabel,
         isInputBlocked: () => handlersRef.current.isInputBlocked?.() === true,
+        keyboardTarget: keyboardTargetRef?.current ?? canvas,
       });
     } catch {
       handlersRef.current.onFallback();
       return;
+    }
+
+    if (hadCanvasFocus) {
+      focusGameCanvas(canvas);
+    } else if (!previousCanvas) {
+      focusGameCanvasIfIdle(canvas);
     }
 
     let rafId = 0;
@@ -170,7 +187,11 @@ export function EggTowerScene({
         requestRecovery();
       }
     };
+    const handleCanvasPointerDown = () => {
+      focusGameCanvas(canvas);
+    };
     canvas.addEventListener('webglcontextlost', handleContextLost);
+    canvas.addEventListener('pointerdown', handleCanvasPointerDown);
 
     const handleVisibility = () => {
       isHidden = document.hidden;
@@ -250,9 +271,10 @@ export function EggTowerScene({
       window.removeEventListener('resize', resize);
       document.removeEventListener('visibilitychange', handleVisibility);
       canvas.removeEventListener('webglcontextlost', handleContextLost);
+      canvas.removeEventListener('pointerdown', handleCanvasPointerDown);
       scene?.destroy();
     };
-  }, [stateRef, movementRef, generation]);
+  }, [stateRef, movementRef, generation, keyboardTargetRef]);
 
   return <div ref={containerRef} className="size-full" />;
 }

@@ -6,13 +6,17 @@ import type { FollowCamera } from '#/render/camera/follow-camera';
  *  - Q / E and right-drag left/right rotate the camera by 90°;
  *  - R / PageUp and F / PageDown and the scroll wheel zoom the frustum.
  *
- * Pointer picking and keyboard movement live elsewhere. Every handler returns
- * early when disabled (an HTML overlay/modal is open), which implements the
- * input-priority rule for the 3D canvas.
+ * Pointer picking and keyboard movement live elsewhere. Keyboard handlers are
+ * scoped to the keyboard-owning game surface so keys never fire while focus is
+ * outside the game. Every handler returns early when disabled (an HTML
+ * overlay/modal is open), which implements the input-priority rule for the 3D
+ * canvas.
  */
 
 export interface CameraControlsOptions {
   canvas: HTMLCanvasElement;
+  /** Element that owns gameplay keys (the game frame, or the canvas). */
+  keyboardTarget: HTMLElement;
   camera: FollowCamera;
   /** When false, all handlers are ignored (e.g. overlay or modal is open). */
   isEnabled: () => boolean;
@@ -44,6 +48,7 @@ const ZOOM_OUT_KEYS = new Set(['f', 'pagedown']);
 
 export function bindCameraControls({
   canvas,
+  keyboardTarget,
   camera,
   isEnabled,
 }: CameraControlsOptions): CameraControls {
@@ -97,7 +102,13 @@ export function bindCameraControls({
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
-    if (!isEnabled() || event.repeat || event.metaKey || event.ctrlKey) {
+    if (
+      !isEnabled() ||
+      event.repeat ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.altKey
+    ) {
       return;
     }
     const key = event.key.toLowerCase();
@@ -122,7 +133,7 @@ export function bindCameraControls({
   canvas.addEventListener('pointercancel', onPointerUp);
   canvas.addEventListener('contextmenu', onContextMenu);
   canvas.addEventListener('wheel', onWheel, { passive: false });
-  window.addEventListener('keydown', onKeyDown);
+  keyboardTarget.addEventListener('keydown', onKeyDown);
 
   return {
     dispose() {
@@ -132,7 +143,7 @@ export function bindCameraControls({
       canvas.removeEventListener('pointercancel', onPointerUp);
       canvas.removeEventListener('contextmenu', onContextMenu);
       canvas.removeEventListener('wheel', onWheel);
-      window.removeEventListener('keydown', onKeyDown);
+      keyboardTarget.removeEventListener('keydown', onKeyDown);
     },
   };
 }

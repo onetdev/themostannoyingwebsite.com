@@ -1,6 +1,6 @@
 'use client';
 
-import { type RefObject, useEffect, useRef } from 'react';
+import { type RefObject, useCallback, useEffect, useRef } from 'react';
 import type { GameInput, GameState, Vec2 } from '#/game';
 import { getCameraYaw } from '#/render/camera/camera-state';
 import { isEditableTarget } from '#/utils/editable-target';
@@ -44,34 +44,57 @@ const SCREEN_DIRECTIONS: Record<string, Vec2> = {
 export interface KeyboardMovementOptions {
   /** When false, held keys are cleared and new movement input is ignored. */
   enabled?: boolean;
+  /** Additional dynamic blocker (e.g. an open drawer or modal). */
+  isBlocked?: () => boolean;
+  /** Keyboard owner element; movement keys only apply while focus is inside it. */
+  targetRef: RefObject<HTMLElement | null>;
 }
 
 export function useKeyboardMovement(
   stateRef: RefObject<GameState>,
-  options: KeyboardMovementOptions = {},
+  options: KeyboardMovementOptions,
 ): RefObject<GameInput> {
   const enabled = options.enabled ?? true;
   const movementRef = useRef<GameInput>({ move: { x: 0, z: 0 } });
   const keysRef = useRef(new Set<string>());
 
-  useEffect(() => {
-    const updateMovement = () => {
-      let screenX = 0;
-      let screenZ = 0;
-      for (const key of keysRef.current) {
-        const direction = SCREEN_DIRECTIONS[key];
-        if (direction) {
-          screenX += direction.x;
-          screenZ += direction.z;
-        }
+  const updateMovement = useCallback(() => {
+    let screenX = 0;
+    let screenZ = 0;
+    for (const key of keysRef.current) {
+      const direction = SCREEN_DIRECTIONS[key];
+      if (direction) {
+        screenX += direction.x;
+        screenZ += direction.z;
       }
-      const move = screenToWorld({ x: screenX, z: screenZ });
-      movementRef.current = { move };
-    };
+    }
+    const move = screenToWorld({ x: screenX, z: screenZ });
+    movementRef.current = { move };
+  }, []);
+
+  const clearKeys = useCallback(() => {
+    keysRef.current.clear();
+    updateMovement();
+  }, [updateMovement]);
+
+  const isBlocked = options.isBlocked;
+  const isBlockedRef = useRef(isBlocked);
+  isBlockedRef.current = isBlocked;
+
+  useEffect(() => {
+    if (isBlocked?.()) {
+      clearKeys();
+      return;
+    }
+    const target = options.targetRef.current;
+    if (!target) {
+      return;
+    }
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (
         !enabled ||
+        isBlockedRef.current?.() ||
         isEditableTarget(event.target) ||
         event.metaKey ||
         event.ctrlKey ||
@@ -100,25 +123,36 @@ export function useKeyboardMovement(
       }
     };
 
-    const onBlur = () => {
-      keysRef.current.clear();
-      updateMovement();
+    const onFocusOut = (event: FocusEvent) => {
+      const next = event.relatedTarget;
+      if (next instanceof Node && target.contains(next)) {
+        return;
+      }
+      clearKeys();
     };
 
     if (!enabled) {
-      keysRef.current.clear();
-      updateMovement();
+      clearKeys();
       return;
     }
-    window.addEventListener('keydown', onKeyDown);
-    window.addEventListener('keyup', onKeyUp);
-    window.addEventListener('blur', onBlur);
+    target.addEventListener('keydown', onKeyDown);
+    target.addEventListener('keyup', onKeyUp);
+    target.addEventListener('focusout', onFocusOut);
+    window.addEventListener('blur', clearKeys);
     return () => {
-      window.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener('keyup', onKeyUp);
-      window.removeEventListener('blur', onBlur);
+      target.removeEventListener('keydown', onKeyDown);
+      target.removeEventListener('keyup', onKeyUp);
+      target.removeEventListener('focusout', onFocusOut);
+      window.removeEventListener('blur', clearKeys);
     };
-  }, [stateRef, enabled]);
+  }, [
+    stateRef,
+    enabled,
+    options.targetRef,
+    isBlocked,
+    updateMovement,
+    clearKeys,
+  ]);
 
   return movementRef;
 }
