@@ -1,4 +1,5 @@
 import { renderConfig } from '#/config';
+import type { PickupTruckState } from '#/game/types';
 import { CUSTOMER_ROAD } from './road-layout';
 
 export interface CarState {
@@ -86,10 +87,7 @@ export function rerollCarState(
     // Enter at the entry edge opposite the travel direction, on the road.
     x: getCarEntryX(nextDirection, span),
     direction: nextDirection,
-    speed:
-      renderConfig.traffic.minSpeed +
-      (renderConfig.traffic.maxSpeed - renderConfig.traffic.minSpeed) *
-        random(),
+    speed: renderConfig.traffic.speed,
     delay:
       renderConfig.traffic.minDelay +
       (renderConfig.traffic.maxDelay - renderConfig.traffic.minDelay) *
@@ -98,4 +96,161 @@ export function rerollCarState(
       Math.floor(random() * renderConfig.traffic.carColorCount) %
       renderConfig.traffic.carColorCount,
   };
+}
+
+/** Truck visual body half-extents (length axis along its forward vector). */
+const TRUCK_HALF_W = 0.63;
+const TRUCK_HALF_L = 1.25;
+
+export interface LaneBlocker {
+  minX: number;
+  maxX: number;
+}
+
+/** Rotated truck footprint half-extents along world X and Z. */
+function truckHalfExtents(facing: number): { hx: number; hz: number } {
+  const sin = Math.abs(Math.sin(facing));
+  const cos = Math.abs(Math.cos(facing));
+  return {
+    hx: TRUCK_HALF_W * cos + TRUCK_HALF_L * sin,
+    hz: TRUCK_HALF_W * sin + TRUCK_HALF_L * cos,
+  };
+}
+
+/**
+ * X interval occupied by the pickup truck on the given traffic lane's Z band
+ * (`1` = eastbound south lane, `-1` = westbound north lane). Cars on that lane
+ * treat it as a non-passable leader. Null when the truck is away, parked in
+ * the yard, or clear of this lane's Z band.
+ */
+export function getTruckLaneBlocker(
+  truck: Pick<PickupTruckState, 'phase' | 'x' | 'z' | 'facing' | 'routeLeg'>,
+  laneDirection: 1 | -1,
+): LaneBlocker | null {
+  if (truck.phase === 'away') {
+    return null;
+  }
+  const { hx, hz } = truckHalfExtents(truck.facing);
+  if (truck.phase !== 'arriving' || truck.routeLeg !== 'reverse') {
+    const laneZ = getCarLaneZ(laneDirection);
+    const carHalf = renderConfig.traffic.carWidth / 2;
+    // Lane is only blocked when the truck body meaningfully overlaps its band.
+    const overlap =
+      Math.min(truck.z + hz, laneZ + carHalf) -
+      Math.max(truck.z - hz, laneZ - carHalf);
+    if (overlap <= carHalf * 0.2) {
+      return null;
+    }
+  }
+  const margin = renderConfig.traffic.truckBlockerMargin;
+  return { minX: truck.x - hx - margin, maxX: truck.x + hx + margin };
+}
+
+/** Bumper-to-bumper gap from a leader's centre (or interval) to a follower. */
+function gapToRearEdge(
+  rearEdgeX: number,
+  followerX: number,
+  direction: 1 | -1,
+): number {
+  const carHalf = renderConfig.traffic.carLength / 2;
+  // Distance from follower's front bumper to the leader's rear edge.
+  return (rearEdgeX - followerX) * direction - carHalf;
+}
+
+/** Car bumper-to-bumper gap behind a leader car's centre position. */
+export function getCarGap(
+  leaderX: number,
+  followerX: number,
+  direction: 1 | -1,
+): number {
+  const centreGap = (leaderX - followerX) * direction;
+  return centreGap - renderConfig.traffic.carLength;
+}
+
+/**
+ * Free-flow speed when the leader is far, linearly eased down to a full stop
+ * at `followMinGap` so cars never overlap or pass through one another.
+ */
+export function getFollowSpeed(gap: number): number {
+  const { followMinGap, followStopBuffer, followComfortGap, speed } =
+    renderConfig.traffic;
+  if (gap <= followMinGap + followStopBuffer) {
+    return 0;
+  }
+  if (gap >= followComfortGap) {
+    return speed;
+  }
+  const t = (gap - followMinGap) / (followComfortGap - followMinGap);
+  return speed * t;
+}
+
+/**
+ * Effective speed for the car at `selfIndex` given all pool cars, the `active`
+ * spawn mask and any truck obstacle on its lane: slows/stops behind the nearest
+ * active same-direction leader. Inactive cars and opposite lanes are ignored.
+ */
+export function resolveCarSpeed(
+  cars: readonly Pick<CarState, 'x' | 'direction'>[],
+  active: readonly boolean[],
+  selfIndex: number,
+  truckBlocker: LaneBlocker | null = null,
+): number {
+  const self = cars[selfIndex];
+  if (!self || active[selfIndex] !== true) {
+    return 0;
+  }
+  let nearestGap = Number.POSITIVE_INFINITY;
+  cars.forEach((other, index) => {
+    if (index === selfIndex || active[index] !== true) {
+      return;
+    }
+    if (other.direction !== self.direction) {
+      return;
+    }
+    const along = (other.x - self.x) * self.direction;
+    if (along <= 0.01) {
+      return;
+    }
+    nearestGap = Math.min(
+      nearestGap,
+      getCarGap(other.x, self.x, self.direction),
+    );
+  });
+  if (truckBlocker) {
+    // Ignore blockers the car has already passed or is inside of.
+    const rearEdge = self.direction > 0 ? truckBlocker.minX : truckBlocker.maxX;
+    const gap = gapToRearEdge(rearEdge, self.x, self.direction);
+    const isApproaching = (rearEdge - self.x) * self.direction > 0.01;
+    if (isApproaching) {
+      nearestGap = Math.min(nearestGap, gap);
+    }
+  }
+  return getFollowSpeed(nearestGap);
+}
+
+/**
+ * True when a car can activate at `selfIndex` without spawning on top of an
+ * already-active same-lane car. Callers must evaluate candidates in index
+ * order (updating `active` as each activates) so two simultaneous arrivals
+ * never defer to each other in a deadlock.
+ */
+export function isCarEntryClear(
+  cars: readonly Pick<CarState, 'x' | 'direction'>[],
+  active: readonly boolean[],
+  selfIndex: number,
+): boolean {
+  const self = cars[selfIndex];
+  if (!self) {
+    return false;
+  }
+  const { carLength, followComfortGap } = renderConfig.traffic;
+  return cars.every((other, index) => {
+    if (index === selfIndex || active[index] !== true) {
+      return true;
+    }
+    if (other.direction !== self.direction) {
+      return true;
+    }
+    return Math.abs(other.x - self.x) >= carLength + followComfortGap;
+  });
 }

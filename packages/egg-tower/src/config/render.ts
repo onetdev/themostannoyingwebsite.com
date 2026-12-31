@@ -64,8 +64,19 @@ export const renderConfig = {
   traffic: {
     carColorCount: 5,
     carPoolSize: 4,
-    minSpeed: 2.4,
-    maxSpeed: 4.4,
+    /** Fixed free-flow speed shared by every ambient car. */
+    speed: 3.4,
+    /** Body box dimensions used for bumper-to-bumper following gaps. */
+    carLength: 1.6,
+    carWidth: 0.82,
+    /** Bumper gap at or below which a follower stops completely. */
+    followMinGap: 1.2,
+    /** Extra cushion stopping band so queues settle at 0 instead of creeping. */
+    followStopBuffer: 0.08,
+    /** Bumper gap at or above which a follower cruises at full speed. */
+    followComfortGap: 3.5,
+    /** Small safety margin around the truck's blocking footprint. */
+    truckBlockerMargin: 0.15,
     minDelay: 0.6,
     maxDelay: 3.5,
     /** Half car length inset from the road end so cars stay on the island. */

@@ -5,8 +5,10 @@ import { registerBillboard } from '#/render/camera/camera-state';
 import { createLabelCanvas, createSpriteMesh } from '#/render/core/draw-sprite';
 import {
   createGroupOpacityFader,
+  createShadowBlob,
   type GroupOpacityFader,
   getCustomerFadeOpacity,
+  type ShadowBlob,
 } from '#/render/core/fade';
 import { addMesh } from '#/render/core/mesh';
 import {
@@ -38,6 +40,7 @@ export interface CustomerView {
   orderSprite: ReturnType<typeof createCanvasSprite>;
   orderLabel: ReturnType<typeof createLabelCanvas>;
   fader: GroupOpacityFader;
+  shadowBlob: ShadowBlob;
 }
 
 export interface CustomerPool {
@@ -135,6 +138,7 @@ export function createCustomerPool(world: FarmWorld): CustomerPool {
       orderSprite,
       orderLabel,
       fader: createGroupOpacityFader(),
+      shadowBlob: createShadowBlob(group, 1.1, 1.1),
     });
   }
 
@@ -157,6 +161,7 @@ export function syncCustomers(pool: CustomerPool, state: GameState) {
     const alpha = getCustomerFadeOpacity(customer, state.islandSeed);
     view.group.visible = alpha > 0;
     view.fader(view.group, alpha);
+    view.shadowBlob.setOpacity(alpha);
     view.group.position.set(customer.x, 0, customer.z);
     view.group.rotation.y = customer.facing;
     const isLeaving = customer.phase === 'leaving';

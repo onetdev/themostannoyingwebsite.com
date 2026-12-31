@@ -366,7 +366,7 @@ export function createFarmScene(
       const cameraYaw = getCameraYaw();
       spawnSalePopups(salePopups, events, next.elapsed, cameraYaw);
       updateSalePopups(salePopups, next.elapsed, cameraYaw);
-      updateTraffic(world, traffic, deltaSeconds);
+      updateTraffic(world, traffic, deltaSeconds, next.truck);
       updateStaticEnvironment(environment, {
         gateOpen: getGateOpenAmount(next),
       });

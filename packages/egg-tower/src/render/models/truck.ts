@@ -11,7 +11,9 @@ import {
 } from '#/game/progression';
 import {
   createGroupOpacityFader,
+  createShadowBlob,
   type GroupOpacityFader,
+  type ShadowBlob,
 } from '#/render/core/fade';
 import { addMesh } from '#/render/core/mesh';
 import {
@@ -46,6 +48,7 @@ export interface TruckView {
   departure: ProgressBar;
   visible: boolean;
   fader: GroupOpacityFader;
+  shadowBlob: ShadowBlob;
 }
 
 function addWheel(
@@ -204,6 +207,7 @@ export function createTruckView(world: FarmWorld): TruckView {
     departure,
     visible: false,
     fader: createGroupOpacityFader(),
+    shadowBlob: createShadowBlob(root, 2.0, 3.4),
   };
 }
 
@@ -218,6 +222,7 @@ export function syncTruck(view: TruckView, state: GameState): void {
   view.root.visible = show;
   view.visible = show;
   if (!show) {
+    view.shadowBlob.setOpacity(0);
     return;
   }
   view.root.position.set(truck.x, 0, truck.z);
@@ -250,6 +255,7 @@ export function syncTruck(view: TruckView, state: GameState): void {
   });
 
   view.fader(view.root, opacity);
+  view.shadowBlob.setOpacity(opacity);
 
   // Loading progress bar appears while parked/loading; flashes full as the
   // bed fills up before the truck drives off. A departure countdown bar drains

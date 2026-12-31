@@ -1,8 +1,11 @@
 import * as THREE from 'three';
 import { renderConfig } from '#/config';
+import type { PickupTruckState } from '#/game/types';
 import {
   createGroupOpacityFader,
+  createShadowBlob,
   type GroupOpacityFader,
+  type ShadowBlob,
 } from '#/render/core/fade';
 import type { ColorKey, Materials } from '#/render/core/materials';
 import { addMesh } from '#/render/core/mesh';
@@ -12,8 +15,11 @@ import {
   type CarState,
   getCarLaneZ,
   getCarOpacity,
+  getTruckLaneBlocker,
   isCarAtExit,
+  isCarEntryClear,
   rerollCarState,
+  resolveCarSpeed,
 } from '#/render/core/traffic-layout';
 import type { FarmWorld } from '#/render/core/world';
 
@@ -23,6 +29,8 @@ export interface CarView {
   state: CarState;
   wheels: THREE.Object3D[];
   fader: GroupOpacityFader;
+  shadowBlob: ShadowBlob;
+  wheelPhase: number;
 }
 
 export interface Traffic {
@@ -121,66 +129,113 @@ export function createTraffic(
   const span = getCustomerRoadSpan(world.islandSeed);
   const cars: CarView[] = [];
   const inset = renderConfig.traffic.edgeInset;
-  for (let index = 0; index < renderConfig.traffic.carPoolSize; index += 1) {
+  const count = renderConfig.traffic.carPoolSize;
+  for (let index = 0; index < count; index += 1) {
     const built = buildCar(world);
     const state = rerollCarState(random, span);
-    // Stagger initial cars along the road so they do not all overlap.
+    // Evenly spaced initial positions so the pool never starts overlapped.
     state.x =
-      span.minX + inset + random() * (span.maxX - span.minX - inset * 2);
+      span.minX +
+      inset +
+      ((index + 0.5) / count) * (span.maxX - span.minX - inset * 2);
     state.delay = index * 0.4 * random();
-    const view: CarView = { ...built, state, fader: createGroupOpacityFader() };
+    const view: CarView = {
+      ...built,
+      state,
+      fader: createGroupOpacityFader(),
+      shadowBlob: createShadowBlob(built.root, 2.3, 1.3),
+      wheelPhase: 0,
+    };
     applyCarColor(world.materials, view);
     cars.push(view);
   }
   return { cars };
 }
 
-function syncCarTransform(
-  world: FarmWorld,
-  car: CarView,
-  dt: number,
-  random: () => number,
-): void {
+function hideCar(car: CarView): void {
+  car.root.visible = false;
+  car.fader(car.root, 0);
+  car.shadowBlob.setOpacity(0);
+}
+
+function syncCarOpacity(world: FarmWorld, car: CarView): void {
   const span = getCustomerRoadSpan(world.islandSeed);
-  if (car.state.delay > 0) {
-    car.state.delay -= dt;
-    car.root.visible = false;
-    car.fader(car.root, 0);
-    return;
-  }
-  car.state.x = advanceCarX({
-    x: car.state.x,
-    direction: car.state.direction,
-    speed: car.state.speed,
-    dt,
-  });
-  if (isCarAtExit(car.state, span)) {
-    // Fully transparent at the exit edge: re-enter from the other side.
-    car.state = rerollCarState(random, span);
-    applyCarColor(world.materials, car);
-    car.root.position.set(car.state.x, 0, getCarLaneZ(car.state.direction));
-    car.root.visible = false;
-    car.fader(car.root, 0);
-    return;
-  }
   const opacity = getCarOpacity(car.state, span);
   car.root.visible = opacity > 0;
   car.fader(car.root, opacity);
-  car.root.position.set(car.state.x, 0, getCarLaneZ(car.state.direction));
-  car.root.rotation.y = car.state.direction > 0 ? 0 : Math.PI;
-  const spin = car.state.x * 2.4;
-  for (const wheel of car.wheels) {
-    wheel.rotation.x = Math.PI / 2 + spin;
-  }
+  car.shadowBlob.setOpacity(opacity);
 }
 
+function syncCarVisuals(world: FarmWorld, car: CarView): void {
+  car.root.visible = true;
+  car.root.position.set(car.state.x, 0, getCarLaneZ(car.state.direction));
+  car.root.rotation.y = car.state.direction > 0 ? 0 : Math.PI;
+  for (const wheel of car.wheels) {
+    wheel.rotation.x = Math.PI / 2 + car.wheelPhase;
+  }
+  applyCarColor(world.materials, car);
+}
+
+function syncCarTransform(world: FarmWorld, car: CarView): void {
+  syncCarVisuals(world, car);
+  syncCarOpacity(world, car);
+}
+
+/**
+ * Advances all ambient cars sequentially: lane-mates follow the nearest
+ * active leader (slowing or stopping so they never overlap) and yield to the
+ * pickup truck's lane footprint. Entry candidates activate in index order
+ * against an explicit `active` mask so simultaneous arrivals never deadlock.
+ */
 export function updateTraffic(
   world: FarmWorld,
   traffic: Traffic,
   dt: number,
-  random: () => number = Math.random,
+  truck?: PickupTruckState,
 ): void {
-  for (const car of traffic.cars) {
-    syncCarTransform(world, car, dt, random);
-  }
+  const span = getCustomerRoadSpan(world.islandSeed);
+  const cars = traffic.cars;
+  const active = cars.map((car) => car.state.delay <= 0);
+  const westBlocker = truck ? getTruckLaneBlocker(truck, -1) : null;
+  const eastBlocker = truck ? getTruckLaneBlocker(truck, 1) : null;
+
+  cars.forEach((car, index) => {
+    if (!active[index]) {
+      car.state.delay -= dt;
+      if (car.state.delay <= 0) {
+        const states = cars.map((other) => other.state);
+        if (isCarEntryClear(states, active, index)) {
+          active[index] = true;
+          car.state.delay = 0;
+        } else {
+          car.state.delay = renderConfig.traffic.minDelay * 0.3;
+          hideCar(car);
+          return;
+        }
+      } else {
+        hideCar(car);
+        return;
+      }
+    }
+
+    const states = cars.map((other) => other.state);
+    const state = car.state;
+    const blocker = state.direction < 0 ? westBlocker : eastBlocker;
+    const effectiveSpeed = resolveCarSpeed(states, active, index, blocker);
+    car.wheelPhase += effectiveSpeed * dt * 2.4;
+    state.x = advanceCarX({
+      x: state.x,
+      direction: state.direction,
+      speed: effectiveSpeed,
+      dt,
+    });
+    if (isCarAtExit(state, span)) {
+      // Fully transparent at the exit edge: re-enter from the other side.
+      car.state = rerollCarState(Math.random, span);
+      active[index] = false;
+      hideCar(car);
+      return;
+    }
+    syncCarTransform(world, car);
+  });
 }

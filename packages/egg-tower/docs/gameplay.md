@@ -136,9 +136,10 @@ roles in [`automation.md`](automation.md); HUD/feedback in [`ui.md`](ui.md).
   by `dt / patience`; at anger `1` they leave angry.
 - Served and angry customers walk right toward the exit (fading out over the
   last stretch before it) and are removed once they reach it. Ambient cars
-  likewise enter/exit inside the road ends with a fade instead of wrapping or
-  driving past the island edge. Customers wait at the crosswalk while the truck
-  moves.
+  enter/exit inside the road ends with a fade, drive at one fixed speed, follow
+  slower lane-mates (braking to a stop rather than overlapping) and yield to the
+  pickup truck's lane while it is on the road. Customers wait at the crosswalk
+  while the truck moves.
 - Star customers (`starChance`, boosted during an active marketing campaign)
   pay `2×` the sale value.
 - **Orders:** customers only request goods whose producing building exists

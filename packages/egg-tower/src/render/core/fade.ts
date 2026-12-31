@@ -33,12 +33,119 @@ export function getCustomerFadeOpacity(
 
 export type GroupOpacityFader = (root: THREE.Object3D, alpha: number) => void;
 
+/** UserData flag marking non-fading helper meshes (e.g. shadow decals). */
+export const SKIP_GROUP_FADE = 'skipGroupFade';
+
+/** Decal height: above road dashes (box tops at y 0.03). */
+const SHADOW_BLOB_Y = 0.04;
+/** Peak blob opacity while the actor body is still translucent. */
+const SHADOW_BLOB_MAX_OPACITY = 0.32;
+/** Procedural radial texture size in pixels; shared by every blob. */
+const SHADOW_BLOB_TEXTURE_SIZE = 64;
+
+const BLOB_POSITIONS = new Float32Array([
+  -0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0,
+]);
+const BLOB_UVS = new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]);
+
+const blobGeometry = new THREE.BufferGeometry();
+blobGeometry.setAttribute(
+  'position',
+  new THREE.BufferAttribute(BLOB_POSITIONS, 3),
+);
+blobGeometry.setAttribute('uv', new THREE.BufferAttribute(BLOB_UVS, 2));
+blobGeometry.setIndex([0, 1, 2, 0, 2, 3]);
+
+let sharedBlobTexture: THREE.DataTexture | null = null;
+
+/** Soft radial falloff texture (white RGB + alpha), built without DOM canvas. */
+function getShadowBlobTexture(): THREE.DataTexture {
+  if (sharedBlobTexture) {
+    return sharedBlobTexture;
+  }
+  const size = SHADOW_BLOB_TEXTURE_SIZE;
+  const data = new Uint8Array(size * size * 4);
+  const half = size / 2;
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      const dx = (x + 0.5 - half) / half;
+      const dy = (y + 0.5 - half) / half;
+      const falloff = Math.max(0, 1 - Math.hypot(dx, dy));
+      const alpha = Math.round(Math.min(1, falloff * 1.5) ** 1.5 * 255);
+      const index = (y * size + x) * 4;
+      data[index] = 255;
+      data[index + 1] = 255;
+      data[index + 2] = 255;
+      data[index + 3] = alpha;
+    }
+  }
+  const texture = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+  texture.magFilter = THREE.LinearFilter;
+  texture.minFilter = THREE.LinearFilter;
+  texture.needsUpdate = true;
+  sharedBlobTexture = texture;
+  return texture;
+}
+
+export interface ShadowBlob {
+  mesh: THREE.Mesh;
+  /**
+   * Drives the blob from the actor's fade alpha: grows in while the actor is
+   * translucent and hands over to the real castShadow at full opacity (alpha 1).
+   */
+  setOpacity(alpha: number): void;
+}
+
+/**
+ * Soft radial ground decal that stands in for the actor's real shadow during
+ * fade-in/out. Shadow maps are depth-based (binary per object), so per-object
+ * shadow *opacity* is not native to Three; the decal crossfades the shadow's
+ * visual presence while the real shadow is suppressed below full opacity.
+ */
+export function createShadowBlob(
+  parent: THREE.Object3D,
+  sizeX: number,
+  sizeZ: number,
+): ShadowBlob {
+  const material = new THREE.MeshBasicMaterial({
+    map: getShadowBlobTexture(),
+    color: 0x000000,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  material.userData.eggTowerOwned = true;
+  const mesh = new THREE.Mesh(blobGeometry, material);
+  mesh.userData[SKIP_GROUP_FADE] = true;
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.position.y = SHADOW_BLOB_Y;
+  mesh.scale.set(sizeX, sizeZ, 1);
+  mesh.renderOrder = 1;
+  mesh.castShadow = false;
+  mesh.receiveShadow = false;
+  mesh.visible = false;
+  parent.add(mesh);
+  return {
+    mesh,
+    setOpacity(alpha: number) {
+      const clamped = clamp01(alpha);
+      const opacity = clamped * SHADOW_BLOB_MAX_OPACITY;
+      // At full opacity the real castShadow is active instead.
+      const handoff = clamped >= 1 ? 0 : 1;
+      material.opacity = opacity * handoff;
+      mesh.visible = material.opacity > 0;
+    },
+  };
+}
+
 /**
  * Creates a per-owner opacity fader. Each source material seen under `root`
  * is cloned once (never mutating shared `world.materials` or cached GLB
  * materials) with `transparent = true` and marked `eggTowerOwned` so
  * `disposeObject` releases it at scene teardown. Shadows are suppressed while
- * translucent so half-faded actors never cast full-strength shadows.
+ * translucent (the `ShadowBlob` stands in) and re-enabled at full opacity.
+ * Meshes tagged `userData.skipGroupFade` (shadow decals) are left untouched.
  */
 export function createGroupOpacityFader(): GroupOpacityFader {
   const clones = new WeakMap<THREE.Material, THREE.Material>();
@@ -77,14 +184,17 @@ export function createGroupOpacityFader(): GroupOpacityFader {
   return (root, rawAlpha) => {
     const alpha = clamp01(rawAlpha);
     root.traverse((object) => {
-      if (!(object instanceof THREE.Mesh)) {
+      if (
+        !(object instanceof THREE.Mesh) ||
+        object.userData[SKIP_GROUP_FADE] === true
+      ) {
         return;
       }
       if (!baseCastShadow.has(object)) {
         baseCastShadow.set(object, object.castShadow);
       }
       const originalShadow = baseCastShadow.get(object) ?? false;
-      object.castShadow = originalShadow && alpha >= 0.99;
+      object.castShadow = originalShadow && alpha >= 1;
       object.material = Array.isArray(object.material)
         ? object.material.map((entry) => applyMaterial(entry, alpha))
         : applyMaterial(object.material, alpha);

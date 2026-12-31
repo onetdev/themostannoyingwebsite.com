@@ -6,13 +6,21 @@ import {
 } from './road-layout';
 import {
   advanceCarX,
+  type CarState,
+  getCarGap,
   getCarLaneZ,
   getCarOpacity,
+  getFollowSpeed,
+  getTruckLaneBlocker,
   isCarAtExit,
   rerollCarState,
+  resolveCarSpeed,
 } from './traffic-layout';
 
 const SPAN = { minX: -17, maxX: 17 };
+
+const activeFlags = (cars: readonly { delay: number }[]) =>
+  cars.map((car) => car.delay <= 0);
 
 describe('road traffic layout', () => {
   it('puts eastbound and westbound cars in opposite lanes', () => {
@@ -65,5 +73,203 @@ describe('road traffic layout', () => {
     expect(span.maxX).toBe(pavement.maxX);
     expect(span.maxX - span.minX).toBeGreaterThanOrEqual(28);
     expect(span.maxX - span.minX).toBeLessThanOrEqual(34);
+  });
+
+  it('gives every rerolled car one fixed free-flow speed', () => {
+    for (const roll of [0.1, 0.4, 0.7, 0.95]) {
+      expect(rerollCarState(() => roll, SPAN).speed).toBe(
+        renderConfig.traffic.speed,
+      );
+    }
+  });
+
+  it('maps follower gaps to full stop, eased cruise and free flow', () => {
+    const { followMinGap, followComfortGap, speed } = renderConfig.traffic;
+    expect(getFollowSpeed(followMinGap - 0.5)).toBe(0);
+    expect(getFollowSpeed(followMinGap)).toBe(0);
+    expect(getFollowSpeed(followComfortGap)).toBe(speed);
+    expect(getFollowSpeed(followComfortGap + 10)).toBe(speed);
+    const mid = (followMinGap + followComfortGap) / 2;
+    expect(getFollowSpeed(mid)).toBeGreaterThan(0);
+    expect(getFollowSpeed(mid)).toBeLessThan(speed);
+    // Monotonic: closer leaders always mean slower following.
+    expect(getFollowSpeed(mid - 0.2)).toBeLessThan(getFollowSpeed(mid + 0.2));
+  });
+
+  it('slows and stops behind a same-lane leader while ignoring other lanes and delayed cars', () => {
+    const self = { x: 0, direction: 1 as const, delay: 0 };
+    const cars: CarState[] = [
+      { ...self, speed: renderConfig.traffic.speed, colorIndex: 0 },
+      {
+        x: renderConfig.traffic.carLength + renderConfig.traffic.followMinGap,
+        direction: 1,
+        speed: renderConfig.traffic.speed,
+        delay: 0,
+        colorIndex: 0,
+      },
+      {
+        x: 0.5,
+        direction: -1,
+        speed: renderConfig.traffic.speed,
+        delay: 0,
+        colorIndex: 0,
+      },
+      {
+        x: 0.6,
+        direction: 1,
+        speed: renderConfig.traffic.speed,
+        delay: 2,
+        colorIndex: 0,
+      },
+    ];
+    expect(getCarGap(cars[1]?.x ?? 0, self.x, 1)).toBeCloseTo(
+      renderConfig.traffic.followMinGap,
+      6,
+    );
+    expect(resolveCarSpeed(cars, activeFlags(cars), 0)).toBe(0);
+
+    // Move the leader comfortably far ahead: follower reaches free-flow speed
+    // even with the opposite-lane and delayed cars sitting beside it.
+    cars[1] = {
+      ...(cars[1] as CarState),
+      x:
+        renderConfig.traffic.carLength +
+        renderConfig.traffic.followComfortGap +
+        1,
+    };
+    expect(resolveCarSpeed(cars, activeFlags(cars), 0)).toBe(
+      renderConfig.traffic.speed,
+    );
+  });
+
+  it('never overlaps when a chain queues behind a stationary obstacle', () => {
+    const { carLength, speed } = renderConfig.traffic;
+    const cars: CarState[] = [0, 1, 2, 3, 4].map((index) => ({
+      x: -index * (carLength + 2.5),
+      direction: 1,
+      speed,
+      delay: 0,
+      colorIndex: 0,
+    }));
+    const blocker = { minX: 10, maxX: 12 };
+    const dt = 0.05;
+    for (let step = 0; step < 600; step += 1) {
+      const speeds = cars.map((_, i) =>
+        resolveCarSpeed(cars, activeFlags(cars), i, blocker),
+      );
+      speeds.forEach((effective, i) => {
+        const car = cars[i] as CarState;
+        car.x = advanceCarX({
+          x: car.x,
+          direction: car.direction,
+          speed: effective,
+          dt,
+        });
+      });
+      for (let a = 0; a < cars.length; a += 1) {
+        for (let b = a + 1; b < cars.length; b += 1) {
+          const gap = Math.abs(
+            (cars[a] as CarState).x - (cars[b] as CarState).x,
+          );
+          expect(gap).toBeGreaterThanOrEqual(carLength - 1e-6);
+        }
+      }
+    }
+    cars.forEach((_, i) => {
+      expect(resolveCarSpeed(cars, activeFlags(cars), i, blocker)).toBe(0);
+    });
+    expect(cars[4]?.x ?? 0).toBeLessThan(cars[0]?.x ?? 0);
+  });
+});
+
+describe('pickup truck lane blocking', () => {
+  const overshootTruck = {
+    phase: 'arriving' as const,
+    x: -2.2,
+    z: 15.5,
+    facing: -Math.PI / 2,
+    routeLeg: 'overshoot' as const,
+  };
+
+  it('blocks the westbound lane at the overshoot stop without blocking eastbound', () => {
+    const west = getTruckLaneBlocker(overshootTruck, -1);
+    const east = getTruckLaneBlocker(overshootTruck, 1);
+    expect(west).not.toBeNull();
+    if (!west) return;
+    expect(overshootTruck.x).toBeGreaterThanOrEqual(west.minX);
+    expect(overshootTruck.x).toBeLessThanOrEqual(west.maxX);
+    expect(east).toBeNull();
+  });
+
+  it('does not block lanes when away or parked in the yard, and blocks both while reversing', () => {
+    expect(
+      getTruckLaneBlocker({ ...overshootTruck, phase: 'away' }, -1),
+    ).toBeNull();
+    const parkedInYard = {
+      ...overshootTruck,
+      phase: 'parked' as const,
+      x: 1,
+      z: 12.5,
+      facing: 0,
+    };
+    expect(getTruckLaneBlocker(parkedInYard, -1)).toBeNull();
+    expect(getTruckLaneBlocker(parkedInYard, 1)).toBeNull();
+    const reversing = {
+      ...overshootTruck,
+      routeLeg: 'reverse' as const,
+      facing: -0.8,
+    };
+    expect(getTruckLaneBlocker(reversing, -1)).not.toBeNull();
+    expect(getTruckLaneBlocker(reversing, 1)).not.toBeNull();
+  });
+
+  it('cars slow to a stop behind a stationary truck blocker and resume once it clears', () => {
+    const { carLength } = renderConfig.traffic;
+    const dt = 0.05;
+    const cars: CarState[] = [
+      {
+        x: 4,
+        direction: -1,
+        speed: renderConfig.traffic.speed,
+        delay: 0,
+        colorIndex: 0,
+      },
+      {
+        x: 8,
+        direction: -1,
+        speed: renderConfig.traffic.speed,
+        delay: 0,
+        colorIndex: 0,
+      },
+    ];
+    const blocker = getTruckLaneBlocker(overshootTruck, -1);
+    expect(blocker).not.toBeNull();
+
+    for (let step = 0; step < 200; step += 1) {
+      cars.forEach((car, index) => {
+        const speed = resolveCarSpeed(cars, activeFlags(cars), index, blocker);
+        car.x = advanceCarX({ x: car.x, direction: car.direction, speed, dt });
+      });
+    }
+
+    // Both cars came to a stop on the east side of the truck footprint.
+    const [front, rear] = cars as [CarState, CarState];
+    expect(blocker && front.x - carLength / 2).toBeGreaterThanOrEqual(
+      (blocker?.maxX ?? 0) - 1e-6,
+    );
+    // Westbound: follower (rear) has larger X than leader (front).
+    expect(rear.x - front.x).toBeGreaterThanOrEqual(carLength);
+    expect(resolveCarSpeed(cars, activeFlags(cars), 0, blocker)).toBe(0);
+    const stoppedX = front.x;
+
+    // Truck reverses in (no longer blocking): the front car drives past it.
+    for (let step = 0; step < 120; step += 1) {
+      cars.forEach((car, index) => {
+        const speed = resolveCarSpeed(cars, activeFlags(cars), index, null);
+        car.x = advanceCarX({ x: car.x, direction: car.direction, speed, dt });
+      });
+    }
+    expect(front.x).toBeLessThan((blocker?.minX ?? -2) - 2);
+    expect(front.x).toBeLessThan(stoppedX);
   });
 });
