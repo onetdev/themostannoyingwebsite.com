@@ -31,7 +31,7 @@ import {
   renderFarmMapSvg,
 } from './map-svg';
 
-const ASSET_PATH = path.join(__dirname, '..', 'assets', 'map.svg');
+const ASSET_PATH = path.join(__dirname, '..', '..', 'docs', 'map.svg');
 
 /** Target map cell id for each runtime placement key. */
 const PLACEMENT_CELL_IDS: Record<keyof typeof TILE_PLACEMENTS, string> = {

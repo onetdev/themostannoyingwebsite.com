@@ -21,7 +21,7 @@ center.
 ## Commands
 
 ```bash
-pnpm --filter @maw/egg-tower run map:export          # regenerate src/assets/map.svg
+pnpm --filter @maw/egg-tower run map:export          # regenerate docs/map.svg
 pnpm --filter @maw/egg-tower run map:check           # verify the map export is in sync
 pnpm --filter @maw/egg-tower run models:export       # export GLBs from models.blend
 pnpm --filter @maw/egg-tower run verify:egg-tower-models

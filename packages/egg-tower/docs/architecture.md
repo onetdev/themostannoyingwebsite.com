@@ -104,11 +104,13 @@ egg-tower/
     music.ts               barrel -> music-{tracks,render,player}.ts
     preload.ts             SFX + music preload orchestrator
     director.ts            simulation-event → SFX mapping
-  map/                     pure farm map document + SVG renderer
-    map-document.ts        coordinate-derived map cells from game/layout
-    map-svg.ts             100 px/tile SVG renderer used by the exporter
-    map-document.test.ts   layout/source parity tests
-  assets/                  generated map.svg (from scripts/egg-tower-map-export.ts)
+  scripts/                 development-only CLI tooling
+    egg-tower-map-export.ts writes docs/map.svg or checks its freshness
+    map/                   pure farm map document + SVG renderer
+      map-document.ts      coordinate-derived map cells from game/layout
+      map-svg.ts           100 px/tile SVG renderer used by the exporter
+      map-document.test.ts layout/source parity tests
+  docs/map.svg             generated farm map reference
 ```
 
 ## State flow
@@ -321,13 +323,14 @@ egg-tower/
   layout in `game/layout/island-layout.ts` are the single source of truth for
   buildings, pads, paths, fences, gates, apron and decor. The exported map
   uses `worldConfig.defaultIslandSeed`.
-- `src/map/map-document.ts` turns those descriptors into a
-  pure cell list (no coordinates of its own); `map-svg.ts` renders it at 100 px
+- `scripts/map/map-document.ts` turns those descriptors into a pure cell list
+  (no coordinates of its own); `scripts/map/map-svg.ts` renders it at 100 px
   per tile.
-- `scripts/egg-tower-map-export.ts` writes `src/assets/map.svg` with
-  `pnpm --filter @maw/egg-tower run map:export` and verifies drift with
-  `pnpm --filter @maw/egg-tower run map:check`.
-- `map-document.test.ts` asserts the generated SVG equals the checked-in asset.
+- `scripts/egg-tower-map-export.ts` writes `docs/map.svg` with
+  `pnpm --filter @maw/egg-tower run map:export`. The `map:check` CLI is a local
+  convenience for the same freshness check enforced by the Jest parity test.
+- `scripts/map/map-document.test.ts` asserts the generated SVG equals the
+  checked-in documentation asset.
 
 ## Testing
 
@@ -335,10 +338,12 @@ egg-tower/
   suites. Simulation tests share fixtures from `game/test-helpers.ts`
   (`stepMany`, `place`, `withBarn`, `buyStation`).
 - `game/contracts.test.ts` guards content wiring: every upgrade/automation
-  track has a pad tile, pad position and localized title, every preloaded
-  model has a GLB on disk, and coop pads sit on the west edge of their yard.
-- `pnpm --filter @maw/egg-tower run verify:egg-tower-models` validates the GLB
-  files and the runtime GLB preload list.
+  track has a pad tile, pad position and localized title, and coop pads sit on
+  the west edge of their yard.
+- `scripts/egg-tower-model-export/verify-model-contracts.test.ts` validates
+  disk parity, bounds, pivots, nodes and materials for every GLB under Jest.
+  `pnpm --filter @maw/egg-tower run verify:egg-tower-models` exposes the same
+  verifier as a CLI.
 
 ## Checklist: adding a new upgrade track
 
