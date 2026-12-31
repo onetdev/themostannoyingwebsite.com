@@ -12,6 +12,7 @@
  * validates inputs and reports the result.
  *
  * Run with: pnpm --filter @maw/egg-tower run models:seed
+ * Existing projects are preserved unless `--force` is passed explicitly.
  */
 import { existsSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -23,6 +24,7 @@ import {
   getModelsDir,
   MODEL_NAMES,
 } from './model-manifest';
+import { assertSeedOutputAvailable } from './seed-output';
 
 interface SeedModel {
   name: string;
@@ -37,6 +39,7 @@ const SCRIPT_PATH = fileURLToPath(
 function main(): void {
   const modelsDir = getModelsDir();
   const outputPath = getBlenderProjectPath();
+  assertSeedOutputAvailable(outputPath, process.argv.includes('--force'));
   const models: SeedModel[] = MODEL_NAMES.map((name) => {
     const source = join(modelsDir, `${name}.glb`);
     if (!existsSync(source)) {

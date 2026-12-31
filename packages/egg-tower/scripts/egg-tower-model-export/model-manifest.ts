@@ -10,6 +10,7 @@
  * `EGG_TOWER_JOB` environment variable.
  */
 import { resolve } from 'node:path';
+import { GLB_MODEL_BASE_NAMES } from '../../src/render/glb/model-names';
 
 /** Package root, resolved from this script so cwd does not matter. */
 const PACKAGE_ROOT = resolve(import.meta.dirname, '../..');
@@ -21,43 +22,7 @@ export const MODELS_RELATIVE_DIR = 'assets/dist/models';
 export const BLENDER_PROJECT_RELATIVE_PATH = 'assets/source/models.blend';
 
 /** Every model file the game expects, without the `.glb` extension. */
-export const MODEL_NAMES = [
-  'coop-l1',
-  'coop-l2',
-  'coop-l3',
-  'barn-l1',
-  'barn-l2',
-  'barn-l3',
-  'datacenter-l1',
-  'datacenter-l2',
-  'datacenter-l3',
-  'datacenter-l4',
-  'datacenter-l5',
-  'silo-l1',
-  'silo-l2',
-  'silo-l3',
-  // Cattle-area models keep their original `dairy-*` file names on disk.
-  'dairy-l1',
-  'dairy-l2',
-  'dairy-l3',
-  'bakery',
-  'stand',
-  'trash',
-  'worker',
-  'employee-l1',
-  'employee-l2',
-  'employee-l3',
-  'employee-l4',
-  'employee-l5',
-  'customer-l1',
-  'customer-l2',
-  'customer-l3',
-  'customer-l4',
-  'weasel',
-  'cow',
-  'wheat',
-  'harvester',
-] as const;
+export const MODEL_NAMES = GLB_MODEL_BASE_NAMES;
 
 /** Root object name each model file carries in the GLB/scene. */
 const MODEL_ROOTS: Readonly<Record<string, string>> = {

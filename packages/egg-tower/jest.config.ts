@@ -8,6 +8,7 @@ const ESM_PACKAGES = [
   '@formatjs',
   '@shadcn',
   'intl-messageformat',
+  'three',
   'use-intl',
 ].join('|');
 
