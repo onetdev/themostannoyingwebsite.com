@@ -9,7 +9,7 @@ import {
   setDestination,
   setEmployeeGoal,
   waitForPause,
-} from '#/game/sim/sim-employees';
+} from '#/game/sim/employees/movement';
 import type { EmployeeState, GameState, SimulationEvent } from '#/game/types';
 
 /**

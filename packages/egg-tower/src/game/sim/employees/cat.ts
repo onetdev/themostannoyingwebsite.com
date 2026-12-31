@@ -11,7 +11,7 @@ import {
   planWalkableRoute,
   setDestination,
   setEmployeeGoal,
-} from '#/game/sim/sim-employees';
+} from '#/game/sim/employees/movement';
 import type { EmployeeState, GameState, Vec2 } from '#/game/types';
 
 /**

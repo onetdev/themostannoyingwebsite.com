@@ -6,7 +6,6 @@ import {
 import { getCoopFrontPoint } from '#/game/layout/positions';
 import {
   approachPoint,
-  employeeCarriedTotal,
   idle,
   kitchenPoint,
   setDestination,
@@ -14,7 +13,8 @@ import {
   standPoint,
   trashPoint,
   waitForPause,
-} from '#/game/sim/sim-employees';
+} from '#/game/sim/employees/movement';
+import { employeeCarriedTotal } from '#/game/sim/employees/state';
 import type {
   EmployeeState,
   GameState,

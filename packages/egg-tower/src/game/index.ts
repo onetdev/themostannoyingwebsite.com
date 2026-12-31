@@ -17,6 +17,8 @@ export * from './progression';
 export * from './sim/collision';
 export * from './sim/create-state';
 export * from './sim/dog';
+export * from './sim/employees/movement';
+export * from './sim/employees/state';
 export * from './sim/pond';
 export * from './sim/rot';
 export * from './sim/sim-customers';

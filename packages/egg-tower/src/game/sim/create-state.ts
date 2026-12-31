@@ -19,8 +19,8 @@ import {
 import { createStatHistory } from '#/game/stats-history';
 import type { GameState } from '#/game/types';
 import { createDogState } from './dog';
+import { createEmployees } from './employees/state';
 import { createQueueCustomer } from './sim-customers';
-import { createEmployees } from './sim-employees';
 
 /**
  * Fresh farm state. Pass an `islandSeed` to generate a specific apron layout

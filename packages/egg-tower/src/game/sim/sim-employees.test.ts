@@ -10,15 +10,17 @@ import { stepMany, withBarn } from '#/game/test-helpers';
 import type { GameState, Vec2 } from '#/game/types';
 import {
   approachPoint,
-  createEmployees,
   dropStalledRoute,
   employeeSpeed,
-  fireEmployee,
   hasReached,
-  isEmployeeActive,
   isHeadingTo,
   moveAlongPath,
   setDestination,
+} from './employees/movement';
+import { createEmployees } from './employees/state';
+import {
+  fireEmployee,
+  isEmployeeActive,
   updateEmployees,
 } from './sim-employees';
 import { createInitialState } from './simulation';

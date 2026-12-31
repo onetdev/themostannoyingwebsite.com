@@ -4,7 +4,7 @@ import {
   getEmployeeCarryCapacity,
 } from '#/game/derived-stats';
 import { getCoopFrontPoint } from '#/game/layout/positions';
-import type { EmployeeStep } from '#/game/sim/sim-employees';
+import type { EmployeeStep } from '#/game/sim/employees/movement';
 import {
   approachPoint,
   employeeSpace,
@@ -13,7 +13,7 @@ import {
   setDestination,
   setEmployeeGoal,
   waitForPause,
-} from '#/game/sim/sim-employees';
+} from '#/game/sim/employees/movement';
 import type { EmployeeState, GameState, SimulationEvent } from '#/game/types';
 
 function pickNearestEggCoop(state: GameState, employee: EmployeeState): number {

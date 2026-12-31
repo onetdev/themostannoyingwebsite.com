@@ -15,7 +15,7 @@ import {
   setEmployeeGoal,
   standPoint,
   waitForPause,
-} from '#/game/sim/sim-employees';
+} from '#/game/sim/employees/movement';
 import { sellStandToCustomer } from '#/game/sim/sim-sales';
 import type {
   EmployeeState,
