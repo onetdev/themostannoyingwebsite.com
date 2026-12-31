@@ -10,6 +10,7 @@ export * from './layout/path-network';
 export * from './layout/positions';
 export * from './layout/spatial';
 export * from './layout/tile-map';
+export * from './layout/truck-maneuver';
 export * from './loans';
 export * from './nav';
 export * from './persistence/index';

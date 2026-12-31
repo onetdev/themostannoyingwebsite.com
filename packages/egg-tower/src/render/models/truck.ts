@@ -1,10 +1,18 @@
 import * as THREE from 'three';
 import { truckConfig } from '#/config';
-import { type GameState, getPickupTruckLoad } from '#/game';
 import {
+  type GameState,
+  getPickupTruckLoad,
+  getTruckManeuverOpacity,
+} from '#/game';
+import {
+  PICKUP_TRUCK_ARRIVAL_POINT,
   PICKUP_TRUCK_GATE_Z,
-  PICKUP_TRUCK_PARKED_FACING,
 } from '#/game/progression';
+import {
+  createGroupOpacityFader,
+  type GroupOpacityFader,
+} from '#/render/core/fade';
 import { addMesh } from '#/render/core/mesh';
 import {
   createProgressBar,
@@ -17,10 +25,10 @@ import type { FarmWorld } from '#/render/core/world';
 import { createEggStack, type EggStack } from './egg-stack';
 
 /**
- * Pickup truck that backs in through the gate and parks on the tiles directly
- * north of the south fence, cab facing the road (+Z). It waits for the worker
- * to load bulk eggs into its bed, then drives out forward down the road once
- * full.
+ * Pickup truck that approaches on the main road, stops past the gate, reverses
+ * in through the gate and parks on the tiles directly north of the south fence
+ * with its cab facing the road (+Z). It waits for the worker to load bulk eggs
+ * into its bed, then exits forward turning left (east) down the road.
  */
 
 const WHEEL_RADIUS = 0.24;
@@ -37,6 +45,7 @@ export interface TruckView {
   /** Departure countdown bar stacked beneath the load bar. */
   departure: ProgressBar;
   visible: boolean;
+  fader: GroupOpacityFader;
 }
 
 function addWheel(
@@ -194,6 +203,7 @@ export function createTruckView(world: FarmWorld): TruckView {
     progress,
     departure,
     visible: false,
+    fader: createGroupOpacityFader(),
   };
 }
 
@@ -211,16 +221,20 @@ export function syncTruck(view: TruckView, state: GameState): void {
     return;
   }
   view.root.position.set(truck.x, 0, truck.z);
-  // Model front is +Z. The truck backs in through the gate and parks facing
-  // the road (+Z), so it always points toward the gate and drives out forward.
-  view.root.rotation.y = PICKUP_TRUCK_PARKED_FACING;
+  // Model front is +Z; rotation.y follows the simulated cab heading (reverse
+  // legs steer `facing` opposite to travel, exit turns left toward +X).
+  view.root.rotation.y = truck.facing;
+  const opacity = getTruckManeuverOpacity(truck, state.islandSeed);
+  view.root.visible = opacity > 0;
+  view.visible = view.root.visible;
 
-  // Subtle suspension bob + wheel spin while driving.
+  // Subtle suspension bob + wheel spin while driving (wheels reverse in reverse).
   const load = getPickupTruckLoad(truck);
   const loadRatio = Math.min(1, load / truckConfig.capacity);
   const driving = truck.phase === 'arriving' || truck.phase === 'leaving';
+  const reversing = truck.phase === 'arriving' && truck.routeLeg === 'reverse';
   if (driving) {
-    const spin = state.elapsed * 14;
+    const spin = (reversing ? -1 : 1) * state.elapsed * 14;
     for (const wheel of view.wheels) {
       wheel.rotation.x = spin;
     }
@@ -234,6 +248,8 @@ export function syncTruck(view: TruckView, state: GameState): void {
     item.visible = index < visibleEggs;
     item.scale.set(0.28, 0.36, 0.28);
   });
+
+  view.fader(view.root, opacity);
 
   // Loading progress bar appears while parked/loading; flashes full as the
   // bed fills up before the truck drives off. A departure countdown bar drains
@@ -268,9 +284,13 @@ export function getGateOpenAmount(state: GameState): number {
   if (truck.phase === 'parked' || truck.phase === 'loading') {
     return 1;
   }
-  // The leaves start swinging open on approach and only close again once the
-  // truck has driven clear of the gate opening.
-  const distance = Math.abs(truck.z - PICKUP_TRUCK_GATE_Z);
+  // The leaves swing open as the truck nears the gate opening in 2D and close
+  // again once it has driven clear (2D distance keeps them from staying open
+  // while the truck is far east/west on the main road).
+  const distance = Math.hypot(
+    truck.x - PICKUP_TRUCK_ARRIVAL_POINT.x,
+    truck.z - PICKUP_TRUCK_GATE_Z,
+  );
   if (distance < 0.9) {
     return 1;
   }

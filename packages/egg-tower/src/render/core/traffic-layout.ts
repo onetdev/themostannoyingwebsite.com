@@ -1,5 +1,6 @@
 import { renderConfig } from '#/config';
 import { CUSTOMER_ROAD } from './road-layout';
+
 export interface CarState {
   x: number;
   direction: 1 | -1;
@@ -23,26 +24,57 @@ export interface AdvanceCarOptions {
   direction: 1 | -1;
   speed: number;
   dt: number;
-  span: RoadSpan;
 }
 
-/** Wraps a car across the road when it leaves the visible road stretch. */
+/** Advances a car along its lane without wrapping (no teleporting). */
 export function advanceCarX({
   x,
   direction,
   speed,
   dt,
-  span,
 }: AdvanceCarOptions): number {
-  const next = x + direction * speed * dt;
-  const overshoot = renderConfig.traffic.edgeOvershoot;
-  if (next > span.maxX + overshoot) {
-    return span.minX - overshoot;
-  }
-  if (next < span.minX - overshoot) {
-    return span.maxX + overshoot;
-  }
-  return next;
+  return x + direction * speed * dt;
+}
+
+function clamp01(value: number): number {
+  return Math.min(1, Math.max(0, value));
+}
+
+/** Car centre X where a car enters on land at the road's entry edge. */
+export function getCarEntryX(direction: 1 | -1, span: RoadSpan): number {
+  const inset = renderConfig.traffic.edgeInset;
+  return direction > 0 ? span.minX + inset : span.maxX - inset;
+}
+
+/** Car centre X where a car is fully transparent and rerolls at the exit. */
+export function getCarExitX(direction: 1 | -1, span: RoadSpan): number {
+  const inset = renderConfig.traffic.edgeInset;
+  return direction > 0 ? span.maxX - inset : span.minX + inset;
+}
+
+export function isCarAtExit(
+  state: Pick<CarState, 'x' | 'direction'>,
+  span: RoadSpan,
+): boolean {
+  const exitX = getCarExitX(state.direction, span);
+  return state.direction > 0 ? state.x >= exitX : state.x <= exitX;
+}
+
+/**
+ * Fade-in alpha near the entry edge and fade-out alpha near the exit edge, so
+ * cars never appear or disappear abruptly and never overhang the island.
+ */
+export function getCarOpacity(
+  state: Pick<CarState, 'x' | 'direction'>,
+  span: RoadSpan,
+): number {
+  const entryX = getCarEntryX(state.direction, span);
+  const exitX = getCarExitX(state.direction, span);
+  const travelled = (state.x - entryX) * state.direction;
+  const remaining = (exitX - state.x) * state.direction;
+  return clamp01(
+    Math.min(travelled, remaining) / renderConfig.traffic.edgeFadeDistance,
+  );
 }
 
 export function rerollCarState(
@@ -50,10 +82,9 @@ export function rerollCarState(
   span: RoadSpan = { minX: -1, maxX: 1 },
 ): CarState {
   const nextDirection: 1 | -1 = random() < 0.5 ? 1 : -1;
-  const overshoot = renderConfig.traffic.edgeOvershoot;
   return {
-    // Enter from the edge opposite the travel direction.
-    x: nextDirection > 0 ? span.minX - overshoot : span.maxX + overshoot,
+    // Enter at the entry edge opposite the travel direction, on the road.
+    x: getCarEntryX(nextDirection, span),
     direction: nextDirection,
     speed:
       renderConfig.traffic.minSpeed +

@@ -34,14 +34,21 @@ export function addRoadMarkings(world: FarmWorld, layout: IslandLayout) {
     position: [roadCenterX, 0.05, roadSouthEdge + 0.04],
     scale: [roadWidth, 0.1, 0.12],
   });
-  // Dashed centre line dividing the two traffic directions.
-  for (let x = roadBounds.minX; x <= roadBounds.maxX; x += 2) {
+  // Dashed centre line dividing the two traffic directions. Every dash stays
+  // fully inside the road's X extent with symmetric margins from the edges.
+  const dashLength = 1.05;
+  const dashSpacing = 2;
+  const endMargin = 0.6;
+  const innerWidth = roadWidth - dashLength - endMargin * 2;
+  const dashCount = Math.max(1, Math.floor(innerWidth / dashSpacing) + 1);
+  const firstDashX = roadCenterX - ((dashCount - 1) * dashSpacing) / 2;
+  for (let index = 0; index < dashCount; index += 1) {
     addMesh(gl, {
       parent: scene,
       geometry: geometries.box,
       program: materials.roadLine,
-      position: [x, 0.02, roadZ],
-      scale: [1.05, 0.02, 0.12],
+      position: [firstDashX + index * dashSpacing, 0.02, roadZ],
+      scale: [dashLength, 0.02, 0.12],
     });
   }
   // Passing arrows painted in each lane.

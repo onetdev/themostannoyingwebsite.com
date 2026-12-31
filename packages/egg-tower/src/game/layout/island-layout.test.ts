@@ -9,6 +9,7 @@ import {
   generateIslandLayout,
   getApronCells,
   getCustomerAreaRects,
+  getCustomerTravelSpan,
 } from './island-layout';
 import {
   MAX_APRON_DEPTH,
@@ -168,6 +169,23 @@ describe('seed-driven island layout', () => {
     expect(rects.pavementWest.tw + rects.pavementEast.tw + 2).toBe(
       rects.road.tw,
     );
+  });
+
+  it('places customer spawn and exit on the pavement inside the island edges', () => {
+    for (const seed of [0, 99, worldConfig.defaultIslandSeed]) {
+      const layout = generateIslandLayout(seed);
+      const rects = getCustomerAreaRects(layout);
+      const span = getCustomerTravelSpan(layout);
+      const minX = rects.road.tx;
+      const maxX = rects.road.tx + rects.road.tw;
+      expect(span.spawnX).toBeGreaterThan(minX);
+      expect(span.exitX).toBeLessThan(maxX);
+      expect(span.spawnX).toBeLessThan(span.exitX);
+      expect(span.z).toBeGreaterThan(rects.pavementWest.tz);
+      expect(span.z).toBeLessThan(
+        rects.pavementWest.tz + rects.pavementWest.td,
+      );
+    }
   });
 });
 

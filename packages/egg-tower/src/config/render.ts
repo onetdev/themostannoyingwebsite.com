@@ -68,7 +68,13 @@ export const renderConfig = {
     maxSpeed: 4.4,
     minDelay: 0.6,
     maxDelay: 3.5,
-    /** Extra driving distance past each road edge before a car wraps. */
-    edgeOvershoot: 2,
+    /** Half car length inset from the road end so cars stay on the island. */
+    edgeInset: 0.85,
+    /** Distance over which cars fade in from / fade out to the road ends. */
+    edgeFadeDistance: 2.2,
+  },
+  customers: {
+    /** Distance walked from spawn / left to exit over which customers fade. */
+    fadeDistance: 2.4,
   },
 };

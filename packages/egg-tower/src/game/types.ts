@@ -56,6 +56,7 @@ export type LoanMilestoneId = 'coopYard' | 'pond' | 'barn' | 'land';
 
 export type PickupTruckPhase =
   'away' | 'arriving' | 'parked' | 'loading' | 'leaving';
+export type PickupTruckRouteLeg = 'approach' | 'overshoot' | 'reverse' | 'exit';
 export type LoanOfferId = 'small' | 'medium' | 'large';
 
 export interface LoanMilestoneEvent {
@@ -555,6 +556,10 @@ export interface PickupTruckState {
   nextArrivalTimer: number;
   /** Fractional timer for loading one egg at a time. */
   loadTimer: number;
+  /** Current maneuver leg while arriving or leaving. */
+  routeLeg: PickupTruckRouteLeg;
+  /** Distance travelled along the active curve polyline (world units). */
+  routeDistance: number;
 }
 
 import type { StatSnapshot } from './stats-history';

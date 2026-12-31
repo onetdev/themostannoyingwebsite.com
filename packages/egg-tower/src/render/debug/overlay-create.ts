@@ -1,12 +1,14 @@
 import * as THREE from 'three';
 import { simulationConfig } from '#/config';
 import { FARM_BOUNDS } from '#/game/layout/positions';
+import { buildSurfaceMap } from '#/game/world/surface-map';
 import { addMesh } from '#/render/core/mesh';
 import type { FarmWorld } from '#/render/core/world';
 import {
   createGrid,
   createGridLabels,
   createGridLabelTexture,
+  getDebugGridTileBounds,
 } from './overlay-grid';
 import {
   createBoxOutline,
@@ -42,7 +44,8 @@ export function createDebugOverlay(world: FarmWorld): DebugOverlay {
     if (!gridLabelsBuilt) {
       gridLabelsBuilt = true;
       const material = gridLabels.material as THREE.MeshBasicMaterial;
-      material.map = createGridLabelTexture();
+      const map = world.surfaceMap ?? buildSurfaceMap(world.islandSeed);
+      material.map = createGridLabelTexture(getDebugGridTileBounds(map));
       material.needsUpdate = true;
     }
     gridLabels.visible = true;

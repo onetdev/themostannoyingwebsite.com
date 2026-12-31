@@ -1,7 +1,8 @@
 /**
  * Explicit phase transitions for the off-schedule pickup truck.
  *
- * `away` -> `arriving` -> `parked` -> `loading` -> `leaving` -> `away`.
+ * `away` -> `arriving` (approach + overshoot + reverse-in) -> `parked` ->
+ * `loading` -> `leaving` (exit + left turn onto road) -> `away`.
  * Any other event is a no-op, so out-of-order ticks cannot skip phases.
  */
 import type { PickupTruckPhase } from '#/game/types';

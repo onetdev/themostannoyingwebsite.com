@@ -1,5 +1,9 @@
 import * as THREE from 'three';
 import { renderConfig } from '#/config';
+import {
+  createGroupOpacityFader,
+  type GroupOpacityFader,
+} from '#/render/core/fade';
 import type { ColorKey, Materials } from '#/render/core/materials';
 import { addMesh } from '#/render/core/mesh';
 import { getCustomerRoadSpan } from '#/render/core/road-layout';
@@ -7,6 +11,8 @@ import {
   advanceCarX,
   type CarState,
   getCarLaneZ,
+  getCarOpacity,
+  isCarAtExit,
   rerollCarState,
 } from '#/render/core/traffic-layout';
 import type { FarmWorld } from '#/render/core/world';
@@ -16,6 +22,7 @@ export interface CarView {
   body: THREE.Mesh;
   state: CarState;
   wheels: THREE.Object3D[];
+  fader: GroupOpacityFader;
 }
 
 export interface Traffic {
@@ -113,13 +120,15 @@ export function createTraffic(
 ): Traffic {
   const span = getCustomerRoadSpan(world.islandSeed);
   const cars: CarView[] = [];
+  const inset = renderConfig.traffic.edgeInset;
   for (let index = 0; index < renderConfig.traffic.carPoolSize; index += 1) {
     const built = buildCar(world);
     const state = rerollCarState(random, span);
     // Stagger initial cars along the road so they do not all overlap.
-    state.x = span.minX + random() * (span.maxX - span.minX);
+    state.x =
+      span.minX + inset + random() * (span.maxX - span.minX - inset * 2);
     state.delay = index * 0.4 * random();
-    const view: CarView = { ...built, state };
+    const view: CarView = { ...built, state, fader: createGroupOpacityFader() };
     applyCarColor(world.materials, view);
     cars.push(view);
   }
@@ -136,28 +145,32 @@ function syncCarTransform(
   if (car.state.delay > 0) {
     car.state.delay -= dt;
     car.root.visible = false;
+    car.fader(car.root, 0);
     return;
   }
-  car.root.visible = true;
   car.state.x = advanceCarX({
     x: car.state.x,
     direction: car.state.direction,
     speed: car.state.speed,
     dt,
-    span,
   });
+  if (isCarAtExit(car.state, span)) {
+    // Fully transparent at the exit edge: re-enter from the other side.
+    car.state = rerollCarState(random, span);
+    applyCarColor(world.materials, car);
+    car.root.position.set(car.state.x, 0, getCarLaneZ(car.state.direction));
+    car.root.visible = false;
+    car.fader(car.root, 0);
+    return;
+  }
+  const opacity = getCarOpacity(car.state, span);
+  car.root.visible = opacity > 0;
+  car.fader(car.root, opacity);
   car.root.position.set(car.state.x, 0, getCarLaneZ(car.state.direction));
   car.root.rotation.y = car.state.direction > 0 ? 0 : Math.PI;
   const spin = car.state.x * 2.4;
   for (const wheel of car.wheels) {
     wheel.rotation.x = Math.PI / 2 + spin;
-  }
-  if (
-    car.state.x < span.minX - renderConfig.traffic.edgeOvershoot - 0.01 ||
-    car.state.x > span.maxX + renderConfig.traffic.edgeOvershoot + 0.01
-  ) {
-    car.state = rerollCarState(random, span);
-    applyCarColor(world.materials, car);
   }
 }
 

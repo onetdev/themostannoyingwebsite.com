@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { clockConfig } from '#/config';
+import { clockConfig, worldConfig } from '#/config';
 import {
   FARM_TILE_BOUNDS,
   PERIMETER_FENCE_RUNS,
@@ -7,11 +7,16 @@ import {
   TRUCK_GATE_TILE_RECT,
   tileRectToWorld,
 } from '#/game';
+import {
+  generateIslandLayout,
+  getCustomerAreaRects,
+} from '#/game/layout/island-layout';
 import { FARM_LAYOUT } from '#/game/layout/positions';
 import { getDayNightLighting } from '#/render/core/day-night';
 import { createFarmWorld } from '#/render/core/world';
 import { updateWaterPlane } from '#/render/world/water';
 import { createStaticEnvironment } from './environment';
+import { addRoadMarkings } from './environment/road';
 
 function meshesMatching(
   root: THREE.Object3D,
@@ -109,6 +114,26 @@ describe('static environment terrain', () => {
       });
     }
     world.dispose();
+  });
+
+  it('keeps every road divider dash fully inside the island road edges', () => {
+    for (const seed of [0, 42, worldConfig.defaultIslandSeed]) {
+      const layout = generateIslandLayout(seed);
+      const roadBounds = tileRectToWorld(getCustomerAreaRects(layout).road);
+      const world = createFarmWorld(null);
+      addRoadMarkings(world, layout);
+      const dashes = meshesMatching(world.scene, world.materials.roadLine);
+      expect(dashes.length).toBeGreaterThan(3);
+      for (const dash of dashes) {
+        expect(dash.position.x - dash.scale.x / 2).toBeGreaterThan(
+          roadBounds.minX,
+        );
+        expect(dash.position.x + dash.scale.x / 2).toBeLessThan(
+          roadBounds.maxX,
+        );
+      }
+      world.dispose();
+    }
   });
 
   it('anchors the farm gate leaves at the truck lane gate', () => {

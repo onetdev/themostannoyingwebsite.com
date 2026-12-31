@@ -15,4 +15,16 @@ export const truckConfig = {
   driveSpeed: 5.2,
   /** Extra distance ahead of the truck front scanned for yielding employees. */
   lookAheadExtra: 0.6,
+  /** Distance west of the gate centre where the truck stops past the gate. */
+  overshootDistance: 3.2,
+  /** Seconds stopped past the gate with hazards before reversing in. */
+  overshootPauseSeconds: 0.45,
+  /** Distance before the overshoot stop over which approach speed eases down. */
+  approachSlowdownDistance: 4.5,
+  /** Minimum fraction of driveSpeed reached at the overshoot stop. */
+  approachMinSpeedFactor: 0.35,
+  /** Speed while backing in through the 1-lane gate. */
+  reverseSpeed: 3.6,
+  /** Road-entry/exit fade distance (in world units) for the pickup truck. */
+  edgeFadeDistance: 2.2,
 };

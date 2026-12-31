@@ -256,8 +256,8 @@ export function isApronCell(
 /** Number of customer/road rows south of the farm (pavement + road). */
 export const CUSTOMER_AREA_ROW_COUNT = CUSTOMER_AREA_ROWS;
 
-/** Extra walking distance customers travel past the pavement edges. */
-const CUSTOMER_EDGE_MARGIN = 2;
+/** Inset from the pavement's outer edges so customers spawn on land. */
+const CUSTOMER_EDGE_INSET = 0.35;
 
 export interface CustomerTravelSpan {
   spawnX: number;
@@ -266,16 +266,18 @@ export interface CustomerTravelSpan {
 }
 
 /**
- * Customer entry/exit X coordinates for the pavement row: just past the
- * pavement's outer edge on each side (farm width + road-row apron).
+ * Customer entry/exit X coordinates for the pavement row: just inside the
+ * pavement's outer edges (farm width + road-row apron + end extra tiles), so
+ * customers never appear or walk out over open water beyond the island.
  */
 export function getCustomerTravelSpan(
   layout: IslandLayout = generateIslandLayout(),
 ): CustomerTravelSpan {
+  const rects = getCustomerAreaRects(layout);
+  const eastEnd = rects.pavementEast.tx + rects.pavementEast.tw;
   return {
-    spawnX:
-      FARM_TILE_BOUNDS.minTX - layout.roadWestDepth - CUSTOMER_EDGE_MARGIN,
-    exitX: FARM_TILE_BOUNDS.maxTX + layout.roadEastDepth + CUSTOMER_EDGE_MARGIN,
+    spawnX: rects.pavementWest.tx + CUSTOMER_EDGE_INSET,
+    exitX: eastEnd - CUSTOMER_EDGE_INSET,
     z: FARM_TILE_BOUNDS.maxTZ + 0.5,
   };
 }
