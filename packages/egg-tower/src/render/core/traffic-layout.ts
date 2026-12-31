@@ -1,4 +1,5 @@
 import { renderConfig, trafficConfig } from '#/config';
+import { PICKUP_TRUCK_ARRIVAL_POINT } from '#/game/progression';
 import type { PickupTruckState } from '#/game/types';
 import { CUSTOMER_ROAD } from './road-layout';
 
@@ -119,18 +120,27 @@ function truckHalfExtents(facing: number): { hx: number; hz: number } {
 /**
  * X interval occupied by the pickup truck on the given traffic lane's Z band
  * (`1` = eastbound south lane, `-1` = westbound north lane). Cars on that lane
- * treat it as a non-passable leader. Null when the truck is away, parked in
- * the yard, or clear of this lane's Z band.
+ * treat it as a non-passable leader. Null when the truck is away or parked in
+ * the yard. While reversing or maneuvering within `gateManeuverRadius` of the
+ * gate, BOTH lanes are blocked (the truck swings across the road); outside
+ * that radius only lanes whose Z band the truck body actually overlaps.
  */
 export function getTruckLaneBlocker(
   truck: Pick<PickupTruckState, 'phase' | 'x' | 'z' | 'facing' | 'routeLeg'>,
   laneDirection: 1 | -1,
+  gateCenterX: number = PICKUP_TRUCK_ARRIVAL_POINT.x,
 ): LaneBlocker | null {
   if (truck.phase === 'away') {
     return null;
   }
   const { hx, hz } = truckHalfExtents(truck.facing);
-  if (truck.phase !== 'arriving' || truck.routeLeg !== 'reverse') {
+  const onRoad = truck.phase === 'arriving' || truck.phase === 'leaving';
+  const nearGate =
+    onRoad &&
+    Math.abs(truck.x - gateCenterX) <= trafficConfig.gateManeuverRadius;
+  const crossing =
+    nearGate || (truck.phase === 'arriving' && truck.routeLeg === 'reverse');
+  if (!crossing) {
     const laneZ = getCarLaneZ(laneDirection);
     const carHalf = trafficConfig.carWidth / 2;
     // Lane is only blocked when the truck body meaningfully overlaps its band.

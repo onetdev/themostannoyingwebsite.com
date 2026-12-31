@@ -30,4 +30,8 @@ export const truckConfig = {
   reverseSpeed: trafficConfig.speed,
   /** Road-entry/exit fade distance (in world units) for the pickup truck. */
   edgeFadeDistance: 2.2,
+  /** Gate fully open within this 2D distance of the gate centre. */
+  gateOpenDistance: 2.0,
+  /** Gate swings shut over this extra distance beyond `gateOpenDistance`. */
+  gateFadeDistance: 5.0,
 };

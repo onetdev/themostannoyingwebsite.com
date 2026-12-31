@@ -189,14 +189,27 @@ describe('pickup truck lane blocking', () => {
     routeLeg: 'overshoot' as const,
   };
 
-  it('blocks the westbound lane at the overshoot stop without blocking eastbound', () => {
+  it('blocks both lanes at the overshoot stop within the maneuver radius', () => {
     const west = getTruckLaneBlocker(overshootTruck, -1);
     const east = getTruckLaneBlocker(overshootTruck, 1);
     expect(west).not.toBeNull();
     if (!west) return;
     expect(overshootTruck.x).toBeGreaterThanOrEqual(west.minX);
     expect(overshootTruck.x).toBeLessThanOrEqual(west.maxX);
-    expect(east).toBeNull();
+    // Overshoot stop sits inside the gate maneuver radius: traffic in BOTH
+    // directions halts while the truck works the gate.
+    expect(east).not.toBeNull();
+    // The widened buffer keeps a full car length of daylight to the truck.
+    expect(west.maxX - west.minX).toBeGreaterThanOrEqual(
+      2 * 1.25 + 2 * trafficConfig.truckBlockerMargin - 1e-6,
+    );
+  });
+
+  it('blocks only the overlapped lane once the truck is clear of the gate radius', () => {
+    // Far west on the road: still in the westbound lane band.
+    const farWest = { ...overshootTruck, x: -12 };
+    expect(getTruckLaneBlocker(farWest, -1)).not.toBeNull();
+    expect(getTruckLaneBlocker(farWest, 1)).toBeNull();
   });
 
   it('does not block lanes when away or parked in the yard, and blocks both while reversing', () => {
@@ -219,6 +232,42 @@ describe('pickup truck lane blocking', () => {
     };
     expect(getTruckLaneBlocker(reversing, -1)).not.toBeNull();
     expect(getTruckLaneBlocker(reversing, 1)).not.toBeNull();
+  });
+
+  it('eastbound cars also stop west of a gate-paused truck, then both lanes release', () => {
+    const dt = 0.05;
+    const cars: CarState[] = [
+      {
+        x: -6,
+        direction: 1,
+        speed: trafficConfig.speed,
+        delay: 0,
+        colorIndex: 0,
+      },
+    ];
+    const eastBlocker = getTruckLaneBlocker(overshootTruck, 1);
+    expect(eastBlocker).not.toBeNull();
+    for (let step = 0; step < 200; step += 1) {
+      cars.forEach((car, index) => {
+        const speed = resolveCarSpeed(
+          cars,
+          activeFlags(cars),
+          index,
+          eastBlocker,
+        );
+        car.x = advanceCarX({ x: car.x, direction: car.direction, speed, dt });
+      });
+    }
+    const [car] = cars as [CarState];
+    // Eastbound car stopped WEST of the truck's blocking interval.
+    expect(car.x + trafficConfig.carLength / 2).toBeLessThanOrEqual(
+      (eastBlocker?.minX ?? 0) + 1e-6,
+    );
+    expect(resolveCarSpeed(cars, activeFlags(cars), 0, eastBlocker)).toBe(0);
+
+    // Truck leaves the gate radius: the eastbound lane releases.
+    const clearBlocker = getTruckLaneBlocker({ ...overshootTruck, x: -12 }, 1);
+    expect(clearBlocker).toBeNull();
   });
 
   it('cars slow to a stop behind a stationary truck blocker and resume once it clears', () => {

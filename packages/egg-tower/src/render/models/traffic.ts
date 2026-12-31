@@ -3,9 +3,8 @@ import { renderConfig, trafficConfig } from '#/config';
 import type { PickupTruckState } from '#/game/types';
 import {
   createGroupOpacityFader,
-  createShadowBlob,
   type GroupOpacityFader,
-  type ShadowBlob,
+  getFadeScale,
 } from '#/render/core/fade';
 import type { ColorKey, Materials } from '#/render/core/materials';
 import { addMesh } from '#/render/core/mesh';
@@ -29,7 +28,6 @@ export interface CarView {
   state: CarState;
   wheels: THREE.Object3D[];
   fader: GroupOpacityFader;
-  shadowBlob: ShadowBlob;
   wheelPhase: number;
 }
 
@@ -143,7 +141,6 @@ export function createTraffic(
       ...built,
       state,
       fader: createGroupOpacityFader(),
-      shadowBlob: createShadowBlob(built.root, 2.3, 1.3),
       wheelPhase: 0,
     };
     applyCarColor(world.materials, view);
@@ -154,16 +151,17 @@ export function createTraffic(
 
 function hideCar(car: CarView): void {
   car.root.visible = false;
+  car.root.scale.setScalar(0);
   car.fader(car.root, 0);
-  car.shadowBlob.setOpacity(0);
 }
 
 function syncCarOpacity(world: FarmWorld, car: CarView): void {
   const span = getCustomerRoadSpan(world.islandSeed);
   const opacity = getCarOpacity(car.state, span);
   car.root.visible = opacity > 0;
+  // Scale-in grows the real shadow with the model; no handoff, no pop.
+  car.root.scale.setScalar(getFadeScale(opacity));
   car.fader(car.root, opacity);
-  car.shadowBlob.setOpacity(opacity);
 }
 
 function syncCarVisuals(world: FarmWorld, car: CarView): void {

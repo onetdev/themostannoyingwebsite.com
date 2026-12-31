@@ -1,4 +1,4 @@
-import { renderConfig, trafficConfig } from '#/config';
+import { trafficConfig } from '#/config';
 import type { PickupTruckState } from '#/game/types';
 import type { FarmWorld } from '#/render/core/world';
 import { createFarmWorld } from '#/render/core/world';

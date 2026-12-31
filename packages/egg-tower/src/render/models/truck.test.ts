@@ -72,11 +72,23 @@ describe('pickup truck view', () => {
         }),
       ),
     ).toBe(1);
+    // Within the widened open radius the gate is fully open...
+    expect(
+      getGateOpenAmount(
+        truckState({
+          phase: 'arriving',
+          x: PICKUP_TRUCK_ARRIVAL_POINT.x - truckConfig.gateOpenDistance + 0.2,
+          z: PICKUP_TRUCK_GATE_Z,
+        }),
+      ),
+    ).toBe(1);
+    // ...but still eases shut during the long approach from the east.
     const far = getGateOpenAmount(
       truckState({ phase: 'arriving', z: PICKUP_TRUCK_GATE_Z + 8 }),
     );
     expect(far).toBeLessThan(0.1);
-    // Stopped past the gate on the main road (west of the gate): gate stays shut-ish.
+    // Stopped past the gate on the main road (west of the gate): the gate is
+    // already mostly open for the upcoming reverse-in.
     const overshot = getGateOpenAmount(
       truckState({
         phase: 'arriving',
@@ -85,7 +97,7 @@ describe('pickup truck view', () => {
         z: 15.5,
       }),
     );
-    expect(overshot).toBeLessThan(0.25);
+    expect(overshot).toBeGreaterThan(0.7);
   });
 
   it('drains the departure bar beneath the load bar and turns red in the final quarter', () => {

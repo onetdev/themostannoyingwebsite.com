@@ -19,7 +19,7 @@ export const trafficConfig = {
   followStopBuffer: 0.08,
   followComfortGap: 3.5,
   /** Safety margin around the truck's blocking footprint. */
-  truckBlockerMargin: 0.15,
+  truckBlockerMargin: 0.55,
   /** Block both lanes while the truck maneuvers within this gate X radius. */
   gateManeuverRadius: 6,
 } as const;

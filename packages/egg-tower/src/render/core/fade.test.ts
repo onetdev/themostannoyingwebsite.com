@@ -3,8 +3,8 @@ import { customersConfig, renderConfig } from '#/config';
 import { getCustomerTravelPoints, getQueueSlot } from '#/game/layout/positions';
 import {
   createGroupOpacityFader,
-  createShadowBlob,
   getCustomerFadeOpacity,
+  getFadeScale,
 } from './fade';
 
 describe('actor fade-in and fade-out', () => {
@@ -58,50 +58,30 @@ describe('actor fade-in and fade-out', () => {
     expect(clone.transparent).toBe(true);
     expect(clone.opacity).toBeCloseTo(0.4, 5);
     expect(clone.userData.eggTowerOwned).toBe(true);
-    expect(meshA.castShadow).toBe(false);
+    // Real shadows stay enabled at every alpha: the sync sites scale the model
+    // with getFadeScale so the shadow map grows in continuously.
+    expect(meshA.castShadow).toBe(true);
 
-    // Still translucent at 99%: real shadow stays off (blob stands in).
-    fader(group, 0.99);
-    expect(meshA.castShadow).toBe(false);
-
-    // Re-applying at full opacity reuses the same clone and restores shadows.
+    // Re-applying at full opacity reuses the same clone.
     fader(group, 1);
     expect(meshA.material).toBe(clone);
     expect(clone.opacity).toBe(1);
-    expect(meshA.castShadow).toBe(true);
   });
 
-  it('grows the shadow decal with fade alpha and hides it for the real shadow handoff', () => {
-    const body = new THREE.Mesh(
-      new THREE.BoxGeometry(),
-      new THREE.MeshToonMaterial({ color: 0xffffff }),
-    );
-    body.castShadow = true;
-    const group = new THREE.Group();
-    group.add(body);
-    const blob = createShadowBlob(group, 2, 2);
-    const fader = createGroupOpacityFader();
-
-    blob.setOpacity(0);
-    expect(blob.mesh.visible).toBe(false);
-
-    blob.setOpacity(0.5);
-    fader(group, 0.5);
-    expect(blob.mesh.visible).toBe(true);
-    expect(
-      (blob.mesh.material as THREE.MeshBasicMaterial).opacity,
-    ).toBeGreaterThan(0);
-    expect(blob.mesh.castShadow).toBe(false);
-    // Fader leaves the decal's own opacity alone and keeps real shadows off.
-    expect((blob.mesh.material as THREE.MeshBasicMaterial).opacity).not.toBe(
-      0.5,
-    );
-    expect(body.castShadow).toBe(false);
-
-    // Fully faded in: decal hides and real shadow takes over.
-    blob.setOpacity(1);
-    fader(group, 1);
-    expect(blob.mesh.visible).toBe(false);
-    expect(body.castShadow).toBe(true);
+  it('eases the fade scale so real shadows grow in without a handoff', () => {
+    // Invisible actor: model (and its shadow map) collapses to nothing.
+    expect(getFadeScale(0)).toBe(0);
+    expect(getFadeScale(-1)).toBe(0);
+    expect(getFadeScale(0.5)).toBeCloseTo(0.5, 5);
+    // Fully faded in: scale is exactly 1 so the shadow is unperturbed.
+    expect(getFadeScale(1)).toBe(1);
+    expect(getFadeScale(2)).toBe(1);
+    // Eased and monotonic between the endpoints.
+    let previous = getFadeScale(0);
+    for (let alpha = 0.05; alpha < 1; alpha += 0.05) {
+      const next = getFadeScale(alpha);
+      expect(next).toBeGreaterThan(previous);
+      previous = next;
+    }
   });
 });

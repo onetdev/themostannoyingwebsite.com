@@ -11,9 +11,8 @@ import {
 } from '#/game/progression';
 import {
   createGroupOpacityFader,
-  createShadowBlob,
   type GroupOpacityFader,
-  type ShadowBlob,
+  getFadeScale,
 } from '#/render/core/fade';
 import { addMesh } from '#/render/core/mesh';
 import {
@@ -48,7 +47,6 @@ export interface TruckView {
   departure: ProgressBar;
   visible: boolean;
   fader: GroupOpacityFader;
-  shadowBlob: ShadowBlob;
 }
 
 function addWheel(
@@ -207,7 +205,6 @@ export function createTruckView(world: FarmWorld): TruckView {
     departure,
     visible: false,
     fader: createGroupOpacityFader(),
-    shadowBlob: createShadowBlob(root, 2.0, 3.4),
   };
 }
 
@@ -222,7 +219,6 @@ export function syncTruck(view: TruckView, state: GameState): void {
   view.root.visible = show;
   view.visible = show;
   if (!show) {
-    view.shadowBlob.setOpacity(0);
     return;
   }
   view.root.position.set(truck.x, 0, truck.z);
@@ -254,8 +250,9 @@ export function syncTruck(view: TruckView, state: GameState): void {
     item.scale.set(0.28, 0.36, 0.28);
   });
 
+  // Scale-in grows the real shadow with the model; no handoff, no pop.
+  view.root.scale.setScalar(getFadeScale(opacity));
   view.fader(view.root, opacity);
-  view.shadowBlob.setOpacity(opacity);
 
   // Loading progress bar appears while parked/loading; flashes full as the
   // bed fills up before the truck drives off. A departure countdown bar drains
@@ -297,8 +294,10 @@ export function getGateOpenAmount(state: GameState): number {
     truck.x - PICKUP_TRUCK_ARRIVAL_POINT.x,
     truck.z - PICKUP_TRUCK_GATE_Z,
   );
-  if (distance < 0.9) {
+  if (distance < truckConfig.gateOpenDistance) {
     return 1;
   }
-  return smoothstep(1 - (distance - 0.9) / 3.2);
+  const fade =
+    (distance - truckConfig.gateOpenDistance) / truckConfig.gateFadeDistance;
+  return smoothstep(1 - Math.min(1, Math.max(0, fade)));
 }
