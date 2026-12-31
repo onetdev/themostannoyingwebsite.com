@@ -1,4 +1,4 @@
-import { renderConfig } from '#/config';
+import { renderConfig, truckConfig } from '#/config';
 import {
   CUSTOMER_ROAD,
   getCustomerPavementSpan,
@@ -75,12 +75,15 @@ describe('road traffic layout', () => {
     expect(span.maxX - span.minX).toBeLessThanOrEqual(34);
   });
 
-  it('gives every rerolled car one fixed free-flow speed', () => {
+  it('gives every rerolled car one fixed free-flow speed shared with the truck', () => {
     for (const roll of [0.1, 0.4, 0.7, 0.95]) {
       expect(rerollCarState(() => roll, SPAN).speed).toBe(
         renderConfig.traffic.speed,
       );
     }
+    // Pickup truck cruises, exits and reverses at the ambient car speed.
+    expect(truckConfig.driveSpeed).toBe(renderConfig.traffic.speed);
+    expect(truckConfig.reverseSpeed).toBe(renderConfig.traffic.speed);
   });
 
   it('maps follower gaps to full stop, eased cruise and free flow', () => {

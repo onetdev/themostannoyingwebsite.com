@@ -1,3 +1,5 @@
+import { trafficConfig } from './traffic';
+
 export const renderConfig = {
   glb: {
     basePath: '/assets/egg-tower/models',
@@ -65,7 +67,7 @@ export const renderConfig = {
     carColorCount: 5,
     carPoolSize: 4,
     /** Fixed free-flow speed shared by every ambient car. */
-    speed: 3.4,
+    speed: trafficConfig.speed,
     /** Body box dimensions used for bumper-to-bumper following gaps. */
     carLength: 1.6,
     carWidth: 0.82,

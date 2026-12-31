@@ -174,7 +174,7 @@ describe('pickup truck', () => {
     // The loan took its garnish from the truck sale.
     expect(shipped.loans[0]?.remaining).toBeLessThan(1_000);
     const leavingZ = shipped.truck.z;
-    const away = step(shipped, 6);
+    const away = step(shipped, 6, events);
     expect(away.truck.phase).toBe('away');
     expect(events.some((event) => event.type === 'truck-departed')).toBe(true);
     expect(leavingZ).toBeGreaterThanOrEqual(PICKUP_TRUCK_ARRIVAL_POINT.z);

@@ -1,3 +1,5 @@
+import { trafficConfig } from './traffic';
+
 export const truckConfig = {
   capacity: 40,
   firstDelaySeconds: 10,
@@ -12,7 +14,8 @@ export const truckConfig = {
   cookedPrice: 1.7,
   loadRadius: 2.3,
   loadPerSecond: 6,
-  driveSpeed: 5.2,
+  /** Cruise speed on the road, shared with ambient traffic. */
+  driveSpeed: trafficConfig.speed,
   /** Extra distance ahead of the truck front scanned for yielding employees. */
   lookAheadExtra: 0.6,
   /** Distance west of the gate centre where the truck stops past the gate. */
@@ -23,8 +26,8 @@ export const truckConfig = {
   approachSlowdownDistance: 4.5,
   /** Minimum fraction of driveSpeed reached at the overshoot stop. */
   approachMinSpeedFactor: 0.35,
-  /** Speed while backing in through the 1-lane gate. */
-  reverseSpeed: 3.6,
+  /** Speed while backing in through the 1-lane gate (matches traffic speed). */
+  reverseSpeed: trafficConfig.speed,
   /** Road-entry/exit fade distance (in world units) for the pickup truck. */
   edgeFadeDistance: 2.2,
 };
