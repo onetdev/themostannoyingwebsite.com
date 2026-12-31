@@ -2,10 +2,7 @@ import { TILE_PLACEMENTS, tileRectCenter } from '#/game';
 import { getDairyPadPosition } from '#/game/derived-stats';
 import { createInitialState } from '#/game/sim/create-state';
 import { withBarn } from '#/game/test-helpers';
-import {
-  getPurchaseStations,
-  PURCHASE_PAD_POSITIONS,
-} from '../station-registry';
+import { getPurchaseStations, PURCHASE_PAD_POSITIONS } from './index';
 import { BUILDING_PLOT_STATION_KINDS, getStationFootprint } from './positions';
 
 describe('station footprints', () => {

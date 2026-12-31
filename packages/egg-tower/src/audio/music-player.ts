@@ -1,5 +1,3 @@
-'use client';
-
 import type { MusicBuffers, MusicTrack } from './music-tracks';
 import { MUSIC_PLAYLIST } from './music-tracks';
 

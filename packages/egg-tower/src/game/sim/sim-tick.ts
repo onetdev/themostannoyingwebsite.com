@@ -1,6 +1,6 @@
 import { advanceClock, isEvening, sleepToDawn } from '#/game/clock';
 import { getDerivedStats } from '#/game/derived-stats';
-import { updatePurchaseBanks } from '#/game/stations';
+import { updatePurchaseBanks } from '#/game/station-purchases';
 import { createStatHistory, recordStatHistory } from '#/game/stats-history';
 import type {
   CoopState,

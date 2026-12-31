@@ -8,11 +8,14 @@ const ESM_PACKAGES = [
   '@formatjs',
   '@shadcn',
   'intl-messageformat',
+  'three',
   'use-intl',
 ].join('|');
 
 const jestConfig: Config = {
   ...config,
+  // Keep CSS mocks even without package-local CSS: the @maw/ui-lib barrel
+  // pulls shared components with CSS-module imports into this test program.
   moduleNameMapper: {
     ...config.moduleNameMapper,
     '\\.module\\.css$': '<rootDir>/test/style-mock.ts',

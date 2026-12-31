@@ -14,7 +14,7 @@ import {
   setEmployeeGoal,
   siloPoint,
   waitForPause,
-} from '#/game/sim/sim-employees';
+} from '#/game/sim/employees/movement';
 import type {
   EmployeeState,
   GameState,

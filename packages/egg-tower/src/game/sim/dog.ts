@@ -3,7 +3,7 @@ import { clampWorkerToFarmBounds } from '#/game/derived-stats';
 import { FARM_BOUNDS, getDogHousePoint } from '#/game/layout/positions';
 import { nextRandomBetween, nextRandomValue } from '#/game/rng';
 import type { DogGoal, DogState, GameState, Vec2 } from '#/game/types';
-import { moveAlongPath, planWalkableRoute } from './sim-employees';
+import { moveAlongPath, planWalkableRoute } from './employees/movement';
 
 /**
  * The farm dog.

@@ -1,5 +1,3 @@
-'use client';
-
 /**
  * Authored procedural OST data for Egg Tower: three 4-bar loops written as
  * MIDI note arrays. Kept free of Tone.js so the player bundle and tests can

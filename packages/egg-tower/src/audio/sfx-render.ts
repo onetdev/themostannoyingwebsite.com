@@ -1,5 +1,3 @@
-'use client';
-
 import { buildNoiseBuffer } from './noise';
 import {
   BANK_PITCHES,
@@ -15,7 +13,7 @@ import {
   type SfxLoopBuffers,
   SOUNDS,
   type Voice,
-} from './sfx-definitions';
+} from './sfx/index';
 
 /** Number of loops rendered after the event variants (dwell, bank, hum). */
 export const SFX_LOOP_COUNT = 3;

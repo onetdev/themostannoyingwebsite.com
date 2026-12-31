@@ -19,7 +19,7 @@ import {
 import { getTrashCapacity } from '#/game/derived-stats';
 import { useTranslations } from '#/i18n/use-translations';
 import { type BuildingChip, BuildingItemRow } from './building-item-row';
-import { type BuildingItemKey, getBuildingItemStatus } from './item-status';
+import { getBuildingItemStatus } from './item-status';
 import { purchaseChip } from './station-chips';
 
 type OneTimeItemKey = 'well' | 'dog-house' | 'dog' | 'pier' | 'duck' | 'fish';

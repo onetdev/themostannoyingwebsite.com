@@ -6,7 +6,7 @@ import {
   isHeadingTo,
   setDestination,
   setEmployeeGoal,
-} from '#/game/sim/sim-employees';
+} from '#/game/sim/employees/movement';
 import type { EmployeeState, GameState } from '#/game/types';
 
 /**

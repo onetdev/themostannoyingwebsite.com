@@ -7,6 +7,7 @@
     ".": "./src/index.ts",
     "./i18n": "./src/i18n/en.ts",
     "./scene": "./src/components/EggTowerScene.tsx",
+    "./scripts/copy-assets": "./scripts/copy-assets.ts",
     "./package.json": "./package.json"
   },
   "imports": {
@@ -16,6 +17,7 @@
     "#/game/clock": "./src/game/clock/index.ts",
     "#/game/economy": "./src/game/economy/index.ts",
     "#/game/nav": "./src/game/nav/index.ts",
+    "#/game/persistence": "./src/game/persistence/index.ts",
     "#/game/world": "./src/game/world/index.ts",
     "#/components/overlays/shared": "./src/components/overlays/shared.tsx",
     "#/*": "./src/*.ts"

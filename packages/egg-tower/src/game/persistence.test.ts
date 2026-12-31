@@ -1,7 +1,7 @@
-import { buildingsConfig, clockConfig, persistenceConfig } from '#/config';
+import { clockConfig, persistenceConfig } from '#/config';
 import { getTrashCapacity } from '#/game/derived-stats';
 import { TOTAL_GOALS } from '#/game/goals';
-import { parseSavedState } from './persistence';
+import { parseSavedState } from './persistence/index';
 import { updateTruck } from './sim/sim-truck';
 import { createInitialState } from './sim/simulation';
 import type { GameState, SimulationEvent } from './types';

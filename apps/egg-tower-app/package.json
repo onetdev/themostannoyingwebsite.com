@@ -6,7 +6,7 @@
   "scripts": {
     "assets:clean": "tsx ./scripts/copy-assets.ts --remove",
     "assets:copy": "tsx ./scripts/copy-assets.ts",
-    "dev": "pnpm run assets:copy && vite --port 3002 --strictPort",
+    "dev": "pnpm run assets:copy && vite",
     "build": "pnpm run assets:copy && vite build",
     "check-types": "tsc --noEmit",
     "lint": "biome check .",

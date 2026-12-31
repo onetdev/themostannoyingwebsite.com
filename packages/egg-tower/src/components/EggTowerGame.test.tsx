@@ -423,6 +423,24 @@ describe('EggTowerGame', () => {
     expect(gameFrame().contains(document.activeElement)).toBe(true);
   });
 
+  it('keeps the game manually paused after cancelling the reset dialog', () => {
+    render(<GameHarness />);
+    fireEvent.click(screen.getByTestId('egg-tower-pause-toggle'));
+    expect(screen.getByTestId('egg-tower-pause-toggle')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+
+    fireEvent.click(screen.getByTestId('egg-tower-settings-toggle'));
+    fireEvent.click(screen.getByTestId('egg-tower-settings-restart'));
+    fireEvent.click(screen.getByTestId('egg-tower-reset-cancel'));
+
+    expect(screen.getByTestId('egg-tower-pause-toggle')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
   it('closes an active side panel when opening the reset dialog', () => {
     render(<GameHarness />);
 
@@ -652,6 +670,20 @@ describe('EggTowerGame progress panel', () => {
     expect(screen.queryByTestId('egg-tower-fallback')).toBeNull();
     expect(screen.getByTestId('egg-tower-canvas')).toBeInTheDocument();
     expect(latestStateRef?.current.coins).toBe(321);
+  });
+
+  it('enables the F3 debug menu only when the host flags development', async () => {
+    const { rerender } = render(<GameHarness />);
+    await waitFor(() =>
+      expect(screen.queryByTestId('egg-tower-loading')).toBeNull(),
+    );
+
+    fireEvent.keyDown(gameFrame(), { key: 'F3' });
+    expect(screen.queryByTestId('egg-tower-debug-menu')).toBeNull();
+
+    rerender(<GameHarness isDevelopment />);
+    fireEvent.keyDown(gameFrame(), { key: 'F3' });
+    expect(screen.getByTestId('egg-tower-debug-menu')).toBeInTheDocument();
   });
 
   it('hides the fallback reload button unless the host flags development', async () => {

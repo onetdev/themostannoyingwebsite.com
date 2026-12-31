@@ -2,10 +2,10 @@
  * Exports the Egg Tower farm map SVG from the runtime tile layout.
  *
  * Usage:
- *   pnpm --filter @maw/egg-tower run map:export   # write src/assets/map.svg
+ *   pnpm --filter @maw/egg-tower run map:export   # write docs/map.svg
  *   pnpm --filter @maw/egg-tower run map:check    # fail if the asset drifts
  *
- * The document and SVG renderer are pure modules under `src/map`, so tests can
+ * The document and SVG renderer are pure modules under `scripts/map`, so tests can
  * exercise them without touching the filesystem and the runtime layout remains
  * the only coordinate source.
  */
@@ -14,11 +14,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Command } from 'commander';
 
-import { buildFarmMapDocument } from '../src/map/map-document';
-import { getMapGeometry, renderFarmMapSvg } from '../src/map/map-svg';
+import { buildFarmMapDocument } from './map/map-document';
+import { getMapGeometry, renderFarmMapSvg } from './map/map-svg';
 
 const DEFAULT_OUTPUT = fileURLToPath(
-  new URL('../src/assets/map.svg', import.meta.url),
+  new URL('../docs/map.svg', import.meta.url),
 );
 
 const program = new Command();

@@ -16,12 +16,12 @@ roles in [`automation.md`](automation.md); HUD/feedback in [`ui.md`](ui.md).
   A monotonic `elapsed` (simulated seconds) stays alongside it for animations
   and stat-history sampling.
 - **Playback:** the game can be paused and run at 1× / 2× / 3× (transient
-  runtime controls, not saved). Only the blocking Reset dialog auto-pauses and
-  restores the previous speed on close; side drawers keep the simulation
-  running.
+  runtime controls, not saved). Only the blocking Reset dialog auto-pauses;
+  closing it restores the previous pause phase without undoing speed changes.
+  Side drawers keep the simulation running.
 - **Night window:** dusk `0.75` through midnight to dawn `0.25`. The clock can
   be pinned to midnight or noon with the `whatwedointheshadows` / `itshighnoon`
-  cheats (or the F3 dev menu).
+  cheats (or the development-only F3 dev menu).
 - **Night effects:**
   - Weasels only raid at night: no new weasels spawn during the day, and any
     weasel still digging its way out retreats at dawn.
@@ -223,10 +223,12 @@ keyboard back to the page and its global shortcuts; click the canvas to return.
 - Right-click drag (or `Q` / `E`): rotate the camera by 90° (eased snap).
 - Scroll wheel / `R` / `PageUp` (zoom in) and `F` / `PageDown` (zoom out).
 - `G`: toggle fullscreen on the game frame. `Esc` closes drawers.
-- `F3`: hidden dev menu (WIRED/REDPILL, time override, speed).
+- In development only, `F3` opens the hidden dev menu (WIRED/REDPILL, time
+  override, speed).
 - Opening any drawer or modal blocks canvas input. Only the blocking Reset
-  dialog auto-pauses the simulation and restores the previous speed on close;
-  side drawers let the simulation and panel countdowns keep running.
+  dialog auto-pauses the simulation. Closing it restores the previous pause
+  phase without undoing speed changes; side drawers let the simulation and
+  panel countdowns keep running.
 - Walking close to a station performs its interaction automatically.
 
 ## Cheat codes

@@ -1,7 +1,7 @@
 # Egg Tower
 
-A low-poly 3D egg collector tycoon mounted at `/games/egg-tower`. Run a debt-free
-starter farm: buy the barn and chicken area, harvest wheat, feed hens and cattle,
+A low-poly 3D egg collector tycoon mounted at `/games/egg-tower`. Run a starter
+farm: buy the barn and chicken area, harvest wheat, feed hens and cattle,
 bake and sell goods to pavement customers, hire staff, and climb to the data
 center.
 
@@ -21,12 +21,28 @@ center.
 ## Commands
 
 ```bash
-pnpm --filter @maw/egg-tower run map:export          # regenerate src/assets/map.svg
-pnpm --filter @maw/egg-tower run map:check           # verify the map export is in sync
-pnpm --filter @maw/egg-tower run models:export       # export GLBs from models.blend
+pnpm --filter @maw/egg-tower run map:export          # regenerate docs/map.svg
+pnpm --filter @maw/egg-tower run map:check           # local freshness check
+pnpm --filter @maw/egg-tower run models:seed         # create a missing Blender master
+pnpm --filter @maw/egg-tower run models:export       # requires Blender on PATH
 pnpm --filter @maw/egg-tower run verify:egg-tower-models
-pnpm --filter @maw/egg-tower test
+pnpm --filter @maw/egg-tower test                    # includes the GLB verifier
 ```
+
+`models:seed` and `models:export` require the external `blender` binary.
+Seeding refuses to overwrite an existing master; to replace it deliberately,
+run `pnpm --filter @maw/egg-tower run models:seed -- --force`. The verifier CLI
+and Jest suite need only Node and the checked-in GLBs, not Blender.
+
+## Isolation harness
+
+```bash
+pnpm --filter @maw/egg-tower-app dev
+# then open: http://localhost:3002
+```
+
+The harness passes Vite's development flag, enabling the F3 debug menu and
+scene-recovery controls. These remain off for production hosts.
 
 ## Controls
 
@@ -37,6 +53,6 @@ load); leaving the frame releases the keyboard back to the page.
 - Click the ground: pathfind to that cell (pad clicks pathfind to the pad).
 - Right-drag or `Q` / `E`: rotate the camera 90°. Scroll or `R`/`F` (and
   `PageUp`/`PageDown`): zoom.
-- `G`: toggle fullscreen. `Esc`: close drawers. `F3`: dev menu (WIRED/REDPILL,
-  time override, speed).
+- `G`: toggle fullscreen. `Esc`: close drawers. In development only, `F3`
+  opens the dev menu (WIRED/REDPILL, time override, speed).
 - Walking close to a station performs its interaction automatically.

@@ -1,6 +1,5 @@
-'use client';
-
-import { NOISE_SECONDS, type SfxContext } from './sfx-definitions';
+import { NOISE_SECONDS } from './sfx/constants';
+import type { SfxContext } from './sfx/types';
 
 /** Builds the shared white-noise buffer used by SFX noise rows. */
 export function buildNoiseBuffer(

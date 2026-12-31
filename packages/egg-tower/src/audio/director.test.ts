@@ -4,7 +4,7 @@ import {
   type SimulationEvent,
 } from '#/game';
 import { SfxDirector } from './director';
-import type { SfxEvent } from './engine';
+import type { SfxEvent } from './sfx/types';
 
 function collect() {
   const played: SfxEvent[] = [];

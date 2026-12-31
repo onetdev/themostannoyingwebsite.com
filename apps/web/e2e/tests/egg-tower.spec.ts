@@ -14,7 +14,9 @@ test('egg tower farm loads, collects coins from the HUD and supports upgrades', 
   await expect(page.getByTestId('egg-tower-loading')).toHaveCount(0, {
     timeout: 20_000,
   });
-  await expect(page.locator('canvas')).toBeVisible();
+  await expect(
+    page.getByRole('application', { name: '3D egg farm' }),
+  ).toBeVisible();
 
   // Info lives in in-frame overlay drawers instead of an external side panel.
   await expect(page.getByTestId('egg-tower-overlay-rail')).toBeVisible();
@@ -23,14 +25,16 @@ test('egg tower farm loads, collects coins from the HUD and supports upgrades', 
   await expect(page.getByTestId('egg-tower-play-controls')).toBeVisible();
   await expect(page.getByTestId('egg-tower-overlay-farm')).toBeVisible();
   await page.getByTestId('egg-tower-overlay-farm').click();
-  await expect(page.getByTestId('egg-tower-upgrade-kitchen')).toBeVisible();
+  await expect(page.getByTestId('egg-tower-barn')).toBeVisible();
   await expect(page.getByTestId('egg-tower-plot-0')).toBeVisible();
+  await page.getByTestId('egg-tower-buildings-tab-structures').click();
   await expect(page.getByTestId('egg-tower-datacenter')).toBeVisible();
   await page.getByTestId('egg-tower-overlay-close').click();
   await expect(page.getByTestId('egg-tower-overlay-panel')).toHaveCount(0);
   await expect(page.getByTestId('egg-tower-coins')).toHaveText('$50.00');
 
-  await page.getByTestId('egg-tower-reset').click();
+  await page.getByTestId('egg-tower-settings-toggle').click();
+  await page.getByTestId('egg-tower-settings-restart').click();
   await expect(page.getByTestId('egg-tower-reset-dialog')).toBeVisible();
   await page.getByTestId('egg-tower-reset-confirm').click();
   await expect(page.getByTestId('egg-tower-reset-dialog')).toBeHidden();

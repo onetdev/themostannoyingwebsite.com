@@ -92,9 +92,13 @@ pnpm install
 ### Run development server
 
 ```bash
-pnpm dev
+pnpm --filter @maw/web dev
 # then open: https://local.themostannoyingwebsite.com:3000
 ```
+
+Use unfiltered `pnpm dev` to start every development server, including the Egg
+Tower Vite harness. To develop the game in isolation instead, run
+`pnpm --filter @maw/egg-tower-app dev` and open `http://localhost:3002`.
 
 The app must run on an allowlisted `*.themostannoyingwebsite.com` origin, not
 `localhost`. See [Content API and CORS](docs/development.md#content-api-and-cors)

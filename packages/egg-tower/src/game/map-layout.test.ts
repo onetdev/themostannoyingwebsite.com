@@ -25,7 +25,7 @@ import {
   getPurchaseStations,
   isPointInStation,
   PURCHASE_PAD_POSITIONS,
-} from './stations';
+} from './stations/index';
 import type { GameState, Vec2 } from './types';
 
 function allBuiltState(dataCenterLevel = 0): GameState {

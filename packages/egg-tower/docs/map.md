@@ -2,7 +2,7 @@
 
 The farm is a **28 × 24 tile** playable yard with 1 tile = 1 world unit = 100 px.
 The authored layout lives in `game/layout/tile-map.ts`, `game/layout/spatial.ts`
-and `game/layout/fences.ts`; `assets/map.svg` is generated from those
+and `game/layout/fences.ts`; `docs/map.svg` is generated from those
 descriptors by `pnpm --filter @maw/egg-tower run map:export` (drift checked by
 `map:check`).
 
@@ -243,7 +243,7 @@ trashcan** — the trash spur approaches it from the north.
   it.
 - **Upgrade tracks:** `lvl N–M` and “requires X” as defined above.
 
-## Legend (rendered in `assets/map.svg`)
+## Legend (rendered in `docs/map.svg`)
 
 The SVG draws a 560 × 532 legend box in the upper-left corner with:
 

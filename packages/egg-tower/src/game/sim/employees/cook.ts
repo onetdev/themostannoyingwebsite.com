@@ -1,6 +1,10 @@
 import { getColdCellarPoint } from '#/game/layout/positions';
+import {
+  approachPoint,
+  idle,
+  kitchenPoint,
+} from '#/game/sim/employees/movement';
 import { hasColdCellarWork } from '#/game/sim/sim-cold-cellar';
-import { approachPoint, idle, kitchenPoint } from '#/game/sim/sim-employees';
 import { hasKitchenWork } from '#/game/sim/sim-kitchen';
 import type { EmployeeState, GameState, Vec2 } from '#/game/types';
 

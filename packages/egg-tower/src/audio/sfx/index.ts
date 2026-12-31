@@ -1,5 +1,3 @@
-'use client';
-
 import { BUILDINGS_RECIPES } from './recipes/buildings';
 import { CHEATS_RECIPES } from './recipes/cheats';
 import { CORE_RECIPES } from './recipes/core';

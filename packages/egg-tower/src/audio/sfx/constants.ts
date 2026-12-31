@@ -1,5 +1,3 @@
-'use client';
-
 export const MASTER_GAIN = 0.7;
 export const NOISE_SECONDS = 2;
 export const MIN_FREQUENCY = 20;

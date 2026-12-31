@@ -1,5 +1,3 @@
-'use client';
-
 /**
  * Offline audio preload for Egg Tower.
  *
@@ -9,9 +7,11 @@
  * fails, the runtime engines keep their live-synthesis fallback.
  */
 
-import { renderSfxBank, SFX_EVENTS, sfx } from './engine';
-import { music, renderMusicBuffers } from './music';
-import { SFX_LOOP_COUNT } from './sfx-render';
+import { music } from './music-player';
+import { renderMusicBuffers } from './music-render';
+import { SFX_EVENTS } from './sfx/index';
+import { renderSfxBank, SFX_LOOP_COUNT } from './sfx-render';
+import { sfx } from './sfx-runtime';
 
 export interface AudioPreloadProgress {
   stage: 'sfx' | 'music';
@@ -27,7 +27,6 @@ export interface AudioPreloadResult {
 export const SFX_VARIANTS = 3;
 export const SFX_PRELOAD_STEPS =
   SFX_EVENTS.length * SFX_VARIANTS + SFX_LOOP_COUNT;
-export const AUDIO_PRELOAD_TOTAL = SFX_PRELOAD_STEPS + SFX_LOOP_COUNT;
 const PRELOAD_SAMPLE_RATE = 48_000;
 
 type ProgressListener = (progress: AudioPreloadProgress) => void;
@@ -79,7 +78,7 @@ async function runPreload(
         onProgress({
           stage: 'sfx',
           done: Math.min(done, SFX_PRELOAD_STEPS),
-          total: AUDIO_PRELOAD_TOTAL,
+          total: SFX_PRELOAD_STEPS,
         }),
     );
     sfx.setPreloaded(bank, loops);
@@ -88,7 +87,7 @@ async function runPreload(
     onProgress({
       stage: 'sfx',
       done: SFX_PRELOAD_STEPS,
-      total: AUDIO_PRELOAD_TOTAL,
+      total: SFX_PRELOAD_STEPS,
     });
   } catch (error) {
     return { ok: false, error };
@@ -100,8 +99,8 @@ async function runPreload(
       (progress) => {
         onProgress({
           stage: 'music',
-          done: SFX_PRELOAD_STEPS + progress.done,
-          total: AUDIO_PRELOAD_TOTAL,
+          done: progress.done,
+          total: progress.total,
         });
       },
     );

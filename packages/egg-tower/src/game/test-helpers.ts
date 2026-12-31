@@ -1,6 +1,6 @@
 import { clockConfig, economyConfig } from '#/config';
 import { stepSimulation } from './sim/simulation';
-import { getPurchaseStations } from './station-registry';
+import { getPurchaseStations } from './stations/index';
 import type { GameInput, GameState, Vec2 } from './types';
 
 export const IDLE_INPUT: GameInput = { move: { x: 0, z: 0 } };

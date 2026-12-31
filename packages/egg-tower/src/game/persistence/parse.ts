@@ -42,10 +42,10 @@ import {
   readUpgrades,
   reseedCustomers,
   seedEmployeesForGrid,
-} from './readers';
+} from './readers/index';
 
 /**
- * Loads a saved farm state. Only the current fresh v6 shape is accepted;
+ * Loads a saved farm state. Only the current save version is accepted;
  * anything older, malformed or missing falls back to a fresh
  * `createInitialState()` farm so a stale or hand-edited save can never break
  * the simulation.

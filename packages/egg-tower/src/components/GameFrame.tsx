@@ -22,7 +22,7 @@ import type { GamePreloadProgress } from '#/hooks/useGamePreload';
 import { useTranslations } from '#/i18n/use-translations';
 import type { StationTitleResolver } from '#/render/scene';
 import { DebugFps } from './DebugFps';
-import { DebugMenu } from './DebugMenu';
+import { DebugMenu, type DebugMenuProps } from './DebugMenu';
 import type { EggTowerSceneProps } from './EggTowerScene';
 import { GameHud } from './GameHud';
 import type { OverlayPanelId } from './GameInfoOverlays';
@@ -31,20 +31,33 @@ import { GameSidePanel } from './GameSidePanel';
 import type { HudFeedEntry } from './hud/HudEventFeed';
 import { TopBarActions } from './hud/TopBarActions';
 
+interface DevelopmentDebugMenuProps extends DebugMenuProps {
+  isDevelopment: boolean;
+}
+
+function DevelopmentDebugMenu({
+  isDevelopment,
+  ...props
+}: DevelopmentDebugMenuProps) {
+  if (!isDevelopment) {
+    return null;
+  }
+  return <DebugMenu {...props} />;
+}
+
 export interface GameFrameProps {
   stateRef: RefObject<GameState>;
   movementRef: RefObject<GameInput>;
   resolveStationTitle: StationTitleResolver;
   isWebglFallback: boolean;
-  /** Host-provided development flag (scene recovery + fallback reload button). */
+  /** Host-provided development flag (scene recovery, reload and F3 menu). */
   isDevelopment?: boolean;
   /** Bumped to remount the scene without resetting farm state (dev reload). */
   sceneEpoch?: number;
   onReloadScene?: () => void;
   isSceneReady: boolean;
   isAudioPreloaded: boolean;
-  audioProgress: GamePreloadProgress | null;
-  isAudioPreloadFailed: boolean;
+  audioProgress: GamePreloadProgress;
   hudState: GameState;
   feedEntries: readonly HudFeedEntry[];
   isInputBlocked: () => boolean;
@@ -92,7 +105,6 @@ export function GameFrame({
   isSceneReady,
   isAudioPreloaded,
   audioProgress,
-  isAudioPreloadFailed,
   hudState,
   feedEntries,
   isInputBlocked,
@@ -241,7 +253,8 @@ export function GameFrame({
               onResetVolumes={onResetVolumes}
             />
             {showFps ? <DebugFps /> : null}
-            <DebugMenu
+            <DevelopmentDebugMenu
+              isDevelopment={isDevelopment}
               state={hudState}
               targetRef={frameRef}
               onToggleWired={onToggleWired}
@@ -249,10 +262,7 @@ export function GameFrame({
               onSetTimeOverride={onSetTimeOverride}
             />
             {showLoading ? (
-              <GameLoadingScreen
-                progress={audioProgress}
-                isFailed={isAudioPreloadFailed}
-              />
+              <GameLoadingScreen progress={audioProgress} />
             ) : null}
           </>
         )}

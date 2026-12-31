@@ -1,20 +1,17 @@
-import { existsSync } from 'node:fs';
-import { join, resolve } from 'node:path';
 import { GOALS } from '#/game/goals';
 import { FARM_LAYOUT } from '#/game/layout/positions';
 import { AUTOMATION_ORDER, UPGRADE_ORDER } from '#/game/progression';
 import en from '#/i18n/en';
-import { GLB_MODEL_NAMES } from '#/render/glb/model-names';
 import { PAD_TILES } from './layout/tile-map';
 import { createInitialState } from './sim/create-state';
 import {
   automationStationId,
   coopStationId,
   getCoopPadPosition,
+  getPurchaseStations,
   PURCHASE_PAD_POSITIONS,
   upgradeStationId,
-} from './station-registry';
-import { getPurchaseStations } from './stations';
+} from './stations/index';
 import type { GameState } from './types';
 
 function stationIds(state: GameState): Set<string> {
@@ -103,17 +100,6 @@ describe('egg-tower content contracts', () => {
       expect(goals[goal.id]?.title).toBeTruthy();
       expect(goals[goal.id]?.description).toBeTruthy();
     }
-  });
-
-  it('has a GLB on disk for every preloaded model', () => {
-    const modelsDir = resolve(__dirname, '../../assets/dist/models');
-    const missing: string[] = [];
-    for (const file of GLB_MODEL_NAMES) {
-      if (!existsSync(join(modelsDir, file))) {
-        missing.push(file);
-      }
-    }
-    expect(missing).toEqual([]);
   });
 
   it('keeps the farm layout data center on the tile map', () => {

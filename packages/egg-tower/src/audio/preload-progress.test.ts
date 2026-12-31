@@ -12,14 +12,22 @@ const renderMusicBuffers = jest.fn();
 const setPreloaded = jest.fn();
 const setBuffers = jest.fn();
 
-jest.mock('./engine', () => ({
+jest.mock('./sfx/index', () => ({ SFX_EVENTS: ['a', 'b'] }));
+
+jest.mock('./sfx-render', () => ({
   renderSfxBank: (...args: unknown[]) => renderSfxBank(...args),
-  SFX_EVENTS: ['a', 'b'],
+  SFX_LOOP_COUNT: 3,
+}));
+
+jest.mock('./sfx-runtime', () => ({
   sfx: { setPreloaded: (...args: unknown[]) => setPreloaded(...args) },
 }));
 
-jest.mock('./music', () => ({
+jest.mock('./music-render', () => ({
   renderMusicBuffers: (...args: unknown[]) => renderMusicBuffers(...args),
+}));
+
+jest.mock('./music-player', () => ({
   music: { setBuffers: (...args: unknown[]) => setBuffers(...args) },
 }));
 
@@ -70,11 +78,15 @@ describe('preloadAudio progress', () => {
       .filter((u) => u.stage === 'sfx')
       .map((u) => u.done);
     expect(sfxDones).toEqual([1, 2, 5, SFX_PRELOAD_STEPS]);
-    const musicDones = updates
-      .filter((u) => u.stage === 'music')
-      .map((u) => u.done);
-    expect(musicDones).toHaveLength(2);
-    expect(musicDones[1]).toBeGreaterThan(musicDones[0] ?? 0);
+    expect(updates.filter((u) => u.stage === 'music')).toEqual([
+      { stage: 'music', done: 1, total: 3 },
+      { stage: 'music', done: 3, total: 3 },
+    ]);
+    expect(
+      updates
+        .filter((u) => u.stage === 'sfx')
+        .every((u) => u.total === SFX_PRELOAD_STEPS),
+    ).toBe(true);
     expect(setPreloaded).toHaveBeenCalledTimes(1);
     expect(setBuffers).toHaveBeenCalledTimes(1);
   });

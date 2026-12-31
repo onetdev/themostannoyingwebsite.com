@@ -39,7 +39,10 @@ import { useHudSync } from '#/hooks/useHudSync';
 import { useKeyboardMovement } from '#/hooks/useKeyboardMovement';
 import { useStationTitleResolver } from '#/hooks/useStationTitleResolver';
 import { useTranslations } from '#/i18n/use-translations';
-import { useClockControls } from '#/stores/clock-controls';
+import {
+  selectIsManuallyPaused,
+  useClockControls,
+} from '#/stores/clock-controls';
 import { useEggTowerStore } from '#/stores/egg-tower';
 import { useEggTowerVolumeStore } from '#/stores/volume-settings';
 import type { EggTowerAchievementEvent } from '#/types';
@@ -63,7 +66,7 @@ export interface EggTowerGameProps {
   /**
    * Host-provided development flag (`env.isDevelopment` in the web app,
    * `import.meta.env.DEV` in the Vite harness). Enables dev-only scene
-   * recovery and the fallback reload button; defaults to off.
+   * recovery, the fallback reload button and the F3 debug menu; defaults off.
    */
   isDevelopment?: boolean;
 }
@@ -93,26 +96,23 @@ export function EggTowerGame({
   const [isResetDialogOpen, setIsResetDialogOpen] = useState(false);
   const [announcement, setAnnouncement] = useState('');
   const { entries: feedEntries, push: pushFeed } = useEventFeed();
-  const {
-    progress: audioProgress,
-    isPreloaded: isAudioPreloaded,
-    isFailed: isAudioPreloadFailed,
-  } = useGamePreload();
+  const { progress: audioProgress, isPreloaded: isAudioPreloaded } =
+    useGamePreload();
   const isModalOpen = isResetDialogOpen;
-  const isPaused = useClockControls((state) => state.isPaused);
-  const isOverlayOpenRef = useRef(false);
+  const isPaused = useClockControls(selectIsManuallyPaused);
+  const isDrawerOpenRef = useRef(false);
   // Only the blocking Reset dialog auto-pauses the world. Side drawers block
   // canvas input but let the simulation (and panel countdowns) keep running.
   useEffect(() => {
-    useClockControls.getState().setOverlayOpen(isModalOpen);
+    useClockControls.getState().setModalPaused(isModalOpen);
   }, [isModalOpen]);
   const isModalOpenRef = useRef(isModalOpen);
   isModalOpenRef.current = isModalOpen;
   const isInputBlocked = useCallback(
-    () => isModalOpenRef.current || isOverlayOpenRef.current,
+    () => isModalOpenRef.current || isDrawerOpenRef.current,
     [],
   );
-  // Manual pause only: the Reset dialog unpauses on close (setOverlayOpen).
+  // Closing the Reset dialog restores the pause phase from before it opened.
   const isInteractionEnabled = isAudioPreloaded && !isModalOpen;
   const movementRef = useKeyboardMovement(stateRef, {
     enabled: isInteractionEnabled && !hudState.gameOver,
@@ -125,9 +125,8 @@ export function EggTowerGame({
     onEnableSoundChange(next);
     sfx.play('cheat-redpill', next ? 1 : 0);
   }, [enableSound, onEnableSoundChange]);
-  const handleOverlayOpenChange = useCallback((isOpen: boolean) => {
-    isOverlayOpenRef.current = isOpen;
-    useClockControls.getState().setOverlayOpen(isModalOpenRef.current);
+  const handleDrawerOpenChange = useCallback((isOpen: boolean) => {
+    isDrawerOpenRef.current = isOpen;
   }, []);
   const musicVolume = useEggTowerVolumeStore((state) => state.musicVolume);
   const sfxVolume = useEggTowerVolumeStore((state) => state.sfxVolume);
@@ -474,7 +473,6 @@ export function EggTowerGame({
         isSceneReady={isSceneReady}
         isAudioPreloaded={isAudioPreloaded}
         audioProgress={audioProgress}
-        isAudioPreloadFailed={isAudioPreloadFailed}
         hudState={hudState}
         feedEntries={feedEntries}
         isInputBlocked={isInputBlocked}
@@ -488,7 +486,7 @@ export function EggTowerGame({
         isFullscreen={isFullscreen}
         onToggleSound={toggleSound}
         onOpenReset={handleOpenReset}
-        onOverlayOpenChange={handleOverlayOpenChange}
+        onOverlayOpenChange={handleDrawerOpenChange}
         onTakeLoan={handleTakeLoan}
         onRepayLoan={handleRepayLoan}
         onFireEmployee={handleFireEmployee}

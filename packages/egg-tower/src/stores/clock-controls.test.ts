@@ -1,22 +1,19 @@
-import { useClockControls } from './clock-controls';
+import { selectIsPaused, useClockControls } from './clock-controls';
 
 describe('clock controls store', () => {
   beforeEach(() => {
     useClockControls.setState({
       phase: 'running',
-      isPaused: false,
-      isAutoPaused: false,
+      pausedBeforeModal: false,
       speed: 1,
-      isOverlayOpen: false,
-      speedBeforeAutoPause: 1,
     });
   });
 
   it('toggles pause and cycles speed 1 -> 2 -> 3 -> 1', () => {
     const store = useClockControls.getState();
-    expect(store.isPausedNow()).toBe(false);
+    expect(selectIsPaused(store)).toBe(false);
     store.togglePaused();
-    expect(useClockControls.getState().isPausedNow()).toBe(true);
+    expect(selectIsPaused(useClockControls.getState())).toBe(true);
 
     useClockControls.getState().cycleSpeed();
     expect(useClockControls.getState().speed).toBe(2);
@@ -26,31 +23,36 @@ describe('clock controls store', () => {
     expect(useClockControls.getState().speed).toBe(1);
   });
 
-  it('auto-pauses on overlay open and restores the prior speed on close', () => {
+  it('keeps a speed change made while the modal is open', () => {
     useClockControls.getState().setSpeed(3);
-    useClockControls.getState().setOverlayOpen(true);
+    useClockControls.getState().setModalPaused(true);
     expect(useClockControls.getState().phase).toBe('auto-paused');
-    expect(useClockControls.getState().isAutoPaused).toBe(true);
-    expect(useClockControls.getState().speedBeforeAutoPause).toBe(3);
 
-    useClockControls.getState().setOverlayOpen(false);
+    useClockControls.getState().setSpeed(2);
+    useClockControls.getState().setModalPaused(false);
     expect(useClockControls.getState().phase).toBe('running');
-    expect(useClockControls.getState().isAutoPaused).toBe(false);
-    expect(useClockControls.getState().speed).toBe(3);
+    expect(useClockControls.getState().speed).toBe(2);
   });
 
-  it('ignores manual pause changes while an overlay owns the pause', () => {
-    useClockControls.getState().setOverlayOpen(true);
+  it('restores manual pause after the modal closes', () => {
+    useClockControls.getState().setPaused(true);
+    useClockControls.getState().setModalPaused(true);
+    useClockControls.getState().setModalPaused(false);
+
+    expect(useClockControls.getState().phase).toBe('paused');
+  });
+
+  it('ignores manual pause changes while a modal owns the pause', () => {
+    useClockControls.getState().setModalPaused(true);
     useClockControls.getState().togglePaused();
     useClockControls.getState().setPaused(false);
     expect(useClockControls.getState().phase).toBe('auto-paused');
-    expect(useClockControls.getState().isPausedNow()).toBe(true);
+    expect(selectIsPaused(useClockControls.getState())).toBe(true);
   });
 
-  it('moves between running and paused via the explicit phase field', () => {
+  it('moves between running and paused via explicit pause commands', () => {
     useClockControls.getState().setPaused(true);
     expect(useClockControls.getState().phase).toBe('paused');
-    expect(useClockControls.getState().isPaused).toBe(true);
     useClockControls.getState().setPaused(false);
     expect(useClockControls.getState().phase).toBe('running');
   });

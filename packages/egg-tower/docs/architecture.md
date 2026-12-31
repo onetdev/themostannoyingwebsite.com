@@ -9,106 +9,50 @@ automation in [`automation.md`](automation.md), save format in
 ## Folder layout
 
 ```
-egg-tower/
-  index.ts                 public entry (EggTowerGame, shared types, i18n hook)
-  types.ts                 public feature types (achievement event, i18n shape)
-  i18n/en.ts               English UI strings (package-owned `eggTower` namespace)
-  i18n/use-translations.ts typed `useTranslations()` accessor over use-intl
-  README.md                brief overview + doc index
-  docs/                    gameplay, map, buildings, economy, automation, state,
-                           ui, architecture
-  components/              React UI (game shell, HUD, drawers, dialogs)
-    hud/                   top/bottom bars: cash/expense, top-bar actions/settings,
-                           day wheel, play controls, event feed, status icons
-    overlays/              drawer shell + shared pieces
-      buildings/           Buildings drawer sections (farm cards, structures, lamps,
-                           one-time purchases, tower)
-      progress/            progress drawer parts (charts, funnels, fate bar, stat tiles)
-  hooks/                   React hooks (input, fullscreen, cheats, preload, titles, achievements)
-  stores/                  Zustand stores (farm save + volume settings)
-  config/                  focused config modules (clock, economy, buildings, production, farm,
-                           customers, truck, ufo, weasels, simulation, world, persistence, ui, render)
-                           exported through the `#/config` barrel
-  utils/                   small framework-free helpers
-  game/                    pure simulation, no React or WebGL imports
-    index.ts               barrel: the only import path other layers need
-    types.ts               GameState, events, stock and entity shapes
-    cheats.ts              cheat code effects
-    goals.ts               progression goal ladder: status + manual claim
-    rng.ts                 deterministic PRNG
-    persistence.ts         barrel -> persistence/index.ts (`parseSavedState`)
-      persistence/         parse.ts + readers/{values,state,market,farm}.ts
-    station-registry.ts    barrel -> stations/positions + stations/catalog/* + stations/lookup
-      stations/            positions.ts, catalog/{shared,upgrades,storage,coop,
-                           datacenter,buildings,campus,automation,index}.ts, lookup.ts
-    stations.ts            station banking and purchase completion
-    test-helpers.ts        shared simulation test fixtures
-    clock/                 normalized timeOfDay clock, day counter, phases, sleep
-    world/                 authored surface matrix (grass/dirt/path_with_rocks/sidewalk/road/water) + base permissions
-    nav/                   unified cell nav grid (permissions, A*, nearest walkable, vehicle conflict) + subgrid actor navigator
-    derived-stats.ts       formulas and derived stat helpers over config values
-    loans.ts               loan offer table
-    progression.ts         upgrade/automation tables and helpers
-    layout/                1×1 tile grid helpers, authored tile map, off-grid ColliderBoxes, dirt path network
-    economy/               money/loans/payroll helpers, day ledger, generic goods stock helpers
-    sim/                   simulation tick and subsystems
-      simulation.ts        public stepSimulation entry
-      sim-tick.ts          per-tick orchestrator (clones state, delegates)
-      create-state.ts      fresh-farm state
-      sim-worker.ts        worker movement and interactions
-      sim-kitchen.ts       kitchen processing and operating costs
-      sim-cold-cellar.ts   cold-cellar dairy churn (cheese/butter)
-      sim-farm.ts          coop, wheat field, silo, cows/milk, cattle area
-      sim-rot.ts           egg spoilage
-      sim-customers.ts     customer spawn, queue and patience
-      sim-sales.ts         selling to customers (worker or stand)
-      sim-employees.ts     employee dispatch
-      sim-truck.ts         pickup truck lifecycle
-      ufo.ts               nightly UFO cow abduction (state machine: ufo-phase)
-      weasels.ts           nocturnal weasel raids
-      targeting.ts         click-to-move target and path planning (nav grid)
-      collision.ts         obstacles and movement resolution
-      day-rollover.ts      dawn rollover: day++, ledger reset, wages
-      employees/           one route per hired role
-  render/                  three.js scene and model builders
-    scene.ts               scene composition and tick entry
-    pause-effect.ts        frozen-frame pause pixelation overlay
-    sync.ts                syncs scene views from simulation state
-    debug-overlay.ts       barrel -> debug/overlay-{types,grid,primitives,create,sync}.ts
-    debug/                 redpill overlay modules + redpill-nav permission layer
-    camera/                ortho follow camera (yaw snaps, zoom), shared yaw/billboard state, static shadow frustum
-    input/                 grid picker (pad/entity/ground/nearest) and camera controls
-    sky/                   gradient sky dome + procedural stars
-    world/                 merged atlas island BufferGeometry, procedural atlas, starry backdrop plane
-    core/                  shared materials/geometry, layouts, sprites, day-night palette
-    glb/                   GLB loader, direct mount, state-driven bindings, model list + preload
-    models/                runtime scaffolding and procedural builders (ufo.ts saucer + beam,
-                           ufo-pose.ts pure flight/beam/lift math)
-      buildings.ts         coop/kitchen/stand/worker/trash scaffolding
-      buildings-farm.ts    barrel -> farm/{wheat-field,silo,dairy,bakery}.ts
-      corn-model.ts        barrel -> wheat/{geometry,assets}.ts
-      environment.ts       barrel -> environment/{terrain,road,vegetation,pond,gate}.ts
-      pond-life.ts         barrel -> pond/{types,views,fx,sync}.ts
-      upgrade-props.ts     prop registry + specs -> props/builders.ts
-      datacenter.ts        data-center root + window/beacon sync
-      coop-model.ts        coop yard fence/nest/trough/sign/chicken builders
-      stations.ts          pad meshes and labels
-      ...                  lamps, truck, weasels, status bars, etc.
-    actors/                animated actors (customers, employees, chickens, flights, coins, bubbles)
-  audio/                   pre-rendered Web Audio SFX and Tone.js music
-    sfx/*                  types, constants, helpers, voice, recipes/{core,farm,buildings,state,cheats}
-    sfx-definitions.ts     barrel re-exporting audio/sfx
-    sfx-render.ts          OfflineAudioContext bank renderer
-    sfx-runtime.ts         EggTowerSfx runtime player + singleton `sfx`
-    engine.ts              compatibility barrel re-exporting the SFX modules
-    music.ts               barrel -> music-{tracks,render,player}.ts
-    preload.ts             SFX + music preload orchestrator
-    director.ts            simulation-event → SFX mapping
-  map/                     pure farm map document + SVG renderer
-    map-document.ts        coordinate-derived map cells from game/layout
-    map-svg.ts             100 px/tile SVG renderer used by the exporter
-    map-document.test.ts   layout/source parity tests
-  assets/                  generated map.svg (from scripts/egg-tower-map-export.ts)
+packages/egg-tower/
+  src/
+    index.ts                 public EggTowerGame + shared entry types
+    types.ts                 achievement/i18n types
+    i18n/                    English messages + typed translation hook
+    components/              React game shell, HUD, drawers and dialogs
+    hooks/                   React hooks (input, fullscreen, cheats, preload)
+    stores/                  Zustand farm, clock and volume stores
+    ui-state/                UI-only clock, preload and pad-loop machines
+    config/                  focused game/render/persistence configuration
+    utils/                   small framework-free helpers
+    game/                    pure simulation, no React or WebGL imports
+      index.ts               main public domain barrel; deep imports also exist
+      types.ts               GameState, events, stock and entity shapes
+      station-purchases.ts   station banking and purchase completion
+      stations/              positions, lookup and catalog/; index.ts barrel
+      persistence/           index.ts + parse.ts + readers/ field readers
+      layout/                tile grid, authored map, fences and path network
+      clock/                 normalized clock, day counter, phases and sleep
+      economy/               money, loans, payroll, ledger and goods helpers
+      sim/                   simulation orchestration and domain rules
+        sim-tick.ts          per-tick orchestrator
+        sim-employees.ts     employee dispatch, firing and carry/rot handling
+        employees/           factories, movement toolkit and role steps
+        state-machine/       simulation-only phase transitions
+    render/                  three.js scene, GLB bindings and model builders
+    audio/
+      sfx/                   recipe data, constants, helpers and voice builder
+      sfx-render.ts          OfflineAudioContext SFX bank renderer
+      sfx-runtime.ts         EggTowerSfx playback singleton
+      music-tracks.ts        authored music data
+      music-render.ts        Tone.js offline music renderer
+      music-player.ts        buffered music playback singleton
+      preload.ts             SFX + music preload orchestrator
+      director.ts            simulation-event → SFX mapping
+  scripts/                   development-only CLI tooling
+    copy-assets.ts           shared host asset-copy implementation
+    egg-tower-map-export.ts  writes or checks docs/map.svg
+    map/                     pure map document/SVG renderer + parity tests
+    egg-tower-model-export/  Blender wrappers + GLB contracts/Jest verifier
+  assets/
+    source/models.blend      authored Blender master
+    dist/                    checked-in runtime models and teaser assets
+  docs/                      human documentation + generated map.svg
 ```
 
 ## State flow
@@ -117,7 +61,7 @@ egg-tower/
   (`useEggTowerStore`). Components read from it; the 3D scene advances a
   transient snapshot per frame and commits throttled snapshots back.
 - Persistence is Zustand `persist` + `localStorage`; `parseSavedState` in
-  `game/persistence/index.ts` reads raw saves, and the store calls it from
+  `game/persistence/parse.ts` reads raw saves, and the store calls it from
   `merge` and `migrate` on load. Invalid saves fall back to
   `createInitialState()`. See [`state.md`](state.md) for the payload format.
 - The rolling one-hour stat history is sampled from the simulation clock
@@ -128,11 +72,19 @@ egg-tower/
 - The simulation is pure and deterministic: `stepSimulation(state, input, dt,
   events)` clones and advances the state, returning the next snapshot. Rules
   must stay free of React/WebGL imports.
-- `game/index.ts` is the barrel every layer imports from as `#/game`;
-  cross-folder imports use the package's `#/*` subpath imports map in
-  `package.json` (defined via `"imports"`), while same-folder imports stay
-  relative. Folder moves inside `game/` need the `#/game/*` entries updated in
-  that map.
+- `game/index.ts` is the main domain barrel, not a mandatory import boundary.
+  Deep `#/game/...` imports are the established convention for concrete
+  internal modules; cross-folder imports use the package's `#/*` subpath map,
+  while same-folder imports stay relative. The wildcard resolves `.ts` files
+  only, so directory `index.ts` barrels and the `.tsx` shared overlay retain
+  exact entries. Extensionless paths and ordered fallback arrays were tested
+  against TypeScript, Jest and `tsx`; they are not portable across the installed
+  toolchain and must not replace those exact entries.
+- `stores/clock-controls.ts` stores `phase` and `speed`, plus the phase before
+  a blocking Reset dialog opened. Pause booleans are derived selectors, not
+  duplicated fields; closing the dialog preserves prior manual pause and never
+  restores stale speed. UI-only phase machines live in `ui-state/`, separate
+  from the simulation machines under `game/sim/state-machine/`.
 
 ## Rendering
 
@@ -236,8 +188,9 @@ egg-tower/
 - `render/glb/gltf.ts` wraps `GLTFLoader`: caches prototypes, converts glTF
   `MeshStandardMaterial` to banded `MeshToonMaterial`, and hands out cloned
   instances with reference-counted disposal.
-- `render/glb/model-names.ts` lists every GLB the runtime ships and is verified
-  against the model manifest by `verify:egg-tower-models`.
+- `render/glb/model-names.ts` is the sole model manifest. It stores base names
+  once and derives the runtime `.glb` filenames; Blender export and verification
+  scripts reuse the same base list.
 - `render/glb/preload.ts` preloads every authored GLB in parallel with the
   audio pre-render during the loading screen (failures leave the runtime slot
   empty, same as a failed lazy load).
@@ -262,17 +215,17 @@ egg-tower/
   Blender scene per GLB (`coop-l1`, `worker`, ...). Objects are stored as
   `<scene>__<node name>` with an `egg_tower_node` property; the export script
   restores the node names, gives the glTF scene a `<name>-scene` label (so
-  three's `GLTFLoader` does not rename the root) and writes the 34 GLBs
-  (`coop-l1..l3`, `barn-l1..l3`, `datacenter-l1..l5`, `silo-l1..l3`,
-  `dairy-l1..l3` (cattle-area models, current file name), `bakery`, `stand`,
-  `trash`, `weasel`, `cow`, `wheat`, `worker`, `employee-l1..l5`, `harvester`,
-  `customer-l1..l4`).
+  three's `GLTFLoader` does not rename the root) and writes every model in the
+  shared manifest (`dairy-*` remains the cattle-area file-name contract).
 - Commands (from `packages/egg-tower`, or via
-  `pnpm --filter @maw/egg-tower run <script>`): `models:seed` bootstraps
-  `models.blend` from the GLBs on disk; `models:export` exports every scene;
-  `verify:egg-tower-models` checks bounds, base/centering, root node, runtime
-  node names, retired node prefixes and material names. The scripts embed their
-  Blender Python scripts under `scripts/egg-tower-model-export/blender/`.
+  `pnpm --filter @maw/egg-tower run <script>`): `models:seed` bootstraps a new
+  `models.blend` from the shipped GLBs and refuses to replace an existing master
+  unless `--force` is passed explicitly; `models:export` exports every scene.
+  Both require the external `blender` binary on `PATH`. `verify:egg-tower-models`
+  checks bounds, base/centering, root node, runtime node names, retired node
+  prefixes and material names. That verifier also runs as a pure-Node Jest test
+  without Blender. The scripts' Blender Python lives under
+  `scripts/egg-tower-model-export/blender/`.
 - New content (pier, bushes, cat, feeder, etc.) needs its render/model entries
   added or mapped to existing GLBs.
 
@@ -282,18 +235,20 @@ egg-tower/
   `AudioBuffer`s; nothing is synthesized during gameplay unless a buffer is
   missing.
 - SFX: `audio/sfx/` holds the event union, constants, helpers, voice builder
-  and per-category recipes (`core`, `farm`, `buildings`, `state`, `cheats`);
-  `sfx-definitions.ts` re-exports it. `sfx-render.ts` (`renderSfxBank`) renders
-  three variants per event plus pad dwell/bank loops and the data-center hum;
-  `sfx-runtime.ts` holds `EggTowerSfx` (`arm`, `setPreloaded`, `play`, pad
-  loops, `syncDataCenterHum`). `engine.ts` re-exports the SFX modules.
+  and per-category recipes (`core`, `farm`, `buildings`, `state`, `cheats`).
+  `sfx-render.ts` (`renderSfxBank`) renders three variants per event plus pad
+  dwell/bank loops and the data-center hum; `sfx-runtime.ts` holds
+  `EggTowerSfx` (`arm`, `setPreloaded`, `play`, pad loops,
+  `syncDataCenterHum`). `#/audio` exposes these concrete modules directly.
 - Music: `music-tracks.ts` holds track data, `music-render.ts` renders three
   Tone.js offline loops (`morning`, `bustle`, `night`), and `music-player.ts`
   loops them with a short crossfade; playback is independent of the day/night
   phase. `music.ts` re-exports all three.
 - `preload.ts` runs SFX then music sequentially, dedupes concurrent calls and
-  broadcasts `{ stage, done, total }` progress; `render/glb/preload.ts`
-  preloads every authored GLB in parallel with audio via `useGamePreload`.
+  broadcasts stage-local progress. `useGamePreload` tracks independent SFX,
+  music and model counters while audio and `render/glb/preload.ts` run
+  concurrently. The aggregate bar is monotonic, labels use stage-local counts,
+  and audio/model failures remain non-blocking.
 - `director.ts` maps simulation events/deltas to SFX with throttling for
   ambient cues. Pond events add `duck-bought`, `fish-bought` and `fish-feed`
   (a single recipe with staggered crumb plops matching the visual cadence).
@@ -321,13 +276,14 @@ egg-tower/
   layout in `game/layout/island-layout.ts` are the single source of truth for
   buildings, pads, paths, fences, gates, apron and decor. The exported map
   uses `worldConfig.defaultIslandSeed`.
-- `src/map/map-document.ts` turns those descriptors into a
-  pure cell list (no coordinates of its own); `map-svg.ts` renders it at 100 px
+- `scripts/map/map-document.ts` turns those descriptors into a pure cell list
+  (no coordinates of its own); `scripts/map/map-svg.ts` renders it at 100 px
   per tile.
-- `scripts/egg-tower-map-export.ts` writes `src/assets/map.svg` with
-  `pnpm --filter @maw/egg-tower run map:export` and verifies drift with
-  `pnpm --filter @maw/egg-tower run map:check`.
-- `map-document.test.ts` asserts the generated SVG equals the checked-in asset.
+- `scripts/egg-tower-map-export.ts` writes `docs/map.svg` with
+  `pnpm --filter @maw/egg-tower run map:export`. The `map:check` CLI is a local
+  convenience for the same freshness check enforced by the Jest parity test.
+- `scripts/map/map-document.test.ts` asserts the generated SVG equals the
+  checked-in documentation asset.
 
 ## Testing
 
@@ -335,10 +291,12 @@ egg-tower/
   suites. Simulation tests share fixtures from `game/test-helpers.ts`
   (`stepMany`, `place`, `withBarn`, `buyStation`).
 - `game/contracts.test.ts` guards content wiring: every upgrade/automation
-  track has a pad tile, pad position and localized title, every preloaded
-  model has a GLB on disk, and coop pads sit on the west edge of their yard.
-- `pnpm --filter @maw/egg-tower run verify:egg-tower-models` validates the GLB
-  files and the runtime GLB preload list.
+  track has a pad tile, pad position and localized title, and coop pads sit on
+  the west edge of their yard.
+- `scripts/egg-tower-model-export/verify-model-contracts.test.ts` validates
+  disk parity, bounds, pivots, nodes and materials for every GLB under Jest.
+  `pnpm --filter @maw/egg-tower run verify:egg-tower-models` exposes the same
+  verifier as a CLI.
 
 ## Checklist: adding a new upgrade track
 
