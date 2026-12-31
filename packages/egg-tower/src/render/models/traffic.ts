@@ -39,9 +39,6 @@ const CAR_COLOR_KEYS: readonly ColorKey[] = [
   'carWhite',
 ];
 
-/** Car local +X is its forward axis; the night beam points that way. */
-const CAR_BEAM_OFFSET = 0.8 + 1.3;
-
 function buildCar(
   world: FarmWorld,
   lights: VehicleLights,
@@ -131,8 +128,8 @@ function buildCar(
     taillamps,
     headPositions,
     tailPositions,
-    beamPosition: [CAR_BEAM_OFFSET, 0.04, 0],
-    beamRotationY: Math.PI / 2,
+    // Car model front is local +X.
+    forward: [1, 0],
   });
   return { root, body, wheels, lightView };
 }

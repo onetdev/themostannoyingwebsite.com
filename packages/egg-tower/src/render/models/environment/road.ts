@@ -51,31 +51,6 @@ export function addRoadMarkings(world: FarmWorld, layout: IslandLayout) {
       scale: [dashLength, 0.02, 0.12],
     });
   }
-  // Passing arrows painted in each lane.
-  for (const direction of [-1, 1] as const) {
-    const laneZ = roadZ + direction * CUSTOMER_ROAD.laneOffset;
-    for (let x = -12; x <= 12; x += 6) {
-      const arrow = addMesh(gl, {
-        parent: scene,
-        geometry: geometries.box,
-        program: materials.roadArrow,
-        position: [x, 0.022, laneZ],
-        scale: [0.5, 0.02, 0.08],
-      });
-      arrow.rotation.y = direction > 0 ? 0 : Math.PI;
-      for (const side of [-1, 1]) {
-        const head = addMesh(gl, {
-          parent: scene,
-          geometry: geometries.box,
-          program: materials.roadArrow,
-          position: [x + direction * 0.34, 0.022, laneZ + side * 0.1],
-          scale: [0.34, 0.02, 0.08],
-        });
-        head.rotation.y = direction * side * 0.75;
-      }
-    }
-  }
-
   // The truck gate strip sits on the top edge of the crosswalk cell.
   addMesh(gl, {
     parent: scene,

@@ -14,7 +14,7 @@ const BEAM_COLOR = 0xfff2c0;
 
 const HEAD_GLOW_OPACITY = 0.32;
 const TAIL_GLOW_OPACITY = 0.22;
-const BEAM_OPACITY = 0.2;
+const BEAM_OPACITY = 0.34;
 
 export interface VehicleLights {
   headLit: THREE.MeshBasicMaterial;
@@ -31,6 +31,21 @@ function createGlowMaterial(color: number): THREE.MeshBasicMaterial {
     opacity: 0,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
+    toneMapped: false,
+  });
+  material.userData = { ...material.userData, eggTowerOwned: true };
+  return material;
+}
+
+function createBeamMaterial(color: number): THREE.MeshBasicMaterial {
+  const material = new THREE.MeshBasicMaterial({
+    color,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    vertexColors: true,
     toneMapped: false,
   });
   material.userData = { ...material.userData, eggTowerOwned: true };
@@ -54,7 +69,7 @@ export function createVehicleLights(): VehicleLights {
     tailLit: createLitMaterial(TAIL_LIT_COLOR),
     headGlow: createGlowMaterial(HEAD_LIT_COLOR),
     tailGlow: createGlowMaterial(TAIL_LIT_COLOR),
-    beam: createGlowMaterial(BEAM_COLOR),
+    beam: createBeamMaterial(BEAM_COLOR),
   };
 }
 

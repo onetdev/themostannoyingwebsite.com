@@ -76,7 +76,6 @@ export const COLORS = {
   tire: '#2a2c30',
   headlight: '#f9e79a',
   taillight: '#d9483b',
-  roadArrow: '#dfe4e0',
   duck: '#f4f0e6',
   duckHead: '#2f7d4f',
   fish: '#e08a3c',

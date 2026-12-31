@@ -116,6 +116,17 @@ describe('static environment terrain', () => {
     world.dispose();
   });
 
+  it('leaves the driving lanes free of painted passing arrows', () => {
+    const world = createFarmWorld(null);
+    const layout = generateIslandLayout(worldConfig.defaultIslandSeed);
+    addRoadMarkings(world, layout);
+    const arrows = meshesMatching(world.scene, world.materials.roadLine).filter(
+      (mesh) => mesh.scale.x < 0.8,
+    );
+    expect(arrows).toHaveLength(0);
+    world.dispose();
+  });
+
   it('keeps every road divider dash fully inside the island road edges', () => {
     for (const seed of [0, 42, worldConfig.defaultIslandSeed]) {
       const layout = generateIslandLayout(seed);

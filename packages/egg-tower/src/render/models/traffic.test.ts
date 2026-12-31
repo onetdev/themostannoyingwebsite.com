@@ -18,7 +18,7 @@ describe('ambient traffic view', () => {
       // Centre of the road: fully scaled in, day lamps use the toon palette.
       expect(car.root.scale.x).toBe(1);
       expect(car.lights.glowGroup.visible).toBe(false);
-      expect(car.lights.beam.visible).toBe(false);
+      expect(car.lights.beams.every((beam) => !beam.visible)).toBe(true);
       expect(car.lights.lamps[0]?.mesh.material).toBe(
         world.materials.headlight,
       );
@@ -27,9 +27,10 @@ describe('ambient traffic view', () => {
     syncTraffic(world, traffic, state, 1);
     for (const car of traffic.cars) {
       expect(car.lights.glowGroup.visible).toBe(true);
-      expect(car.lights.beam.visible).toBe(true);
+      expect(car.lights.beams.every((beam) => beam.visible)).toBe(true);
       expect(car.lights.lamps[0]?.mesh.material).toBe(traffic.lights.headLit);
-      expect(car.lights.beam.position.x).toBeGreaterThan(0);
+      // Cones project out in front of the car (+X).
+      expect(car.lights.beams.every((beam) => beam.position.x > 0)).toBe(true);
     }
     world.dispose();
   });

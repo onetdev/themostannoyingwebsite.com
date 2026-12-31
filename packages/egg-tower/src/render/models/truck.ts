@@ -219,7 +219,7 @@ export function createTruckView(world: FarmWorld): TruckView {
     taillamps,
     headPositions,
     tailPositions,
-    beamPosition: [0, 0.04, 1.3 + 1.3],
+    forward: [0, 1],
   });
 
   return {

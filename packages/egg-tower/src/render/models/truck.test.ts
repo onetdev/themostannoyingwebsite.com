@@ -158,13 +158,13 @@ describe('pickup truck view', () => {
     syncTruck(view, parked, 0);
     expect(view.root.scale.x).toBe(1);
     expect(view.lights.glowGroup.visible).toBe(false);
-    expect(view.lights.beam.visible).toBe(false);
+    expect(view.lights.beams.every((beam) => !beam.visible)).toBe(true);
     const headMaterial = view.lights.lamps[0]?.mesh.material;
     expect(headMaterial).toBe(world.materials.headlight);
 
     syncTruck(view, parked, 1);
     expect(view.lights.glowGroup.visible).toBe(true);
-    expect(view.lights.beam.visible).toBe(true);
+    expect(view.lights.beams.every((beam) => beam.visible)).toBe(true);
     expect(view.lights.lamps[0]?.mesh.material).toBe(view.lightRig.headLit);
     expect(view.lightRig.beam.opacity).toBeGreaterThan(0);
     world.dispose();
