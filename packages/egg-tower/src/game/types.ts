@@ -173,7 +173,7 @@ export interface KitchenState {
   cookTimer: number;
   rawRotTimer: number;
   cookedRotTimer: number;
-  // Bakery & dairy stocks and timers (defaults keep old saves valid).
+  // Bakery & dairy stocks and timers (defaults cover missing current-version fields).
   flour: number;
   bread: number;
   milk: number;

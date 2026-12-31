@@ -36,7 +36,7 @@ egg-tower/
     cheats.ts              cheat code effects
     goals.ts               progression goal ladder: status + manual claim
     rng.ts                 deterministic PRNG
-    persistence.ts         barrel -> persistence/index.ts (`parseSavedState`)
+    persistence.ts         barrel -> persistence/parse.ts (`parseSavedState`)
       persistence/         parse.ts + readers/{values,state,market,farm}.ts
     station-registry.ts    barrel -> stations/positions + stations/catalog/* + stations/lookup
       stations/            positions.ts, catalog/{shared,upgrades,storage,coop,
@@ -119,7 +119,7 @@ egg-tower/
   (`useEggTowerStore`). Components read from it; the 3D scene advances a
   transient snapshot per frame and commits throttled snapshots back.
 - Persistence is Zustand `persist` + `localStorage`; `parseSavedState` in
-  `game/persistence/index.ts` reads raw saves, and the store calls it from
+  `game/persistence/parse.ts` reads raw saves, and the store calls it from
   `merge` and `migrate` on load. Invalid saves fall back to
   `createInitialState()`. See [`state.md`](state.md) for the payload format.
 - The rolling one-hour stat history is sampled from the simulation clock

@@ -8,7 +8,7 @@
   store.
 - Persistence is handled exclusively by Zustand's `persist` middleware using
   `createJSONStorage(() => localStorage)`. No component, scene module or game
-  helper writes to `localStorage` directly. `game/persistence/index.ts` composes
+  helper writes to `localStorage` directly. `game/persistence/parse.ts` composes
   the field readers (`readers/{values,state,market,farm}.ts`) behind the
   `parseSavedState` sanitizer used by the store's `merge` / `migrate` hooks.
 - `stores/volume-settings.ts` persists music/SFX levels separately under

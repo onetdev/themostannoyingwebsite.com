@@ -30,8 +30,8 @@ const FIGURE_NODES = [
 
 const EMPLOYEE_NODES = [...FIGURE_NODES, 'carry'] as const;
 
-// Runtime reveals sheaves by wheat stock (`cornStack.length` = 10) and milk
-// cans by milk stock (3 cans), so the authored counts are part of the
+// Runtime reveals wheat stock (10 sheaves) and milk stock (3 cans), so the
+// authored counts are part of the
 // contract.
 const SILO_NODES = Array.from(
   { length: 10 },

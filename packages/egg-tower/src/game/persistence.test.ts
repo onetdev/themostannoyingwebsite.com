@@ -1,4 +1,4 @@
-import { buildingsConfig, clockConfig, persistenceConfig } from '#/config';
+import { clockConfig, persistenceConfig } from '#/config';
 import { getTrashCapacity } from '#/game/derived-stats';
 import { TOTAL_GOALS } from '#/game/goals';
 import { parseSavedState } from './persistence';
