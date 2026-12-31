@@ -1,9 +1,5 @@
 import { renderConfig, trafficConfig, truckConfig } from '#/config';
-import {
-  CUSTOMER_ROAD,
-  getCustomerPavementSpan,
-  getCustomerRoadSpan,
-} from './road-layout';
+import { getTruckManeuverRoute } from '#/game/layout/truck-maneuver';
 import {
   advanceCarX,
   type CarState,
@@ -11,6 +7,7 @@ import {
   getCarLaneZ,
   getCarOpacity,
   getFollowSpeed,
+  getTrafficRoadSpan,
   getTruckLaneBlocker,
   isCarAtExit,
   rerollCarState,
@@ -23,9 +20,11 @@ const activeFlags = (cars: readonly { delay: number }[]) =>
   cars.map((car) => car.delay <= 0);
 
 describe('road traffic layout', () => {
-  it('puts eastbound and westbound cars in opposite lanes', () => {
-    expect(getCarLaneZ(1)).toBeGreaterThan(CUSTOMER_ROAD.z);
-    expect(getCarLaneZ(-1)).toBeLessThan(CUSTOMER_ROAD.z);
+  it('physically separates eastbound and westbound cars', () => {
+    const east = getCarLaneZ(1);
+    const west = getCarLaneZ(-1);
+    expect(east).toBeGreaterThan(west);
+    expect(east - west).toBeGreaterThanOrEqual(trafficConfig.carWidth);
   });
 
   it('rerolls cars on the island road edge, invisible at spawn', () => {
@@ -66,13 +65,10 @@ describe('road traffic layout', () => {
     expect(renderConfig.traffic.edgeInset).toBeGreaterThan(0);
   });
 
-  it('drives cars across the seed-driven road span (farm width + apron)', () => {
-    const span = getCustomerRoadSpan(42);
-    const pavement = getCustomerPavementSpan(42);
-    expect(span.minX).toBe(pavement.minX);
-    expect(span.maxX).toBe(pavement.maxX);
+  it('spans the seed-driven road (farm width + road apron)', () => {
+    const span = getTrafficRoadSpan(42);
     expect(span.maxX - span.minX).toBeGreaterThanOrEqual(28);
-    expect(span.maxX - span.minX).toBeLessThanOrEqual(34);
+    expect(span.maxX - span.minX).toBeLessThanOrEqual(36);
   });
 
   it('gives every rerolled car one fixed free-flow speed shared with the truck', () => {
@@ -203,6 +199,41 @@ describe('pickup truck lane blocking', () => {
     expect(west.maxX - west.minX).toBeGreaterThanOrEqual(
       2 * 1.25 + 2 * trafficConfig.truckBlockerMargin - 1e-6,
     );
+  });
+
+  it('sweeps the whole reverse corridor and retreats caught cars eastward', () => {
+    const route = getTruckManeuverRoute();
+    const reversing = { ...overshootTruck, routeLeg: 'reverse' as const };
+    const blocker = getTruckLaneBlocker(reversing, -1, route);
+    expect(blocker?.escapeDirection).toBe(1);
+    expect(blocker?.maxX ?? 0).toBeGreaterThanOrEqual(route.arrivalPoint.x);
+
+    const cars: CarState[] = [
+      {
+        x: route.arrivalPoint.x - 0.2,
+        direction: -1,
+        speed: trafficConfig.speed,
+        delay: 0,
+        colorIndex: 0,
+      },
+    ];
+    // Signed for `advanceCarX`: a westbound car must move east (+x) to flee.
+    expect(resolveCarSpeed(cars, [true], 0, blocker)).toBe(
+      -trafficConfig.speed * 1.25,
+    );
+  });
+
+  it('sweeps the exit turn so cars caught in it clear eastward', () => {
+    const route = getTruckManeuverRoute();
+    const leaving = {
+      ...overshootTruck,
+      phase: 'leaving' as const,
+      x: 1,
+      z: 12.5,
+    };
+    const blocker = getTruckLaneBlocker(leaving, 1, route);
+    expect(blocker?.escapeDirection).toBe(1);
+    expect(blocker?.maxX ?? 0).toBeGreaterThanOrEqual(route.exitPoint.x);
   });
 
   it('blocks only the overlapped lane once the truck is clear of the gate radius', () => {

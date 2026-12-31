@@ -10,6 +10,7 @@ import {
   type Vec2,
 } from '#/game';
 import { FARM_LAYOUT } from '#/game/layout/positions';
+import { clearTruckManeuverRouteCache } from '#/game/layout/truck-maneuver';
 import { createCustomerPool } from './actors/customers';
 import { createEggFlights, processEggTransfers } from './actors/egg-flights';
 import { createEmployeeViews } from './actors/employees';
@@ -70,7 +71,7 @@ import {
   type StationTitleResolver,
 } from './models/station-label';
 import { createStationViews } from './models/stations';
-import { createTraffic, updateTraffic } from './models/traffic';
+import { createTraffic, syncTraffic } from './models/traffic';
 import { createTruckView, getGateOpenAmount } from './models/truck';
 import { createUfoView } from './models/ufo';
 import { createWeaselPool } from './models/weasels';
@@ -366,7 +367,7 @@ export function createFarmScene(
       const cameraYaw = getCameraYaw();
       spawnSalePopups(salePopups, events, next.elapsed, cameraYaw);
       updateSalePopups(salePopups, next.elapsed, cameraYaw);
-      updateTraffic(world, traffic, deltaSeconds, next.truck);
+      syncTraffic(world, traffic, next);
       updateStaticEnvironment(environment, {
         gateOpen: getGateOpenAmount(next),
       });
@@ -415,6 +416,7 @@ export function createFarmScene(
       // drop them before the scene graph is cleared.
       unregisterBillboardTree(world.scene);
       disposeObject(world.scene);
+      clearTruckManeuverRouteCache();
       world.dispose();
       // Release the GPU context right away: in dev, remounts (Fast Refresh /
       // HMR) otherwise leave the old context alive until the browser evicts it

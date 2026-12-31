@@ -12,8 +12,9 @@ import {
   PICKUP_TRUCK_PARKED_FACING,
 } from '#/game/progression';
 import { nextRandomBetween } from '#/game/rng';
+import { isTruckBlockedByTraffic } from '#/game/sim/traffic-layout';
 import type { GameState, SimulationEvent, Vec2 } from '#/game/types';
-import { moveToward } from './motion';
+import { getMoveTowardPose } from './motion';
 import { emptyTrashBin } from './sim-rot';
 import { transitionPickupTruckPhase } from './state-machine/truck-phase';
 
@@ -209,7 +210,13 @@ function updateApproachAndOvershoot(
     truckConfig.approachMinSpeedFactor +
     (1 - truckConfig.approachMinSpeedFactor) * slowdownRatio;
   const speed = truckConfig.driveSpeed * speedFactor;
-  if (moveToward(truck, route.stopPoint, speed * dt)) {
+  const nextPose = getMoveTowardPose(truck, route.stopPoint, speed * dt);
+  // Cars share the truck's simulation world: never advance into their box.
+  if (isTruckBlockedByTraffic(nextPose, state.traffic.cars)) {
+    return;
+  }
+  Object.assign(truck, nextPose);
+  if (nextPose.arrived) {
     truck.facing = route.approachFacing;
     truck.routeLeg = 'overshoot';
     truck.phaseTimer = truckConfig.overshootPauseSeconds;
@@ -229,14 +236,20 @@ function updateReverseLeg(
   if (truckPathOccupied(state, headingTarget(truck, -1))) {
     return;
   }
-  truck.routeDistance = Math.min(
+  const nextDistance = Math.min(
     polyline.totalLength,
     truck.routeDistance + truckConfig.reverseSpeed * dt,
   );
-  const sample = sampleTruckPolyline(polyline, truck.routeDistance);
-  truck.x = sample.point.x;
-  truck.z = sample.point.z;
-  truck.facing = Math.atan2(-sample.tangent.x, -sample.tangent.z);
+  const sample = sampleTruckPolyline(polyline, nextDistance);
+  const nextPose = {
+    ...sample.point,
+    routeDistance: nextDistance,
+    facing: Math.atan2(-sample.tangent.x, -sample.tangent.z),
+  };
+  if (isTruckBlockedByTraffic(nextPose, state.traffic.cars)) {
+    return;
+  }
+  Object.assign(truck, nextPose);
   if (truck.routeDistance >= polyline.totalLength - 1e-6) {
     completeArrival(state, events);
   }
@@ -257,14 +270,20 @@ function updateExitLeg(
   if (truckPathOccupied(state, headingTarget(truck, 1))) {
     return;
   }
-  truck.routeDistance = Math.min(
+  const nextDistance = Math.min(
     polyline.totalLength,
     truck.routeDistance + truckConfig.driveSpeed * dt,
   );
-  const sample = sampleTruckPolyline(polyline, truck.routeDistance);
-  truck.x = sample.point.x;
-  truck.z = sample.point.z;
-  truck.facing = Math.atan2(sample.tangent.x, sample.tangent.z);
+  const sample = sampleTruckPolyline(polyline, nextDistance);
+  const nextPose = {
+    ...sample.point,
+    routeDistance: nextDistance,
+    facing: Math.atan2(sample.tangent.x, sample.tangent.z),
+  };
+  if (isTruckBlockedByTraffic(nextPose, state.traffic.cars)) {
+    return;
+  }
+  Object.assign(truck, nextPose);
   if (truck.routeDistance >= polyline.totalLength - 1e-6) {
     truck.phase = transitionPickupTruckPhase(truck.phase, 'LEFT_FIELD');
     truck.loadRaw = 0;
@@ -293,6 +312,20 @@ export function updateTruck(
         return;
       }
       const route = getTruckManeuverRoute(state.islandSeed);
+      // Do not spawn on top of an ambient car already near the road edge:
+      // keep waiting away (and invisible) until the approach slot clears.
+      if (
+        isTruckBlockedByTraffic(
+          {
+            x: route.approachStart.x,
+            z: route.approachStart.z,
+            facing: route.approachFacing,
+          },
+          state.traffic.cars,
+        )
+      ) {
+        return;
+      }
       truck.phase = transitionPickupTruckPhase(
         truck.phase,
         'ARRIVAL_TIMER_ELAPSED',

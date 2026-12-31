@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { renderConfig, trafficConfig } from '#/config';
-import type { PickupTruckState } from '#/game/types';
+import { createTrafficState } from '#/game/sim/traffic';
+import { getCarLaneZ, getCarOpacity } from '#/game/sim/traffic-layout';
+import type { CarState, GameState } from '#/game/types';
 import {
   createGroupOpacityFader,
   type GroupOpacityFader,
@@ -9,17 +10,6 @@ import {
 import type { ColorKey, Materials } from '#/render/core/materials';
 import { addMesh } from '#/render/core/mesh';
 import { getCustomerRoadSpan } from '#/render/core/road-layout';
-import {
-  advanceCarX,
-  type CarState,
-  getCarLaneZ,
-  getCarOpacity,
-  getTruckLaneBlocker,
-  isCarAtExit,
-  isCarEntryClear,
-  rerollCarState,
-  resolveCarSpeed,
-} from '#/render/core/traffic-layout';
 import type { FarmWorld } from '#/render/core/world';
 
 export interface CarView {
@@ -124,19 +114,10 @@ export function createTraffic(
   world: FarmWorld,
   random: () => number = Math.random,
 ): Traffic {
-  const span = getCustomerRoadSpan(world.islandSeed);
+  const simCars = createTrafficState(world.islandSeed, random).cars;
   const cars: CarView[] = [];
-  const inset = renderConfig.traffic.edgeInset;
-  const count = renderConfig.traffic.carPoolSize;
-  for (let index = 0; index < count; index += 1) {
+  for (const state of simCars) {
     const built = buildCar(world);
-    const state = rerollCarState(random, span);
-    // Evenly spaced initial positions so the pool never starts overlapped.
-    state.x =
-      span.minX +
-      inset +
-      ((index + 0.5) / count) * (span.maxX - span.minX - inset * 2);
-    state.delay = index * 0.4 * random();
     const view: CarView = {
       ...built,
       state,
@@ -155,6 +136,15 @@ function hideCar(car: CarView): void {
   car.fader(car.root, 0);
 }
 
+function syncCarVisuals(world: FarmWorld, car: CarView): void {
+  car.root.position.set(car.state.x, 0, getCarLaneZ(car.state.direction));
+  car.root.rotation.y = car.state.direction > 0 ? 0 : Math.PI;
+  for (const wheel of car.wheels) {
+    wheel.rotation.x = Math.PI / 2 + car.wheelPhase;
+  }
+  applyCarColor(world.materials, car);
+}
+
 function syncCarOpacity(world: FarmWorld, car: CarView): void {
   const span = getCustomerRoadSpan(world.islandSeed);
   const opacity = getCarOpacity(car.state, span);
@@ -164,76 +154,23 @@ function syncCarOpacity(world: FarmWorld, car: CarView): void {
   car.fader(car.root, opacity);
 }
 
-function syncCarVisuals(world: FarmWorld, car: CarView): void {
-  car.root.visible = true;
-  car.root.position.set(car.state.x, 0, getCarLaneZ(car.state.direction));
-  car.root.rotation.y = car.state.direction > 0 ? 0 : Math.PI;
-  for (const wheel of car.wheels) {
-    wheel.rotation.x = Math.PI / 2 + car.wheelPhase;
-  }
-  applyCarColor(world.materials, car);
-}
-
-function syncCarTransform(world: FarmWorld, car: CarView): void {
-  syncCarVisuals(world, car);
-  syncCarOpacity(world, car);
-}
-
-/**
- * Advances all ambient cars sequentially: lane-mates follow the nearest
- * active leader (slowing or stopping so they never overlap) and yield to the
- * pickup truck's lane footprint. Entry candidates activate in index order
- * against an explicit `active` mask so simultaneous arrivals never deadlock.
- */
-export function updateTraffic(
+/** Synchronizes views from the simulation's authoritative ambient car states. */
+export function syncTraffic(
   world: FarmWorld,
   traffic: Traffic,
-  dt: number,
-  truck?: PickupTruckState,
+  gameState: GameState,
 ): void {
-  const span = getCustomerRoadSpan(world.islandSeed);
-  const cars = traffic.cars;
-  const active = cars.map((car) => car.state.delay <= 0);
-  const westBlocker = truck ? getTruckLaneBlocker(truck, -1) : null;
-  const eastBlocker = truck ? getTruckLaneBlocker(truck, 1) : null;
-
-  cars.forEach((car, index) => {
-    if (!active[index]) {
-      car.state.delay -= dt;
-      if (car.state.delay <= 0) {
-        const states = cars.map((other) => other.state);
-        if (isCarEntryClear(states, active, index)) {
-          active[index] = true;
-          car.state.delay = 0;
-        } else {
-          car.state.delay = trafficConfig.minDelay * 0.3;
-          hideCar(car);
-          return;
-        }
-      } else {
-        hideCar(car);
-        return;
-      }
-    }
-
-    const states = cars.map((other) => other.state);
-    const state = car.state;
-    const blocker = state.direction < 0 ? westBlocker : eastBlocker;
-    const effectiveSpeed = resolveCarSpeed(states, active, index, blocker);
-    car.wheelPhase += effectiveSpeed * dt * 2.4;
-    state.x = advanceCarX({
-      x: state.x,
-      direction: state.direction,
-      speed: effectiveSpeed,
-      dt,
-    });
-    if (isCarAtExit(state, span)) {
-      // Fully transparent at the exit edge: re-enter from the other side.
-      car.state = rerollCarState(Math.random, span);
-      active[index] = false;
+  traffic.cars.forEach((car, index) => {
+    const nextState = gameState.traffic.cars[index];
+    if (!nextState) {
       hideCar(car);
       return;
     }
-    syncCarTransform(world, car);
+    // Integrate travel from the same state the truck collision checks consume.
+    car.wheelPhase += (nextState.x - car.state.x) * nextState.direction * 2.4;
+    car.state = nextState;
+    car.root.visible = true;
+    syncCarVisuals(world, car);
+    syncCarOpacity(world, car);
   });
 }

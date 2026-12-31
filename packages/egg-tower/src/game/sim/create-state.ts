@@ -21,6 +21,7 @@ import type { GameState } from '#/game/types';
 import { createDogState } from './dog';
 import { createEmployees } from './employees/state';
 import { createQueueCustomer } from './sim-customers';
+import { createTrafficState } from './traffic';
 
 /**
  * Fresh farm state. Pass an `islandSeed` to generate a specific apron layout
@@ -218,6 +219,7 @@ export function createInitialState(
       routeLeg: 'approach',
       routeDistance: 0,
     },
+    traffic: createTrafficState(islandSeed),
     stats: {
       eggsLaid: 0,
       eggsCollected: 0,

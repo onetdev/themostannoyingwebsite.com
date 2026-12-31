@@ -1,20 +1,35 @@
-import { renderConfig, trafficConfig } from '#/config';
-import { PICKUP_TRUCK_ARRIVAL_POINT } from '#/game/progression';
-import type { PickupTruckState } from '#/game/types';
-import { CUSTOMER_ROAD } from './road-layout';
+import { renderConfig, trafficConfig, worldConfig } from '#/config';
+import { tileRectToWorld } from '#/game/layout/grid';
+import {
+  generateIslandLayout,
+  getCustomerAreaRects,
+} from '#/game/layout/island-layout';
+import { PAVEMENT_ROWS, ROAD_ROWS } from '#/game/layout/spatial';
+import { FARM_TILE_BOUNDS } from '#/game/layout/tile-map';
+import {
+  getTruckManeuverRoute,
+  type TruckManeuverRoute,
+} from '#/game/layout/truck-maneuver';
+import type { CarState, PickupTruckState, RoadSpan } from '#/game/types';
 
-export interface CarState {
-  x: number;
-  direction: 1 | -1;
-  speed: number;
-  delay: number;
-  colorIndex: number;
+/** Central reserve for the 2-lane vehicle road south of the customer pavement. */
+const CUSTOMER_ROAD = {
+  z: FARM_TILE_BOUNDS.maxTZ + PAVEMENT_ROWS + ROAD_ROWS / 2,
+  depth: ROAD_ROWS,
+  laneOffset: ROAD_ROWS / 4,
+} as const;
+
+/** World X span of the traffic road for an island seed. */
+export function getTrafficRoadSpan(
+  islandSeed: number = worldConfig.defaultIslandSeed,
+): RoadSpan {
+  const bounds = tileRectToWorld(
+    getCustomerAreaRects(generateIslandLayout(islandSeed)).road,
+  );
+  return { minX: bounds.minX, maxX: bounds.maxX };
 }
 
-export interface RoadSpan {
-  minX: number;
-  maxX: number;
-}
+export type { CarState, RoadSpan } from '#/game/types';
 
 /** Lane z for a direction: +1 drives east on the south lane, -1 west. */
 export function getCarLaneZ(direction: 1 | -1): number {
@@ -63,19 +78,18 @@ export function isCarAtExit(
 }
 
 /**
- * Fade-in alpha near the entry edge and fade-out alpha near the exit edge, so
- * cars never appear or disappear abruptly and never overhang the island.
+ * Fade-in/out alpha near either road end, independent of travel direction, so
+ * cars never appear/disappear abruptly even when they leave at the far edge.
  */
 export function getCarOpacity(
-  state: Pick<CarState, 'x' | 'direction'>,
+  state: Pick<CarState, 'x'>,
   span: RoadSpan,
 ): number {
-  const entryX = getCarEntryX(state.direction, span);
-  const exitX = getCarExitX(state.direction, span);
-  const travelled = (state.x - entryX) * state.direction;
-  const remaining = (exitX - state.x) * state.direction;
+  const inset = renderConfig.traffic.edgeInset;
+  const fromLeft = state.x - (span.minX + inset);
+  const fromRight = span.maxX - inset - state.x;
   return clamp01(
-    Math.min(travelled, remaining) / renderConfig.traffic.edgeFadeDistance,
+    Math.min(fromLeft, fromRight) / renderConfig.traffic.edgeFadeDistance,
   );
 }
 
@@ -105,6 +119,24 @@ const TRUCK_HALF_L = 1.25;
 export interface LaneBlocker {
   minX: number;
   maxX: number;
+  /** Direction cars should back out along when this sweep catches up to them. */
+  escapeDirection?: 1 | -1;
+}
+
+/** Translational direction of the truck on the road, not its cab heading. */
+export function getTruckTravelDirection(
+  truck: Pick<PickupTruckState, 'phase' | 'routeLeg'>,
+): 1 | -1 {
+  if (truck.phase === 'leaving') {
+    return 1;
+  }
+  if (truck.phase === 'arriving' && truck.routeLeg === 'reverse') {
+    return 1;
+  }
+  if (truck.phase === 'arriving') {
+    return -1;
+  }
+  return 1;
 }
 
 /** Rotated truck footprint half-extents along world X and Z. */
@@ -128,30 +160,57 @@ function truckHalfExtents(facing: number): { hx: number; hz: number } {
 export function getTruckLaneBlocker(
   truck: Pick<PickupTruckState, 'phase' | 'x' | 'z' | 'facing' | 'routeLeg'>,
   laneDirection: 1 | -1,
-  gateCenterX: number = PICKUP_TRUCK_ARRIVAL_POINT.x,
+  route: TruckManeuverRoute = getTruckManeuverRoute(),
 ): LaneBlocker | null {
   if (truck.phase === 'away') {
     return null;
   }
-  const { hx, hz } = truckHalfExtents(truck.facing);
-  const onRoad = truck.phase === 'arriving' || truck.phase === 'leaving';
-  const nearGate =
-    onRoad &&
-    Math.abs(truck.x - gateCenterX) <= trafficConfig.gateManeuverRadius;
-  const crossing =
-    nearGate || (truck.phase === 'arriving' && truck.routeLeg === 'reverse');
-  if (!crossing) {
-    const laneZ = getCarLaneZ(laneDirection);
-    const carHalf = trafficConfig.carWidth / 2;
-    // Lane is only blocked when the truck body meaningfully overlaps its band.
-    const overlap =
-      Math.min(truck.z + hz, laneZ + carHalf) -
-      Math.max(truck.z - hz, laneZ - carHalf);
-    if (overlap <= carHalf * 0.2) {
-      return null;
+  const margin = trafficConfig.truckBlockerMargin;
+  if (truck.phase === 'arriving' && truck.routeLeg === 'reverse') {
+    // Cars need to clear the whole reverse sweep, not merely its start point:
+    // once the truck starts backing in, followers retreat ahead of its travel.
+    return {
+      minX: route.stopPoint.x - TRUCK_HALF_L - margin,
+      maxX: route.arrivalPoint.x + TRUCK_HALF_L + margin,
+      escapeDirection: getTruckTravelDirection(truck),
+    };
+  }
+  if (truck.phase === 'arriving') {
+    const nearGate =
+      Math.abs(truck.x - route.arrivalPoint.x) <=
+      trafficConfig.gateManeuverRadius;
+    if (nearGate) {
+      // Approach/overshoot corridor anchored at the final stop point so cars
+      // in the opposite lane stop ahead of it and are never overtaken by the
+      // advancing truck interval (which would otherwise squeeze and deadlock).
+      const left = Math.min(truck.x, route.stopPoint.x);
+      const right = Math.max(truck.x, route.stopPoint.x);
+      return {
+        minX: left - TRUCK_HALF_L - margin,
+        maxX: right + TRUCK_HALF_L + margin,
+        escapeDirection: getTruckTravelDirection(truck),
+      };
     }
   }
-  const margin = trafficConfig.truckBlockerMargin;
+  if (truck.phase === 'leaving') {
+    // Likewise, a car caught in the left-turn exit path must clear eastward.
+    return {
+      minX: route.arrivalPoint.x - TRUCK_HALF_L - margin,
+      maxX: route.exitPoint.x + TRUCK_HALF_L + margin,
+      escapeDirection: getTruckTravelDirection(truck),
+    };
+  }
+
+  const { hx, hz } = truckHalfExtents(truck.facing);
+  const laneZ = getCarLaneZ(laneDirection);
+  const carHalf = trafficConfig.carWidth / 2;
+  // Lane is only blocked when the truck body meaningfully overlaps its band.
+  const overlap =
+    Math.min(truck.z + hz, laneZ + carHalf) -
+    Math.max(truck.z - hz, laneZ - carHalf);
+  if (overlap <= carHalf * 0.2) {
+    return null;
+  }
   return { minX: truck.x - hx - margin, maxX: truck.x + hx + margin };
 }
 
@@ -209,6 +268,21 @@ export function resolveCarSpeed(
     return 0;
   }
   let nearestGap = Number.POSITIVE_INFINITY;
+  if (truckBlocker?.escapeDirection !== undefined) {
+    const escapeDirection = truckBlocker.escapeDirection;
+    // If the truck's swept reverse/exit interval already contains this car,
+    // stopping in place is unsafe: back out ahead of the truck's motion
+    // until the interval is clear, then resume normal lane following.
+    const clearance =
+      trafficConfig.carLength / 2 + trafficConfig.truckBlockerMargin;
+    const insideSweep =
+      self.x >= truckBlocker.minX - clearance &&
+      self.x <= truckBlocker.maxX + clearance;
+    if (insideSweep) {
+      // Signed for `advanceCarX`: car velocity is `direction * speed`.
+      return escapeDirection * self.direction * trafficConfig.speed * 1.25;
+    }
+  }
   cars.forEach((other, index) => {
     if (index === selfIndex || active[index] !== true) {
       return;
@@ -262,4 +336,38 @@ export function isCarEntryClear(
     }
     return Math.abs(other.x - self.x) >= carLength + followComfortGap;
   });
+}
+
+/**
+ * True when the truck pose intersects an active ambient car, using the same
+ * rotated body footprint and safety margin as the lane blocker. Simulation
+ * uses this before moving the truck into a new position, not after a collision.
+ */
+export function isTruckBlockedByTraffic(
+  truck: Pick<PickupTruckState, 'x' | 'z' | 'facing'>,
+  cars: readonly Pick<CarState, 'x' | 'direction' | 'delay'>[],
+): boolean {
+  const { hx, hz } = truckHalfExtents(truck.facing);
+  const { carLength, carWidth, truckBlockerMargin } = trafficConfig;
+  return cars.some((car) => {
+    if (car.delay > 0) {
+      return false;
+    }
+    const laneZ = getCarLaneZ(car.direction);
+    return (
+      Math.abs(car.x - truck.x) < hx + carLength / 2 + truckBlockerMargin &&
+      Math.abs(laneZ - truck.z) < hz + carWidth / 2 + truckBlockerMargin
+    );
+  });
+}
+
+/** True while a car activating at `car` would overlap the on-road truck. */
+export function isCarEntryBlockedByTruck(
+  truck: Pick<PickupTruckState, 'phase' | 'x' | 'z' | 'facing'>,
+  car: Pick<CarState, 'x' | 'direction'>,
+): boolean {
+  if (truck.phase !== 'arriving' && truck.phase !== 'leaving') {
+    return false;
+  }
+  return isTruckBlockedByTraffic(truck, [{ ...car, delay: 0 }]);
 }

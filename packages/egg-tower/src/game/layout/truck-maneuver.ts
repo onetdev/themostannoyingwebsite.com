@@ -178,7 +178,13 @@ export function sampleTruckPolyline(
   };
 }
 
+const ROUTE_CACHE_LIMIT = 8;
 const routeCache = new Map<number, TruckManeuverRoute>();
+
+/** Drops all cached routes (called on scene teardown / new farm). */
+export function clearTruckManeuverRouteCache(): void {
+  routeCache.clear();
+}
 
 /** Builds (or returns the cached) maneuver route for an island seed. */
 export function getTruckManeuverRoute(
@@ -186,6 +192,9 @@ export function getTruckManeuverRoute(
 ): TruckManeuverRoute {
   const cached = routeCache.get(islandSeed);
   if (cached) {
+    // Refresh LRU position.
+    routeCache.delete(islandSeed);
+    routeCache.set(islandSeed, cached);
     return cached;
   }
   const layout = generateIslandLayout(islandSeed);
@@ -244,6 +253,12 @@ export function getTruckManeuverRoute(
     exitPoint,
   };
   routeCache.set(islandSeed, route);
+  if (routeCache.size > ROUTE_CACHE_LIMIT) {
+    const oldest = routeCache.keys().next().value;
+    if (oldest !== undefined) {
+      routeCache.delete(oldest);
+    }
+  }
   return route;
 }
 

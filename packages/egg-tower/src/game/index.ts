@@ -26,6 +26,8 @@ export * from './sim/sim-customers';
 export * from './sim/sim-employees';
 export * from './sim/sim-truck';
 export * from './sim/simulation';
+export * from './sim/traffic';
+export * from './sim/traffic-layout';
 export * from './sim/ufo';
 export * from './sim/weasels';
 export * from './station-purchases';
