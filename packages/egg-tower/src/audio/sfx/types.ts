@@ -1,5 +1,3 @@
-'use client';
-
 export type SfxEvent =
   // Core egg & kitchen loop
   | 'egg-lay'

@@ -1,5 +1,3 @@
-'use client';
-
 import type * as ToneModule from 'tone';
 import {
   type BassDegree,

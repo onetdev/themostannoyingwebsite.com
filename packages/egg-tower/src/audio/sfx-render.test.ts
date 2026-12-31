@@ -7,7 +7,7 @@ import {
   SFX_EVENTS,
   type SfxBank,
   type SfxLoopBuffers,
-} from './sfx-definitions';
+} from './sfx/index';
 import { renderSfxBank, SFX_LOOP_COUNT } from './sfx-render';
 
 class FakeParam {

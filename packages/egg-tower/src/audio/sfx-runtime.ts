@@ -1,5 +1,3 @@
-'use client';
-
 import { buildNoiseBuffer } from './noise';
 import {
   buildVoice,
@@ -17,7 +15,7 @@ import {
   type SfxLoopBuffers,
   SOUNDS,
   type Voice,
-} from './sfx-definitions';
+} from './sfx/index';
 
 export class EggTowerSfx {
   private ctx: SfxContext | null = null;

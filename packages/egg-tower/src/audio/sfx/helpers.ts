@@ -1,5 +1,3 @@
-'use client';
-
 import type { NoiseRow, ToneRow, Voice } from './types';
 
 export function tones(voice: Voice, rows: readonly ToneRow[]): void {

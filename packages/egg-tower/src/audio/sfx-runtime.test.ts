@@ -1,12 +1,8 @@
 /**
  * @jest-environment jsdom
  */
-import {
-  EggTowerSfx,
-  type SfxBank,
-  type SfxEvent,
-  type SfxLoopBuffers,
-} from './engine';
+import type { SfxBank, SfxEvent, SfxLoopBuffers } from './sfx/index';
+import { EggTowerSfx } from './sfx-runtime';
 
 class FakeParam {
   public value = 0;

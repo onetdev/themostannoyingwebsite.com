@@ -1,5 +1,3 @@
-'use client';
-
 /**
  * Procedural Web Audio music engine for Egg Tower.
  *

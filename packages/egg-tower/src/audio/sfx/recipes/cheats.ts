@@ -1,4 +1,3 @@
-'use client';
 import { noises, tones } from '#/audio/sfx/helpers';
 import type { SoundBuilder } from '#/audio/sfx/types';
 

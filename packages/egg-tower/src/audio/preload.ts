@@ -1,5 +1,3 @@
-'use client';
-
 /**
  * Offline audio preload for Egg Tower.
  *
@@ -9,9 +7,11 @@
  * fails, the runtime engines keep their live-synthesis fallback.
  */
 
-import { renderSfxBank, SFX_EVENTS, sfx } from './engine';
-import { music, renderMusicBuffers } from './music';
-import { SFX_LOOP_COUNT } from './sfx-render';
+import { music } from './music-player';
+import { renderMusicBuffers } from './music-render';
+import { SFX_EVENTS } from './sfx/index';
+import { renderSfxBank, SFX_LOOP_COUNT } from './sfx-render';
+import { sfx } from './sfx-runtime';
 
 export interface AudioPreloadProgress {
   stage: 'sfx' | 'music';

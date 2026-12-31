@@ -12,14 +12,22 @@ const renderMusicBuffers = jest.fn();
 const setPreloaded = jest.fn();
 const setBuffers = jest.fn();
 
-jest.mock('./engine', () => ({
+jest.mock('./sfx/index', () => ({ SFX_EVENTS: ['a', 'b'] }));
+
+jest.mock('./sfx-render', () => ({
   renderSfxBank: (...args: unknown[]) => renderSfxBank(...args),
-  SFX_EVENTS: ['a', 'b'],
+  SFX_LOOP_COUNT: 3,
+}));
+
+jest.mock('./sfx-runtime', () => ({
   sfx: { setPreloaded: (...args: unknown[]) => setPreloaded(...args) },
 }));
 
-jest.mock('./music', () => ({
+jest.mock('./music-render', () => ({
   renderMusicBuffers: (...args: unknown[]) => renderMusicBuffers(...args),
+}));
+
+jest.mock('./music-player', () => ({
   music: { setBuffers: (...args: unknown[]) => setBuffers(...args) },
 }));
 
