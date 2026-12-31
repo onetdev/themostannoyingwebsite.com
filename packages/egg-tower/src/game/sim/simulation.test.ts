@@ -21,7 +21,10 @@ import {
 } from '#/game/layout/positions';
 import { LOAN_OFFERS } from '#/game/loans';
 import { AUTOMATION_DEFINITIONS } from '#/game/progression';
-import { getPurchaseStations, PURCHASE_PAD_POSITIONS } from '#/game/stations';
+import {
+  getPurchaseStations,
+  PURCHASE_PAD_POSITIONS,
+} from '#/game/stations/index';
 import {
   IDLE_INPUT,
   place,

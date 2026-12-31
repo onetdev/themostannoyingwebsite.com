@@ -1,11 +1,8 @@
 import { economyConfig } from '#/config';
 import { getDerivedStats } from '#/game/derived-stats';
 import { createInitialState } from '#/game/sim/create-state';
-import {
-  getPurchaseStations,
-  getStationBank,
-  refundPurchasePad,
-} from '#/game/stations';
+import { getStationBank, refundPurchasePad } from '#/game/station-purchases';
+import { getPurchaseStations } from '#/game/stations/index';
 import { place, stepMany } from '#/game/test-helpers';
 import type { ProductId, UpgradeLevels } from '#/game/types';
 import {

@@ -2,11 +2,8 @@ import { buildingsConfig, clockConfig, economyConfig } from '#/config';
 import { LAMP_POSTS } from '#/game/progression';
 import { hasActiveLoan, takeLoan } from './economy';
 import { createInitialState } from './sim/create-state';
-import {
-  getPurchaseStations,
-  getStationBank,
-  refundPurchasePad,
-} from './stations';
+import { getStationBank, refundPurchasePad } from './station-purchases';
+import { getPurchaseStations } from './stations/index';
 import { buyStation } from './test-helpers';
 import type { GameState } from './types';
 

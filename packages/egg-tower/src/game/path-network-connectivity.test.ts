@@ -10,7 +10,7 @@ import {
   getCoopPadPosition,
   getPurchaseStations,
   PURCHASE_PAD_POSITIONS,
-} from './stations';
+} from './stations/index';
 
 function distanceToDirt(point: { x: number; z: number }): number {
   let best = Number.POSITIVE_INFINITY;

@@ -1,6 +1,6 @@
 import { simulationConfig } from '#/config';
 import { getDogHousePoint } from '#/game/layout/positions';
-import { getPurchaseStations } from '#/game/station-registry';
+import { getPurchaseStations } from '#/game/stations/index';
 import { stepMany, withBarn } from '#/game/test-helpers';
 import type { GameState } from '#/game/types';
 import { isDogActive, updateDog } from './dog';

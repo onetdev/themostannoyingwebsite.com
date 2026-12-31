@@ -8,10 +8,10 @@ import {
   automationStationId,
   coopStationId,
   getCoopPadPosition,
+  getPurchaseStations,
   PURCHASE_PAD_POSITIONS,
   upgradeStationId,
-} from './station-registry';
-import { getPurchaseStations } from './stations';
+} from './stations/index';
 import type { GameState } from './types';
 
 function stationIds(state: GameState): Set<string> {

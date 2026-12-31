@@ -15,10 +15,8 @@ import {
   type PurchaseStationKind,
   parseCoopStationIndex,
   parseLampStationIndex,
-} from './station-registry';
+} from './stations/index';
 import type { GameState, SimulationEvent } from './types';
-
-export * from './station-registry';
 
 interface BankSlot {
   read(): number;

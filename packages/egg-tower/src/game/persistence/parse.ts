@@ -42,7 +42,7 @@ import {
   readUpgrades,
   reseedCustomers,
   seedEmployeesForGrid,
-} from './readers';
+} from './readers/index';
 
 /**
  * Loads a saved farm state. Only the current save version is accepted;

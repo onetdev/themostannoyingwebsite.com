@@ -1,6 +1,6 @@
 import { getMilkStorageCapacity } from '#/game/derived-stats';
 import { getDairyGatePoint, STATION_POINTS } from '#/game/layout/positions';
-import { getPurchaseStations } from '#/game/station-registry';
+import { getPurchaseStations } from '#/game/stations/index';
 import { stepMany, withBarn } from '#/game/test-helpers';
 import type { GameState } from '#/game/types';
 import { fireEmployee } from './sim-employees';
