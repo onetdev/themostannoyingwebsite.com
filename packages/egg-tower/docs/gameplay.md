@@ -142,9 +142,9 @@ roles in [`automation.md`](automation.md); HUD/feedback in [`ui.md`](ui.md).
   is on the road, and back out of the truck's reverse/exit sweep instead of
   being driven through; the truck also waits or yields rather than entering a
   car's box. At night at most `trafficConfig.nightMaxCars` (2) cars are active
-  and every car and the pickup truck show glowing headlights, taillights and a
-  faint light cone from each headlamp plus an oval light pool cast on the road
-  ahead. Customers wait at the crosswalk while the truck moves.
+  and every car and the pickup truck show glowing headlights, taillights, a
+  faint light cone from each headlamp and one soft-edged oval light pool cast
+  on the road ahead. Customers wait at the crosswalk while the truck moves.
 - Star customers (`starChance`, boosted during an active marketing campaign)
   pay `2×` the sale value.
 - **Orders:** customers only request goods whose producing building exists

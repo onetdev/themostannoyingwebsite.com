@@ -124,17 +124,19 @@ describe('vehicle light rig', () => {
 
     for (const beam of view.beams) {
       const color = beam.geometry.getAttribute('color');
-      // Apex is ~15% brightness, rim fades to zero.
+      // Apex at the lamp and the ground base centre are ~15% brightness.
       expect(color.getX(0)).toBeCloseTo(0.15, 5);
-      for (let i = 1; i < color.count; i += 1) {
+      expect(color.getX(1 + 16)).toBeCloseTo(0.15, 5);
+      // Rim vertices fade to zero.
+      for (let i = 1; i < 1 + 16; i += 1) {
         expect(color.getX(i)).toBe(0);
       }
     }
     const poolColor = view.pool.geometry.getAttribute('color');
+    // Centre of the oval pool is fully lit, outermost ring is zero.
     expect(poolColor.getX(0)).toBe(1);
-    for (let i = 1; i < poolColor.count; i += 1) {
-      expect(poolColor.getX(i)).toBe(0);
-    }
+    const lastVertex = poolColor.count - 1;
+    expect(poolColor.getX(lastVertex)).toBe(0);
     world.dispose();
   });
 

@@ -17,17 +17,30 @@ const HEAD_GLOW_SCALE = 0.34;
 const TAIL_GLOW_SCALE = 0.26;
 /** Distance along the road from the lamps to the centre of the light pool. */
 const BEAM_REACH = 1.6;
-/**
- * Half-angle of each faint connecting cone (radians). Kept narrow so the two
- * volumes stay inside the car's lane.
- */
-const BEAM_HALF_ANGLE = 0.16;
 const BEAM_SEGMENTS = 16;
+/**
+ * Each headlamp cone lands as a circle covering 45% of the light oval's
+ * width on its side (left cone covers the left 45%, right cone the right
+ * 45%, leaving a 10% soft gap in the middle).
+ */
+const CONE_OVAL_WIDTH_COVERAGE = 0.45;
 /** Width (across the lane) of the lit ground pool in world units. */
 const POOL_WIDTH = 1.9;
 /** Length (along the road) of the lit ground pool in world units. */
 const POOL_LENGTH = 2.4;
 const POOL_SEGMENTS = 20;
+/**
+ * Concentric rings of the pool with their brightness weight, fading out
+ * smoothly toward the rim (zero slope at the edge) instead of a hard linear
+ * cut from centre to edge.
+ */
+const POOL_RINGS = [
+  { radius: 0.3, brightness: (1 - 0.3 * 0.3) ** 2 },
+  { radius: 0.55, brightness: (1 - 0.55 * 0.55) ** 2 },
+  { radius: 0.75, brightness: (1 - 0.75 * 0.75) ** 2 },
+  { radius: 0.9, brightness: (1 - 0.9 * 0.9) ** 2 },
+  { radius: 1, brightness: 0 },
+];
 /**
  * Relative brightness of the visible cone volume between the lamp and the
  * road pool: the lit oval pool does the work, the connecting cone is a faint
@@ -84,15 +97,16 @@ function buildFanGeometry(
 function createBeamConeGeometry(
   lampHeight: number,
   reach: number,
-  halfAngle: number,
+  baseRadius: number,
+  baseOffsetX: number,
 ): THREE.BufferGeometry {
-  // Oblique cone in vehicle space: apex at the lamp (origin), base disc flat
-  // on the road plane `drop` below and `reach` ahead along local +Z. The base
-  // is a circle on the road, not a cap perpendicular to the axis, so the cone
-  // never dips through the asphalt. Vertex alpha fades from the faint apex to
-  // zero at the rim; the lit pool is a separate, single oval mesh.
+  // Oblique cone in vehicle space: apex at the lamp (origin), base circle flat
+  // on the road plane `drop` below, centred `reach` ahead and `baseOffsetX`
+  // sideways (so the two cone circles cover the left/right parts of the light
+  // oval). The base is a circle on the road, not a cap perpendicular to the
+  // axis, so the cone never dips through the asphalt. Vertex alpha fades from
+  // the faint apex to zero at the rim; the lit pool is a separate oval mesh.
   const drop = Math.max(0.01, lampHeight - BEAM_GROUND_Y);
-  const rimRadius = Math.tan(halfAngle) * Math.hypot(reach, drop);
 
   const positions: number[] = [0, 0, 0];
   const colors: number[] = [CONE_BRIGHTNESS, CONE_BRIGHTNESS, CONE_BRIGHTNESS];
@@ -100,15 +114,21 @@ function createBeamConeGeometry(
   for (let index = 0; index < BEAM_SEGMENTS; index += 1) {
     const angle = (index / BEAM_SEGMENTS) * Math.PI * 2;
     positions.push(
-      Math.cos(angle) * rimRadius,
+      baseOffsetX + Math.cos(angle) * baseRadius,
       -drop,
-      reach + Math.sin(angle) * rimRadius,
+      reach + Math.sin(angle) * baseRadius,
     );
     colors.push(0, 0, 0);
   }
+  // Close the base as a faint disc too, so the cone lands as a circle on the
+  // road while the lit oval pool overlays it with the brighter surface light.
+  const baseCenter = 1 + BEAM_SEGMENTS;
+  positions.push(baseOffsetX, -drop, reach);
+  colors.push(CONE_BRIGHTNESS, CONE_BRIGHTNESS, CONE_BRIGHTNESS);
   for (let index = 0; index < BEAM_SEGMENTS; index += 1) {
     const next = (index + 1) % BEAM_SEGMENTS;
     indices.push(0, 1 + index, 1 + next);
+    indices.push(baseCenter, 1 + next, 1 + index);
   }
   return buildFanGeometry(positions, colors, indices);
 }
@@ -118,22 +138,43 @@ function createBeamPoolGeometry(
   halfLength: number,
 ): THREE.BufferGeometry {
   // Flat ellipse on the road plane (local XZ, centred at the origin): the
-  // projected light pool. Bright at the centre, fading to zero at the rim.
+  // projected light pool. Concentric rings with a smooth radial brightness
+  // falloff keep the edge soft rather than a hard centre-to-rim linear cut.
   const positions: number[] = [0, 0, 0];
   const colors: number[] = [1, 1, 1];
   const indices: number[] = [];
-  for (let index = 0; index < POOL_SEGMENTS; index += 1) {
-    const angle = (index / POOL_SEGMENTS) * Math.PI * 2;
-    positions.push(
-      Math.cos(angle) * halfWidth,
-      0,
-      Math.sin(angle) * halfLength,
-    );
-    colors.push(0, 0, 0);
+  for (const ring of POOL_RINGS) {
+    for (let segment = 0; segment < POOL_SEGMENTS; segment += 1) {
+      const angle = (segment / POOL_SEGMENTS) * Math.PI * 2;
+      positions.push(
+        Math.cos(angle) * halfWidth * ring.radius,
+        0,
+        Math.sin(angle) * halfLength * ring.radius,
+      );
+      const brightness = ring.brightness;
+      colors.push(brightness, brightness, brightness);
+    }
   }
-  for (let index = 0; index < POOL_SEGMENTS; index += 1) {
-    const next = (index + 1) % POOL_SEGMENTS;
-    indices.push(0, 1 + index, 1 + next);
+  // Connect the centre fan to the first ring, then ring to ring outwards.
+  const ringStart = (ringIndex: number) => 1 + ringIndex * POOL_SEGMENTS;
+  for (let segment = 0; segment < POOL_SEGMENTS; segment += 1) {
+    const next = (segment + 1) % POOL_SEGMENTS;
+    indices.push(0, ringStart(0) + segment, ringStart(0) + next);
+  }
+  for (let ringIndex = 1; ringIndex < POOL_RINGS.length; ringIndex += 1) {
+    const inner = ringStart(ringIndex - 1);
+    const outer = ringStart(ringIndex);
+    for (let segment = 0; segment < POOL_SEGMENTS; segment += 1) {
+      const next = (segment + 1) % POOL_SEGMENTS;
+      indices.push(
+        inner + segment,
+        outer + segment,
+        outer + next,
+        inner + segment,
+        outer + next,
+        inner + next,
+      );
+    }
   }
   return buildFanGeometry(positions, colors, indices);
 }
@@ -186,16 +227,32 @@ export function createVehicleLightView(
   const [forwardX, forwardZ] = spec.forward;
 
   // One faint cone per headlamp, positioned at the lamp itself so the apex
-  // meets the light source. Both lamps share the same height, so one geometry
-  // serves them all.
+  // meets the light source. The cone's ground circle covers 45% of the light
+  // oval's width on the lamp's own side (left cone -> left 45%, right -> right
+  // 45%), with its base centre shifted sideways from the lamp.
   const lampHeight = spec.headPositions[0]?.[1] ?? 0.4;
-  const coneGeometry = createBeamConeGeometry(
-    lampHeight,
-    BEAM_REACH,
-    BEAM_HALF_ANGLE,
-  );
-  world.extraDisposers?.push(() => coneGeometry.dispose());
-  const beams = spec.headPositions.map(([x, y, z]) => {
+  const coneRadius = (POOL_WIDTH / 2) * CONE_OVAL_WIDTH_COVERAGE;
+  const coneCentreLateral = POOL_WIDTH / 2 - coneRadius;
+  const headMidX =
+    spec.headPositions.reduce((sum, [x]) => sum + x, 0) /
+    Math.max(1, spec.headPositions.length);
+  const headMidZ =
+    spec.headPositions.reduce((sum, [, , z]) => sum + z, 0) /
+    Math.max(1, spec.headPositions.length);
+  const beams = spec.headPositions.map(([x, y, z], index) => {
+    // Lateral coordinate of the lamp in the cone's local X axis (the axis
+    // perpendicular to the vehicle's forward direction).
+    const lateral = (x - headMidX) * forwardZ - (z - headMidZ) * forwardX;
+    const side =
+      Math.abs(lateral) > 1e-6 ? Math.sign(lateral) : index === 0 ? -1 : 1;
+    const baseOffsetX = side * coneCentreLateral - lateral;
+    const coneGeometry = createBeamConeGeometry(
+      lampHeight,
+      BEAM_REACH,
+      coneRadius,
+      baseOffsetX,
+    );
+    world.extraDisposers?.push(() => coneGeometry.dispose());
     const beam = new THREE.Mesh(coneGeometry, lights.beam);
     beam.position.set(x, y, z);
     beam.rotation.y = forwardAngle;
@@ -210,12 +267,6 @@ export function createVehicleLightView(
   // `reach` ahead along the vehicle's forward axis. Its local X is the lane's
   // lateral axis and its local Z is forward; the oval is stretched along the
   // road (POOL_LENGTH) so it reads as a beam landing ahead of the car.
-  const headMidX =
-    spec.headPositions.reduce((sum, [x]) => sum + x, 0) /
-    Math.max(1, spec.headPositions.length);
-  const headMidZ =
-    spec.headPositions.reduce((sum, [, , z]) => sum + z, 0) /
-    Math.max(1, spec.headPositions.length);
   const poolGeometry = createBeamPoolGeometry(POOL_WIDTH / 2, POOL_LENGTH / 2);
   world.extraDisposers?.push(() => poolGeometry.dispose());
   const pool = new THREE.Mesh(poolGeometry, lights.beam);
