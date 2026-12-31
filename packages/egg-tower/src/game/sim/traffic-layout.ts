@@ -63,7 +63,7 @@ export function getCarEntryX(direction: 1 | -1, span: RoadSpan): number {
   return direction > 0 ? span.minX + inset : span.maxX - inset;
 }
 
-/** Car centre X where a car is fully transparent and rerolls at the exit. */
+/** Car centre X where a car is fully scaled out and rerolls at the exit. */
 export function getCarExitX(direction: 1 | -1, span: RoadSpan): number {
   const inset = renderConfig.traffic.edgeInset;
   return direction > 0 ? span.maxX - inset : span.minX + inset;
@@ -78,10 +78,11 @@ export function isCarAtExit(
 }
 
 /**
- * Fade-in/out alpha near either road end, independent of travel direction, so
- * cars never appear/disappear abruptly even when they leave at the far edge.
+ * Entry/exit scale progress (0..1) near either road end, independent of travel
+ * direction, so cars never appear/disappear abruptly even when they leave at
+ * the far edge.
  */
-export function getCarOpacity(
+export function getCarEdgeProgress(
   state: Pick<CarState, 'x'>,
   span: RoadSpan,
 ): number {
@@ -89,7 +90,7 @@ export function getCarOpacity(
   const fromLeft = state.x - (span.minX + inset);
   const fromRight = span.maxX - inset - state.x;
   return clamp01(
-    Math.min(fromLeft, fromRight) / renderConfig.traffic.edgeFadeDistance,
+    Math.min(fromLeft, fromRight) / renderConfig.traffic.edgeScaleDistance,
   );
 }
 

@@ -1,28 +1,34 @@
 import * as THREE from 'three';
 import { createTrafficState } from '#/game/sim/traffic';
-import { getCarLaneZ, getCarOpacity } from '#/game/sim/traffic-layout';
+import { getCarEdgeProgress, getCarLaneZ } from '#/game/sim/traffic-layout';
 import type { CarState, GameState } from '#/game/types';
-import {
-  createGroupOpacityFader,
-  type GroupOpacityFader,
-  getFadeScale,
-} from '#/render/core/fade';
+import { getEnterScale } from '#/render/core/enter-scale';
 import type { ColorKey, Materials } from '#/render/core/materials';
 import { addMesh } from '#/render/core/mesh';
 import { getCustomerRoadSpan } from '#/render/core/road-layout';
+import {
+  createVehicleLights,
+  type VehicleLights,
+} from '#/render/core/vehicle-lights';
 import type { FarmWorld } from '#/render/core/world';
+import {
+  createVehicleLightView,
+  syncVehicleLightView,
+  type VehicleLightView,
+} from './vehicle-lights-view';
 
 export interface CarView {
   root: THREE.Group;
   body: THREE.Mesh;
   state: CarState;
   wheels: THREE.Object3D[];
-  fader: GroupOpacityFader;
   wheelPhase: number;
+  lights: VehicleLightView;
 }
 
 export interface Traffic {
   cars: CarView[];
+  lights: VehicleLights;
 }
 
 const CAR_COLOR_KEYS: readonly ColorKey[] = [
@@ -33,10 +39,17 @@ const CAR_COLOR_KEYS: readonly ColorKey[] = [
   'carWhite',
 ];
 
-function buildCar(world: FarmWorld): {
+/** Car local +X is its forward axis; the night beam points that way. */
+const CAR_BEAM_OFFSET = 0.8 + 1.3;
+
+function buildCar(
+  world: FarmWorld,
+  lights: VehicleLights,
+): {
   root: THREE.Group;
   body: THREE.Mesh;
   wheels: THREE.Object3D[];
+  lightView: VehicleLightView;
 } {
   const { gl, geometries, materials } = world;
   const root = new THREE.Group();
@@ -70,21 +83,32 @@ function buildCar(world: FarmWorld): {
     position: [-0.54, 0.63, 0],
     scale: [0.3, 0.2, 0.76],
   });
+
+  const headlamps: THREE.Mesh[] = [];
+  const taillamps: THREE.Mesh[] = [];
+  const headPositions: [number, number, number][] = [];
+  const tailPositions: [number, number, number][] = [];
   for (const side of [-1, 1]) {
-    addMesh(gl, {
-      parent: root,
-      geometry: geometries.box,
-      program: materials.headlight,
-      position: [0.81, 0.38, side * 0.26],
-      scale: [0.05, 0.12, 0.16],
-    });
-    addMesh(gl, {
-      parent: root,
-      geometry: geometries.box,
-      program: materials.taillight,
-      position: [-0.81, 0.38, side * 0.26],
-      scale: [0.05, 0.11, 0.14],
-    });
+    headlamps.push(
+      addMesh(gl, {
+        parent: root,
+        geometry: geometries.box,
+        program: materials.headlight,
+        position: [0.81, 0.38, side * 0.26],
+        scale: [0.05, 0.12, 0.16],
+      }),
+    );
+    headPositions.push([0.81, 0.38, side * 0.26]);
+    taillamps.push(
+      addMesh(gl, {
+        parent: root,
+        geometry: geometries.box,
+        program: materials.taillight,
+        position: [-0.81, 0.38, side * 0.26],
+        scale: [0.05, 0.11, 0.14],
+      }),
+    );
+    tailPositions.push([-0.81, 0.38, side * 0.26]);
   }
 
   const wheels: THREE.Object3D[] = [];
@@ -101,7 +125,16 @@ function buildCar(world: FarmWorld): {
       wheels.push(wheel);
     }
   }
-  return { root, body, wheels };
+
+  const lightView = createVehicleLightView(world, root, lights, {
+    headlamps,
+    taillamps,
+    headPositions,
+    tailPositions,
+    beamPosition: [CAR_BEAM_OFFSET, 0.04, 0],
+    beamRotationY: Math.PI / 2,
+  });
+  return { root, body, wheels, lightView };
 }
 
 function applyCarColor(materials: Materials, car: CarView): void {
@@ -115,25 +148,27 @@ export function createTraffic(
   random: () => number = Math.random,
 ): Traffic {
   const simCars = createTrafficState(world.islandSeed, random).cars;
+  const lights = createVehicleLights();
   const cars: CarView[] = [];
   for (const state of simCars) {
-    const built = buildCar(world);
+    const built = buildCar(world, lights);
     const view: CarView = {
-      ...built,
+      root: built.root,
+      body: built.body,
+      wheels: built.wheels,
+      lights: built.lightView,
       state,
-      fader: createGroupOpacityFader(),
       wheelPhase: 0,
     };
     applyCarColor(world.materials, view);
     cars.push(view);
   }
-  return { cars };
+  return { cars, lights };
 }
 
 function hideCar(car: CarView): void {
   car.root.visible = false;
   car.root.scale.setScalar(0);
-  car.fader(car.root, 0);
 }
 
 function syncCarVisuals(world: FarmWorld, car: CarView): void {
@@ -145,13 +180,12 @@ function syncCarVisuals(world: FarmWorld, car: CarView): void {
   applyCarColor(world.materials, car);
 }
 
-function syncCarOpacity(world: FarmWorld, car: CarView): void {
+function syncCarScale(world: FarmWorld, car: CarView): void {
   const span = getCustomerRoadSpan(world.islandSeed);
-  const opacity = getCarOpacity(car.state, span);
-  car.root.visible = opacity > 0;
+  const progress = getCarEdgeProgress(car.state, span);
+  car.root.visible = progress > 0;
   // Scale-in grows the real shadow with the model; no handoff, no pop.
-  car.root.scale.setScalar(getFadeScale(opacity));
-  car.fader(car.root, opacity);
+  car.root.scale.setScalar(getEnterScale(progress));
 }
 
 /** Synchronizes views from the simulation's authoritative ambient car states. */
@@ -159,6 +193,7 @@ export function syncTraffic(
   world: FarmWorld,
   traffic: Traffic,
   gameState: GameState,
+  nightness = 0,
 ): void {
   traffic.cars.forEach((car, index) => {
     const nextState = gameState.traffic.cars[index];
@@ -171,6 +206,9 @@ export function syncTraffic(
     car.state = nextState;
     car.root.visible = true;
     syncCarVisuals(world, car);
-    syncCarOpacity(world, car);
+    syncCarScale(world, car);
+    // The lamp swap is per-car (shared night materials); glows/beam fade with
+    // the shared nightness blend so day traffic stays dark.
+    syncVehicleLightView(car.lights, traffic.lights, nightness);
   });
 }

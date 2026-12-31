@@ -144,4 +144,40 @@ describe('pickup truck view', () => {
     expect(view.root.visible).toBe(false);
     world.dispose();
   });
+
+  it('scales in rather than fading and lights its lamps at night', () => {
+    const world = createFarmWorld(null);
+    const view = createTruckView(world);
+    const parked = truckState({
+      phase: 'loading',
+      x: PICKUP_TRUCK_ARRIVAL_POINT.x,
+      z: PICKUP_TRUCK_ARRIVAL_POINT.z,
+      facing: PICKUP_TRUCK_PARKED_FACING,
+    });
+
+    syncTruck(view, parked, 0);
+    expect(view.root.scale.x).toBe(1);
+    expect(view.lights.glowGroup.visible).toBe(false);
+    expect(view.lights.beam.visible).toBe(false);
+    const headMaterial = view.lights.lamps[0]?.mesh.material;
+    expect(headMaterial).toBe(world.materials.headlight);
+
+    syncTruck(view, parked, 1);
+    expect(view.lights.glowGroup.visible).toBe(true);
+    expect(view.lights.beam.visible).toBe(true);
+    expect(view.lights.lamps[0]?.mesh.material).toBe(view.lightRig.headLit);
+    expect(view.lightRig.beam.opacity).toBeGreaterThan(0);
+    world.dispose();
+  });
+
+  it('scales the truck in from zero at the road edge instead of fading opacity', () => {
+    const world = createFarmWorld(null);
+    const view = createTruckView(world);
+    const routeEdge = truckState({ phase: 'arriving', routeLeg: 'approach' });
+    // Far past the entry edge: the scale ramp is at zero and the truck hides.
+    syncTruck(view, { ...routeEdge, truck: { ...routeEdge.truck, x: 1e6 } });
+    expect(view.root.visible).toBe(false);
+    expect(view.root.scale.x).toBe(0);
+    world.dispose();
+  });
 });

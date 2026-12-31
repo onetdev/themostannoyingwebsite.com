@@ -1,8 +1,12 @@
 import { mulberry32 } from '@maw/utils/random';
 import { renderConfig, trafficConfig } from '#/config';
-import { getTruckManeuverRoute } from '#/game/layout/truck-maneuver';
+import { isNight } from '#/game/clock';
+import {
+  getTruckManeuverRoute,
+  type TruckManeuverRoute,
+} from '#/game/layout/truck-maneuver';
 import { nextRandomValue } from '#/game/rng';
-import type { GameState } from '#/game/types';
+import type { GameState, RoadSpan } from '#/game/types';
 import {
   advanceCarX,
   getTrafficRoadSpan,
@@ -42,53 +46,96 @@ export function createTrafficState(
  * Advances ambient cars in the same simulation world as the truck. Cars follow
  * same-lane leaders, yield to the truck's lane footprint, and activate arrivals
  * in index order against an explicit mask so simultaneous entries cannot
- * overlap or deadlock each other.
+ * overlap or deadlock each other. At night at most `nightMaxCars` cars run.
  */
 export function updateTraffic(state: GameState, dt: number): void {
   const cars = state.traffic.cars;
-  const span = getTrafficRoadSpan(state.islandSeed);
   const active = cars.map((car) => car.delay <= 0);
-  const maneuverRoute = getTruckManeuverRoute(state.islandSeed);
-  const westBlocker = getTruckLaneBlocker(state.truck, -1, maneuverRoute);
-  const eastBlocker = getTruckLaneBlocker(state.truck, 1, maneuverRoute);
-  const random = () => nextRandomValue(state);
+  const context: TrafficTick = {
+    state,
+    dt,
+    span: getTrafficRoadSpan(state.islandSeed),
+    active,
+    maneuverRoute: getTruckManeuverRoute(state.islandSeed),
+    night: isNight(state.timeOfDay, state.cheats.timeOverride),
+    activeCount: active.filter(Boolean).length,
+    random: () => nextRandomValue(state),
+  };
 
-  cars.forEach((car, index) => {
-    if (!active[index]) {
-      car.delay -= dt;
-      if (car.delay > 0) {
-        return;
-      }
-      if (
-        !isCarEntryClear(cars, active, index) ||
-        isCarEntryBlockedByTruck(state.truck, car)
-      ) {
-        car.delay = trafficConfig.minDelay * 0.3;
-        return;
-      }
-      active[index] = true;
-      car.delay = 0;
+  cars.forEach((_car, index) => {
+    if (!active[index] && !tryActivateCar(context, index)) {
+      return;
     }
-
-    const blocker = car.direction < 0 ? westBlocker : eastBlocker;
-    const effectiveSpeed = resolveCarSpeed(cars, active, index, blocker);
-    const nextX = advanceCarX({
-      x: car.x,
-      direction: car.direction,
-      speed: effectiveSpeed,
-      dt,
-    });
-    // `state` is committed by the synchronous simulation tick, so truck collision
-    // checks in the next tick see this exact position, never a renderer copy.
-    car.x = nextX;
-    const inset = renderConfig.traffic.edgeInset;
-    const crossedEitherRoadEnd =
-      car.x >= span.maxX - inset || car.x <= span.minX + inset;
-    if (isCarAtExit(car, span) || crossedEitherRoadEnd) {
-      // Any car past a road end (own exit, or pushed clear of the truck) is
-      // recycled rather than left parked against the island edge.
-      cars[index] = rerollCarState(random, span);
-      active[index] = false;
-    }
+    advanceCar(context, index);
   });
+}
+
+interface TrafficTick {
+  state: GameState;
+  dt: number;
+  span: RoadSpan;
+  active: boolean[];
+  maneuverRoute: TruckManeuverRoute;
+  night: boolean;
+  activeCount: number;
+  random: () => number;
+}
+
+/** Waits out a delayed car's timer and admits it when the entry slot is free. */
+function tryActivateCar(context: TrafficTick, index: number): boolean {
+  const { cars } = context.state.traffic;
+  const car = cars[index];
+  if (!car) {
+    return false;
+  }
+  car.delay -= context.dt;
+  if (car.delay > 0) {
+    return false;
+  }
+  if (
+    (context.night && context.activeCount >= trafficConfig.nightMaxCars) ||
+    !isCarEntryClear(cars, context.active, index) ||
+    isCarEntryBlockedByTruck(context.state.truck, car)
+  ) {
+    car.delay = trafficConfig.minDelay * 0.3;
+    return false;
+  }
+  context.active[index] = true;
+  context.activeCount += 1;
+  car.delay = 0;
+  return true;
+}
+
+/** Moves one active car along its lane and recycles it at either road end. */
+function advanceCar(context: TrafficTick, index: number): void {
+  const { cars } = context.state.traffic;
+  const car = cars[index];
+  if (!car) {
+    return;
+  }
+  const blocker = getTruckLaneBlocker(
+    context.state.truck,
+    car.direction,
+    context.maneuverRoute,
+  );
+  const effectiveSpeed = resolveCarSpeed(cars, context.active, index, blocker);
+  const nextX = advanceCarX({
+    x: car.x,
+    direction: car.direction,
+    speed: effectiveSpeed,
+    dt: context.dt,
+  });
+  // `state` is committed by the synchronous simulation tick, so truck collision
+  // checks in the next tick see this exact position, never a renderer copy.
+  car.x = nextX;
+  const inset = renderConfig.traffic.edgeInset;
+  const crossedEitherRoadEnd =
+    car.x >= context.span.maxX - inset || car.x <= context.span.minX + inset;
+  if (isCarAtExit(car, context.span) || crossedEitherRoadEnd) {
+    // Any car past a road end (own exit, or pushed clear of the truck) is
+    // recycled rather than left parked against the island edge.
+    cars[index] = rerollCarState(context.random, context.span);
+    context.active[index] = false;
+    context.activeCount -= 1;
+  }
 }

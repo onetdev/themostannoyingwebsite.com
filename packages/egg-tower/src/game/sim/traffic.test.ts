@@ -1,9 +1,9 @@
-import { renderConfig, trafficConfig } from '#/config';
+import { clockConfig, renderConfig, trafficConfig } from '#/config';
 import { createInitialState } from '#/game/sim/create-state';
 import { updateTruck } from '#/game/sim/sim-truck';
 import type { GameState } from '#/game/types';
 import { updateTraffic } from './traffic';
-import { getCarOpacity } from './traffic-layout';
+import { getCarEdgeProgress } from './traffic-layout';
 
 function expectNoSameLaneOverlap(state: GameState): void {
   const { carLength } = trafficConfig;
@@ -210,13 +210,109 @@ describe('ambient traffic update', () => {
     expect(state.truck.phase).toBe('away');
   });
 
-  it('fades cars at either road end independent of travel direction', () => {
+  it('scales cars down at either road end independent of travel direction', () => {
     const inset = renderConfig.traffic.edgeInset;
     const roadSpan = { minX: -17, maxX: 17 };
-    expect(getCarOpacity({ x: roadSpan.minX + inset }, roadSpan)).toBe(0);
-    expect(getCarOpacity({ x: roadSpan.maxX - inset }, roadSpan)).toBe(0);
+    expect(getCarEdgeProgress({ x: roadSpan.minX + inset }, roadSpan)).toBe(0);
+    expect(getCarEdgeProgress({ x: roadSpan.maxX - inset }, roadSpan)).toBe(0);
     expect(
-      getCarOpacity({ x: (roadSpan.minX + roadSpan.maxX) / 2 }, roadSpan),
+      getCarEdgeProgress({ x: (roadSpan.minX + roadSpan.maxX) / 2 }, roadSpan),
     ).toBe(1);
+  });
+});
+
+describe('night traffic density', () => {
+  const { phases } = clockConfig;
+
+  it('caps active cars at the configured night maximum', () => {
+    const state = createInitialState();
+    state.timeOfDay = phases.midnight;
+    state.cheats.timeOverride = null;
+    // Make every car ready to enter on the first tick.
+    state.traffic.cars.forEach((car) => {
+      car.delay = 0.01;
+    });
+
+    let peak = 0;
+    for (let step = 0; step < 1200; step += 1) {
+      updateTraffic(state, 0.05);
+      const active = state.traffic.cars.filter((car) => car.delay <= 0);
+      peak = Math.max(peak, active.length);
+      expect(active.length).toBeLessThanOrEqual(trafficConfig.nightMaxCars);
+    }
+    expect(peak).toBeGreaterThan(0);
+  });
+
+  it('lets the full pool run during the day', () => {
+    const state = createInitialState();
+    state.timeOfDay = phases.noon;
+    state.cheats.timeOverride = null;
+    state.traffic.cars.forEach((car) => {
+      car.delay = 0.01;
+    });
+
+    let peak = 0;
+    for (let step = 0; step < 600; step += 1) {
+      updateTraffic(state, 0.05);
+      const active = state.traffic.cars.filter((car) => car.delay <= 0);
+      peak = Math.max(peak, active.length);
+    }
+    expect(peak).toBe(renderConfig.traffic.carPoolSize);
+  });
+
+  it('drains toward the cap when night falls and respects the midnight override', () => {
+    const state = createInitialState();
+    state.timeOfDay = phases.noon;
+    // Fill the road with the whole pool first.
+    state.traffic.cars.forEach((car, index) => {
+      car.direction = index % 2 === 0 ? 1 : -1;
+      car.delay = 0;
+      car.x = index % 2 === 0 ? -12 + index * 0.2 : 12 - index * 0.2;
+    });
+    for (let step = 0; step < 5; step += 1) {
+      updateTraffic(state, 0.05);
+    }
+    expect(state.traffic.cars.every((car) => car.delay <= 0)).toBe(true);
+
+    // Night falls: cars already on the road finish, then no new car enters
+    // past the cap.
+    state.timeOfDay = phases.dusk + 0.05;
+    let sawReduced = false;
+    for (let step = 0; step < 4000; step += 1) {
+      updateTraffic(state, 0.05);
+      const active = state.traffic.cars.filter((car) => car.delay <= 0);
+      expect(active.length).toBeLessThanOrEqual(
+        renderConfig.traffic.carPoolSize,
+      );
+      if (active.length <= trafficConfig.nightMaxCars) {
+        sawReduced = true;
+        // Once at/below the cap it must stay capped.
+        for (let inner = 0; inner < 200; inner += 1) {
+          updateTraffic(state, 0.05);
+          expect(
+            state.traffic.cars.filter((car) => car.delay <= 0).length,
+          ).toBeLessThanOrEqual(trafficConfig.nightMaxCars);
+        }
+        break;
+      }
+    }
+    expect(sawReduced).toBe(true);
+
+    // Midnight cheat forces the cap even at noon: park the pool off-road and
+    // let all four cars race to enter.
+    state.timeOfDay = phases.noon;
+    state.cheats.timeOverride = 'midnight';
+    state.traffic.cars.forEach((car) => {
+      car.delay = 0.01;
+      car.x = 200;
+    });
+    let cheatPeak = 0;
+    for (let step = 0; step < 400; step += 1) {
+      updateTraffic(state, 0.05);
+      const active = state.traffic.cars.filter((car) => car.delay <= 0);
+      cheatPeak = Math.max(cheatPeak, active.length);
+      expect(active.length).toBeLessThanOrEqual(trafficConfig.nightMaxCars);
+    }
+    expect(cheatPeak).toBeGreaterThan(0);
   });
 });

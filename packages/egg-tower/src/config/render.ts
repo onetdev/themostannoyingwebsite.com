@@ -65,11 +65,11 @@ export const renderConfig = {
     carPoolSize: 4,
     /** Half car length inset from the road end so cars stay on the island. */
     edgeInset: 0.85,
-    /** Distance over which cars fade in from / fade out to the road ends. */
-    edgeFadeDistance: 2.2,
+    /** Distance over which cars scale in from / out to the road ends. */
+    edgeScaleDistance: 2.2,
   },
   customers: {
-    /** Distance walked from spawn / left to exit over which customers fade. */
-    fadeDistance: 2.4,
+    /** Distance walked from spawn / left to exit over which customers scale. */
+    enterScaleDistance: 2.4,
   },
 };

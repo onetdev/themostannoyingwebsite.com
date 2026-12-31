@@ -406,7 +406,7 @@ export interface SyncOptions {
   formatStation: (station: PurchaseStation) => StationLabel;
   runtime?: SceneRuntime;
   deltaSeconds?: number;
-  /** 0 = daytime, 1 = deep night; drives data-center LED brightness. */
+  /** 0 = daytime, 1 = deep night; drives data-center LEDs and vehicle lights. */
   nightness?: number;
 }
 
@@ -493,7 +493,7 @@ export function syncSceneViews(
   syncExplosions(explosions, state);
   const nightness = options.nightness ?? 0;
   syncDataCenter(dataCenter, state.dataCenterLevel, state.elapsed, nightness);
-  syncTruck(truck, state);
+  syncTruck(truck, state, nightness);
   syncLamps(lamps, nightness, state.lamps);
 
   const kitchenRawVisible = Math.max(

@@ -4,11 +4,9 @@ import type { GameState } from '#/game';
 import { registerBillboard } from '#/render/camera/camera-state';
 import { createLabelCanvas, createSpriteMesh } from '#/render/core/draw-sprite';
 import {
-  createGroupOpacityFader,
-  type GroupOpacityFader,
-  getCustomerFadeOpacity,
-  getFadeScale,
-} from '#/render/core/fade';
+  getCustomerEnterProgress,
+  getEnterScale,
+} from '#/render/core/enter-scale';
 import { addMesh } from '#/render/core/mesh';
 import {
   createCanvasSprite,
@@ -38,7 +36,6 @@ export interface CustomerView {
   orderBubble: THREE.Mesh;
   orderSprite: ReturnType<typeof createCanvasSprite>;
   orderLabel: ReturnType<typeof createLabelCanvas>;
-  fader: GroupOpacityFader;
 }
 
 export interface CustomerPool {
@@ -135,7 +132,6 @@ export function createCustomerPool(world: FarmWorld): CustomerPool {
       orderBubble,
       orderSprite,
       orderLabel,
-      fader: createGroupOpacityFader(),
     });
   }
 
@@ -155,11 +151,10 @@ export function syncCustomers(pool: CustomerPool, state: GameState) {
       view.orderBubble.visible = false;
       return;
     }
-    const alpha = getCustomerFadeOpacity(customer, state.islandSeed);
-    view.group.visible = alpha > 0;
+    const progress = getCustomerEnterProgress(customer, state.islandSeed);
+    view.group.visible = progress > 0;
     // Scale-in grows the real shadow with the model; no handoff, no pop.
-    view.group.scale.setScalar(getFadeScale(alpha));
-    view.fader(view.group, alpha);
+    view.group.scale.setScalar(getEnterScale(progress));
     view.group.position.set(customer.x, 0, customer.z);
     view.group.rotation.y = customer.facing;
     const isLeaving = customer.phase === 'leaving';
@@ -168,8 +163,8 @@ export function syncCustomers(pool: CustomerPool, state: GameState) {
       ? Math.min(1, Math.max(0, 1 - customer.anger))
       : 0;
     const items = getOrderBubbleItems(customer.order);
-    view.orderBubble.visible = !isLeaving && items.length > 0 && alpha > 0;
-    view.orderSprite.material.opacity = alpha;
+    view.orderBubble.visible = !isLeaving && items.length > 0 && progress > 0;
+    view.orderSprite.material.opacity = 1;
     if (view.orderBubble.visible) {
       refreshCanvasSprite(
         view.orderSprite,

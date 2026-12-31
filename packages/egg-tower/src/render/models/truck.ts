@@ -3,17 +3,13 @@ import { truckConfig } from '#/config';
 import {
   type GameState,
   getPickupTruckLoad,
-  getTruckManeuverOpacity,
+  getTruckManeuverEdgeProgress,
 } from '#/game';
 import {
   PICKUP_TRUCK_ARRIVAL_POINT,
   PICKUP_TRUCK_GATE_Z,
 } from '#/game/progression';
-import {
-  createGroupOpacityFader,
-  type GroupOpacityFader,
-  getFadeScale,
-} from '#/render/core/fade';
+import { getEnterScale } from '#/render/core/enter-scale';
 import { addMesh } from '#/render/core/mesh';
 import {
   createProgressBar,
@@ -22,8 +18,17 @@ import {
   updateProgressBar,
   updateWorldBar,
 } from '#/render/core/progress';
+import {
+  createVehicleLights,
+  type VehicleLights,
+} from '#/render/core/vehicle-lights';
 import type { FarmWorld } from '#/render/core/world';
 import { createEggStack, type EggStack } from './egg-stack';
+import {
+  createVehicleLightView,
+  syncVehicleLightView,
+  type VehicleLightView,
+} from './vehicle-lights-view';
 
 /**
  * Pickup truck that approaches on the main road, stops past the gate, reverses
@@ -46,7 +51,8 @@ export interface TruckView {
   /** Departure countdown bar stacked beneath the load bar. */
   departure: ProgressBar;
   visible: boolean;
-  fader: GroupOpacityFader;
+  lights: VehicleLightView;
+  lightRig: VehicleLights;
 }
 
 function addWheel(
@@ -131,6 +137,10 @@ export function createTruckView(world: FarmWorld): TruckView {
     position: [0, 0.82, 1.2],
     scale: [1.0, 0.3, 0.06],
   });
+  const headlamps: THREE.Mesh[] = [];
+  const taillamps: THREE.Mesh[] = [];
+  const headPositions: [number, number, number][] = [];
+  const tailPositions: [number, number, number][] = [];
   for (const side of [-1, 1]) {
     addMesh(gl, {
       parent: body,
@@ -139,20 +149,26 @@ export function createTruckView(world: FarmWorld): TruckView {
       position: [side * 0.61, 0.8, 0.82],
       scale: [0.04, 0.26, 0.6],
     });
-    addMesh(gl, {
-      parent: body,
-      geometry: geometries.box,
-      program: materials.headlight,
-      position: [side * 0.36, 0.46, 1.3],
-      scale: [0.18, 0.1, 0.05],
-    });
-    addMesh(gl, {
-      parent: body,
-      geometry: geometries.box,
-      program: materials.taillight,
-      position: [side * 0.5, 0.5, -1.27],
-      scale: [0.12, 0.1, 0.04],
-    });
+    headlamps.push(
+      addMesh(gl, {
+        parent: body,
+        geometry: geometries.box,
+        program: materials.headlight,
+        position: [side * 0.36, 0.46, 1.3],
+        scale: [0.18, 0.1, 0.05],
+      }),
+    );
+    headPositions.push([side * 0.36, 0.46, 1.3]);
+    taillamps.push(
+      addMesh(gl, {
+        parent: body,
+        geometry: geometries.box,
+        program: materials.taillight,
+        position: [side * 0.5, 0.5, -1.27],
+        scale: [0.12, 0.1, 0.04],
+      }),
+    );
+    tailPositions.push([side * 0.5, 0.5, -1.27]);
   }
   // Roof light bar.
   addMesh(gl, {
@@ -196,6 +212,16 @@ export function createTruckView(world: FarmWorld): TruckView {
   });
   departure.group.rotation.x = 0.7;
 
+  // The truck model front is local +Z (the cab and headlamps sit at +Z).
+  const lightRig = createVehicleLights();
+  const lights = createVehicleLightView(world, root, lightRig, {
+    headlamps,
+    taillamps,
+    headPositions,
+    tailPositions,
+    beamPosition: [0, 0.04, 1.3 + 1.3],
+  });
+
   return {
     root,
     wheels,
@@ -204,7 +230,8 @@ export function createTruckView(world: FarmWorld): TruckView {
     progress,
     departure,
     visible: false,
-    fader: createGroupOpacityFader(),
+    lights,
+    lightRig,
   };
 }
 
@@ -213,7 +240,11 @@ function smoothstep(t: number): number {
   return c * c * (3 - 2 * c);
 }
 
-export function syncTruck(view: TruckView, state: GameState): void {
+export function syncTruck(
+  view: TruckView,
+  state: GameState,
+  nightness = 0,
+): void {
   const truck = state.truck;
   const show = truck.phase !== 'away';
   view.root.visible = show;
@@ -225,8 +256,8 @@ export function syncTruck(view: TruckView, state: GameState): void {
   // Model front is +Z; rotation.y follows the simulated cab heading (reverse
   // legs steer `facing` opposite to travel, exit turns left toward +X).
   view.root.rotation.y = truck.facing;
-  const opacity = getTruckManeuverOpacity(truck, state.islandSeed);
-  view.root.visible = opacity > 0;
+  const progress = getTruckManeuverEdgeProgress(truck, state.islandSeed);
+  view.root.visible = progress > 0;
   view.visible = view.root.visible;
 
   // Subtle suspension bob + wheel spin while driving (wheels reverse in reverse).
@@ -251,8 +282,8 @@ export function syncTruck(view: TruckView, state: GameState): void {
   });
 
   // Scale-in grows the real shadow with the model; no handoff, no pop.
-  view.root.scale.setScalar(getFadeScale(opacity));
-  view.fader(view.root, opacity);
+  view.root.scale.setScalar(getEnterScale(progress));
+  syncVehicleLightView(view.lights, view.lightRig, nightness);
 
   // Loading progress bar appears while parked/loading; flashes full as the
   // bed fills up before the truck drives off. A departure countdown bar drains

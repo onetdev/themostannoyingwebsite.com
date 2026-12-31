@@ -1,7 +1,7 @@
 /**
  * Traffic behavior tunables shared by ambient cars, the pickup truck's road
  * legs and the traffic renderer's motion rules. Presentation-only keys (pool
- * size, edge fade) stay in `renderConfig`.
+ * size, edge scale) stay in `renderConfig`.
  */
 export const trafficConfig = {
   /** Shared road cruise speed (world units/second): cars + truck road legs. */
@@ -22,4 +22,6 @@ export const trafficConfig = {
   truckBlockerMargin: 0.55,
   /** Block both lanes while the truck maneuvers within this gate X radius. */
   gateManeuverRadius: 6,
+  /** Maximum active ambient cars at night (day uses the full pool). */
+  nightMaxCars: 2,
 } as const;

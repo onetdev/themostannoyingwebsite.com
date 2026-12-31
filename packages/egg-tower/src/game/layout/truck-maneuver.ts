@@ -14,7 +14,7 @@ import { FARM_TILE_BOUNDS, TILE_PLACEMENTS } from './tile-map';
  *   4. Exits & turns left: drive out forward, turn left (east) onto the road and
  *      drive east along it until clear of the island.
  *
- * Pure geometry and stateless fade helpers: no Three.js or renderer imports.
+ * Pure geometry and stateless scale helpers: no Three.js or renderer imports.
  */
 
 /** Cab facing west (-X) on the approach leg (`rotation.y` convention). */
@@ -262,8 +262,8 @@ export function getTruckManeuverRoute(
   return route;
 }
 
-/** Stateless edge fade for the truck entering/leaving at the east road end. */
-export function getTruckManeuverOpacity(
+/** Stateless edge scale progress for the truck entering/leaving at the east road end. */
+export function getTruckManeuverEdgeProgress(
   truck: Pick<PickupTruckState, 'phase' | 'routeLeg' | 'routeDistance' | 'x'>,
   islandSeed: number = worldConfig.defaultIslandSeed,
 ): number {
@@ -271,13 +271,13 @@ export function getTruckManeuverOpacity(
     return 0;
   }
   const route = getTruckManeuverRoute(islandSeed);
-  const fadeDistance = truckConfig.edgeFadeDistance;
+  const scaleDistance = truckConfig.edgeScaleDistance;
   if (truck.phase === 'arriving' && truck.routeLeg === 'approach') {
-    return clamp01((route.approachStart.x - truck.x) / fadeDistance);
+    return clamp01((route.approachStart.x - truck.x) / scaleDistance);
   }
   if (truck.phase === 'leaving' && truck.routeLeg === 'exit') {
     return clamp01(
-      (route.exitPolyline.totalLength - truck.routeDistance) / fadeDistance,
+      (route.exitPolyline.totalLength - truck.routeDistance) / scaleDistance,
     );
   }
   return 1;

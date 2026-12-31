@@ -3,9 +3,9 @@ import { getTruckManeuverRoute } from '#/game/layout/truck-maneuver';
 import {
   advanceCarX,
   type CarState,
+  getCarEdgeProgress,
   getCarGap,
   getCarLaneZ,
-  getCarOpacity,
   getFollowSpeed,
   getTrafficRoadSpan,
   getTruckLaneBlocker,
@@ -33,17 +33,17 @@ describe('road traffic layout', () => {
     // Cars enter from inside the road edge, never beyond the island cliff.
     expect(rerolled.x).toBeLessThan(SPAN.maxX);
     expect(rerolled.x).toBeGreaterThanOrEqual(SPAN.maxX - 1);
-    expect(getCarOpacity(rerolled, SPAN)).toBe(0);
+    expect(getCarEdgeProgress(rerolled, SPAN)).toBe(0);
     expect(rerolled.delay).toBeGreaterThan(0);
   });
 
-  it('drives cars monotonically across the road and fades out at the far edge', () => {
+  it('drives cars monotonically across the road and scales out at the far edge', () => {
     const span = { minX: -16, maxX: 16 };
     let car = { ...rerollCarState(() => 0.8, span), delay: 0 };
     expect(car.direction).toBe(-1);
 
     let previousX = car.x;
-    const opacities: number[] = [];
+    const progresses: number[] = [];
     for (let step = 0; step < 2000 && !isCarAtExit(car, span); step += 1) {
       car = {
         ...car,
@@ -53,15 +53,15 @@ describe('road traffic layout', () => {
       // Never drives past the island's outer road edge.
       expect(car.x).toBeGreaterThanOrEqual(span.minX);
       expect(car.x).toBeLessThanOrEqual(span.maxX);
-      opacities.push(getCarOpacity(car, span));
+      progresses.push(getCarEdgeProgress(car, span));
       previousX = car.x;
     }
 
     expect(isCarAtExit(car, span)).toBe(true);
-    // Fades in (0 -> 1) and fades out (-> 0) while crossing the road.
-    expect(opacities.some((alpha) => alpha > 0 && alpha < 1)).toBe(true);
-    expect(Math.max(...opacities)).toBe(1);
-    expect(opacities[opacities.length - 1]).toBeLessThan(0.1);
+    // Scales in (0 -> 1) and back down (-> 0) while crossing the road.
+    expect(progresses.some((alpha) => alpha > 0 && alpha < 1)).toBe(true);
+    expect(Math.max(...progresses)).toBe(1);
+    expect(progresses[progresses.length - 1]).toBeLessThan(0.1);
     expect(renderConfig.traffic.edgeInset).toBeGreaterThan(0);
   });
 
