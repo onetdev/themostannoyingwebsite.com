@@ -14,7 +14,7 @@ import {
   isPreloadUnlocked,
   type PreloadStatus,
   transitionPreloadStatus,
-} from '../state-machine/preload';
+} from '../ui-state/preload';
 import {
   createGamePreloadTracker,
   type GamePreloadProgress,

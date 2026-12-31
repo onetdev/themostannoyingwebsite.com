@@ -1,4 +1,4 @@
-export * from './components';
+export * from './components/EggTowerGame';
 export type {
   EggTowerMessageKey,
   EggTowerTranslator,

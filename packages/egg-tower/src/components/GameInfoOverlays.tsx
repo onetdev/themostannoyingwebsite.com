@@ -2,11 +2,11 @@
 
 import type { IconAliaseKey } from '@maw/ui-lib';
 import { AutomationList } from './overlays/automation-list';
-import { BuildingsPanel } from './overlays/buildings-panel';
+import { BuildingsPanel } from './overlays/buildings/buildings-panel';
 import { GoalsPanel } from './overlays/goals-panel';
 import { HelpPanel } from './overlays/help-panel';
 import { LoanPanel } from './overlays/loan-panel';
-import { ProgressPanel } from './overlays/progress-panel';
+import { ProgressPanel } from './overlays/progress/progress-panel';
 import type { GameInfoPanelProps, OverlayPanelId } from './overlays/shared';
 import { SoundPanel } from './overlays/sound-panel';
 

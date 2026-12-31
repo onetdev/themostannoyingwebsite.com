@@ -4,7 +4,7 @@ import {
   type ClockPhaseState,
   isClockPausedPhase,
   transitionClockPhase,
-} from '../state-machine/clock-controls';
+} from '../ui-state/clock-controls';
 
 export type { ClockPhase };
 

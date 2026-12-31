@@ -1,9 +1,6 @@
 import { sfx } from '#/audio';
 import { economyConfig } from '#/config';
-import {
-  type PadLoopMode,
-  transitionPadLoopMode,
-} from '../state-machine/pad-loop';
+import { type PadLoopMode, transitionPadLoopMode } from '../ui-state/pad-loop';
 
 export type { PadLoopMode };
 
