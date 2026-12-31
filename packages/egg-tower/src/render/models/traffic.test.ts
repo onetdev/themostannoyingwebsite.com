@@ -43,16 +43,26 @@ function makeTruckState(patch: Partial<PickupTruckState>): PickupTruckState {
   };
 }
 
-function runSteps(
-  world: FarmWorld,
-  traffic: Traffic,
-  steps: number,
-  truck?: PickupTruckState,
-): void {
+interface RunStepsOptions {
+  world: FarmWorld;
+  traffic: Traffic;
+  steps: number;
+  truck?: PickupTruckState;
+  onStep?: () => void;
+}
+
+function runSteps({
+  world,
+  traffic,
+  steps,
+  truck,
+  onStep,
+}: RunStepsOptions): void {
   const dt = 0.05;
   for (let step = 0; step < steps; step += 1) {
     updateTraffic(world, traffic, dt, truck);
     expectNoSameLaneOverlap(traffic);
+    onStep?.();
   }
 }
 
@@ -91,15 +101,31 @@ describe('ambient traffic update', () => {
     });
     const truck = makeTruckState({});
 
-    runSteps(world, traffic, 100, truck);
+    runSteps({ world, traffic, steps: 100, truck });
     // Lead car queued outside the truck footprint instead of driving through.
     const lead = Math.min(...traffic.cars.map((car) => car.state.x));
     expect(lead).toBeGreaterThan(0.5);
 
     // Truck away (parked in yard / left): westbound cars flow past the gate X.
+    // Latch the crossing flag so later exit-rerolls cannot flip it back.
     const away = makeTruckState({ phase: 'away' });
-    runSteps(world, traffic, 300, away);
-    expect(traffic.cars.some((car) => car.state.x < -5)).toBe(true);
+    let sawWestboundPass = false;
+    runSteps({
+      world,
+      traffic,
+      steps: 300,
+      truck: away,
+      onStep: () => {
+        if (
+          traffic.cars.some(
+            (car) => car.state.direction === -1 && car.state.x < -5,
+          )
+        ) {
+          sawWestboundPass = true;
+        }
+      },
+    });
+    expect(sawWestboundPass).toBe(true);
     world.dispose();
   });
 });
