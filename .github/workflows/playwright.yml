@@ -35,7 +35,7 @@ jobs:
           cache: true
           require-lockfile: true
       - name: Build the project
-        run: pnpm run build --filter='!@maw/ui-docs'
+        run: pnpm run build --filter='@maw/web...'
       - name: Install Playwright Browsers
         run: pnpm --filter '@maw/web' exec playwright install --with-deps
       - name: Run Playwright tests for Web

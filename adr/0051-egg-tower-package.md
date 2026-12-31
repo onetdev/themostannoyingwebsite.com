@@ -88,3 +88,13 @@ workspace packages; this is the first product feature to cross that line.
 - ADR 6: Feature-Sliced Module Organization.
 - ADR 28: English Translation Reference Sync to the Content API.
 - ADR 49: Three.js as the Project 3D Renderer.
+
+## Implementation note (2026-12-31)
+
+- The 105-test count is historical. The cleanup ends with 120 suites / 725
+  tests, including full GLB contract verification under Jest.
+- Host copy wrappers now call the package-exported
+  `@maw/egg-tower/scripts/copy-assets` implementation. Map tooling lives under
+  `scripts/map/` and writes the documentation asset to `docs/map.svg`.
+- The Content API extractor alias follow-up remains open and was deliberately
+  not verified or changed by this package-cleanup branch.

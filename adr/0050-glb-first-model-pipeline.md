@@ -59,3 +59,14 @@ showcase keep a separate procedural path for families still migrating.
 - **Cons**: runtime animations depend on verifier-enforced material/node names
   (`datacenterGlassLit`, `datacenterAntenna-1`, `wheatModel-*`, ...); changing
   them in Blender requires updating the contracts.
+
+## Implementation note (2026-12-31)
+
+- References to the showcase, corn/cornfield and `gltf.ts` as the version home
+  are historical. The showcase was removed, the crop and runtime vocabulary are
+  wheat, and GLB cache busting now uses `renderConfig.glb.version` in
+  `packages/egg-tower/src/config/render.ts`.
+- `src/render/glb/model-names.ts` is the shared runtime/export manifest. The
+  full contract verifier runs both through its existing CLI and as a Jest test.
+- Seeding a new Blender master is protected against overwriting an existing one
+  unless `models:seed` receives an explicit `--force` flag.
