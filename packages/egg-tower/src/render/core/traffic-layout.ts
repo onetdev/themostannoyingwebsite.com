@@ -1,4 +1,4 @@
-import { renderConfig } from '#/config';
+import { renderConfig, trafficConfig } from '#/config';
 import type { PickupTruckState } from '#/game/types';
 import { CUSTOMER_ROAD } from './road-layout';
 
@@ -87,14 +87,13 @@ export function rerollCarState(
     // Enter at the entry edge opposite the travel direction, on the road.
     x: getCarEntryX(nextDirection, span),
     direction: nextDirection,
-    speed: renderConfig.traffic.speed,
+    speed: trafficConfig.speed,
     delay:
-      renderConfig.traffic.minDelay +
-      (renderConfig.traffic.maxDelay - renderConfig.traffic.minDelay) *
-        random(),
+      trafficConfig.minDelay +
+      (trafficConfig.maxDelay - trafficConfig.minDelay) * random(),
     colorIndex:
-      Math.floor(random() * renderConfig.traffic.carColorCount) %
-      renderConfig.traffic.carColorCount,
+      Math.floor(random() * trafficConfig.carColorCount) %
+      trafficConfig.carColorCount,
   };
 }
 
@@ -133,7 +132,7 @@ export function getTruckLaneBlocker(
   const { hx, hz } = truckHalfExtents(truck.facing);
   if (truck.phase !== 'arriving' || truck.routeLeg !== 'reverse') {
     const laneZ = getCarLaneZ(laneDirection);
-    const carHalf = renderConfig.traffic.carWidth / 2;
+    const carHalf = trafficConfig.carWidth / 2;
     // Lane is only blocked when the truck body meaningfully overlaps its band.
     const overlap =
       Math.min(truck.z + hz, laneZ + carHalf) -
@@ -142,7 +141,7 @@ export function getTruckLaneBlocker(
       return null;
     }
   }
-  const margin = renderConfig.traffic.truckBlockerMargin;
+  const margin = trafficConfig.truckBlockerMargin;
   return { minX: truck.x - hx - margin, maxX: truck.x + hx + margin };
 }
 
@@ -152,7 +151,7 @@ function gapToRearEdge(
   followerX: number,
   direction: 1 | -1,
 ): number {
-  const carHalf = renderConfig.traffic.carLength / 2;
+  const carHalf = trafficConfig.carLength / 2;
   // Distance from follower's front bumper to the leader's rear edge.
   return (rearEdgeX - followerX) * direction - carHalf;
 }
@@ -164,7 +163,7 @@ export function getCarGap(
   direction: 1 | -1,
 ): number {
   const centreGap = (leaderX - followerX) * direction;
-  return centreGap - renderConfig.traffic.carLength;
+  return centreGap - trafficConfig.carLength;
 }
 
 /**
@@ -173,7 +172,7 @@ export function getCarGap(
  */
 export function getFollowSpeed(gap: number): number {
   const { followMinGap, followStopBuffer, followComfortGap, speed } =
-    renderConfig.traffic;
+    trafficConfig;
   if (gap <= followMinGap + followStopBuffer) {
     return 0;
   }
@@ -243,7 +242,7 @@ export function isCarEntryClear(
   if (!self) {
     return false;
   }
-  const { carLength, followComfortGap } = renderConfig.traffic;
+  const { carLength, followComfortGap } = trafficConfig;
   return cars.every((other, index) => {
     if (index === selfIndex || active[index] !== true) {
       return true;

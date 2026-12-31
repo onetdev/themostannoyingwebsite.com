@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { renderConfig } from '#/config';
+import { renderConfig, trafficConfig } from '#/config';
 import type { PickupTruckState } from '#/game/types';
 import {
   createGroupOpacityFader,
@@ -208,7 +208,7 @@ export function updateTraffic(
           active[index] = true;
           car.state.delay = 0;
         } else {
-          car.state.delay = renderConfig.traffic.minDelay * 0.3;
+          car.state.delay = trafficConfig.minDelay * 0.3;
           hideCar(car);
           return;
         }

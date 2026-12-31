@@ -1,11 +1,11 @@
-import { renderConfig } from '#/config';
+import { renderConfig, trafficConfig } from '#/config';
 import type { PickupTruckState } from '#/game/types';
 import type { FarmWorld } from '#/render/core/world';
 import { createFarmWorld } from '#/render/core/world';
 import { createTraffic, type Traffic, updateTraffic } from './traffic';
 
 function expectNoSameLaneOverlap(traffic: Traffic): void {
-  const { carLength } = renderConfig.traffic;
+  const { carLength } = trafficConfig;
   const cars = traffic.cars;
   for (let a = 0; a < cars.length; a += 1) {
     for (let b = a + 1; b < cars.length; b += 1) {

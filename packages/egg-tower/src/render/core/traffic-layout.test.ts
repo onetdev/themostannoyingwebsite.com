@@ -1,4 +1,4 @@
-import { renderConfig, truckConfig } from '#/config';
+import { renderConfig, trafficConfig, truckConfig } from '#/config';
 import {
   CUSTOMER_ROAD,
   getCustomerPavementSpan,
@@ -77,17 +77,15 @@ describe('road traffic layout', () => {
 
   it('gives every rerolled car one fixed free-flow speed shared with the truck', () => {
     for (const roll of [0.1, 0.4, 0.7, 0.95]) {
-      expect(rerollCarState(() => roll, SPAN).speed).toBe(
-        renderConfig.traffic.speed,
-      );
+      expect(rerollCarState(() => roll, SPAN).speed).toBe(trafficConfig.speed);
     }
     // Pickup truck cruises, exits and reverses at the ambient car speed.
-    expect(truckConfig.driveSpeed).toBe(renderConfig.traffic.speed);
-    expect(truckConfig.reverseSpeed).toBe(renderConfig.traffic.speed);
+    expect(truckConfig.driveSpeed).toBe(trafficConfig.speed);
+    expect(truckConfig.reverseSpeed).toBe(trafficConfig.speed);
   });
 
   it('maps follower gaps to full stop, eased cruise and free flow', () => {
-    const { followMinGap, followComfortGap, speed } = renderConfig.traffic;
+    const { followMinGap, followComfortGap, speed } = trafficConfig;
     expect(getFollowSpeed(followMinGap - 0.5)).toBe(0);
     expect(getFollowSpeed(followMinGap)).toBe(0);
     expect(getFollowSpeed(followComfortGap)).toBe(speed);
@@ -102,31 +100,31 @@ describe('road traffic layout', () => {
   it('slows and stops behind a same-lane leader while ignoring other lanes and delayed cars', () => {
     const self = { x: 0, direction: 1 as const, delay: 0 };
     const cars: CarState[] = [
-      { ...self, speed: renderConfig.traffic.speed, colorIndex: 0 },
+      { ...self, speed: trafficConfig.speed, colorIndex: 0 },
       {
-        x: renderConfig.traffic.carLength + renderConfig.traffic.followMinGap,
+        x: trafficConfig.carLength + trafficConfig.followMinGap,
         direction: 1,
-        speed: renderConfig.traffic.speed,
+        speed: trafficConfig.speed,
         delay: 0,
         colorIndex: 0,
       },
       {
         x: 0.5,
         direction: -1,
-        speed: renderConfig.traffic.speed,
+        speed: trafficConfig.speed,
         delay: 0,
         colorIndex: 0,
       },
       {
         x: 0.6,
         direction: 1,
-        speed: renderConfig.traffic.speed,
+        speed: trafficConfig.speed,
         delay: 2,
         colorIndex: 0,
       },
     ];
     expect(getCarGap(cars[1]?.x ?? 0, self.x, 1)).toBeCloseTo(
-      renderConfig.traffic.followMinGap,
+      trafficConfig.followMinGap,
       6,
     );
     expect(resolveCarSpeed(cars, activeFlags(cars), 0)).toBe(0);
@@ -135,18 +133,15 @@ describe('road traffic layout', () => {
     // even with the opposite-lane and delayed cars sitting beside it.
     cars[1] = {
       ...(cars[1] as CarState),
-      x:
-        renderConfig.traffic.carLength +
-        renderConfig.traffic.followComfortGap +
-        1,
+      x: trafficConfig.carLength + trafficConfig.followComfortGap + 1,
     };
     expect(resolveCarSpeed(cars, activeFlags(cars), 0)).toBe(
-      renderConfig.traffic.speed,
+      trafficConfig.speed,
     );
   });
 
   it('never overlaps when a chain queues behind a stationary obstacle', () => {
-    const { carLength, speed } = renderConfig.traffic;
+    const { carLength, speed } = trafficConfig;
     const cars: CarState[] = [0, 1, 2, 3, 4].map((index) => ({
       x: -index * (carLength + 2.5),
       direction: 1,
@@ -227,20 +222,20 @@ describe('pickup truck lane blocking', () => {
   });
 
   it('cars slow to a stop behind a stationary truck blocker and resume once it clears', () => {
-    const { carLength } = renderConfig.traffic;
+    const { carLength } = trafficConfig;
     const dt = 0.05;
     const cars: CarState[] = [
       {
         x: 4,
         direction: -1,
-        speed: renderConfig.traffic.speed,
+        speed: trafficConfig.speed,
         delay: 0,
         colorIndex: 0,
       },
       {
         x: 8,
         direction: -1,
-        speed: renderConfig.traffic.speed,
+        speed: trafficConfig.speed,
         delay: 0,
         colorIndex: 0,
       },
