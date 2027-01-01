@@ -67,7 +67,7 @@ export interface CarState {
   colorIndex: number;
 }
 
-/** Transient ambient road traffic driven by `game/sim/traffic-layout`. */
+/** Transient ambient road traffic driven by `game/sim/traffic-lanes`. */
 export interface TrafficState {
   cars: CarState[];
 }

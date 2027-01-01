@@ -273,14 +273,12 @@ function planQueuedCustomer(
   // The next customer steps forward to slot 0 only when the slot is free.
   if (isFront && distance > customersConfig.arriveDistance) {
     customer.phase = transitionCustomerPhase(customer.phase, 'WALK_TO_SLOT');
-  } else if (!isFront && customer.phase === 'walking') {
-    // A new arrival still heading to their slot.
-    return planQueueSlotCustomer(customer, slotIndex, dt);
-  } else if (!isFront && distance > customersConfig.arriveDistance) {
-    // A waiting customer from a shifted queue (e.g. save) walks to their slot.
-    if (customer.phase === 'waiting') {
-      customer.phase = transitionCustomerPhase(customer.phase, 'WALK_TO_SLOT');
-    }
+  } else if (
+    !isFront &&
+    (customer.phase === 'walking' || distance > customersConfig.arriveDistance)
+  ) {
+    // A new arrival, or a waiting customer from a shifted queue (e.g. save),
+    // walks to its slot; the planner sets `walking` while still en route.
     return planQueueSlotCustomer(customer, slotIndex, dt);
   }
 
@@ -334,9 +332,31 @@ function getCrosswalkStopRegions(state: GameState): CorridorStopRegion[] {
   ];
 }
 
-interface CustomerMovePlan {
+/** One customer's corridor actor plus the index it writes back to. */
+interface CustomerCorridorMove {
   customerIndex: number;
   actor: CorridorActor;
+}
+
+/** Plans desired position for one customer and returns its corridor actor. */
+function planCustomerMove(
+  customer: CustomerState,
+  slotIndex: number,
+  exit: Vec2,
+  dt: number,
+): CorridorActor {
+  if (customer.phase === 'leaving') {
+    const pose = getMoveTowardPose(
+      customer,
+      exit,
+      customersConfig.walkSpeed * dt,
+    );
+    customer.z = pose.z;
+    customer.facing = pose.facing;
+    return { position: customer.x, desired: pose.x };
+  }
+  const desired = planQueuedCustomer(customer, slotIndex, dt);
+  return { position: customer.x, desired };
 }
 
 /**
@@ -348,50 +368,37 @@ interface CustomerMovePlan {
  */
 function updateCustomerMovement(state: GameState, dt: number): void {
   const customers = state.market.customers;
-  const queued = getQueueCustomers(customers);
   const slotById = new Map<number, number>();
-  queued.forEach((customer, index) => {
+  getQueueCustomers(customers).forEach((customer, index) => {
     slotById.set(customer.id, index);
   });
   const exit = getCustomerTravelPoints(state.islandSeed).exit;
-  const step = customersConfig.walkSpeed * dt;
-  const plans: CustomerMovePlan[] = [];
+  const moves: CustomerCorridorMove[] = [];
 
   customers.forEach((customer, customerIndex) => {
-    let desiredX: number;
-    if (customer.phase === 'leaving') {
-      const pose = getMoveTowardPose(customer, exit, step);
-      customer.z = pose.z;
-      customer.facing = pose.facing;
-      desiredX = pose.x;
-    } else {
-      const slotIndex = slotById.get(customer.id);
-      if (slotIndex === undefined) {
-        return;
-      }
-      desiredX = planQueuedCustomer(customer, slotIndex, dt);
+    const slotIndex =
+      customer.phase === 'leaving' ? -1 : slotById.get(customer.id);
+    if (slotIndex === undefined) {
+      return;
     }
-    plans.push({
+    moves.push({
       customerIndex,
-      actor: { position: customer.x, desired: desiredX },
+      actor: planCustomerMove(customer, slotIndex, exit, dt),
     });
   });
 
   const resolution = resolveCorridorQueue(
-    plans.map((plan) => plan.actor),
+    moves.map((move) => move.actor),
     {
       direction: 1,
       minGap: customersConfig.bodyGap,
       stopRegions: getCrosswalkStopRegions(state),
     },
   );
-  resolution.positions.forEach((x, planIndex) => {
-    const plan = plans[planIndex];
-    if (!plan) {
-      return;
-    }
-    const customer = customers[plan.customerIndex];
-    if (customer) {
+  moves.forEach((move, moveIndex) => {
+    const x = resolution.positions[moveIndex];
+    const customer = customers[move.customerIndex];
+    if (customer && x !== undefined) {
       customer.x = x;
     }
   });

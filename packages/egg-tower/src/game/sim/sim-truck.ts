@@ -12,7 +12,7 @@ import {
   PICKUP_TRUCK_PARKED_FACING,
 } from '#/game/progression';
 import { nextRandomBetween } from '#/game/rng';
-import { isTruckBlockedByTraffic } from '#/game/sim/traffic-layout';
+import { isTruckBlockedByTraffic } from '#/game/sim/traffic-truck';
 import type { GameState, SimulationEvent, Vec2 } from '#/game/types';
 import { getMoveTowardPose } from './motion';
 import { emptyTrashBin } from './sim-rot';
@@ -259,6 +259,7 @@ function updateReverseLeg(
 function updateExitLeg(
   state: GameState,
   dt: number,
+  route: TruckManeuverRoute,
   events: SimulationEvent[],
 ): void {
   const truck = state.truck;
@@ -266,7 +267,7 @@ function updateExitLeg(
     truck.routeLeg = 'exit';
     truck.routeDistance = 0;
   }
-  const polyline = getTruckManeuverRoute(state.islandSeed).exitPolyline;
+  const polyline = route.exitPolyline;
   if (truckPathOccupied(state, headingTarget(truck, 1))) {
     return;
   }
@@ -371,7 +372,7 @@ export function updateTruck(
       return;
     }
     case 'leaving': {
-      updateExitLeg(state, dt, events);
+      updateExitLeg(state, dt, getTruckManeuverRoute(state.islandSeed), events);
     }
   }
 }

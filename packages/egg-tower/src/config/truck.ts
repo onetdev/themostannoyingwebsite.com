@@ -18,6 +18,9 @@ export const truckConfig = {
   driveSpeed: trafficConfig.speed,
   /** Extra distance ahead of the truck front scanned for yielding employees. */
   lookAheadExtra: 0.6,
+  /** Visual/simulated body half-extents (matches the 1.25 x 2.5 truck model). */
+  bodyHalfWidth: 0.63,
+  bodyHalfLength: 1.25,
   /** Distance west of the gate centre where the truck stops past the gate. */
   overshootDistance: 3.2,
   /** Seconds stopped past the gate with hazards before reversing in. */

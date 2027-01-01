@@ -1,11 +1,10 @@
 import * as THREE from 'three';
-import { createTrafficState } from '#/game/sim/traffic';
-import { getCarEdgeProgress, getCarLaneZ } from '#/game/sim/traffic-layout';
-import type { CarState, GameState } from '#/game/types';
-import { getEnterScale } from '#/render/core/enter-scale';
+import { trafficConfig } from '#/config';
+import { getCarLaneZ, getTrafficRoadSpan } from '#/game/sim/traffic-lanes';
+import type { CarState, GameState, RoadSpan } from '#/game/types';
+import { getCarEdgeProgress, getEnterScale } from '#/render/core/enter-scale';
 import type { ColorKey, Materials } from '#/render/core/materials';
 import { addMesh } from '#/render/core/mesh';
-import { getCustomerRoadSpan } from '#/render/core/road-layout';
 import {
   createVehicleLights,
   type VehicleLights,
@@ -24,6 +23,10 @@ export interface CarView {
   body: THREE.Group;
   bodyPaint: THREE.Mesh;
   state: CarState;
+  /** False until the first simulation state has been bound. */
+  hasState: boolean;
+  /** Last applied palette index so material swaps only happen on reroll. */
+  colorIndex: number;
   wheels: THREE.Object3D[];
   wheelPhase: number;
   /** Per-car phase offset so the idle bop never runs in lockstep. */
@@ -155,19 +158,21 @@ function buildCar(
 }
 
 function applyCarColor(materials: Materials, car: CarView): void {
+  const colorIndex = car.state.colorIndex;
+  if (car.colorIndex === colorIndex) {
+    return;
+  }
+  car.colorIndex = colorIndex;
   const colorKey =
-    CAR_COLOR_KEYS[car.state.colorIndex % CAR_COLOR_KEYS.length] ?? 'carRed';
+    CAR_COLOR_KEYS[colorIndex % CAR_COLOR_KEYS.length] ?? 'carRed';
   car.bodyPaint.material = materials[colorKey];
 }
 
-export function createTraffic(
-  world: FarmWorld,
-  random: () => number = Math.random,
-): Traffic {
-  const simCars = createTrafficState(world.islandSeed, random).cars;
+/** Builds one view per simulated pool slot; state is bound on first sync. */
+export function createTraffic(world: FarmWorld): Traffic {
   const lights = createVehicleLights();
   const cars: CarView[] = [];
-  for (const state of simCars) {
+  for (let index = 0; index < trafficConfig.carPoolSize; index += 1) {
     const built = buildCar(world, lights);
     const view: CarView = {
       root: built.root,
@@ -175,11 +180,18 @@ export function createTraffic(
       bodyPaint: built.bodyPaint,
       wheels: built.wheels,
       lights: built.lightView,
-      state,
+      state: {
+        x: 0,
+        direction: 1,
+        speed: trafficConfig.speed,
+        delay: 0,
+        colorIndex: 0,
+      },
+      hasState: false,
+      colorIndex: -1,
       wheelPhase: 0,
-      bobPhase: cars.length * 1.7,
+      bobPhase: index * 1.7,
     };
-    applyCarColor(world.materials, view);
     cars.push(view);
   }
   return { cars, lights };
@@ -212,8 +224,7 @@ function syncCarBob(car: CarView, elapsed: number): void {
   syncVehicleLightBob(car.lights, bob);
 }
 
-function syncCarScale(world: FarmWorld, car: CarView): void {
-  const span = getCustomerRoadSpan(world.islandSeed);
+function syncCarScale(span: RoadSpan, car: CarView): void {
   const progress = getCarEdgeProgress(car.state, span);
   car.root.visible = progress > 0;
   // Scale-in grows the real shadow with the model; no handoff, no pop.
@@ -227,6 +238,7 @@ export function syncTraffic(
   gameState: GameState,
   nightness = 0,
 ): void {
+  const span = getTrafficRoadSpan(world.islandSeed);
   traffic.cars.forEach((car, index) => {
     const nextState = gameState.traffic.cars[index];
     if (!nextState) {
@@ -234,12 +246,15 @@ export function syncTraffic(
       return;
     }
     // Integrate travel from the same state the truck collision checks consume.
-    car.wheelPhase += (nextState.x - car.state.x) * nextState.direction * 2.4;
+    if (car.hasState) {
+      car.wheelPhase += (nextState.x - car.state.x) * nextState.direction * 2.4;
+    }
+    car.hasState = true;
     car.state = nextState;
     car.root.visible = true;
     syncCarVisuals(world, car);
     syncCarBob(car, gameState.elapsed);
-    syncCarScale(world, car);
+    syncCarScale(span, car);
     // The lamp swap is per-car (shared night materials); glows/beam fade with
     // the shared nightness blend so day traffic stays dark.
     syncVehicleLightView(car.lights, traffic.lights, nightness);

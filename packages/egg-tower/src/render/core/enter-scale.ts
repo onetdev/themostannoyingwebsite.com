@@ -1,9 +1,21 @@
-import { renderConfig } from '#/config';
+import { renderConfig, trafficConfig, truckConfig } from '#/config';
 import { getCustomerTravelPoints } from '#/game/layout/positions';
-import type { CustomerState } from '#/game/types';
+import { getTruckManeuverRoute } from '#/game/layout/truck-maneuver';
+import type {
+  CarState,
+  CustomerState,
+  PickupTruckState,
+  RoadSpan,
+} from '#/game/types';
 
 function clamp01(value: number): number {
   return Math.min(1, Math.max(0, value));
+}
+
+/** Eased model scale for a 0..1 entry/exit progress. */
+export function getEnterScale(progress: number): number {
+  const t = clamp01(progress);
+  return t * t * (3 - 2 * t);
 }
 
 /**
@@ -32,13 +44,42 @@ export function getCustomerEnterProgress(
 }
 
 /**
- * Eased model scale for a 0..1 entry/exit progress. The actor's real shadow
- * map tracks the scaled mesh, so scaling the ground-anchored model from ~0 up
- * to full size makes its real shadow grow in continuously — no binary
- * castShadow handoff, no pop. At full progress the scale is exactly 1
- * (shadow unperturbed).
+ * Car entry/exit scale progress (0..1) near either road end, independent of
+ * travel direction, so cars never appear/disappear abruptly even when they
+ * leave at the far edge.
  */
-export function getEnterScale(progress: number): number {
-  const t = clamp01(progress);
-  return t * t * (3 - 2 * t);
+export function getCarEdgeProgress(
+  state: Pick<CarState, 'x'>,
+  span: RoadSpan,
+): number {
+  const inset = trafficConfig.edgeInset;
+  const fromLeft = state.x - (span.minX + inset);
+  const fromRight = span.maxX - inset - state.x;
+  return clamp01(
+    Math.min(fromLeft, fromRight) / renderConfig.traffic.edgeScaleDistance,
+  );
+}
+
+/**
+ * Truck entry/exit scale progress (0..1) at the east road end: grows in while
+ * approaching and shrinks out over the final exit stretch.
+ */
+export function getTruckManeuverEdgeProgress(
+  truck: Pick<PickupTruckState, 'phase' | 'routeLeg' | 'routeDistance' | 'x'>,
+  islandSeed: number,
+): number {
+  if (truck.phase === 'away') {
+    return 0;
+  }
+  const route = getTruckManeuverRoute(islandSeed);
+  const scaleDistance = truckConfig.edgeScaleDistance;
+  if (truck.phase === 'arriving' && truck.routeLeg === 'approach') {
+    return clamp01((route.approachStart.x - truck.x) / scaleDistance);
+  }
+  if (truck.phase === 'leaving' && truck.routeLeg === 'exit') {
+    return clamp01(
+      (route.exitPolyline.totalLength - truck.routeDistance) / scaleDistance,
+    );
+  }
+  return 1;
 }

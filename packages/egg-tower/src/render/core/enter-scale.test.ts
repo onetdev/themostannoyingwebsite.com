@@ -1,6 +1,11 @@
-import { customersConfig, renderConfig } from '#/config';
+import { customersConfig, renderConfig, trafficConfig } from '#/config';
 import { getCustomerTravelPoints, getQueueSlot } from '#/game/layout/positions';
-import { getCustomerEnterProgress, getEnterScale } from './enter-scale';
+import {
+  getCarEdgeProgress,
+  getCustomerEnterProgress,
+  getEnterScale,
+  getTruckManeuverEdgeProgress,
+} from './enter-scale';
 
 describe('actor enter/exit scale', () => {
   it('scales customers in from spawn and out at the exit on the pavement', () => {
@@ -38,6 +43,34 @@ describe('actor enter/exit scale', () => {
       phase: 'leaving' as const,
     };
     expect(getCustomerEnterProgress(nearExit, seed)).toBeLessThan(0.05);
+  });
+
+  it('scales cars down at either road end independent of travel direction', () => {
+    const inset = trafficConfig.edgeInset;
+    const roadSpan = { minX: -17, maxX: 17 };
+    expect(getCarEdgeProgress({ x: roadSpan.minX + inset }, roadSpan)).toBe(0);
+    expect(getCarEdgeProgress({ x: roadSpan.maxX - inset }, roadSpan)).toBe(0);
+    expect(
+      getCarEdgeProgress({ x: (roadSpan.minX + roadSpan.maxX) / 2 }, roadSpan),
+    ).toBe(1);
+  });
+
+  it('scales the truck in on approach and out on the exit leg', () => {
+    const away = {
+      phase: 'away',
+      routeLeg: 'approach',
+      routeDistance: 0,
+      x: 0,
+    } as const;
+    expect(getTruckManeuverEdgeProgress(away, 0)).toBe(0);
+
+    const reversing = {
+      phase: 'arriving',
+      routeLeg: 'reverse',
+      routeDistance: 2,
+      x: 0,
+    } as const;
+    expect(getTruckManeuverEdgeProgress(reversing, 0)).toBe(1);
   });
 
   it('eases the enter scale so real shadows grow in without a handoff', () => {

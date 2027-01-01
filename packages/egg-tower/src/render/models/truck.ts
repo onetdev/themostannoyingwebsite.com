@@ -1,15 +1,14 @@
 import * as THREE from 'three';
 import { truckConfig } from '#/config';
-import {
-  type GameState,
-  getPickupTruckLoad,
-  getTruckManeuverEdgeProgress,
-} from '#/game';
+import { type GameState, getPickupTruckLoad } from '#/game';
 import {
   PICKUP_TRUCK_ARRIVAL_POINT,
   PICKUP_TRUCK_GATE_Z,
 } from '#/game/progression';
-import { getEnterScale } from '#/render/core/enter-scale';
+import {
+  getEnterScale,
+  getTruckManeuverEdgeProgress,
+} from '#/render/core/enter-scale';
 import { addMesh } from '#/render/core/mesh';
 import {
   createProgressBar,

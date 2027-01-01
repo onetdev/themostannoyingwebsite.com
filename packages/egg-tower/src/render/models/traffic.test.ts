@@ -5,7 +5,7 @@ import { createTraffic, syncTraffic } from './traffic';
 describe('ambient traffic view', () => {
   it('syncs positions, scale and night lights from the simulated cars', () => {
     const world = createFarmWorld(null);
-    const traffic = createTraffic(world, () => 0.4);
+    const traffic = createTraffic(world);
     const state = createInitialState();
     state.traffic.cars.forEach((car) => {
       car.x = 0;
@@ -40,7 +40,7 @@ describe('ambient traffic view', () => {
 
   it('hides cars with no simulated state and shrinks them at the road edge', () => {
     const world = createFarmWorld(null);
-    const traffic = createTraffic(world, () => 0.4);
+    const traffic = createTraffic(world);
     const state = createInitialState();
     // First car sits right at the west edge -> zero scale; second has no state.
     state.traffic.cars[0] = {
@@ -59,7 +59,7 @@ describe('ambient traffic view', () => {
 
   it('bobs each car chassis subtly and out of phase with the others', () => {
     const world = createFarmWorld(null);
-    const traffic = createTraffic(world, () => 0.4);
+    const traffic = createTraffic(world);
     const state = createInitialState();
     state.traffic.cars.forEach((car) => {
       car.x = 0;

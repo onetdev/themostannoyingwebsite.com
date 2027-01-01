@@ -35,24 +35,3 @@ export function getMoveTowardPose(
     arrived: false,
   };
 }
-
-/**
- * Steers an actor straight toward `target` by at most `step` units this tick.
- * Faces the travel direction unless a fixed `facing` (e.g. a backing vehicle)
- * is given. Returns true once the actor reaches the target.
- */
-export function moveToward(
-  actor: Mover,
-  target: Vec2,
-  step: number,
-  fixedFacing?: number,
-): boolean {
-  const result = getMoveTowardPose(actor, target, step, fixedFacing);
-  actor.x = result.x;
-  actor.z = result.z;
-  // Only touch `facing` on an unfinished step or when explicitly constrained.
-  if (!result.arrived || fixedFacing !== undefined) {
-    actor.facing = result.facing;
-  }
-  return result.arrived;
-}

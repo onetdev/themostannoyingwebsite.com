@@ -62,9 +62,6 @@ export const renderConfig = {
     rows: 3,
   },
   traffic: {
-    carPoolSize: 4,
-    /** Half car length inset from the road end so cars stay on the island. */
-    edgeInset: 0.85,
     /** Distance over which cars scale in from / out to the road ends. */
     edgeScaleDistance: 2.2,
   },

@@ -1,21 +1,19 @@
 import { mulberry32 } from '@maw/utils/random';
-import { renderConfig, trafficConfig } from '#/config';
+import { trafficConfig } from '#/config';
 import { isNight } from '#/game/clock';
 import {
   getTruckManeuverRoute,
   type TruckManeuverRoute,
 } from '#/game/layout/truck-maneuver';
 import { nextRandomValue } from '#/game/rng';
-import type { CarState, GameState, RoadSpan } from '#/game/types';
+import type { GameState, RoadSpan } from '#/game/types';
 import {
   getTrafficRoadSpan,
-  getTruckLaneBlocker,
-  isCarAtExit,
-  isCarEntryBlockedByTruck,
   isCarEntryClear,
   rerollCarState,
   resolveCarCorridor,
-} from './traffic-layout';
+} from './traffic-lanes';
+import { getTruckLaneBlocker, isCarEntryBlockedByTruck } from './traffic-truck';
 
 /** Creates the transient ambient car pool for an island seed. */
 export function createTrafficState(
@@ -26,7 +24,7 @@ export function createTrafficState(
   // Deterministic per seed unless a test supplies its own RNG: keeps the
   // initial pool reproducible for save/undo comparisons and tests.
   const next = random ?? mulberry32(((islandSeed ?? 0) ^ 0x9e3779b9) >>> 0);
-  const { edgeInset, carPoolSize } = renderConfig.traffic;
+  const { edgeInset, carPoolSize } = trafficConfig;
   return {
     cars: Array.from({ length: carPoolSize }, (_, index) => {
       const state = rerollCarState(next, span);
@@ -119,11 +117,12 @@ function advanceLane(context: TrafficTick, direction: 1 | -1): void {
     direction,
     context.maneuverRoute,
   );
-  const { positions } = resolveCarCorridor({
+  const { positions, exited } = resolveCarCorridor({
     cars,
     active: context.active,
     direction,
     blocker,
+    span: context.span,
     dt: context.dt,
   });
   positions.forEach((x, index) => {
@@ -132,20 +131,11 @@ function advanceLane(context: TrafficTick, direction: 1 | -1): void {
       car.x = x;
     }
   });
-  positions.forEach((_x, index) => {
-    const car = cars[index];
-    if (car && shouldRecycleCar(context, car)) {
-      cars[index] = rerollCarState(context.random, context.span);
-      context.active[index] = false;
-      context.activeCount -= 1;
-    }
-  });
-}
-
-/** True when a car reached its exit or was pushed past either road end. */
-function shouldRecycleCar(context: TrafficTick, car: CarState): boolean {
-  const inset = renderConfig.traffic.edgeInset;
-  const crossedEitherRoadEnd =
-    car.x >= context.span.maxX - inset || car.x <= context.span.minX + inset;
-  return isCarAtExit(car, context.span) || crossedEitherRoadEnd;
+  // Any car at or past an inset road end (own exit, or pushed clear of the
+  // truck) is recycled rather than left parked against the island edge.
+  for (const index of exited) {
+    cars[index] = rerollCarState(context.random, context.span);
+    context.active[index] = false;
+    context.activeCount -= 1;
+  }
 }

@@ -5,6 +5,8 @@ import {
   generateIslandLayout,
   getCustomerAreaRects,
   type IslandLayout,
+  ROAD_CENTER_Z,
+  ROAD_LANE_OFFSET,
 } from '#/game';
 import { tileRectToWorld } from '#/game/layout/grid';
 
@@ -25,34 +27,23 @@ export const CUSTOMER_PAVEMENT = {
   endZ: FARM_TILE_BOUNDS.maxTZ + PAVEMENT_ROWS,
 } as const;
 
-const ROAD_Z = FARM_TILE_BOUNDS.maxTZ + PAVEMENT_ROWS;
-
 /** Paved road south of the customer pavement, shared by road and traffic. */
 export const CUSTOMER_ROAD = {
-  z: ROAD_Z + ROAD_ROWS / 2,
+  z: ROAD_CENTER_Z,
   depth: ROAD_ROWS,
-  laneOffset: ROAD_ROWS / 4,
+  laneOffset: ROAD_LANE_OFFSET,
   clearance: 1.35,
 } as const;
 
-export interface CustomerRoadSpan {
+export interface CustomerPavementSpan {
   minX: number;
   maxX: number;
-}
-
-/** World X extents of the road for a seed or layout (farm width + road apron). */
-export function getCustomerRoadSpan(
-  seed: number | IslandLayout = worldConfig.defaultIslandSeed,
-): CustomerRoadSpan {
-  const layout = typeof seed === 'number' ? generateIslandLayout(seed) : seed;
-  const bounds = tileRectToWorld(getCustomerAreaRects(layout).road);
-  return { minX: bounds.minX, maxX: bounds.maxX };
 }
 
 /** World X extents of the pavement rows for a seed or layout. */
 export function getCustomerPavementSpan(
   seed: number | IslandLayout = worldConfig.defaultIslandSeed,
-): CustomerRoadSpan {
+): CustomerPavementSpan {
   const layout = typeof seed === 'number' ? generateIslandLayout(seed) : seed;
   const bounds = tileRectToWorld(getCustomerAreaRects(layout).pavementWest);
   const east = tileRectToWorld(getCustomerAreaRects(layout).pavementEast);

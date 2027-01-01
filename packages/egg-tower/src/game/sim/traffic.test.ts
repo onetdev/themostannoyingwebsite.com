@@ -1,10 +1,10 @@
-import { clockConfig, renderConfig, trafficConfig } from '#/config';
+import { clockConfig, trafficConfig, truckConfig } from '#/config';
 import { getTruckManeuverRoute } from '#/game/layout/truck-maneuver';
 import { createInitialState } from '#/game/sim/create-state';
 import { updateTruck } from '#/game/sim/sim-truck';
 import type { GameState } from '#/game/types';
 import { updateTraffic } from './traffic';
-import { getCarEdgeProgress, getCarLaneZ } from './traffic-layout';
+import { getCarLaneZ } from './traffic-lanes';
 
 function expectNoSameLaneOverlap(state: GameState): void {
   const { carLength } = trafficConfig;
@@ -38,8 +38,12 @@ function truckCarGap(state: GameState, carIndex = 0): { x: number; z: number } {
   }
   const sin = Math.sin(truck.facing);
   const cos = Math.cos(truck.facing);
-  const halfX = 0.63 * Math.abs(cos) + 1.25 * Math.abs(sin);
-  const halfZ = 0.63 * Math.abs(sin) + 1.25 * Math.abs(cos);
+  const halfX =
+    truckConfig.bodyHalfWidth * Math.abs(cos) +
+    truckConfig.bodyHalfLength * Math.abs(sin);
+  const halfZ =
+    truckConfig.bodyHalfWidth * Math.abs(sin) +
+    truckConfig.bodyHalfLength * Math.abs(cos);
   const laneZ = getCarLaneZ(car.direction);
   return {
     x: Math.abs(car.x - truck.x) - (halfX + trafficConfig.carLength / 2),
@@ -264,16 +268,6 @@ describe('ambient traffic update', () => {
 
     expect(state.truck.phase).toBe('away');
   });
-
-  it('scales cars down at either road end independent of travel direction', () => {
-    const inset = renderConfig.traffic.edgeInset;
-    const roadSpan = { minX: -17, maxX: 17 };
-    expect(getCarEdgeProgress({ x: roadSpan.minX + inset }, roadSpan)).toBe(0);
-    expect(getCarEdgeProgress({ x: roadSpan.maxX - inset }, roadSpan)).toBe(0);
-    expect(
-      getCarEdgeProgress({ x: (roadSpan.minX + roadSpan.maxX) / 2 }, roadSpan),
-    ).toBe(1);
-  });
 });
 
 describe('night traffic density', () => {
@@ -312,7 +306,7 @@ describe('night traffic density', () => {
       const active = state.traffic.cars.filter((car) => car.delay <= 0);
       peak = Math.max(peak, active.length);
     }
-    expect(peak).toBe(renderConfig.traffic.carPoolSize);
+    expect(peak).toBe(trafficConfig.carPoolSize);
   });
 
   it('drains toward the cap when night falls and respects the midnight override', () => {
@@ -336,9 +330,7 @@ describe('night traffic density', () => {
     for (let step = 0; step < 4000; step += 1) {
       updateTraffic(state, 0.05);
       const active = state.traffic.cars.filter((car) => car.delay <= 0);
-      expect(active.length).toBeLessThanOrEqual(
-        renderConfig.traffic.carPoolSize,
-      );
+      expect(active.length).toBeLessThanOrEqual(trafficConfig.carPoolSize);
       if (active.length <= trafficConfig.nightMaxCars) {
         sawReduced = true;
         // Once at/below the cap it must stay capped.

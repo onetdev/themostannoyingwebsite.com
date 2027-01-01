@@ -2,11 +2,13 @@ import * as THREE from 'three';
 
 /**
  * Shared night lighting for road vehicles (ambient cars and the pickup truck).
- * Daytime the head/tail lamp meshes use the shared toon palette; at night they
- * swap to unlit emissive materials and pick up an additive halo plus lit
+ * Daytime the head/tail lamp meshes use muted "off" lens materials; at night
+ * they swap to unlit emissive materials and pick up an additive halo plus lit
  * pools projected onto the road (a smooth warm low-beam ahead, a small dim red
- * pool behind). Materials are shared across every vehicle and updated once per
- * frame from the nightness blend, so no per-vehicle clones or light recompiles.
+ * pool behind). One material set is shared by all ambient cars; the truck owns
+ * its own set so its lights can go dark while parked/loading. Both update once
+ * per frame from the nightness blend, so there are no per-vehicle clones or
+ * shader recompiles.
  */
 
 const HEAD_LIT_COLOR = 0xfff6cf;
@@ -16,6 +18,8 @@ const BEAM_COLOR = 0xfff2c0;
 const HEAD_GLOW_OPACITY = 0.32;
 const TAIL_GLOW_OPACITY = 0.22;
 const BEAM_OPACITY = 0.55;
+/** Shared low-beam reach along the road from the bumper (world units). */
+export const BEAM_REACH = 2.8;
 /** Rear pool is much dimmer than the headlight beam on the road. */
 const TAIL_BEAM_OPACITY = 0.16;
 
@@ -54,8 +58,7 @@ function createBeamMaterial(): THREE.ShaderMaterial {
     uOpacity: { value: 0 },
     // Relative surface-light gain (matches the previous fan brightness).
     uGain: { value: 1.3 },
-    // Beam reach along the road from the bumper (world units).
-    uReach: { value: 2.8 },
+    uReach: { value: BEAM_REACH },
     // Where side falloff begins relative to the beam half-width.
     uSideSoftness: { value: 0.45 },
     // Exponent of the far-cutoff fade.

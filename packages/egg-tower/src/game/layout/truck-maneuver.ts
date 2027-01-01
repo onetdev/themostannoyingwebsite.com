@@ -1,9 +1,9 @@
 import { truckConfig, worldConfig } from '#/config';
-import type { PickupTruckState, Vec2 } from '#/game/types';
+import type { Vec2 } from '#/game/types';
 import { tileRectCenter, tileRectToWorld } from './grid';
 import { generateIslandLayout, getCustomerAreaRects } from './island-layout';
-import { PAVEMENT_ROWS, ROAD_ROWS } from './spatial';
-import { FARM_TILE_BOUNDS, TILE_PLACEMENTS } from './tile-map';
+import { getRoadLaneZ } from './spatial';
+import { TILE_PLACEMENTS } from './tile-map';
 
 /**
  * 4-step pickup-truck maneuver at the gate (1-lane driveway):
@@ -18,18 +18,14 @@ import { FARM_TILE_BOUNDS, TILE_PLACEMENTS } from './tile-map';
  */
 
 /** Cab facing west (-X) on the approach leg (`rotation.y` convention). */
-export const TRUCK_WESTBOUND_FACING = -Math.PI / 2;
+const TRUCK_WESTBOUND_FACING = -Math.PI / 2;
 
-const ROAD_START_Z = FARM_TILE_BOUNDS.maxTZ + PAVEMENT_ROWS;
-const ROAD_CENTER_Z = ROAD_START_Z + ROAD_ROWS / 2;
-
-/** North lane (matches getCarLaneZ(-1)). */
-export const TRUCK_WEST_LANE_Z = ROAD_CENTER_Z - ROAD_ROWS / 4;
-/** Eastbound exit lane offset from lane centre so the wide truck clears the south road edge. */
+/** Eastbound exit lane offset from lane centre so the truck clears the south road edge. */
 const TRUCK_EXIT_EDGE_INSET = 0.35;
-/** Eastbound exit lane Z (south lane centre, inset from the south road edge). */
-export const TRUCK_EXIT_LANE_Z =
-  ROAD_CENTER_Z + ROAD_ROWS / 4 - TRUCK_EXIT_EDGE_INSET;
+/** North lane (westbound), shared with ambient traffic. */
+const TRUCK_WEST_LANE_Z = getRoadLaneZ(-1);
+/** Eastbound exit lane Z: south lane centre, inset from the south road edge. */
+const TRUCK_EXIT_LANE_Z = getRoadLaneZ(1) - TRUCK_EXIT_EDGE_INSET;
 
 /** Inset from the east road end so the whole truck starts on the island. */
 const APPROACH_EDGE_INSET = 1.4;
@@ -61,10 +57,6 @@ export interface TruckManeuverRoute {
   reversePolyline: RoutePolyline;
   exitPolyline: RoutePolyline;
   exitPoint: Vec2;
-}
-
-function clamp01(value: number): number {
-  return Math.min(1, Math.max(0, value));
 }
 
 interface CubicCurve {
@@ -263,25 +255,4 @@ export function getTruckManeuverRoute(
     }
   }
   return route;
-}
-
-/** Stateless edge scale progress for the truck entering/leaving at the east road end. */
-export function getTruckManeuverEdgeProgress(
-  truck: Pick<PickupTruckState, 'phase' | 'routeLeg' | 'routeDistance' | 'x'>,
-  islandSeed: number = worldConfig.defaultIslandSeed,
-): number {
-  if (truck.phase === 'away') {
-    return 0;
-  }
-  const route = getTruckManeuverRoute(islandSeed);
-  const scaleDistance = truckConfig.edgeScaleDistance;
-  if (truck.phase === 'arriving' && truck.routeLeg === 'approach') {
-    return clamp01((route.approachStart.x - truck.x) / scaleDistance);
-  }
-  if (truck.phase === 'leaving' && truck.routeLeg === 'exit') {
-    return clamp01(
-      (route.exitPolyline.totalLength - truck.routeDistance) / scaleDistance,
-    );
-  }
-  return 1;
 }

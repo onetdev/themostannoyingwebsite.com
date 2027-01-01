@@ -164,7 +164,6 @@ export function syncCustomers(pool: CustomerPool, state: GameState) {
       : 0;
     const items = getOrderBubbleItems(customer.order);
     view.orderBubble.visible = !isLeaving && items.length > 0 && progress > 0;
-    view.orderSprite.material.opacity = 1;
     if (view.orderBubble.visible) {
       refreshCanvasSprite(
         view.orderSprite,

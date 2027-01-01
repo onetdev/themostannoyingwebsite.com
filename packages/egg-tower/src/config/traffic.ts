@@ -6,11 +6,15 @@
 export const trafficConfig = {
   /** Shared road cruise speed (world units/second): cars + truck road legs. */
   speed: 3.4,
+  /** Number of ambient cars in the simulated pool (and rendered views). */
+  carPoolSize: 4,
+  /** Half car length inset from the road end so cars stay on the island. */
+  edgeInset: 0.85,
   /** Palette variant roll range for ambient cars. */
   carColorCount: 5,
   /**
-   * Car body box (render model scaled 1.3x for the 2+2-cell road) plus the
-   * bumper-to-bumper following gaps and truck blocker margins.
+   * Car body box (render model at `CAR_MODEL_SCALE` 1.3x for the 2+2-cell road:
+   * base 1.6 x 0.82) used for bumper gaps, blockers and collision checks.
    */
   carLength: 2.08,
   carWidth: 1.066,

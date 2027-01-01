@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {
+  BEAM_REACH,
   syncVehicleLights,
   type VehicleLamp,
   type VehicleLights,
@@ -18,8 +19,6 @@ const HEAD_GLOW_SCALE = 0.34;
 const TAIL_GLOW_SCALE = 0.26;
 /** Offset of the beam origin ahead of the lamp midpoint (world units). */
 const BEAM_ORIGIN_OFFSET = 0.15;
-/** Distance from the beam origin to the far cutoff of the low beam. */
-const BEAM_REACH = 2.8;
 /** Far-end half-width of the trapezoid beam (world units). */
 const BEAM_FAR_HALF_WIDTH = 0.85;
 /** Widest half-width of the beam quad (covers the trapezoid). */
@@ -63,9 +62,6 @@ export interface VehicleLightView {
   pool: THREE.Mesh;
   /** Small dim red pool projected behind the tail lamps. */
   tailPool: THREE.Mesh;
-  /** Ground-plane Y the pools were placed at (for the chassis bop offset). */
-  poolBaseY: number;
-  tailPoolBaseY: number;
 }
 
 export interface VehicleLightSpec {
@@ -307,14 +303,7 @@ export function createVehicleLightView(
   tailPool.renderOrder = 1;
   parent.add(tailPool);
 
-  return {
-    lamps,
-    glowGroup,
-    pool,
-    tailPool,
-    poolBaseY: BEAM_GROUND_Y,
-    tailPoolBaseY: BEAM_GROUND_Y,
-  };
+  return { lamps, glowGroup, pool, tailPool };
 }
 
 /**
@@ -323,8 +312,8 @@ export function createVehicleLightView(
  */
 export function syncVehicleLightBob(view: VehicleLightView, bob: number): void {
   view.glowGroup.position.y = bob;
-  view.pool.position.y = view.poolBaseY + bob;
-  view.tailPool.position.y = view.tailPoolBaseY + bob;
+  view.pool.position.y = BEAM_GROUND_Y + bob;
+  view.tailPool.position.y = BEAM_GROUND_Y + bob;
 }
 
 export function syncVehicleLightView(

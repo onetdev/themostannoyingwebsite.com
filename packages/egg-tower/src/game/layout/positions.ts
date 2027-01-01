@@ -275,10 +275,6 @@ export const CUSTOMER_SPAWN: Vec2 = {
   x: DEFAULT_CUSTOMER_TRAVEL.spawnX,
   z: DEFAULT_CUSTOMER_TRAVEL.z,
 };
-export const CUSTOMER_EXIT: Vec2 = {
-  x: DEFAULT_CUSTOMER_TRAVEL.exitX,
-  z: DEFAULT_CUSTOMER_TRAVEL.z,
-};
 
 /**
  * Customer entry/exit points for an island seed: just inside the pavement's

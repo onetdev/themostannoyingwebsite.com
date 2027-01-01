@@ -427,8 +427,8 @@ function truckBodyCorners(x: number, z: number, facing: number) {
   const fz = Math.cos(facing);
   const rx = fz;
   const rz = -fx;
-  const halfWidth = 0.63;
-  const halfLength = 1.25;
+  const halfWidth = truckConfig.bodyHalfWidth;
+  const halfLength = truckConfig.bodyHalfLength;
   return [
     [-halfWidth, -halfLength],
     [halfWidth, -halfLength],

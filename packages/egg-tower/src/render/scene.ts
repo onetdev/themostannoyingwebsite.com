@@ -361,26 +361,22 @@ export function createFarmScene(
         next.timeOfDay,
         next.cheats.timeOverride,
       );
+      const vehicleLightness = getVehicleLightness(
+        next.timeOfDay,
+        next.cheats.timeOverride,
+      );
       syncSceneViews(views, next, {
         formatStation,
         runtime,
         deltaSeconds,
         nightness: getNightness(currentLighting),
-        vehicleLightness: getVehicleLightness(
-          next.timeOfDay,
-          next.cheats.timeOverride,
-        ),
+        vehicleLightness,
       });
       glbBindings.sync(next);
       const cameraYaw = getCameraYaw();
       spawnSalePopups(salePopups, events, next.elapsed, cameraYaw);
       updateSalePopups(salePopups, next.elapsed, cameraYaw);
-      syncTraffic(
-        world,
-        traffic,
-        next,
-        getVehicleLightness(next.timeOfDay, next.cheats.timeOverride),
-      );
+      syncTraffic(world, traffic, next, vehicleLightness);
       updateStaticEnvironment(environment, {
         gateOpen: getGateOpenAmount(next),
       });
