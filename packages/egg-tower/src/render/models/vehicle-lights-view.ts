@@ -20,8 +20,10 @@ const TAIL_GLOW_SCALE = 0.26;
 const BEAM_ORIGIN_OFFSET = 0.15;
 /** Distance from the beam origin to the far cutoff of the low beam. */
 const BEAM_REACH = 2.8;
-/** Widest half-width of the beam quad (covers the shader's wedge). */
-const BEAM_QUAD_HALF_WIDTH = 0.95;
+/** Far-end half-width of the trapezoid beam (world units). */
+const BEAM_FAR_HALF_WIDTH = 0.85;
+/** Widest half-width of the beam quad (covers the trapezoid). */
+const BEAM_QUAD_HALF_WIDTH = 1.0;
 /** Distance behind the tail lamps to the centre of the red tail pool. */
 const TAIL_REACH = 0.55;
 /** Width (across the lane) of the small tail pool in world units. */
@@ -82,16 +84,18 @@ export interface VehicleLightSpec {
 }
 
 /**
- * Builds a flat quad on the road plane covering the beam wedge. `aPlane` holds
- * the beam's own coordinates (lateral, forward distance from 0..reach) and
- * `aCarHalfWidth` carries the vehicle's body half-width, so one shader
- * material serves every vehicle. The mesh sits at the beam origin, rotated so
- * local +Z points along the vehicle's forward axis.
+ * Builds a flat quad on the road plane covering the trapezoid beam. `aPlane`
+ * holds the beam's own coordinates (lateral, forward distance from 0..reach),
+ * `aCarHalfWidth` the vehicle's body half-width at the near end and
+ * `aFarHalfWidth` the far-end width, so one shader material serves every
+ * vehicle. The mesh sits at the beam origin, rotated so local +Z points along
+ * the vehicle's forward axis.
  */
 function createBeamQuadGeometry(
   reach: number,
   halfWidth: number,
   bodyHalfWidth: number,
+  farHalfWidth: number,
 ): THREE.BufferGeometry {
   const positions = [
     -halfWidth,
@@ -123,6 +127,12 @@ function createBeamQuadGeometry(
     bodyHalfWidth,
     bodyHalfWidth,
   ];
+  const farHalfWidths = [
+    farHalfWidth,
+    farHalfWidth,
+    farHalfWidth,
+    farHalfWidth,
+  ];
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute(
     'position',
@@ -132,6 +142,10 @@ function createBeamQuadGeometry(
   geometry.setAttribute(
     'aCarHalfWidth',
     new THREE.Float32BufferAttribute(carHalfWidths, 1),
+  );
+  geometry.setAttribute(
+    'aFarHalfWidth',
+    new THREE.Float32BufferAttribute(farHalfWidths, 1),
   );
   geometry.setIndex([0, 2, 1, 2, 3, 1]);
   geometry.computeVertexNormals();
@@ -260,6 +274,7 @@ export function createVehicleLightView(
     BEAM_REACH,
     BEAM_QUAD_HALF_WIDTH,
     spec.bodyHalfWidth,
+    BEAM_FAR_HALF_WIDTH,
   );
   world.extraDisposers?.push(() => poolGeometry.dispose());
   const pool = new THREE.Mesh(poolGeometry, lights.beam);

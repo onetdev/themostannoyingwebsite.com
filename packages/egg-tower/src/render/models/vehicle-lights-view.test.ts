@@ -130,6 +130,9 @@ describe('vehicle light rig', () => {
     expect(position.count).toBe(4);
     const bodyWidths = a.view.pool.geometry.getAttribute('aCarHalfWidth');
     expect(bodyWidths.getX(0)).toBeCloseTo(0.4, 5);
+    // Far end widens to the trapezoid width.
+    const farWidths = a.view.pool.geometry.getAttribute('aFarHalfWidth');
+    expect(farWidths.getX(0)).toBeGreaterThan(bodyWidths.getX(0));
     const plane = a.view.pool.geometry.getAttribute('aPlane');
     expect(plane.getY(0)).toBe(0);
     expect(plane.getY(2)).toBeGreaterThan(2);

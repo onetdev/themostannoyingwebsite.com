@@ -38,18 +38,15 @@ export interface BeamUniforms {
   uOpacity: { value: number };
   uGain: { value: number };
   uReach: { value: number };
-  uHalfAngle: { value: number };
-  uShoulderStart: { value: number };
-  uShoulderTaper: { value: number };
   uSideSoftness: { value: number };
   uDistanceFalloff: { value: number };
 }
 
 /**
- * Shared low-beam shader: a smooth wedge on the road plane whose near end is
- * as wide as the car body, widens to a shoulder and tapers at the far cutoff.
- * Computed per-fragment (no facets/bands), additive, with soft side and
- * distance falloff.
+ * Shared low-beam shader: a smooth trapezoid on the road plane, as wide as
+ * the car body at the near end and widening linearly to the far end. Computed
+ * per-fragment (no facets/bands), additive, with soft side and distance
+ * falloff.
  */
 function createBeamMaterial(): THREE.ShaderMaterial {
   const uniforms: BeamUniforms = {
@@ -59,12 +56,7 @@ function createBeamMaterial(): THREE.ShaderMaterial {
     uGain: { value: 1.3 },
     // Beam reach along the road from the bumper (world units).
     uReach: { value: 2.8 },
-    // Half-angle of the widening fan (radians).
-    uHalfAngle: { value: THREE.MathUtils.degToRad(34) },
-    // t at which the fan reaches its widest/shoulder.
-    uShoulderStart: { value: 0.7 },
-    uShoulderTaper: { value: 0.55 },
-    // Where side falloff begins relative to the fan half-width.
+    // Where side falloff begins relative to the beam half-width.
     uSideSoftness: { value: 0.45 },
     // Exponent of the far-cutoff fade.
     uDistanceFalloff: { value: 1.5 },
@@ -74,12 +66,15 @@ function createBeamMaterial(): THREE.ShaderMaterial {
     vertexShader: /* glsl */ `
       attribute vec2 aPlane;
       attribute float aCarHalfWidth;
+      attribute float aFarHalfWidth;
       varying vec2 vPlane;
       varying float vCarHalfWidth;
+      varying float vFarHalfWidth;
       void main() {
         // aPlane is the beam's own (lateral, forward-distance) coordinates.
         vPlane = aPlane;
         vCarHalfWidth = aCarHalfWidth;
+        vFarHalfWidth = aFarHalfWidth;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }
     `,
@@ -88,13 +83,11 @@ function createBeamMaterial(): THREE.ShaderMaterial {
       uniform float uOpacity;
       uniform float uGain;
       uniform float uReach;
-      uniform float uHalfAngle;
-      uniform float uShoulderStart;
-      uniform float uShoulderTaper;
       uniform float uSideSoftness;
       uniform float uDistanceFalloff;
       varying vec2 vPlane;
       varying float vCarHalfWidth;
+      varying float vFarHalfWidth;
       void main() {
         float z = vPlane.y;
         float ax = abs(vPlane.x);
@@ -102,21 +95,9 @@ function createBeamMaterial(): THREE.ShaderMaterial {
           discard;
         }
         float t = z / uReach;
-        // Fan half-width profile: tapers after the shoulder.
-        float shoulder = t < uShoulderStart
-          ? t / uShoulderStart
-          : 1.0 - (t - uShoulderStart) * uShoulderTaper;
-        float fanHalf = sin(uHalfAngle) * tan(uHalfAngle) * uReach * t *
-          shoulder * 1.15;
-        // Near end starts at almost the full car width, then blends out to
-        // the widening fan over the first part of the reach.
-        float blend = smoothstep(0.0, 0.5, t);
-        float halfWidth = mix(
-          vCarHalfWidth,
-          max(vCarHalfWidth, fanHalf),
-          blend * blend * (3.0 - 2.0 * blend)
-        );
-        // Soft side falloff from the centreline to the wedge edge.
+        // Trapezoid: near end is the car body width, far end widens linearly.
+        float halfWidth = mix(vCarHalfWidth, vFarHalfWidth, t);
+        // Soft side falloff from the centreline to the trapezoid edge.
         float side = 1.0 - smoothstep(uSideSoftness, 1.0, ax / max(halfWidth, 1e-4));
         // Soft far cutoff: bright near the car, fading to nothing at reach.
         float dist = pow(clamp(1.0 - t, 0.0, 1.0), uDistanceFalloff);
