@@ -26,6 +26,7 @@ import type { FarmWorld } from '#/render/core/world';
 import { createEggStack, type EggStack } from './egg-stack';
 import {
   createVehicleLightView,
+  syncVehicleLightBob,
   syncVehicleLightView,
   type VehicleLightView,
 } from './vehicle-lights-view';
@@ -220,6 +221,8 @@ export function createTruckView(world: FarmWorld): TruckView {
     headPositions,
     tailPositions,
     forward: [0, 1],
+    // Truck bed/cab width (scale 1.25 on the width axis).
+    bodyHalfWidth: 0.58,
   });
 
   return {
@@ -249,6 +252,7 @@ function syncTruckBody(view: TruckView, state: GameState, loadRatio: number) {
   const truck = state.truck;
   if (!isTruckDriving(truck)) {
     view.body.position.y = -0.03 * loadRatio;
+    syncVehicleLightBob(view.lights, view.body.position.y);
     return;
   }
   const reversing = truck.phase === 'arriving' && truck.routeLeg === 'reverse';
@@ -257,6 +261,7 @@ function syncTruckBody(view: TruckView, state: GameState, loadRatio: number) {
     wheel.rotation.x = spin;
   }
   view.body.position.y = Math.sin(state.elapsed * 16) * 0.015;
+  syncVehicleLightBob(view.lights, view.body.position.y);
 }
 
 export function syncTruck(

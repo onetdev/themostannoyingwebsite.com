@@ -6,6 +6,7 @@ import {
 import { createFarmWorld } from '#/render/core/world';
 import {
   createVehicleLightView,
+  syncVehicleLightBob,
   syncVehicleLightView,
   type VehicleLightView,
 } from './vehicle-lights-view';
@@ -50,6 +51,7 @@ function createFixture(forward: readonly [number, number]): Fixture {
       [-0.8, 0.38, -0.26],
     ],
     forward,
+    bodyHalfWidth: 0.4,
   });
   const lamps: VehicleLamp[] = [...headlamps, ...taillamps].map((mesh) => ({
     mesh,
@@ -154,7 +156,7 @@ describe('vehicle light rig', () => {
       expect(bounds.max.y).toBeCloseTo(0.035, 5);
     }
 
-    // The fan apex sits just ahead of the lamps along +X and opens forward.
+    // The fan starts just ahead of the lamps along +X and opens forward.
     expect(view.pool.position.x).toBeCloseTo(0.8 + 0.15, 5);
     expect(view.pool.position.y).toBeCloseTo(0.035, 5);
     expect(view.pool.position.z).toBeCloseTo(0, 5);
@@ -162,8 +164,30 @@ describe('vehicle light rig', () => {
     const lateral = headBounds.max.z - headBounds.min.z;
     const longitudinal = headBounds.max.x - headBounds.min.x;
     expect(longitudinal).toBeGreaterThan(2);
-    // Wedge: narrower at the bumper, widest at the far arc, and clearly a fan
-    // (width smaller than its length).
+    // Wedge: wider than the car body at the near end (not a pointy apex),
+    // widest around the shoulder, and clearly a fan (width < length).
+    const position = view.pool.geometry.getAttribute('position');
+    // Local geometry: +Z is forward, X is lateral. Take the first ring
+    // (smallest positive forward distance) and measure its half-width.
+    const nearRingHalfWidth = (() => {
+      let minForward = Number.POSITIVE_INFINITY;
+      for (let i = 0; i < position.count; i += 1) {
+        const forward = position.getZ(i);
+        if (forward > 1e-4) {
+          minForward = Math.min(minForward, forward);
+        }
+      }
+      let half = 0;
+      for (let i = 0; i < position.count; i += 1) {
+        if (Math.abs(position.getZ(i) - minForward) < 1e-4) {
+          half = Math.max(half, Math.abs(position.getX(i)));
+        }
+      }
+      return half;
+    })();
+    // Near end spans almost the full body width (0.4 half-width here).
+    expect(nearRingHalfWidth).toBeGreaterThan(0.34);
+    expect(nearRingHalfWidth).toBeLessThan(0.6);
     expect(lateral).toBeLessThan(longitudinal);
     expect(lateral).toBeGreaterThan(1.5);
     // Apex edge vertices sit near the base of the fan.
@@ -191,6 +215,23 @@ describe('vehicle light rig', () => {
     expect(view.tailPool.position.x).toBeCloseTo(-0.8, 5);
     const bounds = meshBounds(view.pool);
     expect(bounds.max.z).toBeGreaterThan(2);
+    world.dispose();
+  });
+
+  it('carries the lights with the chassis bop', () => {
+    const { world, view, lights } = createFixture([1, 0]);
+    syncVehicleLightView(view, lights, 1);
+    const poolY = view.pool.position.y;
+    const tailY = view.tailPool.position.y;
+
+    syncVehicleLightBob(view, 0.02);
+    expect(view.pool.position.y).toBeCloseTo(poolY + 0.02, 5);
+    expect(view.tailPool.position.y).toBeCloseTo(tailY + 0.02, 5);
+    expect(view.glowGroup.position.y).toBeCloseTo(0.02, 5);
+
+    syncVehicleLightBob(view, -0.01);
+    expect(view.pool.position.y).toBeCloseTo(poolY - 0.01, 5);
+    expect(view.glowGroup.position.y).toBeCloseTo(-0.01, 5);
     world.dispose();
   });
 });

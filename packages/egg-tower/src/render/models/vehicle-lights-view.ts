@@ -65,6 +65,9 @@ export interface VehicleLightView {
   pool: THREE.Mesh;
   /** Small dim red pool projected behind the tail lamps. */
   tailPool: THREE.Mesh;
+  /** Ground-plane Y the pools were placed at (for the chassis bop offset). */
+  poolBaseY: number;
+  tailPoolBaseY: number;
 }
 
 export interface VehicleLightSpec {
@@ -78,6 +81,8 @@ export interface VehicleLightSpec {
   tailPositions: readonly [number, number, number][];
   /** Unit forward axis in the vehicle's local space (e.g. +X for cars). */
   forward: readonly [number, number];
+  /** Half-width of the car body so the beam starts almost as wide as the car. */
+  bodyHalfWidth: number;
 }
 
 /** Shared vertex-color + index geometry builder for the fan meshes. */
@@ -102,25 +107,38 @@ function createHeadlightFanGeometry(
   length: number,
   halfAngle: number,
   gain: number,
+  bodyHalfWidth: number,
 ): THREE.BufferGeometry {
   // Top-down low-poly low-beam fan on the road plane (local XZ), oriented
   // along local +Z with the pivot at the origin (the vehicle's bumper).
-  // A subtle shoulder bulge around t = 0.7 tapers toward the far cutoff, and
-  // the edge + distance attenuation is baked into vertex colors. Non-indexed
-  // so the facets stay crisp.
+  // The near end is as wide as the car body (a soft flat cutoff rather than a
+  // pointy apex), widens toward the shoulder around t = 0.7 and tapers at the
+  // far cutoff. Edge + distance attenuation is baked into vertex colors.
+  // Non-indexed so the facets stay crisp.
   const positions: number[] = [0, 0, 0];
   const colors: number[] = [1, 1, 1];
   const indices: number[] = [];
+  // Normalised lateral shape across the fan at angle `angle`.
+  const lateralShape = (angle: number) => Math.sin(angle) / Math.sin(halfAngle);
 
   for (let ring = 1; ring <= FAN_RINGS; ring += 1) {
     const t = ring / FAN_RINGS;
     const z = length * t;
     const widthScale = t < 0.7 ? t / 0.7 : 1 - (t - 0.7) * 0.55;
     const spread = Math.tan(halfAngle) * length * t * widthScale;
+    const fanHalfWidth = Math.sin(halfAngle) * spread * 1.15;
+    // Blend from the car-width base to the widening fan over the first half.
+    const widen = Math.min(1, t / 0.5);
+    const halfWidth =
+      bodyHalfWidth +
+      (Math.max(fanHalfWidth, bodyHalfWidth) - bodyHalfWidth) *
+        widen *
+        widen *
+        (3 - 2 * widen);
     for (let segment = 0; segment <= FAN_SEGMENTS; segment += 1) {
       const u = segment / FAN_SEGMENTS;
       const angle = THREE.MathUtils.lerp(-halfAngle, halfAngle, u);
-      const x = Math.sin(angle) * spread * 1.15;
+      const x = lateralShape(angle) * halfWidth;
       positions.push(x, 0, z);
       const edgeDist = Math.abs(u - 0.5) * 2;
       const distFade = (1 - t * 0.85) ** 1.35;
@@ -270,6 +288,7 @@ export function createVehicleLightView(
     FAN_REACH,
     FAN_HALF_ANGLE,
     FAN_GAIN,
+    spec.bodyHalfWidth,
   );
   world.extraDisposers?.push(() => poolGeometry.dispose());
   const pool = new THREE.Mesh(poolGeometry, lights.beam);
@@ -300,7 +319,24 @@ export function createVehicleLightView(
   tailPool.renderOrder = 1;
   parent.add(tailPool);
 
-  return { lamps, glowGroup, pool, tailPool };
+  return {
+    lamps,
+    glowGroup,
+    pool,
+    tailPool,
+    poolBaseY: BEAM_GROUND_Y,
+    tailPoolBaseY: BEAM_GROUND_Y,
+  };
+}
+
+/**
+ * Carries the light rig along with the chassis bop: glows and both ground
+ * projections lift/lower with the body so the light stays attached to the car.
+ */
+export function syncVehicleLightBob(view: VehicleLightView, bob: number): void {
+  view.glowGroup.position.y = bob;
+  view.pool.position.y = view.poolBaseY + bob;
+  view.tailPool.position.y = view.tailPoolBaseY + bob;
 }
 
 export function syncVehicleLightView(

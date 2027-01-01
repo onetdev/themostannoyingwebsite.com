@@ -13,6 +13,7 @@ import {
 import type { FarmWorld } from '#/render/core/world';
 import {
   createVehicleLightView,
+  syncVehicleLightBob,
   syncVehicleLightView,
   type VehicleLightView,
 } from './vehicle-lights-view';
@@ -139,6 +140,9 @@ function buildCar(
     tailPositions,
     // Car model front is local +X.
     forward: [1, 0],
+    // Body width (scale 0.82 on the width axis): the beam starts almost as
+    // wide as the car instead of tapering to a point.
+    bodyHalfWidth: 0.38,
   });
   return { root, body, bodyPaint, wheels, lightView };
 }
@@ -197,6 +201,8 @@ function syncCarBob(car: CarView, elapsed: number): void {
   const roll = Math.sin(elapsed * 7 + car.bobPhase * 0.5) * 0.012;
   car.body.position.y = bob;
   car.body.rotation.x = roll;
+  // The lights ride with the bop so the projection stays attached to the car.
+  syncVehicleLightBob(car.lights, bob);
 }
 
 function syncCarScale(world: FarmWorld, car: CarView): void {
