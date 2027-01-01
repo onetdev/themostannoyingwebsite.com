@@ -8,24 +8,20 @@ import type { FarmWorld } from '#/render/core/world';
 
 /**
  * Night light rig for one road vehicle: lamp swaps, additive glows at each
- * head/tail lamp, a warm wedge/fan headlight projection on the road ahead
- * and a small dim red tail pool projected behind. Everything is parented to
- * the vehicle root, so it follows the body's transform/scale.
+ * head/tail lamp, a smooth low-beam wedge projected onto the road ahead (one
+ * shared shader material) and a small dim red tail pool projected behind.
+ * Everything is parented to the vehicle root, so it follows the body's
+ * transform/scale and the chassis bop.
  */
 
 const HEAD_GLOW_SCALE = 0.34;
 const TAIL_GLOW_SCALE = 0.26;
-/** Offset of the fan apex ahead of the lamp midpoint (world units). */
-const FAN_ORIGIN_OFFSET = 0.15;
-/** Distance from the fan apex to the far cutoff of the low-beam fan. */
-const FAN_REACH = 2.8;
-/** Half-angle of the headlight fan (radians). */
-const FAN_HALF_ANGLE = THREE.MathUtils.degToRad(34);
-/** Low-poly fan resolution: radial rings and angular segments. */
-const FAN_RINGS = 4;
-const FAN_SEGMENTS = 10;
-/** Brightness gain for the fan's surface light (clamped per vertex). */
-const FAN_GAIN = 1.3;
+/** Offset of the beam origin ahead of the lamp midpoint (world units). */
+const BEAM_ORIGIN_OFFSET = 0.15;
+/** Distance from the beam origin to the far cutoff of the low beam. */
+const BEAM_REACH = 2.8;
+/** Widest half-width of the beam quad (covers the shader's wedge). */
+const BEAM_QUAD_HALF_WIDTH = 0.95;
 /** Distance behind the tail lamps to the centre of the red tail pool. */
 const TAIL_REACH = 0.55;
 /** Width (across the lane) of the small tail pool in world units. */
@@ -61,7 +57,7 @@ const BEAM_GROUND_Y = 0.035;
 export interface VehicleLightView {
   lamps: VehicleLamp[];
   glowGroup: THREE.Group;
-  /** Warm wedge/fan headlight projection on the road ahead. */
+  /** Smooth low-beam wedge projected onto the road ahead. */
   pool: THREE.Mesh;
   /** Small dim red pool projected behind the tail lamps. */
   tailPool: THREE.Mesh;
@@ -85,97 +81,62 @@ export interface VehicleLightSpec {
   bodyHalfWidth: number;
 }
 
-/** Shared vertex-color + index geometry builder for the fan meshes. */
-function buildFanGeometry(
-  positions: number[],
-  colors: number[],
-  indices: number[],
+/**
+ * Builds a flat quad on the road plane covering the beam wedge. `aPlane` holds
+ * the beam's own coordinates (lateral, forward distance from 0..reach) and
+ * `aCarHalfWidth` carries the vehicle's body half-width, so one shader
+ * material serves every vehicle. The mesh sits at the beam origin, rotated so
+ * local +Z points along the vehicle's forward axis.
+ */
+function createBeamQuadGeometry(
+  reach: number,
+  halfWidth: number,
+  bodyHalfWidth: number,
 ): THREE.BufferGeometry {
+  const positions = [
+    -halfWidth,
+    0,
+    0,
+    halfWidth,
+    0,
+    0,
+    -halfWidth,
+    0,
+    reach,
+    halfWidth,
+    0,
+    reach,
+  ];
+  const plane = [
+    -halfWidth,
+    0,
+    halfWidth,
+    0,
+    -halfWidth,
+    reach,
+    halfWidth,
+    reach,
+  ];
+  const carHalfWidths = [
+    bodyHalfWidth,
+    bodyHalfWidth,
+    bodyHalfWidth,
+    bodyHalfWidth,
+  ];
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute(
     'position',
     new THREE.Float32BufferAttribute(positions, 3),
   );
-  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  geometry.setIndex(indices);
+  geometry.setAttribute('aPlane', new THREE.Float32BufferAttribute(plane, 2));
+  geometry.setAttribute(
+    'aCarHalfWidth',
+    new THREE.Float32BufferAttribute(carHalfWidths, 1),
+  );
+  geometry.setIndex([0, 2, 1, 2, 3, 1]);
   geometry.computeVertexNormals();
   geometry.userData = { ...geometry.userData, eggTowerOwned: true };
   return geometry;
-}
-
-function createHeadlightFanGeometry(
-  length: number,
-  halfAngle: number,
-  gain: number,
-  bodyHalfWidth: number,
-): THREE.BufferGeometry {
-  // Top-down low-poly low-beam fan on the road plane (local XZ), oriented
-  // along local +Z with the pivot at the origin (the vehicle's bumper).
-  // The near end is as wide as the car body (a soft flat cutoff rather than a
-  // pointy apex), widens toward the shoulder around t = 0.7 and tapers at the
-  // far cutoff. Edge + distance attenuation is baked into vertex colors.
-  // Non-indexed so the facets stay crisp.
-  const positions: number[] = [0, 0, 0];
-  const colors: number[] = [1, 1, 1];
-  const indices: number[] = [];
-  // Normalised lateral shape across the fan at angle `angle`.
-  const lateralShape = (angle: number) => Math.sin(angle) / Math.sin(halfAngle);
-
-  for (let ring = 1; ring <= FAN_RINGS; ring += 1) {
-    const t = ring / FAN_RINGS;
-    const z = length * t;
-    const widthScale = t < 0.7 ? t / 0.7 : 1 - (t - 0.7) * 0.55;
-    const spread = Math.tan(halfAngle) * length * t * widthScale;
-    const fanHalfWidth = Math.sin(halfAngle) * spread * 1.15;
-    // Blend from the car-width base to the widening fan over the first half.
-    const widen = Math.min(1, t / 0.5);
-    const halfWidth =
-      bodyHalfWidth +
-      (Math.max(fanHalfWidth, bodyHalfWidth) - bodyHalfWidth) *
-        widen *
-        widen *
-        (3 - 2 * widen);
-    for (let segment = 0; segment <= FAN_SEGMENTS; segment += 1) {
-      const u = segment / FAN_SEGMENTS;
-      const angle = THREE.MathUtils.lerp(-halfAngle, halfAngle, u);
-      const x = lateralShape(angle) * halfWidth;
-      positions.push(x, 0, z);
-      const edgeDist = Math.abs(u - 0.5) * 2;
-      const distFade = (1 - t * 0.85) ** 1.35;
-      const edgeFade = 1 - edgeDist * 0.45;
-      const intensity = Math.min(1, distFade * edgeFade * gain);
-      colors.push(intensity, intensity, intensity);
-    }
-  }
-
-  const rowStride = FAN_SEGMENTS + 1;
-  for (let segment = 0; segment < FAN_SEGMENTS; segment += 1) {
-    indices.push(0, 1 + segment + 1, 1 + segment);
-  }
-  for (let ring = 1; ring < FAN_RINGS; ring += 1) {
-    const prevStart = 1 + (ring - 1) * rowStride;
-    const currStart = 1 + ring * rowStride;
-    for (let segment = 0; segment < FAN_SEGMENTS; segment += 1) {
-      const a = prevStart + segment;
-      const b = prevStart + segment + 1;
-      const c = currStart + segment;
-      const d = currStart + segment + 1;
-      indices.push(a, b, d, a, d, c);
-    }
-  }
-
-  const indexed = new THREE.BufferGeometry();
-  indexed.setAttribute(
-    'position',
-    new THREE.Float32BufferAttribute(positions, 3),
-  );
-  indexed.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  indexed.setIndex(indices);
-  const flatGeometry = indexed.toNonIndexed();
-  indexed.dispose();
-  flatGeometry.computeVertexNormals();
-  flatGeometry.userData = { ...flatGeometry.userData, eggTowerOwned: true };
-  return flatGeometry;
 }
 
 function createTailPoolGeometry(
@@ -222,7 +183,16 @@ function createTailPoolGeometry(
       );
     }
   }
-  return buildFanGeometry(positions, colors, indices);
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute(
+    'position',
+    new THREE.Float32BufferAttribute(positions, 3),
+  );
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  geometry.userData = { ...geometry.userData, eggTowerOwned: true };
+  return geometry;
 }
 
 export function createVehicleLightView(
@@ -280,19 +250,20 @@ export function createVehicleLightView(
   ];
   const [headMidX, headMidZ] = midpoint(spec.headPositions);
   const [tailMidX, tailMidZ] = midpoint(spec.tailPositions);
-  // Fan apex sits just ahead of the lamps (between the headlights).
-  const fanOriginX = headMidX + forwardX * FAN_ORIGIN_OFFSET;
-  const fanOriginZ = headMidZ + forwardZ * FAN_ORIGIN_OFFSET;
+  // Beam origin sits just ahead of the lamps (between the headlights).
+  const beamOriginX = headMidX + forwardX * BEAM_ORIGIN_OFFSET;
+  const beamOriginZ = headMidZ + forwardZ * BEAM_ORIGIN_OFFSET;
+  // Keep the shared shader's reach in sync with the mesh geometry.
+  lights.beam.uniforms.uReach.value = BEAM_REACH;
 
-  const poolGeometry = createHeadlightFanGeometry(
-    FAN_REACH,
-    FAN_HALF_ANGLE,
-    FAN_GAIN,
+  const poolGeometry = createBeamQuadGeometry(
+    BEAM_REACH,
+    BEAM_QUAD_HALF_WIDTH,
     spec.bodyHalfWidth,
   );
   world.extraDisposers?.push(() => poolGeometry.dispose());
   const pool = new THREE.Mesh(poolGeometry, lights.beam);
-  pool.position.set(fanOriginX, BEAM_GROUND_Y, fanOriginZ);
+  pool.position.set(beamOriginX, BEAM_GROUND_Y, beamOriginZ);
   pool.rotation.y = forwardAngle;
   pool.castShadow = false;
   pool.receiveShadow = false;
@@ -300,7 +271,7 @@ export function createVehicleLightView(
   parent.add(pool);
 
   // Small, dim red pool behind the tail lamps (the shared material keeps it
-  // much dimmer than the headlight projection).
+  // much dimmer than the headlight beam).
   const tailPoolGeometry = createTailPoolGeometry(
     TAIL_POOL_WIDTH / 2,
     TAIL_POOL_LENGTH / 2,
