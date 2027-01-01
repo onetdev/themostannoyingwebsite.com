@@ -7,6 +7,7 @@ export { persistenceConfig } from './persistence';
 export { productionConfig } from './production';
 export { renderConfig } from './render';
 export { simulationConfig } from './simulation';
+export { trafficConfig } from './traffic';
 export { truckConfig } from './truck';
 export { ufoConfig } from './ufo';
 export { uiConfig } from './ui';

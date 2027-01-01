@@ -1,5 +1,6 @@
 import { clockConfig } from '#/config';
 import { getDerivedStats } from '#/game/derived-stats';
+import { FARM_TILE_BOUNDS, GATE_TILE_RECT } from '#/game/layout/tile-map';
 import { place, stepMany, withBarn } from '#/game/test-helpers';
 import type { CustomerState, GameState, ProductId } from '#/game/types';
 import { createInitialState } from './create-state';
@@ -224,5 +225,162 @@ describe('dismissing the queue', () => {
     expect(next.market.customers[0]?.id).toBe(21);
     expect(next.stats.eggsSold).toBe(0);
     expect(next.stats.customersServed).toBe(0);
+  });
+});
+
+describe('customers waiting at the truck crosswalk', () => {
+  const crosswalkZ = FARM_TILE_BOUNDS.maxTZ + 0.5;
+  const crosswalkStartX = GATE_TILE_RECT.tx;
+
+  function withLeavingCustomer(
+    state: GameState,
+    x: number,
+    truckPhase: GameState['truck']['phase'],
+  ): GameState {
+    const leaving: CustomerState = {
+      ...(state.market.customers[0] as CustomerState),
+      id: 50,
+      phase: 'leaving',
+      leaveReason: 'served',
+      x,
+      z: crosswalkZ,
+    };
+    return {
+      ...state,
+      truck: { ...state.truck, phase: truckPhase },
+      market: { ...state.market, customers: [leaving] },
+    };
+  }
+
+  it('holds a leaving customer before the crosswalk while the truck maneuvers', () => {
+    const state = withLeavingCustomer(createInitialState(), -0.2, 'arriving');
+    const next = stepSimulation(
+      state,
+      { move: { x: 0, z: 0 } },
+      clockConfig.maxStepSeconds,
+    );
+    const customer = next.market.customers[0];
+    expect(customer?.phase).toBe('leaving');
+    expect(customer?.x).toBeCloseTo(crosswalkStartX - 0.55, 5);
+
+    // Still parked at the gate: the customer keeps waiting.
+    const held = stepSimulation(
+      next,
+      { move: { x: 0, z: 0 } },
+      clockConfig.maxStepSeconds,
+    );
+    expect(held.market.customers[0]?.x).toBeCloseTo(crosswalkStartX - 0.55, 5);
+  });
+
+  it('lets the customer walk on once the truck is gone or parked in the yard', () => {
+    for (const phase of ['away', 'parked'] as const) {
+      const state = withLeavingCustomer(
+        createInitialState(),
+        crosswalkStartX - 0.55,
+        phase,
+      );
+      const next = stepSimulation(
+        state,
+        { move: { x: 0, z: 0 } },
+        clockConfig.maxStepSeconds,
+      );
+      expect(next.market.customers[0]?.x).toBeGreaterThan(
+        crosswalkStartX - 0.55,
+      );
+    }
+  });
+
+  it('queues leaving customers behind the closed crosswalk without stacking', () => {
+    const state = createInitialState();
+    const base = state.market.customers[0] as CustomerState;
+    const queue = [0, 1, 2].map((index) => ({
+      ...base,
+      id: 60 + index,
+      phase: 'leaving' as const,
+      leaveReason: 'served' as const,
+      x: crosswalkStartX - 0.9 + index * 0.15,
+      z: crosswalkZ,
+    }));
+    const loaded: GameState = {
+      ...state,
+      truck: { ...state.truck, phase: 'arriving' },
+      market: { ...state.market, customers: queue },
+    };
+    const next = stepMany(loaded, 0.5);
+    const xs = next.market.customers
+      .map((customer) => customer.x)
+      .sort((a, b) => a - b);
+    // Everyone is held on or before the wait line in order.
+    expect(xs[xs.length - 1]).toBeLessThanOrEqual(
+      crosswalkStartX - 0.55 + 1e-6,
+    );
+    for (let index = 1; index < xs.length; index += 1) {
+      expect((xs[index] ?? 0) - (xs[index - 1] ?? 0)).toBeGreaterThanOrEqual(
+        0.55 - 1e-6,
+      );
+    }
+  });
+
+  it('lets a customer already standing on the crosswalk strip walk out', () => {
+    const state = withLeavingCustomer(
+      createInitialState(),
+      crosswalkStartX + 0.4,
+      'arriving',
+    );
+    const next = stepMany(state, 0.2);
+    expect(next.market.customers[0]?.x).toBeGreaterThan(crosswalkStartX + 0.4);
+  });
+
+  it('keeps walkers and waiters from overlapping while forming the queue', () => {
+    const state = createInitialState();
+    const derived = getDerivedStats(state.upgrades);
+    const slotCustomer = createQueueCustomer({
+      id: 70,
+      colorIndex: 0,
+      isStar: false,
+      derived,
+      phase: 'waiting',
+      slotIndex: 0,
+    });
+    const walkers = [1, 2, 3].map((offset) => ({
+      ...slotCustomer,
+      id: 70 + offset,
+      phase: 'walking' as const,
+      x: slotCustomer.x - offset * 0.2,
+      z: slotCustomer.z,
+    }));
+    const loaded: GameState = {
+      ...state,
+      truck: { ...state.truck, phase: 'away' },
+      market: {
+        ...state.market,
+        customers: [slotCustomer, ...walkers],
+      },
+    };
+    const next = stepMany(loaded, 2);
+    const waiting = next.market.customers
+      .filter((customer) => customer.phase === 'waiting')
+      .sort((a, b) => b.x - a.x);
+    for (let index = 1; index < waiting.length; index += 1) {
+      expect(
+        (waiting[index - 1]?.x ?? 0) - (waiting[index]?.x ?? 0),
+      ).toBeGreaterThanOrEqual(0.55 - 1e-6);
+    }
+  });
+
+  it('does not pull back a customer already past the crosswalk strip', () => {
+    const state = withLeavingCustomer(
+      createInitialState(),
+      crosswalkStartX + GATE_TILE_RECT.tw + 0.2,
+      'arriving',
+    );
+    const next = stepSimulation(
+      state,
+      { move: { x: 0, z: 0 } },
+      clockConfig.maxStepSeconds,
+    );
+    expect(next.market.customers[0]?.x).toBeGreaterThan(
+      crosswalkStartX + GATE_TILE_RECT.tw,
+    );
   });
 });

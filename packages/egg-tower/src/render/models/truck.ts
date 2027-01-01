@@ -2,9 +2,13 @@ import * as THREE from 'three';
 import { truckConfig } from '#/config';
 import { type GameState, getPickupTruckLoad } from '#/game';
 import {
+  PICKUP_TRUCK_ARRIVAL_POINT,
   PICKUP_TRUCK_GATE_Z,
-  PICKUP_TRUCK_PARKED_FACING,
 } from '#/game/progression';
+import {
+  getEnterScale,
+  getTruckManeuverEdgeProgress,
+} from '#/render/core/enter-scale';
 import { addMesh } from '#/render/core/mesh';
 import {
   createProgressBar,
@@ -13,14 +17,24 @@ import {
   updateProgressBar,
   updateWorldBar,
 } from '#/render/core/progress';
+import {
+  createVehicleLights,
+  type VehicleLights,
+} from '#/render/core/vehicle-lights';
 import type { FarmWorld } from '#/render/core/world';
 import { createEggStack, type EggStack } from './egg-stack';
+import {
+  createVehicleLightView,
+  syncVehicleLightBob,
+  syncVehicleLightView,
+  type VehicleLightView,
+} from './vehicle-lights-view';
 
 /**
- * Pickup truck that backs in through the gate and parks on the tiles directly
- * north of the south fence, cab facing the road (+Z). It waits for the worker
- * to load bulk eggs into its bed, then drives out forward down the road once
- * full.
+ * Pickup truck that approaches on the main road, stops past the gate, reverses
+ * in through the gate and parks on the tiles directly north of the south fence
+ * with its cab facing the road (+Z). It waits for the worker to load bulk eggs
+ * into its bed, then exits forward turning left (east) down the road.
  */
 
 const WHEEL_RADIUS = 0.24;
@@ -37,6 +51,8 @@ export interface TruckView {
   /** Departure countdown bar stacked beneath the load bar. */
   departure: ProgressBar;
   visible: boolean;
+  lights: VehicleLightView;
+  lightRig: VehicleLights;
 }
 
 function addWheel(
@@ -121,6 +137,10 @@ export function createTruckView(world: FarmWorld): TruckView {
     position: [0, 0.82, 1.2],
     scale: [1.0, 0.3, 0.06],
   });
+  const headlamps: THREE.Mesh[] = [];
+  const taillamps: THREE.Mesh[] = [];
+  const headPositions: [number, number, number][] = [];
+  const tailPositions: [number, number, number][] = [];
   for (const side of [-1, 1]) {
     addMesh(gl, {
       parent: body,
@@ -129,20 +149,26 @@ export function createTruckView(world: FarmWorld): TruckView {
       position: [side * 0.61, 0.8, 0.82],
       scale: [0.04, 0.26, 0.6],
     });
-    addMesh(gl, {
-      parent: body,
-      geometry: geometries.box,
-      program: materials.headlight,
-      position: [side * 0.36, 0.46, 1.3],
-      scale: [0.18, 0.1, 0.05],
-    });
-    addMesh(gl, {
-      parent: body,
-      geometry: geometries.box,
-      program: materials.taillight,
-      position: [side * 0.5, 0.5, -1.27],
-      scale: [0.12, 0.1, 0.04],
-    });
+    headlamps.push(
+      addMesh(gl, {
+        parent: body,
+        geometry: geometries.box,
+        program: materials.headlight,
+        position: [side * 0.36, 0.46, 1.3],
+        scale: [0.18, 0.1, 0.05],
+      }),
+    );
+    headPositions.push([side * 0.36, 0.46, 1.3]);
+    taillamps.push(
+      addMesh(gl, {
+        parent: body,
+        geometry: geometries.box,
+        program: materials.taillight,
+        position: [side * 0.5, 0.5, -1.27],
+        scale: [0.12, 0.1, 0.04],
+      }),
+    );
+    tailPositions.push([side * 0.5, 0.5, -1.27]);
   }
   // Roof light bar.
   addMesh(gl, {
@@ -186,6 +212,18 @@ export function createTruckView(world: FarmWorld): TruckView {
   });
   departure.group.rotation.x = 0.7;
 
+  // The truck model front is local +Z (the cab and headlamps sit at +Z).
+  const lightRig = createVehicleLights();
+  const lights = createVehicleLightView(world, root, lightRig, {
+    headlamps,
+    taillamps,
+    headPositions,
+    tailPositions,
+    forward: [0, 1],
+    // Truck bed/cab width (scale 1.25 on the width axis).
+    bodyHalfWidth: 0.58,
+  });
+
   return {
     root,
     wheels,
@@ -194,6 +232,8 @@ export function createTruckView(world: FarmWorld): TruckView {
     progress,
     departure,
     visible: false,
+    lights,
+    lightRig,
   };
 }
 
@@ -202,7 +242,32 @@ function smoothstep(t: number): number {
   return c * c * (3 - 2 * c);
 }
 
-export function syncTruck(view: TruckView, state: GameState): void {
+function isTruckDriving(truck: GameState['truck']): boolean {
+  return truck.phase === 'arriving' || truck.phase === 'leaving';
+}
+
+/** Applies the driving wheel spin / suspension bob or the parked load sag. */
+function syncTruckBody(view: TruckView, state: GameState, loadRatio: number) {
+  const truck = state.truck;
+  if (!isTruckDriving(truck)) {
+    view.body.position.y = -0.03 * loadRatio;
+    syncVehicleLightBob(view.lights, view.body.position.y);
+    return;
+  }
+  const reversing = truck.phase === 'arriving' && truck.routeLeg === 'reverse';
+  const spin = (reversing ? -1 : 1) * state.elapsed * 14;
+  for (const wheel of view.wheels) {
+    wheel.rotation.x = spin;
+  }
+  view.body.position.y = Math.sin(state.elapsed * 16) * 0.015;
+  syncVehicleLightBob(view.lights, view.body.position.y);
+}
+
+export function syncTruck(
+  view: TruckView,
+  state: GameState,
+  nightness = 0,
+): void {
   const truck = state.truck;
   const show = truck.phase !== 'away';
   view.root.visible = show;
@@ -211,29 +276,33 @@ export function syncTruck(view: TruckView, state: GameState): void {
     return;
   }
   view.root.position.set(truck.x, 0, truck.z);
-  // Model front is +Z. The truck backs in through the gate and parks facing
-  // the road (+Z), so it always points toward the gate and drives out forward.
-  view.root.rotation.y = PICKUP_TRUCK_PARKED_FACING;
+  // Model front is +Z; rotation.y follows the simulated cab heading (reverse
+  // legs steer `facing` opposite to travel, exit turns left toward +X).
+  view.root.rotation.y = truck.facing;
+  const progress = getTruckManeuverEdgeProgress(truck, state.islandSeed);
+  view.root.visible = progress > 0;
+  view.visible = view.root.visible;
 
-  // Subtle suspension bob + wheel spin while driving.
+  // Subtle suspension bob + wheel spin while driving (wheels reverse in reverse).
   const load = getPickupTruckLoad(truck);
   const loadRatio = Math.min(1, load / truckConfig.capacity);
-  const driving = truck.phase === 'arriving' || truck.phase === 'leaving';
-  if (driving) {
-    const spin = state.elapsed * 14;
-    for (const wheel of view.wheels) {
-      wheel.rotation.x = spin;
-    }
-    view.body.position.y = Math.sin(state.elapsed * 16) * 0.015;
-  } else {
-    view.body.position.y = -0.03 * loadRatio;
-  }
+  syncTruckBody(view, state, loadRatio);
 
   const visibleEggs = Math.ceil(loadRatio * BED_CAPACITY_SLOTS);
   view.loadStack.items.forEach((item, index) => {
     item.visible = index < visibleEggs;
     item.scale.set(0.28, 0.36, 0.28);
   });
+
+  // Scale-in grows the real shadow with the model; no handoff, no pop.
+  view.root.scale.setScalar(getEnterScale(progress));
+  // Headlights only while the truck is moving; parked/loading is dark.
+  syncVehicleLightView(
+    view.lights,
+    view.lightRig,
+    nightness,
+    isTruckDriving(truck),
+  );
 
   // Loading progress bar appears while parked/loading; flashes full as the
   // bed fills up before the truck drives off. A departure countdown bar drains
@@ -268,11 +337,17 @@ export function getGateOpenAmount(state: GameState): number {
   if (truck.phase === 'parked' || truck.phase === 'loading') {
     return 1;
   }
-  // The leaves start swinging open on approach and only close again once the
-  // truck has driven clear of the gate opening.
-  const distance = Math.abs(truck.z - PICKUP_TRUCK_GATE_Z);
-  if (distance < 0.9) {
+  // The leaves swing open as the truck nears the gate opening in 2D and close
+  // again once it has driven clear (2D distance keeps them from staying open
+  // while the truck is far east/west on the main road).
+  const distance = Math.hypot(
+    truck.x - PICKUP_TRUCK_ARRIVAL_POINT.x,
+    truck.z - PICKUP_TRUCK_GATE_Z,
+  );
+  if (distance < truckConfig.gateOpenDistance) {
     return 1;
   }
-  return smoothstep(1 - (distance - 0.9) / 3.2);
+  const fade =
+    (distance - truckConfig.gateOpenDistance) / truckConfig.gateFadeDistance;
+  return smoothstep(1 - Math.min(1, Math.max(0, fade)));
 }

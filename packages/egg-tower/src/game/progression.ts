@@ -11,6 +11,7 @@ import {
   PAD_TILES,
   TILE_PLACEMENTS,
 } from '#/game/layout/tile-map';
+import { getTruckManeuverRoute } from '#/game/layout/truck-maneuver';
 import type {
   AutomationState,
   BuildingsState,
@@ -144,10 +145,8 @@ export const PICKUP_TRUCK_ARRIVAL_POINT: Vec2 = tileRectCenter(
 /** Parked heading (radians): the cab faces the road to the south (+Z). */
 export const PICKUP_TRUCK_PARKED_FACING = 0;
 export const PICKUP_TRUCK_GATE_Z = tileCenterZ(FARM_TILE_BOUNDS.maxTZ);
-export const PICKUP_TRUCK_OFFSCREEN: Vec2 = {
-  x: PICKUP_TRUCK_ARRIVAL_POINT.x + 6,
-  z: PICKUP_TRUCK_GATE_Z + 14,
-};
+/** Default-seed road exit point (east end of the main road, on the island). */
+export const PICKUP_TRUCK_OFFSCREEN: Vec2 = getTruckManeuverRoute().exitPoint;
 
 /**
  * Automation hires (one-time purchase pads). The harvester is a machine driven

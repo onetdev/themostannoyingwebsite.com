@@ -1,9 +1,24 @@
 import { simulationConfig, truckConfig } from '#/config';
 import { getPickupTruckPrices } from '#/game/derived-stats';
+import { tileRectToWorld } from '#/game/layout/grid';
+import {
+  generateIslandLayout,
+  getCustomerAreaRects,
+} from '#/game/layout/island-layout';
 import {
   FARM_BOUNDS,
   TRUCK_PARKED_WORLD_BOUNDS,
 } from '#/game/layout/positions';
+import {
+  PAVEMENT_ROWS,
+  ROAD_ROWS,
+  TRUCK_GATE_TILE_RECT,
+} from '#/game/layout/spatial';
+import { FARM_TILE_BOUNDS, GATE_TILE_RECT } from '#/game/layout/tile-map';
+import {
+  getTruckManeuverRoute,
+  sampleTruckPolyline,
+} from '#/game/layout/truck-maneuver';
 import { parseSavedState } from '#/game/persistence';
 import {
   PICKUP_TRUCK_ARRIVAL_POINT,
@@ -159,7 +174,7 @@ describe('pickup truck', () => {
     // The loan took its garnish from the truck sale.
     expect(shipped.loans[0]?.remaining).toBeLessThan(1_000);
     const leavingZ = shipped.truck.z;
-    const away = step(shipped, 6);
+    const away = step(shipped, 6, events);
     expect(away.truck.phase).toBe('away');
     expect(events.some((event) => event.type === 'truck-departed')).toBe(true);
     expect(leavingZ).toBeGreaterThanOrEqual(PICKUP_TRUCK_ARRIVAL_POINT.z);
@@ -211,34 +226,42 @@ describe('pickup truck', () => {
     expect(arrived.buildings.trash.units).toBe(0);
   });
 
-  it('yields to an employee standing in its path and resumes once clear', () => {
+  it('yields while reversing to an employee behind it and resumes once clear', () => {
     const base = createInitialState();
+    const route = getTruckManeuverRoute(base.islandSeed);
+    const startDistance = 0.8;
+    const start = sampleTruckPolyline(route.reversePolyline, startDistance);
+    const facing = Math.atan2(-start.tangent.x, -start.tangent.z);
     const events: SimulationEvent[] = [];
     const arriving: GameState = {
       ...base,
       truck: {
         ...base.truck,
         phase: 'arriving',
-        x: PICKUP_TRUCK_ARRIVAL_POINT.x,
-        z: PICKUP_TRUCK_ARRIVAL_POINT.z - 0.5,
-        facing: PICKUP_TRUCK_PARKED_FACING,
+        routeLeg: 'reverse',
+        routeDistance: startDistance,
+        x: start.point.x,
+        z: start.point.z,
+        facing,
       },
       employees: {
         ...base.employees,
+        // Standing directly behind the rear bumper (opposite cab forward).
         autoCollector: {
           ...base.employees.autoCollector,
-          x: PICKUP_TRUCK_ARRIVAL_POINT.x,
-          z: PICKUP_TRUCK_ARRIVAL_POINT.z,
+          x: start.point.x - Math.sin(facing) * 2.1,
+          z: start.point.z - Math.cos(facing) * 2.1,
         },
       },
     };
-    updateTruck(arriving, 0.05, events);
-    // The truck barely moved (paused) while the employee blocks the bay.
-    expect(
-      Math.abs(arriving.truck.z - (PICKUP_TRUCK_ARRIVAL_POINT.z - 0.5)),
-    ).toBeLessThan(truckConfig.driveSpeed * 0.05 + 1e-6);
+    for (let i = 0; i < 5; i += 1) {
+      updateTruck(arriving, 0.05, events);
+    }
+    // Fully paused while an employee stands directly behind the reversing truck.
+    expect(arriving.truck.x).toBeCloseTo(start.point.x, 6);
+    expect(arriving.truck.z).toBeCloseTo(start.point.z, 6);
 
-    // Clear the employee and the truck completes arrival.
+    // Clear the employee and the truck completes arrival facing the road.
     const cleared: GameState = {
       ...arriving,
       employees: {
@@ -253,7 +276,8 @@ describe('pickup truck', () => {
         break;
       }
     }
-    expect(current.truck.phase).not.toBe('arriving');
+    expect(current.truck.phase).toBe('parked');
+    expect(current.truck.facing).toBeCloseTo(PICKUP_TRUCK_PARKED_FACING, 4);
   });
 
   it('persists the truck state and clamps invalid saved values', () => {
@@ -359,8 +383,155 @@ describe('pickup truck', () => {
     // Cab faces south toward the road (+Z, facing = 0) while parked.
     expect(state.truck.facing).toBeCloseTo(PICKUP_TRUCK_PARKED_FACING, 4);
     expect(state.truck.facing).toBeCloseTo(0, 4);
-    // Backing in keeps that facing through arrival, parking and leaving.
+    // Backing in keeps the cab facing the road through parking and loading.
     const loading = step(state, truckConfig.parkSeconds + 0.2);
     expect(loading.truck.facing).toBeCloseTo(0, 4);
   });
+});
+
+interface TruckSnapshot {
+  x: number;
+  z: number;
+  facing: number;
+  phase: GameState['truck']['phase'];
+  routeLeg: GameState['truck']['routeLeg'];
+}
+
+/** X coordinates of polygon corners/edge-crossings inside a Z strip. */
+function polygonXInStrip(
+  corners: readonly { x: number; z: number }[],
+  minZ: number,
+  maxZ: number,
+): number[] {
+  const xs: number[] = [];
+  for (let index = 0; index < corners.length; index += 1) {
+    const a = corners[index];
+    const b = corners[(index + 1) % corners.length];
+    if (!a || !b) continue;
+    if (a.z >= minZ && a.z <= maxZ) xs.push(a.x);
+    if ((a.z - minZ) * (b.z - minZ) < 0) {
+      const t = (minZ - a.z) / (b.z - a.z);
+      xs.push(a.x + (b.x - a.x) * t);
+    }
+    if ((a.z - maxZ) * (b.z - maxZ) < 0) {
+      const t = (maxZ - a.z) / (b.z - a.z);
+      xs.push(a.x + (b.x - a.x) * t);
+    }
+  }
+  return xs;
+}
+
+function truckBodyCorners(x: number, z: number, facing: number) {
+  // Model front is +Z: local (0,0,1) rotated by facing is (sin f, cos f).
+  const fx = Math.sin(facing);
+  const fz = Math.cos(facing);
+  const rx = fz;
+  const rz = -fx;
+  const halfWidth = truckConfig.bodyHalfWidth;
+  const halfLength = truckConfig.bodyHalfLength;
+  return [
+    [-halfWidth, -halfLength],
+    [halfWidth, -halfLength],
+    [halfWidth, halfLength],
+    [-halfWidth, halfLength],
+  ].map(([cr = 0, cf = 0]) => ({
+    x: x + rx * cr + fx * cf,
+    z: z + rz * cr + fz * cf,
+  }));
+}
+
+describe('4-step truck gate maneuver', () => {
+  it.each([undefined, 42])(
+    'approaches west, stops past gate, reverses in facing road and exits left (seed %s)',
+    (seed) => {
+      const base = createInitialState(seed);
+      const roadRect = getCustomerAreaRects(
+        generateIslandLayout(base.islandSeed),
+      ).road;
+      const roadBounds = tileRectToWorld(roadRect);
+      const gateBounds = tileRectToWorld(GATE_TILE_RECT);
+      const fenceBounds = tileRectToWorld(TRUCK_GATE_TILE_RECT);
+      const events: SimulationEvent[] = [];
+      base.truck.nextArrivalTimer = 0;
+
+      const dt = 0.05;
+      const snapshots: TruckSnapshot[] = [];
+      let departed = false;
+      for (let tick = 0; tick < 2400; tick += 1) {
+        updateTruck(base, dt, events);
+        snapshots.push({
+          x: base.truck.x,
+          z: base.truck.z,
+          facing: base.truck.facing,
+          phase: base.truck.phase,
+          routeLeg: base.truck.routeLeg,
+        });
+        if (events.some((event) => event.type === 'truck-departed')) {
+          departed = true;
+          break;
+        }
+      }
+
+      expect(departed).toBe(true);
+      const arriving = snapshots.filter((s) => s.phase === 'arriving');
+      const reverse = arriving.filter((s) => s.routeLeg === 'reverse');
+      const overshoot = arriving.filter((s) => s.routeLeg === 'overshoot');
+      const leaving = snapshots.filter((s) => s.phase === 'leaving');
+
+      // Step 1: starts on the main road's westbound lane facing west, moves west.
+      const first = arriving[0];
+      expect(first).toBeDefined();
+      const roadMinZ = FARM_TILE_BOUNDS.maxTZ + PAVEMENT_ROWS;
+      expect(first?.z).toBeGreaterThanOrEqual(roadMinZ);
+      expect(first?.z).toBeLessThanOrEqual(roadMinZ + ROAD_ROWS);
+      expect(first?.facing).toBeCloseTo(-Math.PI / 2, 3);
+      const approachX = arriving
+        .filter((s) => s.routeLeg === 'approach')
+        .map((s) => s.x);
+      expect(approachX[approachX.length - 1]).toBeLessThan(approachX[0] ?? 0);
+
+      // Step 2: stops past the gate (west of gate opening) and holds still.
+      expect(overshoot.length).toBeGreaterThan(0);
+      for (const snap of overshoot) {
+        expect(snap.x).toBeLessThan(gateBounds.minX);
+      }
+      expect(Math.min(...approachX)).toBeLessThan(gateBounds.minX - 1);
+      const overX = overshoot.map((s) => s.x);
+      expect(Math.max(...overX) - Math.min(...overX)).toBeLessThan(1e-6);
+
+      // Step 3: reverses into the parking spot with cab facing the road south.
+      expect(reverse.length).toBeGreaterThan(0);
+      const parkedSnap = snapshots.find((s) => s.phase === 'parked');
+      expect(parkedSnap).toBeDefined();
+      expect(parkedSnap?.x).toBeCloseTo(PICKUP_TRUCK_ARRIVAL_POINT.x, 4);
+      expect(parkedSnap?.z).toBeCloseTo(PICKUP_TRUCK_ARRIVAL_POINT.z, 4);
+      expect(parkedSnap?.facing).toBeCloseTo(0, 4);
+      expect(reverse.some((s) => s.z > roadMinZ)).toBe(true);
+
+      // Steps 3 & 4 never clip the gate fence posts with the truck body.
+      for (const snap of [...reverse, ...leaving]) {
+        const corners = truckBodyCorners(snap.x, snap.z, snap.facing);
+        const xs = polygonXInStrip(corners, fenceBounds.minZ, fenceBounds.maxZ);
+        for (const x of xs) {
+          expect(x).toBeGreaterThan(gateBounds.minX + 0.05);
+          expect(x).toBeLessThan(gateBounds.maxX - 0.05);
+        }
+      }
+
+      // Step 4: exits and turns left (east, facing = +π/2) into the road and
+      // drives clear without ever swinging into the sea south of the road.
+      expect(leaving.length).toBeGreaterThan(0);
+      expect(leaving.some((s) => Math.abs(s.facing - Math.PI / 2) < 0.05)).toBe(
+        true,
+      );
+      for (const snap of leaving) {
+        const bodyMaxZ = Math.max(
+          ...truckBodyCorners(snap.x, snap.z, snap.facing).map((c) => c.z),
+        );
+        expect(bodyMaxZ).toBeLessThanOrEqual(roadBounds.maxZ - 0.01);
+      }
+      expect(base.truck.phase).toBe('away');
+      expect(base.truck.nextArrivalTimer).toBeGreaterThan(0);
+    },
+  );
 });

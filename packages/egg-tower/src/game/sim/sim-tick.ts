@@ -21,6 +21,7 @@ import { updateKitchen } from './sim-kitchen';
 import { updateRottenEggs } from './sim-rot';
 import { updateTruck } from './sim-truck';
 import { moveWorker, updateWorkerInteractions } from './sim-worker';
+import { updateTraffic } from './traffic';
 import { updateUfo } from './ufo';
 import { updateWeasels } from './weasels';
 
@@ -143,6 +144,10 @@ export function advanceSimulation(
       path: state.worker.path.map((point) => ({ ...point })),
     },
     truck: { ...state.truck },
+    traffic: {
+      ...state.traffic,
+      cars: state.traffic.cars.map((car) => ({ ...car })),
+    },
     stats: { ...state.stats },
     statsHistory:
       state.statsHistory ?? createStatHistory(state.stats, state.elapsed),
@@ -162,6 +167,7 @@ export function advanceSimulation(
   updateWeasels(next, dt, events);
   updateUfo(next, dt, events);
   updateTruck(next, dt, events);
+  updateTraffic(next, dt);
   updateRottenEggs(next, dt);
   updateEmployees(next, dt, events);
   const { nearKitchen, nearCellar } = updateWorkerInteractions(

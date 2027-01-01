@@ -1,17 +1,23 @@
 import * as THREE from 'three';
-import { clockConfig } from '#/config';
+import { clockConfig, worldConfig } from '#/config';
 import {
+  CUSTOMER_AREA_ROW_COUNT,
   FARM_TILE_BOUNDS,
   PERIMETER_FENCE_RUNS,
   surfaceAt,
   TRUCK_GATE_TILE_RECT,
   tileRectToWorld,
 } from '#/game';
+import {
+  generateIslandLayout,
+  getCustomerAreaRects,
+} from '#/game/layout/island-layout';
 import { FARM_LAYOUT } from '#/game/layout/positions';
 import { getDayNightLighting } from '#/render/core/day-night';
 import { createFarmWorld } from '#/render/core/world';
 import { updateWaterPlane } from '#/render/world/water';
 import { createStaticEnvironment } from './environment';
+import { addRoadMarkings } from './environment/road';
 
 function meshesMatching(
   root: THREE.Object3D,
@@ -111,6 +117,37 @@ describe('static environment terrain', () => {
     world.dispose();
   });
 
+  it('leaves the driving lanes free of painted passing arrows', () => {
+    const world = createFarmWorld(null);
+    const layout = generateIslandLayout(worldConfig.defaultIslandSeed);
+    addRoadMarkings(world, layout);
+    const arrows = meshesMatching(world.scene, world.materials.roadLine).filter(
+      (mesh) => mesh.scale.x < 0.8,
+    );
+    expect(arrows).toHaveLength(0);
+    world.dispose();
+  });
+
+  it('keeps every road divider dash fully inside the island road edges', () => {
+    for (const seed of [0, 42, worldConfig.defaultIslandSeed]) {
+      const layout = generateIslandLayout(seed);
+      const roadBounds = tileRectToWorld(getCustomerAreaRects(layout).road);
+      const world = createFarmWorld(null);
+      addRoadMarkings(world, layout);
+      const dashes = meshesMatching(world.scene, world.materials.roadLine);
+      expect(dashes.length).toBeGreaterThan(3);
+      for (const dash of dashes) {
+        expect(dash.position.x - dash.scale.x / 2).toBeGreaterThan(
+          roadBounds.minX,
+        );
+        expect(dash.position.x + dash.scale.x / 2).toBeLessThan(
+          roadBounds.maxX,
+        );
+      }
+      world.dispose();
+    }
+  });
+
   it('anchors the farm gate leaves at the truck lane gate', () => {
     const world = createFarmWorld(null);
     const environment = createStaticEnvironment(world);
@@ -174,7 +211,9 @@ describe('static environment terrain', () => {
     // No tree/trunk stands in the old 6-wide decor envelope outside the jagged
     // apron: the island bounds now end at the road's outer edge (no south strip).
     const { maxTZ } = map.bounds;
-    expect(maxTZ).toBeLessThan(FARM_TILE_BOUNDS.maxTZ + 4);
+    expect(maxTZ).toBeLessThan(
+      FARM_TILE_BOUNDS.maxTZ + CUSTOMER_AREA_ROW_COUNT + 1,
+    );
     world.dispose();
   });
 

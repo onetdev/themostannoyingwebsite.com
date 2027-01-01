@@ -3,6 +3,10 @@ import { customersConfig } from '#/config';
 import type { GameState } from '#/game';
 import { registerBillboard } from '#/render/camera/camera-state';
 import { createLabelCanvas, createSpriteMesh } from '#/render/core/draw-sprite';
+import {
+  getCustomerEnterProgress,
+  getEnterScale,
+} from '#/render/core/enter-scale';
 import { addMesh } from '#/render/core/mesh';
 import {
   createCanvasSprite,
@@ -147,7 +151,10 @@ export function syncCustomers(pool: CustomerPool, state: GameState) {
       view.orderBubble.visible = false;
       return;
     }
-    view.group.visible = true;
+    const progress = getCustomerEnterProgress(customer, state.islandSeed);
+    view.group.visible = progress > 0;
+    // Scale-in grows the real shadow with the model; no handoff, no pop.
+    view.group.scale.setScalar(getEnterScale(progress));
     view.group.position.set(customer.x, 0, customer.z);
     view.group.rotation.y = customer.facing;
     const isLeaving = customer.phase === 'leaving';
@@ -156,7 +163,7 @@ export function syncCustomers(pool: CustomerPool, state: GameState) {
       ? Math.min(1, Math.max(0, 1 - customer.anger))
       : 0;
     const items = getOrderBubbleItems(customer.order);
-    view.orderBubble.visible = !isLeaving && items.length > 0;
+    view.orderBubble.visible = !isLeaving && items.length > 0 && progress > 0;
     if (view.orderBubble.visible) {
       refreshCanvasSprite(
         view.orderSprite,

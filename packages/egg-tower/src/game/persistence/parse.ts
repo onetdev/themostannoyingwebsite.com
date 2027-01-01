@@ -169,6 +169,9 @@ export function parseSavedState(raw: unknown): GameState {
       ...initial.truck,
       ...readTruckLoad(raw.truck),
     },
+    // Ambient traffic is transient world state, like the truck's position:
+    // reseed the seeded car pool rather than trusting save-supplied positions.
+    traffic: { ...initial.traffic },
     worker: isRecord(raw.worker)
       ? {
           ...initial.worker,

@@ -4,11 +4,14 @@
 import type * as THREE from 'three';
 import { renderConfig } from '#/config';
 import {
+  buildSurfaceMap,
   createInitialState,
-  FARM_MAP_TILE_EXTENTS,
   FARM_TILE_BOUNDS,
+  generateIslandLayout,
   getActiveObstacles,
   getPurchaseStations,
+  MAX_APRON_DEPTH,
+  parseCellKey,
   TILE_SIZE,
 } from '#/game';
 import { buyStation } from '#/game/test-helpers';
@@ -101,6 +104,26 @@ function getDebugGridWorldRect() {
 }
 
 describe('debug overlay tile grid', () => {
+  it('adds no extra grid columns past a narrow road-apron seed', () => {
+    let seed = 1;
+    while (
+      generateIslandLayout(seed).roadEastDepth >= MAX_APRON_DEPTH &&
+      seed < 100
+    ) {
+      seed += 1;
+    }
+    const world = createFarmWorld(null, seed);
+    const overlay = createDebugOverlay(world);
+    const map = world.surfaceMap ?? buildSurfaceMap(world.islandSeed);
+    const cells = [...map.cells.keys()].map(parseCellKey);
+    const maxOccupiedTX = Math.max(...cells.map((cell) => cell.tx));
+    const rightEdgeX =
+      overlay.grid.position.x +
+      (overlay.grid.scale.x * renderConfig.world.groundWidth) / 2;
+    expect(rightEdgeX).toBeCloseTo(maxOccupiedTX + 1, 5);
+    world.dispose();
+  });
+
   it('spans the full map extents one repeat per 1×1 tile and toggles with the overlay', () => {
     const world = createFarmWorld(null);
     const overlay = createDebugOverlay(world);
@@ -123,9 +146,20 @@ describe('debug overlay tile grid', () => {
     expect(material.depthWrite).toBe(false);
     expect(material.map?.repeat.x).toBeCloseTo(width / TILE_SIZE);
     expect(material.map?.repeat.y).toBeCloseTo(depth / TILE_SIZE);
-    // The grid extends beyond the playable farm on all map sides.
-    expect(DEBUG_GRID_TILE_BOUNDS.minTX).toBeLessThan(
-      FARM_MAP_TILE_EXTENTS.minTX,
+    // The grid matches the occupied island bounding box with no extra border ring.
+    const map = world.surfaceMap ?? buildSurfaceMap(world.islandSeed);
+    const occupied = [...map.cells.keys()].map(parseCellKey);
+    expect(DEBUG_GRID_TILE_BOUNDS.minTX).toBe(
+      Math.min(...occupied.map((cell) => cell.tx)),
+    );
+    expect(DEBUG_GRID_TILE_BOUNDS.maxTX).toBe(
+      Math.max(...occupied.map((cell) => cell.tx)) + 1,
+    );
+    expect(DEBUG_GRID_TILE_BOUNDS.minTZ).toBe(
+      Math.min(...occupied.map((cell) => cell.tz)),
+    );
+    expect(DEBUG_GRID_TILE_BOUNDS.maxTZ).toBe(
+      Math.max(...occupied.map((cell) => cell.tz)) + 1,
     );
     expect(DEBUG_GRID_TILE_BOUNDS.maxTX).toBeGreaterThan(
       FARM_TILE_BOUNDS.maxTX,

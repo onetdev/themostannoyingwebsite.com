@@ -56,7 +56,26 @@ export type LoanMilestoneId = 'coopYard' | 'pond' | 'barn' | 'land';
 
 export type PickupTruckPhase =
   'away' | 'arriving' | 'parked' | 'loading' | 'leaving';
+export type PickupTruckRouteLeg = 'approach' | 'overshoot' | 'reverse' | 'exit';
 export type LoanOfferId = 'small' | 'medium' | 'large';
+
+export interface CarState {
+  x: number;
+  direction: 1 | -1;
+  speed: number;
+  delay: number;
+  colorIndex: number;
+}
+
+/** Transient ambient road traffic driven by `game/sim/traffic-lanes`. */
+export interface TrafficState {
+  cars: CarState[];
+}
+
+export interface RoadSpan {
+  minX: number;
+  maxX: number;
+}
 
 export interface LoanMilestoneEvent {
   type: 'loan-milestone';
@@ -555,6 +574,10 @@ export interface PickupTruckState {
   nextArrivalTimer: number;
   /** Fractional timer for loading one egg at a time. */
   loadTimer: number;
+  /** Current maneuver leg while arriving or leaving. */
+  routeLeg: PickupTruckRouteLeg;
+  /** Distance travelled along the active curve polyline (world units). */
+  routeDistance: number;
 }
 
 import type { StatSnapshot } from './stats-history';
@@ -618,6 +641,8 @@ export interface GameState {
   worker: WorkerState;
   buildings: BuildingsState;
   truck: PickupTruckState;
+  /** Ambient road traffic; simulated alongside the truck, reset on save/load. */
+  traffic: TrafficState;
   stats: GameStats;
   /** Rolling one-hour history of the egg-funnel counters, one sample a minute. */
   statsHistory: StatSnapshot[];

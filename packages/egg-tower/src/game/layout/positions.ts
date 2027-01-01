@@ -270,18 +270,15 @@ export const QUEUE_STAND: Vec2 = {
   x: FARM_LAYOUT.market.x,
   z: FARM_LAYOUT.market.z,
 };
+const DEFAULT_CUSTOMER_TRAVEL = getCustomerTravelSpan(generateIslandLayout());
 export const CUSTOMER_SPAWN: Vec2 = {
-  x: FARM_BOUNDS.minX - 2,
-  z: tileCenterZ(FARM_TILE_BOUNDS.maxTZ),
-};
-export const CUSTOMER_EXIT: Vec2 = {
-  x: FARM_BOUNDS.maxX + 2,
-  z: tileCenterZ(FARM_TILE_BOUNDS.maxTZ),
+  x: DEFAULT_CUSTOMER_TRAVEL.spawnX,
+  z: DEFAULT_CUSTOMER_TRAVEL.z,
 };
 
 /**
- * Customer entry/exit points for an island seed: just past the pavement's
- * outer edge on each side (farm width + road-row apron).
+ * Customer entry/exit points for an island seed: just inside the pavement's
+ * outer edges on each side so customers stay on the island.
  */
 export function getCustomerTravelPoints(
   islandSeed: number = worldConfig.defaultIslandSeed,

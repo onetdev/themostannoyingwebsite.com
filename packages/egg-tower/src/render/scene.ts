@@ -10,6 +10,7 @@ import {
   type Vec2,
 } from '#/game';
 import { FARM_LAYOUT } from '#/game/layout/positions';
+import { clearTruckManeuverRouteCache } from '#/game/layout/truck-maneuver';
 import { createCustomerPool } from './actors/customers';
 import { createEggFlights, processEggTransfers } from './actors/egg-flights';
 import { createEmployeeViews } from './actors/employees';
@@ -25,7 +26,11 @@ import {
   computeShadowFrustum,
   shadowFrustumFootprint,
 } from './camera/shadow-frustum';
-import { getDayNightLighting, getNightness } from './core/day-night';
+import {
+  getDayNightLighting,
+  getNightness,
+  getVehicleLightness,
+} from './core/day-night';
 import { applySceneLighting, type SharedLighting } from './core/materials';
 import { addMesh, disposeObject } from './core/mesh';
 import { WireframeToggler } from './core/wireframe';
@@ -70,7 +75,7 @@ import {
   type StationTitleResolver,
 } from './models/station-label';
 import { createStationViews } from './models/stations';
-import { createTraffic, updateTraffic } from './models/traffic';
+import { createTraffic, syncTraffic } from './models/traffic';
 import { createTruckView, getGateOpenAmount } from './models/truck';
 import { createUfoView } from './models/ufo';
 import { createWeaselPool } from './models/weasels';
@@ -356,17 +361,22 @@ export function createFarmScene(
         next.timeOfDay,
         next.cheats.timeOverride,
       );
+      const vehicleLightness = getVehicleLightness(
+        next.timeOfDay,
+        next.cheats.timeOverride,
+      );
       syncSceneViews(views, next, {
         formatStation,
         runtime,
         deltaSeconds,
         nightness: getNightness(currentLighting),
+        vehicleLightness,
       });
       glbBindings.sync(next);
       const cameraYaw = getCameraYaw();
       spawnSalePopups(salePopups, events, next.elapsed, cameraYaw);
       updateSalePopups(salePopups, next.elapsed, cameraYaw);
-      updateTraffic(world, traffic, deltaSeconds);
+      syncTraffic(world, traffic, next, vehicleLightness);
       updateStaticEnvironment(environment, {
         gateOpen: getGateOpenAmount(next),
       });
@@ -415,6 +425,7 @@ export function createFarmScene(
       // drop them before the scene graph is cleared.
       unregisterBillboardTree(world.scene);
       disposeObject(world.scene);
+      clearTruckManeuverRouteCache();
       world.dispose();
       // Release the GPU context right away: in dev, remounts (Fast Refresh /
       // HMR) otherwise leave the old context alive until the browser evicts it

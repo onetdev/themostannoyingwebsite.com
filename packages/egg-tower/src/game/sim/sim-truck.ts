@@ -3,13 +3,18 @@ import { distanceBetween, getPickupTruckPrices } from '#/game/derived-stats';
 import { applySaleProceeds, roundCurrency } from '#/game/economy';
 import { TRUCK_BOX_DEPTH } from '#/game/layout/positions';
 import {
+  getTruckManeuverRoute,
+  sampleTruckPolyline,
+  type TruckManeuverRoute,
+} from '#/game/layout/truck-maneuver';
+import {
   PICKUP_TRUCK_ARRIVAL_POINT,
-  PICKUP_TRUCK_OFFSCREEN,
   PICKUP_TRUCK_PARKED_FACING,
 } from '#/game/progression';
 import { nextRandomBetween } from '#/game/rng';
+import { isTruckBlockedByTraffic } from '#/game/sim/traffic-truck';
 import type { GameState, SimulationEvent, Vec2 } from '#/game/types';
-import { moveToward } from './motion';
+import { getMoveTowardPose } from './motion';
 import { emptyTrashBin } from './sim-rot';
 import { transitionPickupTruckPhase } from './state-machine/truck-phase';
 
@@ -79,6 +84,8 @@ function departTruck(state: GameState, events: SimulationEvent[]): void {
   }
   truck.phase = transitionPickupTruckPhase(truck.phase, 'DEPART');
   truck.loadTimer = 0;
+  truck.routeLeg = 'exit';
+  truck.routeDistance = 0;
 }
 
 function loadEggsFromWorker(
@@ -150,10 +157,148 @@ function loadEggsFromWorker(
   }
 }
 
+function headingTarget(truck: GameState['truck'], sign: 1 | -1): Vec2 {
+  const distance = TRUCK_BOX_DEPTH * sign;
+  return {
+    x: truck.x + Math.sin(truck.facing) * distance,
+    z: truck.z + Math.cos(truck.facing) * distance,
+  };
+}
+
+function completeArrival(state: GameState, events: SimulationEvent[]): void {
+  const truck = state.truck;
+  truck.x = PICKUP_TRUCK_ARRIVAL_POINT.x;
+  truck.z = PICKUP_TRUCK_ARRIVAL_POINT.z;
+  truck.facing = PICKUP_TRUCK_PARKED_FACING;
+  truck.phase = transitionPickupTruckPhase(truck.phase, 'ARRIVED');
+  truck.phaseTimer = truckConfig.parkSeconds;
+  // Every truck visit empties the trash bin.
+  emptyTrashBin(state);
+  events.push({
+    type: 'truck-arrived',
+    x: truck.x,
+    z: truck.z,
+  });
+}
+
+/** Steps 1-2: drive west along the main road and stop past the gate. */
+function updateApproachAndOvershoot(
+  state: GameState,
+  dt: number,
+  route: TruckManeuverRoute,
+): void {
+  const truck = state.truck;
+  if (truck.routeLeg === 'overshoot') {
+    truck.phaseTimer -= dt;
+    truck.facing = route.approachFacing;
+    if (truck.phaseTimer <= 0) {
+      truck.routeLeg = 'reverse';
+      truck.routeDistance = 0;
+      truck.phaseTimer = 0;
+    }
+    return;
+  }
+  if (truckPathOccupied(state, route.stopPoint)) {
+    return;
+  }
+  const remaining = distanceBetween(truck, route.stopPoint);
+  const slowdownRatio = Math.min(
+    1,
+    Math.max(0, remaining / truckConfig.approachSlowdownDistance),
+  );
+  const speedFactor =
+    truckConfig.approachMinSpeedFactor +
+    (1 - truckConfig.approachMinSpeedFactor) * slowdownRatio;
+  const speed = truckConfig.driveSpeed * speedFactor;
+  const nextPose = getMoveTowardPose(truck, route.stopPoint, speed * dt);
+  // Cars share the truck's simulation world: never advance into their box.
+  if (isTruckBlockedByTraffic(nextPose, state.traffic.cars)) {
+    return;
+  }
+  Object.assign(truck, nextPose);
+  if (nextPose.arrived) {
+    truck.facing = route.approachFacing;
+    truck.routeLeg = 'overshoot';
+    truck.phaseTimer = truckConfig.overshootPauseSeconds;
+  }
+}
+
+/** Step 3: back through the gate, rotating so the cab ends facing the road. */
+function updateReverseLeg(
+  state: GameState,
+  dt: number,
+  route: TruckManeuverRoute,
+  events: SimulationEvent[],
+): void {
+  const truck = state.truck;
+  const polyline = route.reversePolyline;
+  // While backing in, check the corridor directly behind the rear bumper.
+  if (truckPathOccupied(state, headingTarget(truck, -1))) {
+    return;
+  }
+  const nextDistance = Math.min(
+    polyline.totalLength,
+    truck.routeDistance + truckConfig.reverseSpeed * dt,
+  );
+  const sample = sampleTruckPolyline(polyline, nextDistance);
+  const nextPose = {
+    ...sample.point,
+    routeDistance: nextDistance,
+    facing: Math.atan2(-sample.tangent.x, -sample.tangent.z),
+  };
+  if (isTruckBlockedByTraffic(nextPose, state.traffic.cars)) {
+    return;
+  }
+  Object.assign(truck, nextPose);
+  if (truck.routeDistance >= polyline.totalLength - 1e-6) {
+    completeArrival(state, events);
+  }
+}
+
+/** Step 4: exit forward through the gate, turn left east and drive clear. */
+function updateExitLeg(
+  state: GameState,
+  dt: number,
+  route: TruckManeuverRoute,
+  events: SimulationEvent[],
+): void {
+  const truck = state.truck;
+  if (truck.routeLeg !== 'exit') {
+    truck.routeLeg = 'exit';
+    truck.routeDistance = 0;
+  }
+  const polyline = route.exitPolyline;
+  if (truckPathOccupied(state, headingTarget(truck, 1))) {
+    return;
+  }
+  const nextDistance = Math.min(
+    polyline.totalLength,
+    truck.routeDistance + truckConfig.driveSpeed * dt,
+  );
+  const sample = sampleTruckPolyline(polyline, nextDistance);
+  const nextPose = {
+    ...sample.point,
+    routeDistance: nextDistance,
+    facing: Math.atan2(sample.tangent.x, sample.tangent.z),
+  };
+  if (isTruckBlockedByTraffic(nextPose, state.traffic.cars)) {
+    return;
+  }
+  Object.assign(truck, nextPose);
+  if (truck.routeDistance >= polyline.totalLength - 1e-6) {
+    truck.phase = transitionPickupTruckPhase(truck.phase, 'LEFT_FIELD');
+    truck.loadRaw = 0;
+    truck.loadCooked = 0;
+    scheduleNextArrival(state);
+    events.push({ type: 'truck-departed', x: truck.x, z: truck.z });
+  }
+}
+
 /**
- * Drives the off-schedule pickup truck lifecycle: arrives through the gate,
- * parks while the worker loads a bulk egg haul, then leaves once full and
- * pays out at the reduced truck price through the normal loan garnish path.
+ * Drives the off-schedule pickup truck lifecycle: approaches westbound on the
+ * main road, stops past the gate, reverses in facing the road, parks while the
+ * worker loads a bulk egg haul, then exits turning left east and pays out at
+ * the reduced truck price through the normal loan garnish path.
  */
 export function updateTruck(
   state: GameState,
@@ -167,41 +312,42 @@ export function updateTruck(
       if (truck.nextArrivalTimer > 0) {
         return;
       }
+      const route = getTruckManeuverRoute(state.islandSeed);
+      // Do not spawn on top of an ambient car already near the road edge:
+      // keep waiting away (and invisible) until the approach slot clears.
+      if (
+        isTruckBlockedByTraffic(
+          {
+            x: route.approachStart.x,
+            z: route.approachStart.z,
+            facing: route.approachFacing,
+          },
+          state.traffic.cars,
+        )
+      ) {
+        return;
+      }
       truck.phase = transitionPickupTruckPhase(
         truck.phase,
         'ARRIVAL_TIMER_ELAPSED',
       );
-      truck.x = PICKUP_TRUCK_OFFSCREEN.x;
-      truck.z = PICKUP_TRUCK_OFFSCREEN.z;
-      // The truck backs in through the gate so its cab faces the road south.
-      // Keep any preselected/restored bed load: a loaded truck only resets its
-      // bed after a completed departure (`leaving` -> `away`).
-      truck.facing = PICKUP_TRUCK_PARKED_FACING;
+      truck.x = route.approachStart.x;
+      truck.z = route.approachStart.z;
+      // Starts heading west along the main road; reverses in later so its cab
+      // ends facing the road. Bed load is only reset after `leaving` -> `away`.
+      truck.facing = route.approachFacing;
+      truck.routeLeg = 'approach';
+      truck.routeDistance = 0;
       truck.loadTimer = 0;
       return;
     }
     case 'arriving': {
-      if (truckPathOccupied(state, PICKUP_TRUCK_ARRIVAL_POINT)) {
+      const route = getTruckManeuverRoute(state.islandSeed);
+      if (truck.routeLeg !== 'reverse') {
+        updateApproachAndOvershoot(state, dt, route);
         return;
       }
-      if (
-        moveToward(
-          truck,
-          PICKUP_TRUCK_ARRIVAL_POINT,
-          truckConfig.driveSpeed * dt,
-          PICKUP_TRUCK_PARKED_FACING,
-        )
-      ) {
-        truck.phase = transitionPickupTruckPhase(truck.phase, 'ARRIVED');
-        truck.phaseTimer = truckConfig.parkSeconds;
-        // Every truck visit empties the trash bin.
-        emptyTrashBin(state);
-        events.push({
-          type: 'truck-arrived',
-          x: truck.x,
-          z: truck.z,
-        });
-      }
+      updateReverseLeg(state, dt, route, events);
       return;
     }
     case 'parked': {
@@ -226,23 +372,7 @@ export function updateTruck(
       return;
     }
     case 'leaving': {
-      if (truckPathOccupied(state, PICKUP_TRUCK_OFFSCREEN)) {
-        return;
-      }
-      if (
-        moveToward(
-          truck,
-          PICKUP_TRUCK_OFFSCREEN,
-          truckConfig.driveSpeed * dt,
-          PICKUP_TRUCK_PARKED_FACING,
-        )
-      ) {
-        truck.phase = transitionPickupTruckPhase(truck.phase, 'LEFT_FIELD');
-        truck.loadRaw = 0;
-        truck.loadCooked = 0;
-        scheduleNextArrival(state);
-        events.push({ type: 'truck-departed', x: truck.x, z: truck.z });
-      }
+      updateExitLeg(state, dt, getTruckManeuverRoute(state.islandSeed), events);
     }
   }
 }

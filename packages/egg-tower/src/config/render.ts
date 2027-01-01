@@ -62,13 +62,11 @@ export const renderConfig = {
     rows: 3,
   },
   traffic: {
-    carColorCount: 5,
-    carPoolSize: 4,
-    minSpeed: 2.4,
-    maxSpeed: 4.4,
-    minDelay: 0.6,
-    maxDelay: 3.5,
-    /** Extra driving distance past each road edge before a car wraps. */
-    edgeOvershoot: 2,
+    /** Distance over which cars scale in from / out to the road ends. */
+    edgeScaleDistance: 2.2,
+  },
+  customers: {
+    /** Distance walked from spawn / left to exit over which customers scale. */
+    enterScaleDistance: 2.4,
   },
 };

@@ -8,6 +8,7 @@ import {
   getQueueSlot,
   QUEUE_FRONT_FACING,
 } from '#/game/layout/positions';
+import { GATE_TILE_RECT } from '#/game/layout/tile-map';
 import { nextRandomBetween, nextRandomValue } from '#/game/rng';
 import type {
   CustomerPhase,
@@ -18,7 +19,12 @@ import type {
   ProductId,
   Vec2,
 } from '#/game/types';
-import { moveToward } from './motion';
+import {
+  type CorridorActor,
+  type CorridorStopRegion,
+  resolveCorridorQueue,
+} from './corridor-queue';
+import { getMoveTowardPose } from './motion';
 import { transitionCustomerPhase } from './state-machine/customer-phase';
 
 export interface CreateCustomerOptions {
@@ -225,60 +231,65 @@ function updateCustomerSpawns(
   }
 }
 
-function advanceQueueSlot(
+/**
+ * Plans this tick's desired X for a customer walking to its queue slot. Applies
+ * phase transitions, facing, z row and counter patience immediately; the
+ * corridor resolver writes the final X so customers never overlap.
+ */
+function planQueueSlotCustomer(
   customer: CustomerState,
   slotIndex: number,
   dt: number,
-): void {
+): number {
   const slot = getQueueSlot(slotIndex);
   const distance = Math.hypot(customer.x - slot.x, customer.z - slot.z);
   if (distance > customersConfig.arriveDistance) {
-    const arrived = moveToward(customer, slot, customersConfig.walkSpeed * dt);
-    if (!arrived) {
+    const pose = getMoveTowardPose(
+      customer,
+      slot,
+      customersConfig.walkSpeed * dt,
+    );
+    customer.z = pose.z;
+    if (!pose.arrived) {
       customer.phase = transitionCustomerPhase(customer.phase, 'WALK_TO_SLOT');
       customer.facing = Math.atan2(slot.x - customer.x, slot.z - customer.z);
-      return;
+      return pose.x;
     }
   }
-  customer.x = slot.x;
   customer.z = slot.z;
   customer.phase = transitionCustomerPhase(customer.phase, 'REACHED_SLOT');
   customer.facing = QUEUE_FRONT_FACING;
+  return slot.x;
 }
 
-function updateQueuedCustomer(
+function planQueuedCustomer(
   customer: CustomerState,
   slotIndex: number,
   dt: number,
-): void {
+): number {
   const slot = getQueueSlot(slotIndex);
   const isFront = slotIndex === 0;
   const distance = Math.hypot(customer.x - slot.x, customer.z - slot.z);
   // The next customer steps forward to slot 0 only when the slot is free.
   if (isFront && distance > customersConfig.arriveDistance) {
     customer.phase = transitionCustomerPhase(customer.phase, 'WALK_TO_SLOT');
-  } else if (!isFront && customer.phase === 'walking') {
-    // A new arrival still heading to their slot.
-    advanceQueueSlot(customer, slotIndex, dt);
-    return;
-  } else if (!isFront && distance > customersConfig.arriveDistance) {
-    // A waiting customer from a shifted queue (e.g. save) walks to their slot.
-    if (customer.phase === 'waiting') {
-      customer.phase = transitionCustomerPhase(customer.phase, 'WALK_TO_SLOT');
-    }
-    advanceQueueSlot(customer, slotIndex, dt);
-    return;
+  } else if (
+    !isFront &&
+    (customer.phase === 'walking' || distance > customersConfig.arriveDistance)
+  ) {
+    // A new arrival, or a waiting customer from a shifted queue (e.g. save),
+    // walks to its slot; the planner sets `walking` while still en route.
+    return planQueueSlotCustomer(customer, slotIndex, dt);
   }
 
   if (customer.phase === 'walking') {
-    advanceQueueSlot(customer, slotIndex, dt);
+    const desiredX = planQueueSlotCustomer(customer, slotIndex, dt);
     if ((customer.phase as CustomerPhase) !== 'waiting') {
-      return;
+      return desiredX;
     }
   }
 
   // Reached the slot: waiting customers at the counter lose patience only.
-  customer.x = slot.x;
   customer.z = slot.z;
   customer.facing = QUEUE_FRONT_FACING;
   customer.anger = Math.min(
@@ -294,27 +305,105 @@ function updateQueuedCustomer(
     customer.served = false;
     customer.leaveReason = 'angry';
   }
+  return slot.x;
 }
 
-function updateQueue(state: GameState, dt: number): void {
-  const queued = getQueueCustomers(state.market.customers);
-  // Process from front to back so a just-served customer freeing slot 0 lets
-  // the next customer start walking this tick (never instant service).
-  queued.forEach((customer, index) => {
-    updateQueuedCustomer(customer, index, dt);
-  });
+/**
+ * Crosswalk strip on the pavement row where the truck gate sits. Leaving
+ * customers pass through it; while the truck is maneuvering (arriving or
+ * leaving through the gate) they wait on the pavement just before the strip.
+ */
+const CROSSWALK_START_X = GATE_TILE_RECT.tx;
+const CROSSWALK_END_X = GATE_TILE_RECT.tx + GATE_TILE_RECT.tw;
+const CROSSWALK_WAIT_MARGIN = 0.55;
+
+function isTruckManeuvering(state: GameState): boolean {
+  return state.truck.phase === 'arriving' || state.truck.phase === 'leaving';
 }
 
-function updateLeavingCustomers(state: GameState, dt: number): void {
-  const leaving = state.market.customers.filter(
-    (customer) => customer.phase === 'leaving',
-  );
-  const exit = getCustomerTravelPoints(state.islandSeed).exit;
-  for (const customer of leaving) {
-    moveToward(customer, exit, customersConfig.walkSpeed * dt);
+function getCrosswalkStopRegions(state: GameState): CorridorStopRegion[] {
+  return [
+    {
+      from: CROSSWALK_START_X,
+      to: CROSSWALK_END_X,
+      closed: isTruckManeuvering(state),
+      entryMargin: CROSSWALK_WAIT_MARGIN,
+    },
+  ];
+}
+
+/** One customer's corridor actor plus the index it writes back to. */
+interface CustomerCorridorMove {
+  customerIndex: number;
+  actor: CorridorActor;
+}
+
+/** Plans desired position for one customer and returns its corridor actor. */
+function planCustomerMove(
+  customer: CustomerState,
+  slotIndex: number,
+  exit: Vec2,
+  dt: number,
+): CorridorActor {
+  if (customer.phase === 'leaving') {
+    const pose = getMoveTowardPose(
+      customer,
+      exit,
+      customersConfig.walkSpeed * dt,
+    );
+    customer.z = pose.z;
+    customer.facing = pose.facing;
+    return { position: customer.x, desired: pose.x };
   }
+  const desired = planQueuedCustomer(customer, slotIndex, dt);
+  return { position: customer.x, desired };
+}
 
-  state.market.customers = state.market.customers.filter((customer) => {
+/**
+ * Moves every customer along the one-way pavement corridor (`+X`) using the
+ * shared corridor resolver: walkers, waiters and leavers keep `bodyGap`
+ * spacing, the crosswalk stop region holds leavers before the strip while the
+ * truck maneuvers (anyone already on the strip walks out), and customers push
+ * back in order behind a held leaver. Removes leavers that reached the exit.
+ */
+function updateCustomerMovement(state: GameState, dt: number): void {
+  const customers = state.market.customers;
+  const slotById = new Map<number, number>();
+  getQueueCustomers(customers).forEach((customer, index) => {
+    slotById.set(customer.id, index);
+  });
+  const exit = getCustomerTravelPoints(state.islandSeed).exit;
+  const moves: CustomerCorridorMove[] = [];
+
+  customers.forEach((customer, customerIndex) => {
+    const slotIndex =
+      customer.phase === 'leaving' ? -1 : slotById.get(customer.id);
+    if (slotIndex === undefined) {
+      return;
+    }
+    moves.push({
+      customerIndex,
+      actor: planCustomerMove(customer, slotIndex, exit, dt),
+    });
+  });
+
+  const resolution = resolveCorridorQueue(
+    moves.map((move) => move.actor),
+    {
+      direction: 1,
+      minGap: customersConfig.bodyGap,
+      stopRegions: getCrosswalkStopRegions(state),
+    },
+  );
+  moves.forEach((move, moveIndex) => {
+    const x = resolution.positions[moveIndex];
+    const customer = customers[move.customerIndex];
+    if (customer && x !== undefined) {
+      customer.x = x;
+    }
+  });
+
+  state.market.customers = customers.filter((customer) => {
     if (customer.phase !== 'leaving') {
       return true;
     }
@@ -357,6 +446,5 @@ export function updateCustomers(
 ): void {
   updateMarketing(state, dt);
   updateCustomerSpawns(state, dt, derived);
-  updateQueue(state, dt);
-  updateLeavingCustomers(state, dt);
+  updateCustomerMovement(state, dt);
 }

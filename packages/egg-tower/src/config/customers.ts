@@ -10,6 +10,8 @@ export const customersConfig = {
   colorCount: 4,
   walkSpeed: 2.4,
   arriveDistance: 0.08,
+  /** Minimum center-to-center spacing between queued customers. */
+  bodyGap: 0.55,
   /** Pool size for rendered customer actors. */
   maxRendered: 16,
 

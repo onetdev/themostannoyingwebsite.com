@@ -127,14 +127,32 @@ roles in [`automation.md`](automation.md); HUD/feedback in [`ui.md`](ui.md).
 - Customers arrive on a deterministic PRNG schedule (`customerSpawnMin` /
   `customerSpawnMax`, fixed base values) while below the fixed queue capacity,
   and only during the day.
-- New customers walk in from the **west (left)** along the pavement to the next
-  free queue slot, then wait first-come-first-served. Customers only walk the
-  pavement strictly left → right; the player cannot walk on it.
+- New customers walk in from the **west (left)** along the pavement (starting
+  just inside the pavement edge, scaling in) to the next free queue
+  slot, then wait first-come-first-served. Customers only walk the pavement
+  strictly left → right; the player cannot walk on it. One shared corridor
+  queue keeps `customersConfig.bodyGap` spacing so customers never walk
+  through each other; a leaving customer held at the crosswalk backs up the
+  walkers behind them.
 - Each customer has a demand and a patience meter (countdown bar inside or
   beneath the order bubble). Only waiting customers lose patience; anger rises
   by `dt / patience`; at anger `1` they leave angry.
-- Served and angry customers walk right toward the exit and are removed once
-  they reach it. Customers wait at the crosswalk while the truck moves.
+- Served and angry customers walk right toward the exit (scaling out over the
+  last stretch before it) and are removed once they reach it. Ambient cars are
+  simulated alongside the truck: they enter/exit inside the road ends by
+  scaling in/out, drive at one fixed speed, follow slower lane-mates (braking
+  to a stop rather than overlapping) with the same shared corridor spacing so
+  a reversing car backs the whole queue up, yield to the pickup truck's lane
+  while it is on the road, and back out of the truck's reverse/exit sweep
+  instead of being driven through; the truck also waits or yields rather than
+  entering a car's box. At night at most `trafficConfig.nightMaxCars` (2) cars
+  are active. Every car and the pickup truck show glowing headlights and
+  taillights through the dark and dawn/dusk transitional hours (about 66% of
+  the day, off during the bright midday core), a smooth trapezoid headlight
+  beam cast on the road ahead and a small much dimmer red tail pool behind.
+  The pickup truck's lights switch off while it is parked or loading. Cars get
+  a subtle idle chassis bop. Customers wait at the crosswalk while the truck
+  maneuvers (anyone already on the strip keeps walking out).
 - Star customers (`starChance`, boosted during an active marketing campaign)
   pay `2×` the sale value.
 - **Orders:** customers only request goods whose producing building exists
@@ -189,9 +207,15 @@ roles in [`automation.md`](automation.md); HUD/feedback in [`ui.md`](ui.md).
 ## Pickup truck
 
 - An off-schedule wholesale buyer arrives every **55–80 s** (first visit after
-  10 s), backing in through the south 2-tile gate (leaves swing outward) to its
-  parking spot with the cab facing the road. **The truck is solid** while
-  arriving, parked, loading or leaving (`getActiveObstacles`).
+  10 s) following a 4-step gate maneuver: **(1)** approaches westbound from the
+  east along the main road's north lane, slowing down; **(2)** stops briefly
+  past the 1-lane gate on the west side; **(3)** reverses back through the south
+  gate (leaves swing outward) along a curve into its parking spot with the cab
+  facing the road south; **(4)** on departure drives out forward, turns left
+  (east) onto the road and drives east clear of the island. It scales in/out at
+  the road ends, yields to employees directly ahead/behind its travel heading,
+  and is **solid** while arriving, parked, loading or leaving
+  (`getActiveObstacles`).
 - The **Request truck** pad (19.2, 31) can call a truck at any time during
   gameplay for `$50`, on a half-day
   (`120 s`) cooldown, repurchasable.

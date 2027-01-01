@@ -11,8 +11,24 @@ export const MIN_APRON_DEPTH = 1;
 /** Fixed extra tiles the pavement and road stretch past the road-row apron. */
 export const ROAD_END_EXTRA_TILES = 1;
 export const PAVEMENT_ROWS = 1;
-export const ROAD_ROWS = 2;
+/** Vehicle road rows: two cells per direction (2+2). */
+export const ROAD_ROWS = 4;
 export const CUSTOMER_AREA_ROWS = PAVEMENT_ROWS + ROAD_ROWS;
+
+/** South edge of the customer pavement / north edge of the vehicle road. */
+export const ROAD_START_Z = FARM_TILE_BOUNDS.maxTZ + PAVEMENT_ROWS;
+/** World Z at the centre line between the westbound and eastbound lanes. */
+export const ROAD_CENTER_Z = ROAD_START_Z + ROAD_ROWS / 2;
+/** Offset of each lane centre from the road centre line. */
+export const ROAD_LANE_OFFSET = ROAD_ROWS / 4;
+
+/**
+ * Lane Z for a travel direction: `+1` (eastbound) uses the south lane, `-1`
+ * (westbound) the north lane. Single source for cars, truck legs and render.
+ */
+export function getRoadLaneZ(direction: 1 | -1): number {
+  return ROAD_CENTER_Z + direction * ROAD_LANE_OFFSET;
+}
 
 /**
  * Envelope for the whole island: farm yard, the widest possible side apron and

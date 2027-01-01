@@ -8,8 +8,8 @@ descriptors by `pnpm --filter @maw/egg-tower run map:export` (drift checked by
 
 ## Coordinate system
 
-- The exported map uses the default island seed: **36 × 27 tiles**
-  (`3600 × 2700 px`) at 100 px per tile, with the yard offset at
+- The exported map uses the default island seed: **36 × 29 tiles**
+  (`3600 × 2900 px`) at 100 px per tile, with the yard offset at
   **x = 400 px** (`x = 4` tiles) and **y = 1000 px** (`y = 10` tiles).
 - The playable yard is **28 × 24 tiles**: tiles `x 6.2–34.2`, `y 0–24.0`
   (`x ∈ [-14, 14)`, `z ∈ [-10, 23)` in world units). North is up (`-Z`),
@@ -19,9 +19,9 @@ descriptors by `pnpm --filter @maw/egg-tower run map:export` (drift checked by
   There is no apron beyond the road: the road's outer edge is the island edge.
 - **North fence:** a 0.2-tile strip on the top of the wheat row, full farm
   width — the farm is enclosed on all four sides.
-- South of the yard: a 1-tile pavement (`y 24–25`) and a 2-tile road
-  (`y 25–27`) spanning the farm width plus the shared road-row apron and 1
-  extra tile on each end. No grass strip below the road.
+- South of the yard: a 1-tile pavement (`y 24–25`) and a 4-tile road
+  (`y 25–29`, two cells per direction) spanning the farm width plus the shared
+  road-row apron and 1 extra tile on each end. No grass strip below the road.
 - **Grid:** faint 1-tile lines; bold lines every 5 tiles, derived from the yard
   offset rather than fixed pixels. Vertical lines run the yard height; horizontal
   lines run the full map width over the yard rows.
@@ -47,7 +47,7 @@ the island mesh.
 | `apron-*`       | per-seed, west/east of the fence, 1–3 deep                    | JAGGED GRASS APRON · non-walkable decor · shrubs on ~half the cells, occasional trees, one guaranteed east-side tree |
 | `pavement-west` | `farm.minTX − apronW − 1`, 24, to crosswalk × 1               | PAVEMENT · customers only · strictly left → right · player non-walkable                                              |
 | `pavement-east` | crosswalk end, 24, to `farm.maxTX + apronE + 1` × 1           | PAVEMENT · customers only · strictly left → right · player non-walkable                                              |
-| `road`          | `farm.minTX − apronW − 1`, 25, `28 + apronW + apronE + 2` × 2 | ROAD - 2-WAY · vehicles only · non-walkable                                                                          |
+| `road`          | `farm.minTX − apronW − 1`, 25, `28 + apronW + apronE + 2` × 4 | ROAD - 2+2 · vehicles only · non-walkable                                                                            |
 | `wheat-field`   | 6.2, 0, 28 × 5                                                | WHEAT FIELD 28×5 · walkable · every tile harvestable · flat 50% movement speed inside                                |
 
 The pavement is **split at the crosswalk** (`x 20.2–22.2`); the gap between
@@ -162,7 +162,7 @@ Dirt and pads are independent layers: `path-trash-link` runs under the
 | Cell            | Tile rect (x, y, w × h) | Label / rule                                                                    |
 | --------------- | ----------------------- | ------------------------------------------------------------------------------- |
 | `truck-parking` | 20.2, 30, 2 × 3         | TRUCK PARKING SPOT 2×3 · non-walkable while occupied · accessed from the road   |
-| `crosswalk`     | 20.2, 33, 2 × 1         | CROSSWALK 2×1 · customers + truck only · customers wait while truck moves       |
+| `crosswalk`     | 20.2, 33, 2 × 1         | CROSSWALK 2×1 · customers + truck only · customers wait while truck maneuvers   |
 | `chicken-coop`  | 25.2, 19, 3 × 3         | CHICKEN COOP 3×3 · auto-built with chicken area · non-walkable                  |
 | `gate-chicken`  | 24.2, 23, 1 × 1         | GATE 1×1 · player only · animals blocked                                        |
 | `gate-cattle`   | 12.2, 26, 1 × 1         | GATE 1×1 · player only · animals blocked                                        |
@@ -215,7 +215,7 @@ trashcan** — the trash spur approaches it from the north.
   visual only.
 - **Yard gates:** walkable for the player only — animals cannot pass them.
 - **Pavement:** customers only, strictly left → right; player non-walkable.
-  **Crosswalk:** customers + truck; customers wait while the truck moves.
+  **Crosswalk:** customers + truck; customers wait while the truck maneuvers.
   **Road:** vehicles only.
 - **Lamp post (1×1):** the centre 50% (0.5 × 0.5 tile) becomes non-walkable
   once built. Posts are named after their nearby landmark (`station.lamps.*`)
