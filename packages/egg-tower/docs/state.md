@@ -24,18 +24,19 @@
 ## Saved payload
 
 - Format: `{ state: { game }, version }` under `egg-tower-save`, with
-  `persistenceConfig.saveVersion = 7`. Only saves written with this exact version are
+  `persistenceConfig.saveVersion = 9`. Only saves written with this exact version are
   read; any foreign or corrupt payload falls back to a fresh
   `createInitialState()` farm.
-- Persisted progression: wallet, loans, upgrades, automation (including the
-  feeder/cat hires and the harvester machine flag), stats, buildings (barn,
-  chicken area, bakery, cold cellar, cattle area, well, dog house, dog purchase flag, pier,
-  storage pad tiers, trash bin level/units, silo level/wheat), the single
-  coop level, cows/milk stock, kitchen/stand stock, individual lamp
-  purchases, active marketing timer, request-truck cooldown, data-center
-  level, RNG state, `elapsed`, `timeOfDay`, `day`, the daily ledger
-  (`incomeToday`/`expenseToday`), `goalsCompleted` (claimed goal count),
-  cheats, trash-can level and trash contents.
+- Persisted progression: wallet, loans, `purchases` (one level per purchase
+  track in `game/purchases/registry.ts`; 0 = unowned, 1 = built, higher levels
+  are upgrades), automation (hires and the harvester flag), stats, runtime
+  stock on `buildings` (silo wheat, cows/milk, trash units, wheat clumps),
+  the single coop level, kitchen/stand stock, individual lamp purchases, active
+  marketing timer, request-truck cooldown, RNG state, `elapsed`, `timeOfDay`,
+  `day`, the daily ledger (`incomeToday`/`expenseToday`), `goalsCompleted`
+  (claimed goal count), cheats.
+- Legacy save versions (≤ 8) are rejected and fall back to a fresh farm;
+  there is no migration.
 - Invalid or missing fields fall back to fresh-state defaults per field; an
   invalid save as a whole falls back to a fresh farm, so a hand-edited save can
   never break the simulation.

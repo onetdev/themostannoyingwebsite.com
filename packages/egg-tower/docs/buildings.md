@@ -8,12 +8,23 @@ names live in [`map.md`](map.md); prices and loan rules live in
 
 ## Purchase mechanics (all pads)
 
+Every purchasable track is defined once in `game/purchases/registry.ts`
+(levels, per-level cost, unlock requirements). Map pads are derived offers
+from that registry: a building keeps its plot pad for level 1 and later
+levels relocate to the authored upgrade tiles; pads whose gate is unmet stay
+on the map with a lock label. Repeatable actions outside the registry (cows,
+hens, lamps, marketing, request-truck) and hires keep their existing pads.
+The Buildings drawer is generated from the same tree: one card per track with
+a `Lv n / max` pill, next-level effect, banked progress and one buy button;
+child tracks (kitchen, harvester, storage tiers) are nested chips.
+
 Map pads use the banking/dwell/ramp mechanics; drawer purchases pay the
 remaining cost directly. Banking, dwell, ramp and refund rules live in
 [`economy.md`](economy.md) §Purchase banking. Pad floor text is localized
 through the scene's `resolveStationTitle` hook. **“Requires X”** = purchasable
 once X exists. **“lvl N–M”** = an upgrade track across those levels.
-**“Employee”** = one-time hire.
+**“Employee”** = a one-time hire (employees and companions live outside the
+purchase tree).
 
 ## Plots and buildings
 
