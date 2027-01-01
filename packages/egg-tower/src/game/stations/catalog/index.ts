@@ -1,4 +1,4 @@
-import { buildingsConfig } from '#/config';
+import { buildingsConfig, economyConfig } from '#/config';
 import {
   getAutomationRequirementProgress,
   getHenCapacity,
@@ -40,7 +40,7 @@ function getMarketingStation(state: GameState): PurchaseStation[] {
       x: position.x,
       z: position.z,
       radius: PURCHASE_PAD_RADIUS,
-      cost: 45,
+      cost: economyConfig.marketing.cost,
       bank: state.purchaseBanks[MARKETING_STATION_ID] ?? 0,
       locked: false,
     },

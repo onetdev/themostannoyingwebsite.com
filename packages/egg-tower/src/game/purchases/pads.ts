@@ -1,19 +1,9 @@
-import { buildingsConfig, clockConfig, economyConfig } from '#/config';
-import {
-  getCoopEggCapacityForPurchases,
-  getCoopLayInterval,
-} from '#/game/derived-stats';
-import { LAMP_POSTS } from '#/game/progression';
 import {
   COOP_PAD_RADIUS,
   DATA_CENTER_PAD_RADIUS,
-  getLampPadPosition,
-  getMarketingPadPosition,
   getStationFootprint,
-  lampStationId,
   PIER_PAD_RADIUS,
   PURCHASE_PAD_RADIUS,
-  type PurchaseStation,
   type PurchaseStationKind,
   padPosition,
 } from '#/game/stations/positions';

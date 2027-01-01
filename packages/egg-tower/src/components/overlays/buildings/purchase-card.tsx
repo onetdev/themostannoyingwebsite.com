@@ -3,7 +3,6 @@
 import { Progress } from '@maw/ui-lib';
 import { formatCurrency } from '@maw/utils/formatter';
 import {
-  BankedPadRefund,
   BuyStationButton,
   type RefundablePanelProps,
 } from '#/components/overlays/shared';
@@ -25,7 +24,6 @@ import {
 import { useTranslations } from '#/i18n/use-translations';
 import { BuildingItemRow } from './building-item-row';
 import { type BuildingItemKey, getBuildingItemStatus } from './item-status';
-import { whole } from './whole';
 
 /** Node ids that the Buildings drawer has labels for. */
 type DrawerPurchaseId =

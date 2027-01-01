@@ -474,7 +474,7 @@ export function waitForPause(employee: EmployeeState, dt: number): boolean {
 }
 
 export function employeeSpace(
-  state: GameState,
+  _state: GameState,
   employee: EmployeeState,
 ): number {
   const capacity = getEmployeeCarryCapacity(employee.id);

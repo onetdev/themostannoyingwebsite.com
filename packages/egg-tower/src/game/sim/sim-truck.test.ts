@@ -76,7 +76,6 @@ function arriveTruck(
 
 describe('pickup truck', () => {
   it('prices truck loads far below walk-up customer prices (flat, base-only)', () => {
-    const state = createInitialState();
     const prices = getPickupTruckPrices();
     expect(prices.raw).toBeLessThan(3);
     expect(prices.cooked).toBeLessThan(7);

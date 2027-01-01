@@ -1,4 +1,4 @@
-import { buildingsConfig, productionConfig, simulationConfig } from '#/config';
+import { buildingsConfig, productionConfig } from '#/config';
 import {
   getCoopEggCapacityForPurchases,
   getDairyCapacity,
