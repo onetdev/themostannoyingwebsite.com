@@ -14,7 +14,7 @@ const BEAM_COLOR = 0xfff2c0;
 
 const HEAD_GLOW_OPACITY = 0.32;
 const TAIL_GLOW_OPACITY = 0.22;
-const BEAM_OPACITY = 0.34;
+const BEAM_OPACITY = 0.55;
 
 export interface VehicleLights {
   headLit: THREE.MeshBasicMaterial;

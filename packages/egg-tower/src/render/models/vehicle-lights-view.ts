@@ -42,6 +42,11 @@ const POOL_RINGS = [
   { radius: 1, brightness: 0 },
 ];
 /**
+ * Overall surface-light gain applied to the pool's radial falloff so the lit
+ * road reads clearly against the dark asphalt.
+ */
+const POOL_GAIN = 1.4;
+/**
  * Relative brightness of the visible cone volume between the lamp and the
  * road pool: the lit oval pool does the work, the connecting cone is a faint
  * 15%-brightness volume.
@@ -138,8 +143,8 @@ function createBeamPoolGeometry(
   halfLength: number,
 ): THREE.BufferGeometry {
   // Flat ellipse on the road plane (local XZ, centred at the origin): the
-  // projected light pool. Concentric rings with a smooth radial brightness
-  // falloff keep the edge soft rather than a hard centre-to-rim linear cut.
+  // projected light pool. The centre vertex is fully lit (the bright core),
+  // then concentric rings fade out smoothly toward the rim.
   const positions: number[] = [0, 0, 0];
   const colors: number[] = [1, 1, 1];
   const indices: number[] = [];
@@ -151,11 +156,11 @@ function createBeamPoolGeometry(
         0,
         Math.sin(angle) * halfLength * ring.radius,
       );
-      const brightness = ring.brightness;
+      const brightness = Math.min(1, ring.brightness * POOL_GAIN);
       colors.push(brightness, brightness, brightness);
     }
   }
-  // Connect the centre fan to the first ring, then ring to ring outwards.
+  // Connect the bright centre fan to the first ring, then ring to ring.
   const ringStart = (ringIndex: number) => 1 + ringIndex * POOL_SEGMENTS;
   for (let segment = 0; segment < POOL_SEGMENTS; segment += 1) {
     const next = (segment + 1) % POOL_SEGMENTS;
