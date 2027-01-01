@@ -29,6 +29,7 @@ describe('shared vehicle lights', () => {
     expect(lights.headGlow.opacity).toBe(0);
     expect(lights.tailGlow.opacity).toBe(0);
     expect(lights.beam.opacity).toBe(0);
+    expect(lights.tailBeam.opacity).toBe(0);
     expect(lights.headLit.transparent).toBe(false);
     expect(lights.headGlow.transparent).toBe(true);
     expect(lights.headGlow.blending).toBe(THREE.AdditiveBlending);

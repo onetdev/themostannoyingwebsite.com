@@ -85,102 +85,85 @@ function meshBounds(mesh: THREE.Mesh) {
 }
 
 describe('vehicle light rig', () => {
-  it('hides glows, cones and the pool in daylight', () => {
+  it('hides glows and both pools in daylight', () => {
     const { world, view, lights, lamps, headDay } = createFixture([1, 0]);
     syncVehicleLightView(view, lights, 0);
     expect(view.glowGroup.visible).toBe(false);
-    expect(view.beams.every((beam) => !beam.visible)).toBe(true);
     expect(view.pool.visible).toBe(false);
+    expect(view.tailPool.visible).toBe(false);
     expect(lamps[0]?.mesh.material).toBe(headDay);
     expect(view.glowGroup.children).toHaveLength(4);
     world.dispose();
   });
 
-  it('projects two faint cones from the headlamps at night', () => {
+  it('swaps the lamps and shows the head and tail pools at night', () => {
     const { world, view, lights, lamps } = createFixture([1, 0]);
     syncVehicleLightView(view, lights, 1);
     expect(view.glowGroup.visible).toBe(true);
-    expect(view.beams).toHaveLength(2);
-    expect(view.beams.every((beam) => beam.visible)).toBe(true);
+    expect(view.pool.visible).toBe(true);
+    expect(view.tailPool.visible).toBe(true);
     expect(lamps[0]?.mesh.material).toBe(lights.headLit);
     expect(lamps[2]?.mesh.material).toBe(lights.tailLit);
     expect(lights.headGlow.opacity).toBeGreaterThan(0);
     expect(lights.beam.opacity).toBeGreaterThan(0);
+    // The tail pool is much dimmer than the headlight pool.
+    expect(lights.tailBeam.opacity).toBeGreaterThan(0);
+    expect(lights.tailBeam.opacity).toBeLessThan(lights.beam.opacity * 0.4);
+    world.dispose();
+  });
 
-    // Each cone mesh is anchored at its headlamp, not on the road below it.
-    for (const [index, beam] of view.beams.entries()) {
-      expect(beam.position.x).toBeCloseTo(0.8, 5);
-      expect(beam.position.y).toBeCloseTo(0.38, 5);
-      expect(beam.position.z).toBeCloseTo(index === 0 ? 0.26 : -0.26, 5);
-      expect(beam.castShadow).toBe(false);
-      expect(beam.receiveShadow).toBe(false);
+  it('lights only the pool surfaces, with the rim fading to zero', () => {
+    const { world, view, lights } = createFixture([1, 0]);
+    syncVehicleLightView(view, lights, 1);
+    for (const pool of [view.pool, view.tailPool]) {
+      const color = pool.geometry.getAttribute('color');
+      // Centre fully lit, outermost ring at zero.
+      expect(color.getX(0)).toBe(1);
+      expect(color.getX(color.count - 1)).toBe(0);
     }
     world.dispose();
   });
 
-  it('keeps the connecting cones faint and only the pool fully lit', () => {
+  it('projects the head pool ahead and the smaller tail pool behind', () => {
     const { world, view, lights } = createFixture([1, 0]);
     syncVehicleLightView(view, lights, 1);
 
-    for (const beam of view.beams) {
-      const color = beam.geometry.getAttribute('color');
-      // Apex at the lamp and the ground base centre are ~15% brightness.
-      expect(color.getX(0)).toBeCloseTo(0.15, 5);
-      expect(color.getX(1 + 16)).toBeCloseTo(0.15, 5);
-      // Rim vertices fade to zero.
-      for (let i = 1; i < 1 + 16; i += 1) {
-        expect(color.getX(i)).toBe(0);
-      }
-    }
-    const poolColor = view.pool.geometry.getAttribute('color');
-    // Centre of the oval pool is fully lit, outermost ring is zero.
-    expect(poolColor.getX(0)).toBe(1);
-    const lastVertex = poolColor.count - 1;
-    expect(poolColor.getX(lastVertex)).toBe(0);
-    world.dispose();
-  });
-
-  it('lands the cones on the road and starts the single oval pool ahead of the  lamps', () => {
-    const { world, view, lights } = createFixture([1, 0]);
-    syncVehicleLightView(view, lights, 1);
-
-    // Cones: apex at the lamp height, base on the road ahead along +X.
-    for (const beam of view.beams) {
-      const bounds = meshBounds(beam);
-      expect(bounds.max.y).toBeCloseTo(0.38, 5);
+    // Pools lie flat on the road plane.
+    for (const pool of [view.pool, view.tailPool]) {
+      const bounds = meshBounds(pool);
       expect(bounds.min.y).toBeCloseTo(0.035, 5);
-      expect(bounds.max.x).toBeGreaterThan(2.2);
-      expect(bounds.max.x).toBeLessThan(3.1);
+      expect(bounds.max.y).toBeCloseTo(0.035, 5);
     }
 
-    // Single pool: flat on the road, centred between the lamps and pushed
-    // forward along +X, larger across the lane than the old per-lamp disc.
-    const pool = meshBounds(view.pool);
-    expect(pool.min.y).toBeCloseTo(0.035, 5);
-    expect(pool.max.y).toBeCloseTo(0.035, 5);
+    // Head pool sits ahead of the lamps along +X.
     expect(view.pool.position.x).toBeCloseTo(0.8 + 1.6, 5);
     expect(view.pool.position.y).toBeCloseTo(0.035, 5);
     expect(view.pool.position.z).toBeCloseTo(0, 5);
-    const lateral = pool.max.z - pool.min.z;
-    const longitudinal = pool.max.x - pool.min.x;
-    // One larger oval: stretched along the road, wider across the lane.
+    const headBounds = meshBounds(view.pool);
+    const lateral = headBounds.max.z - headBounds.min.z;
+    const longitudinal = headBounds.max.x - headBounds.min.x;
     expect(longitudinal).toBeGreaterThan(lateral);
     expect(lateral).toBeGreaterThan(1.5);
     expect(lateral).toBeLessThan(2.3);
+
+    // Tail pool sits behind the tail lamps (-X) and is smaller than the head.
+    expect(view.tailPool.position.x).toBeLessThan(0);
+    expect(view.tailPool.position.y).toBeCloseTo(0.035, 5);
+    expect(view.tailPool.position.z).toBeCloseTo(0, 5);
+    const tailBounds = meshBounds(view.tailPool);
+    expect(tailBounds.max.x - tailBounds.min.x).toBeLessThan(longitudinal);
+    expect(tailBounds.max.z - tailBounds.min.z).toBeLessThan(lateral);
     world.dispose();
   });
 
-  it('points the cones and the oval pool along the truck forward axis (+Z)', () => {
+  it('points both pools along the truck forward axis (+Z)', () => {
     const { world, view, lights } = createFixture([0, 1]);
     syncVehicleLightView(view, lights, 1);
-    const beam = view.beams[0];
-    if (!beam) throw new Error('missing beam');
-    const bounds = meshBounds(beam);
-    expect(bounds.max.z).toBeGreaterThan(1.9);
-    expect(bounds.max.z).toBeLessThan(2.6);
-    // Pool pushed forward along +Z from the lamp midpoint.
     expect(view.pool.position.z).toBeCloseTo(1.6, 5);
     expect(view.pool.position.x).toBeCloseTo(0.8, 5);
+    expect(view.tailPool.position.z).toBeCloseTo(-0.55, 5);
+    // Fixture rear lamps sit at x = -0.8; the pool is behind them along -Z.
+    expect(view.tailPool.position.x).toBeCloseTo(-0.8, 5);
     world.dispose();
   });
 });
