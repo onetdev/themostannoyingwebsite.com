@@ -495,7 +495,7 @@ function terrainCells(): MapCell[] {
       kind: 'terrain' as const,
       rect: customer.road,
       title: 'Road (2-way)',
-      label: 'ROAD - 2-WAY',
+      label: 'ROAD - 2+2',
       note: 'vehicles only · non-walkable',
       fontSize: 13,
     },

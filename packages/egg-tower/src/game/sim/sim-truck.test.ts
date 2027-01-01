@@ -457,7 +457,7 @@ describe('4-step truck gate maneuver', () => {
       const dt = 0.05;
       const snapshots: TruckSnapshot[] = [];
       let departed = false;
-      for (let tick = 0; tick < 1200; tick += 1) {
+      for (let tick = 0; tick < 2400; tick += 1) {
         updateTruck(base, dt, events);
         snapshots.push({
           x: base.truck.x,

@@ -3,7 +3,7 @@ import { createInitialState } from '#/game/sim/create-state';
 import { updateTruck } from '#/game/sim/sim-truck';
 import type { GameState } from '#/game/types';
 import { updateTraffic } from './traffic';
-import { getCarEdgeProgress } from './traffic-layout';
+import { getCarEdgeProgress, getCarLaneZ } from './traffic-layout';
 
 function expectNoSameLaneOverlap(state: GameState): void {
   const { carLength } = trafficConfig;
@@ -39,7 +39,7 @@ function truckCarGap(state: GameState, carIndex = 0): { x: number; z: number } {
   const cos = Math.cos(truck.facing);
   const halfX = 0.63 * Math.abs(cos) + 1.25 * Math.abs(sin);
   const halfZ = 0.63 * Math.abs(sin) + 1.25 * Math.abs(cos);
-  const laneZ = 16 + car.direction * 0.5;
+  const laneZ = getCarLaneZ(car.direction);
   return {
     x: Math.abs(car.x - truck.x) - (halfX + trafficConfig.carLength / 2),
     z: Math.abs(laneZ - truck.z) - (halfZ + trafficConfig.carWidth / 2),
@@ -61,7 +61,7 @@ function placeTruck(
 ): void {
   Object.assign(state.truck, {
     x: -2.2,
-    z: 15.5,
+    z: getCarLaneZ(-1),
     facing: -Math.PI / 2,
     phase: 'arriving',
     routeLeg: 'overshoot',

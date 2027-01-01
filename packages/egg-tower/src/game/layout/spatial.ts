@@ -11,7 +11,8 @@ export const MIN_APRON_DEPTH = 1;
 /** Fixed extra tiles the pavement and road stretch past the road-row apron. */
 export const ROAD_END_EXTRA_TILES = 1;
 export const PAVEMENT_ROWS = 1;
-export const ROAD_ROWS = 2;
+/** Vehicle road rows: two cells per direction (2+2). */
+export const ROAD_ROWS = 4;
 export const CUSTOMER_AREA_ROWS = PAVEMENT_ROWS + ROAD_ROWS;
 
 /**

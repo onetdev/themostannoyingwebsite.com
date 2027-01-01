@@ -180,7 +180,7 @@ describe('pickup truck lane blocking', () => {
   const overshootTruck = {
     phase: 'arriving' as const,
     x: -2.2,
-    z: 15.5,
+    z: getCarLaneZ(-1),
     facing: -Math.PI / 2,
     routeLeg: 'overshoot' as const,
   };

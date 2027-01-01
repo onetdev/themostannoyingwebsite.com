@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { clockConfig, worldConfig } from '#/config';
 import {
+  CUSTOMER_AREA_ROW_COUNT,
   FARM_TILE_BOUNDS,
   PERIMETER_FENCE_RUNS,
   surfaceAt,
@@ -210,7 +211,9 @@ describe('static environment terrain', () => {
     // No tree/trunk stands in the old 6-wide decor envelope outside the jagged
     // apron: the island bounds now end at the road's outer edge (no south strip).
     const { maxTZ } = map.bounds;
-    expect(maxTZ).toBeLessThan(FARM_TILE_BOUNDS.maxTZ + 4);
+    expect(maxTZ).toBeLessThan(
+      FARM_TILE_BOUNDS.maxTZ + CUSTOMER_AREA_ROW_COUNT + 1,
+    );
     world.dispose();
   });
 

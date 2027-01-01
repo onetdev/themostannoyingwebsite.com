@@ -8,6 +8,7 @@ import {
   getQueueSlot,
   QUEUE_FRONT_FACING,
 } from '#/game/layout/positions';
+import { FARM_TILE_BOUNDS, GATE_TILE_RECT } from '#/game/layout/tile-map';
 import { nextRandomBetween, nextRandomValue } from '#/game/rng';
 import type {
   CustomerPhase,
@@ -305,13 +306,52 @@ function updateQueue(state: GameState, dt: number): void {
   });
 }
 
+/**
+ * The crosswalk strip on the pavement row where the truck gate sits. Leaving
+ * customers pass through it; while the truck is maneuvering (arriving or
+ * leaving through the gate) they wait on the pavement just before the strip.
+ */
+const CROSSWALK_START_X = GATE_TILE_RECT.tx;
+const CROSSWALK_Z = FARM_TILE_BOUNDS.maxTZ + 0.5;
+const CROSSWALK_WAIT_MARGIN = 0.55;
+
+function isTruckManeuvering(state: GameState): boolean {
+  return state.truck.phase === 'arriving' || state.truck.phase === 'leaving';
+}
+
+/**
+ * True when a leaving customer is about to step onto the crosswalk strip while
+ * the truck is maneuvering through the gate: hold them just short of it.
+ * Customers already on the strip keep walking east off it (never snap back).
+ */
+function shouldWaitAtCrosswalk(
+  state: GameState,
+  customer: CustomerState,
+): boolean {
+  if (!isTruckManeuvering(state)) {
+    return false;
+  }
+  if (Math.abs(customer.z - CROSSWALK_Z) > 0.6) {
+    return false;
+  }
+  const waitX = CROSSWALK_START_X - CROSSWALK_WAIT_MARGIN;
+  return customer.x >= waitX && customer.x < CROSSWALK_START_X;
+}
+
 function updateLeavingCustomers(state: GameState, dt: number): void {
   const leaving = state.market.customers.filter(
     (customer) => customer.phase === 'leaving',
   );
   const exit = getCustomerTravelPoints(state.islandSeed).exit;
+  const step = customersConfig.walkSpeed * dt;
   for (const customer of leaving) {
-    moveToward(customer, exit, customersConfig.walkSpeed * dt);
+    // Customers heading right along the pavement pass through the crosswalk;
+    // while the truck is maneuvering they wait just before stepping onto it.
+    if (shouldWaitAtCrosswalk(state, customer)) {
+      customer.x = CROSSWALK_START_X - CROSSWALK_WAIT_MARGIN;
+      continue;
+    }
+    moveToward(customer, exit, step);
   }
 
   state.market.customers = state.market.customers.filter((customer) => {

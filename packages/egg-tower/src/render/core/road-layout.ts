@@ -10,7 +10,7 @@ import { tileRectToWorld } from '#/game/layout/grid';
 
 /**
  * South customer area: the paved customer row between the fence and the road,
- * then the two-lane vehicle road. Every value derives from the shared map tile
+ * then the 2+2-lane vehicle road. Every value derives from the shared map tile
  * descriptors and the seed-driven island layout so rendering and the exported
  * map cannot drift apart.
  */

@@ -25,8 +25,11 @@ const ROAD_CENTER_Z = ROAD_START_Z + ROAD_ROWS / 2;
 
 /** North lane (matches getCarLaneZ(-1)). */
 export const TRUCK_WEST_LANE_Z = ROAD_CENTER_Z - ROAD_ROWS / 4;
-/** Eastbound exit lane inset so the wide truck body clears the south curb. */
-export const TRUCK_EXIT_LANE_Z = ROAD_CENTER_Z + ROAD_ROWS * 0.075;
+/** Eastbound exit lane offset from lane centre so the wide truck clears the south curb. */
+const TRUCK_EXIT_CURB_INSET = 0.35;
+/** Eastbound exit lane Z (south lane centre, inset from the south curb). */
+export const TRUCK_EXIT_LANE_Z =
+  ROAD_CENTER_Z + ROAD_ROWS / 4 - TRUCK_EXIT_CURB_INSET;
 
 /** Inset from the east road end so the whole truck starts on the island. */
 const APPROACH_EDGE_INSET = 1.4;

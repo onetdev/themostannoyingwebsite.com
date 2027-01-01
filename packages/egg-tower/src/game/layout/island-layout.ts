@@ -187,7 +187,7 @@ export interface CustomerAreaRects {
 }
 
 /**
- * Customer pavement (split around the crosswalk) and 2-way road rectangles for
+ * Customer pavement (split around the crosswalk) and 2+2-lane road rectangles for
  * a layout: farm width plus the shared road-row apron on each side.
  */
 export function getCustomerAreaRects(
