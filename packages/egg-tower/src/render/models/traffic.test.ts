@@ -21,7 +21,7 @@ describe('ambient traffic view', () => {
       expect(car.lights.pool.visible).toBe(false);
       expect(car.lights.tailPool.visible).toBe(false);
       expect(car.lights.lamps[0]?.mesh.material).toBe(
-        world.materials.headlight,
+        world.materials.headlightOff,
       );
     }
 

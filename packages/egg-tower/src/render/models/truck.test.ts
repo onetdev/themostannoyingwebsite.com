@@ -161,11 +161,15 @@ describe('pickup truck view', () => {
     expect(view.lights.glowGroup.visible).toBe(false);
     expect(view.lights.pool.visible).toBe(false);
     expect(view.lights.tailPool.visible).toBe(false);
-    expect(view.lights.lamps[0]?.mesh.material).toBe(world.materials.headlight);
+    expect(view.lights.lamps[0]?.mesh.material).toBe(
+      world.materials.headlightOff,
+    );
     syncTruck(view, parked, 1);
     expect(view.lights.glowGroup.visible).toBe(false);
     expect(view.lights.pool.visible).toBe(false);
-    expect(view.lights.lamps[0]?.mesh.material).toBe(world.materials.headlight);
+    expect(view.lights.lamps[0]?.mesh.material).toBe(
+      world.materials.headlightOff,
+    );
 
     // Moving (arriving/leaving) at night: lamps lit and pools shown.
     const moving = truckState({

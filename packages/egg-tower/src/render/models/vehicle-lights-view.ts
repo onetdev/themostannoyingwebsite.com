@@ -217,14 +217,16 @@ export function createVehicleLightView(
 ): VehicleLightView {
   const { geometries, materials } = world;
   const lamps: VehicleLamp[] = [
+    // Daytime lamps use muted "off" lenses so cars don't look lit at noon;
+    // night swaps to the shared emissive lamp materials.
     ...spec.headlamps.map((mesh) => ({
       mesh,
-      day: materials.headlight,
+      day: materials.headlightOff,
       night: lights.headLit,
     })),
     ...spec.taillamps.map((mesh) => ({
       mesh,
-      day: materials.taillight,
+      day: materials.taillightOff,
       night: lights.tailLit,
     })),
   ];

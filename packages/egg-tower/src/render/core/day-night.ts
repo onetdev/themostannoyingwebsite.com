@@ -189,6 +189,33 @@ export function getNightness(
   return Math.min(1, Math.max(0, (0.58 - t) / (0.58 - 0.16)));
 }
 
+/**
+ * Vehicle lamp/light-rig strength: 0 through the bright day, 1 through the
+ * night, with a short smooth band around dusk/dawn so lamps fade on/off
+ * instead of popping. Unlike `getNightness` (ambient-driven, still > 0 for a
+ * while after sunrise) this drops to 0 as soon as the day begins.
+ */
+export function getVehicleLightness(
+  timeOfDay: number,
+  override?: TimeOverride,
+): number {
+  const t = getEffectiveTimeOfDay({ timeOfDay }, override);
+  const fade = 0.03;
+  const { nightStart, nightEnd } = clockPhases;
+  // Evening: fade in right after dusk, then stay fully on.
+  if (t >= nightStart) {
+    return smoothstep(nightStart, nightStart + fade, t);
+  }
+  // Morning: fade out just before dawn, then stay fully off through the day.
+  if (t < nightEnd) {
+    if (t <= nightEnd - fade) {
+      return 1;
+    }
+    return 1 - smoothstep(nightEnd - fade, nightEnd, t);
+  }
+  return 0;
+}
+
 /** Converts a lighting colour to a THREE-friendly RGBA tuple. */
 export function skyColor(lighting: DayNightLighting): ColorRGB4 {
   return [

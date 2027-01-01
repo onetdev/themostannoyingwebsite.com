@@ -3,6 +3,7 @@ import {
   getDayNightLighting,
   getNightness,
   getSunDirection,
+  getVehicleLightness,
 } from './day-night';
 
 describe('day-night lighting', () => {
@@ -53,5 +54,27 @@ describe('day-night lighting', () => {
     const noonTilt = Math.hypot(noon[0], noon[2]);
     expect(noonTilt).toBeGreaterThan(0.25);
     expect(noon[1]).toBeGreaterThan(0.5);
+  });
+
+  it('keeps vehicle lights off through the bright day and on at night', () => {
+    const { phases } = clockConfig;
+    // Bright daytime: mornings, noon and afternoons are completely off.
+    for (const t of [phases.dawn + 0.02, 0.35, phases.noon, 0.65, 0.72]) {
+      expect(getVehicleLightness(t)).toBe(0);
+    }
+    // Deep night: fully on.
+    for (const t of [0, 0.1, 0.2, 0.9, phases.nightStart + 0.05]) {
+      expect(getVehicleLightness(t)).toBe(1);
+    }
+    // Short smooth fade around dusk and dawn (no pop).
+    expect(getVehicleLightness(0.75)).toBe(0);
+    expect(getVehicleLightness(0.76)).toBeGreaterThan(0);
+    expect(getVehicleLightness(0.77)).toBeLessThan(1);
+    expect(getVehicleLightness(0.78)).toBe(1);
+    expect(getVehicleLightness(0.24)).toBeGreaterThan(0);
+    expect(getVehicleLightness(0.25)).toBe(0);
+    // Clock-lock overrides switch the lighting immediately.
+    expect(getVehicleLightness(phases.noon, 'midnight')).toBe(1);
+    expect(getVehicleLightness(0, 'noon')).toBe(0);
   });
 });

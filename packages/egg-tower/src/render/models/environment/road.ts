@@ -12,28 +12,11 @@ const TRUCK_GATE_BOUNDS = tileRectToWorld(TRUCK_GATE_TILE_RECT);
 
 export function addRoadMarkings(world: FarmWorld, layout: IslandLayout) {
   const { gl, scene, geometries, materials } = world;
-  const { z: roadZ, depth: roadDepth } = CUSTOMER_ROAD;
+  const { z: roadZ } = CUSTOMER_ROAD;
   const roadBounds = tileRectToWorld(getCustomerAreaRects(layout).road);
   const roadWidth = roadBounds.maxX - roadBounds.minX;
   const roadCenterX = (roadBounds.minX + roadBounds.maxX) / 2;
-  const roadNorthEdge = roadZ - roadDepth / 2;
-  const roadSouthEdge = roadZ + roadDepth / 2;
 
-  // Curbs frame the lane and separate the road from the pavement.
-  addMesh(gl, {
-    parent: scene,
-    geometry: geometries.box,
-    program: materials.curb,
-    position: [roadCenterX, 0.05, roadNorthEdge - 0.02],
-    scale: [roadWidth, 0.1, 0.1],
-  });
-  addMesh(gl, {
-    parent: scene,
-    geometry: geometries.box,
-    program: materials.curb,
-    position: [roadCenterX, 0.05, roadSouthEdge + 0.04],
-    scale: [roadWidth, 0.1, 0.12],
-  });
   // Dashed centre line dividing the two traffic directions. Every dash stays
   // fully inside the road's X extent with symmetric margins from the edges.
   const dashLength = 1.05;

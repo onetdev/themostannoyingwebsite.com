@@ -26,8 +26,8 @@ function createFixture(forward: readonly [number, number]): Fixture {
   const parent = new THREE.Group();
   world.scene.add(parent);
   const lights = createVehicleLights();
-  const headDay = world.materials.headlight;
-  const tailDay = world.materials.taillight;
+  const headDay = world.materials.headlightOff;
+  const tailDay = world.materials.taillightOff;
   const headlamps = [
     new THREE.Mesh(world.geometries.box, headDay),
     new THREE.Mesh(world.geometries.box, headDay),

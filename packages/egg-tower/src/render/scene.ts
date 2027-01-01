@@ -26,7 +26,11 @@ import {
   computeShadowFrustum,
   shadowFrustumFootprint,
 } from './camera/shadow-frustum';
-import { getDayNightLighting, getNightness } from './core/day-night';
+import {
+  getDayNightLighting,
+  getNightness,
+  getVehicleLightness,
+} from './core/day-night';
 import { applySceneLighting, type SharedLighting } from './core/materials';
 import { addMesh, disposeObject } from './core/mesh';
 import { WireframeToggler } from './core/wireframe';
@@ -362,12 +366,21 @@ export function createFarmScene(
         runtime,
         deltaSeconds,
         nightness: getNightness(currentLighting),
+        vehicleLightness: getVehicleLightness(
+          next.timeOfDay,
+          next.cheats.timeOverride,
+        ),
       });
       glbBindings.sync(next);
       const cameraYaw = getCameraYaw();
       spawnSalePopups(salePopups, events, next.elapsed, cameraYaw);
       updateSalePopups(salePopups, next.elapsed, cameraYaw);
-      syncTraffic(world, traffic, next, getNightness(currentLighting));
+      syncTraffic(
+        world,
+        traffic,
+        next,
+        getVehicleLightness(next.timeOfDay, next.cheats.timeOverride),
+      );
       updateStaticEnvironment(environment, {
         gateOpen: getGateOpenAmount(next),
       });

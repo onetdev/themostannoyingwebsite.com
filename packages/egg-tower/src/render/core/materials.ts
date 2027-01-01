@@ -52,7 +52,6 @@ export const COLORS = {
   sidewalk: '#d9d3c4',
   sidewalkJoint: '#b9b2a2',
   roadLine: '#f1e4b5',
-  curb: '#cfc8ba',
   // Debug-overlay accents (the tower shell itself is authored in the GLBs).
   dataCenterGlass: '#1f6f8c',
   dataCenterGlassLit: '#f4b84a',
@@ -76,6 +75,8 @@ export const COLORS = {
   tire: '#2a2c30',
   headlight: '#f9e79a',
   taillight: '#d9483b',
+  headlightOff: '#b8b3a0',
+  taillightOff: '#7a3a34',
   duck: '#f4f0e6',
   duckHead: '#2f7d4f',
   fish: '#e08a3c',
