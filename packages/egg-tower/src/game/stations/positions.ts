@@ -5,11 +5,8 @@ import {
   PAD_TILES,
   TILE_PLACEMENTS,
 } from '#/game/layout/tile-map';
-import {
-  type AutomationId,
-  LAMP_POSTS,
-  upgradeStationId,
-} from '#/game/progression';
+import { type AutomationId, LAMP_POSTS } from '#/game/progression';
+import type { PurchaseId } from '#/game/purchases/registry';
 import type { Vec2 } from '#/game/types';
 
 export type PurchaseStationKind =
@@ -48,6 +45,8 @@ export interface PurchaseStation {
   cost: number;
   bank: number;
   locked: boolean;
+  /** Purchase track sold by this pad (when it maps to the registry). */
+  purchaseId?: PurchaseId;
   /** Footprint for building plots (full width/depth); pads are round. */
   width?: number;
   depth?: number;
@@ -285,8 +284,6 @@ export const PIER_PAD_RADIUS = 2;
 export function automationStationId(id: AutomationId): string {
   return `automation-${id}`;
 }
-
-export { upgradeStationId };
 
 /** Tile centre for the add-hen pad. */
 export function getCoopPadPosition(

@@ -88,8 +88,7 @@ function markerController(markers: readonly THREE.Mesh[]) {
 function drawObstacles(overlay: DebugOverlay, state: GameState): void {
   const obstacles = getActiveObstacles(
     state.coops,
-    state.dataCenterLevel,
-    state.buildings,
+    state.purchases,
     state.truck,
   );
   overlay.obstacleFills.forEach((hatch, index) => {
@@ -186,10 +185,10 @@ function drawTargets(
   markers.set(STATION_POINTS.stand, 0.24);
   markers.set(getTrashPoint(), 0.24);
   // Animal gates the Caretaker delivers to, when the yard exists.
-  if (state.buildings.chickenArea && state.coops[0]) {
+  if (state.purchases['chicken-area'] >= 1 && state.coops[0]) {
     markers.set(getCoopFrontPoint(state.coops[0]), 0.3);
   }
-  if (state.buildings.dairy.built) {
+  if (state.purchases['cattle-area'] >= 1) {
     markers.set(getDairyGatePoint(), 0.3);
   }
   for (const weasel of state.weasels) {

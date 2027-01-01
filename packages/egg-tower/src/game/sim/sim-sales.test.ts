@@ -28,7 +28,7 @@ function withFrontOrder(
       id: state.market.nextCustomerId,
       colorIndex: 0,
       isStar: false,
-      derived: getDerivedStats(state.upgrades),
+      derived: getDerivedStats(state.purchases),
       phase: 'waiting',
       slotIndex: 0,
       unlockedProducts: ['rawEgg'],
@@ -193,7 +193,7 @@ describe('sellToCustomer', () => {
       { raw: 1 },
     );
     sellToCustomer({ state, user: 'stand', maxToSell: 1 });
-    const derived = getDerivedStats(state.upgrades);
+    const derived = getDerivedStats(state.purchases);
     const atSlot = place(state, {
       x: state.market.x,
       z: state.market.z + 0.9,
@@ -218,12 +218,13 @@ describe('sellToCustomer', () => {
   it('keeps base prices when the kitchen/coop/silo/harvester tracks are maxed', () => {
     const upgraded: GameState = {
       ...createInitialState(),
-      upgrades: {
+      purchases: {
+        ...createInitialState().purchases,
         kitchen: 3,
-        coldCellar: 3,
-        coop: 3,
+        'cold-cellar': 3,
+        'chicken-area': 3,
         silo: 3,
-        harvester: 3,
+        harvester: 1,
         trash: 3,
       },
     };
@@ -257,7 +258,10 @@ describe('sellToCustomer', () => {
 
   it('includes the data-center multiplier in sale gross', () => {
     const state = withFrontOrder(
-      { ...createInitialState(), dataCenterLevel: 5 },
+      {
+        ...createInitialState(),
+        purchases: { ...createInitialState().purchases, 'data-center': 5 },
+      },
       [{ product: 'rawEgg', count: 1, remaining: 1 }],
       { raw: 1 },
     );

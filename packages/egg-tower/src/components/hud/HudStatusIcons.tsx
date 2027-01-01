@@ -10,7 +10,7 @@ import {
 import { economyConfig } from '#/config';
 import { type GameState, getQueueCustomers } from '#/game';
 import {
-  getCoopEggCapacityForBuildings,
+  getCoopEggCapacityForPurchases,
   getDerivedStats,
   getMilkStorageCapacity,
 } from '#/game/derived-stats';
@@ -46,14 +46,14 @@ const STATUS_ICON: Record<HudStatusId, IconAliaseKey> = {
  * the overlay can check the same conditions without mounting the HUD.
  */
 export function deriveStatusFlags(state: GameState): HudStatusFlag[] {
-  const derived = getDerivedStats(state.upgrades);
+  const derived = getDerivedStats(state.purchases);
   const flags: HudStatusFlag[] = [];
 
   const silo = state.buildings.silo;
   const hasLayingHens = state.coops.some(
     (coop) => coop.unlocked && coop.hens > 0,
   );
-  const hasNoWheat = hasLayingHens && (!silo.built || silo.wheat <= 0.01);
+  const hasNoWheat = hasLayingHens && silo.wheat <= 0.01;
   if (hasNoWheat) {
     flags.push({ id: 'no-wheat', tone: 'red' });
   }
@@ -63,7 +63,7 @@ export function deriveStatusFlags(state: GameState): HudStatusFlag[] {
     flags.push({ id: 'queue-full', tone: 'red' });
   }
 
-  const coopEggCapacity = getCoopEggCapacityForBuildings(state.buildings);
+  const coopEggCapacity = getCoopEggCapacityForPurchases(state.purchases);
   const eggStorageFull = state.coops.some(
     (coop) => coop.unlocked && coop.eggs >= coopEggCapacity,
   );
@@ -75,9 +75,9 @@ export function deriveStatusFlags(state: GameState): HudStatusFlag[] {
     flags.push({ id: 'truck-parking', tone: 'green' });
   }
 
-  const milkCapacity = getMilkStorageCapacity(state.buildings);
+  const milkCapacity = getMilkStorageCapacity(state.purchases);
   if (
-    state.buildings.dairy.built &&
+    state.purchases['cattle-area'] >= 1 &&
     state.buildings.dairy.milk >= milkCapacity
   ) {
     flags.push({ id: 'dairy-full', tone: 'red' });

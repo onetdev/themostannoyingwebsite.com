@@ -1,3 +1,3 @@
-export * from './catalog/index';
+export * from './catalog';
 export * from './lookup';
 export * from './positions';

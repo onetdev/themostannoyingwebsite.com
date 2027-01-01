@@ -17,7 +17,7 @@ function activeCowCount(state: GameState): number {
 
 function canVisit(state: GameState): boolean {
   return (
-    state.buildings.dairy.built &&
+    state.purchases['cattle-area'] >= 1 &&
     activeCowCount(state) > ufoConfig.protectedCows
   );
 }
@@ -80,7 +80,7 @@ function abductCow(state: GameState, ufo: UfoState, events: SimulationEvent[]) {
   if (ufo.abducted || state.cheats.godMode) {
     return;
   }
-  if (!state.buildings.dairy.built || !targetCowStillLast(state, ufo)) {
+  if (state.purchases['cattle-area'] < 1 || !targetCowStillLast(state, ufo)) {
     return;
   }
   if (state.buildings.dairy.cows <= ufoConfig.protectedCows) {

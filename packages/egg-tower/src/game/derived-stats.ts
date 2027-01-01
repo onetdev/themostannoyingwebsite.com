@@ -15,19 +15,8 @@ import {
   WHEAT_CLUMP_TILE_COLS,
   WHEAT_CLUMP_TILE_ROWS,
 } from '#/game/layout/tile-map';
-import {
-  AUTOMATION_DEFINITIONS,
-  type AutomationId,
-  UPGRADE_DEFINITIONS,
-  type UpgradeId,
-} from '#/game/progression';
-import type {
-  BuildingsState,
-  GameState,
-  GameStats,
-  UpgradeLevels,
-  Vec2,
-} from '#/game/types';
+import { AUTOMATION_DEFINITIONS, type AutomationId } from '#/game/progression';
+import type { GameState, GameStats, PurchaseLevels, Vec2 } from '#/game/types';
 
 export interface DerivedStats {
   capacity: number;
@@ -80,28 +69,25 @@ export function getCoopLayInterval(): number {
 }
 
 /**
- * Coop egg capacity. Storage pads are one-time tiers on the coop: base 6, then
- * egg storage #1 -> 12, egg storage #2 -> 18. `storageLevel` stays accepted for
- * callers that pass the coop level.
+ * Coop egg capacity. Storage tiers are levels on the coop's `egg-storage`
+ * track: base 6, then tier 1 -> 12, tier 2 -> 18.
  */
-export function getCoopEggCapacity(storageTierOrLevel = 1): number {
+export function getCoopEggCapacity(storageTier = 0): number {
   return (
     buildingsConfig.coop.baseCapacity +
     buildingsConfig.coop.capacityPerLevel *
-      Math.min(2, Math.max(0, storageTierOrLevel - 1))
+      Math.min(2, Math.max(0, storageTier))
   );
 }
 
-/** Coop egg capacity from the two one-time storage pad flags. */
-export function getCoopEggCapacityForBuildings(
-  buildings: Pick<BuildingsState, 'eggStorage1' | 'eggStorage2'>,
+/** Coop egg capacity from the `egg-storage` track level. */
+export function getCoopEggCapacityForPurchases(
+  purchases: PurchaseLevels,
 ): number {
-  const tiers =
-    1 + Number(buildings.eggStorage1) + Number(buildings.eggStorage2);
-  return getCoopEggCapacity(tiers);
+  return getCoopEggCapacity(purchases['egg-storage']);
 }
 
-/** Max hens from the coop upgrade track (4 -> 8 -> 12). */
+/** Max hens from the chicken-area track (0 -> no coop, 1+ -> 4/8/12). */
 export function getHenCapacity(coopLevel: number): number {
   return (
     buildingsConfig.coop.henBaseCapacity +
@@ -110,49 +96,11 @@ export function getHenCapacity(coopLevel: number): number {
   );
 }
 
-export function getCoopUpgradeMaxLevel(): number {
-  return buildingsConfig.upgrades.coopUpgradeMaxLevel;
-}
-
-export function getDataCenterCost(level: number): number {
-  return Math.round(
-    economyConfig.dataCenter.baseCost *
-      economyConfig.dataCenter.costGrowth ** Math.max(0, level - 1),
-  );
-}
-
-/**
- * Silo upgrade cost for buying the next level. Passing the current level (1 or
- * 2) returns the next tier's cost: 27 for level 2, 65 for level 3.
- */
-export function getSiloCost(currentLevel: number): number {
-  const index = Math.min(
-    buildingsConfig.silo.upgradeCosts.length - 1,
-    Math.max(0, Math.round(currentLevel) - 1),
-  );
-  return (
-    buildingsConfig.silo.upgradeCosts[index] ??
-    buildingsConfig.silo.upgradeCosts[0]
-  );
-}
-
+/** Silo wheat capacity for a track level (1+: 12, 24, 36). */
 export function getSiloCapacity(level: number): number {
   return (
     buildingsConfig.silo.baseCapacity +
     buildingsConfig.silo.capacityPerLevel * Math.max(0, level - 1)
-  );
-}
-
-/** Cattle-area build cost (the old `dairy` pasture). */
-export function getDairyCost(currentLevel: number): number {
-  if (currentLevel <= 0) {
-    return buildingsConfig.prices.dairy;
-  }
-  // Build-only in the new map: no in-place level purchases, but keep a stable
-  // price for UI callers that ask for the next level.
-  return Math.round(
-    buildingsConfig.prices.dairy +
-      currentLevel * buildingsConfig.prices.dairyNextLevel,
   );
 }
 
@@ -163,34 +111,17 @@ export function getDairyCapacity(level: number): number {
   );
 }
 
-/** Milk storage tiers: milk-storage #1 -> 14, milk-storage #2 -> 18. */
-export function getMilkStorageCapacity(
-  buildings: Pick<BuildingsState, 'milkStorage1' | 'milkStorage2'>,
-): number {
-  const tier =
-    1 + Number(buildings.milkStorage1) + Number(buildings.milkStorage2);
-  return getDairyCapacity(tier);
+/** Milk storage tiers: tier 1 -> 14, tier 2 -> 18. */
+export function getMilkStorageCapacity(purchases: PurchaseLevels): number {
+  return getDairyCapacity(1 + purchases['milk-storage']);
 }
 
-/** One-time storage pad price for tier index 2 (#1) or 3 (#2). */
-export function getStorageTierCost(tierLevel: number): number {
-  const index = Math.min(
-    buildingsConfig.storage.tierCosts.length - 1,
-    Math.max(0, Math.round(tierLevel) - 1),
-  );
+/** Bread stock capacity: base 8 + 4 per bread-storage tier. */
+export function getBreadCapacity(purchases: PurchaseLevels): number {
   return (
-    buildingsConfig.storage.tierCosts[index] ??
-    buildingsConfig.storage.tierCosts[0]
+    productionConfig.breadCapacity +
+    buildingsConfig.storage.breadCapacityPerTier * purchases['bread-storage']
   );
-}
-
-export function getBreadCapacity(
-  buildings: Pick<BuildingsState, 'breadStorage1' | 'breadStorage2'>,
-): number {
-  const extra =
-    buildingsConfig.storage.breadCapacityPerTier *
-    (Number(buildings.breadStorage1) + Number(buildings.breadStorage2));
-  return productionConfig.breadCapacity + extra;
 }
 
 export function getTrashCapacity(level: number): number {
@@ -214,7 +145,7 @@ export function getSiloPadPosition(): Vec2 {
 }
 
 /** Flat base-only truck prices (no market/kitchen/worker multipliers). */
-export function getPickupTruckPrices(_upgrades?: UpgradeLevels): {
+export function getPickupTruckPrices(): {
   raw: number;
   cooked: number;
 } {
@@ -238,35 +169,11 @@ export function getWheatClumpPositions(): Vec2[] {
   return positions;
 }
 
-/**
- * Cost of the next level of an upgrade track. Tracks with explicit per-level
- * costs (silo capacity: 27, 65) use their table; the rest follow the geometric
- * growth base.
- */
-export function getUpgradeCost(id: UpgradeId, currentLevel: number): number {
-  const definition = UPGRADE_DEFINITIONS[id];
-  if (definition.costs) {
-    const index = Math.max(0, Math.round(currentLevel) - 1);
-    return (
-      definition.costs[index] ??
-      definition.costs[definition.costs.length - 1] ??
-      definition.baseCost
-    );
-  }
-  return Math.round(
-    definition.baseCost *
-      definition.costGrowth ** Math.max(0, currentLevel - 1),
-  );
-}
-
-export function getDerivedStats(upgrades: UpgradeLevels): DerivedStats {
-  const { kitchen, coldCellar, coop, silo, harvester, trash } = upgrades;
-  const coldCellarLevel = Math.max(0, coldCellar - 1);
+export function getDerivedStats(purchases: PurchaseLevels): DerivedStats {
+  const kitchen = Math.max(1, Math.floor(purchases.kitchen));
+  const coldCellarLevel = Math.max(0, Math.floor(purchases['cold-cellar']) - 1);
   const kitchenSpeed =
     1 + buildingsConfig.kitchen.cookDurationPerLevel * (kitchen - 1);
-  void coop;
-  void silo;
-  void harvester;
 
   return {
     // Worker capacity/speed are fixed (the worker upgrade track is removed).
@@ -318,33 +225,25 @@ export function getDerivedStats(upgrades: UpgradeLevels): DerivedStats {
     // Bakery and dairy batch sizes are base-only in the new economy.
     bakeryBatch: 0,
     dairyBatch: 0,
-    breadCapacity: productionConfig.breadCapacity,
+    breadCapacity: getBreadCapacity(purchases),
     milkCapacity: buildingsConfig.dairy.productCapacity,
-    trashCapacity: getTrashCapacity(trash),
+    trashCapacity: getTrashCapacity(purchases.trash),
   };
 }
 
 /**
- * Applies one-level building bonuses (well, storage tiers) that depend on
- * buildings state rather than upgrade tracks. Purely additive over the
- * upgrade-derived base values.
+ * Applies the well bonus on top of the base stats. Storage capacity tracks
+ * (`egg-storage`, `bread-storage`, `milk-storage`) feed their own capacity
+ * helpers directly, and the cold-cellar reduction is already part of
+ * `getDerivedStats` because its build and upgrade levels share one track.
  */
 export function getDerivedStatsForState(
-  state: Pick<GameState, 'upgrades' | 'buildings'>,
+  state: Pick<GameState, 'purchases'>,
 ): DerivedStats {
-  const base = getDerivedStats(state.upgrades);
-  const { buildings } = state;
-  const well = buildings.wellBuilt;
-  const coldCellarBuilt = buildings.coldCellar;
-  const coldCellarLevel = Math.max(0, state.upgrades.coldCellar - 1);
+  const base = getDerivedStats(state.purchases);
+  const well = state.purchases.well >= 1;
   return {
     ...base,
-    rotMultiplier: coldCellarBuilt
-      ? base.rotMultiplier
-      : Math.max(
-          economyConfig.rot.minMultiplier,
-          1 - economyConfig.rot.coldCellarReductionPerLevel * coldCellarLevel,
-        ),
     wheatRegrowSeconds: well
       ? base.wheatRegrowSeconds * farmConfig.well.regrowMultiplier
       : base.wheatRegrowSeconds,
@@ -354,15 +253,13 @@ export function getDerivedStatsForState(
     handPickSeconds: well
       ? base.handPickSeconds * farmConfig.well.handPickMultiplier
       : base.handPickSeconds,
-    breadCapacity: getBreadCapacity(buildings),
-    milkCapacity: getMilkStorageCapacity(buildings),
-    trashCapacity: getTrashCapacity(state.upgrades.trash),
+    breadCapacity: getBreadCapacity(state.purchases),
+    milkCapacity: getMilkStorageCapacity(state.purchases),
   };
 }
 
 /** Crew carrying capacity for a role; harvesters get a larger bin. */
 export function getEmployeeCarryCapacity(
-  _upgrades: UpgradeLevels,
   id: AutomationId | 'harvester',
 ): number {
   return id === 'harvester'
@@ -371,8 +268,8 @@ export function getEmployeeCarryCapacity(
     : simulationConfig.employees.baseCapacity;
 }
 
-export function hasBarn(state: Pick<GameState, 'buildings'>): boolean {
-  return state.buildings.barnBuilt;
+export function hasBarn(state: Pick<GameState, 'purchases'>): boolean {
+  return state.purchases.barn >= 1;
 }
 
 export function getAutomationRequirementProgress(

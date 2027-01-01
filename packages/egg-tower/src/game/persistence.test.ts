@@ -25,12 +25,12 @@ describe('egg tower persistence', () => {
       const parsed = parseSavedState({
         version: persistenceConfig.saveVersion,
         coins: -50,
-        upgrades: { kitchen: 3, coop: 'x', silo: 0 },
+        purchases: { kitchen: 3, 'chicken-area': 'x', silo: 0 },
       });
 
       expect(parsed.coins).toBe(-50);
-      expect(parsed.upgrades).toEqual({
-        ...initial.upgrades,
+      expect(parsed.purchases).toEqual({
+        ...initial.purchases,
         kitchen: 3,
       });
       expect(parsed.coops).toHaveLength(initial.coops.length);
@@ -55,13 +55,12 @@ describe('egg tower persistence', () => {
       const base = serialized(createInitialState());
       const parsed = parseSavedState({
         ...base,
-        dataCenterLevel: 3,
+        purchases: { ...base.purchases, 'data-center': 3 },
       });
-      expect(parsed.dataCenterLevel).toBe(3);
-      // The legacy skyscraperLevel key is no longer read in v6.
-      const { dataCenterLevel: _ignored, ...legacyBase } = base;
-      const legacy = { ...legacyBase, skyscraperLevel: 3 };
-      expect(parseSavedState(legacy).dataCenterLevel).toBe(0);
+      expect(parsed.purchases['data-center']).toBe(3);
+      // The legacy skyscraperLevel key is no longer read.
+      const legacy = { ...base, skyscraperLevel: 3 };
+      expect(parseSavedState(legacy).purchases['data-center']).toBe(0);
     }
   });
 
@@ -73,7 +72,7 @@ describe('egg tower persistence', () => {
         coins: 42.5,
         elapsed: 12.5,
         worker: { ...base.worker, x: 1.5, z: -2.5, facing: 0.4 },
-        upgrades: { ...base.upgrades, kitchen: 3, coop: 2 },
+        purchases: { ...base.purchases, kitchen: 3, 'chicken-area': 2 },
         loans: [
           {
             id: 'medium' as const,
@@ -118,7 +117,7 @@ describe('egg tower persistence', () => {
         x: base.worker.x,
         z: base.worker.z,
       });
-      expect(loaded.upgrades).toEqual(state.upgrades);
+      expect(loaded.purchases).toEqual(state.purchases);
       expect(loaded.loans).toEqual(state.loans);
       expect(loaded.accounting).toEqual(state.accounting);
       expect(loaded.stats).toEqual(state.stats);
@@ -174,6 +173,7 @@ describe('egg tower persistence', () => {
         automation: Record<string, unknown>;
         employees: Record<string, Record<string, unknown>>;
         purchaseBanks: Record<string, number>;
+        purchases: Record<string, unknown>;
       };
       raw.coops[0] = {
         ...raw.coops[0],
@@ -181,8 +181,8 @@ describe('egg tower persistence', () => {
         hens: 99,
         bank: 123.45,
       };
-      raw.buildings.chickenArea = true;
-      raw.buildings.eggStorage1 = true;
+      raw.purchases['chicken-area'] = 1;
+      raw.purchases['egg-storage'] = 1;
       raw.kitchen = { raw: 999, cooked: 999, cookTimer: 0 };
       raw.market = {
         ...raw.market,
@@ -239,7 +239,7 @@ describe('egg tower persistence', () => {
 
       const parsed = parseSavedState(raw);
 
-      expect(parsed.buildings.chickenArea).toBe(false);
+      expect(parsed.purchases['chicken-area']).toBe(0);
       expect(parsed.coops[0]?.unlocked).toBe(false);
       expect(parsed.coops[0]?.hens).toBe(3);
     }
@@ -449,13 +449,10 @@ describe('egg tower persistence', () => {
       const base = serialized(createInitialState());
       const parsed = parseSavedState({
         ...base,
-        buildings: {
-          ...base.buildings,
-          silo: { built: false, wheat: 4, level: 1, bank: 7 },
-        },
+        purchases: { ...base.purchases, silo: 1 },
+        buildings: { ...base.buildings, silo: { wheat: 4 } },
       });
-      expect(parsed.buildings.silo.built).toBe(true);
-      expect(parsed.buildings.silo.level).toBe(1);
+      expect(parsed.purchases.silo).toBe(1);
       expect(parsed.buildings.silo.wheat).toBe(4);
     }
     {
@@ -469,59 +466,53 @@ describe('egg tower persistence', () => {
           cat: true,
           harvester: true,
         },
-        buildings: {
-          ...base.buildings,
-          barnBuilt: true,
-          coldCellar: true,
-          wellBuilt: true,
-          dogHouseBuilt: true,
-          pierBuilt: true,
-          eggStorage1: true,
-          breadStorage2: true,
-          milkStorage1: true,
-          trash: { level: 2, units: 99 },
-        },
-        upgrades: {
-          ...base.upgrades,
+        purchases: {
+          ...base.purchases,
+          barn: 1,
+          'cold-cellar': 1,
+          well: 1,
+          'dog-house': 1,
+          pier: 1,
+          'egg-storage': 1,
+          'bread-storage': 2,
+          'milk-storage': 1,
           trash: 2,
           harvester: 2,
-          coop: 3,
+          'chicken-area': 3,
         },
+        buildings: { ...base.buildings, trash: { units: 99 } },
       };
 
       const parsed = parseSavedState(raw);
 
       expect(parsed.requestTruckCooldown).toBe(12.5);
-      expect(parsed.buildings.coldCellar).toBe(true);
-      expect(parsed.buildings.wellBuilt).toBe(true);
-      expect(parsed.buildings.dogHouseBuilt).toBe(true);
-      expect(parsed.buildings.pierBuilt).toBe(true);
-      expect(parsed.buildings.eggStorage1).toBe(true);
-      expect(parsed.buildings.breadStorage2).toBe(true);
-      expect(parsed.buildings.milkStorage1).toBe(true);
-      expect(parsed.buildings.trash.level).toBe(2);
+      expect(parsed.purchases['cold-cellar']).toBe(1);
+      expect(parsed.purchases.well).toBe(1);
+      expect(parsed.purchases['dog-house']).toBe(1);
+      expect(parsed.purchases.pier).toBe(1);
+      expect(parsed.purchases['egg-storage']).toBe(1);
+      expect(parsed.purchases['bread-storage']).toBe(2);
+      expect(parsed.purchases['milk-storage']).toBe(1);
+      expect(parsed.purchases.trash).toBe(2);
       // Units clamp to the upgrade-track capacity, not the stale bin level.
       expect(parsed.buildings.trash.units).toBe(getTrashCapacity(2));
       expect(parsed.automation.feeder).toBe(true);
       expect(parsed.automation.cat).toBe(true);
       expect(parsed.automation.harvester).toBe(true);
-      expect(parsed.upgrades.trash).toBe(2);
-      expect(parsed.upgrades.harvester).toBe(2);
-      expect(parsed.upgrades.coop).toBe(3);
+      expect(parsed.purchases.trash).toBe(2);
+      // The harvester is a single owned level; edited saves clamp to 1.
+      expect(parsed.purchases.harvester).toBe(1);
+      expect(parsed.purchases['chicken-area']).toBe(3);
     }
     {
       const base = serialized(createInitialState());
       const parsed = parseSavedState({
         ...base,
         pondFeed: { elapsed: 0.4, cooldown: 999 },
-        buildings: {
-          ...base.buildings,
-          pondDuck: true,
-          pondFish: true,
-        },
+        purchases: { ...base.purchases, duck: 1, fish: 1 },
       });
-      expect(parsed.buildings.pondDuck).toBe(true);
-      expect(parsed.buildings.pondFish).toBe(true);
+      expect(parsed.purchases.duck).toBe(1);
+      expect(parsed.purchases.fish).toBe(1);
       expect(parsed.pondFeed.elapsed).toBe(0.4);
       // The cooldown clamps to its configured maximum.
       expect(parsed.pondFeed.cooldown).toBeLessThanOrEqual(3);
@@ -529,19 +520,17 @@ describe('egg tower persistence', () => {
       // Older saves have neither field; both default to "not stocked / ready".
       const legacy = parseSavedState({ ...base, pondFeed: undefined });
       expect(legacy.pondFeed).toEqual({ elapsed: 0, cooldown: 0 });
-      expect(legacy.buildings.pondDuck).toBe(false);
-      expect(legacy.buildings.pondFish).toBe(false);
+      expect(legacy.purchases.duck).toBe(0);
+      expect(legacy.purchases.fish).toBe(0);
     }
     {
       const base = serialized(createInitialState());
       const parsed = parseSavedState({
         ...base,
-        buildings: {
-          ...base.buildings,
-          trash: { level: 99, units: -3 },
-        },
+        purchases: { ...base.purchases, trash: 99 },
+        buildings: { ...base.buildings, trash: { units: -3 } },
       });
-      expect(parsed.buildings.trash.level).toBe(3);
+      expect(parsed.purchases.trash).toBe(3);
       expect(parsed.buildings.trash.units).toBe(0);
     }
     {
@@ -565,9 +554,10 @@ describe('egg tower persistence', () => {
         ...base,
         lamps: [true, false, true],
         marketingRemaining: 37,
+        purchases: { ...base.purchases, 'cattle-area': 1 },
         buildings: {
           ...base.buildings,
-          dairy: { ...base.buildings.dairy, built: true, cows: 9 },
+          dairy: { ...base.buildings.dairy, cows: 9 },
         },
       };
       const parsed = parseSavedState(raw);
@@ -840,14 +830,14 @@ describe('dog purchase persistence', () => {
     const base = serialized(createInitialState());
     const parsed = parseSavedState({
       ...base,
-      buildings: { ...base.buildings, dogHouseBuilt: true, dogBought: true },
+      purchases: { ...base.purchases, 'dog-house': 1, dog: 1 },
       dog: { ...base.dog, x: 5, z: 5, goal: 'dog-walk' },
     });
-    expect(parsed.buildings.dogHouseBuilt).toBe(true);
-    expect(parsed.buildings.dogBought).toBe(true);
+    expect(parsed.purchases['dog-house']).toBe(1);
+    expect(parsed.purchases.dog).toBe(1);
     expect(parsed.dog.goal).toBe('dog-sit');
     expect(parsed.dog.x).toBe(base.dog.x);
     expect(parsed.dog.z).toBe(base.dog.z);
-    expect(parseSavedState(base).buildings.dogBought).toBe(false);
+    expect(parseSavedState(base).purchases.dog).toBe(0);
   });
 });

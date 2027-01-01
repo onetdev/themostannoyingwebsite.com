@@ -36,7 +36,7 @@ export interface WheatHandPickStatus {
 export function getWheatHandPickStatus(
   state: GameState,
 ): WheatHandPickStatus | null {
-  if (state.buildings.scythe) {
+  if (state.purchases.scythe >= 1) {
     return null;
   }
   const { handPickTarget, handPickTimer } = state.worker;
@@ -46,7 +46,7 @@ export function getWheatHandPickStatus(
   if (handPickTarget >= state.buildings.wheatField.length) {
     return null;
   }
-  const derived = getDerivedStats(state.upgrades);
+  const derived = getDerivedStats(state.purchases);
   return {
     ratio: clamp01(handPickTimer / Math.max(derived.handPickSeconds, 0.01)),
     target: handPickTarget,
@@ -55,7 +55,7 @@ export function getWheatHandPickStatus(
 
 /** Cattle-area milk capacity from the cattle-area flag and milk-storage tiers. */
 function getDairyCapacityForState(state: GameState): number {
-  return getMilkStorageCapacity(state.buildings);
+  return getMilkStorageCapacity(state.purchases);
 }
 
 /**
@@ -65,7 +65,7 @@ function getDairyCapacityForState(state: GameState): number {
  */
 export function getDairyMilkingStatus(state: GameState): WorldBarStatus {
   const dairy = state.buildings.dairy;
-  if (!dairy.built) {
+  if (state.purchases['cattle-area'] < 1) {
     return IDLE;
   }
   if (dairy.milk >= getDairyCapacityForState(state)) {
@@ -76,7 +76,7 @@ export function getDairyMilkingStatus(state: GameState): WorldBarStatus {
     return IDLE;
   }
   const silo = state.buildings.silo;
-  if (!silo.built || silo.wheat <= 0) {
+  if (silo.wheat <= 0) {
     return IDLE;
   }
   const ratio = clamp01(
@@ -95,7 +95,7 @@ export interface ProcessingBarStatuses {
 }
 
 function getMillStatus(state: GameState, millDuration: number): WorldBarStatus {
-  if (!state.buildings.barnBuilt || !state.buildings.bakery) {
+  if (state.purchases.barn < 1 || state.purchases.bakery < 1) {
     return IDLE;
   }
   const kitchen = state.kitchen;
@@ -112,13 +112,13 @@ function getMillStatus(state: GameState, millDuration: number): WorldBarStatus {
 }
 
 function getBakeStatus(state: GameState, bakeDuration: number): WorldBarStatus {
-  if (!state.buildings.barnBuilt || !state.buildings.bakery) {
+  if (state.purchases.barn < 1 || state.purchases.bakery < 1) {
     return IDLE;
   }
   const kitchen = state.kitchen;
   if (
     kitchen.bread + kitchen.breadRotten >=
-    getBreadCapacity(state.buildings)
+    getBreadCapacity(state.purchases)
   ) {
     return { ratio: 1, state: 'full' };
   }
@@ -132,7 +132,7 @@ function getBakeStatus(state: GameState, bakeDuration: number): WorldBarStatus {
 }
 
 function getChurnStatus(state: GameState): WorldBarStatus {
-  if (!state.buildings.coldCellar) {
+  if (state.purchases['cold-cellar'] < 1) {
     return IDLE;
   }
   const kitchen = state.kitchen;
@@ -148,7 +148,7 @@ function getChurnStatus(state: GameState): WorldBarStatus {
       ? { ratio: 1, state: 'full' }
       : IDLE;
   }
-  const derived = getDerivedStats(state.upgrades);
+  const derived = getDerivedStats(state.purchases);
   const duration =
     recipe === 'cheese'
       ? derived.cheeseChurnDuration
@@ -163,7 +163,7 @@ function getChurnStatus(state: GameState): WorldBarStatus {
 export function getProcessingBarStatuses(
   state: GameState,
 ): ProcessingBarStatuses {
-  const derived = getDerivedStats(state.upgrades);
+  const derived = getDerivedStats(state.purchases);
   return {
     mill: getMillStatus(state, derived.millDuration),
     bake: getBakeStatus(state, derived.bakeDuration),

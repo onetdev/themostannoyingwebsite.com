@@ -2,10 +2,10 @@ import { buildingsConfig, economyConfig } from '#/config';
 
 /**
  * Every purchasable thing on the farm is a node in this registry. A node owns
- * a stored level in `state.purchases` (0 when unowned). Building + upgrade
- * pairs that are one concept (cold cellar, coop, silo, storage tiers, data
- * center stories, the barn kitchen) are a single track whose first level is
- * the build and later levels are the upgrades.
+ * a stored level in `state.purchases` (0 when unowned, 1 when built). Build
+ * and upgrade pairs that are one concept (cold cellar, coop, silo, storage
+ * tiers, data center stories) are a single track whose first level is the
+ * build and later levels are the upgrades.
  */
 export const PURCHASE_ORDER = [
   'barn',
@@ -22,6 +22,7 @@ export const PURCHASE_ORDER = [
   'milk-storage',
   'well',
   'dog-house',
+  'dog',
   'pier',
   'duck',
   'fish',
@@ -45,62 +46,65 @@ export interface PurchaseRequirement {
 }
 
 export interface PurchaseDefinition {
-  /** Stored levels are 0..maxLevel; level 1 is the build for a building. */
   maxLevel: number;
-  /** Cost of buying `level` (1-based), or undefined when not purchasable. */
-  costs: readonly number[];
+  /**
+   * `costs[currentLevel]` is the price of buying the next level. Entries for
+   * levels that are pre-built or never sold are undefined.
+   */
+  costs: readonly (number | undefined)[];
   requires: readonly PurchaseRequirement[];
 }
 
 const base = buildingsConfig.prices;
 const storageCosts = buildingsConfig.storage.tierCosts;
 
-/** Geometric cost curve helper: level 1 costs `baseCost`, each next * growth. */
-function curve(baseCost: number, growth: number, levels: number): number[] {
-  return Array.from({ length: levels }, (_, index) =>
-    Math.round(baseCost * growth ** index),
+/** Geometric cost curve starting at `level` (1-based): base, base*growth, ... */
+function curve(
+  firstCost: number,
+  growth: number,
+  levels: number,
+  startLevel = 0,
+): (number | undefined)[] {
+  const costs: (number | undefined)[] = Array.from(
+    { length: startLevel },
+    () => undefined,
   );
+  for (let i = 0; i < levels; i += 1) {
+    costs.push(Math.round(firstCost * growth ** i));
+  }
+  return costs;
 }
 
 export const PURCHASE_DEFINITIONS: Record<PurchaseId, PurchaseDefinition> = {
-  barn: {
-    maxLevel: 1,
-    costs: [base.barnPlot],
-    requires: [],
-  },
-  // The kitchen upgrades live on the barn; level 1 unlocks them.
+  barn: { maxLevel: 1, costs: [base.barnPlot], requires: [] },
+  // Kitchen upgrades live on the barn; level 1 is the free base kitchen.
   kitchen: {
     maxLevel: buildingsConfig.kitchen.maxLevel,
-    costs: curve(55, 1.9, buildingsConfig.kitchen.maxLevel),
+    costs: curve(55, 1.9, buildingsConfig.kitchen.maxLevel - 1, 1),
     requires: [{ node: 'barn', minLevel: 1 }],
   },
-  // Silo is pre-built at level 1 and upgraded from there (capacity 12/24/36).
+  // Silo is pre-built at level 1 and upgraded to level 2 and 3.
   silo: {
     maxLevel: buildingsConfig.silo.maxLevel,
-    costs: [
-      buildingsConfig.silo.upgradeCosts[0],
-      buildingsConfig.silo.upgradeCosts[1],
-    ],
+    costs: [undefined, ...buildingsConfig.silo.upgradeCosts],
     requires: [],
   },
   harvester: {
     maxLevel: 1,
-    costs: [320],
+    costs: curve(320, 1, 1),
     requires: [{ stat: 'wheatHarvested', target: 12 }],
   },
-  scythe: {
-    maxLevel: 1,
-    costs: [base.scythe],
-    requires: [],
-  },
+  scythe: { maxLevel: 1, costs: [base.scythe], requires: [] },
+  // Level 1 is the build (70); levels 2-3 are the cold-cellar upgrade track.
   'cold-cellar': {
     maxLevel: buildingsConfig.upgrades.newMaxLevel,
-    costs: curve(70, 1.65, buildingsConfig.upgrades.newMaxLevel),
+    costs: [base.coldCellar, ...curve(70, 1.65, 2)],
     requires: [{ node: 'barn', minLevel: 1 }],
   },
+  // Level 1 is the build (20); levels 2-3 are the coop upgrade track.
   'chicken-area': {
     maxLevel: buildingsConfig.upgrades.coopUpgradeMaxLevel,
-    costs: curve(20, 1.8, buildingsConfig.upgrades.coopUpgradeMaxLevel),
+    costs: [base.chickenArea, ...curve(40, 1.8, 2)],
     requires: [],
   },
   'egg-storage': {
@@ -128,55 +132,40 @@ export const PURCHASE_DEFINITIONS: Record<PurchaseId, PurchaseDefinition> = {
     costs: storageCosts.slice(0, 2),
     requires: [{ node: 'cattle-area', minLevel: 1 }],
   },
-  well: {
+  well: { maxLevel: 1, costs: [base.well], requires: [] },
+  'dog-house': { maxLevel: 1, costs: [base.dogHouse], requires: [] },
+  dog: {
     maxLevel: 1,
-    costs: [base.well],
-    requires: [],
+    costs: [base.dog],
+    requires: [{ node: 'dog-house', minLevel: 1 }],
   },
-  'dog-house': {
-    maxLevel: 1,
-    costs: [base.dogHouse],
-    requires: [],
-  },
-  pier: {
-    maxLevel: 1,
-    costs: [base.pier],
-    requires: [],
-  },
-  duck: {
-    maxLevel: 1,
-    costs: [base.duck],
-    requires: [],
-  },
-  fish: {
-    maxLevel: 1,
-    costs: [base.fish],
-    requires: [],
-  },
+  pier: { maxLevel: 1, costs: [base.pier], requires: [] },
+  duck: { maxLevel: 1, costs: [base.duck], requires: [] },
+  fish: { maxLevel: 1, costs: [base.fish], requires: [] },
   trash: {
     maxLevel: buildingsConfig.trash.maxLevel,
-    costs: curve(65, 1.8, buildingsConfig.trash.maxLevel),
+    costs: [undefined, ...curve(65, 1.8, 2)],
     requires: [],
   },
   'data-center': {
     maxLevel: economyConfig.dataCenter.maxLevel,
-    costs: Array.from({ length: economyConfig.dataCenter.maxLevel }, (_, i) =>
-      Math.round(
-        economyConfig.dataCenter.baseCost *
-          economyConfig.dataCenter.costGrowth ** i,
-      ),
+    costs: curve(
+      economyConfig.dataCenter.baseCost,
+      economyConfig.dataCenter.costGrowth,
+      economyConfig.dataCenter.maxLevel,
     ),
     requires: [{ loansPaidOff: true }],
   },
 };
 
 /**
- * Stored level at a fresh farm: silo and trash are pre-built at level 1, so
- * their first purchasable level is 2. Every other track starts unowned (0).
+ * Stored level at a fresh farm: silo and trash are pre-built at level 1 and
+ * the kitchen track starts at its free base level.
  */
 export const INITIAL_PURCHASE_LEVELS: Partial<Record<PurchaseId, number>> = {
   silo: 1,
   trash: 1,
+  kitchen: 1,
 };
 
 export type PurchaseLevels = Record<PurchaseId, number>;
@@ -202,5 +191,6 @@ export function getPurchaseCost(
   if (currentLevel >= definition.maxLevel) {
     return null;
   }
-  return definition.costs[currentLevel] ?? definition.costs.at(-1) ?? null;
+  const cost = definition.costs[currentLevel];
+  return cost ?? null;
 }

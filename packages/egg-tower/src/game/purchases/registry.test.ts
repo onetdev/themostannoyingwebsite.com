@@ -21,20 +21,22 @@ function stateWith(
 }
 
 describe('purchase registry', () => {
-  it('starts the silo and trash pre-built and everything else unowned', () => {
+  it('starts the silo, trash and kitchen tracks at their base level', () => {
     const purchases = createDefaultPurchases();
     expect(purchases.silo).toBe(1);
     expect(purchases.trash).toBe(1);
+    expect(purchases.kitchen).toBe(1);
     for (const id of PURCHASE_ORDER) {
-      if (id === 'silo' || id === 'trash') continue;
+      if (id === 'silo' || id === 'trash' || id === 'kitchen') continue;
       expect(purchases[id]).toBe(0);
     }
   });
 
-  it('gives every track a finite cost for every level below max', () => {
+  it('prices every purchasable level and returns null when maxed', () => {
     for (const id of PURCHASE_ORDER) {
       const max = getPurchaseMaxLevel(id);
-      for (let level = 0; level < max; level += 1) {
+      const initial = createDefaultPurchases()[id];
+      for (let level = initial; level < max; level += 1) {
         expect(getPurchaseCost(id, level)).toBeGreaterThan(0);
       }
       expect(getPurchaseCost(id, max)).toBeNull();
@@ -43,7 +45,6 @@ describe('purchase registry', () => {
 
   it('gates children on their parent build', () => {
     const fresh = createInitialState();
-    expect(isPurchaseUnlocked(fresh, 'kitchen')).toBe(false);
     expect(isPurchaseUnlocked(fresh, 'cold-cellar')).toBe(false);
     expect(isPurchaseUnlocked(fresh, 'bakery')).toBe(false);
     const withBarn = stateWith({ barn: 1 });
@@ -81,9 +82,9 @@ describe('purchase registry', () => {
       'data-center': 99,
     });
     expect(read.barn).toBe(1);
-    // The silo is pre-built, so a save cannot drop it below its initial level.
+    // Pre-built tracks cannot be dropped below their starting level.
     expect(read.silo).toBe(1);
-    expect(read.kitchen).toBe(0);
+    expect(read.kitchen).toBe(1);
     expect(read['data-center']).toBe(5);
     expect(read.bakery).toBe(0);
   });

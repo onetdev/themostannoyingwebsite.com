@@ -15,7 +15,7 @@ import {
 function withBarn(state: GameState): GameState {
   return {
     ...state,
-    buildings: { ...state.buildings, barnBuilt: true },
+    purchases: { ...state.purchases, barn: 1 },
   };
 }
 

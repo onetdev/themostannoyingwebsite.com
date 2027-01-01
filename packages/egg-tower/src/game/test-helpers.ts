@@ -1,4 +1,5 @@
 import { clockConfig, economyConfig } from '#/config';
+import type { PurchaseId } from './purchases';
 import { stepSimulation } from './sim/simulation';
 import { getPurchaseStations } from './stations/index';
 import type { GameInput, GameState, Vec2 } from './types';
@@ -36,10 +37,7 @@ export function place(state: GameState, point: Vec2): GameState {
 export function withChickenArea(state: GameState, hens = 2): GameState {
   return {
     ...state,
-    buildings: {
-      ...state.buildings,
-      chickenArea: true,
-    },
+    purchases: { ...state.purchases, 'chicken-area': 1 },
     coops: state.coops.map((coop, index) =>
       index === 0
         ? { ...coop, unlocked: true, hens, eggs: coop.eggs > 0 ? coop.eggs : 1 }
@@ -50,14 +48,23 @@ export function withChickenArea(state: GameState, hens = 2): GameState {
 
 /** Builds the barn and silo with a small wheat reserve for tests that need them. */
 export function withBarn(state: GameState, wheat = 20): GameState {
+  const withArea = withChickenArea(state);
   return {
-    ...withChickenArea(state),
+    ...withArea,
+    purchases: { ...withArea.purchases, barn: 1 },
     buildings: {
-      ...withChickenArea(state).buildings,
-      barnBuilt: true,
-      silo: { ...state.buildings.silo, built: true, wheat },
+      ...withArea.buildings,
+      silo: { ...withArea.buildings.silo, wheat },
     },
   };
+}
+
+/** Returns `state` with each listed purchase track raised to the given level. */
+export function withPurchases(
+  state: GameState,
+  levels: Partial<Record<PurchaseId, number>>,
+): GameState {
+  return { ...state, purchases: { ...state.purchases, ...levels } };
 }
 
 /** Stands on a station's pad with enough cash to buy it and steps until bought. */

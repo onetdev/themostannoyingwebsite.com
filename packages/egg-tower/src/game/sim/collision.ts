@@ -22,10 +22,10 @@ import {
 import { TILE_PLACEMENTS } from '#/game/layout/tile-map';
 import { LAMP_POSTS } from '#/game/progression';
 import type {
-  BuildingsState,
   CoopState,
   GameState,
   PickupTruckState,
+  PurchaseLevels,
   Vec2,
 } from '#/game/types';
 
@@ -226,11 +226,7 @@ export function getTruckObstacle(
 // biome-ignore lint/complexity/useMaxParams: signature is shared by collision consumers across lanes
 export function getActiveObstacles(
   coops: readonly CoopFootprintSource[],
-  dataCenterLevel = 0,
-  buildings?: Pick<
-    BuildingsState,
-    'barnBuilt' | 'silo' | 'dairy' | 'bakery' | 'wellBuilt' | 'pierBuilt'
-  >,
+  purchases?: PurchaseLevels,
   truck?: Pick<PickupTruckState, 'phase' | 'x' | 'z'>,
   lamps: readonly boolean[] = [],
 ): RectObstacle[] {
@@ -252,25 +248,25 @@ export function getActiveObstacles(
 
   // The barn footprint only blocks movement once the barn is actually built;
   // the unpurchased plot is just a flat ground pad.
-  if (buildings?.barnBuilt) {
+  if (purchases && purchases.barn >= 1) {
     obstacles.push(obstacleFromCollider('kitchen', BARN_COLLIDER));
   }
 
-  if (buildings?.silo.built) {
+  if (!purchases || purchases.silo >= 1) {
     obstacles.push(obstacleFromCollider('silo', SILO_COLLIDER));
   }
 
   // The cattle area shares the barn's requirement: its fenced yard only
   // exists once both the barn and the cattle area are built.
-  if (buildings?.dairy.built && buildings.barnBuilt) {
+  if (purchases && purchases['cattle-area'] >= 1 && purchases.barn >= 1) {
     addFenceObstacles(obstacles, 'cattle-fence', CATTLE_YARD_FENCE_RUNS);
   }
 
-  if (buildings?.bakery) {
+  if (purchases && purchases.bakery >= 1) {
     obstacles.push(obstacleFromCollider('bakery', BAKERY_COLLIDER));
   }
 
-  if (buildings?.wellBuilt) {
+  if (purchases && purchases.well >= 1) {
     obstacles.push(obstacleFromCollider('well', WELL_COLLIDER));
   }
 
@@ -280,7 +276,7 @@ export function getActiveObstacles(
   // The single sales stand is always present on the farm and blocks movement.
   obstacles.push(obstacleFromCollider('stand', STAND_COLLIDER));
 
-  if (dataCenterLevel > 0) {
+  if (purchases && purchases['data-center'] >= 1) {
     obstacles.push(obstacleFromCollider('data-center', DATA_CENTER_COLLIDER));
   }
 
@@ -288,7 +284,7 @@ export function getActiveObstacles(
 
   // The pond is water. The pier overlays 1 bank tile + 3 pond tiles and is
   // walkable only while built, so carve it out of the pond footprint then.
-  if (buildings?.pierBuilt) {
+  if (purchases && purchases.pier >= 1) {
     const pier = tileRectToWorld(TILE_PLACEMENTS.pier);
     subtractRect(POND_COLLIDER, pier).forEach((piece, index) => {
       obstacles.push({ id: `pond-${index}`, ...piece });
@@ -389,16 +385,15 @@ export function resolveWorkerPosition(
 }
 
 export function resolveWorkerPositionForState(
-  state: Pick<GameState, 'coops' | 'buildings'> &
-    Partial<Pick<GameState, 'dataCenterLevel' | 'truck' | 'lamps'>>,
+  state: Pick<GameState, 'coops' | 'purchases'> &
+    Partial<Pick<GameState, 'truck' | 'lamps'>>,
   point: Vec2,
 ): Vec2 {
   return resolveWorkerPosition(
     point,
     getActiveObstacles(
       state.coops,
-      state.dataCenterLevel ?? 0,
-      state.buildings,
+      state.purchases,
       state.truck,
       state.lamps ?? [],
     ),

@@ -11,12 +11,29 @@ jest.mock('use-intl', () => ({
     values ? `${key}:${JSON.stringify(values)}` : key,
 }));
 
-function renderPanel(state: GameState, onRefundPad?: (id: string) => void) {
-  return render(<BuildingsPanel state={state} onRefundPad={onRefundPad} />);
+function renderPanel(
+  state: GameState,
+  onRefundPad?: (id: string) => void,
+  onBuyStation: (id: string) => void = () => {},
+) {
+  return render(
+    <BuildingsPanel
+      state={state}
+      onBuyStation={onBuyStation}
+      onRefundPad={onRefundPad}
+    />,
+  );
 }
 
-describe('BuildingsPanel v5', () => {
-  it('renders farm rows with inline upgrade chips and the data center in structures', () => {
+function purchases(
+  base: GameState,
+  levels: Partial<GameState['purchases']>,
+): GameState {
+  return { ...base, purchases: { ...base.purchases, ...levels } };
+}
+
+describe('BuildingsPanel', () => {
+  it('renders one card per purchase track, with the level pill', () => {
     renderPanel(createInitialState());
 
     expect(screen.getByTestId('egg-tower-barn')).toBeInTheDocument();
@@ -25,14 +42,20 @@ describe('BuildingsPanel v5', () => {
     expect(screen.getByTestId('egg-tower-plot-0')).toBeInTheDocument();
     expect(screen.getByTestId('egg-tower-cows-panel')).toBeInTheDocument();
     expect(screen.getByTestId('egg-tower-bakery')).toBeInTheDocument();
+
+    // The level pill is shown next to the title for multi-level tracks.
+    expect(screen.getByTestId('egg-tower-silo')).toHaveTextContent(
+      'upgrades.level:{"level":1,"max":3}',
+    );
+    // Child tracks render as nested chips on their parent card.
     expect(
-      screen.getByTestId('egg-tower-chip-silo-capacity'),
+      screen.getByTestId('egg-tower-barn-child-kitchen'),
     ).toBeInTheDocument();
     expect(
-      screen.getByTestId('egg-tower-chip-silo-harvester'),
+      screen.getByTestId('egg-tower-silo-child-harvester'),
     ).toBeInTheDocument();
 
-    // Details are collapsed by default.
+    // Details are collapsed by default and the gate reason appears expanded.
     expect(screen.queryByTestId('egg-tower-barn-details')).toBeNull();
     fireEvent.click(screen.getByTestId('egg-tower-barn-details-toggle'));
     expect(screen.getByTestId('egg-tower-barn-details')).toBeInTheDocument();
@@ -45,7 +68,7 @@ describe('BuildingsPanel v5', () => {
     expect(screen.getByTestId('egg-tower-fish')).toBeInTheDocument();
     expect(screen.getByTestId('egg-tower-trash-panel')).toBeInTheDocument();
     expect(screen.getByTestId('egg-tower-datacenter')).toHaveTextContent(
-      'buildings.datacenter',
+      'purchases.data-center.title',
     );
     expect(screen.getByTestId('egg-tower-datacenter')).toHaveTextContent(
       'upgrades.level',
@@ -53,13 +76,7 @@ describe('BuildingsPanel v5', () => {
   });
 
   it('sorts purchasable rows before locked and completed ones', () => {
-    const state: GameState = {
-      ...createInitialState(),
-      buildings: {
-        ...createInitialState().buildings,
-        barnBuilt: true,
-      },
-    };
+    const state = purchases(createInitialState(), { barn: 1 });
     renderPanel(state);
     const ids = [
       'egg-tower-barn',
@@ -80,29 +97,36 @@ describe('BuildingsPanel v5', () => {
     expect([...ranks].sort((a, b) => a - b)).toEqual(ranks);
   });
 
-  it('shows whole numbers for stock stats and lamp names', () => {
+  it('shows the next-level effect delta and gate reason', () => {
     const base = createInitialState();
-    const state: GameState = {
-      ...base,
-      buildings: {
-        ...base.buildings,
-        barnBuilt: true,
-        coldCellar: true,
-        silo: { ...base.buildings.silo, wheat: 8.6327, level: 3 },
-        dairy: { ...base.buildings.dairy, built: true, cows: 2, milk: 3 },
-      },
-      upgrades: { ...base.upgrades, silo: 3 },
-      kitchen: { ...base.kitchen, milk: 4.5, cheese: 2.25, cheeseRotten: 1.1 },
-    };
+    const state = purchases(base, { barn: 1 });
     renderPanel(state);
+    // Silo Lv 1 -> Lv 2 raises capacity to 24.
     expect(screen.getByTestId('egg-tower-silo')).toHaveTextContent(
-      'upgrades.silo.label',
+      'purchases.nextEffect:{"effect":"24"}',
     );
-    expect(screen.getByTestId('egg-tower-silo').textContent).toContain(
-      '8 / 36',
+
+    // The cold cellar is unlocked by the barn; expand to see its buy action.
+    fireEvent.click(screen.getByTestId('egg-tower-cold-cellar-details-toggle'));
+    expect(screen.getByTestId('egg-tower-buy-cold-cellar')).toBeInTheDocument();
+  });
+
+  it('shows the gate reason instead of a buy button for locked tracks', () => {
+    renderPanel(createInitialState());
+    fireEvent.click(screen.getByTestId('egg-tower-cold-cellar-details-toggle'));
+    expect(screen.getByTestId('egg-tower-cold-cellar-gate')).toHaveTextContent(
+      'purchases.requires.barn',
     );
-    expect(screen.getByTestId('egg-tower-cows-panel')).toHaveTextContent(
-      'buildings.cows:{"count":2,"max":4}',
+    expect(screen.queryByTestId('egg-tower-buy-cold-cellar')).toBeNull();
+  });
+
+  it('shows the trash level and lamp names', () => {
+    const base = createInitialState();
+    const state = purchases(base, { trash: 3 });
+    renderPanel(state);
+    fireEvent.click(screen.getByTestId('egg-tower-buildings-tab-structures'));
+    expect(screen.getByTestId('egg-tower-trash-panel')).toHaveTextContent(
+      'upgrades.level:{"level":3,"max":3}',
     );
     fireEvent.click(screen.getByTestId('egg-tower-buildings-tab-extras'));
     expect(screen.getByTestId('egg-tower-lamp-0')).toHaveTextContent(
@@ -113,53 +137,38 @@ describe('BuildingsPanel v5', () => {
     );
   });
 
-  it('shows cows and capacity in the cattle-area section', () => {
-    const base = createInitialState();
-    const state = {
-      ...base,
-      buildings: {
-        ...base.buildings,
-        dairy: { ...base.buildings.dairy, built: true, cows: 2 },
-      },
-    };
-    renderPanel(state);
-
-    expect(screen.getByTestId('egg-tower-cows-panel')).toHaveTextContent(
-      'buildings.cows',
-    );
-    expect(
-      screen.getByTestId('egg-tower-chip-milk-storage-1'),
-    ).toBeInTheDocument();
-  });
-
   it('renders refund buttons for partially banked pads only when wired', () => {
     const base = createInitialState();
-    const state = {
-      ...base,
+    const state = purchases(base, { barn: 1 });
+    const banked: GameState = {
+      ...state,
       purchaseBanks: {
-        'upgrade-harvester': 12,
+        silo: 12,
         'lamp-0': 20,
-        'well-irrigation': 15,
-        'egg-storage-1': 9,
+        well: 15,
+        'egg-storage': 9,
       },
-      buildings: { ...base.buildings, chickenArea: true },
     };
     const onRefundPad = jest.fn();
-    const { rerender } = renderPanel(state);
-    expect(
-      screen.queryByTestId('egg-tower-refund-upgrade-harvester'),
-    ).toBeNull();
+    const { rerender } = renderPanel(banked);
+    fireEvent.click(screen.getByTestId('egg-tower-silo-details-toggle'));
+    expect(screen.queryByTestId('egg-tower-silo-refund')).toBeNull();
 
-    rerender(<BuildingsPanel state={state} onRefundPad={onRefundPad} />);
-    // Refunds live in the collapsed details; expand each card.
+    // Same expanded card, now wired: the refund button appears in place.
+    rerender(
+      <BuildingsPanel
+        state={banked}
+        onBuyStation={() => {}}
+        onRefundPad={onRefundPad}
+      />,
+    );
+    fireEvent.click(screen.getByTestId('egg-tower-silo-refund'));
+    expect(onRefundPad).toHaveBeenCalledWith('silo');
+
     fireEvent.click(screen.getByTestId('egg-tower-buildings-tab-structures'));
     fireEvent.click(screen.getByTestId('egg-tower-well-details-toggle'));
-    fireEvent.click(screen.getByTestId('egg-tower-refund-well-irrigation'));
-    expect(onRefundPad).toHaveBeenCalledWith('well-irrigation');
-
-    fireEvent.click(screen.getByTestId('egg-tower-buildings-tab-extras'));
-    fireEvent.click(screen.getByTestId('egg-tower-lamp-0-details-toggle'));
-    fireEvent.click(screen.getByTestId('egg-tower-refund-lamp-0'));
-    expect(onRefundPad).toHaveBeenCalledWith('lamp-0');
+    fireEvent.click(screen.getByTestId('egg-tower-well-refund'));
+    expect(onRefundPad).toHaveBeenCalledWith('well');
+    expect(onRefundPad).toHaveBeenCalledTimes(2);
   });
 });

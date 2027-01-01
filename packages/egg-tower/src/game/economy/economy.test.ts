@@ -1,10 +1,11 @@
 import { economyConfig } from '#/config';
+import type { PurchaseLevels } from '#/game';
 import { getDerivedStats } from '#/game/derived-stats';
 import { createInitialState } from '#/game/sim/create-state';
 import { getStationBank, refundPurchasePad } from '#/game/station-purchases';
 import { getPurchaseStations } from '#/game/stations/index';
 import { place, stepMany } from '#/game/test-helpers';
-import type { ProductId, UpgradeLevels } from '#/game/types';
+import type { ProductId } from '#/game/types';
 import {
   applySaleProceeds,
   getDataCenterPriceMultiplier,
@@ -13,15 +14,16 @@ import {
 } from './economy';
 
 /** Full upgrade tracks: nothing here may raise a base-only sale price. */
-function fullyUpgradedState(overrides: Partial<UpgradeLevels> = {}) {
+function fullyUpgradedState(overrides: Partial<PurchaseLevels> = {}) {
   return {
     ...createInitialState(),
-    upgrades: {
+    purchases: {
+      ...createInitialState().purchases,
       kitchen: 3,
-      coldCellar: 3,
-      coop: 3,
+      'cold-cellar': 3,
+      'chicken-area': 3,
       silo: 3,
-      harvester: 3,
+      harvester: 1,
       trash: 3,
       ...overrides,
     },
@@ -30,7 +32,7 @@ function fullyUpgradedState(overrides: Partial<UpgradeLevels> = {}) {
 
 describe('product sale prices', () => {
   it('uses the L00 base-only price table', () => {
-    const derived = getDerivedStats(createInitialState().upgrades);
+    const derived = getDerivedStats(createInitialState().purchases);
     const prices: Record<string, number> = {
       rawEgg: 3,
       cookedEgg: 7,
@@ -47,15 +49,15 @@ describe('product sale prices', () => {
 
 describe('purchase bank rate', () => {
   it('stays flat at $12/s for every upgrade level (no worker-level term)', () => {
-    const base = getDerivedStats(createInitialState().upgrades);
-    const upgraded = getDerivedStats(fullyUpgradedState().upgrades);
+    const base = getDerivedStats(createInitialState().purchases);
+    const upgraded = getDerivedStats(fullyUpgradedState().purchases);
     expect(base.purchaseBankRate).toBe(12);
     expect(upgraded.purchaseBankRate).toBe(12);
   });
 
   it('applies the documented ramp on top of the flat base rate', () => {
     const rate = getDerivedStats(
-      createInitialState().upgrades,
+      createInitialState().purchases,
     ).purchaseBankRate;
     expect(rate * getPurchaseBankRampMultiplier(0)).toBe(12);
     expect(rate * getPurchaseBankRampMultiplier(2)).toBeCloseTo(18, 5);
@@ -77,7 +79,10 @@ describe('data center sale multiplier', () => {
   it('boosts sale proceeds by the data center multiplier', () => {
     const plain = createInitialState();
     plain.loans = [];
-    const tower = { ...plain, dataCenterLevel: 5 };
+    const tower = {
+      ...plain,
+      purchases: { ...plain.purchases, 'data-center': 5 },
+    };
     const plainProceeds = applySaleProceeds(plain, 10);
     const towerProceeds = applySaleProceeds(tower, 10);
     expect(plainProceeds.gross).toBe(10);
@@ -139,6 +144,8 @@ describe('sale proceeds and loan garnish', () => {
 
 describe('purchase banking on new station ids', () => {
   const PAD_ID = 'upgrade-trash';
+  // Banks are stored under the purchase track id, not the pad tile id.
+  const TRACK_ID = 'trash';
 
   function standOnPad(state = createInitialState(), coins = 40) {
     const pad = getPurchaseStations(state).find((s) => s.id === PAD_ID);
@@ -154,7 +161,7 @@ describe('purchase banking on new station ids', () => {
       standing,
       economyConfig.purchaseBank.dwellSeconds - 0.1,
     );
-    expect(afterDwell.purchaseBanks[PAD_ID]).toBeUndefined();
+    expect(afterDwell.purchaseBanks[TRACK_ID]).toBeUndefined();
     expect(afterDwell.coins).toBe(40);
 
     // One active second after the dwell: 12 * (1 + 0.25 * 0.5) ≈ 13.5 banked.
@@ -162,7 +169,7 @@ describe('purchase banking on new station ids', () => {
       standing,
       economyConfig.purchaseBank.dwellSeconds + 1,
     );
-    const banked = banker.purchaseBanks[PAD_ID] ?? 0;
+    const banked = banker.purchaseBanks[TRACK_ID] ?? 0;
     expect(banked).toBeGreaterThan(12);
     expect(banked).toBeLessThan(15);
     expect(banker.coins + banked).toBeCloseTo(40, 1);
@@ -173,7 +180,7 @@ describe('purchase banking on new station ids', () => {
       standOnPad(),
       economyConfig.purchaseBank.dwellSeconds + 1,
     );
-    const banked = banker.purchaseBanks[PAD_ID] ?? 0;
+    const banked = banker.purchaseBanks[TRACK_ID] ?? 0;
     expect(banked).toBeGreaterThan(0);
     expect(getStationBank(banker, PAD_ID)).toBe(banked);
 
@@ -183,9 +190,9 @@ describe('purchase banking on new station ids', () => {
     );
     expect(amount).toBeCloseTo(banked, 5);
     expect(refunded.coins).toBeCloseTo(40, 1);
-    expect(refunded.purchaseBanks[PAD_ID]).toBeUndefined();
+    expect(refunded.purchaseBanks[TRACK_ID]).toBeUndefined();
     expect(getStationBank(refunded, PAD_ID)).toBe(0);
     // The original snapshot is untouched (pure copy).
-    expect(banker.purchaseBanks[PAD_ID]).toBe(banked);
+    expect(banker.purchaseBanks[TRACK_ID]).toBe(banked);
   });
 });

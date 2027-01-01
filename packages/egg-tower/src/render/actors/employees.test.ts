@@ -62,7 +62,7 @@ describe('employee actor views', () => {
     syncEmployees(views, state);
     expect(views.views.harvester.group.visible).toBe(false);
 
-    state.upgrades.harvester = 2;
+    state.purchases.harvester = 2;
     syncEmployees(views, state);
     expect(views.views.harvester.group.visible).toBe(true);
     world.dispose();

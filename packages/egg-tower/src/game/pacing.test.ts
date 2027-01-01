@@ -111,10 +111,10 @@ function runScripted(minutes: number): {
     // shortcut (which otherwise pulls the timer down to 0.5 s every daytime).
     nextWeaselTimer: 9999,
     nextWeaselId: 2,
+    purchases: { ...fresh.purchases, barn: 1 },
     buildings: {
       ...fresh.buildings,
-      barnBuilt: true,
-      silo: { ...fresh.buildings.silo, built: true, wheat: 9999 },
+      silo: { ...fresh.buildings.silo, wheat: 9999 },
     },
   };
   let payoffAt: number | null = null;
@@ -147,6 +147,6 @@ describe('egg tower pacing', () => {
     const fresh = createInitialState();
     expect(fresh.loans).toEqual([]);
     expect(fresh.coins).toBe(50);
-    expect(fresh.buildings.barnBuilt).toBe(false);
+    expect(fresh.purchases.barn).toBe(0);
   });
 });

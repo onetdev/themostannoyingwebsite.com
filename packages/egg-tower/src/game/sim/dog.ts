@@ -32,8 +32,8 @@ export function createDogState(): DogState {
 }
 
 /** True while the dog has been bought and lives on the farm. */
-export function isDogActive(state: Pick<GameState, 'buildings'>): boolean {
-  return state.buildings.dogBought;
+export function isDogActive(state: Pick<GameState, 'purchases'>): boolean {
+  return state.purchases.dog >= 1;
 }
 
 /** Current dog stride for its goal: a slow walk or a trot. */

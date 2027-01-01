@@ -67,12 +67,12 @@ const FEED_LABEL = {
 };
 
 function withPondFlags(
-  overrides: Partial<ReturnType<typeof createInitialState>['buildings']>,
+  overrides: Partial<ReturnType<typeof createInitialState>['purchases']>,
 ) {
   const base = createInitialState();
   return {
     ...base,
-    buildings: { ...base.buildings, ...overrides },
+    purchases: { ...base.purchases, ...overrides },
   };
 }
 
@@ -94,7 +94,7 @@ describe('pond life view', () => {
       expect(life.fish.every((mesh) => !mesh.visible)).toBe(true);
       expect(life.feedLabel.group.visible).toBe(false);
 
-      const stocked = withPondFlags({ pondDuck: true, pondFish: true });
+      const stocked = withPondFlags({ duck: 1, fish: 1 });
       syncPondLife(life, {
         state: stocked,
         events: [],
@@ -115,7 +115,7 @@ describe('pond life view', () => {
     try {
       const world = createFarmWorld(null);
       const life = createPondLife(world);
-      const state = withPondFlags({ pondFish: true });
+      const state = withPondFlags({ fish: 1 });
       syncPondLife(life, {
         state,
         events: [],
@@ -125,7 +125,7 @@ describe('pond life view', () => {
       });
       expect(life.feedLabel.group.visible).toBe(false);
 
-      const withPier = withPondFlags({ pondFish: true, pierBuilt: true });
+      const withPier = withPondFlags({ fish: 1, pier: 1 });
       syncPondLife(life, {
         state: withPier,
         events: [],
@@ -150,9 +150,9 @@ describe('pond life view', () => {
       const world = createFarmWorld(null);
       const life = createPondLife(world);
       const state = withPondFlags({
-        pondFish: true,
-        pondDuck: false,
-        pierBuilt: true,
+        fish: 1,
+        duck: 0,
+        pier: 1,
       });
       const { pondFeed } = FARM_LAYOUT;
       syncPondLife(life, {

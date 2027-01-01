@@ -9,14 +9,14 @@ import { createInitialState } from './simulation';
 function withDogHouse(state: GameState): GameState {
   return {
     ...state,
-    buildings: { ...state.buildings, dogHouseBuilt: true },
+    purchases: { ...state.purchases, 'dog-house': 1 },
   };
 }
 
 function withDog(state: GameState): GameState {
   return {
     ...state,
-    buildings: { ...state.buildings, dogHouseBuilt: true, dogBought: true },
+    purchases: { ...state.purchases, 'dog-house': 1, dog: 1 },
   };
 }
 
@@ -27,16 +27,19 @@ function quiet(state: GameState): GameState {
 describe('the farm dog', () => {
   it('offers the dog purchase only after the dog house is built', () => {
     const base = quiet(createInitialState());
-    expect(getPurchaseStations(base).some((s) => s.id === 'dog')).toBe(false);
+    expect(getPurchaseStations(base).find((s) => s.id === 'dog')).toMatchObject(
+      { locked: true },
+    );
 
     const house = withDogHouse(base);
     const dogStation = getPurchaseStations(house).find((s) => s.id === 'dog');
     expect(dogStation).toBeDefined();
     expect(dogStation?.kind).toBe('dog');
+    expect(dogStation?.locked).toBe(false);
 
     const bought: GameState = {
       ...house,
-      buildings: { ...house.buildings, dogBought: true },
+      purchases: { ...house.purchases, dog: 1 },
     };
     expect(getPurchaseStations(bought).some((s) => s.id === 'dog')).toBe(false);
   });
@@ -150,7 +153,7 @@ describe('cat fleeing from the dog', () => {
     // Without a dog purchase the same close dog position means nothing.
     const noDog: GameState = {
       ...state,
-      buildings: { ...state.buildings, dogBought: false },
+      purchases: { ...state.purchases, dog: 0 },
       dog: { ...state.dog, x: 0, z: 0 },
     };
     expect(stepMany(noDog, 0.1).employees.cat.goal).toBe('cat-sit');
@@ -196,7 +199,7 @@ describe('buying the dog through the station flow', () => {
       worker: { ...rich.worker, x: station.x, z: station.z },
     };
     const next = stepMany(placed, 6);
-    expect(next.buildings.dogBought).toBe(true);
+    expect(next.purchases.dog).toBe(1);
     expect(getPurchaseStations(next).some((s) => s.id === 'dog')).toBe(false);
   });
 });

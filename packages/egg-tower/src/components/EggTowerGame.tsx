@@ -204,7 +204,7 @@ export function EggTowerGame({
       padModeRef.current = syncPadLoop(padModeRef.current, next.purchaseDwell);
       // The data center ambience is silent until a block is built, then gets
       // louder and slightly higher-pitched with every added level (1–5).
-      sfx.syncDataCenterHum(next.dataCenterLevel);
+      sfx.syncDataCenterHum(next.purchases['data-center']);
       // Feed the bottom-bar event history pill.
       for (const event of events) {
         const entry = eventToFeedEntry(event);

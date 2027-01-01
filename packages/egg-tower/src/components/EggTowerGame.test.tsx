@@ -107,7 +107,7 @@ describe('EggTowerGame', () => {
       const saved: GameState = {
         ...initialState,
         coins: 77,
-        upgrades: { ...initialState.upgrades, harvester: 2 },
+        purchases: { ...initialState.purchases, harvester: 2 },
         stats: { ...initialState.stats, eggsCollected: 9 },
       };
       useEggTowerStore.setState({ game: saved });

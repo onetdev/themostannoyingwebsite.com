@@ -14,8 +14,8 @@ export function updatePondFeeding(
 ): void {
   const pondFeed = state.pondFeed;
   pondFeed.cooldown = Math.max(0, pondFeed.cooldown - dt);
-  const { worker, buildings } = state;
-  const isUnlocked = buildings.pierBuilt && buildings.pondFish;
+  const { worker, purchases } = state;
+  const isUnlocked = purchases.pier >= 1 && purchases.fish >= 1;
   const isAtSpot =
     Math.hypot(
       worker.x - FARM_LAYOUT.pondFeed.x,

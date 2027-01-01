@@ -65,10 +65,10 @@ function deliverToKitchen(
   employee: EmployeeState,
   events: SimulationEvent[],
 ): void {
-  if (!state.buildings.barnBuilt) {
+  if (state.purchases.barn < 1) {
     return;
   }
-  const derived = getDerivedStats(state.upgrades);
+  const derived = getDerivedStats(state.purchases);
   const room = Math.max(
     0,
     derived.kitchenRawCapacity - state.kitchen.raw - state.kitchen.rawRotten,
@@ -101,10 +101,10 @@ function startCollectorGoal(
   employee: EmployeeState,
   _dt: number,
 ): void {
-  if (!state.buildings.barnBuilt) {
+  if (state.purchases.barn < 1) {
     return;
   }
-  const capacity = getEmployeeCarryCapacity(state.upgrades, employee.id);
+  const capacity = getEmployeeCarryCapacity(employee.id);
   if (employee.carriedRaw >= capacity) {
     nextCollectorGoal(state, employee);
     return;

@@ -133,6 +133,95 @@ export default {
   purchases: {
     buy: 'Buy {cost}',
     buyLabel: 'Buy for {cost}',
+
+    nextEffect: 'Next level: {effect}',
+    requires: {
+      barn: 'Requires: Barn',
+      'dog-house': 'Requires: Dog house',
+      bakery: 'Requires: Bakery',
+    },
+    barn: {
+      title: 'Barn',
+      description: 'Unlocks the kitchen and the barn-side upgrades.',
+    },
+    kitchen: {
+      title: 'Barn upgrade',
+      description: 'Faster cooking and bigger kitchen batches.',
+    },
+    silo: {
+      title: 'Silo',
+      description: 'Stores more wheat sheaves in the silo.',
+    },
+    harvester: {
+      title: 'Silo-wheat harvester',
+      description:
+        'A machine that drives out to reap ripe wheat and hauls it to the silo.',
+    },
+    scythe: {
+      title: 'Scythe',
+      description: 'Walk through wheat to cut it instantly.',
+    },
+    'cold-cellar': {
+      title: 'Cold cellar',
+      description: 'Build it, then raise it so rot slows further.',
+    },
+    'chicken-area': {
+      title: 'Chicken area',
+      description: 'Builds the coop yard; later levels hold more hens.',
+    },
+    'egg-storage': {
+      title: 'Egg storage',
+      description: 'Adds another egg storage tier on the coop.',
+    },
+    bakery: {
+      title: 'Bakery',
+      description: 'Turns flour into bread and unlocks bread storage.',
+    },
+    'bread-storage': {
+      title: 'Bread storage',
+      description: 'Adds another bread storage tier.',
+    },
+    'cattle-area': {
+      title: 'Cattle area',
+      description: 'Builds the pasture and its first cow.',
+    },
+    'milk-storage': {
+      title: 'Milk storage',
+      description: 'Adds another milk storage tier.',
+    },
+    well: {
+      title: 'Well (irrigation)',
+      description:
+        'Irrigates the wheat field: faster regrowth and higher yield.',
+    },
+    'dog-house': {
+      title: 'Dog house',
+      description: 'Builds the dog house; the dog purchase lives here.',
+    },
+    dog: {
+      title: 'Dog',
+      description: 'The farm dog keeps weasels away from the coop.',
+    },
+    pier: {
+      title: 'Pier',
+      description: 'Walk out onto the pond to feed the fish.',
+    },
+    duck: {
+      title: 'Pond duck',
+      description: 'A mallard that swims on the pond.',
+    },
+    fish: {
+      title: 'Pond fish',
+      description: 'A fish school that only feeds once stocked.',
+    },
+    trash: {
+      title: 'Trash can',
+      description: 'Raises the trash can capacity from 5 to 15 units.',
+    },
+    'data-center': {
+      title: 'Data center',
+      description: 'Each strip raises every sale price by 10%.',
+    },
   },
   loan: {
     title: 'Loans',

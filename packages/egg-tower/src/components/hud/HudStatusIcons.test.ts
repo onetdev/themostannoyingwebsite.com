@@ -51,9 +51,10 @@ describe('deriveStatusFlags', () => {
     const base = createInitialState();
     const full = {
       ...base,
+      purchases: { ...base.purchases, 'cattle-area': 1 },
       buildings: {
         ...base.buildings,
-        dairy: { ...base.buildings.dairy, built: true, milk: 14 },
+        dairy: { ...base.buildings.dairy, milk: 14 },
       },
     };
     expect(deriveStatusFlags(full).map((f) => f.id)).toContain('dairy-full');

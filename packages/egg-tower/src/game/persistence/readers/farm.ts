@@ -16,6 +16,7 @@ import {
 import { roundCurrency } from '#/game/economy';
 import { FARM_LAYOUT, getQueueSlot } from '#/game/layout/positions';
 import { AUTOMATION_ORDER, type AutomationId } from '#/game/progression';
+import type { PurchaseLevels } from '#/game/purchases/registry';
 import type {
   BuildingsState,
   CustomerState,
@@ -24,7 +25,6 @@ import type {
   KitchenState,
   PondFeedState,
   ProductId,
-  UpgradeLevels,
   WheatClumpState,
 } from '#/game/types';
 
@@ -109,7 +109,6 @@ const EMPLOYEE_IDS: readonly AutomationId[] = [
 export function readEmployees(
   raw: unknown,
   fallback: Record<AutomationId, EmployeeState>,
-  upgrades: UpgradeLevels,
 ): Record<AutomationId, EmployeeState> {
   if (!isRecord(raw)) {
     return fallback;
@@ -118,7 +117,7 @@ export function readEmployees(
   for (const id of EMPLOYEE_IDS) {
     employees[id] = clampEmployeeCarry(
       readEmployee(raw[id], fallback[id]),
-      getEmployeeCarryCapacity(upgrades, id),
+      getEmployeeCarryCapacity(id),
     );
   }
   return employees;
@@ -255,7 +254,7 @@ function readWheatField(): WheatClumpState[] {
 export function readBuildings(
   raw: unknown,
   initial: GameState,
-  trashUpgradeLevel: number,
+  purchases: PurchaseLevels,
 ): BuildingsState {
   if (!isRecord(raw)) {
     return initial.buildings;
@@ -263,60 +262,23 @@ export function readBuildings(
   const siloRaw = isRecord(raw.silo) ? raw.silo : {};
   const dairyRaw = isRecord(raw.dairy) ? raw.dairy : {};
   const trashRaw = isRecord(raw.trash) ? raw.trash : {};
-  const storageFlags = {
-    eggStorage1: raw.eggStorage1 === true,
-    eggStorage2: raw.eggStorage2 === true,
-    breadStorage1: raw.breadStorage1 === true,
-    breadStorage2: raw.breadStorage2 === true,
-    milkStorage1: raw.milkStorage1 === true,
-    milkStorage2: raw.milkStorage2 === true,
-  };
-  const siloLevel = clampInt(siloRaw.level, 1, buildingsConfig.silo.maxLevel);
-  const trashLevel = clampInt(
-    trashRaw.level,
-    1,
-    buildingsConfig.trash.maxLevel,
-  );
   return {
-    chickenArea: raw.chickenArea === true,
-    chickenBank: roundCurrency(readNonNegative(raw.chickenBank)),
-    barnBuilt: raw.barnBuilt === true,
-    barnBank: roundCurrency(readNonNegative(raw.barnBank)),
-    scythe: raw.scythe === true,
-    bakery: raw.bakery === true,
-    bakeryBank: roundCurrency(readNonNegative(raw.bakeryBank)),
-    coldCellar: raw.coldCellar === true,
-    // The silo is pre-built at level 1 on the current map.
     silo: {
-      built: true,
       wheat: Math.min(
         readNonNegative(siloRaw.wheat),
-        getSiloCapacity(siloLevel),
+        getSiloCapacity(purchases.silo),
       ),
-      level: siloLevel,
-      bank: roundCurrency(readNonNegative(siloRaw.bank)),
     },
     dairy: {
-      built: dairyRaw.built === true,
       cows: clampInt(dairyRaw.cows, 0, buildingsConfig.dairy.maxCows),
       milk: Math.min(
         readNonNegative(dairyRaw.milk),
-        getMilkStorageCapacity(storageFlags),
+        getMilkStorageCapacity(purchases),
       ),
-      level: clampInt(dairyRaw.level, 1, buildingsConfig.dairy.maxLevel),
-      bank: roundCurrency(readNonNegative(dairyRaw.bank)),
       fillTimer: readNonNegative(dairyRaw.fillTimer),
     },
-    wellBuilt: raw.wellBuilt === true,
-    dogHouseBuilt: raw.dogHouseBuilt === true,
-    dogBought: raw.dogBought === true,
-    pierBuilt: raw.pierBuilt === true,
-    pondDuck: raw.pondDuck === true,
-    pondFish: raw.pondFish === true,
-    ...storageFlags,
     trash: {
-      level: trashLevel,
-      units: clampInt(trashRaw.units, 0, getTrashCapacity(trashUpgradeLevel)),
+      units: clampInt(trashRaw.units, 0, getTrashCapacity(purchases.trash)),
     },
     wheatField: readWheatField(),
   };

@@ -464,7 +464,7 @@ export function createRuntimeGlbBindings(
           data
             ? modelName(
                 'coop',
-                state.upgrades.coop,
+                Math.max(1, state.purchases['chicken-area']),
                 buildingsConfig.upgrades.coopUpgradeMaxLevel,
               )
             : null,
@@ -473,7 +473,7 @@ export function createRuntimeGlbBindings(
       kitchenMount.setModel(
         modelName(
           'barn',
-          state.upgrades.kitchen,
+          Math.max(1, state.purchases.kitchen),
           buildingsConfig.kitchen.maxLevel,
         ),
       );
@@ -507,25 +507,17 @@ export function createRuntimeGlbBindings(
       }
 
       siloMount.setModel(
-        modelName(
-          'silo',
-          state.buildings.silo.level,
-          buildingsConfig.silo.maxLevel,
-        ),
+        modelName('silo', state.purchases.silo, buildingsConfig.silo.maxLevel),
       );
       dairyMount.setModel(
-        modelName(
-          'dairy',
-          state.buildings.dairy.level,
-          buildingsConfig.dairy.maxLevel,
-        ),
+        modelName('dairy', 1, buildingsConfig.dairy.maxLevel),
       );
       bakeryMount.setModel('bakery.glb');
       dataCenterMount.setModel(
-        state.dataCenterLevel > 0
+        state.purchases['data-center'] > 0
           ? modelName(
               'datacenter',
-              state.dataCenterLevel,
+              state.purchases['data-center'],
               economyConfig.dataCenter.maxLevel,
             )
           : null,

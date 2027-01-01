@@ -2,10 +2,13 @@ import { economyConfig } from '#/config';
 import {
   areAllLoansPaidOff,
   type GameState,
+  getPurchaseMaxLevel,
+  getPurchasePadOffers,
   getPurchaseStations,
-  getUpgradeMaxLevel,
+  hasNextLevel,
   isStationAffordable,
-  type PurchaseStation,
+  type PadOffer,
+  type PurchaseId,
 } from '#/game';
 
 /** Buildings-drawer tabs. Upgrades live on the building rows, not a tab. */
@@ -57,132 +60,68 @@ export const STRUCTURES_TAB_ITEMS: readonly BuildingItemKey[] = [
   'datacenter',
 ];
 
-function stationMap(state: GameState): Map<string, PurchaseStation> {
-  return new Map(
-    getPurchaseStations(state).map((station) => [station.id, station]),
-  );
-}
+/** Drawer row -> purchase track it represents (rows without a track are actions). */
+const ROW_PURCHASE: Partial<Record<BuildingItemKey, PurchaseId>> = {
+  barn: 'barn',
+  silo: 'silo',
+  'cold-cellar': 'cold-cellar',
+  'chicken-area': 'chicken-area',
+  'cattle-area': 'cattle-area',
+  bakery: 'bakery',
+  well: 'well',
+  'dog-house': 'dog-house',
+  dog: 'dog',
+  pier: 'pier',
+  duck: 'duck',
+  fish: 'fish',
+  trash: 'trash',
+  datacenter: 'data-center',
+};
 
-function offerStatus(station: PurchaseStation | undefined): ItemStatus {
-  if (!station) {
-    return 'complete';
-  }
-  return station.locked ? 'locked' : 'purchasable';
-}
-
-function anyUnlocked(
-  stations: Map<string, PurchaseStation>,
-  ids: readonly string[],
-): boolean {
-  return ids.some((id) => {
-    const station = stations.get(id);
-    return station !== undefined && !station.locked;
-  });
+function offerForPurchase(
+  offers: readonly PadOffer[],
+  id: PurchaseId,
+): PadOffer | undefined {
+  return offers.find((station) => station.purchaseId === id);
 }
 
 /**
- * Status of one Buildings-drawer row, derived from the same station catalog
- * the world pads use plus the drawer's own prerequisite gates. Purchasable =
- * at least one unlocked, not-yet-complete purchase is offered for the item.
+ * Status of one Buildings-drawer row, derived from the same pad offers the
+ * world uses. Purchasable = the next level is unlocked; locked = a requirement
+ * blocks it; complete = maxed.
  */
 export function getBuildingItemStatus(
   state: GameState,
   key: BuildingItemKey,
 ): ItemStatus {
-  const stations = stationMap(state);
-  const buildings = state.buildings;
-
   if (key.startsWith('lamp-')) {
     const index = Number(key.slice('lamp-'.length));
     return state.lamps[index] ? 'complete' : 'purchasable';
   }
-
-  switch (key) {
-    case 'barn':
-      if (!buildings.barnBuilt) {
-        return stations.has('barn-plot') ? 'purchasable' : 'complete';
-      }
-      return state.upgrades.kitchen >= getUpgradeMaxLevel('kitchen')
-        ? 'complete'
-        : 'purchasable';
-    case 'silo': {
-      if (!buildings.silo.built) {
-        return stations.has('silo') ? 'purchasable' : 'complete';
-      }
-      return anyUnlocked(stations, ['upgrade-silo', 'upgrade-harvester'])
-        ? 'purchasable'
-        : 'complete';
-    }
-    case 'cold-cellar':
-      if (!buildings.barnBuilt && !buildings.coldCellar) {
-        return 'locked';
-      }
-      if (!buildings.coldCellar) {
-        return 'purchasable';
-      }
-      return state.upgrades.coldCellar >= getUpgradeMaxLevel('coldCellar')
-        ? 'complete'
-        : 'purchasable';
-    case 'chicken-area': {
-      if (!buildings.chickenArea) {
-        return stations.has('chicken-area') ? 'purchasable' : 'complete';
-      }
-      return anyUnlocked(stations, [
-        'add-hen',
-        'upgrade-coop',
-        'egg-storage-1',
-        'egg-storage-2',
-      ])
-        ? 'purchasable'
-        : 'complete';
-    }
-    case 'cattle-area':
-      if (!buildings.dairy.built) {
-        return buildings.barnBuilt ? 'purchasable' : 'locked';
-      }
-      return anyUnlocked(stations, ['cow', 'milk-storage-1', 'milk-storage-2'])
-        ? 'purchasable'
-        : 'complete';
-    case 'bakery':
-      if (!buildings.bakery) {
-        return buildings.barnBuilt ? 'purchasable' : 'locked';
-      }
-      return anyUnlocked(stations, ['bread-storage-1', 'bread-storage-2'])
-        ? 'purchasable'
-        : 'complete';
-    case 'well':
-      return offerStatus(stations.get('well-irrigation'));
-    case 'dog-house':
-      return offerStatus(stations.get('dog-house'));
-    case 'dog':
-      if (!buildings.dogHouseBuilt) {
-        return 'locked';
-      }
-      return offerStatus(stations.get('dog'));
-    case 'pier':
-      return offerStatus(stations.get('pier'));
-    case 'duck':
-      return offerStatus(stations.get('duck'));
-    case 'fish':
-      return offerStatus(stations.get('fish'));
-    case 'trash':
-      return anyUnlocked(stations, ['upgrade-trash'])
-        ? 'purchasable'
-        : 'complete';
-    case 'datacenter': {
-      if (!areAllLoansPaidOff(state)) {
-        return 'locked';
-      }
-      if (state.dataCenterLevel >= economyConfig.dataCenter.maxLevel) {
-        return 'complete';
-      }
-      return anyUnlocked(stations, ['data-center', 'datacenter-block'])
-        ? 'purchasable'
-        : 'complete';
-    }
-    default:
-      return 'purchasable';
+  const purchaseId = ROW_PURCHASE[key];
+  if (!purchaseId) {
+    return 'purchasable';
   }
+  if (isRowComplete(state, key, purchaseId)) {
+    return 'complete';
+  }
+  const offer = offerForPurchase(getPurchasePadOffers(state), purchaseId);
+  return offer?.locked ? 'locked' : 'purchasable';
+}
+
+/**
+ * A row is complete when its own track is maxed and, for the barn, when its
+ * child kitchen track is also maxed (the card shows both).
+ */
+function isRowComplete(
+  state: GameState,
+  key: BuildingItemKey,
+  purchaseId: PurchaseId,
+): boolean {
+  if (key === 'barn') {
+    return !hasNextLevel(state, 'barn') && !hasNextLevel(state, 'kitchen');
+  }
+  return !hasNextLevel(state, purchaseId);
 }
 
 /** Stable sort: purchasable first, then locked, then completed. */
@@ -194,54 +133,65 @@ export function sortByItemStatus<T extends { status: ItemStatus }>(
   );
 }
 
-const FARM_STATION_IDS = new Set([
-  'barn-plot',
-  'scythe',
+const FARM_PURCHASES: readonly PurchaseId[] = [
+  'barn',
   'silo',
   'cold-cellar',
-  'upgrade-kitchen',
-  'upgrade-silo',
-  'upgrade-harvester',
-  'upgrade-coldCellar',
-  'upgrade-coop',
-  'add-hen',
-  'egg-storage-1',
-  'egg-storage-2',
-  'bread-storage-1',
-  'bread-storage-2',
-  'milk-storage-1',
-  'milk-storage-2',
-  'cow',
   'chicken-area',
   'cattle-area',
   'bakery',
-]);
+  'kitchen',
+  'egg-storage',
+  'bread-storage',
+  'milk-storage',
+  'harvester',
+];
 
-const STRUCTURES_STATION_IDS = new Set([
-  'well-irrigation',
+const STRUCTURES_PURCHASES: readonly PurchaseId[] = [
+  'well',
   'dog-house',
   'dog',
   'pier',
   'duck',
   'fish',
-  'upgrade-trash',
+  'trash',
   'data-center',
-  'datacenter-block',
-]);
+  'scythe',
+];
 
 /** True when a tab has any affordable purchase right now (for tab dots). */
 export function hasActionableBuildingsTab(
   state: GameState,
   tab: BuildingsTab,
 ): boolean {
-  const stations = getPurchaseStations(state).filter(
-    (station) => !station.locked && isStationAffordable(state, station),
-  );
+  const offers = getPurchasePadOffers(state);
   if (tab === 'extras') {
-    return stations.some((station) => station.kind === 'lamp');
+    // Lamps are action pads outside the registry, so check their own offers.
+    return getPurchaseStations(state).some(
+      (station) =>
+        station.kind === 'lamp' &&
+        !station.locked &&
+        isStationAffordable(state, station),
+    );
   }
-  if (tab === 'farm') {
-    return stations.some((station) => FARM_STATION_IDS.has(station.id));
-  }
-  return stations.some((station) => STRUCTURES_STATION_IDS.has(station.id));
+  const ids = tab === 'farm' ? FARM_PURCHASES : STRUCTURES_PURCHASES;
+  return offers.some(
+    (offer) =>
+      ids.includes(offer.purchaseId) &&
+      !offer.locked &&
+      isStationAffordable(state, offer),
+  );
 }
+
+/** True when the next level exists but its gate is not met yet. */
+export function isPurchaseNextLevelLocked(
+  state: GameState,
+  id: PurchaseId,
+): boolean {
+  return (
+    hasNextLevel(state, id) &&
+    (offerForPurchase(getPurchasePadOffers(state), id)?.locked ?? false)
+  );
+}
+
+export { areAllLoansPaidOff, economyConfig, getPurchaseMaxLevel };

@@ -55,7 +55,7 @@ describe('updateRottenEggs specialty stock', () => {
 
   it('rots every kitchen specialty good and preserves existing rotten stock', () => {
     const state = quietEggStocks(createInitialState());
-    const rotMultiplier = getDerivedStats(state.upgrades).rotMultiplier;
+    const rotMultiplier = getDerivedStats(state.purchases).rotMultiplier;
     state.kitchen = {
       ...state.kitchen,
       flour: 1,
@@ -98,7 +98,7 @@ describe('updateRottenEggs specialty stock', () => {
 
   it('rots every stand specialty good and preserves existing rotten stock', () => {
     const state = quietEggStocks(createInitialState());
-    const rotMultiplier = getDerivedStats(state.upgrades).rotMultiplier;
+    const rotMultiplier = getDerivedStats(state.purchases).rotMultiplier;
     state.market = {
       ...state.market,
       stand: {
@@ -138,7 +138,7 @@ describe('updateRottenEggs specialty stock', () => {
 
   it('increments goodsRotten only for newly spoiled specialty stock', () => {
     const state = createInitialState();
-    const rotMultiplier = getDerivedStats(state.upgrades).rotMultiplier;
+    const rotMultiplier = getDerivedStats(state.purchases).rotMultiplier;
     state.market.stand.bread = 2;
     state.market.stand.breadRotten = 3;
     state.kitchen.bread = 1;
@@ -157,7 +157,7 @@ describe('updateRottenEggs specialty stock', () => {
 describe('updateRottenEggs carried stock', () => {
   it('rots carried eggs while leaving carried milk and wheat fresh', () => {
     const state = createInitialState();
-    const rotMultiplier = getDerivedStats(state.upgrades).rotMultiplier;
+    const rotMultiplier = getDerivedStats(state.purchases).rotMultiplier;
     state.coops = state.coops.map((coop) => ({ ...coop, eggs: 0 }));
     state.worker = {
       ...state.worker,
@@ -183,8 +183,8 @@ describe('discardStockRotten', () => {
   it('clears every kitchen rotten field the bin has room for, with split trash accounting', () => {
     const state = createInitialState();
     // A maxed bin (15) swallows this whole pile at once.
-    state.upgrades = { ...state.upgrades, trash: 3 };
-    state.buildings.trash.level = 3;
+    state.purchases = { ...state.purchases, trash: 3 };
+    state.purchases.trash = 3;
     state.kitchen = {
       ...state.kitchen,
       raw: 7,
@@ -245,8 +245,8 @@ describe('discardStockRotten', () => {
 
   it('clears every stand rotten field the bin has room for, with split trash accounting', () => {
     const state = createInitialState();
-    state.upgrades = { ...state.upgrades, trash: 3 };
-    state.buildings.trash.level = 3;
+    state.purchases = { ...state.purchases, trash: 3 };
+    state.purchases.trash = 3;
     state.market = {
       ...state.market,
       stand: {
@@ -300,7 +300,7 @@ describe('discardStockRotten', () => {
   it('fills the trash bin and leaves the overflow for a later trip', () => {
     const state = createInitialState();
     // Base bin capacity is 5 units.
-    const capacity = getTrashCapacity(state.buildings.trash.level);
+    const capacity = getTrashCapacity(state.purchases.trash);
     expect(capacity).toBe(5);
     state.kitchen = {
       ...state.kitchen,
@@ -324,7 +324,7 @@ describe('discardStockRotten', () => {
   it('accepts more units after a trash upgrade raises the bin capacity', () => {
     const state = createInitialState();
     // The trash pad bumps the upgrade track; capacity follows it.
-    state.upgrades = { ...state.upgrades, trash: 2 };
+    state.purchases = { ...state.purchases, trash: 2 };
     const capacity = getTrashCapacity(2);
     expect(capacity).toBe(10);
     state.market.stand.cookedRotten = capacity;

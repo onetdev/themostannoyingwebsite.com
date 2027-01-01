@@ -1,13 +1,7 @@
 import { clampInt, isRecord, readNonNegative } from '@maw/utils/sanitize';
 import { clockConfig } from '#/config';
 import { wrapTimeOfDay } from '#/game/clock';
-import {
-  AUTOMATION_ORDER,
-  createDefaultAutomation,
-  createDefaultUpgrades,
-  UPGRADE_DEFINITIONS,
-  type UpgradeId,
-} from '#/game/progression';
+import { AUTOMATION_ORDER, createDefaultAutomation } from '#/game/progression';
 import {
   createDefaultPurchases,
   getPurchaseMaxLevel,
@@ -15,18 +9,7 @@ import {
   PURCHASE_ORDER,
   type PurchaseLevels,
 } from '#/game/purchases/registry';
-import type { AutomationState, GameState, UpgradeLevels } from '#/game/types';
-
-export function readUpgrades(raw: unknown): UpgradeLevels {
-  const upgrades: UpgradeLevels = createDefaultUpgrades();
-  if (!isRecord(raw)) {
-    return upgrades;
-  }
-  for (const id of Object.keys(upgrades) as UpgradeId[]) {
-    upgrades[id] = clampInt(raw[id], 1, UPGRADE_DEFINITIONS[id].maxLevel);
-  }
-  return upgrades;
-}
+import type { AutomationState, GameState } from '#/game/types';
 
 /**
  * Reads the canonical purchase levels, clamping each node to

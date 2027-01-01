@@ -78,12 +78,11 @@ describe('egg tower collision', () => {
 
   it('blocks the exact building footprints', () => {
     const state = createInitialState();
-    const obstacles = getActiveObstacles(state.coops, 0, {
-      ...state.buildings,
-      barnBuilt: true,
-      bakery: true,
-      silo: { ...state.buildings.silo, built: true },
-      dairy: { ...state.buildings.dairy, built: true },
+    const obstacles = getActiveObstacles(state.coops, {
+      ...state.purchases,
+      barn: 1,
+      bakery: 1,
+      'cattle-area': 1,
     });
     const expected: Record<string, typeof BARN_COLLIDER> = {
       kitchen: BARN_COLLIDER,
@@ -120,12 +119,12 @@ describe('egg tower collision', () => {
       ['data-center', DATA_CENTER_COLLIDER],
     ];
     const state = createInitialState();
-    const obstacles = getActiveObstacles(state.coops, 1, {
-      ...state.buildings,
-      barnBuilt: true,
-      bakery: true,
-      silo: { ...state.buildings.silo, built: true },
-      dairy: { ...state.buildings.dairy, built: true },
+    const obstacles = getActiveObstacles(state.coops, {
+      ...state.purchases,
+      barn: 1,
+      bakery: 1,
+      'cattle-area': 1,
+      'data-center': 1,
     });
     for (const [id, box] of expectedWidths) {
       const obstacle = obstacles.find((entry) => entry.id === id);
@@ -143,9 +142,9 @@ describe('egg tower collision', () => {
 
   it('only blocks building footprints once the building is actually built', () => {
     const state = createInitialState();
-    const initial = getActiveObstacles(state.coops, 0, {
-      ...state.buildings,
-      silo: { ...state.buildings.silo, built: false },
+    const initial = getActiveObstacles(state.coops, {
+      ...state.purchases,
+      silo: 0,
     }).map((obstacle) => obstacle.id);
     expect(initial).not.toContain('kitchen');
     expect(initial).not.toContain('silo');
@@ -155,14 +154,13 @@ describe('egg tower collision', () => {
 
     // The silo starts pre-built at level 1, so its footprint blocks right away.
     expect(
-      getActiveObstacles(state.coops, 0, state.buildings).map((o) => o.id),
+      getActiveObstacles(state.coops, state.purchases).map((o) => o.id),
     ).toContain('silo');
-    const built = getActiveObstacles(state.coops, 0, {
-      ...state.buildings,
-      barnBuilt: true,
-      bakery: true,
-      silo: { ...state.buildings.silo, built: true },
-      dairy: { ...state.buildings.dairy, built: true },
+    const built = getActiveObstacles(state.coops, {
+      ...state.purchases,
+      barn: 1,
+      bakery: 1,
+      'cattle-area': 1,
     }).map((obstacle) => obstacle.id);
     expect(built).toContain('kitchen');
     expect(built).toContain('silo');
@@ -170,9 +168,10 @@ describe('egg tower collision', () => {
     expect(built).toContain('bakery');
     expect(built).not.toContain('data-center');
     expect(
-      getActiveObstacles(state.coops, 1, state.buildings).some(
-        (obstacle) => obstacle.id === 'data-center',
-      ),
+      getActiveObstacles(state.coops, {
+        ...state.purchases,
+        'data-center': 1,
+      }).some((obstacle) => obstacle.id === 'data-center'),
     ).toBe(true);
   });
 
@@ -220,8 +219,7 @@ describe('egg tower collision', () => {
     expect(box.maxZ).toBeCloseTo(5.9, 5);
     const obstacles = getActiveObstacles(
       state.coops,
-      state.dataCenterLevel,
-      state.buildings,
+      state.purchases,
       arriving,
     );
     expect(obstacles.find((obstacle) => obstacle.id === 'truck')).toEqual(box);
@@ -241,12 +239,9 @@ describe('egg tower collision', () => {
       { ...state, truck: parked },
       center,
     );
-    const truck = getActiveObstacles(
-      state.coops,
-      state.dataCenterLevel,
-      state.buildings,
-      parked,
-    ).find((obstacle) => obstacle.id === 'truck');
+    const truck = getActiveObstacles(state.coops, state.purchases, parked).find(
+      (obstacle) => obstacle.id === 'truck',
+    );
     expect(truck).toBeDefined();
     if (!truck) return;
     expect(isInsideObstacle(resolved, truck)).toBe(false);
@@ -269,8 +264,7 @@ describe('egg tower collision', () => {
     const builtLamps = state.lamps.map((_, index) => index === 0);
     const unbuilt = getActiveObstacles(
       state.coops,
-      0,
-      state.buildings,
+      state.purchases,
       state.truck,
       unbuiltLamps,
     );
@@ -278,8 +272,7 @@ describe('egg tower collision', () => {
 
     const built = getActiveObstacles(
       state.coops,
-      0,
-      state.buildings,
+      state.purchases,
       state.truck,
       builtLamps,
     );
@@ -313,15 +306,14 @@ describe('egg tower collision', () => {
 
     const builtState = {
       ...state,
-      buildings: { ...state.buildings, pierBuilt: true },
+      purchases: { ...state.purchases, pier: 1 },
     };
     expect(resolveWorkerPositionForState(builtState, pierCentre)).toEqual(
       pierCentre,
     );
     const pier = getActiveObstacles(
       state.coops,
-      0,
-      builtState.buildings,
+      builtState.purchases,
       state.truck,
     );
     expect(pier.some((obstacle) => obstacle.id === 'pond')).toBe(false);
@@ -340,10 +332,10 @@ describe('egg tower collision', () => {
     );
     const withWell = {
       ...state,
-      buildings: { ...state.buildings, wellBuilt: true },
+      purchases: { ...state.purchases, well: 1 },
     };
     expect(
-      getActiveObstacles(state.coops, 0, withWell.buildings).some(
+      getActiveObstacles(state.coops, withWell.purchases).some(
         (obstacle) => obstacle.id === 'well',
       ),
     ).toBe(true);
@@ -352,17 +344,17 @@ describe('egg tower collision', () => {
     );
 
     // The cattle yard fence requires the barn as well as the cattle area.
-    const cattleOnly = getActiveObstacles(state.coops, 0, {
-      ...state.buildings,
-      dairy: { ...state.buildings.dairy, built: true },
+    const cattleOnly = getActiveObstacles(state.coops, {
+      ...state.purchases,
+      'cattle-area': 1,
     });
     expect(cattleOnly.some((id) => id.id.startsWith('cattle-fence-'))).toBe(
       false,
     );
-    const withBarnAndCattle = getActiveObstacles(state.coops, 0, {
-      ...state.buildings,
-      barnBuilt: true,
-      dairy: { ...state.buildings.dairy, built: true },
+    const withBarnAndCattle = getActiveObstacles(state.coops, {
+      ...state.purchases,
+      barn: 1,
+      'cattle-area': 1,
     });
     expect(
       withBarnAndCattle.some((obstacle) =>

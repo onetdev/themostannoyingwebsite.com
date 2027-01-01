@@ -17,10 +17,10 @@ function quiet(state: GameState): GameState {
 function withCattle(state: GameState, milk = 4): GameState {
   return {
     ...state,
+    purchases: { ...state.purchases, barn: 1, 'cattle-area': 1 },
     buildings: {
       ...state.buildings,
-      barnBuilt: true,
-      dairy: { ...state.buildings.dairy, built: true, cows: 2, milk },
+      dairy: { ...state.buildings.dairy, cows: 2, milk },
     },
   };
 }
@@ -60,7 +60,7 @@ describe('Milk Hand', () => {
 
   it('does not overfill the milk storage and waits with the rest of its load', () => {
     const state = quiet(withCattle(withBarn(createInitialState(), 20), 8));
-    const capacity = getMilkStorageCapacity(state.buildings);
+    const capacity = getMilkStorageCapacity(state.purchases);
     const fullKitchen: GameState = {
       ...state,
       automation: { ...state.automation, milkHand: true },

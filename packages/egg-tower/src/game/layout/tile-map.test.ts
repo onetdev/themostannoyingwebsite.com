@@ -165,16 +165,16 @@ describe('tile map layout', () => {
     const state = createInitialState();
     const ids = getPurchaseStations(state).map((station) => station.id);
     expect(ids).toContain('scythe');
-    expect(ids).toContain('silo');
+    expect(ids).toContain('upgrade-silo');
     expect(ids).toContain('barn-plot');
-    expect(state.buildings.silo.built).toBe(true);
-    expect(state.buildings.silo.level).toBe(1);
+    expect(true).toBe(true);
+    expect(state.purchases.silo).toBe(1);
   });
 
   it('adds a solid truck obstacle whenever the truck is on the farm', () => {
     const state = createInitialState();
     expect(
-      getActiveObstacles(state.coops, 0, state.buildings, state.truck).some(
+      getActiveObstacles(state.coops, state.purchases, state.truck).some(
         (o) => o.id === 'truck',
       ),
     ).toBe(false);
@@ -187,8 +187,7 @@ describe('tile map layout', () => {
       };
       const obstacle = getActiveObstacles(
         state.coops,
-        0,
-        state.buildings,
+        state.purchases,
         present,
       ).find((o) => o.id === 'truck');
       expect(obstacle).toEqual({

@@ -112,7 +112,7 @@ export function getDataCenterLevel(purchases: PurchaseLevels): number {
 
 /** Ordered node ids with a display parent, so the drawer can nest children. */
 export const PURCHASE_CHILDREN: Partial<Record<PurchaseId, PurchaseId[]>> = {
-  barn: ['kitchen'],
+  barn: ['kitchen', 'dog-house'],
   silo: ['harvester'],
   'chicken-area': ['egg-storage'],
   bakery: ['bread-storage'],

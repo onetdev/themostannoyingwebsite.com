@@ -296,7 +296,7 @@ export function sellToCustomer({
   customer.remaining = getOrderRemaining(customer.order);
 
   const multiplier = customer.isStar ? economyConfig.starBonusMultiplier : 1;
-  const derived = getDerivedStats(state.upgrades);
+  const derived = getDerivedStats(state.purchases);
   const gross = roundCurrency(
     result.sold.reduce(
       (total, entry) =>

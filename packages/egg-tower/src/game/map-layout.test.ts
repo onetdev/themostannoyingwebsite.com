@@ -32,14 +32,19 @@ function allBuiltState(dataCenterLevel = 0): GameState {
   const state = createInitialState();
   return {
     ...state,
-    dataCenterLevel,
+    purchases: {
+      ...state.purchases,
+      barn: 1,
+      scythe: 1,
+      bakery: 1,
+      silo: 2,
+      'cattle-area': 1,
+      'data-center': dataCenterLevel,
+    },
     buildings: {
       ...state.buildings,
-      barnBuilt: true,
-      scythe: true,
-      bakery: true,
-      silo: { ...state.buildings.silo, built: true, level: 2, wheat: 20 },
-      dairy: { ...state.buildings.dairy, built: true, cows: 1, milk: 4 },
+      silo: { ...state.buildings.silo, wheat: 20 },
+      dairy: { ...state.buildings.dairy, cows: 1, milk: 4 },
     },
   };
 }
@@ -181,7 +186,7 @@ describe('egg tower map layout', () => {
     const base = createInitialState();
     const state = {
       ...base,
-      buildings: { ...base.buildings, chickenArea: true },
+      purchases: { ...base.purchases, 'chicken-area': 1 },
       coops: base.coops.map((entry) => ({ ...entry, unlocked: true })),
     };
     expect(state.coops).toHaveLength(1);
@@ -236,13 +241,17 @@ describe('egg tower map layout', () => {
     const base = createInitialState();
     const allBuilt: GameState = {
       ...base,
+      purchases: {
+        ...base.purchases,
+        barn: 1,
+        bakery: 1,
+        scythe: 1,
+        'cattle-area': 1,
+      },
       buildings: {
         ...base.buildings,
-        barnBuilt: true,
-        bakery: true,
-        scythe: true,
-        silo: { ...base.buildings.silo, built: true, wheat: 20 },
-        dairy: { ...base.buildings.dairy, built: true, milk: 4 },
+        silo: { ...base.buildings.silo, wheat: 20 },
+        dairy: { ...base.buildings.dairy, milk: 4 },
       },
     };
     for (let level = 0; level <= 5; level += 1) {
@@ -261,17 +270,11 @@ describe('egg tower map layout', () => {
     const base = createInitialState();
     const unbuilt: GameState = {
       ...base,
-      buildings: {
-        ...base.buildings,
-        barnBuilt: true,
-        scythe: true,
+      purchases: {
+        ...base.purchases,
+        barn: 1,
+        scythe: 1,
         // Keep the plots unbuilt so all plot stations are offered.
-        bakery: false,
-        coldCellar: false,
-        wellBuilt: false,
-        dogHouseBuilt: false,
-        pierBuilt: false,
-        dairy: { ...base.buildings.dairy, built: false },
       },
     };
     const plotIds = [
@@ -319,21 +322,13 @@ describe('egg tower map layout', () => {
 
   it('never overlaps active obstacle footprints', () => {
     const state = allBuiltState(5);
-    const obstacles = getActiveObstacles(
-      state.coops,
-      state.dataCenterLevel,
-      state.buildings,
-    );
+    const obstacles = getActiveObstacles(state.coops, state.purchases);
     expect(findOverlappingPairs(obstacles)).toEqual([]);
   });
 
   it('keeps all buildings and pads inside the farm bounds', () => {
     const state = allBuiltState(1);
-    const obstacles = getActiveObstacles(
-      state.coops,
-      state.dataCenterLevel,
-      state.buildings,
-    );
+    const obstacles = getActiveObstacles(state.coops, state.purchases);
     // The sales stand straddles the south fence gap on purpose; every other
     // footprint must stay inside the walkable rectangle.
     for (const obstacle of obstacles) {
@@ -370,11 +365,7 @@ describe('egg tower map layout', () => {
 
   it('plans dirt-only routes whose waypoints all lie on authored dirt', () => {
     const state = allBuiltState(1);
-    const obstacles = getActiveObstacles(
-      state.coops,
-      state.dataCenterLevel,
-      state.buildings,
-    );
+    const obstacles = getActiveObstacles(state.coops, state.purchases);
     const points: Vec2[] = [
       getBarnPoint(),
       getSiloPadPosition(),

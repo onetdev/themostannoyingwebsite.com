@@ -67,12 +67,8 @@ describe('farm path network', () => {
     const state = createInitialState();
     const built = {
       ...state,
-      buildings: {
-        ...state.buildings,
-        barnBuilt: true,
-        bakery: true,
-        dairy: { ...state.buildings.dairy, built: true },
-      },
+      purchases: { ...state.purchases, barn: 1, bakery: 1, 'cattle-area': 1 },
+      buildings: { ...state.buildings, dairy: { ...state.buildings.dairy } },
     };
     for (const station of [
       ...getPurchaseStations(state),

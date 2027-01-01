@@ -94,7 +94,7 @@ export function advanceSimulation(
   dt: number,
   events: SimulationEvent[] = [],
 ): GameState {
-  const derived = getDerivedStats(state.upgrades);
+  const derived = getDerivedStats(state.purchases);
   const elapsed = state.gameOver ? state.elapsed : state.elapsed + dt;
   const clock = state.gameOver
     ? { timeOfDay: state.timeOfDay, dawnsCrossed: 0 }
@@ -110,7 +110,7 @@ export function advanceSimulation(
     loans: state.loans.map((loan) => ({ ...loan })),
     explosions: state.explosions.map((explosion) => ({ ...explosion })),
     accounting: { ...state.accounting },
-    upgrades: { ...state.upgrades },
+    purchases: { ...state.purchases },
     cheats: { ...state.cheats },
     coops: coopsForState(state.coops),
     lamps: [...state.lamps],

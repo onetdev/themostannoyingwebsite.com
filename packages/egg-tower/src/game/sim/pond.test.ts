@@ -6,14 +6,14 @@ import { stepSimulation } from './simulation';
 
 const IDLE_INPUT = { move: { x: 0, z: 0 } };
 
-function withPond(overrides: Partial<GameState['buildings']> = {}): GameState {
+function withPond(overrides: Partial<GameState['purchases']> = {}): GameState {
   const base = createInitialState();
   return {
     ...base,
-    buildings: {
-      ...base.buildings,
-      pierBuilt: true,
-      pondFish: true,
+    purchases: {
+      ...base.purchases,
+      pier: 1,
+      fish: 1,
       ...overrides,
     },
     worker: {
@@ -59,11 +59,8 @@ describe('pond feeding spot', () => {
   });
 
   it('requires the pier and a stocked fish school', () => {
-    for (const buildings of [
-      { pierBuilt: false },
-      { pondFish: false },
-    ] as const) {
-      const base = withPond(buildings);
+    for (const purchases of [{ pier: 0 }, { fish: 0 }] as const) {
+      const base = withPond(purchases);
       const result = stepWithEvents(base, 3);
       expect(
         result.events.filter((event) => event.type === 'pond-fed'),

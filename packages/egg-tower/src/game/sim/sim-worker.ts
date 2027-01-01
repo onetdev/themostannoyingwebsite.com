@@ -233,11 +233,11 @@ function visitKitchen(
   capacity: number,
   events: SimulationEvent[],
 ): void {
-  if (!state.buildings.barnBuilt) {
+  if (state.purchases.barn < 1) {
     return;
   }
   const worker = state.worker;
-  const derived = getDerivedStats(state.upgrades);
+  const derived = getDerivedStats(state.purchases);
 
   const rawSpace = Math.max(
     0,
@@ -345,7 +345,7 @@ function visitTrashBin(state: GameState, events: SimulationEvent[]): boolean {
       });
     }
   }
-  if (state.buildings.barnBuilt) {
+  if (state.purchases.barn >= 1) {
     const trashed = discardStockRotten(state, state.kitchen);
     if (trashed > 0) {
       events.push({
@@ -383,7 +383,7 @@ function updateWorkerInteractions(
   nearKitchen: boolean;
   nearCellar: boolean;
 } {
-  const derived = getDerivedStats(state.upgrades);
+  const derived = getDerivedStats(state.purchases);
   const workerPosition: Vec2 = { x: state.worker.x, z: state.worker.z };
   const nearKitchen = workerNearBarn(state);
   const nearCellar = workerNearColdCellar(state);

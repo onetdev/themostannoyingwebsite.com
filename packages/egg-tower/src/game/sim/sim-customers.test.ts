@@ -16,20 +16,15 @@ import { stepSimulation } from './simulation';
 function withBakery(state: GameState): GameState {
   return {
     ...state,
-    buildings: { ...state.buildings, bakery: true },
+    purchases: { ...state.purchases, bakery: 1 },
   };
 }
 
 function withDairy(state: GameState): GameState {
   return {
     ...state,
-    buildings: {
-      ...state.buildings,
-      dairy: {
-        ...state.buildings.dairy,
-        built: true,
-      },
-    },
+    purchases: { ...state.purchases, 'cattle-area': 1 },
+    buildings: { ...state.buildings, dairy: { ...state.buildings.dairy } },
   };
 }
 
@@ -90,7 +85,7 @@ describe('customer order product filtering', () => {
 describe('marketing campaign boost', () => {
   it('adds marketing order size only when the campaign is active', () => {
     const state = createInitialState();
-    const derived = getDerivedStats(state.upgrades);
+    const derived = getDerivedStats(state.purchases);
     const active = createQueueCustomer({
       id: 10,
       colorIndex: 0,
@@ -121,7 +116,7 @@ describe('marketing campaign boost', () => {
 
   it('adds the star chance bonus while marketing is active and not after expiry', () => {
     const base = createInitialState();
-    const derived = getDerivedStats(base.upgrades);
+    const derived = getDerivedStats(base.purchases);
 
     // First RNG draw from the initial seed is ~0.252: above the base 0.18
     // star chance, below the 0.30 boosted chance.
@@ -193,7 +188,7 @@ describe('customer patience and partial orders', () => {
 describe('dismissing the queue', () => {
   it('clears waiting and walking customers without recording a sale', () => {
     const state = createInitialState();
-    const derived = getDerivedStats(state.upgrades);
+    const derived = getDerivedStats(state.purchases);
     const walking = createQueueCustomer({
       id: 20,
       colorIndex: 1,
@@ -333,7 +328,7 @@ describe('customers waiting at the truck crosswalk', () => {
 
   it('keeps walkers and waiters from overlapping while forming the queue', () => {
     const state = createInitialState();
-    const derived = getDerivedStats(state.upgrades);
+    const derived = getDerivedStats(state.purchases);
     const slotCustomer = createQueueCustomer({
       id: 70,
       colorIndex: 0,

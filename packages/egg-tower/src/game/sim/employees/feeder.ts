@@ -27,8 +27,8 @@ const YARD_CATTLE = 1;
 
 function yardIsOpen(state: GameState, yard: number): boolean {
   return yard === YARD_CHICKEN
-    ? state.buildings.chickenArea
-    : state.buildings.dairy.built;
+    ? state.purchases['chicken-area'] >= 1
+    : state.purchases['cattle-area'] >= 1;
 }
 
 /** Gate tile of a yard, or null while the yard is not built. */
@@ -88,7 +88,7 @@ function startFeederGoal(state: GameState, employee: EmployeeState): void {
     routeToYard(state, employee, yard);
     return;
   }
-  if (!state.buildings.silo.built || state.buildings.silo.wheat <= 0) {
+  if (state.buildings.silo.wheat <= 0) {
     idle(employee);
     return;
   }

@@ -1,6 +1,6 @@
 import { buildingsConfig, productionConfig, simulationConfig } from '#/config';
 import {
-  getCoopEggCapacityForBuildings,
+  getCoopEggCapacityForPurchases,
   getDairyCapacity,
   getDerivedStats,
   getSiloCapacity,
@@ -30,6 +30,7 @@ function resetEmployee(employee: EmployeeState): EmployeeState {
 
 function returnWheatToSilo(
   buildings: GameState['buildings'],
+  purchases: GameState['purchases'],
   employee: EmployeeState,
 ): { buildings: GameState['buildings']; goodsTrashed: number } {
   const carry = Math.floor(employee.carriedWheat);
@@ -38,7 +39,7 @@ function returnWheatToSilo(
   }
   const room = Math.max(
     0,
-    Math.floor(getSiloCapacity(buildings.silo.level) - buildings.silo.wheat),
+    Math.floor(getSiloCapacity(purchases.silo) - buildings.silo.wheat),
   );
   const returned = Math.min(room, carry);
   return {
@@ -61,7 +62,7 @@ function returnMilkToDairy(
   }
   const room = Math.max(
     0,
-    Math.floor(getDairyCapacity(buildings.dairy.level) - buildings.dairy.milk),
+    Math.floor(getDairyCapacity(1) - buildings.dairy.milk),
   );
   const returned = Math.min(room, carry);
   return {
@@ -194,7 +195,7 @@ function returnSpecialtyToKitchen(
 
 function returnEggsToCoop(
   coops: GameState['coops'],
-  buildings: GameState['buildings'],
+  purchases: GameState['purchases'],
   employee: EmployeeState,
 ): { coops: GameState['coops']; eggsTrashed: number } {
   const total =
@@ -210,7 +211,7 @@ function returnEggsToCoop(
   const room = Math.max(
     0,
     Math.floor(
-      getCoopEggCapacityForBuildings(buildings) - coop.eggs - coop.rotten,
+      getCoopEggCapacityForPurchases(purchases) - coop.eggs - coop.rotten,
     ),
   );
   const returned = Math.min(room, total);
@@ -260,7 +261,11 @@ export function fireEmployee(state: GameState, id: AutomationId): GameState {
   let nextBuildings = state.buildings;
   if (employee && carriesRealStock(id)) {
     eggsTrashed += Math.floor(employee.carriedRotten);
-    const wheatResult = returnWheatToSilo(nextBuildings, employee);
+    const wheatResult = returnWheatToSilo(
+      nextBuildings,
+      state.purchases,
+      employee,
+    );
     nextBuildings = wheatResult.buildings;
     goodsTrashed += wheatResult.goodsTrashed;
     const milkResult = returnMilkToDairy(nextBuildings, employee);
@@ -269,11 +274,11 @@ export function fireEmployee(state: GameState, id: AutomationId): GameState {
     if (id === 'milkHand') {
       // Only milk is real stock for this role; fresh/rotten egg fields stay 0.
     } else if (id === 'autoCollector') {
-      const coopResult = returnEggsToCoop(nextCoops, nextBuildings, employee);
+      const coopResult = returnEggsToCoop(nextCoops, state.purchases, employee);
       nextCoops = coopResult.coops;
       eggsTrashed += coopResult.eggsTrashed;
     } else {
-      const derived = getDerivedStats(state.upgrades);
+      const derived = getDerivedStats(state.purchases);
       const eggResult = returnEggsToKitchen(nextKitchen, derived, employee);
       nextKitchen = eggResult.kitchen;
       eggsTrashed += eggResult.eggsTrashed;
@@ -336,7 +341,7 @@ const SIMULATED_EMPLOYEE_ORDER: readonly AutomationId[] = [
 export function isEmployeeActive(state: GameState, id: AutomationId): boolean {
   // The harvester is a machine owned by its upgrade track, never a hire pad.
   if (id === 'harvester') {
-    return state.upgrades.harvester >= simulationConfig.harvester.minLevel;
+    return state.purchases.harvester >= 1;
   }
   return state.automation[id];
 }
@@ -376,7 +381,7 @@ export function updateEmployees(
     const rotted = updateEmployeeCarryRot(
       employee,
       dt,
-      getDerivedStats(state.upgrades).rotMultiplier,
+      getDerivedStats(state.purchases).rotMultiplier,
     );
     if (rotted > 0) {
       state.stats.eggsRotten += rotted;

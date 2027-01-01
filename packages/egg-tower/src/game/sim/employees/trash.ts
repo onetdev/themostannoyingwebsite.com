@@ -99,7 +99,7 @@ function nearestRottenSource(
       consider('coop', getCoopFrontPoint(coop), rottenAvailableAt(coop));
     }
   }
-  if (state.buildings.barnBuilt) {
+  if (state.purchases.barn >= 1) {
     consider('kitchen', kitchenPoint(), kitchenRottenTotal(state));
   }
   consider('stand', standPoint(), standRottenTotal(state));
@@ -242,7 +242,7 @@ function pickUpRottenGoodsAtSource(
   state: GameState,
   employee: EmployeeState,
 ): PickupResult {
-  const capacity = getEmployeeCarryCapacity(state.upgrades, employee.id);
+  const capacity = getEmployeeCarryCapacity(employee.id);
   const space = Math.floor(
     Math.max(0, capacity - employeeCarriedTotal(employee)),
   );

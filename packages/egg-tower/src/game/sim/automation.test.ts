@@ -131,7 +131,7 @@ describe('egg tower automation v4 employees', () => {
       kitchenEmployeePositions(
         {
           ...base,
-          buildings: { ...base.buildings, bakery: true },
+          purchases: { ...base.purchases, bakery: 1 },
           kitchen: { ...base.kitchen, raw: 0, flour: 0 },
         },
         'autoCook',
@@ -149,7 +149,7 @@ describe('egg tower automation v4 employees', () => {
       kitchenEmployeePositions(
         {
           ...base,
-          buildings: { ...base.buildings, bakery: true },
+          purchases: { ...base.purchases, bakery: 1 },
           kitchen: { ...base.kitchen, raw: 0, flour: 2, flourRotten: 0 },
         },
         'autoCook',
@@ -164,9 +164,9 @@ describe('egg tower automation v4 employees', () => {
       kitchenEmployeePositions(
         {
           ...base,
+          purchases: { ...base.purchases, bakery: 1 },
           buildings: {
             ...base.buildings,
-            bakery: true,
             silo: { ...base.buildings.silo, wheat: 0 },
           },
           kitchen: { ...base.kitchen, raw: 6, flour: 2, bread: 0 },
@@ -185,14 +185,10 @@ describe('egg tower automation v4 employees', () => {
       kitchenEmployeePositions(
         {
           ...base,
+          purchases: { ...base.purchases, 'cold-cellar': 1, 'cattle-area': 1 },
           buildings: {
             ...base.buildings,
-            coldCellar: true,
-            dairy: {
-              ...base.buildings.dairy,
-              built: true,
-              cows: 0,
-            },
+            dairy: { ...base.buildings.dairy, cows: 0 },
             silo: { ...base.buildings.silo, wheat: 0 },
           },
           kitchen: { ...base.kitchen, raw: 0, milk: 4 },
@@ -216,11 +212,11 @@ describe('egg tower automation v4 employees', () => {
         automation: { ...base.automation, marketRunner: true },
         coops: base.coops.map((coop) => ({ ...coop, hens: 0 })),
         kitchen: { ...base.kitchen, bread: 1, milk: 1, cheese: 1, butter: 1 },
+        purchases: { ...base.purchases, bakery: 1, 'cattle-area': 1 },
         buildings: {
           ...base.buildings,
-          bakery: true,
           silo: { ...base.buildings.silo, wheat: 0 },
-          dairy: { ...base.buildings.dairy, built: true, milk: 0 },
+          dairy: { ...base.buildings.dairy, milk: 0 },
         },
       },
       'marketRunner',
@@ -259,7 +255,7 @@ describe('egg tower automation v4 employees', () => {
 
   it('counts milk and rotten stock in stand capacity so the carrier waits when full', () => {
     const base = quietState(withBarn(createInitialState()));
-    const capacity = getDerivedStats(base.upgrades).queueStandCapacity;
+    const capacity = getDerivedStats(base.purchases).queueStandCapacity;
     const ready: GameState = {
       ...base,
       automation: { ...base.automation, marketRunner: true },
@@ -343,13 +339,17 @@ describe('egg tower automation v4 employees', () => {
     const ready: GameState = {
       ...base,
       automation: { ...base.automation, harvester: true },
-      upgrades: { ...base.upgrades, harvester: 2 },
+      purchases: {
+        ...base.purchases,
+        harvester: 2,
+        scythe: 1,
+        'cattle-area': 1,
+      },
       coops: base.coops.map((coop) => ({ ...coop, hens: 0, eggs: 0 })),
       buildings: {
         ...base.buildings,
-        scythe: true,
-        silo: { ...base.buildings.silo, built: true, wheat: 0 },
-        dairy: { ...base.buildings.dairy, built: true, milk: 5 },
+        silo: { ...base.buildings.silo, wheat: 0 },
+        dairy: { ...base.buildings.dairy, milk: 5 },
         wheatField: base.buildings.wheatField.map((clump) => ({
           ...clump,
           regrowTimer: 0,
@@ -371,7 +371,7 @@ describe('egg tower automation v4 employees', () => {
       automation: { ...base.automation, harvester: true },
       buildings: {
         ...base.buildings,
-        silo: { ...base.buildings.silo, built: true, wheat: 0 },
+        silo: { ...base.buildings.silo, wheat: 0 },
         wheatField: base.buildings.wheatField.map((clump) => ({
           ...clump,
           regrowTimer: 0,
@@ -394,7 +394,7 @@ describe('egg tower automation v4 employees', () => {
     // The `harvester` upgrade level, not a hire pad, owns the machine.
     const owned: GameState = {
       ...parked,
-      upgrades: { ...parked.upgrades, harvester: 2 },
+      purchases: { ...parked.purchases, harvester: 2 },
       employees: {
         ...parked.employees,
         harvester: {
@@ -448,18 +448,14 @@ describe('egg tower automation v4 employees', () => {
     const harvester: GameState = {
       ...base,
       automation: { ...base.automation, harvester: true },
-      upgrades: { ...base.upgrades, harvester: 2 },
+      purchases: { ...base.purchases, harvester: 2, 'cattle-area': 1 },
       buildings: {
         ...base.buildings,
         silo: {
           ...base.buildings.silo,
-          wheat: getSiloCapacity(base.buildings.silo.level) - 1,
+          wheat: getSiloCapacity(base.purchases.silo) - 1,
         },
-        dairy: {
-          ...base.buildings.dairy,
-          built: true,
-          milk: 7,
-        },
+        dairy: { ...base.buildings.dairy, milk: 7 },
       },
       employees: {
         ...base.employees,
@@ -472,7 +468,7 @@ describe('egg tower automation v4 employees', () => {
     };
     const firedHarvester = fireEmployee(harvester, 'harvester');
     expect(firedHarvester.buildings.silo.wheat).toBe(
-      getSiloCapacity(base.buildings.silo.level),
+      getSiloCapacity(base?.purchases.silo),
     );
     expect(firedHarvester.buildings.dairy.milk).toBe(8);
     expect(firedHarvester.stats.goodsTrashed).toBe(2 + 4);
@@ -503,9 +499,10 @@ describe('egg tower automation v4 employees', () => {
     const ready: GameState = {
       ...base,
       automation: { ...base.automation, feeder: true },
+      purchases: { ...base.purchases, 'cattle-area': 1 },
       buildings: {
         ...base.buildings,
-        dairy: { ...base.buildings.dairy, built: true, cows: 1 },
+        dairy: { ...base.buildings.dairy, cows: 1 },
       },
       employees: {
         ...base.employees,

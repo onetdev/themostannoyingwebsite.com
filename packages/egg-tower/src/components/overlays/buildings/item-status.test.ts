@@ -8,7 +8,7 @@ import {
 import { whole } from './whole';
 
 describe('buildings item status', () => {
-  it('marks farm rows purchasable, locked or complete from state', () => {
+  it('marks farm rows purchasable, locked or complete from purchase levels', () => {
     const base = createInitialState();
     expect(getBuildingItemStatus(base, 'barn')).toBe('purchasable');
     expect(getBuildingItemStatus(base, 'cold-cellar')).toBe('locked');
@@ -16,17 +16,23 @@ describe('buildings item status', () => {
 
     const built: GameState = {
       ...base,
-      buildings: {
-        ...base.buildings,
-        barnBuilt: true,
-        coldCellar: true,
-        chickenArea: true,
-        silo: { ...base.buildings.silo, built: true },
+      purchases: {
+        ...base.purchases,
+        barn: 1,
+        'cold-cellar': 3,
+        'chicken-area': 3,
+        kitchen: 3,
       },
-      upgrades: { ...base.upgrades, coldCellar: 3, kitchen: 3 },
     };
     expect(getBuildingItemStatus(built, 'barn')).toBe('complete');
     expect(getBuildingItemStatus(built, 'cold-cellar')).toBe('complete');
+
+    // An owned but not maxed track stays purchasable.
+    const partial = {
+      ...base,
+      purchases: { ...base.purchases, barn: 1, kitchen: 2 },
+    };
+    expect(getBuildingItemStatus(partial, 'barn')).toBe('purchasable');
   });
 
   it('sorts purchasable before locked before complete', () => {
@@ -43,9 +49,11 @@ describe('buildings item status', () => {
     expect(sorted[0]?.key).toBe('barn');
   });
 
-  it('reports actionable tabs from affordable purchases', () => {
+  it('reports actionable tabs from affordable unlocked purchases', () => {
     const base = createInitialState();
     expect(hasActionableBuildingsTab(base, 'farm')).toBe(true);
+    // Scythe is unlocked and affordable from the start.
+    expect(hasActionableBuildingsTab(base, 'structures')).toBe(true);
     expect(hasActionableBuildingsTab(base, 'extras')).toBe(true);
 
     const broke: GameState = { ...base, coins: 0 };

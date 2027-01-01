@@ -1,5 +1,5 @@
 import {
-  getCoopEggCapacityForBuildings,
+  getCoopEggCapacityForPurchases,
   getDerivedStats,
   getDerivedStatsForState,
   getTrashCapacity,
@@ -22,7 +22,7 @@ function updateCoopRot(
   dt: number,
   rotMultiplier: number,
 ): void {
-  const capacity = getCoopEggCapacityForBuildings(state.buildings);
+  const capacity = getCoopEggCapacityForPurchases(state.purchases);
   const result = stepRot(
     coop.eggs,
     coop.rotten,
@@ -43,7 +43,7 @@ function updateStockRot(
   dt: number,
   rotMultiplier: number,
 ): void {
-  const derived = getDerivedStats(state.upgrades);
+  const derived = getDerivedStats(state.purchases);
   const scaledDt = dt * rotMultiplier;
   const kitchen = stepStockPairRot(
     {
@@ -215,12 +215,7 @@ function clearOptionalStockKeys(
  * both the pad purchase and a saved bin level agree.
  */
 export function trashCapacity(state: GameState): number {
-  const level = Math.max(
-    1,
-    Math.floor(state.upgrades.trash),
-    Math.floor(state.buildings.trash.level),
-  );
-  return getTrashCapacity(level);
+  return getTrashCapacity(state.purchases.trash);
 }
 
 /**

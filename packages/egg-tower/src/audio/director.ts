@@ -44,7 +44,7 @@ function purchaseSfx(
     case 'automation':
       return 'employee-hired';
     case 'data-center':
-      return state.dataCenterLevel >= 5
+      return state.purchases['data-center'] >= 5
         ? 'datacenter-complete'
         : 'datacenter-block-built';
     case 'well':
@@ -237,10 +237,7 @@ export class SfxDirector {
     const hasLayingHens = next.coops.some(
       (coop) => coop.unlocked && coop.hens > 0,
     );
-    const noWheatNow =
-      next.buildings.silo.built &&
-      next.buildings.silo.wheat <= 0.01 &&
-      hasLayingHens;
+    const noWheatNow = next.buildings.silo.wheat <= 0.01 && hasLayingHens;
     if (noWheatNow && !this.state.noWheatActive) {
       // First transition into an empty silo alerts once per episode.
       this.sink('no-wheat-alert');

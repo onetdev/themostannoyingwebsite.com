@@ -1,5 +1,5 @@
 import { automationStationId, type PurchaseStationKind } from '#/game';
-import { upgradeStationId } from '#/game/progression';
+
 import {
   BANKING_PAD_PALETTE,
   LOCKED_PAD_PALETTE,
@@ -39,7 +39,7 @@ const EXPECTED_KIND_TONES: Record<PurchaseStationKind, PadTone> = {
 
 function stationForKind(kind: PurchaseStationKind) {
   if (kind === 'upgrade') {
-    return { id: upgradeStationId('kitchen'), kind };
+    return { id: 'upgrade-kitchen', kind, purchaseId: 'kitchen' as const };
   }
   if (kind === 'automation') {
     return { id: automationStationId('cat'), kind };

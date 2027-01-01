@@ -26,14 +26,16 @@ import type { EmployeeState, GameState, SimulationEvent } from '#/game/types';
 function milkRoom(state: GameState): number {
   return Math.max(
     0,
-    getMilkStorageCapacity(state.buildings) -
+    getMilkStorageCapacity(state.purchases) -
       state.kitchen.milk -
       state.kitchen.milkRotten,
   );
 }
 
 function milkDeliveryPoint(state: GameState): { x: number; z: number } {
-  return state.buildings.coldCellar ? getColdCellarPoint() : kitchenPoint();
+  return state.purchases['cold-cellar'] >= 1
+    ? getColdCellarPoint()
+    : kitchenPoint();
 }
 
 function takeMilkAtGate(
@@ -87,7 +89,7 @@ function depositMilkAtBarn(
 
 function startMilkGoal(state: GameState, employee: EmployeeState): void {
   const dairy = state.buildings.dairy;
-  if (!dairy.built) {
+  if (state.purchases['cattle-area'] < 1) {
     idle(employee);
     return;
   }
