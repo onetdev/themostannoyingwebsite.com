@@ -6,16 +6,15 @@ import {
   type TruckManeuverRoute,
 } from '#/game/layout/truck-maneuver';
 import { nextRandomValue } from '#/game/rng';
-import type { GameState, RoadSpan } from '#/game/types';
+import type { CarState, GameState, RoadSpan } from '#/game/types';
 import {
-  advanceCarX,
   getTrafficRoadSpan,
   getTruckLaneBlocker,
   isCarAtExit,
   isCarEntryBlockedByTruck,
   isCarEntryClear,
   rerollCarState,
-  resolveCarSpeed,
+  resolveCarCorridor,
 } from './traffic-layout';
 
 /** Creates the transient ambient car pool for an island seed. */
@@ -63,11 +62,12 @@ export function updateTraffic(state: GameState, dt: number): void {
   };
 
   cars.forEach((_car, index) => {
-    if (!active[index] && !tryActivateCar(context, index)) {
-      return;
+    if (!active[index]) {
+      tryActivateCar(context, index);
     }
-    advanceCar(context, index);
   });
+  advanceLane(context, -1);
+  advanceLane(context, 1);
 }
 
 interface TrafficTick {
@@ -106,36 +106,46 @@ function tryActivateCar(context: TrafficTick, index: number): boolean {
   return true;
 }
 
-/** Moves one active car along its lane and recycles it at either road end. */
-function advanceCar(context: TrafficTick, index: number): void {
+/**
+ * Advances all active cars of one lane direction through the shared corridor
+ * resolver, then recycles every car that reached or was pushed past either
+ * road end. `state` is committed by the synchronous simulation tick, so truck
+ * collision checks in the next tick see these exact positions.
+ */
+function advanceLane(context: TrafficTick, direction: 1 | -1): void {
   const { cars } = context.state.traffic;
-  const car = cars[index];
-  if (!car) {
-    return;
-  }
   const blocker = getTruckLaneBlocker(
     context.state.truck,
-    car.direction,
+    direction,
     context.maneuverRoute,
   );
-  const effectiveSpeed = resolveCarSpeed(cars, context.active, index, blocker);
-  const nextX = advanceCarX({
-    x: car.x,
-    direction: car.direction,
-    speed: effectiveSpeed,
+  const { positions } = resolveCarCorridor({
+    cars,
+    active: context.active,
+    direction,
+    blocker,
     dt: context.dt,
   });
-  // `state` is committed by the synchronous simulation tick, so truck collision
-  // checks in the next tick see this exact position, never a renderer copy.
-  car.x = nextX;
+  positions.forEach((x, index) => {
+    const car = cars[index];
+    if (car) {
+      car.x = x;
+    }
+  });
+  positions.forEach((_x, index) => {
+    const car = cars[index];
+    if (car && shouldRecycleCar(context, car)) {
+      cars[index] = rerollCarState(context.random, context.span);
+      context.active[index] = false;
+      context.activeCount -= 1;
+    }
+  });
+}
+
+/** True when a car reached its exit or was pushed past either road end. */
+function shouldRecycleCar(context: TrafficTick, car: CarState): boolean {
   const inset = renderConfig.traffic.edgeInset;
   const crossedEitherRoadEnd =
     car.x >= context.span.maxX - inset || car.x <= context.span.minX + inset;
-  if (isCarAtExit(car, context.span) || crossedEitherRoadEnd) {
-    // Any car past a road end (own exit, or pushed clear of the truck) is
-    // recycled rather than left parked against the island edge.
-    cars[index] = rerollCarState(context.random, context.span);
-    context.active[index] = false;
-    context.activeCount -= 1;
-  }
+  return isCarAtExit(car, context.span) || crossedEitherRoadEnd;
 }

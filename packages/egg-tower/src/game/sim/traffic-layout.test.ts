@@ -11,6 +11,7 @@ import {
   getTruckLaneBlocker,
   isCarAtExit,
   rerollCarState,
+  resolveCarCorridor,
   resolveCarSpeed,
 } from './traffic-layout';
 
@@ -299,6 +300,55 @@ describe('pickup truck lane blocking', () => {
     // Truck leaves the gate radius: the eastbound lane releases.
     const clearBlocker = getTruckLaneBlocker({ ...overshootTruck, x: -12 }, 1);
     expect(clearBlocker).toBeNull();
+  });
+
+  it('backs a whole westbound queue up together when the sweep catches its leader', () => {
+    const route = getTruckManeuverRoute();
+    const reversing = {
+      ...overshootTruck,
+      routeLeg: 'reverse' as const,
+    };
+    const blocker = getTruckLaneBlocker(reversing, -1, route);
+    expect(blocker).not.toBeNull();
+    const { carLength, speed } = trafficConfig;
+    const spacing = carLength + trafficConfig.followMinGap + 1.5;
+    // Leader sits inside the reverse sweep; two followers trail it eastward.
+    const cars: CarState[] = [0, 1, 2].map((index) => ({
+      x: route.arrivalPoint.x - 0.2 + index * spacing,
+      direction: -1,
+      speed,
+      delay: 0,
+      colorIndex: 0,
+    }));
+    const startXs = cars.map((car) => car.x);
+    const dt = 0.05;
+    for (let step = 0; step < 60; step += 1) {
+      const { positions } = resolveCarCorridor({
+        cars,
+        active: activeFlags(cars),
+        direction: -1,
+        blocker,
+        dt,
+      });
+      positions.forEach((x, index) => {
+        const car = cars[index];
+        if (car) car.x = x;
+      });
+      for (let a = 0; a < cars.length; a += 1) {
+        for (let b = a + 1; b < cars.length; b += 1) {
+          const gap = Math.abs(
+            (cars[a] as CarState).x - (cars[b] as CarState).x,
+          );
+          expect(gap).toBeGreaterThanOrEqual(
+            carLength + trafficConfig.followMinGap - 1e-6,
+          );
+        }
+      }
+    }
+    // Every car of the queue backed east (increasing X) with its leader.
+    cars.forEach((car, index) => {
+      expect(car.x).toBeGreaterThan(startXs[index] ?? 0);
+    });
   });
 
   it('cars slow to a stop behind a stationary truck blocker and resume once it clears', () => {

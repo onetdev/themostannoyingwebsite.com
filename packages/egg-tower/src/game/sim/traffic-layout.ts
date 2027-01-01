@@ -11,6 +11,10 @@ import {
   type TruckManeuverRoute,
 } from '#/game/layout/truck-maneuver';
 import type { CarState, PickupTruckState, RoadSpan } from '#/game/types';
+import {
+  type CorridorStopRegion,
+  resolveCorridorQueue,
+} from './corridor-queue';
 
 /** Central reserve for the 2-lane vehicle road south of the customer pavement. */
 const CUSTOMER_ROAD = {
@@ -310,6 +314,91 @@ export function resolveCarSpeed(
     }
   }
   return getFollowSpeed(nearestGap);
+}
+
+/** Bumper-to-bumper centre spacing floor for cars following in one lane. */
+export function getCarQueueMinGap(): number {
+  const { carLength, followMinGap, followStopBuffer } = trafficConfig;
+  return carLength + followMinGap + followStopBuffer;
+}
+
+/**
+ * Converts a truck lane blocker into a closed corridor stop region for a lane:
+ * a car centre must stay at least this far outside the blocker (half a car for
+ * the bumper plus the follow stop band), so clamping matches the old eased
+ * stop distance and the body never enters the truck's safety margin.
+ */
+export function getCarLaneStopRegion(blocker: LaneBlocker): CorridorStopRegion {
+  const clearance =
+    trafficConfig.carLength / 2 +
+    trafficConfig.followMinGap +
+    trafficConfig.followStopBuffer;
+  return {
+    from: blocker.minX - clearance,
+    to: blocker.maxX + clearance,
+    closed: true,
+  };
+}
+
+export interface CarCorridorResolution {
+  /** Resolved X keyed by car index (only active cars of this lane). */
+  positions: Map<number, number>;
+}
+
+export interface ResolveCarCorridorOptions {
+  cars: readonly CarState[];
+  active: readonly boolean[];
+  direction: 1 | -1;
+  blocker: LaneBlocker | null;
+  dt: number;
+}
+
+/**
+ * Moves every active car of one lane direction along a shared corridor:
+ * existing follow/escape rules produce each car's desired X, the truck blocker
+ * becomes a closed stop region, and the corridor resolver keeps at least
+ * `getCarQueueMinGap()` spacing. When a front car backs out of a truck sweep,
+ * every car behind it is pushed back with it instead of stacking up.
+ */
+export function resolveCarCorridor({
+  cars,
+  active,
+  direction,
+  blocker,
+  dt,
+}: ResolveCarCorridorOptions): CarCorridorResolution {
+  const carIndices: number[] = [];
+  cars.forEach((car, index) => {
+    if (active[index] === true && car.direction === direction) {
+      carIndices.push(index);
+    }
+  });
+  if (carIndices.length === 0) {
+    return { positions: new Map() };
+  }
+  const actors = carIndices.map((index) => {
+    const car = cars[index] as CarState;
+    const speed = resolveCarSpeed(cars, active, index, blocker);
+    return {
+      position: car.x,
+      desired: advanceCarX({
+        x: car.x,
+        direction: car.direction,
+        speed,
+        dt,
+      }),
+    };
+  });
+  const resolution = resolveCorridorQueue(actors, {
+    direction,
+    minGap: getCarQueueMinGap(),
+    stopRegions: blocker ? [getCarLaneStopRegion(blocker)] : [],
+  });
+  const positions = new Map<number, number>();
+  carIndices.forEach((carIndex, actorIndex) => {
+    positions.set(carIndex, resolution.positions[actorIndex] ?? 0);
+  });
+  return { positions };
 }
 
 /**

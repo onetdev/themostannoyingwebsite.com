@@ -1,4 +1,5 @@
 import { clockConfig, renderConfig, trafficConfig } from '#/config';
+import { getTruckManeuverRoute } from '#/game/layout/truck-maneuver';
 import { createInitialState } from '#/game/sim/create-state';
 import { updateTruck } from '#/game/sim/sim-truck';
 import type { GameState } from '#/game/types';
@@ -69,6 +70,22 @@ function placeTruck(
     phaseTimer: 0.45,
     nextArrivalTimer: 0,
     ...patch,
+  });
+}
+
+/**
+ * Places a same-lane queue of cars at the given X positions; remaining pool
+ * cars stay delayed off-road.
+ */
+function placeCarQueue(
+  state: GameState,
+  xs: readonly number[],
+  direction: 1 | -1 = -1,
+): void {
+  state.traffic.cars.forEach((car, index) => {
+    car.direction = direction;
+    car.delay = index < xs.length ? 0 : 999;
+    car.x = index < xs.length ? (xs[index] ?? 0) : 200;
   });
 }
 
@@ -190,6 +207,44 @@ describe('ambient traffic update', () => {
     const car = state.traffic.cars[0];
     const leftSweep = (car?.x ?? 0) > 4 || car?.x === undefined || car.x < -10;
     expect(leftSweep).toBe(true);
+    expect(state.truck.routeDistance).toBeGreaterThan(5);
+  });
+
+  it('backs a 3-car queue up together when a reversing truck catches its leader', () => {
+    const state = createInitialState();
+    const route = getTruckManeuverRoute(state.islandSeed);
+    const rear = 2.08 + trafficConfig.followMinGap + 1.4;
+    placeCarQueue(state, [
+      route.arrivalPoint.x - 0.2,
+      route.arrivalPoint.x - 0.2 + rear,
+      route.arrivalPoint.x - 0.2 + rear * 2,
+    ]);
+    placeTruck(state, {
+      phase: 'arriving',
+      routeLeg: 'reverse',
+      routeDistance: 0,
+      x: route.arrivalPoint.x,
+      z: route.arrivalPoint.z,
+    });
+    const initial = state.traffic.cars.slice(0, 3).map((car) => car.x);
+    const maxXs = [...initial];
+
+    run({
+      state,
+      steps: 900,
+      onStep: () => {
+        expectNoSameLaneOverlap(state);
+        state.traffic.cars.slice(0, 3).forEach((car, index) => {
+          expectNoTruckCarOverlap(state, index);
+          maxXs[index] = Math.max(maxXs[index] ?? 0, car.x);
+        });
+      },
+    });
+
+    // The whole queue backed east at some point with the caught leader.
+    maxXs.forEach((x, index) => {
+      expect(x).toBeGreaterThan((initial[index] ?? 0) + 0.01);
+    });
     expect(state.truck.routeDistance).toBeGreaterThan(5);
   });
 
