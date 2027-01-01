@@ -8,9 +8,12 @@ export const trafficConfig = {
   speed: 3.4,
   /** Palette variant roll range for ambient cars. */
   carColorCount: 5,
-  /** Car body box: render scale + bumper-to-bumper following gaps. */
-  carLength: 1.6,
-  carWidth: 0.82,
+  /**
+   * Car body box (render model scaled 1.3x for the 2+2-cell road) plus the
+   * bumper-to-bumper following gaps and truck blocker margins.
+   */
+  carLength: 2.08,
+  carWidth: 1.066,
   /** Staggered entry delays so cars don't spawn on top of each other. */
   minDelay: 0.6,
   maxDelay: 3.5,

@@ -56,23 +56,24 @@ describe('day-night lighting', () => {
     expect(noon[1]).toBeGreaterThan(0.5);
   });
 
-  it('keeps vehicle lights off through the bright day and on at night', () => {
+  it('keeps vehicle lights on for 66% of the day including dawn and dusk', () => {
     const { phases } = clockConfig;
-    // Bright daytime: mornings, noon and afternoons are completely off.
-    for (const t of [phases.dawn + 0.02, 0.35, phases.noon, 0.65, 0.72]) {
-      expect(getVehicleLightness(t)).toBe(0);
-    }
-    // Deep night: fully on.
-    for (const t of [0, 0.1, 0.2, 0.9, phases.nightStart + 0.05]) {
+    // Lights are on through the night and the transitional dawn/dusk bands:
+    // the window covers t in [0, 0.30] and [0.70, 1] fully.
+    for (const t of [0, 0.1, 0.2, 0.25, 0.3, 0.7, 0.75, 0.9]) {
       expect(getVehicleLightness(t)).toBe(1);
     }
-    // Short smooth fade around dusk and dawn (no pop).
-    expect(getVehicleLightness(0.75)).toBe(0);
-    expect(getVehicleLightness(0.76)).toBeGreaterThan(0);
-    expect(getVehicleLightness(0.77)).toBeLessThan(1);
-    expect(getVehicleLightness(0.78)).toBe(1);
-    expect(getVehicleLightness(0.24)).toBeGreaterThan(0);
-    expect(getVehicleLightness(0.25)).toBe(0);
+    // Bright midday core: completely off.
+    for (const t of [0.35, 0.4, phases.noon, 0.6, 0.65]) {
+      expect(getVehicleLightness(t)).toBe(0);
+    }
+    // Short smooth fade at both edges of the window (no pop).
+    expect(getVehicleLightness(0.31)).toBeGreaterThan(0);
+    expect(getVehicleLightness(0.31)).toBeLessThan(1);
+    expect(getVehicleLightness(0.33)).toBe(0);
+    expect(getVehicleLightness(0.67)).toBe(0);
+    expect(getVehicleLightness(0.69)).toBeGreaterThan(0);
+    expect(getVehicleLightness(0.69)).toBeLessThan(1);
     // Clock-lock overrides switch the lighting immediately.
     expect(getVehicleLightness(phases.noon, 'midnight')).toBe(1);
     expect(getVehicleLightness(0, 'noon')).toBe(0);

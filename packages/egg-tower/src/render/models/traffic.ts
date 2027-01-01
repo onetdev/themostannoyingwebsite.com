@@ -36,6 +36,9 @@ export interface Traffic {
   lights: VehicleLights;
 }
 
+/** Visual upscale of the ambient car model to match the wider 2+2 road. */
+const CAR_MODEL_SCALE = 1.3;
+
 const CAR_COLOR_KEYS: readonly ColorKey[] = [
   'carRed',
   'carBlue',
@@ -57,10 +60,14 @@ function buildCar(
   const { gl, geometries, materials } = world;
   const root = new THREE.Group();
   world.scene.add(root);
-  // Chassis group sits on the root so the idle bop moves the body, glass and
-  // lamps together while wheels and road light pools stay grounded.
+  // Model group carries the 1.3x upscale for the wider road; the chassis group
+  // inside it gets the idle bop so body, glass and lamps move together while
+  // wheels and road light pools stay grounded.
+  const model = new THREE.Group();
+  model.scale.setScalar(CAR_MODEL_SCALE);
+  root.add(model);
   const body = new THREE.Group();
-  root.add(body);
+  model.add(body);
 
   const bodyPaint = addMesh(gl, {
     parent: body,
@@ -122,7 +129,7 @@ function buildCar(
   for (const x of [-0.5, 0.5]) {
     for (const z of [-0.42, 0.42]) {
       const wheel = addMesh(gl, {
-        parent: root,
+        parent: model,
         geometry: geometries.cylinder,
         program: materials.tire,
         position: [x, 0.17, z],
@@ -133,7 +140,7 @@ function buildCar(
     }
   }
 
-  const lightView = createVehicleLightView(world, root, lights, {
+  const lightView = createVehicleLightView(world, model, lights, {
     headlamps,
     taillamps,
     headPositions,

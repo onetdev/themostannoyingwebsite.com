@@ -190,30 +190,40 @@ export function getNightness(
 }
 
 /**
- * Vehicle lamp/light-rig strength: 0 through the bright day, 1 through the
- * night, with a short smooth band around dusk/dawn so lamps fade on/off
- * instead of popping. Unlike `getNightness` (ambient-driven, still > 0 for a
- * while after sunrise) this drops to 0 as soon as the day begins.
+ * Fraction of the day vehicles keep their lights on: not only the dark night
+ * (dusk 0.75 -> dawn 0.25 is half the day) but the transitional dawn/dusk
+ * periods too, for 66% of the day in total.
+ */
+const VEHICLE_LIGHT_DAY_FRACTION = 0.66;
+/**
+ * Width of the smooth fade band on each end of the light-on window (day
+ * fraction) so lamps ease on/off instead of popping.
+ */
+const VEHICLE_LIGHT_FADE = 0.03;
+
+/**
+ * Vehicle lamp/light-rig strength (0..1). Lights are fully on through the
+ * night and the transitional dusk/dawn bands (66% of the day centred on
+ * midnight) and fully off during the bright core of the day, with a short
+ * smooth fade at both edges. Respects clock-lock overrides.
  */
 export function getVehicleLightness(
   timeOfDay: number,
   override?: TimeOverride,
 ): number {
   const t = getEffectiveTimeOfDay({ timeOfDay }, override);
-  const fade = 0.03;
-  const { nightStart, nightEnd } = clockPhases;
-  // Evening: fade in right after dusk, then stay fully on.
-  if (t >= nightStart) {
-    return smoothstep(nightStart, nightStart + fade, t);
+  // Centre the light-on window on midnight (0 = 1 around the wrap).
+  const halfOn = VEHICLE_LIGHT_DAY_FRACTION / 2;
+  const fade = VEHICLE_LIGHT_FADE;
+  // Distance from midnight in day units, wrapped to 0..0.5.
+  const fromMidnight = Math.min(t, 1 - t);
+  if (fromMidnight <= halfOn - fade) {
+    return 1;
   }
-  // Morning: fade out just before dawn, then stay fully off through the day.
-  if (t < nightEnd) {
-    if (t <= nightEnd - fade) {
-      return 1;
-    }
-    return 1 - smoothstep(nightEnd - fade, nightEnd, t);
+  if (fromMidnight >= halfOn) {
+    return 0;
   }
-  return 0;
+  return 1 - smoothstep(halfOn - fade, halfOn, fromMidnight);
 }
 
 /** Converts a lighting colour to a THREE-friendly RGBA tuple. */
