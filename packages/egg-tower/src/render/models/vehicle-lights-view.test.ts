@@ -112,58 +112,77 @@ describe('vehicle light rig', () => {
     world.dispose();
   });
 
-  it('lights only the pool surfaces, with the rim fading to zero', () => {
+  it('lights the surfaces, fading to zero at the tail pool rim and fan edges', () => {
     const { world, view, lights } = createFixture([1, 0]);
     syncVehicleLightView(view, lights, 1);
-    for (const pool of [view.pool, view.tailPool]) {
-      const color = pool.geometry.getAttribute('color');
-      // Centre fully lit, outermost ring at zero.
-      expect(color.getX(0)).toBe(1);
-      expect(color.getX(color.count - 1)).toBe(0);
+    const tailColor = view.tailPool.geometry.getAttribute('color');
+    // Tail pool: centre fully lit, outermost ring at zero.
+    expect(tailColor.getX(0)).toBe(1);
+    expect(tailColor.getX(tailColor.count - 1)).toBe(0);
+    // Headlight fan: apex is dark (it meets the car), mid fan is lit, and the
+    // far arc/edges fade toward zero.
+    const fanColor = view.pool.geometry.getAttribute('color');
+    expect(fanColor.getX(0)).toBe(0);
+    let brightest = 0;
+    for (let i = 0; i < fanColor.count; i += 1) {
+      brightest = Math.max(brightest, fanColor.getX(i));
     }
+    expect(brightest).toBeGreaterThan(0.8);
+    // Far arc vertices (last ring) fade to zero.
+    const fanPosition = view.pool.geometry.getAttribute('position');
+    const lastRingIndex = fanPosition.count - 1;
+    expect(fanColor.getX(lastRingIndex)).toBe(0);
     world.dispose();
   });
 
-  it('projects the head pool ahead and the smaller tail pool behind', () => {
+  it('projects a fan ahead of the bumper and the smaller tail pool behind', () => {
     const { world, view, lights } = createFixture([1, 0]);
     syncVehicleLightView(view, lights, 1);
 
-    // Pools lie flat on the road plane.
+    // Both projections lie flat on the road plane.
     for (const pool of [view.pool, view.tailPool]) {
       const bounds = meshBounds(pool);
       expect(bounds.min.y).toBeCloseTo(0.035, 5);
       expect(bounds.max.y).toBeCloseTo(0.035, 5);
     }
 
-    // Head pool sits ahead of the lamps along +X.
-    expect(view.pool.position.x).toBeCloseTo(0.8 + 1.6, 5);
+    // The fan apex sits just ahead of the lamps along +X and opens forward.
+    expect(view.pool.position.x).toBeCloseTo(0.8 + 0.15, 5);
     expect(view.pool.position.y).toBeCloseTo(0.035, 5);
     expect(view.pool.position.z).toBeCloseTo(0, 5);
     const headBounds = meshBounds(view.pool);
     const lateral = headBounds.max.z - headBounds.min.z;
     const longitudinal = headBounds.max.x - headBounds.min.x;
-    expect(longitudinal).toBeGreaterThan(lateral);
+    expect(longitudinal).toBeGreaterThan(2);
+    // Wedge: narrower at the bumper, widest at the far arc, and clearly a fan
+    // (width smaller than its length).
+    expect(lateral).toBeLessThan(longitudinal);
     expect(lateral).toBeGreaterThan(1.5);
-    expect(lateral).toBeLessThan(2.3);
+    // Apex edge vertices sit near the base of the fan.
+    expect(headBounds.min.x).toBeCloseTo(0.95, 2);
 
-    // Tail pool sits behind the tail lamps (-X) and is smaller than the head.
-    expect(view.tailPool.position.x).toBeLessThan(0);
+    // Tail pool sits behind the tail lamps (-X) and is smaller than the fan.
+    expect(view.tailPool.position.x).toBeCloseTo(-0.8 - 0.55, 5);
     expect(view.tailPool.position.y).toBeCloseTo(0.035, 5);
     expect(view.tailPool.position.z).toBeCloseTo(0, 5);
     const tailBounds = meshBounds(view.tailPool);
+    // Its lit centre is at the pool origin (local -Z is length, local -X is
+    // width, so the longer tail axis runs across the car's width).
     expect(tailBounds.max.x - tailBounds.min.x).toBeLessThan(longitudinal);
     expect(tailBounds.max.z - tailBounds.min.z).toBeLessThan(lateral);
     world.dispose();
   });
 
-  it('points both pools along the truck forward axis (+Z)', () => {
+  it('points the fan and tail pool along the truck forward axis (+Z)', () => {
     const { world, view, lights } = createFixture([0, 1]);
     syncVehicleLightView(view, lights, 1);
-    expect(view.pool.position.z).toBeCloseTo(1.6, 5);
+    expect(view.pool.position.z).toBeCloseTo(0.15, 5);
     expect(view.pool.position.x).toBeCloseTo(0.8, 5);
     expect(view.tailPool.position.z).toBeCloseTo(-0.55, 5);
     // Fixture rear lamps sit at x = -0.8; the pool is behind them along -Z.
     expect(view.tailPool.position.x).toBeCloseTo(-0.8, 5);
+    const bounds = meshBounds(view.pool);
+    expect(bounds.max.z).toBeGreaterThan(2);
     world.dispose();
   });
 });

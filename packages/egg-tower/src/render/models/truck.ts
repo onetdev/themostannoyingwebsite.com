@@ -240,6 +240,25 @@ function smoothstep(t: number): number {
   return c * c * (3 - 2 * c);
 }
 
+function isTruckDriving(truck: GameState['truck']): boolean {
+  return truck.phase === 'arriving' || truck.phase === 'leaving';
+}
+
+/** Applies the driving wheel spin / suspension bob or the parked load sag. */
+function syncTruckBody(view: TruckView, state: GameState, loadRatio: number) {
+  const truck = state.truck;
+  if (!isTruckDriving(truck)) {
+    view.body.position.y = -0.03 * loadRatio;
+    return;
+  }
+  const reversing = truck.phase === 'arriving' && truck.routeLeg === 'reverse';
+  const spin = (reversing ? -1 : 1) * state.elapsed * 14;
+  for (const wheel of view.wheels) {
+    wheel.rotation.x = spin;
+  }
+  view.body.position.y = Math.sin(state.elapsed * 16) * 0.015;
+}
+
 export function syncTruck(
   view: TruckView,
   state: GameState,
@@ -263,17 +282,7 @@ export function syncTruck(
   // Subtle suspension bob + wheel spin while driving (wheels reverse in reverse).
   const load = getPickupTruckLoad(truck);
   const loadRatio = Math.min(1, load / truckConfig.capacity);
-  const driving = truck.phase === 'arriving' || truck.phase === 'leaving';
-  const reversing = truck.phase === 'arriving' && truck.routeLeg === 'reverse';
-  if (driving) {
-    const spin = (reversing ? -1 : 1) * state.elapsed * 14;
-    for (const wheel of view.wheels) {
-      wheel.rotation.x = spin;
-    }
-    view.body.position.y = Math.sin(state.elapsed * 16) * 0.015;
-  } else {
-    view.body.position.y = -0.03 * loadRatio;
-  }
+  syncTruckBody(view, state, loadRatio);
 
   const visibleEggs = Math.ceil(loadRatio * BED_CAPACITY_SLOTS);
   view.loadStack.items.forEach((item, index) => {
@@ -283,7 +292,13 @@ export function syncTruck(
 
   // Scale-in grows the real shadow with the model; no handoff, no pop.
   view.root.scale.setScalar(getEnterScale(progress));
-  syncVehicleLightView(view.lights, view.lightRig, nightness);
+  // Headlights only while the truck is moving; parked/loading is dark.
+  syncVehicleLightView(
+    view.lights,
+    view.lightRig,
+    nightness,
+    isTruckDriving(truck),
+  );
 
   // Loading progress bar appears while parked/loading; flashes full as the
   // bed fills up before the truck drives off. A departure countdown bar drains

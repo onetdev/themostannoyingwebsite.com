@@ -19,10 +19,14 @@ import {
 
 export interface CarView {
   root: THREE.Group;
-  body: THREE.Mesh;
+  /** Chassis group that the idle bop nudges (wheels and light pools stay put). */
+  body: THREE.Group;
+  bodyPaint: THREE.Mesh;
   state: CarState;
   wheels: THREE.Object3D[];
   wheelPhase: number;
+  /** Per-car phase offset so the idle bop never runs in lockstep. */
+  bobPhase: number;
   lights: VehicleLightView;
 }
 
@@ -44,37 +48,42 @@ function buildCar(
   lights: VehicleLights,
 ): {
   root: THREE.Group;
-  body: THREE.Mesh;
+  body: THREE.Group;
+  bodyPaint: THREE.Mesh;
   wheels: THREE.Object3D[];
   lightView: VehicleLightView;
 } {
   const { gl, geometries, materials } = world;
   const root = new THREE.Group();
   world.scene.add(root);
+  // Chassis group sits on the root so the idle bop moves the body, glass and
+  // lamps together while wheels and road light pools stay grounded.
+  const body = new THREE.Group();
+  root.add(body);
 
-  const body = addMesh(gl, {
-    parent: root,
+  const bodyPaint = addMesh(gl, {
+    parent: body,
     geometry: geometries.box,
     program: materials.carRed,
     position: [0, 0.36, 0],
     scale: [1.6, 0.36, 0.82],
   });
   addMesh(gl, {
-    parent: root,
+    parent: body,
     geometry: geometries.box,
     program: materials.carRed,
     position: [-0.1, 0.64, 0],
     scale: [0.86, 0.3, 0.74],
   });
   addMesh(gl, {
-    parent: root,
+    parent: body,
     geometry: geometries.box,
     program: materials.carGlass,
     position: [0.34, 0.63, 0],
     scale: [0.3, 0.2, 0.76],
   });
   addMesh(gl, {
-    parent: root,
+    parent: body,
     geometry: geometries.box,
     program: materials.carGlass,
     position: [-0.54, 0.63, 0],
@@ -88,7 +97,7 @@ function buildCar(
   for (const side of [-1, 1]) {
     headlamps.push(
       addMesh(gl, {
-        parent: root,
+        parent: body,
         geometry: geometries.box,
         program: materials.headlight,
         position: [0.81, 0.38, side * 0.26],
@@ -98,7 +107,7 @@ function buildCar(
     headPositions.push([0.81, 0.38, side * 0.26]);
     taillamps.push(
       addMesh(gl, {
-        parent: root,
+        parent: body,
         geometry: geometries.box,
         program: materials.taillight,
         position: [-0.81, 0.38, side * 0.26],
@@ -131,13 +140,13 @@ function buildCar(
     // Car model front is local +X.
     forward: [1, 0],
   });
-  return { root, body, wheels, lightView };
+  return { root, body, bodyPaint, wheels, lightView };
 }
 
 function applyCarColor(materials: Materials, car: CarView): void {
   const colorKey =
     CAR_COLOR_KEYS[car.state.colorIndex % CAR_COLOR_KEYS.length] ?? 'carRed';
-  car.body.material = materials[colorKey];
+  car.bodyPaint.material = materials[colorKey];
 }
 
 export function createTraffic(
@@ -152,10 +161,12 @@ export function createTraffic(
     const view: CarView = {
       root: built.root,
       body: built.body,
+      bodyPaint: built.bodyPaint,
       wheels: built.wheels,
       lights: built.lightView,
       state,
       wheelPhase: 0,
+      bobPhase: cars.length * 1.7,
     };
     applyCarColor(world.materials, view);
     cars.push(view);
@@ -175,6 +186,17 @@ function syncCarVisuals(world: FarmWorld, car: CarView): void {
     wheel.rotation.x = Math.PI / 2 + car.wheelPhase;
   }
   applyCarColor(world.materials, car);
+}
+
+/**
+ * Subtle chassis bop so queued/idle cars never look frozen: a small vertical
+ * sine driven by the deterministic simulation clock with a per-car phase.
+ */
+function syncCarBob(car: CarView, elapsed: number): void {
+  const bob = Math.sin(elapsed * 11 + car.bobPhase) * 0.018;
+  const roll = Math.sin(elapsed * 7 + car.bobPhase * 0.5) * 0.012;
+  car.body.position.y = bob;
+  car.body.rotation.x = roll;
 }
 
 function syncCarScale(world: FarmWorld, car: CarView): void {
@@ -203,6 +225,7 @@ export function syncTraffic(
     car.state = nextState;
     car.root.visible = true;
     syncCarVisuals(world, car);
+    syncCarBob(car, gameState.elapsed);
     syncCarScale(world, car);
     // The lamp swap is per-car (shared night materials); glows/beam fade with
     // the shared nightness blend so day traffic stays dark.

@@ -155,15 +155,26 @@ describe('pickup truck view', () => {
       facing: PICKUP_TRUCK_PARKED_FACING,
     });
 
+    // Parked at night: lights stay off (dark truck).
     syncTruck(view, parked, 0);
     expect(view.root.scale.x).toBe(1);
     expect(view.lights.glowGroup.visible).toBe(false);
     expect(view.lights.pool.visible).toBe(false);
     expect(view.lights.tailPool.visible).toBe(false);
-    const headMaterial = view.lights.lamps[0]?.mesh.material;
-    expect(headMaterial).toBe(world.materials.headlight);
-
+    expect(view.lights.lamps[0]?.mesh.material).toBe(world.materials.headlight);
     syncTruck(view, parked, 1);
+    expect(view.lights.glowGroup.visible).toBe(false);
+    expect(view.lights.pool.visible).toBe(false);
+    expect(view.lights.lamps[0]?.mesh.material).toBe(world.materials.headlight);
+
+    // Moving (arriving/leaving) at night: lamps lit and pools shown.
+    const moving = truckState({
+      phase: 'arriving',
+      routeLeg: 'approach',
+      x: PICKUP_TRUCK_ARRIVAL_POINT.x,
+      z: PICKUP_TRUCK_ARRIVAL_POINT.z,
+    });
+    syncTruck(view, moving, 1);
     expect(view.lights.glowGroup.visible).toBe(true);
     expect(view.lights.pool.visible).toBe(true);
     expect(view.lights.tailPool.visible).toBe(true);

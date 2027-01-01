@@ -56,4 +56,30 @@ describe('ambient traffic view', () => {
     expect(traffic.cars[1]?.root.visible).toBe(false);
     world.dispose();
   });
+
+  it('bobs each car chassis subtly and out of phase with the others', () => {
+    const world = createFarmWorld(null);
+    const traffic = createTraffic(world, () => 0.4);
+    const state = createInitialState();
+    state.traffic.cars.forEach((car) => {
+      car.x = 0;
+      car.direction = 1;
+    });
+    state.elapsed = 1.25;
+
+    syncTraffic(world, traffic, state, 0);
+    const ys = traffic.cars.map((car) => car.body.position.y);
+    // Every car bobs a little, and neighbours are not in lockstep.
+    for (const y of ys) {
+      expect(Math.abs(y)).toBeGreaterThan(0);
+      expect(Math.abs(y)).toBeLessThan(0.03);
+    }
+    expect(new Set(ys.map((y) => y.toFixed(3))).size).toBeGreaterThan(1);
+
+    // The wheels stay grounded; only the chassis group bobs.
+    for (const car of traffic.cars) {
+      expect(car.wheels.every((wheel) => wheel.position.y < 0.2)).toBe(true);
+    }
+    world.dispose();
+  });
 });
