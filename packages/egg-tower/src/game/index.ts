@@ -15,6 +15,8 @@ export * from './loans';
 export * from './nav';
 export * from './persistence/index';
 export * from './progression';
+export * from './purchases/registry';
+export * from './purchases/selectors';
 export * from './sim/collision';
 export * from './sim/create-state';
 export * from './sim/dog';

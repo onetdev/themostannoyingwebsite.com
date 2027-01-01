@@ -580,10 +580,11 @@ export interface PickupTruckState {
   routeDistance: number;
 }
 
+import type { PurchaseLevels } from './purchases/registry';
 import type { StatSnapshot } from './stats-history';
 
 export interface GameState {
-  version: 7;
+  version: 8;
   /** Monotonic simulated seconds, used for animations and stat sampling. */
   elapsed: number;
   /** Normalized day position 0..1 (0 midnight, .25 dawn, .5 noon, .75 dusk). */
@@ -608,6 +609,8 @@ export interface GameState {
   /** Seeded island apron/vegetation layout; persists with the farm. */
   islandSeed: number;
   upgrades: UpgradeLevels;
+  /** Canonical purchase levels (0 = unowned, 1 = built). */
+  purchases: PurchaseLevels;
   automation: AutomationState;
   employees: Record<EmployeeId, EmployeeState>;
   purchaseBanks: Record<string, number>;

@@ -35,6 +35,7 @@ import {
   readLoans,
   readPondFeed,
   readPurchaseBanks,
+  readPurchases,
   readStand,
   readStats,
   readStatsHistory,
@@ -57,6 +58,7 @@ export function parseSavedState(raw: unknown): GameState {
   }
 
   const upgrades = readUpgrades(raw.upgrades);
+  const purchases = readPurchases(raw.purchases);
   const derived = getDerivedStats(upgrades);
   const { elapsed, timeOfDay, day } = readClock(raw);
   const stats = readStats(raw.stats, initial.stats);
@@ -76,6 +78,7 @@ export function parseSavedState(raw: unknown): GameState {
   return {
     ...initial,
     upgrades,
+    purchases,
     automation: readAutomation(raw.automation),
     employees: seedEmployeesForGrid(
       readEmployees(raw.employees, initial.employees, upgrades),

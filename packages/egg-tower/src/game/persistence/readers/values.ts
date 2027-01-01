@@ -8,6 +8,13 @@ import {
   UPGRADE_DEFINITIONS,
   type UpgradeId,
 } from '#/game/progression';
+import {
+  createDefaultPurchases,
+  getPurchaseMaxLevel,
+  INITIAL_PURCHASE_LEVELS,
+  PURCHASE_ORDER,
+  type PurchaseLevels,
+} from '#/game/purchases/registry';
 import type { AutomationState, GameState, UpgradeLevels } from '#/game/types';
 
 export function readUpgrades(raw: unknown): UpgradeLevels {
@@ -19,6 +26,23 @@ export function readUpgrades(raw: unknown): UpgradeLevels {
     upgrades[id] = clampInt(raw[id], 1, UPGRADE_DEFINITIONS[id].maxLevel);
   }
   return upgrades;
+}
+
+/**
+ * Reads the canonical purchase levels, clamping each node to
+ * `[initialLevel, maxLevel]`. Missing or invalid nodes keep their fresh-farm
+ * value, so a hand-edited save can never unlock or over-level a track.
+ */
+export function readPurchases(raw: unknown): PurchaseLevels {
+  const purchases = createDefaultPurchases();
+  if (!isRecord(raw)) {
+    return purchases;
+  }
+  for (const id of PURCHASE_ORDER) {
+    const initial = INITIAL_PURCHASE_LEVELS[id] ?? 0;
+    purchases[id] = clampInt(raw[id], initial, getPurchaseMaxLevel(id));
+  }
+  return purchases;
 }
 
 export function readAutomation(raw: unknown): AutomationState {

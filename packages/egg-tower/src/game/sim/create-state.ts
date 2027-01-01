@@ -16,6 +16,7 @@ import {
   PICKUP_TRUCK_OFFSCREEN,
 } from '#/game/progression';
 
+import { createDefaultPurchases } from '#/game/purchases/registry';
 import { createStatHistory } from '#/game/stats-history';
 import type { GameState } from '#/game/types';
 import { createDogState } from './dog';
@@ -51,6 +52,7 @@ export function createInitialState(
     rngState: worldConfig.initialRngSeed,
     islandSeed: islandSeed >>> 0,
     upgrades,
+    purchases: createDefaultPurchases(),
     automation: createDefaultAutomation(),
     employees: createEmployees(),
     purchaseBanks: {},
