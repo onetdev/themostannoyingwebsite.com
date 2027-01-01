@@ -17,18 +17,15 @@ const HEAD_GLOW_SCALE = 0.34;
 const TAIL_GLOW_SCALE = 0.26;
 /** Offset of the fan apex ahead of the lamp midpoint (world units). */
 const FAN_ORIGIN_OFFSET = 0.15;
-/** Distance from the fan apex to the far edge of the headlight fan. */
-const FAN_REACH = 2.5;
-/**
- * Half-angle of the headlight fan (radians). Narrower than the raw wedge so
- * the far arc stays inside the car's lane instead of spilling over the centre.
- */
-const FAN_HALF_ANGLE = 0.42;
-/** Number of radial rings and angular segments in the fan mesh. */
-const FAN_RINGS = 8;
-const FAN_SEGMENTS = 18;
+/** Distance from the fan apex to the far cutoff of the low-beam fan. */
+const FAN_REACH = 2.8;
+/** Half-angle of the headlight fan (radians). */
+const FAN_HALF_ANGLE = THREE.MathUtils.degToRad(34);
+/** Low-poly fan resolution: radial rings and angular segments. */
+const FAN_RINGS = 4;
+const FAN_SEGMENTS = 10;
 /** Brightness gain for the fan's surface light (clamped per vertex). */
-const FAN_GAIN = 1.4;
+const FAN_GAIN = 1.3;
 /** Distance behind the tail lamps to the centre of the red tail pool. */
 const TAIL_REACH = 0.55;
 /** Width (across the lane) of the small tail pool in world units. */
@@ -102,56 +99,65 @@ function buildFanGeometry(
 }
 
 function createHeadlightFanGeometry(
-  reach: number,
+  length: number,
   halfAngle: number,
   gain: number,
 ): THREE.BufferGeometry {
-  // Flat wedge on the road plane (local XZ) opening from the origin along
-  // local +Z: apex at the bumper, a rounded far arc, soft angular AND radial
-  // falloff so the fan has no visible bands.
+  // Top-down low-poly low-beam fan on the road plane (local XZ), oriented
+  // along local +Z with the pivot at the origin (the vehicle's bumper).
+  // A subtle shoulder bulge around t = 0.7 tapers toward the far cutoff, and
+  // the edge + distance attenuation is baked into vertex colors. Non-indexed
+  // so the facets stay crisp.
   const positions: number[] = [0, 0, 0];
-  const colors: number[] = [0, 0, 0];
+  const colors: number[] = [1, 1, 1];
   const indices: number[] = [];
 
   for (let ring = 1; ring <= FAN_RINGS; ring += 1) {
-    const radial = ring / FAN_RINGS;
-    // Radial falloff: bright through the body of the fan, easing to zero at
-    // the far arc with zero slope at the rim.
-    const radialBrightness = Math.min(1, (1 - radial * radial) ** 1.3 * gain);
+    const t = ring / FAN_RINGS;
+    const z = length * t;
+    const widthScale = t < 0.7 ? t / 0.7 : 1 - (t - 0.7) * 0.55;
+    const spread = Math.tan(halfAngle) * length * t * widthScale;
     for (let segment = 0; segment <= FAN_SEGMENTS; segment += 1) {
-      const t = segment / FAN_SEGMENTS;
-      const angle = (t * 2 - 1) * halfAngle;
-      // Angular falloff: brightest along the centreline, fading to the sides.
-      const edge = Math.min(1, Math.abs(t * 2 - 1));
-      const angularBrightness = Math.cos((edge * Math.PI) / 2) ** 0.55;
-      const distance = reach * radial;
-      positions.push(Math.sin(angle) * distance, 0, Math.cos(angle) * distance);
-      const brightness = Math.min(1, radialBrightness * angularBrightness);
-      colors.push(brightness, brightness, brightness);
+      const u = segment / FAN_SEGMENTS;
+      const angle = THREE.MathUtils.lerp(-halfAngle, halfAngle, u);
+      const x = Math.sin(angle) * spread * 1.15;
+      positions.push(x, 0, z);
+      const edgeDist = Math.abs(u - 0.5) * 2;
+      const distFade = (1 - t * 0.85) ** 1.35;
+      const edgeFade = 1 - edgeDist * 0.45;
+      const intensity = Math.min(1, distFade * edgeFade * gain);
+      colors.push(intensity, intensity, intensity);
     }
   }
 
-  const ringStart = (ringIndex: number) =>
-    1 + (ringIndex - 1) * (FAN_SEGMENTS + 1);
-  const centre = 0;
+  const rowStride = FAN_SEGMENTS + 1;
   for (let segment = 0; segment < FAN_SEGMENTS; segment += 1) {
-    indices.push(centre, ringStart(1) + segment, ringStart(1) + segment + 1);
+    indices.push(0, 1 + segment + 1, 1 + segment);
   }
-  for (let ring = 2; ring <= FAN_RINGS; ring += 1) {
-    const inner = ringStart(ring - 1);
-    const outer = ringStart(ring);
+  for (let ring = 1; ring < FAN_RINGS; ring += 1) {
+    const prevStart = 1 + (ring - 1) * rowStride;
+    const currStart = 1 + ring * rowStride;
     for (let segment = 0; segment < FAN_SEGMENTS; segment += 1) {
-      indices.push(
-        inner + segment,
-        outer + segment,
-        outer + segment + 1,
-        inner + segment,
-        outer + segment + 1,
-        inner + segment + 1,
-      );
+      const a = prevStart + segment;
+      const b = prevStart + segment + 1;
+      const c = currStart + segment;
+      const d = currStart + segment + 1;
+      indices.push(a, b, d, a, d, c);
     }
   }
-  return buildFanGeometry(positions, colors, indices);
+
+  const indexed = new THREE.BufferGeometry();
+  indexed.setAttribute(
+    'position',
+    new THREE.Float32BufferAttribute(positions, 3),
+  );
+  indexed.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  indexed.setIndex(indices);
+  const flatGeometry = indexed.toNonIndexed();
+  indexed.dispose();
+  flatGeometry.computeVertexNormals();
+  flatGeometry.userData = { ...flatGeometry.userData, eggTowerOwned: true };
+  return flatGeometry;
 }
 
 function createTailPoolGeometry(

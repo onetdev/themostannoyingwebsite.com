@@ -119,19 +119,27 @@ describe('vehicle light rig', () => {
     // Tail pool: centre fully lit, outermost ring at zero.
     expect(tailColor.getX(0)).toBe(1);
     expect(tailColor.getX(tailColor.count - 1)).toBe(0);
-    // Headlight fan: apex is dark (it meets the car), mid fan is lit, and the
-    // far arc/edges fade toward zero.
+    // Headlight fan: bright at the bumper apex, dimmer at the far cutoff,
+    // and edges dimmer than the centreline. Vertex colors stay in 0..1.
     const fanColor = view.pool.geometry.getAttribute('color');
-    expect(fanColor.getX(0)).toBe(0);
-    let brightest = 0;
-    for (let i = 0; i < fanColor.count; i += 1) {
-      brightest = Math.max(brightest, fanColor.getX(i));
-    }
-    expect(brightest).toBeGreaterThan(0.8);
-    // Far arc vertices (last ring) fade to zero.
     const fanPosition = view.pool.geometry.getAttribute('position');
-    const lastRingIndex = fanPosition.count - 1;
-    expect(fanColor.getX(lastRingIndex)).toBe(0);
+    expect(fanColor.getX(0)).toBe(1);
+    let brightest = 0;
+    let dimmest = Number.POSITIVE_INFINITY;
+    for (let i = 0; i < fanColor.count; i += 1) {
+      const value = fanColor.getX(i);
+      expect(value).toBeGreaterThanOrEqual(0);
+      expect(value).toBeLessThanOrEqual(1);
+      brightest = Math.max(brightest, value);
+      dimmest = Math.min(dimmest, value);
+    }
+    expect(brightest).toBe(1);
+    expect(dimmest).toBeLessThan(0.3);
+    // The far cutoff is dimmer than the apex.
+    const farRingStart = fanPosition.count - (10 + 1) * 6;
+    expect(fanColor.getX(farRingStart)).toBeLessThan(0.4);
+    // Non-indexed geometry for crisp facets.
+    expect(view.pool.geometry.getIndex()).toBeNull();
     world.dispose();
   });
 
