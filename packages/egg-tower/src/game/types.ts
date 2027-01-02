@@ -139,6 +139,10 @@ export interface PurchaseCompleteEvent {
   type: 'purchase-complete';
   stationId: string;
   kind: import('./stations').PurchaseStationKind;
+  /** Purchase track bought (when the pad maps to the purchase registry). */
+  purchaseId?: import('./purchases/registry').PurchaseId;
+  /** Level the track reached (present with `purchaseId`). */
+  level?: number;
 }
 
 export interface PondFedEvent {

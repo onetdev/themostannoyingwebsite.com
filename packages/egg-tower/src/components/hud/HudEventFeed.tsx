@@ -16,6 +16,7 @@ import { useTranslations } from '#/i18n/use-translations';
 /** Literal translation keys owned by the event feed (under the `eggTower` namespace). */
 export type HudFeedKey =
   | 'hud.feed.purchase'
+  | 'hud.feed.purchaseNode'
   | 'hud.feed.truckArrived'
   | 'hud.feed.truckSold'
   | 'hud.feed.truckDeparted'
@@ -58,7 +59,12 @@ export function eventToFeedEntry(
 ): Omit<HudFeedEntry, 'id'> | null {
   switch (event.type) {
     case 'purchase-complete':
-      return { key: 'hud.feed.purchase', values: { station: event.stationId } };
+      return event.purchaseId
+        ? {
+            key: 'hud.feed.purchaseNode',
+            values: { node: event.purchaseId },
+          }
+        : { key: 'hud.feed.purchase', values: { station: event.stationId } };
     case 'truck-arrived':
       return { key: 'hud.feed.truckArrived' };
     case 'truck-sold':

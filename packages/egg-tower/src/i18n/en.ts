@@ -58,6 +58,7 @@ export default {
     pausedHint: 'Press play to resume the farm.',
     feed: {
       purchase: 'Purchased {station}',
+      purchaseNode: 'Purchased {node}',
       truckArrived: 'Pickup truck arrived',
       truckSold: 'Truck hauled {count} eggs',
       truckDeparted: 'Pickup truck left',

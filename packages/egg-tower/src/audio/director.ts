@@ -1,4 +1,5 @@
-import type { GameState, SaleEvent, SimulationEvent } from '#/game';
+import { economyConfig } from '#/config';
+import type { GameState, PurchaseId, SaleEvent, SimulationEvent } from '#/game';
 import type { SfxEvent } from './sfx/types';
 import { sfx } from './sfx-runtime';
 
@@ -23,53 +24,61 @@ function defaultClock(): number {
   return performance.now() / 1000;
 }
 
-/** Maps a completed purchase station to its dedicated sound. */
-function purchaseSfx(
+/** Per-node sound for a completed purchase track (level reached in `event.level`). */
+const PURCHASE_SFX: Partial<Record<PurchaseId, SfxEvent>> = {
+  barn: 'barn-build',
+  kitchen: 'purchase-complete',
+  scythe: 'scythe-bought',
+  silo: 'silo-unlock',
+  harvester: 'purchase-complete',
+  bakery: 'bakery-unlock',
+  'cattle-area': 'dairy-unlock',
+  'cold-cellar': 'purchase-complete',
+  'chicken-area': 'purchase-complete',
+  'egg-storage': 'purchase-complete',
+  'bread-storage': 'purchase-complete',
+  'milk-storage': 'purchase-complete',
+  well: 'well-built',
+  pier: 'barn-build',
+  duck: 'duck-bought',
+  fish: 'fish-bought',
+  'dog-house': 'purchase-complete',
+  dog: 'purchase-complete',
+  trash: 'trash-upgrade',
+  'data-center': 'datacenter-block-built',
+};
+
+/** Sounds for pads that are actions or hires rather than purchase tracks. */
+function actionSfx(
   event: Extract<SimulationEvent, { type: 'purchase-complete' }>,
-  state: GameState,
 ): SfxEvent {
   switch (event.kind) {
-    case 'barn-plot':
-      return 'barn-build';
-    case 'scythe':
-      return 'scythe-bought';
-    case 'silo':
-      return 'silo-unlock';
-    case 'bakery':
-      return 'bakery-unlock';
-    case 'cattle-area':
-      return 'dairy-unlock';
     case 'coop-hen':
       return 'hen-bought';
     case 'automation':
       return 'employee-hired';
-    case 'data-center':
-      return state.purchases['data-center'] >= 5
-        ? 'datacenter-complete'
-        : 'datacenter-block-built';
-    case 'well':
-      return 'well-built';
-    case 'pier':
-      return 'barn-build';
-    case 'duck':
-      return 'duck-bought';
-    case 'fish':
-      return 'fish-bought';
-    case 'dog-house':
-      return 'purchase-complete';
     case 'request-truck':
       return 'request-truck';
-    case 'egg-storage':
-    case 'bread-storage':
-    case 'milk-storage':
-      return 'purchase-complete';
-    case 'upgrade':
-      return event.stationId === 'upgrade-trash'
-        ? 'trash-upgrade'
-        : 'purchase-complete';
     default:
       return 'purchase-complete';
   }
+}
+
+/** Maps a completed purchase event to its sound. */
+export function purchaseSfx(
+  event: Extract<SimulationEvent, { type: 'purchase-complete' }>,
+  state: GameState,
+): SfxEvent {
+  if (event.purchaseId) {
+    if (
+      event.purchaseId === 'data-center' &&
+      state.purchases['data-center'] >= economyConfig.dataCenter.maxLevel
+    ) {
+      return 'datacenter-complete';
+    }
+    return PURCHASE_SFX[event.purchaseId] ?? 'purchase-complete';
+  }
+  return actionSfx(event);
 }
 
 function saleSfx(event: SaleEvent): SfxEvent {

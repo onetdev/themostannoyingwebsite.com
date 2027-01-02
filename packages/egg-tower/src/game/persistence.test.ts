@@ -498,7 +498,6 @@ describe('egg tower persistence', () => {
       expect(parsed.buildings.trash.units).toBe(getTrashCapacity(2));
       expect(parsed.automation.feeder).toBe(true);
       expect(parsed.automation.cat).toBe(true);
-      expect(parsed.automation.harvester).toBe(true);
       expect(parsed.purchases.trash).toBe(2);
       // The harvester is a single owned level; edited saves clamp to 1.
       expect(parsed.purchases.harvester).toBe(1);

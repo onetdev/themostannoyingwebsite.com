@@ -19,10 +19,7 @@ export function createDefaultAutomation(): AutomationState {
   for (const id of AUTOMATION_ORDER) {
     automation[id] = false;
   }
-  return {
-    ...automation,
-    harvester: false,
-  };
+  return automation;
 }
 
 /** Street lamp posts around the farm yard (all light up at night). */

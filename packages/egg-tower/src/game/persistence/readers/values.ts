@@ -36,9 +36,6 @@ export function readAutomation(raw: unknown): AutomationState {
   for (const id of AUTOMATION_ORDER) {
     automation[id] = raw[id] === true;
   }
-  // The harvester machine flag lives beside the hires; it is owned by the
-  // `harvester` upgrade track but can be reset separately (firing the machine).
-  automation.harvester = raw.harvester === true;
   return automation;
 }
 

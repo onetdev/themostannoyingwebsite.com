@@ -234,6 +234,12 @@ function completeStationWithEvent(
     type: 'purchase-complete',
     stationId: station.id,
     kind: station.kind,
+    ...(station.purchaseId
+      ? {
+          purchaseId: station.purchaseId,
+          level: state.purchases[station.purchaseId],
+        }
+      : {}),
   });
 }
 

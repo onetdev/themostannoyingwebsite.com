@@ -128,6 +128,7 @@ export function advanceSimulation(
       ...state.buildings,
       silo: { ...state.buildings.silo },
       dairy: { ...state.buildings.dairy },
+      trash: { ...state.buildings.trash },
       wheatField: state.buildings.wheatField.map((clump) => ({ ...clump })),
     },
     market: {
