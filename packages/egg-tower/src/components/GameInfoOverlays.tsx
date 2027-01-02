@@ -3,6 +3,7 @@
 import type { IconAliaseKey } from '@maw/ui-lib';
 import { AutomationList } from './overlays/automation-list';
 import { BuildingsPanel } from './overlays/buildings/buildings-panel';
+import { CompanionsPanel } from './overlays/companions-panel';
 import { GoalsPanel } from './overlays/goals-panel';
 import { HelpPanel } from './overlays/help-panel';
 import { LoanPanel } from './overlays/loan-panel';
@@ -28,6 +29,7 @@ export const OVERLAY_PANELS: readonly {
   { id: 'sound', icon: 'volumeHigh' },
   { id: 'help', icon: 'info' },
   { id: 'tree', icon: 'sitemap' },
+  { id: 'companions', icon: 'heart' },
 ];
 
 const PANEL_TITLES: Record<OverlayPanelId, string> = {
@@ -39,6 +41,7 @@ const PANEL_TITLES: Record<OverlayPanelId, string> = {
   sound: 'game.soundTitle',
   help: 'game.helpTitle',
   tree: 'purchases.tree.title',
+  companions: 'companions.title',
 };
 
 export function GameInfoPanel({
@@ -61,6 +64,15 @@ export function GameInfoPanel({
   switch (panel) {
     case 'tree':
       return null;
+    case 'companions':
+      return (
+        <CompanionsPanel
+          state={state}
+          onFireEmployee={onFireEmployee}
+          onRefundPad={onRefundPad}
+          onBuyStation={onBuyStation}
+        />
+      );
     case 'loan':
       return (
         <LoanPanel

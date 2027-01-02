@@ -25,6 +25,7 @@ import {
 import { useTranslations } from '#/i18n/use-translations';
 import { BuildingItemRow } from './building-item-row';
 import { type BuildingItemKey, getBuildingItemStatus } from './item-status';
+import { whole } from './whole';
 
 /** Node ids that the Buildings drawer has labels for. */
 type DrawerPurchaseId =
@@ -120,6 +121,80 @@ function levelEffect(
   }
   if (id === 'trash') {
     return `${getTrashCapacity(level)}`;
+  }
+  return null;
+}
+
+/**
+ * Track-specific extra details the generic card does not cover: coop stock,
+ * trash fill and the data-center loan lock.
+ */
+function PurchaseExtraDetails({
+  state,
+  id,
+}: {
+  state: RefundablePanelProps['state'];
+  id: DrawerPurchaseId;
+}) {
+  const t = useTranslations();
+  if (id === 'chicken-area') {
+    const coop = state.coops[0];
+    if (!coop?.unlocked) {
+      return null;
+    }
+    return (
+      <div
+        className="text-muted-foreground flex flex-wrap gap-x-3 gap-y-1 text-xs"
+        data-testid="egg-tower-chicken-stats"
+      >
+        <span>
+          {t('plots.hens', {
+            count: whole(coop.hens),
+            capacity: getHenCapacity(state.purchases['chicken-area']),
+          })}
+        </span>
+        <span>
+          {t('plots.eggs', {
+            count: whole(coop.eggs + coop.rotten),
+            capacity: getCoopEggCapacityForPurchases(state.purchases),
+          })}
+        </span>
+        {coop.rotten > 0 ? (
+          <span>{t('plots.rotten', { count: whole(coop.rotten) })}</span>
+        ) : null}
+      </div>
+    );
+  }
+  if (id === 'trash') {
+    const capacity = getTrashCapacity(state.purchases.trash);
+    return (
+      <div className="flex flex-col gap-1" data-testid="egg-tower-trash-fill">
+        <Progress
+          value={Math.min(state.buildings.trash.units, capacity)}
+          max={capacity}
+          aria-label={t('buildings.trashUnits', {
+            units: Math.floor(state.buildings.trash.units),
+            capacity,
+          })}
+        />
+        <span className="text-muted-foreground text-xs">
+          {t('buildings.trashUnits', {
+            units: Math.floor(state.buildings.trash.units),
+            capacity,
+          })}
+        </span>
+      </div>
+    );
+  }
+  if (id === 'data-center' && !isPurchaseUnlocked(state, 'data-center')) {
+    return (
+      <span
+        className="text-muted-foreground text-xs"
+        data-testid="egg-tower-datacenter-lock"
+      >
+        {t('buildings.lockedRequiresLoans')}
+      </span>
+    );
   }
   return null;
 }
@@ -243,6 +318,7 @@ export function PurchaseCard({
               {maxLevel > 1 ? t('upgrades.maxed') : t('buildings.owned')}
             </span>
           )}
+          <PurchaseExtraDetails state={state} id={def.purchaseId} />
           {owned && child ? (
             <span className="text-muted-foreground text-xs">
               {t(`purchases.${child}.description` as never)}

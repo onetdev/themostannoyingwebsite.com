@@ -242,7 +242,7 @@ export function AutomationList({
 }) {
   return (
     <div className="flex flex-col gap-3">
-      {AUTOMATION_ORDER.map((id) => (
+      {AUTOMATION_ORDER.filter((id) => id !== 'cat').map((id) => (
         <AutomationRow
           key={id}
           state={state}

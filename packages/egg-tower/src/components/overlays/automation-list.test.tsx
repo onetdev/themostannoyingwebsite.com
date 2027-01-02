@@ -17,13 +17,12 @@ const HIRED_ROLES = [
   'marketRunner',
   'autoTrash',
   'feeder',
-  'cat',
   'milkHand',
   'shopkeeper',
 ] as const;
 
 describe('AutomationList v4', () => {
-  it('lists the hires, the cat and the two assists and omits the harvester machine', () => {
+  it('lists the hires and the two assists, omits the harvester machine and keeps companions out', () => {
     render(<AutomationList state={createInitialState()} />);
 
     for (const id of HIRED_ROLES) {
@@ -32,17 +31,8 @@ describe('AutomationList v4', () => {
       ).toBeInTheDocument();
     }
     expect(screen.queryByTestId('egg-tower-automation-harvester')).toBeNull();
-  });
-
-  it('shows the cat as decorative without a wage', () => {
-    render(<AutomationList state={createInitialState()} />);
-
-    expect(
-      screen.getByTestId('egg-tower-automation-cat-decorative'),
-    ).toHaveTextContent('automation.decorative');
-    expect(
-      screen.getByTestId('egg-tower-automation-cat'),
-    ).not.toHaveTextContent('automation.wage');
+    // The cat moved to the companions panel; the staff list stays for hires.
+    expect(screen.queryByTestId('egg-tower-automation-cat')).toBeNull();
   });
 
   it('gates the Milk Hand on the cattle area and the Shopkeeper on the barn', () => {

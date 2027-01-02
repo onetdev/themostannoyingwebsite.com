@@ -497,6 +497,9 @@ export default {
     eggs: '{count} / {capacity} eggs',
     rotten: '{count} rotten',
   },
+  companions: {
+    title: 'Companions',
+  },
   automation: {
     title: 'Employees',
     locked: 'Locked',

@@ -27,6 +27,7 @@ const PANEL_ORDER: readonly OverlayPanelId[] = [
   'tree',
   'farm',
   'staff',
+  'companions',
   'goals',
   'progress',
 ];
@@ -40,6 +41,7 @@ const PANEL_ICON: Record<OverlayPanelId, IconAliaseKey> = {
   sound: 'volumeHigh',
   help: 'info',
   tree: 'sitemap',
+  companions: 'heart',
 };
 
 const GAP_PX = 4;
@@ -83,7 +85,9 @@ export function TopBarActions({
           ? hasActionablePanel(state, id)
           : id === 'tree'
             ? hasActionablePanel(state, 'farm')
-            : false,
+            : id === 'companions'
+              ? hasActionablePanel(state, 'companions')
+              : false,
     onSelect: () => onTogglePanel(id),
   }));
 
@@ -167,6 +171,8 @@ function panelLabel(
       return t('game.helpTitle');
     case 'tree':
       return t('purchases.tree.title');
+    case 'companions':
+      return t('companions.title');
   }
 }
 
