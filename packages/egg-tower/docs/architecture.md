@@ -199,9 +199,11 @@ packages/egg-tower/
   The runtime keeps `vertexColors` through the toon conversion. Procedural
   meshes reuse the same `color` path: `render/core/vertex-ao.ts` bakes a
   height-ramp AO into the shared unit geometries and `render/world/terrain-ao.ts`
-  darkens terrain vertices next to the always-present perimeter fence and apron
-  plants (purchase-gated yard fences/buildings are excluded so locked plots
-  show no phantom shadow);
+  darkens terrain vertices next to the always-present perimeter fence, stand,
+  hedge and apron plants plus purchase-driven occluders (buildings, yard
+  fences, props). The scene calls `syncTerrainAO` each tick; it compares a
+  purchase signature and re-bakes in place only when a building or yard is
+  built/removed, so locked plots stay clean and built ones gain contact AO;
   wheat plant geometry gets a base ramp. The shared palette materials have
   `vertexColors: true`, so non-colored geometries must call
   `ensureVertexColor`. `models:export --no-ao` exports without baking;
