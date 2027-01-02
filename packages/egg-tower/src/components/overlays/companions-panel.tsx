@@ -83,7 +83,7 @@ export function CompanionsPanel({
                     }
                   }}
                   data-testid={`egg-tower-companion-${companion.id}-fire`}
-                  className="text-muted-foreground hover:text-foreground w-fit text-xs underline"
+                  className="text-muted-foreground hover:text-foreground w-fit cursor-pointer text-xs underline"
                 >
                   {t('automation.fire')}
                 </button>
@@ -149,7 +149,7 @@ export function CompanionsPanel({
                   disabled={!affordable || !onBuyStation}
                   onClick={() => onBuyStation?.(stationId)}
                   data-testid={`egg-tower-companion-${companion.id}-buy`}
-                  className="bg-primary text-primary-foreground w-fit rounded-md px-2 py-1 text-xs font-medium disabled:opacity-50"
+                  className="bg-primary text-primary-foreground w-fit cursor-pointer rounded-md px-2 py-1 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {t('purchases.buy', {
                     cost: formatCurrency(nextCost ?? 0),
@@ -160,7 +160,7 @@ export function CompanionsPanel({
                     type="button"
                     onClick={() => onRefundPad(purchaseId)}
                     data-testid={`egg-tower-companion-${companion.id}-refund`}
-                    className="text-muted-foreground hover:text-foreground w-fit text-xs underline"
+                    className="text-muted-foreground hover:text-foreground w-fit cursor-pointer text-xs underline"
                   >
                     {t('purchases.refund')}
                   </button>

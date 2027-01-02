@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 import '@testing-library/jest-dom';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { createInitialState, type GameState } from '#/game';
 import { useTreeViewStore } from '#/stores/tree-view';
 import { PurchaseTreeOverlay } from './purchase-tree-overlay';
@@ -144,6 +144,31 @@ describe('PurchaseTreeOverlay', () => {
     expect(screen.getByTestId('egg-tower-tree-level-silo')).toHaveTextContent(
       'purchases.tree.level:{"level":1,"max":3}',
     );
+  });
+
+  it('positions cards in graph space and gives buy buttons a pointer cursor', () => {
+    renderTree(createInitialState());
+    const card = screen.getByTestId('egg-tower-tree-node-barn');
+    expect(card.className).toContain('absolute');
+    const buy = screen.getByTestId('egg-tower-tree-buy-barn');
+    expect(buy.className).toContain('cursor-pointer');
+    expect(buy.className).toContain('disabled:cursor-not-allowed');
+  });
+
+  it('says when the next level is unaffordable on hover', () => {
+    renderTree(createInitialState());
+    // Fresh farm: 50 coins, scythe costs 10 (affordable), bakery locked.
+    // Use a state with coins 0 and barn built so kitchen is buyable but unaffordable.
+    cleanup();
+    renderTree({
+      ...createInitialState(),
+      coins: 0,
+      purchases: { ...createInitialState().purchases, barn: 1 },
+    });
+    fireEvent.mouseEnter(screen.getByTestId('egg-tower-tree-node-kitchen'));
+    const hover = screen.getByTestId('egg-tower-tree-hover-kitchen');
+    expect(hover).toHaveTextContent('purchases.tree.unaffordable');
+    expect(hover).toHaveTextContent('purchases.tree.needMore');
   });
 
   it('explains the real gate for a locked node (parent, stat or loans)', () => {

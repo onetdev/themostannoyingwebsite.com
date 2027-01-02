@@ -122,7 +122,7 @@ export function GameSidePanel({
             onClick={onClose}
             aria-label={t('game.closeOverlay')}
             data-testid="egg-tower-overlay-close"
-            className="text-muted-foreground hover:text-foreground flex size-6 shrink-0 items-center justify-center rounded-md text-xs"
+            className="text-muted-foreground hover:text-foreground flex size-6 shrink-0 items-center justify-center rounded-md text-xs cursor-pointer"
           >
             <Icon icon="close" aria-hidden className="size-3" />
           </button>

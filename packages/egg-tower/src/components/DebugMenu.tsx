@@ -62,7 +62,7 @@ export function DebugMenu({
           type="button"
           onClick={() => setIsOpen(false)}
           aria-label={t('game.closeOverlay')}
-          className="text-muted-foreground hover:text-foreground text-[10px]"
+          className="text-muted-foreground hover:text-foreground cursor-pointer text-[10px]"
         >
           {t('debug.close')}
         </button>

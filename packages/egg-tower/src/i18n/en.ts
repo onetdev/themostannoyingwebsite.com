@@ -153,7 +153,7 @@ export default {
     requiresLoans: 'Pay off every taken loan',
     tree: {
       title: 'Purchase tree',
-      hint: 'Drag to pan · hover for details · click to select',
+      hint: 'Drag to pan · hover for details · click a card to buy',
       locked: 'Locked',
       available: 'Available',
       owned: 'Owned',
@@ -162,6 +162,7 @@ export default {
       buy: 'Buy {cost}',
       banked: '{amount} banked',
       unaffordable: 'Not enough coins',
+      needMore: 'need {amount} more',
       close: 'Close',
       zoom: 'Zoom',
       zoomIn: 'Zoom in',

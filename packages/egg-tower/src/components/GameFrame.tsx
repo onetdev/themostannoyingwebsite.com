@@ -214,7 +214,7 @@ export function GameFrame({
                 type="button"
                 onClick={onReloadScene}
                 data-testid="egg-tower-fallback-reload"
-                className="bg-background hover:bg-muted rounded-md border px-3 py-1.5 text-xs shadow-sm transition-colors"
+                className="bg-background hover:bg-muted rounded-md border px-3 py-1.5 text-xs shadow-sm transition-colors cursor-pointer"
               >
                 {t('game.reloadCanvas')}
               </button>

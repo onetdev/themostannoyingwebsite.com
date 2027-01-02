@@ -136,7 +136,7 @@ function TreeCard({
       onMouseEnter={() => onHover(node.id)}
       onMouseLeave={() => onHover(null)}
       onPointerDown={(event) => event.stopPropagation()}
-      className={`m-0 flex flex-col gap-1 rounded-lg border px-2 py-1.5 text-left shadow-sm transition-colors ${STATUS_RING[node.status]}`}
+      className={`absolute m-0 flex flex-col gap-1 rounded-lg border px-2 py-1.5 text-left shadow-sm transition-colors ${STATUS_RING[node.status]}`}
       style={{ left: node.x, top: node.y, width: NODE_W, height: NODE_H }}
     >
       <div className="flex min-w-0 items-center gap-2">
@@ -186,7 +186,7 @@ function TreeCard({
               onBuyStation?.(stationId);
             }}
             data-testid={`egg-tower-tree-buy-${node.id}`}
-            className="bg-primary text-primary-foreground flex-1 rounded-md px-1.5 py-0.5 text-[10px] font-medium disabled:opacity-50"
+            className="bg-primary text-primary-foreground flex-1 cursor-pointer rounded-md px-1.5 py-0.5 text-[10px] font-medium disabled:cursor-not-allowed disabled:opacity-50"
           >
             {buyLabel}
           </button>
@@ -199,7 +199,7 @@ function TreeCard({
               }}
               data-testid={`egg-tower-tree-refund-${node.id}`}
               title={t('purchases.refund')}
-              className="text-muted-foreground hover:text-foreground shrink-0 text-[10px] underline"
+              className="text-muted-foreground hover:text-foreground shrink-0 cursor-pointer text-[10px] underline"
             >
               {t('purchases.refund')}
             </button>
@@ -239,9 +239,32 @@ function HoverDetail({
       </p>
       {node.status === 'locked' ? (
         <p className="text-destructive mt-1">{gateLabel(state, node.id, t)}</p>
+      ) : node.status !== 'maxed' &&
+        node.nextCost !== null &&
+        !canAffordNextLevel(state, node) ? (
+        <p
+          className="text-destructive mt-1"
+          data-testid={`egg-tower-tree-hover-unaffordable-${node.id}`}
+        >
+          {t('purchases.tree.unaffordable')} —{' '}
+          {t('purchases.tree.needMore', {
+            amount: formatCurrency(missingCoins(state, node)),
+          })}
+        </p>
       ) : null}
     </div>
   );
+}
+
+/** Remaining wallet cost of the next level, after subtracting any banked pad money. */
+function missingCoins(state: GameState, node: PurchaseTreeNode): number {
+  const cost = node.nextCost ?? 0;
+  const bank = state.purchaseBanks[node.id] ?? 0;
+  return Math.max(0, cost - bank - state.coins);
+}
+
+function canAffordNextLevel(state: GameState, node: PurchaseTreeNode): boolean {
+  return node.nextCost !== null && missingCoins(state, node) <= 0.005;
 }
 
 interface TreeView {
@@ -531,7 +554,7 @@ export function PurchaseTreeOverlay({
               onClick={onClose}
               data-testid="egg-tower-purchase-tree-close"
               aria-label={t('purchases.tree.close')}
-              className="text-muted-foreground hover:text-foreground flex size-6 items-center justify-center rounded-md"
+              className="text-muted-foreground hover:text-foreground flex size-6 items-center justify-center rounded-md cursor-pointer"
             >
               <Icon icon="close" aria-hidden className="size-3" />
             </button>
@@ -652,7 +675,7 @@ function TreeZoomControl({
         onClick={() => onScaleChange(scale * 1.2)}
         aria-label={t('purchases.tree.zoomIn')}
         data-testid="egg-tower-tree-zoom-in"
-        className="text-muted-foreground hover:text-foreground flex size-6 items-center justify-center rounded-md text-xs"
+        className="text-muted-foreground hover:text-foreground flex size-6 cursor-pointer items-center justify-center rounded-md text-xs"
       >
         +
       </button>
@@ -673,7 +696,7 @@ function TreeZoomControl({
         onClick={() => onScaleChange(scale / 1.2)}
         aria-label={t('purchases.tree.zoomOut')}
         data-testid="egg-tower-tree-zoom-out"
-        className="text-muted-foreground hover:text-foreground flex size-6 items-center justify-center rounded-md text-xs"
+        className="text-muted-foreground hover:text-foreground flex size-6 cursor-pointer items-center justify-center rounded-md text-xs"
       >
         −
       </button>
@@ -683,7 +706,7 @@ function TreeZoomControl({
         aria-label={t('purchases.tree.fit')}
         title={t('purchases.tree.fit')}
         data-testid="egg-tower-tree-fit"
-        className="text-muted-foreground hover:text-foreground flex size-6 items-center justify-center rounded-md"
+        className="text-muted-foreground hover:text-foreground flex size-6 items-center justify-center rounded-md cursor-pointer"
       >
         <Icon icon="expand" aria-hidden className="size-3" />
       </button>

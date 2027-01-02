@@ -252,7 +252,7 @@ function ActionButton({
       title={action.label}
       onClick={action.onSelect}
       data-testid={action.testId}
-      className={`relative flex size-8 shrink-0 items-center justify-center rounded-lg transition-colors sm:size-9 ${stateClass}`}
+      className={`relative flex size-8 shrink-0 items-center justify-center rounded-lg transition-colors sm:size-9 ${stateClass} cursor-pointer`}
     >
       <Icon icon={action.icon} aria-hidden className="size-4" />
       {action.hasDot ? (
@@ -294,7 +294,7 @@ function OverflowMenu({
         title={t('hud.overflowActions')}
         onClick={() => setIsOpen((open) => !open)}
         data-testid="egg-tower-overlay-overflow"
-        className={`relative flex size-8 shrink-0 items-center justify-center rounded-lg transition-colors sm:size-9 ${
+        className={`relative flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg transition-colors sm:size-9 ${
           isOpen
             ? 'bg-primary/15 text-primary'
             : 'hover:bg-foreground/10 text-foreground'
@@ -328,7 +328,7 @@ function OverflowMenu({
                 action.onSelect();
               }}
               data-testid={`${action.testId}-overflow`}
-              className="hover:bg-muted text-foreground flex items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs"
+              className="hover:bg-muted text-foreground flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs"
             >
               <Icon icon={action.icon} aria-hidden className="size-3.5" />
               <span className="truncate">{action.label}</span>
@@ -413,7 +413,7 @@ function SettingsMenu({
         title={t('game.settingsTitle')}
         onClick={() => setIsOpen((open) => !open)}
         data-testid="egg-tower-settings-toggle"
-        className={`relative flex size-8 shrink-0 items-center justify-center rounded-lg transition-colors sm:size-9 ${
+        className={`relative flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg transition-colors sm:size-9 ${
           isHighlighted
             ? 'bg-primary/15 text-primary'
             : 'hover:bg-foreground/10 text-foreground'
@@ -439,7 +439,7 @@ function SettingsMenu({
                 item.onSelect();
               }}
               data-testid={item.testId}
-              className={`hover:bg-muted flex items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs ${
+              className={`hover:bg-muted flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs ${
                 item.isDestructive ? 'text-destructive' : 'text-foreground'
               }`}
             >

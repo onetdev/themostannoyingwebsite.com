@@ -112,7 +112,7 @@ export function HudEventFeed({ entries }: { entries: HudFeedEntry[] }) {
         title={t(isOpen ? 'hud.history.close' : 'hud.history.open')}
         onClick={() => setIsOpen((open) => !open)}
         data-testid="egg-tower-event-feed-pill"
-        className="flex max-w-full min-w-0 items-center gap-1.5 rounded-lg px-1.5 py-1 text-left text-[11px] transition-colors hover:bg-foreground/10 sm:max-w-64"
+        className="flex max-w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-lg px-1.5 py-1 text-left text-[11px] transition-colors hover:bg-foreground/10 sm:max-w-64"
       >
         <Icon
           icon="chevronUp"
