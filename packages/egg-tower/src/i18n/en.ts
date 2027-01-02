@@ -163,6 +163,10 @@ export default {
       banked: '{amount} banked',
       unaffordable: 'Not enough coins',
       close: 'Close',
+      zoom: 'Zoom',
+      zoomIn: 'Zoom in',
+      zoomOut: 'Zoom out',
+      fit: 'Fit to view',
     },
     barn: {
       title: 'Barn',

@@ -12,6 +12,7 @@ import {
   useState,
 } from 'react';
 import type { RefundablePanelProps } from '#/components/overlays/shared';
+import type { PurchaseTreeGraph } from '#/game';
 import {
   type GameState,
   getPurchaseCost,
@@ -30,10 +31,17 @@ import {
 } from '#/game';
 import { useTranslations } from '#/i18n/use-translations';
 import { PAD_ICONS } from '#/render/models/pad-style';
+import {
+  clampTreeZoom,
+  TREE_MAX_ZOOM,
+  TREE_MIN_ZOOM,
+  useTreeViewStore,
+} from '#/stores/tree-view';
 
 const NODE_W = TREE_CARD.width;
 const NODE_H = TREE_CARD.height;
-const PAD = 40;
+/** Padding kept around the fitted graph when centring on first open. */
+const FIT_PADDING = 24;
 
 const STATUS_RING: Record<NodeStatus, string> = {
   available: 'border-primary/60 bg-card text-foreground',
@@ -70,24 +78,63 @@ function gateLabel(
   return '';
 }
 
+type Side = 'left' | 'right' | 'top' | 'bottom';
+
+/** Midpoint of a card's side in graph space. */
+function sideAnchor(
+  node: PurchaseTreeNode,
+  side: Side,
+): { x: number; y: number } {
+  switch (side) {
+    case 'left':
+      return { x: node.x, y: node.y + NODE_H / 2 };
+    case 'right':
+      return { x: node.x + NODE_W, y: node.y + NODE_H / 2 };
+    case 'top':
+      return { x: node.x + NODE_W / 2, y: node.y };
+    case 'bottom':
+      return { x: node.x + NODE_W / 2, y: node.y + NODE_H };
+  }
+}
+
+const OPPOSITE: Record<Side, Side> = {
+  left: 'right',
+  right: 'left',
+  top: 'bottom',
+  bottom: 'top',
+};
+
 /**
- * Smooth radial connector: leaves the parent card edge heading toward the
- * child, so edges fan out from the ring without sharp elbows.
+ * Orthogonal connector between two cards. The layout is radial, but the line
+ * itself is straight segments with at most one 90° shoulder: pick the parent
+ * side facing the child, step out a little, cross the gap, and enter the
+ * child on the side facing the parent.
  */
-function edgePath(
-  from: PurchaseTreeNode,
-  to: PurchaseTreeNode,
-  hub: { x: number; y: number },
-): string {
-  const a = { x: from.x + NODE_W / 2, y: from.y + NODE_H / 2 };
-  const b = { x: to.x + NODE_W / 2, y: to.y + NODE_H / 2 };
-  const control = (point: { x: number; y: number }) => ({
-    x: hub.x + (point.x - hub.x) * 0.72,
-    y: hub.y + (point.y - hub.y) * 0.72,
-  });
-  const c1 = control(a);
-  const c2 = control(b);
-  return `M ${a.x} ${a.y} C ${c1.x} ${c1.y}, ${c2.x} ${c2.y}, ${b.x} ${b.y}`;
+function edgePath(from: PurchaseTreeNode, to: PurchaseTreeNode): string {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  // Exit horizontally when the child is mostly to the side, vertically when
+  // it is mostly above/below.
+  const horizontal = Math.abs(dx) >= Math.abs(dy);
+  const fromSide: Side = horizontal
+    ? dx >= 0
+      ? 'right'
+      : 'left'
+    : dy >= 0
+      ? 'bottom'
+      : 'top';
+  const toSide = OPPOSITE[fromSide];
+  const a = sideAnchor(from, fromSide);
+  const b = sideAnchor(to, toSide);
+  const stub = 10;
+  if (fromSide === 'left' || fromSide === 'right') {
+    const dir = fromSide === 'right' ? 1 : -1;
+    const midX = (a.x + dir * stub + b.x) / 2;
+    return `M ${a.x} ${a.y} L ${midX} ${a.y} L ${midX} ${b.y} L ${b.x} ${b.y}`;
+  }
+  const dir = fromSide === 'bottom' ? 1 : -1;
+  const midY = (a.y + dir * stub + b.y) / 2;
+  return `M ${a.x} ${a.y} L ${a.x} ${midY} L ${b.x} ${midY} L ${b.x} ${b.y}`;
 }
 
 /**
@@ -191,10 +238,57 @@ function HoverDetail({
   );
 }
 
+interface TreeView {
+  scale: number;
+  offset: { x: number; y: number };
+}
+
+/** Scale that fits the whole graph inside the canvas, floored at the min zoom. */
+function fitScale(
+  canvas: { width: number; height: number },
+  project: PurchaseTreeGraph,
+): number {
+  if (canvas.width <= 0 || canvas.height <= 0) return 1;
+  const fit = Math.min(
+    (canvas.width - FIT_PADDING * 2) / project.extent.width,
+    (canvas.height - FIT_PADDING * 2) / project.extent.height,
+  );
+  return clampTreeZoom(Math.min(1, fit));
+}
+
+/** Offset that centres the graph in the canvas at the given scale. */
+function centreOffset(
+  canvas: { width: number; height: number },
+  project: PurchaseTreeGraph,
+  scale: number,
+): { x: number; y: number } {
+  return {
+    x: (canvas.width - project.extent.width * scale) / 2,
+    y: (canvas.height - project.extent.height * scale) / 2,
+  };
+}
+
+/** Zoom around a canvas-space point so that point stays fixed on screen. */
+function zoomAt(
+  view: TreeView,
+  point: { x: number; y: number },
+  scale: number,
+): TreeView {
+  const next = clampTreeZoom(scale);
+  const ratio = next / view.scale;
+  return {
+    scale: next,
+    offset: {
+      x: point.x - (point.x - view.offset.x) * ratio,
+      y: point.y - (point.y - view.offset.y) * ratio,
+    },
+  };
+}
+
 /**
  * Full-frame radial purchase tree: the game area between the HUD bars, panned
- * by dragging the background. Cards stay compact; hover reveals details and a
- * click opens the next-level action card.
+ * by dragging and zoomed with the wheel, pinch or the side slider. Cards stay
+ * compact; hover reveals details and a click opens the next-level action card.
  */
 export function PurchaseTreeOverlay({
   state,
@@ -208,56 +302,174 @@ export function PurchaseTreeOverlay({
     () => new Map(graph.nodes.map((node) => [node.id, node])),
     [graph],
   );
-  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const rememberedScale = useTreeViewStore((store) => store.scale);
+  const setRememberedScale = useTreeViewStore((store) => store.setScale);
+  const [view, setView] = useState<TreeView>({
+    scale: rememberedScale ?? 1,
+    offset: { x: 0, y: 0 },
+  });
+  const [isReady, setIsReady] = useState(false);
   const [selected, setSelected] = useState<PurchaseId | null>(null);
   const [hovered, setHovered] = useState<PurchaseId | null>(null);
+  const canvasRef = useRef<HTMLDivElement>(null);
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
   const drag = useRef<{
+    pointerId: number;
     startX: number;
     startY: number;
     originX: number;
     originY: number;
   } | null>(null);
-  const canvasRef = useRef<HTMLDivElement>(null);
+  const pinch = useRef<{
+    startDistance: number;
+    startScale: number;
+    startMid: { x: number; y: number };
+    startOffset: { x: number; y: number };
+  } | null>(null);
 
-  // Centre the graph on first open so small trees sit in the middle.
+  // Initial view: remember the player's zoom, but the first ever open starts
+  // zoomed out to fit the whole tree.
   useEffect(() => {
     const el = canvasRef.current;
     if (!el) return;
-    setOffset({
-      x: Math.max(PAD, (el.clientWidth - graph.extent.width) / 2),
-      y: Math.max(PAD, (el.clientHeight - graph.extent.height) / 2),
-    });
-  }, [graph.extent.height, graph.extent.width]);
+    const canvas = { width: el.clientWidth, height: el.clientHeight };
+    const scale = rememberedScale ?? fitScale(canvas, graph);
+    setView({ scale, offset: centreOffset(canvas, graph, scale) });
+    setIsReady(true);
+    // Only run on mount / when the graph extent changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [graph.extent.width, graph.extent.height]);
+
+  // Wheel zoom anchored at the cursor (non-passive so the page does not scroll).
+  useEffect(() => {
+    const el = canvasRef.current;
+    if (!el) return;
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault();
+      const rect = el.getBoundingClientRect();
+      const point = {
+        x: event.clientX - rect.left,
+        y: event.clientY - rect.top,
+      };
+      const factor = Math.exp(-event.deltaY * 0.0015);
+      userZoomed.current = true;
+      setView((current) => {
+        const next = zoomAt(current, point, current.scale * factor);
+        return next;
+      });
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, []);
+
+  // Persist the zoom scale only after a player gesture, so the first-open fit
+  // keeps adapting to the viewport instead of freezing at one scale.
+  const userZoomed = useRef(false);
+  const markUserZoom = useCallback(() => {
+    userZoomed.current = true;
+  }, []);
+  useEffect(() => {
+    if (!isReady || !userZoomed.current) return;
+    setRememberedScale(view.scale);
+  }, [isReady, setRememberedScale, view.scale]);
+
+  const canvasPoint = useCallback((clientX: number, clientY: number) => {
+    const el = canvasRef.current;
+    if (!el) return { x: 0, y: 0 };
+    const rect = el.getBoundingClientRect();
+    return { x: clientX - rect.left, y: clientY - rect.top };
+  }, []);
 
   const onPointerDown = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>) => {
-      if (event.button !== 0) return;
+      if (event.button !== 0 && event.pointerType === 'mouse') return;
       event.currentTarget.setPointerCapture?.(event.pointerId);
+      pointers.current.set(event.pointerId, {
+        x: event.clientX,
+        y: event.clientY,
+      });
+      if (pointers.current.size === 2) {
+        const [a, b] = [...pointers.current.values()];
+        if (!a || !b) return;
+        const mid = {
+          x: (a.x + b.x) / 2,
+          y: (a.y + b.y) / 2,
+        };
+        pinch.current = {
+          startDistance: Math.hypot(a.x - b.x, a.y - b.y),
+          startScale: view.scale,
+          startMid: canvasPoint(mid.x, mid.y),
+          startOffset: view.offset,
+        };
+        drag.current = null;
+        return;
+      }
       drag.current = {
+        pointerId: event.pointerId,
         startX: event.clientX,
         startY: event.clientY,
-        originX: offset.x,
-        originY: offset.y,
+        originX: view.offset.x,
+        originY: view.offset.y,
       };
     },
-    [offset.x, offset.y],
+    [canvasPoint, view.offset.x, view.offset.y, view.scale],
   );
 
   const onPointerMove = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>) => {
+      if (pointers.current.has(event.pointerId)) {
+        pointers.current.set(event.pointerId, {
+          x: event.clientX,
+          y: event.clientY,
+        });
+      }
+      const pinchState = pinch.current;
+      if (pinchState && pointers.current.size >= 2) {
+        const [a, b] = [...pointers.current.values()];
+        if (!a || !b) return;
+        const distance = Math.hypot(a.x - b.x, a.y - b.y);
+        const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+        const midPoint = canvasPoint(mid.x, mid.y);
+        const scale = clampTreeZoom(
+          pinchState.startScale * (distance / pinchState.startDistance),
+        );
+        const ratio = scale / pinchState.startScale;
+        userZoomed.current = true;
+        setView({
+          scale,
+          offset: {
+            x:
+              midPoint.x -
+              (pinchState.startMid.x - pinchState.startOffset.x) * ratio,
+            y:
+              midPoint.y -
+              (pinchState.startMid.y - pinchState.startOffset.y) * ratio,
+          },
+        });
+        return;
+      }
       const current = drag.current;
       if (!current) return;
-      setOffset({
-        x: current.originX + event.clientX - current.startX,
-        y: current.originY + event.clientY - current.startY,
-      });
+      setView((previous) => ({
+        ...previous,
+        offset: {
+          x: current.originX + event.clientX - current.startX,
+          y: current.originY + event.clientY - current.startY,
+        },
+      }));
     },
-    [],
+    [canvasPoint],
   );
 
   const onPointerUp = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>) => {
-      drag.current = null;
+      pointers.current.delete(event.pointerId);
+      if (pinch.current && pointers.current.size < 2) {
+        pinch.current = null;
+      }
+      if (drag.current?.pointerId === event.pointerId) {
+        drag.current = null;
+      }
       if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
         event.currentTarget.releasePointerCapture(event.pointerId);
       }
@@ -265,8 +477,33 @@ export function PurchaseTreeOverlay({
     [],
   );
 
+  const resetToFit = useCallback(() => {
+    const el = canvasRef.current;
+    if (!el) return;
+    const canvas = { width: el.clientWidth, height: el.clientHeight };
+    const scale = fitScale(canvas, graph);
+    setView({ scale, offset: centreOffset(canvas, graph, scale) });
+  }, [graph]);
+
   const selectedNode = selected ? byId.get(selected) : undefined;
   const hoveredNode = hovered ? byId.get(hovered) : undefined;
+  // Connector path from the hovered/selected node up through every ancestor
+  // requirement edge, so hovering lights the lineage instead of one line.
+  const lineage = useMemo(() => {
+    const active = hovered ?? selected;
+    const edges = new Set<string>();
+    if (!active) return edges;
+    const visited = new Set<PurchaseId>();
+    let current: PurchaseId | null = active;
+    while (current && !visited.has(current)) {
+      visited.add(current);
+      const parent: PurchaseId | null = byId.get(current)?.parent ?? null;
+      if (!parent) break;
+      edges.add(`${parent}-${current}`);
+      current = parent;
+    }
+    return edges;
+  }, [hovered, selected, byId]);
 
   return (
     <div
@@ -294,60 +531,83 @@ export function PurchaseTreeOverlay({
               <Icon icon="close" aria-hidden className="size-3" />
             </button>
           </div>
-          <div
-            ref={canvasRef}
-            onPointerDown={onPointerDown}
-            onPointerMove={onPointerMove}
-            onPointerUp={onPointerUp}
-            onPointerCancel={onPointerUp}
-            data-testid="egg-tower-tree-canvas"
-            className="relative min-h-0 flex-1 cursor-grab touch-none overflow-hidden select-none active:cursor-grabbing"
-          >
+          <div className="flex min-h-0 flex-1">
             <div
-              className="absolute origin-top-left"
-              style={{
-                transform: `translate(${offset.x}px, ${offset.y}px)`,
-                width: graph.extent.width,
-                height: graph.extent.height,
-              }}
+              ref={canvasRef}
+              onPointerDown={onPointerDown}
+              onPointerMove={onPointerMove}
+              onPointerUp={onPointerUp}
+              onPointerCancel={onPointerUp}
+              data-testid="egg-tower-tree-canvas"
+              className="relative min-h-0 min-w-0 flex-1 cursor-grab touch-none overflow-hidden select-none active:cursor-grabbing"
             >
-              <svg
-                aria-hidden
-                className="pointer-events-none absolute inset-0"
-                width={graph.extent.width}
-                height={graph.extent.height}
+              <div
+                className="absolute origin-top-left"
+                data-testid="egg-tower-tree-viewport"
+                style={{
+                  transform: `translate(${view.offset.x}px, ${view.offset.y}px) scale(${view.scale})`,
+                  width: graph.extent.width,
+                  height: graph.extent.height,
+                }}
               >
-                {graph.edges.map((edge) => {
-                  const from = byId.get(edge.from);
-                  const to = byId.get(edge.to);
-                  if (!from || !to) return null;
-                  return (
-                    <path
-                      key={`${edge.from}-${edge.to}`}
-                      d={edgePath(from, to, graph.hub)}
-                      fill="none"
-                      stroke="currentColor"
-                      strokeOpacity={edge.unlocked ? 0.35 : 0.15}
-                      strokeDasharray={edge.unlocked ? undefined : '4 4'}
-                      strokeWidth={1.5}
-                      className="text-primary"
-                    />
-                  );
-                })}
-              </svg>
-              {graph.nodes.map((node) => (
-                <TreeCard
-                  key={node.id}
-                  node={node}
-                  isSelected={selected === node.id}
-                  onSelect={setSelected}
-                  onHover={setHovered}
-                />
-              ))}
-              {hoveredNode && hoveredNode.id !== selected ? (
-                <HoverDetail state={state} node={hoveredNode} />
-              ) : null}
+                <svg
+                  aria-hidden
+                  className="pointer-events-none absolute inset-0 overflow-visible"
+                  width={graph.extent.width}
+                  height={graph.extent.height}
+                >
+                  {graph.edges.map((edge) => {
+                    const from = byId.get(edge.from);
+                    const to = byId.get(edge.to);
+                    if (!from || !to) return null;
+                    const key = `${edge.from}-${edge.to}`;
+                    const isLineage = lineage.has(key);
+                    return (
+                      <path
+                        key={key}
+                        d={edgePath(from, to)}
+                        fill="none"
+                        stroke="currentColor"
+                        strokeOpacity={
+                          isLineage ? 0.9 : edge.unlocked ? 0.45 : 0.18
+                        }
+                        strokeWidth={isLineage ? 2.5 : 1.5}
+                        strokeDasharray={edge.unlocked ? undefined : '4 4'}
+                        vectorEffect="non-scaling-stroke"
+                        data-testid={`egg-tower-tree-edge-${edge.from}-${edge.to}`}
+                        data-lineage={isLineage ? 'true' : undefined}
+                        className="text-primary transition-[stroke-opacity,stroke-width]"
+                      />
+                    );
+                  })}
+                </svg>
+                {graph.nodes.map((node) => (
+                  <TreeCard
+                    key={node.id}
+                    node={node}
+                    isSelected={selected === node.id}
+                    onSelect={setSelected}
+                    onHover={setHovered}
+                  />
+                ))}
+                {hoveredNode && hoveredNode.id !== selected ? (
+                  <HoverDetail state={state} node={hoveredNode} />
+                ) : null}
+              </div>
             </div>
+            <TreeZoomControl
+              scale={view.scale}
+              onScaleChange={(scale) => {
+                markUserZoom();
+                setView((current) =>
+                  zoomAt(current, canvasCentre(canvasRef), scale),
+                );
+              }}
+              onFit={() => {
+                markUserZoom();
+                resetToFit();
+              }}
+            />
           </div>
         </div>
         {selectedNode ? (
@@ -360,6 +620,76 @@ export function PurchaseTreeOverlay({
           />
         ) : null}
       </div>
+    </div>
+  );
+}
+
+/** Centre of the canvas in canvas-space, for slider-driven zoom. */
+function canvasCentre(ref: React.RefObject<HTMLDivElement | null>): {
+  x: number;
+  y: number;
+} {
+  const el = ref.current;
+  if (!el) return { x: 0, y: 0 };
+  return { x: el.clientWidth / 2, y: el.clientHeight / 2 };
+}
+
+/** Side-mounted zoom slider with a fit button. */
+function TreeZoomControl({
+  scale,
+  onScaleChange,
+  onFit,
+}: {
+  scale: number;
+  onScaleChange: (scale: number) => void;
+  onFit: () => void;
+}) {
+  const t = useTranslations();
+  return (
+    <div
+      className="flex w-10 shrink-0 flex-col items-center justify-center gap-1.5 border-l px-1 py-2"
+      data-testid="egg-tower-tree-zoom"
+    >
+      <button
+        type="button"
+        onClick={() => onScaleChange(scale * 1.2)}
+        aria-label={t('purchases.tree.zoomIn')}
+        data-testid="egg-tower-tree-zoom-in"
+        className="text-muted-foreground hover:text-foreground flex size-6 items-center justify-center rounded-md text-xs"
+      >
+        +
+      </button>
+      <input
+        type="range"
+        min={TREE_MIN_ZOOM}
+        max={TREE_MAX_ZOOM}
+        step={0.01}
+        value={scale}
+        onChange={(event) => onScaleChange(Number(event.target.value))}
+        aria-label={t('purchases.tree.zoom')}
+        data-testid="egg-tower-tree-zoom-slider"
+        className="h-24 w-6 cursor-pointer accent-current"
+        style={{ writingMode: 'vertical-lr', direction: 'rtl' }}
+      />
+      <button
+        type="button"
+        onClick={() => onScaleChange(scale / 1.2)}
+        aria-label={t('purchases.tree.zoomOut')}
+        data-testid="egg-tower-tree-zoom-out"
+        className="text-muted-foreground hover:text-foreground flex size-6 items-center justify-center rounded-md text-xs"
+      >
+        −
+      </button>
+      <button
+        type="button"
+        onClick={onFit}
+        aria-label={t('purchases.tree.fit')}
+        title={t('purchases.tree.fit')}
+        data-testid="egg-tower-tree-fit"
+        className="text-muted-foreground hover:text-foreground flex size-6 items-center justify-center rounded-md"
+      >
+        <Icon icon="expand" aria-hidden className="size-3" />
+      </button>
     </div>
   );
 }

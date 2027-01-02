@@ -64,6 +64,28 @@ describe('purchase tree layout', () => {
     expect(graph.extent.height).toBeGreaterThan(TREE_CARD.height);
   });
 
+  it('packs the tree tightly instead of spacing every ring by a card width', () => {
+    const graph = graphFor();
+    // 20 cards of this size fit in a canvas well under 4 card areas wide.
+    expect(graph.extent.width).toBeLessThan(1200);
+    expect(graph.extent.height).toBeLessThan(1000);
+    const distances = graph.nodes.map((node) => node.ring);
+    // Every requirement depth actually lands on its own ring.
+    expect(Math.max(...distances)).toBeGreaterThanOrEqual(2);
+  });
+
+  it('snaps every card centre onto the card grid so columns and rows align', () => {
+    const graph = graphFor();
+    const stepX = TREE_CARD.width + 12;
+    const stepY = TREE_CARD.height + 12;
+    for (const node of graph.nodes) {
+      const cx = node.x + TREE_CARD.width / 2;
+      const cy = node.y + TREE_CARD.height / 2;
+      expect(Math.abs(cx / stepX - Math.round(cx / stepX))).toBeLessThan(1e-6);
+      expect(Math.abs(cy / stepY - Math.round(cy / stepY))).toBeLessThan(1e-6);
+    }
+  });
+
   it('is deterministic across calls', () => {
     const first = graphFor();
     const second = graphFor();
