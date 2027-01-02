@@ -24,9 +24,10 @@ function findStation(state: GameState, id: string) {
 function withCattleArea(state: GameState): GameState {
   return {
     ...state,
+    purchases: { ...state.purchases, 'cattle-area': 1 },
     buildings: {
       ...state.buildings,
-      dairy: { ...state.buildings.dairy, built: true, cows: 0 },
+      dairy: { ...state.buildings.dairy, cows: 0 },
     },
   };
 }
@@ -56,6 +57,7 @@ describe('egg tower automation and loan pads', () => {
 
     const repaid: GameState = {
       ...indebted,
+      purchases: { ...indebted.purchases, barn: 1 },
       loans: indebted.loans.map((loan) => ({
         ...loan,
         remaining: 0,
@@ -103,19 +105,24 @@ describe('egg tower station registry', () => {
 
     const withBarn: GameState = {
       ...state,
-      buildings: { ...state.buildings, barnBuilt: true },
+      purchases: { ...state.purchases, barn: 1 },
     };
     expect(findStation(withBarn, 'automation-autoCollector')).toBeDefined();
     expect(findStation(withBarn, 'automation-autoCook')).toBeDefined();
   });
 
-  it('offers the barn-gated upgrade tracks after the barn exists', () => {
+  it('shows gated upgrade pads locked until their building exists', () => {
     const state = createInitialState();
-    expect(findStation(state, 'upgrade-kitchen')).toBeUndefined();
+    // Locked pads stay on the map with `locked: true` so their spot is visible.
+    expect(findStation(state, 'upgrade-kitchen')).toMatchObject({
+      locked: true,
+    });
     expect(findStation(state, 'upgrade-silo')).toBeDefined();
     expect(findStation(state, 'upgrade-trash')).toBeDefined();
-    // The harvester needs wheatHarvested >= 12, so it is hidden while unmet.
-    expect(findStation(state, 'upgrade-harvester')).toBeUndefined();
+    // The harvester needs wheatHarvested >= 12.
+    expect(findStation(state, 'upgrade-harvester')).toMatchObject({
+      locked: true,
+    });
     const harvested: GameState = {
       ...state,
       stats: { ...state.stats, wheatHarvested: 12 },
@@ -127,16 +134,38 @@ describe('egg tower station registry', () => {
 
     const withBarn: GameState = {
       ...state,
-      buildings: { ...state.buildings, barnBuilt: true },
+      purchases: { ...state.purchases, barn: 1 },
     };
-    expect(findStation(withBarn, 'upgrade-kitchen')).toBeDefined();
-    expect(findStation(withBarn, 'upgrade-coldCellar')).toBeUndefined();
+    expect(findStation(withBarn, 'upgrade-kitchen')).toMatchObject({
+      locked: false,
+    });
+    // The cold cellar now hangs off the cattle area, so the barn alone is
+    // not enough; the cold-cellar pad stays locked until the pasture exists.
+    expect(findStation(withBarn, 'cold-cellar')).toMatchObject({
+      locked: true,
+    });
+    const withCattle: GameState = {
+      ...withBarn,
+      purchases: { ...withBarn.purchases, 'cattle-area': 1 },
+    };
+    expect(findStation(withCattle, 'cold-cellar')).toMatchObject({
+      locked: false,
+    });
+    expect(findStation(withCattle, 'upgrade-coldCellar')).toBeUndefined();
+    // The coop is one track: build on the plot pad, then upgrades on the
+    // `upgrade-coop` tile. Until it is built there is no coop upgrade pad.
     expect(findStation(withBarn, 'upgrade-coop')).toBeUndefined();
+    expect(findStation(withBarn, 'chicken-area')).toMatchObject({
+      locked: false,
+    });
     const withCoop: GameState = {
       ...state,
-      buildings: { ...state.buildings, chickenArea: true },
+      purchases: { ...state.purchases, barn: 1, 'chicken-area': 1 },
     };
-    expect(findStation(withCoop, 'upgrade-coop')).toBeDefined();
+    expect(findStation(withCoop, 'chicken-area')).toBeUndefined();
+    expect(findStation(withCoop, 'upgrade-coop')).toMatchObject({
+      locked: false,
+    });
   });
 
   it('offers the marketing pad only while no campaign is active', () => {
@@ -222,15 +251,15 @@ describe('egg tower station registry', () => {
     });
 
     const withWell = buyStation(state, 'well-irrigation');
-    expect(withWell.buildings.wellBuilt).toBe(true);
+    expect(withWell.purchases.well).toBe(1);
     expect(findStation(withWell, 'well-irrigation')).toBeUndefined();
 
     const withDog = buyStation(state, 'dog-house');
-    expect(withDog.buildings.dogHouseBuilt).toBe(true);
+    expect(withDog.purchases['dog-house']).toBe(1);
     expect(findStation(withDog, 'dog-house')).toBeUndefined();
 
     const withPier = buyStation(state, 'pier');
-    expect(withPier.buildings.pierBuilt).toBe(true);
+    expect(withPier.purchases.pier).toBe(1);
     expect(findStation(withPier, 'pier')).toBeUndefined();
   });
 
@@ -250,43 +279,68 @@ describe('egg tower station registry', () => {
     expect(findStation(ready, 'request-truck')).toBeDefined();
   });
 
-  it('sells storage pads only after their building and in tier order', () => {
+  it('sells storage tiers as levels of one track, gated on the building', () => {
     const state = createInitialState();
-    expect(findStation(state, 'egg-storage-1')).toBeUndefined();
-    expect(findStation(state, 'bread-storage-1')).toBeUndefined();
-    expect(findStation(state, 'milk-storage-1')).toBeUndefined();
+    // Locked until the owning building exists, but still shown on the map.
+    expect(findStation(state, 'egg-storage-1')).toMatchObject({
+      locked: true,
+    });
+    expect(findStation(state, 'bread-storage-1')).toMatchObject({
+      locked: true,
+    });
+    expect(findStation(state, 'milk-storage-1')).toMatchObject({
+      locked: true,
+    });
 
     const coop = buyStation(state, 'chicken-area');
-    expect(findStation(coop, 'egg-storage-1')).toMatchObject({ cost: 35 });
+    // One pad per track: it sells tier 1 at 35, then tier 2 at 63.
+    expect(findStation(coop, 'egg-storage-1')).toMatchObject({
+      cost: 35,
+      locked: false,
+    });
     expect(findStation(coop, 'egg-storage-2')).toBeUndefined();
     const eggStorage1 = buyStation(coop, 'egg-storage-1');
-    expect(eggStorage1.buildings.eggStorage1).toBe(true);
+    expect(eggStorage1.purchases['egg-storage']).toBe(1);
+    // Tier 2 relocates the pad to the tier-2 tile with the next cost.
+    expect(findStation(eggStorage1, 'egg-storage-1')).toBeUndefined();
     expect(findStation(eggStorage1, 'egg-storage-2')).toMatchObject({
       cost: 63,
+      locked: false,
     });
 
     const barn = buyStation(state, 'barn-plot');
     const bakery = buyStation(barn, 'bakery');
-    expect(findStation(bakery, 'bread-storage-1')).toMatchObject({ cost: 35 });
-    expect(findStation(bakery, 'bread-storage-2')).toBeUndefined();
+    expect(findStation(bakery, 'bread-storage-1')).toMatchObject({
+      cost: 35,
+      locked: false,
+    });
     const breadStorage1 = buyStation(bakery, 'bread-storage-1');
-    expect(breadStorage1.buildings.breadStorage1).toBe(true);
+    expect(breadStorage1.purchases['bread-storage']).toBe(1);
     expect(findStation(breadStorage1, 'bread-storage-2')).toMatchObject({
       cost: 63,
+      locked: false,
     });
 
     const cattle = withCattleArea(barn);
-    expect(findStation(cattle, 'milk-storage-1')).toMatchObject({ cost: 35 });
-    expect(findStation(cattle, 'milk-storage-2')).toBeUndefined();
+    expect(findStation(cattle, 'milk-storage-1')).toMatchObject({
+      cost: 35,
+      locked: false,
+    });
   });
 
   it('offers the data-center story pad after block 1', () => {
     const state = createInitialState();
     expect(findStation(state, 'datacenter-block')).toBeUndefined();
-    const built: GameState = { ...state, dataCenterLevel: 1 };
+    const built: GameState = {
+      ...state,
+      purchases: { ...state.purchases, 'data-center': 1 },
+    };
     expect(findStation(built, 'datacenter-block')).toBeDefined();
     expect(
-      findStation({ ...built, dataCenterLevel: 5 }, 'datacenter-block'),
+      findStation(
+        { ...built, purchases: { ...state.purchases, 'data-center': 5 } },
+        'datacenter-block',
+      ),
     ).toBeUndefined();
   });
 });
@@ -299,7 +353,8 @@ describe('egg tower purchase pad refunds', () => {
     const partial: GameState = {
       ...state,
       coins: 10,
-      purchaseBanks: { 'upgrade-trash': 20 },
+      // Banks are keyed by the purchase track, not the pad tile id.
+      purchaseBanks: { trash: 20 },
       purchaseDwell: { stationId: 'upgrade-trash', elapsed: 1.2 },
     };
     expect(getStationBank(partial, 'upgrade-trash')).toBe(20);
@@ -310,12 +365,12 @@ describe('egg tower purchase pad refunds', () => {
     );
     expect(amount).toBe(20);
     expect(refunded.coins).toBe(30);
-    expect(refunded.purchaseBanks['upgrade-trash']).toBeUndefined();
+    expect(refunded.purchaseBanks.trash).toBeUndefined();
     expect(refunded.purchaseDwell).toBeNull();
     expect(getStationBank(refunded, 'upgrade-trash')).toBe(0);
     // The original state is untouched (pure copy).
     expect(partial.coins).toBe(10);
-    expect(partial.purchaseBanks['upgrade-trash']).toBe(20);
+    expect(partial.purchaseBanks.trash).toBe(20);
   });
 
   it('refunds a banked pad even when it is not currently offered', () => {

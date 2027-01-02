@@ -95,7 +95,7 @@ export function GameSidePanel({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [activePanel, onClose]);
 
-  if (!activePanel) {
+  if (!activePanel || activePanel === 'tree') {
     return null;
   }
 
@@ -122,16 +122,12 @@ export function GameSidePanel({
             onClick={onClose}
             aria-label={t('game.closeOverlay')}
             data-testid="egg-tower-overlay-close"
-            className="text-muted-foreground hover:text-foreground flex size-6 shrink-0 items-center justify-center rounded-md text-xs"
+            className="text-muted-foreground hover:text-foreground flex size-6 shrink-0 items-center justify-center rounded-md text-xs cursor-pointer"
           >
             <Icon icon="close" aria-hidden className="size-3" />
           </button>
         </div>
-        <div
-          className={`min-h-0 flex-1 overflow-y-auto overflow-x-hidden ${
-            activePanel === 'farm' ? '' : 'p-3'
-          }`}
-        >
+        <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden p-3">
           <GameInfoPanel
             state={state}
             panel={activePanel}

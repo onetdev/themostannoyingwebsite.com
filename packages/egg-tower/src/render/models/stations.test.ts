@@ -77,12 +77,12 @@ class FakePath2D {
 const format = makeStationFormatter((station) => ({ title: station.id }));
 
 function initialStateWith(
-  buildings: Partial<GameState['buildings']>,
+  purchases: Partial<GameState['purchases']>,
 ): GameState {
   const state = createInitialState();
   return {
     ...state,
-    buildings: { ...state.buildings, ...buildings },
+    purchases: { ...state.purchases, ...purchases },
   };
 }
 
@@ -97,7 +97,7 @@ describe('station views', () => {
     try {
       const world = createFarmWorld(null);
       const stations = createStationViews(world);
-      syncStations(stations, initialStateWith({ barnBuilt: true }), format);
+      syncStations(stations, initialStateWith({ barn: 1 }), format);
       const cattle = stations.views.find((view) => view.id === 'cattle-area');
       expect(cattle).toBeDefined();
       if (!cattle) throw new Error('missing cattle view');
@@ -148,7 +148,7 @@ describe('station views', () => {
     try {
       const world = createFarmWorld(null);
       const stations = createStationViews(world);
-      const unbuilt = initialStateWith({ barnBuilt: true });
+      const unbuilt = initialStateWith({ barn: 1 });
       syncStations(stations, unbuilt, format);
       const bakery = stations.views.find((view) => view.id === 'bakery');
       expect(bakery?.group.visible).toBe(true);
@@ -158,7 +158,7 @@ describe('station views', () => {
         TILE_PLACEMENTS.bakery.tw * FOOTPRINT_PIXELS_PER_TILE,
       );
 
-      const built = initialStateWith({ barnBuilt: true, bakery: true });
+      const built = initialStateWith({ barn: 1, bakery: 1 });
       syncStations(stations, built, format);
       const sameBakery = stations.views.find((view) => view.id === 'bakery');
       expect(sameBakery).toBe(bakery);
@@ -181,7 +181,7 @@ describe('station views', () => {
     try {
       const world = createFarmWorld(null);
       const stations = createStationViews(world);
-      const base = initialStateWith({ barnBuilt: true });
+      const base = initialStateWith({ barn: 1 });
       const cattleKey = (state: GameState) => {
         syncStations(stations, state, format);
         return stations.views.find((view) => view.id === 'cattle-area')

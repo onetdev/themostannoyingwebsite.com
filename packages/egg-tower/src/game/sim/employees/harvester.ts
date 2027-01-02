@@ -83,7 +83,7 @@ function harvesterFindMatureWheat(
 function harvesterSiloRoom(state: GameState): number {
   return Math.max(
     0,
-    getSiloCapacity(state.buildings.silo.level) - state.buildings.silo.wheat,
+    getSiloCapacity(state.purchases.silo) - state.buildings.silo.wheat,
   );
 }
 
@@ -138,7 +138,7 @@ function harvesterCutWheat(
     idle(employee);
     return;
   }
-  const derived = getDerivedStats(state.upgrades);
+  const derived = getDerivedStats(state.purchases);
   const space = employeeSpace(state, employee);
   const take = Math.min(farmConfig.wheat.perCut * derived.wheatYield, space);
   if (take > 0) {
@@ -168,7 +168,7 @@ function harvesterDepositWheat(
   const silo = siloPoint();
   const room = Math.max(
     0,
-    getSiloCapacity(state.buildings.silo.level) - state.buildings.silo.wheat,
+    getSiloCapacity(state.purchases.silo) - state.buildings.silo.wheat,
   );
   const deposit = Math.min(Math.floor(employee.carriedWheat), room);
   if (deposit > 0) {
@@ -192,10 +192,6 @@ function stepHarvesterCore(
   dt: number,
   events: SimulationEvent[],
 ): void {
-  if (!state.buildings.silo.built) {
-    idle(employee);
-    return;
-  }
   if (employee.goal === 'idle') {
     harvesterAssignGoal(state, employee);
   }
@@ -239,7 +235,7 @@ export function stepHarvester(
 ): void {
   // The machine is owned by the `harvester` upgrade track: without a bought
   // level it neither drives nor harvests, and it never walks home.
-  if (state.upgrades.harvester < simulationConfig.harvester.minLevel) {
+  if (state.purchases.harvester < 1) {
     idle(employee);
     return;
   }

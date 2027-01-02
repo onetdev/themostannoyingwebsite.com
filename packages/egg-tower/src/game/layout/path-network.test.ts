@@ -26,11 +26,8 @@ function withBarnBuilt(state: GameState): GameState {
   const barn = withBarn(state, 5);
   return {
     ...barn,
-    buildings: {
-      ...barn.buildings,
-      scythe: true,
-      dairy: { ...barn.buildings.dairy, built: true },
-    },
+    purchases: { ...barn.purchases, scythe: 1, 'cattle-area': 1 },
+    buildings: { ...barn.buildings, dairy: { ...barn.buildings.dairy } },
   };
 }
 
@@ -114,11 +111,7 @@ describe('farm dirt path network', () => {
 
   it('plans routes that stay on dirt and avoid active obstacles', () => {
     const state = createInitialState();
-    const obstacles = getActiveObstacles(
-      state.coops,
-      state.dataCenterLevel,
-      state.buildings,
-    );
+    const obstacles = getActiveObstacles(state.coops, state.purchases);
     const routes: [Vec2, Vec2][] = [
       [getTrashPoint(), STATION_POINTS.kitchen],
       [getCoopFrontPoint(FARM_LAYOUT.coops[0] as Vec2), getBarnPoint()],
@@ -154,7 +147,7 @@ describe('farm dirt path network', () => {
       kitchen: { ...fresh.kitchen, raw: 1, cooked: 1 },
     };
     let current = place(state, { x: 0.6, z: 0 });
-    const derived = getDerivedStats(current.upgrades);
+    const derived = getDerivedStats(current.purchases);
     expect(derived.employeeSpeed).toBeGreaterThan(0);
     // Farthest any immediate service point sits from the authored dirt.
     const maxGap = Math.max(

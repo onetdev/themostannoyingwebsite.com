@@ -1,19 +1,38 @@
 # Egg Tower — Buildings, pads and upgrades
 
-Purchases can be made on the map from ground pads, or from the Buildings
-drawer's inline chips / buy buttons (which pay the remaining cost including any
-banked amount and complete the same purchase). The map coordinates and cell
-names live in [`map.md`](map.md); prices and loan rules live in
+Purchases can be made on the map from ground pads, or from the Purchase tree
+overlay's card buy button (which pays the remaining cost including any banked
+amount and completes the same purchase). The map coordinates and cell names
+live in [`map.md`](map.md); prices and loan rules live in
 [`economy.md`](economy.md).
 
 ## Purchase mechanics (all pads)
 
-Map pads use the banking/dwell/ramp mechanics; drawer purchases pay the
+Every purchasable track is defined once in `game/purchases/registry.ts`
+(levels, per-level cost, unlock requirements). Map pads are derived offers
+from that registry: a building keeps its plot pad for level 1 and later
+levels relocate to the authored upgrade tiles; pads whose gate is unmet stay
+on the map with a lock label. Repeatable actions outside the registry (cows,
+hens, lamps, marketing, request-truck) and hires keep their existing pads.
+The Purchase tree overlay is the one purchase UI: a column-based fork graph
+whose edges are the registry requirements (roots on the left, every child one
+column to the right, a parent centred on its children). Standalone tracks with
+no requirements group into the leftmost column. Cards are compact — icon,
+title, cost/level and an inline buy button with the next price — and stay put
+while dragging the background to pan; wheel, pinch and the side slider zoom.
+Hover shows the description and the unmet gate and lights the ancestor
+connectors. The overlay fills the area between
+the HUD bars and pauses the clock while open (closing restores the player's
+previous pause intent). Lamps stay map-only: they have pads in the world but no
+tree node and no panel list.
+
+Map pads use the banking/dwell/ramp mechanics; tree card purchases pay the
 remaining cost directly. Banking, dwell, ramp and refund rules live in
 [`economy.md`](economy.md) §Purchase banking. Pad floor text is localized
 through the scene's `resolveStationTitle` hook. **“Requires X”** = purchasable
 once X exists. **“lvl N–M”** = an upgrade track across those levels.
-**“Employee”** = one-time hire.
+**“Employee”** = a one-time hire (employees and companions live outside the
+purchase tree).
 
 ## Plots and buildings
 

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { GameState } from '#/game';
+import { createInitialState, type GameState } from '#/game';
 import { COOP_HOUSE_MODEL_OFFSET } from '#/game/layout/positions';
 import { FULL_CREW_ORDER } from '#/game/progression';
 import type {
@@ -353,16 +353,19 @@ function makeScene(modelName: string): THREE.Group {
 
 const state = {
   coops: [{ unlocked: true, hens: 2 }],
-  upgrades: { kitchen: 3, coop: 2 },
+  purchases: {
+    ...createInitialState().purchases,
+    kitchen: 3,
+    'chicken-area': 2,
+    silo: 1,
+    'cattle-area': 1,
+    'data-center': 3,
+  },
   market: { customers: [{ colorIndex: 1 }] },
   automation: Object.fromEntries(
     [...FULL_CREW_ORDER, 'cat', 'harvester'].map((id) => [id, true]),
   ),
-  buildings: {
-    silo: { level: 1, built: true, wheat: 0 },
-    dairy: { level: 2, built: true },
-  },
-  dataCenterLevel: 3,
+  buildings: { ...createInitialState().buildings, silo: { wheat: 0 } },
 } as unknown as GameState;
 
 function rootName(scene: THREE.Object3D): string {
@@ -430,7 +433,7 @@ describe('runtime GLB bindings', () => {
 
     bindings.sync({
       ...state,
-      upgrades: { ...state.upgrades, coop: 1 },
+      purchases: { ...state.purchases, 'chicken-area': 1 },
     } as GameState);
     await flush();
 
@@ -517,7 +520,7 @@ describe('runtime GLB bindings', () => {
 
     bindings.sync({
       ...state,
-      dataCenterLevel: 5,
+      purchases: { ...state.purchases, 'data-center': 5 },
     } as GameState);
     await flush();
     expect(acquireGltfModel).toHaveBeenCalledWith('datacenter-l5.glb');
@@ -525,7 +528,7 @@ describe('runtime GLB bindings', () => {
 
     bindings.sync({
       ...state,
-      dataCenterLevel: 0,
+      purchases: { ...state.purchases, 'data-center': 0 },
     } as GameState);
     expect(targets.dataCenter.root.children).toHaveLength(0);
 
@@ -551,7 +554,7 @@ describe('runtime GLB bindings', () => {
     expect(targets.silo.wheatStack[0]?.name).toBe('wheatModel-0');
     expect(targets.silo.wheatStack[0]?.parent?.name).toBe('silo');
 
-    expect(acquireGltfModel).toHaveBeenCalledWith('dairy-l2.glb');
+    expect(acquireGltfModel).toHaveBeenCalledWith('dairy-l1.glb');
     expect(targets.dairy.cows).toHaveLength(2);
     expect(targets.dairy.milkCans).toHaveLength(3);
     expect(targets.dairy.milkCans).not.toBe(fallbackCans);

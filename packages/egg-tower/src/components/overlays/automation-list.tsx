@@ -72,9 +72,9 @@ export function AutomationRow({
     : null;
   const isDecorative = DECORATIVE_AUTOMATION.includes(id);
   const needsBarn =
-    BARN_GATED_AUTOMATION.includes(id) && !state.buildings.barnBuilt;
+    BARN_GATED_AUTOMATION.includes(id) && state.purchases.barn < 1;
   const needsCattle =
-    CATTLE_GATED_AUTOMATION.includes(id) && !state.buildings.dairy.built;
+    CATTLE_GATED_AUTOMATION.includes(id) && state.purchases['cattle-area'] < 1;
   const canHire = requirement.met && !needsBarn && !needsCattle;
   const statusLabel = hired
     ? t('automation.active')
@@ -242,7 +242,7 @@ export function AutomationList({
 }) {
   return (
     <div className="flex flex-col gap-3">
-      {AUTOMATION_ORDER.map((id) => (
+      {AUTOMATION_ORDER.filter((id) => id !== 'cat').map((id) => (
         <AutomationRow
           key={id}
           state={state}

@@ -16,7 +16,7 @@ describe('world status bar computations', () => {
     const base = createInitialState();
     expect(getWheatHandPickStatus(base)).toBeNull();
 
-    const derived = getDerivedStats(base.upgrades);
+    const derived = getDerivedStats(base.purchases);
     const state = {
       ...base,
       worker: {
@@ -33,7 +33,7 @@ describe('world status bar computations', () => {
     expect(
       getWheatHandPickStatus({
         ...state,
-        buildings: { ...state.buildings, scythe: true },
+        purchases: { ...state.purchases, scythe: 1 },
       }),
     ).toBeNull();
   });
@@ -44,14 +44,13 @@ describe('world status bar computations', () => {
 
     const built = {
       ...base,
+      purchases: { ...base.purchases, 'cattle-area': 1 },
       buildings: {
         ...base.buildings,
-        silo: { ...base.buildings.silo, built: true, wheat: 4 },
+        silo: { ...base.buildings.silo, wheat: 4 },
         dairy: {
           ...base.buildings.dairy,
-          built: true,
           cows: 2,
-          level: 1,
           milk: 0,
           fillTimer: buildingsConfig.dairy.milkIntervalSeconds / 2,
         },
@@ -68,7 +67,7 @@ describe('world status bar computations', () => {
         ...built.buildings,
         dairy: {
           ...built.buildings.dairy,
-          milk: getMilkStorageCapacity(base.buildings),
+          milk: getMilkStorageCapacity(base.purchases),
           fillTimer: 0,
         },
       },
@@ -91,12 +90,12 @@ describe('world status bar computations', () => {
     // Milk storage tiers raise the full threshold.
     const tiered = {
       ...built,
+      purchases: { ...built.purchases, 'milk-storage': 1 },
       buildings: {
         ...built.buildings,
-        milkStorage1: true,
         dairy: {
           ...built.buildings.dairy,
-          milk: getMilkStorageCapacity(base.buildings),
+          milk: getMilkStorageCapacity(base.purchases),
           fillTimer: 0,
         },
       },
@@ -108,13 +107,12 @@ describe('world status bar computations', () => {
     const base = createInitialState();
     expect(getProcessingBarStatuses(base).mill.state).toBe('idle');
 
-    const derived = getDerivedStats(base.upgrades);
+    const derived = getDerivedStats(base.purchases);
     const baking = {
       ...base,
+      purchases: { ...base.purchases, barn: 1, bakery: 1 },
       buildings: {
         ...base.buildings,
-        barnBuilt: true,
-        bakery: true,
         silo: { ...base.buildings.silo, wheat: 2 },
       },
       kitchen: {
@@ -139,10 +137,10 @@ describe('world status bar computations', () => {
     });
 
     // Bread storage tiers raise the full threshold for the bake bar.
-    const breadTier = getBreadCapacity(base.buildings);
+    const breadTier = getBreadCapacity(base.purchases);
     const breadFull = {
       ...baking,
-      buildings: { ...baking.buildings, breadStorage1: true },
+      purchases: { ...baking.purchases, 'bread-storage': 1 },
       kitchen: { ...baking.kitchen, bread: breadTier },
     };
     expect(getProcessingBarStatuses(breadFull).bake).toEqual({

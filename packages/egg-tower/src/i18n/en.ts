@@ -13,9 +13,9 @@ export default {
     cheatsHelp:
       'Cheats: motherload, hesoyam, toobigtofail, iddqd, redpill, wired, kaboomerang, whatwedointheshadows, itshighnoon. Gameplay cheats disqualify achievements.',
     controls:
-      'Move with WASD or arrow keys, or tap the ground to walk there. Press G to toggle fullscreen. Gameplay keys only work while the game canvas is focused. Walk close to stations to act. Stop on a purchase pad or coop plot for 666 ms to fund its remaining amount; the longer you stay, the faster it fills, and partially funded pads can be refunded from the Buildings drawer. The farm is laid out on a 1×1 tile grid. The silo starts built at level 1 and the scythe pad sits right beside the silo upgrade pad: buy the scythe, cut wheat in the field and deposit it in the pre-built silo so hens keep laying — or hand-pick wheat slowly without one, one sheaf every couple of seconds. Buy the barn plot and bakery to mill flour and bake bread, and build the cattle area and cold cellar so cows produce milk that is churned into cheese and butter. Buy the chicken area plot to build the fenced yard and coop, start a flock of 2 hens and 1 egg, and unlock the coop Egg storage, Upgrade coop and Add hen pads; the player is moved outside the new yard. All 8 lamp posts are individually purchasable and light up the darker nights. Buy the silo-wheat harvester upgrade to bring in every ripe wheat clump automatically. Open the loan drawer to borrow up to three stacked loans; a fully repaid loan unlocks the data center, whose blocks each add a +10% sale bonus (up to 1.5× at 5 blocks) and are built from the plot centre and the datacenter-block pad. A pickup truck periodically backs in through the gate, faces the road while parked, and blocks movement while it is on the farm: carry eggs to it to load a bulk haul for a lower per-egg price, and it drives out once full.',
+      'Move with WASD or arrow keys, or tap the ground to walk there. Press G to toggle fullscreen. Gameplay keys only work while the game canvas is focused. Walk close to stations to act. Stop on a purchase pad or coop plot for 666 ms to fund its remaining amount; the longer you stay, the faster it fills, and partially funded pads can be refunded from the purchase tree card. The farm is laid out on a 1×1 tile grid. The silo starts built at level 1 and the scythe pad sits right beside the silo upgrade pad: buy the scythe, cut wheat in the field and deposit it in the pre-built silo so hens keep laying — or hand-pick wheat slowly without one, one sheaf every couple of seconds. Buy the barn plot and bakery to mill flour and bake bread, and build the cattle area and cold cellar so cows produce milk that is churned into cheese and butter. Buy the chicken area plot to build the fenced yard and coop, start a flock of 2 hens and 1 egg, and unlock the coop Egg storage, Upgrade coop and Add hen pads; the player is moved outside the new yard. All 8 lamp posts are individually purchasable and light up the darker nights. Buy the silo-wheat harvester upgrade to bring in every ripe wheat clump automatically. Open the loan drawer to borrow up to three stacked loans; a fully repaid loan unlocks the data center, whose blocks each add a +10% sale bonus (up to 1.5× at 5 blocks) and are built from the plot centre and the datacenter-block pad. A pickup truck periodically backs in through the gate, faces the road while parked, and blocks movement while it is on the farm: carry eggs to it to load a bulk haul for a lower per-egg price, and it drives out once full.',
     mapHint:
-      'The chicken area, its Egg storage and Upgrade coop and Add hen pads, individually purchasable lamp posts, hired help and the post-loan data center are bought on the tile-grid farm map: stop on a 1×1 pad for 666 ms and your cash fills its remaining balance automatically, speeding up the longer you stand there. Partially funded pads can be refunded from the Buildings drawer, returning their banked cash to your wallet. There is no queue upgrade — queue capacity, arrivals and patience are fixed — and no upgradable farmhand; the crew is the Collector, Baker, Seller, Trashman and caretaker, plus the optional silo-wheat harvester machine and a decorative cat. New purchases add small physical props once bought: the well speeds wheat regrowth and hand-picking, a dog house adds a decorative dog, a pier extends walkable ground over the pond, a pond duck and pond fish stock the pond (stand at the pier end with wheat to feed the fish and watch them splash), a cold cellar slows rot and churns milk into cheese and butter, a 1-day marketing campaign brings more star customers and bigger orders, and the cattle area with milk, bread and egg storage tiers raise capacity. Eggs go rotten over time: step near the 1×1 trash bin to toss carried or nearby rotten eggs, or hire the Trashman. Flour, bread, milk, cheese and butter also spoil; the trash upgrade and the request-truck pad are bought on the map too.',
+      'The chicken area, its Egg storage and Upgrade coop and Add hen pads, individually purchasable lamp posts, hired help and the post-loan data center are bought on the tile-grid farm map: stop on a 1×1 pad for 666 ms and your cash fills its remaining balance automatically, speeding up the longer you stand there. Partially funded pads can be refunded from the purchase tree, returning their banked cash to your wallet. There is no queue upgrade — queue capacity, arrivals and patience are fixed — and no upgradable farmhand; the crew is the Collector, Baker, Seller, Trashman and caretaker, plus the optional silo-wheat harvester machine and a decorative cat. New purchases add small physical props once bought: the well speeds wheat regrowth and hand-picking, a dog house adds a decorative dog, a pier extends walkable ground over the pond, a pond duck and pond fish stock the pond (stand at the pier end with wheat to feed the fish and watch them splash), a cold cellar slows rot and churns milk into cheese and butter, a 1-day marketing campaign brings more star customers and bigger orders, and the cattle area with milk, bread and egg storage tiers raise capacity. Eggs go rotten over time: step near the 1×1 trash bin to toss carried or nearby rotten eggs, or hire the Trashman. Flour, bread, milk, cheese and butter also spoil; the trash upgrade and the request-truck pad are bought on the map too.',
     settingsTitle: 'Settings',
     soundTitle: 'Audio',
     soundHelp:
@@ -58,6 +58,7 @@ export default {
     pausedHint: 'Press play to resume the farm.',
     feed: {
       purchase: 'Purchased {station}',
+      purchaseNode: 'Purchased {node}',
       truckArrived: 'Pickup truck arrived',
       truckSold: 'Truck hauled {count} eggs',
       truckDeparted: 'Pickup truck left',
@@ -133,6 +134,123 @@ export default {
   purchases: {
     buy: 'Buy {cost}',
     buyLabel: 'Buy for {cost}',
+    refund: 'Refund',
+    refundLabel: 'Refund {amount}',
+
+    nextEffect: 'Next level: {effect}',
+    requires: {
+      barn: 'Requires: Barn',
+      'dog-house': 'Requires: Dog house',
+      bakery: 'Requires: Bakery',
+      'chicken-area': 'Requires: Chicken area',
+      'cattle-area': 'Requires: Cattle area',
+      silo: 'Requires: Silo',
+      'cold-cellar': 'Requires: Cold cellar',
+      pier: 'Requires: Pier',
+      'data-center': 'Requires: Data center',
+    },
+    requiresStat: 'Needs {current} / {target} {stat}',
+    requiresLoans: 'Pay off every taken loan',
+    tree: {
+      title: 'Purchase tree',
+      hint: 'Drag to pan · hover for details · click a card to buy',
+      locked: 'Locked',
+      available: 'Available',
+      owned: 'Owned',
+      maxed: 'Maxed',
+      level: 'Lv {level} / {max}',
+      buy: 'Buy {cost}',
+      banked: '{amount} banked',
+      unaffordable: 'Not enough coins',
+      needMore: 'need {amount} more',
+      close: 'Close',
+      zoom: 'Zoom',
+      zoomIn: 'Zoom in',
+      zoomOut: 'Zoom out',
+      fit: 'Fit to view',
+    },
+    barn: {
+      title: 'Barn',
+      description: 'Unlocks the kitchen and the barn-side upgrades.',
+    },
+    kitchen: {
+      title: 'Barn upgrade',
+      description: 'Faster cooking and bigger kitchen batches.',
+    },
+    silo: {
+      title: 'Silo',
+      description: 'Stores more wheat sheaves in the silo.',
+    },
+    harvester: {
+      title: 'Silo-wheat harvester',
+      description:
+        'A machine that drives out to reap ripe wheat and hauls it to the silo.',
+    },
+    scythe: {
+      title: 'Scythe',
+      description: 'Walk through wheat to cut it instantly.',
+    },
+    'cold-cellar': {
+      title: 'Cold cellar',
+      description: 'Build it, then raise it so rot slows further.',
+    },
+    'chicken-area': {
+      title: 'Chicken area',
+      description: 'Builds the coop yard; later levels hold more hens.',
+    },
+    'egg-storage': {
+      title: 'Egg storage',
+      description: 'Adds another egg storage tier on the coop.',
+    },
+    bakery: {
+      title: 'Bakery',
+      description: 'Turns flour into bread and unlocks bread storage.',
+    },
+    'bread-storage': {
+      title: 'Bread storage',
+      description: 'Adds another bread storage tier.',
+    },
+    'cattle-area': {
+      title: 'Cattle area',
+      description: 'Builds the pasture and its first cow.',
+    },
+    'milk-storage': {
+      title: 'Milk storage',
+      description: 'Adds another milk storage tier.',
+    },
+    well: {
+      title: 'Well (irrigation)',
+      description:
+        'Irrigates the wheat field: faster regrowth and higher yield.',
+    },
+    'dog-house': {
+      title: 'Dog house',
+      description: 'Builds the dog house; the dog purchase lives here.',
+    },
+    dog: {
+      title: 'Dog',
+      description: 'The farm dog keeps weasels away from the coop.',
+    },
+    pier: {
+      title: 'Pier',
+      description: 'Walk out onto the pond to feed the fish.',
+    },
+    duck: {
+      title: 'Pond duck',
+      description: 'A mallard that swims on the pond.',
+    },
+    fish: {
+      title: 'Pond fish',
+      description: 'A fish school that only feeds once stocked.',
+    },
+    trash: {
+      title: 'Trash can',
+      description: 'Raises the trash can capacity from 5 to 15 units.',
+    },
+    'data-center': {
+      title: 'Data center',
+      description: 'Each strip raises every sale price by 10%.',
+    },
   },
   loan: {
     title: 'Loans',
@@ -269,146 +387,10 @@ export default {
       'Milk funnel from produced to collected, churned and sold, scaled to milk produced.',
     milkStatsTitle: 'Milk production',
   },
-  buildings: {
-    title: 'Buildings',
-    tabs: {
-      farm: 'Farm',
-      structures: 'Structures',
-      extras: 'Extras',
-    },
-    collapse: 'Collapse details',
-    expand: 'Show details',
-    lockedRequires: 'Requires {requirement}',
-    lockedRequiresLoans: 'Pay off every taken loan',
-    itemState: {
-      purchasable: 'Available',
-      locked: 'Locked',
-      complete: 'Done',
-    },
-    silo: 'Silo',
-    siloes: 'Silo storage',
-    coldCellar: 'Cold cellar',
-    coldCellarDescription:
-      'Slows rot everywhere and churns milk into cheese and butter. Upgraded by the Cellar capacity track.',
-    coldCellarPad: 'Stand on the cold-cellar pad to build it for {cost}',
-    coldCellarChurn: 'Churns milk into cheese and butter.',
-    coldCellarStock: 'Cheese {cheese} · Butter {butter}',
-    coldCellarMilk: 'Milk {milk} / {capacity}',
-    coldCellarSpoiled:
-      'Spoiled: {cheese} cheese · {butter} butter · {milk} milk',
-    coldCellarSpoiledBadge: '{count} spoiled goods',
-    siloCapacityNote: 'Stores wheat sheaves (capacity {capacity}).',
-    scythe: 'Scythe',
-    coops: 'Chicken area',
-    upgrades: 'Barn & farm upgrades',
-    marketing: 'Marketing campaign',
-    lamps: 'Lamp posts',
-    cattleArea: 'Cattle area',
-    bakery: 'Bakery',
-    datacenter: 'Data center',
-    owned: 'Built',
-    banked: '{amount} banked',
-    refund: 'Refund',
-    refundLabel: 'Refund {amount}',
-    lampsCount: '{owned} / {total} lamps built',
-    lampNumber: 'Lamp {number}',
-    lampOwned: 'Owned',
-    lampPad: 'Stand on a lamp pad to buy one for {cost}',
-    cows: '{count} / {max} cows',
-    cattleMilk: 'Milk {milk} / {capacity}',
-    cattleBuilt: 'Cattle area level {level}',
-    cattleNotBuilt: 'Cattle area not built',
-    cowsRequireCattle: 'Build the cattle area to buy cows.',
-    cattlePad: 'Stand on the cattle-area pad to build the pasture for {cost}',
-    cowsMaxed: 'Pasture full',
-    cowPad: 'Stand on the cow pad to buy a cow for {cost}',
-    well: 'Well (irrigation)',
-    wellDescription:
-      'One-time well that shortens wheat regrowth and hand-picking and adds an extra sheaf to scythe cuts.',
-    wellPad: 'Stand on the well pad to build it for {cost}',
-    dogHouse: 'Dog house',
-    dogHouseDescription:
-      'Builds a dog house. Buy a dog next to it — the dog roams the farm, chases the cat off and keeps weasels away from the chicken area at night.',
-    dogHousePad: 'Stand on the dog-house pad to build it for {cost}',
-    dog: 'Dog',
-    dogDescription:
-      'Buys a guard dog that roams the farm, scares the cat away and deters weasels within 5 tiles of the chicken area at night.',
-    dogPad: 'Stand on the dog pad to buy a dog for {cost}',
-    pier: 'Pier',
-    pierDescription:
-      'A wooden walkway over the pond, walkable only once built. Its far end becomes a feeding spot for stocked fish.',
-    pierPad: 'Stand on the pier pad to build it for {cost}',
-    duck: 'Pond duck',
-    duckDescription:
-      'Stock the pond with a swimming mallard that paddles around, pauses and picks new directions. Decor only.',
-    duckPad: 'Stand on the duck pad to stock the pond for {cost}',
-    fish: 'Pond fish',
-    fishDescription:
-      'Stock the pond with a small fish school that gathers when you feed it crumbs from the pier end.',
-    fishPad: 'Stand on the fish pad to stock the pond for {cost}',
-    trash: 'Trash can',
-    trashLevel: 'Level {level}',
-    trashUnits: '{units} / {capacity} trash units',
-    trashDescription:
-      'Truck visits empty the bin. Upgraded by the Trash upgrade track (5 → 10 → 15 units).',
-    storage: {
-      'egg-storage': 'Egg storage',
-      'bread-storage': 'Bread storage',
-      'milk-storage': 'Milk storage',
-    },
-    storageTier: 'Tier #{number}',
-    storageOwned: 'Built',
-    storagePad: 'Stand on the pad to buy this tier for {cost}',
-    loft: 'Loft storage',
-    loftOwned: 'Built',
-    loftNotBuilt: 'Not built yet',
-    barnLevel: 'Barn level {level}',
-    barnNotBuilt: 'Barn not built',
-    coopBuilt: 'Chicken area built',
-    coopNotBuilt: 'Chicken area not built',
-    coopFull: 'Coop full',
-    henPad: 'Stand on the pad to add a hen for {cost}',
-    coopPad: 'Stand on the chicken-area pad to build the yard for {cost}',
-    bakeryBuilt: 'Bakery built',
-    bakeryNotBuilt: 'Bakery not built',
-    bakeryPad: 'Stand on the bakery pad to build it for {cost}',
-    scytheDescription: 'Walk through wheat to cut it instantly.',
-    scythePad: 'Stand on the scythe pad to buy it for {cost}',
-    barnPad: 'Build the barn for {cost}',
-    breadStorageCount: '{count} bread capacity',
-  },
   upgrades: {
-    title: 'Farm upgrades',
-    show: 'Show',
-    hide: 'Hide',
     level: 'Level {level} / {max}',
     maxed: 'Maxed out',
     saveProgress: 'Stand on the pad to save up {cost}',
-    kitchen: {
-      label: 'Barn upgrade',
-      description: 'Faster cooking and bigger kitchen batches.',
-    },
-    coldCellar: {
-      label: 'Cellar capacity',
-      description: 'Raises the cold cellar so rot slows further.',
-    },
-    coop: {
-      label: 'Upgrade coop',
-      description: 'More hens (4 → 8 → 12) and a fancier coop.',
-    },
-    silo: {
-      label: 'Silo capacity',
-      description: 'Stores more wheat sheaves in the silo.',
-    },
-    harvester: {
-      label: 'Silo-wheat harvester',
-      description:
-        'A machine that drives out to reap ripe wheat and hauls it to the silo.',
-    },
-    trash: {
-      label: 'Trash upgrade',
-      description: 'Raises the trash can to hold 5 → 10 → 15 units.',
-    },
   },
   plots: {
     active: 'Coop {number}',
@@ -417,6 +399,9 @@ export default {
     storage: 'Storage tier {tier}',
     eggs: '{count} / {capacity} eggs',
     rotten: '{count} rotten',
+  },
+  companions: {
+    title: 'Companions',
   },
   automation: {
     title: 'Employees',
@@ -477,14 +462,6 @@ export default {
   },
   station: {
     locked: 'Locked',
-    upgrades: {
-      kitchen: 'Barn upgrade',
-      coldCellar: 'Cellar capacity',
-      coop: 'Upgrade coop',
-      silo: 'Silo capacity',
-      harvester: 'Silo-wheat harvester',
-      trash: 'Trash upgrade',
-    },
     coop: 'Coop',
     addHen: 'Add hen',
     storage: {

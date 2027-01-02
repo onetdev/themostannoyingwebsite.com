@@ -6,11 +6,12 @@ import {
 } from '@maw/utils/sanitize';
 import { economyConfig, persistenceConfig } from '#/config';
 import {
-  getCoopEggCapacityForBuildings,
+  getCoopEggCapacityForPurchases,
   getHenCapacity,
 } from '#/game/derived-stats';
 import { roundCurrency } from '#/game/economy';
 import { LOAN_OFFER_ORDER, LOAN_OFFERS } from '#/game/loans';
+import type { PurchaseLevels } from '#/game/purchases/registry';
 import {
   createStatHistory,
   decodeStatHistory,
@@ -215,8 +216,7 @@ export function readStatsHistory(
 export function readCoops(
   raw: unknown,
   fallback: CoopState[],
-  buildings: GameState['buildings'],
-  coopLevel: number,
+  purchases: PurchaseLevels,
 ): CoopState[] {
   if (!Array.isArray(raw)) {
     return fallback;
@@ -227,8 +227,8 @@ export function readCoops(
       savedCoops.set(entry.id, entry);
     }
   }
-  const eggCapacity = getCoopEggCapacityForBuildings(buildings);
-  const henCapacity = getHenCapacity(coopLevel);
+  const eggCapacity = getCoopEggCapacityForPurchases(purchases);
+  const henCapacity = getHenCapacity(purchases['chicken-area']);
 
   return fallback.map((coop) => {
     const saved = savedCoops.get(coop.id);

@@ -12,10 +12,10 @@ import { getDerivedStats, getWheatClumpPositions } from '#/game/derived-stats';
 import { FARM_LAYOUT } from '#/game/layout/positions';
 import {
   createDefaultAutomation,
-  createDefaultUpgrades,
   PICKUP_TRUCK_OFFSCREEN,
 } from '#/game/progression';
 
+import { createDefaultPurchases } from '#/game/purchases/registry';
 import { createStatHistory } from '#/game/stats-history';
 import type { GameState } from '#/game/types';
 import { createDogState } from './dog';
@@ -31,8 +31,8 @@ import { createTrafficState } from './traffic';
 export function createInitialState(
   islandSeed: number = worldConfig.defaultIslandSeed,
 ): GameState {
-  const upgrades = createDefaultUpgrades();
-  const derived = getDerivedStats(upgrades);
+  const purchases = createDefaultPurchases();
+  const derived = getDerivedStats(purchases);
   return {
     version: persistenceConfig.saveVersion,
     elapsed: 0,
@@ -40,7 +40,6 @@ export function createInitialState(
     day: 1,
     coins: economyConfig.starterCash,
     gameOver: false,
-    dataCenterLevel: 0,
     cheats: {
       godMode: false,
       debugPaths: false,
@@ -50,7 +49,7 @@ export function createInitialState(
     },
     rngState: worldConfig.initialRngSeed,
     islandSeed: islandSeed >>> 0,
-    upgrades,
+    purchases,
     automation: createDefaultAutomation(),
     employees: createEmployees(),
     purchaseBanks: {},
@@ -115,36 +114,9 @@ export function createInitialState(
       butterRotTimer: 0,
     },
     buildings: {
-      chickenArea: false,
-      chickenBank: 0,
-      barnBuilt: false,
-      barnBank: 0,
-      scythe: false,
-      bakery: false,
-      bakeryBank: 0,
-      coldCellar: false,
-      silo: { built: true, wheat: 0, level: 1, bank: 0 },
-      dairy: {
-        built: false,
-        cows: 0,
-        milk: 0,
-        level: 1,
-        bank: 0,
-        fillTimer: 0,
-      },
-      wellBuilt: false,
-      dogHouseBuilt: false,
-      dogBought: false,
-      pierBuilt: false,
-      pondDuck: false,
-      pondFish: false,
-      eggStorage1: false,
-      eggStorage2: false,
-      breadStorage1: false,
-      breadStorage2: false,
-      milkStorage1: false,
-      milkStorage2: false,
-      trash: { level: 1, units: 0 },
+      silo: { wheat: 0 },
+      dairy: { cows: 0, milk: 0, fillTimer: 0 },
+      trash: { units: 0 },
       wheatField: getWheatClumpPositions().map((point, index) => ({
         id: index,
         x: point.x,

@@ -17,7 +17,7 @@ import { transitionWeaselPhase } from './state-machine/weasel-phase';
  * The dog has to be bought and physically standing within the deter radius.
  */
 export function isCoopDeterredByDog(
-  state: Pick<GameState, 'buildings' | 'dog'>,
+  state: Pick<GameState, 'purchases' | 'dog'>,
   coop: { x: number; z: number },
 ): boolean {
   if (!isDogActive(state)) {
@@ -29,7 +29,7 @@ export function isCoopDeterredByDog(
 }
 
 function scheduleNextWeasel(state: GameState): void {
-  const multiplier = getDerivedStats(state.upgrades).weaselIntervalMultiplier;
+  const multiplier = getDerivedStats(state.purchases).weaselIntervalMultiplier;
   state.nextWeaselTimer = nextRandomBetween(
     state,
     weaselsConfig.minIntervalSeconds * multiplier,
@@ -38,7 +38,7 @@ function scheduleNextWeasel(state: GameState): void {
 }
 
 function pickTargetCoop(state: GameState): number {
-  const protectedHens = getDerivedStats(state.upgrades).weaselProtectedHens;
+  const protectedHens = getDerivedStats(state.purchases).weaselProtectedHens;
   const candidates: number[] = [];
   state.coops.forEach((coop, index) => {
     if (
@@ -135,7 +135,7 @@ function finishRaid(weasel: WeaselState): void {
 }
 
 function protectedHenCount(state: GameState): number {
-  return getDerivedStats(state.upgrades).weaselProtectedHens;
+  return getDerivedStats(state.purchases).weaselProtectedHens;
 }
 
 function canEatFromCoop(state: GameState, coopIndex: number): boolean {

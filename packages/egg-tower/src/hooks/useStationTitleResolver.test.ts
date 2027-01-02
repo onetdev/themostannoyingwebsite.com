@@ -9,7 +9,11 @@ jest.mock('use-intl', () => ({
   useTranslations: () => (key: string) => key,
 }));
 
-function station(kind: PurchaseStationKind, id: string): PurchaseStation {
+function station(
+  kind: PurchaseStationKind,
+  id: string,
+  purchaseId?: PurchaseStation['purchaseId'],
+): PurchaseStation {
   return {
     id,
     kind,
@@ -19,6 +23,7 @@ function station(kind: PurchaseStationKind, id: string): PurchaseStation {
     cost: 10,
     bank: 0,
     locked: false,
+    ...(purchaseId ? { purchaseId } : {}),
   };
 }
 
@@ -27,18 +32,24 @@ describe('useStationTitleResolver', () => {
     const { result } = renderHook(() => useStationTitleResolver());
     const resolve = result.current;
 
-    expect(resolve(station('well', 'well-irrigation')).title).toBe(
-      'station.well',
+    expect(resolve(station('well', 'well-irrigation', 'well')).title).toBe(
+      'purchases.well.title',
     );
     expect(resolve(station('coop-hen', 'add-hen')).title).toBe(
       'station.addHen',
     );
     expect(resolve(station('cow', 'cow')).title).toBe('station.cow');
-    expect(resolve(station('pier', 'pier')).title).toBe('station.pier');
-    expect(resolve(station('duck', 'duck')).title).toBe('station.duck');
-    expect(resolve(station('fish', 'fish')).title).toBe('station.fish');
-    expect(resolve(station('dog-house', 'dog-house')).title).toBe(
-      'station.dogHouse',
+    expect(resolve(station('pier', 'pier', 'pier')).title).toBe(
+      'purchases.pier.title',
+    );
+    expect(resolve(station('duck', 'duck', 'duck')).title).toBe(
+      'purchases.duck.title',
+    );
+    expect(resolve(station('fish', 'fish', 'fish')).title).toBe(
+      'purchases.fish.title',
+    );
+    expect(resolve(station('dog-house', 'dog-house', 'dog-house')).title).toBe(
+      'purchases.dog-house.title',
     );
     expect(resolve(station('request-truck', 'request-truck')).title).toBe(
       'station.requestTruck',
@@ -46,31 +57,28 @@ describe('useStationTitleResolver', () => {
     expect(
       resolve(station('sleep' as PurchaseStationKind, 'sleep')).title,
     ).toBe('station.sleep');
-    expect(resolve(station('cattle-area', 'cattle-area')).title).toBe(
-      'station.cattleArea',
-    );
-    expect(resolve(station('cold-cellar', 'cold-cellar')).title).toBe(
-      'station.coldCellar',
-    );
     expect(
-      resolve(station('data-center-block', 'datacenter-block')).title,
-    ).toBe('station.datacenterBlock');
+      resolve(station('cattle-area', 'cattle-area', 'cattle-area')).title,
+    ).toBe('purchases.cattle-area.title');
+    expect(
+      resolve(station('cold-cellar', 'cold-cellar', 'cold-cellar')).title,
+    ).toBe('purchases.cold-cellar.title');
   });
 
-  it('localizes the new upgrade tracks and automation hires', () => {
+  it('localizes purchase tracks from the registry titles and automation hires', () => {
     const { result } = renderHook(() => useStationTitleResolver());
     const resolve = result.current;
 
     for (const id of [
       'kitchen',
-      'coldCellar',
-      'coop',
+      'cold-cellar',
+      'chicken-area',
       'silo',
       'harvester',
       'trash',
-    ]) {
-      expect(resolve(station('upgrade', `upgrade-${id}`)).title).toBe(
-        `station.upgrades.${id}`,
+    ] as const) {
+      expect(resolve(station('upgrade', `upgrade-${id}`, id)).title).toBe(
+        `purchases.${id}.title`,
       );
     }
     for (const id of [

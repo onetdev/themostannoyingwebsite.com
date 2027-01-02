@@ -16,6 +16,7 @@ import { useTranslations } from '#/i18n/use-translations';
 /** Literal translation keys owned by the event feed (under the `eggTower` namespace). */
 export type HudFeedKey =
   | 'hud.feed.purchase'
+  | 'hud.feed.purchaseNode'
   | 'hud.feed.truckArrived'
   | 'hud.feed.truckSold'
   | 'hud.feed.truckDeparted'
@@ -58,7 +59,12 @@ export function eventToFeedEntry(
 ): Omit<HudFeedEntry, 'id'> | null {
   switch (event.type) {
     case 'purchase-complete':
-      return { key: 'hud.feed.purchase', values: { station: event.stationId } };
+      return event.purchaseId
+        ? {
+            key: 'hud.feed.purchaseNode',
+            values: { node: event.purchaseId },
+          }
+        : { key: 'hud.feed.purchase', values: { station: event.stationId } };
     case 'truck-arrived':
       return { key: 'hud.feed.truckArrived' };
     case 'truck-sold':
@@ -106,7 +112,7 @@ export function HudEventFeed({ entries }: { entries: HudFeedEntry[] }) {
         title={t(isOpen ? 'hud.history.close' : 'hud.history.open')}
         onClick={() => setIsOpen((open) => !open)}
         data-testid="egg-tower-event-feed-pill"
-        className="flex max-w-full min-w-0 items-center gap-1.5 rounded-lg px-1.5 py-1 text-left text-[11px] transition-colors hover:bg-foreground/10 sm:max-w-64"
+        className="flex max-w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-lg px-1.5 py-1 text-left text-[11px] transition-colors hover:bg-foreground/10 sm:max-w-64"
       >
         <Icon
           icon="chevronUp"

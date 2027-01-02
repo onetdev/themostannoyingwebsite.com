@@ -1,4 +1,3 @@
-import { buildingsConfig } from '#/config';
 import { tileCenterX, tileCenterZ, tileRectCenter } from '#/game/layout/grid';
 import { pointAtTile, STATION_POINTS } from '#/game/layout/positions';
 import {
@@ -12,106 +11,7 @@ import {
   TILE_PLACEMENTS,
 } from '#/game/layout/tile-map';
 import { getTruckManeuverRoute } from '#/game/layout/truck-maneuver';
-import type {
-  AutomationState,
-  BuildingsState,
-  GameStats,
-  UpgradeLevels,
-  Vec2,
-} from '#/game/types';
-
-/**
- * Global upgrade tracks. Every track starts at level 1; buying from its pad
- * advances it by one level up to its max. Building-only concepts (well, dog
- * house, pier, storage pads, data-center stories) are separate stations.
- */
-export const UPGRADE_ORDER = [
-  'kitchen',
-  'coldCellar',
-  'coop',
-  'silo',
-  'harvester',
-  'trash',
-] as const;
-export type UpgradeId = (typeof UPGRADE_ORDER)[number];
-
-export interface UpgradeDefinition {
-  baseCost: number;
-  costGrowth: number;
-  maxLevel: number;
-  /** Explicit per-level costs starting at the level-2 purchase. */
-  costs?: readonly number[];
-  requiresBarn?: boolean;
-  requiresBuilding?: 'bakery' | 'chicken-area' | 'cattle-area' | 'cold-cellar';
-  requiresStat?: { stat: RequirementStat; target: number };
-}
-
-export const UPGRADE_DEFINITIONS: Record<UpgradeId, UpgradeDefinition> = {
-  kitchen: {
-    baseCost: 55,
-    costGrowth: 1.9,
-    maxLevel: buildingsConfig.kitchen.maxLevel,
-    requiresBarn: true,
-  },
-  coldCellar: {
-    baseCost: 70,
-    costGrowth: 1.65,
-    maxLevel: buildingsConfig.upgrades.newMaxLevel,
-    requiresBuilding: 'cold-cellar',
-  },
-  coop: {
-    baseCost: 40,
-    costGrowth: 1.8,
-    maxLevel: buildingsConfig.upgrades.newMaxLevel,
-    requiresBuilding: 'chicken-area',
-  },
-  silo: {
-    baseCost: buildingsConfig.silo.upgradeCosts[0],
-    costGrowth:
-      buildingsConfig.silo.upgradeCosts[1] /
-      buildingsConfig.silo.upgradeCosts[0],
-    maxLevel: buildingsConfig.upgrades.newMaxLevel,
-    costs: buildingsConfig.silo.upgradeCosts,
-  },
-  harvester: {
-    baseCost: 320,
-    costGrowth: 1.7,
-    maxLevel: buildingsConfig.upgrades.newMaxLevel,
-    requiresStat: { stat: 'wheatHarvested', target: 12 },
-  },
-  trash: {
-    baseCost: 65,
-    costGrowth: 1.8,
-    maxLevel: buildingsConfig.upgrades.newMaxLevel,
-  },
-};
-
-export function getUpgradeMaxLevel(id: UpgradeId): number {
-  return UPGRADE_DEFINITIONS[id].maxLevel;
-}
-
-/** Station id for an upgrade track (`upgrade-<id>`). */
-export function upgradeStationId(id: UpgradeId): string {
-  return `upgrade-${id}`;
-}
-
-export function upgradeIdForStationId(stationId: string): UpgradeId | null {
-  for (const id of UPGRADE_ORDER) {
-    if (upgradeStationId(id) === stationId) {
-      return id;
-    }
-  }
-  return null;
-}
-
-/** Every upgrade track starts at level 1; buys advance it from there. */
-export function createDefaultUpgrades(): UpgradeLevels {
-  const upgrades = {} as Record<UpgradeId, number>;
-  for (const id of UPGRADE_ORDER) {
-    upgrades[id] = 1;
-  }
-  return upgrades;
-}
+import type { AutomationState, Vec2 } from '#/game/types';
 
 /** Nobody is hired on a fresh farm. */
 export function createDefaultAutomation(): AutomationState {
@@ -119,10 +19,7 @@ export function createDefaultAutomation(): AutomationState {
   for (const id of AUTOMATION_ORDER) {
     automation[id] = false;
   }
-  return {
-    ...automation,
-    harvester: false,
-  };
+  return automation;
 }
 
 /** Street lamp posts around the farm yard (all light up at night). */
@@ -260,40 +157,3 @@ export const FULL_CREW_ORDER = [
   'autoTrash',
   'feeder',
 ] as const;
-
-/** Checks upgrade track building/stat locks against a live farm state. */
-export function isUpgradeUnlocked(
-  id: UpgradeId,
-  state: Pick<
-    { buildings: BuildingsState; stats: GameStats },
-    'buildings' | 'stats'
-  >,
-): boolean {
-  const definition = UPGRADE_DEFINITIONS[id];
-  if (definition.requiresBarn && !state.buildings.barnBuilt) {
-    return false;
-  }
-  switch (definition.requiresBuilding) {
-    case 'bakery':
-      if (!state.buildings.bakery) return false;
-      break;
-    case 'chicken-area':
-      if (!state.buildings.chickenArea) return false;
-      break;
-    case 'cattle-area':
-      if (!state.buildings.dairy.built) return false;
-      break;
-    case 'cold-cellar':
-      if (!state.buildings.coldCellar) return false;
-      break;
-    default:
-      break;
-  }
-  if (definition.requiresStat) {
-    return (
-      state.stats[definition.requiresStat.stat] >=
-      definition.requiresStat.target
-    );
-  }
-  return true;
-}

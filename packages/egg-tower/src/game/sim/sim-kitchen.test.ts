@@ -6,27 +6,26 @@ import { updateKitchen } from './sim-kitchen';
 
 function makeKitchenState(mutate: (state: GameState) => void): GameState {
   const state = createInitialState();
-  state.buildings.barnBuilt = true;
+  state.purchases.barn = 1;
   mutate(state);
   return state;
 }
 
 function withBakery(state: GameState, wheat = 0): GameState {
-  state.buildings.bakery = true;
-  state.buildings.silo.built = true;
+  state.purchases.bakery = 1;
   state.buildings.silo.wheat = wheat;
   return state;
 }
 
 function withDairy(state: GameState): GameState {
-  state.buildings.dairy.built = true;
-  state.buildings.coldCellar = true;
+  state.purchases['cattle-area'] = 1;
+  state.purchases['cold-cellar'] = 1;
   return state;
 }
 
 /** Blocks the cooked-egg recipe so raw eggs are available to the bakery. */
 function fillCookedCapacity(state: GameState): void {
-  state.kitchen.cooked = getDerivedStats(state.upgrades).kitchenCookedCapacity;
+  state.kitchen.cooked = getDerivedStats(state.purchases).kitchenCookedCapacity;
 }
 
 describe('egg tower kitchen recipes', () => {
@@ -142,7 +141,7 @@ describe('egg tower kitchen recipes', () => {
     const noBarn = makeKitchenState((s) => {
       withBakery(s, 2);
       withDairy(s);
-      s.buildings.barnBuilt = false;
+      s.purchases.barn = 0;
       s.kitchen.flour = 1;
       s.kitchen.raw = 1;
       s.kitchen.milk = 2;
@@ -236,15 +235,15 @@ describe('egg tower kitchen recipes', () => {
     const roomy = makeKitchenState((s) => {
       withBakery(s);
       fillCookedCapacity(s);
-      s.buildings.breadStorage1 = true;
-      s.buildings.breadStorage2 = true;
+      s.purchases['bread-storage'] = 1;
+      s.purchases['bread-storage'] = 2;
       s.kitchen.flour = 20;
       s.kitchen.raw = 20;
     });
     for (let i = 0; i < 16; i += 1) {
       updateKitchen(roomy, 6, true);
     }
-    expect(roomy.kitchen.bread).toBe(getBreadCapacity(roomy.buildings));
+    expect(roomy.kitchen.bread).toBe(getBreadCapacity(roomy.purchases));
     expect(roomy.kitchen.bread).toBeGreaterThan(8);
 
     const cheese = makeKitchenState((s) => {

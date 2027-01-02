@@ -1,11 +1,10 @@
 import type * as THREE from 'three';
 import {
-  type BuildingsState,
   type GameState,
+  type PurchaseLevels,
   TILE_PLACEMENTS,
   tileCenter,
   tileRectCenter,
-  type UpgradeLevels,
   type Vec2,
 } from '#/game';
 import { FARM_LAYOUT, getPadTile, pointAtTile } from '#/game/layout/positions';
@@ -55,7 +54,7 @@ export interface UpgradePropsView {
 interface PropSpec {
   position: Vec2;
   build: (world: FarmWorld) => THREE.Group;
-  isVisible: (buildings: BuildingsState | null) => boolean;
+  isVisible: (purchases: PurchaseLevels | null) => boolean;
 }
 
 /** Center of an authored purchase pad from `PAD_TILES`, falling back to a tile. */
@@ -68,22 +67,22 @@ const PROP_SPECS: Record<FarmPropId, PropSpec> = {
   coldCellar: {
     position: tileRectCenter(TILE_PLACEMENTS.coldCellar),
     build: buildColdCellar,
-    isVisible: (buildings) => buildings?.coldCellar === true,
+    isVisible: (p) => (p?.['cold-cellar'] ?? 0) >= 1,
   },
   well: {
     position: padCenter('well-irrigation', FARM_LAYOUT.well),
     build: buildWell,
-    isVisible: (buildings) => buildings?.wellBuilt === true,
+    isVisible: (p) => (p?.well ?? 0) >= 1,
   },
   dogHouse: {
     position: padCenter('dog-house', tileCenter(-3, 3)),
     build: buildDogHouse,
-    isVisible: (buildings) => buildings?.dogHouseBuilt === true,
+    isVisible: (p) => (p?.['dog-house'] ?? 0) >= 1,
   },
   pier: {
     position: tileRectCenter(TILE_PLACEMENTS.pier),
     build: buildPier,
-    isVisible: (buildings) => buildings?.pierBuilt === true,
+    isVisible: (p) => (p?.pier ?? 0) >= 1,
   },
   bushes: {
     position: tileRectCenter(TILE_PLACEMENTS.bushes),
@@ -93,32 +92,32 @@ const PROP_SPECS: Record<FarmPropId, PropSpec> = {
   eggStorage1: {
     position: padCenter('egg-storage-1', tileCenter(4, 0)),
     build: (world) => buildStorageCrate(world, 'egg', 1),
-    isVisible: (buildings) => buildings?.eggStorage1 === true,
+    isVisible: (p) => (p?.['egg-storage'] ?? 0) >= 1,
   },
   eggStorage2: {
     position: padCenter('egg-storage-2', tileCenter(4, 1)),
     build: (world) => buildStorageCrate(world, 'egg', 2),
-    isVisible: (buildings) => buildings?.eggStorage2 === true,
+    isVisible: (p) => (p?.['egg-storage'] ?? 0) >= 2,
   },
   breadStorage1: {
     position: padCenter('bread-storage-1', tileCenter(2, 3)),
     build: (world) => buildStorageCrate(world, 'bread', 1),
-    isVisible: (buildings) => buildings?.breadStorage1 === true,
+    isVisible: (p) => (p?.['bread-storage'] ?? 0) >= 1,
   },
   breadStorage2: {
     position: padCenter('bread-storage-2', tileCenter(2, 4)),
     build: (world) => buildStorageCrate(world, 'bread', 2),
-    isVisible: (buildings) => buildings?.breadStorage2 === true,
+    isVisible: (p) => (p?.['bread-storage'] ?? 0) >= 2,
   },
   milkStorage1: {
     position: padCenter('milk-storage-1', tileCenter(-8, 8)),
     build: (world) => buildMilkStorage(world, 1),
-    isVisible: (buildings) => buildings?.milkStorage1 === true,
+    isVisible: (p) => (p?.['milk-storage'] ?? 0) >= 1,
   },
   milkStorage2: {
     position: padCenter('milk-storage-2', tileCenter(-8, 9)),
     build: (world) => buildMilkStorage(world, 2),
-    isVisible: (buildings) => buildings?.milkStorage2 === true,
+    isVisible: (p) => (p?.['milk-storage'] ?? 0) >= 2,
   },
 };
 
@@ -183,13 +182,10 @@ export function syncColdCellarChurnBar(
  */
 export function syncUpgradeProps(
   view: UpgradePropsView,
-  state: GameState | UpgradeLevels,
+  state: Pick<GameState, 'purchases'>,
 ): void {
-  if (!('buildings' in state)) {
-    return;
-  }
-  const buildings = state.buildings;
+  const purchases = state.purchases;
   for (const id of Object.keys(view.props) as FarmPropId[]) {
-    view.props[id].visible = PROP_SPECS[id].isVisible(buildings);
+    view.props[id].visible = PROP_SPECS[id].isVisible(purchases);
   }
 }

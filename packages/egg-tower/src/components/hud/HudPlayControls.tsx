@@ -32,7 +32,7 @@ export function HudPlayControls() {
         aria-pressed={pausedNow}
         onClick={togglePaused}
         data-testid="egg-tower-pause-toggle"
-        className="bg-background/85 hover:bg-background flex size-7 items-center justify-center rounded-md border shadow-sm backdrop-blur-sm"
+        className="bg-background/85 hover:bg-background flex size-7 items-center justify-center rounded-md border shadow-sm backdrop-blur-sm cursor-pointer"
       >
         <Icon
           icon={pausedNow ? 'playSolid' : 'pause'}
@@ -50,11 +50,11 @@ export function HudPlayControls() {
           disabled={pausedNow}
           onClick={() => setSpeed(value)}
           data-testid={`egg-tower-speed-${value}`}
-          className={`flex h-7 items-center justify-center rounded-md border px-1.5 text-[11px] font-semibold shadow-sm backdrop-blur-sm ${
+          className={`flex h-7 cursor-pointer items-center justify-center rounded-md border px-1.5 text-[11px] font-semibold shadow-sm backdrop-blur-sm ${
             speed === value
               ? 'border-primary text-primary bg-background'
               : 'bg-background/85 hover:bg-background text-muted-foreground'
-          } disabled:opacity-50`}
+          } disabled:cursor-not-allowed disabled:opacity-50`}
         >
           {value}×
         </button>

@@ -35,11 +35,11 @@ import {
   readLoans,
   readPondFeed,
   readPurchaseBanks,
+  readPurchases,
   readStand,
   readStats,
   readStatsHistory,
   readTruckLoad,
-  readUpgrades,
   reseedCustomers,
   seedEmployeesForGrid,
 } from './readers/index';
@@ -56,40 +56,30 @@ export function parseSavedState(raw: unknown): GameState {
     return initial;
   }
 
-  const upgrades = readUpgrades(raw.upgrades);
-  const derived = getDerivedStats(upgrades);
+  const purchases = readPurchases(raw.purchases);
+  const derived = getDerivedStats(purchases);
   const { elapsed, timeOfDay, day } = readClock(raw);
   const stats = readStats(raw.stats, initial.stats);
-  const buildings = readBuildings(raw.buildings, initial, upgrades.trash);
+  const buildings = readBuildings(raw.buildings, initial, purchases);
   // The coop only exists once the chicken area was bought; keep the flag the
   // single source of truth even if the saved coop flags disagree.
-  const coops = readCoops(
-    raw.coops,
-    initial.coops,
-    buildings,
-    upgrades.coop,
-  ).map((coop) => ({
+  const coops = readCoops(raw.coops, initial.coops, purchases).map((coop) => ({
     ...coop,
-    unlocked: buildings.chickenArea && coop.unlocked,
+    unlocked: purchases['chicken-area'] >= 1 && coop.unlocked,
   }));
 
   return {
     ...initial,
-    upgrades,
+    purchases,
     automation: readAutomation(raw.automation),
     employees: seedEmployeesForGrid(
-      readEmployees(raw.employees, initial.employees, upgrades),
+      readEmployees(raw.employees, initial.employees),
       initial.employees,
     ),
     purchaseBanks: readPurchaseBanks(raw.purchaseBanks),
     purchaseDwell: null,
     coins: roundCurrency(readFinite(raw.coins)),
     gameOver: raw.gameOver === true,
-    dataCenterLevel: clampInt(
-      raw.dataCenterLevel,
-      0,
-      economyConfig.dataCenter.maxLevel,
-    ),
     cheats: readCheats(raw.cheats),
     elapsed,
     timeOfDay,

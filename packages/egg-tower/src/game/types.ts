@@ -139,6 +139,10 @@ export interface PurchaseCompleteEvent {
   type: 'purchase-complete';
   stationId: string;
   kind: import('./stations').PurchaseStationKind;
+  /** Purchase track bought (when the pad maps to the purchase registry). */
+  purchaseId?: import('./purchases/registry').PurchaseId;
+  /** Level the track reached (present with `purchaseId`). */
+  level?: number;
 }
 
 export interface PondFedEvent {
@@ -382,15 +386,6 @@ export interface DogState {
   timer: number;
 }
 
-export interface UpgradeLevels {
-  kitchen: number;
-  coldCellar: number;
-  coop: number;
-  silo: number;
-  harvester: number;
-  trash: number;
-}
-
 export interface LoanState {
   id: LoanOfferId;
   remaining: number;
@@ -418,53 +413,28 @@ export interface WheatClumpState {
 }
 
 export interface SiloState {
-  built: boolean;
   wheat: number;
-  level: number;
-  bank: number;
 }
 
 export interface DairyState {
-  built: boolean;
   cows: number;
   milk: number;
-  level: number;
-  bank: number;
   fillTimer: number;
 }
 
 export interface TrashState {
-  level: number;
   units: number;
 }
 
+/**
+ * Runtime stock held by farm buildings. What exists (and at which level) is
+ * owned by `GameState.purchases`; this slice only holds the goods and
+ * counters that change during simulation.
+ */
 export interface BuildingsState {
-  chickenArea: boolean;
-  chickenBank: number;
-  barnBuilt: boolean;
-  barnBank: number;
-  scythe: boolean;
-  bakery: boolean;
-  bakeryBank: number;
-  coldCellar: boolean;
   silo: SiloState;
-  /** Cattle area (legacy field name `dairy`; models keep the dairy filename). */
+  /** Cattle area stock (models keep the dairy filename). */
   dairy: DairyState;
-  wellBuilt: boolean;
-  dogHouseBuilt: boolean;
-  /** One-time dog purchase; requires the dog house first. */
-  dogBought: boolean;
-  pierBuilt: boolean;
-  /** Pond duck bought; the mallard only swims after purchase. */
-  pondDuck: boolean;
-  /** Pond fish school bought; feeding only has an effect once stocked. */
-  pondFish: boolean;
-  eggStorage1: boolean;
-  eggStorage2: boolean;
-  breadStorage1: boolean;
-  breadStorage2: boolean;
-  milkStorage1: boolean;
-  milkStorage2: boolean;
   trash: TrashState;
   wheatField: WheatClumpState[];
 }
@@ -580,10 +550,14 @@ export interface PickupTruckState {
   routeDistance: number;
 }
 
+import type { PurchaseLevels } from './purchases/registry';
+
+export type { PurchaseLevels };
+
 import type { StatSnapshot } from './stats-history';
 
 export interface GameState {
-  version: 7;
+  version: 9;
   /** Monotonic simulated seconds, used for animations and stat sampling. */
   elapsed: number;
   /** Normalized day position 0..1 (0 midnight, .25 dawn, .5 noon, .75 dusk). */
@@ -592,8 +566,6 @@ export interface GameState {
   day: number;
   coins: number;
   gameOver: boolean;
-  /** Data-center strip count (0–5): 4 building strips plus the AC strip. */
-  dataCenterLevel: number;
   cheats: {
     godMode: boolean;
     debugPaths: boolean;
@@ -607,7 +579,8 @@ export interface GameState {
   rngState: number;
   /** Seeded island apron/vegetation layout; persists with the farm. */
   islandSeed: number;
-  upgrades: UpgradeLevels;
+  /** Canonical purchase levels (0 = unowned, 1 = built). */
+  purchases: PurchaseLevels;
   automation: AutomationState;
   employees: Record<EmployeeId, EmployeeState>;
   purchaseBanks: Record<string, number>;

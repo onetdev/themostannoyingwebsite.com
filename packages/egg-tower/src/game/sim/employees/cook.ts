@@ -28,8 +28,9 @@ function cookAtWorkstation(
   employee: EmployeeState,
   dt: number,
 ): void {
-  const hasKitchen = state.buildings.barnBuilt && hasKitchenWork(state);
-  const hasCellar = state.buildings.coldCellar && hasColdCellarWork(state);
+  const hasKitchen = state.purchases.barn >= 1 && hasKitchenWork(state);
+  const hasCellar =
+    state.purchases['cold-cellar'] >= 1 && hasColdCellarWork(state);
   if (!hasKitchen && !hasCellar) {
     idle(employee);
     return;

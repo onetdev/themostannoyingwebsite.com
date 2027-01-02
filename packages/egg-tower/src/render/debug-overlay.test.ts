@@ -29,7 +29,7 @@ describe('debug overlay data sources', () => {
     const state = createInitialState();
     expect(state.coops[0]?.unlocked).toBe(false);
     const withArea = buyStation(state, 'chicken-area');
-    const obstacles = getActiveObstacles(withArea.coops, 0, withArea.buildings);
+    const obstacles = getActiveObstacles(withArea.coops, withArea.purchases);
     const ids = obstacles.map((obstacle) => obstacle.id);
     expect(ids.some((id) => id.startsWith('coop-'))).toBe(true);
     // The barn plot does not block until the barn is actually built.
@@ -37,15 +37,16 @@ describe('debug overlay data sources', () => {
     expect(ids).toContain('stand');
     expect(ids).toContain('pond');
     expect(ids).not.toContain('data-center');
-    const built = getActiveObstacles(state.coops, 0, {
-      ...state.buildings,
-      barnBuilt: true,
+    const built = getActiveObstacles(state.coops, {
+      ...state.purchases,
+      barn: 1,
     });
     expect(built.map((o) => o.id)).toContain('kitchen');
     expect(
-      getActiveObstacles(state.coops, 1, state.buildings).some(
-        (o) => o.id === 'data-center',
-      ),
+      getActiveObstacles(state.coops, {
+        ...state.purchases,
+        'data-center': 1,
+      }).some((o) => o.id === 'data-center'),
     ).toBe(true);
   });
 
@@ -70,8 +71,8 @@ describe('debug overlay data sources', () => {
     const overlay = createDebugOverlay(world);
     const state = buyStation(createInitialState(), 'chicken-area');
     state.cheats.debugPaths = true;
-    state.buildings.wellBuilt = true;
-    state.buildings.pierBuilt = true;
+    state.purchases.well = 1;
+    state.purchases.pier = 1;
 
     syncDebugOverlay(overlay, state);
 

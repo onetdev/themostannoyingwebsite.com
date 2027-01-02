@@ -67,7 +67,7 @@ export function HudTopLeft({
             isLoansOpen
               ? 'bg-primary/15 text-primary'
               : 'hover:bg-foreground/10'
-          }`}
+          } cursor-pointer`}
         >
           {cashBody}
         </button>

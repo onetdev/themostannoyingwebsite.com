@@ -108,7 +108,7 @@ export const PAD_TILES: Record<string, TilePoint> = {
   'well-irrigation': { tx: -6, tz: -5 },
   'upgrade-harvester': { tx: -3, tz: -2 },
   'automation-feeder': { tx: 0, tz: -2 },
-  'tool-scythe': { tx: -3, tz: -1 },
+  scythe: { tx: -3, tz: -1 },
   'upgrade-silo': { tx: -2, tz: -1 },
   'datacenter-block': { tx: -8, tz: 0 },
   // Storage pads.

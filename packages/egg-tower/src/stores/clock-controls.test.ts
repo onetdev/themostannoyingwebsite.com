@@ -5,6 +5,7 @@ describe('clock controls store', () => {
     useClockControls.setState({
       phase: 'running',
       pausedBeforeModal: false,
+      pausedBeforeOverlay: false,
       speed: 1,
     });
   });
@@ -48,6 +49,20 @@ describe('clock controls store', () => {
     useClockControls.getState().setPaused(false);
     expect(useClockControls.getState().phase).toBe('auto-paused');
     expect(selectIsPaused(useClockControls.getState())).toBe(true);
+  });
+
+  it('pauses for the purchase-tree overlay and restores the prior intent', () => {
+    useClockControls.getState().setOverlayPaused(true);
+    expect(useClockControls.getState().phase).toBe('overlay-paused');
+    expect(selectIsPaused(useClockControls.getState())).toBe(true);
+
+    useClockControls.getState().setOverlayPaused(false);
+    expect(useClockControls.getState().phase).toBe('running');
+
+    useClockControls.getState().setPaused(true);
+    useClockControls.getState().setOverlayPaused(true);
+    useClockControls.getState().setOverlayPaused(false);
+    expect(useClockControls.getState().phase).toBe('paused');
   });
 
   it('moves between running and paused via explicit pause commands', () => {

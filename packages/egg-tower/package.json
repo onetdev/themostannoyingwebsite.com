@@ -20,7 +20,8 @@
     "#/game/persistence": "./src/game/persistence/index.ts",
     "#/game/world": "./src/game/world/index.ts",
     "#/components/overlays/shared": "./src/components/overlays/shared.tsx",
-    "#/*": "./src/*.ts"
+    "#/*": "./src/*.ts",
+    "#/game/purchases": "./src/game/purchases/index.ts"
   },
   "scripts": {
     "check-types": "tsc --noEmit",
@@ -36,6 +37,7 @@
   },
   "dependencies": {
     "@fortawesome/free-solid-svg-icons": "catalog:",
+    "@fortawesome/react-fontawesome": "catalog:",
     "@maw/ui-lib": "workspace:*",
     "@maw/utils": "workspace:*",
     "react": "catalog:",

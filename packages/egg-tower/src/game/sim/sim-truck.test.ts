@@ -76,17 +76,13 @@ function arriveTruck(
 
 describe('pickup truck', () => {
   it('prices truck loads far below walk-up customer prices (flat, base-only)', () => {
-    const state = createInitialState();
-    const prices = getPickupTruckPrices(state.upgrades);
+    const prices = getPickupTruckPrices();
     expect(prices.raw).toBeLessThan(3);
     expect(prices.cooked).toBeLessThan(7);
     expect(prices.raw).toBeGreaterThan(0);
     expect(prices.cooked).toBeGreaterThan(prices.raw);
     // Flat economy: no market/kitchen/worker multipliers bump the payout.
-    const upgraded = getPickupTruckPrices({
-      ...state.upgrades,
-      kitchen: 3,
-    });
+    const upgraded = getPickupTruckPrices();
     expect(upgraded.raw).toBe(prices.raw);
     expect(upgraded.cooked).toBe(prices.cooked);
   });

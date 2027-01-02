@@ -12,6 +12,7 @@ import {
 import { useState } from 'react';
 import { createInitialState, type GameState } from '#/game';
 import { GOALS } from '#/game/goals';
+import { useClockControls } from '#/stores/clock-controls';
 import { useEggTowerStore } from '#/stores/egg-tower';
 import { EggTowerGame, type EggTowerGameProps } from './EggTowerGame';
 import '@testing-library/jest-dom';
@@ -75,6 +76,12 @@ describe('EggTowerGame', () => {
       game: createInitialState(),
       hasHydrated: true,
     });
+    useClockControls.setState({
+      phase: 'running',
+      pausedBeforeModal: false,
+      pausedBeforeOverlay: false,
+      speed: 1,
+    });
     window.localStorage.clear();
     latestStateRef = null;
     latestOnPick = null;
@@ -107,7 +114,7 @@ describe('EggTowerGame', () => {
       const saved: GameState = {
         ...initialState,
         coins: 77,
-        upgrades: { ...initialState.upgrades, harvester: 2 },
+        purchases: { ...initialState.purchases, harvester: 2 },
         stats: { ...initialState.stats, eggsCollected: 9 },
       };
       useEggTowerStore.setState({ game: saved });
@@ -242,24 +249,17 @@ describe('EggTowerGame', () => {
     );
   });
 
-  it('shows upgrade status without purchase buttons', () => {
+  it('opens the purchase tree instead of a farm drawer', () => {
     render(<GameHarness />);
-    fireEvent.click(screen.getByTestId('egg-tower-overlay-farm'));
+    expect(screen.queryByTestId('egg-tower-overlay-farm')).toBeNull();
+    fireEvent.click(screen.getByTestId('egg-tower-overlay-tree'));
 
-    expect(screen.getByTestId('egg-tower-barn')).toBeInTheDocument();
-    expect(screen.getByTestId('egg-tower-silo')).toBeInTheDocument();
-    expect(screen.getByTestId('egg-tower-plot-0')).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId('egg-tower-buildings-tab-structures'));
-    expect(screen.getByTestId('egg-tower-datacenter')).toBeInTheDocument();
+    expect(screen.getByTestId('egg-tower-purchase-tree')).toBeInTheDocument();
+    expect(screen.getByTestId('egg-tower-tree-node-barn')).toBeInTheDocument();
+    expect(screen.getByTestId('egg-tower-tree-node-silo')).toBeInTheDocument();
     expect(
-      screen.queryByTestId('egg-tower-upgrade-worker'),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByTestId('egg-tower-buy-plot-1'),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByTestId('egg-tower-unlock-autoCollector'),
-    ).not.toBeInTheDocument();
+      screen.getByTestId('egg-tower-tree-node-data-center'),
+    ).toBeInTheDocument();
   });
 
   it('syncs scene snapshots into the store on the persistence cadence', async () => {
@@ -300,6 +300,12 @@ describe('EggTowerGame', () => {
       game: createInitialState(),
       hasHydrated: true,
     });
+    useClockControls.setState({
+      phase: 'running',
+      pausedBeforeModal: false,
+      pausedBeforeOverlay: false,
+      speed: 1,
+    });
     render(<GameHarness />);
     await waitFor(() =>
       expect(screen.queryByTestId('egg-tower-loading')).toBeNull(),
@@ -320,6 +326,12 @@ describe('EggTowerGame', () => {
     useEggTowerStore.setState({
       game: createInitialState(),
       hasHydrated: true,
+    });
+    useClockControls.setState({
+      phase: 'running',
+      pausedBeforeModal: false,
+      pausedBeforeOverlay: false,
+      speed: 1,
     });
     render(<GameHarness />);
     await waitFor(() =>
@@ -358,6 +370,12 @@ describe('EggTowerGame', () => {
     useEggTowerStore.setState({
       game: createInitialState(),
       hasHydrated: true,
+    });
+    useClockControls.setState({
+      phase: 'running',
+      pausedBeforeModal: false,
+      pausedBeforeOverlay: false,
+      speed: 1,
     });
     render(<GameHarness />);
     await waitFor(() =>
@@ -441,10 +459,36 @@ describe('EggTowerGame', () => {
     );
   });
 
+  it('opens the full-frame purchase tree, pauses the clock and restores pause intent on close', () => {
+    render(<GameHarness />);
+
+    fireEvent.click(screen.getByTestId('egg-tower-overlay-tree'));
+    expect(screen.getByTestId('egg-tower-purchase-tree')).toBeInTheDocument();
+    expect(useClockControls.getState().phase).toBe('overlay-paused');
+    // The side drawer stays closed while the full overlay is up.
+    expect(screen.queryByTestId('egg-tower-overlay-panel')).toBeNull();
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByTestId('egg-tower-purchase-tree')).toBeNull();
+    expect(useClockControls.getState().phase).toBe('running');
+  });
+
+  it('keeps a manual pause after the purchase tree closes', () => {
+    render(<GameHarness />);
+    act(() => {
+      useClockControls.getState().setPaused(true);
+    });
+    fireEvent.click(screen.getByTestId('egg-tower-overlay-tree'));
+    expect(useClockControls.getState().phase).toBe('overlay-paused');
+
+    fireEvent.click(screen.getByTestId('egg-tower-purchase-tree-close'));
+    expect(useClockControls.getState().phase).toBe('paused');
+  });
+
   it('closes an active side panel when opening the reset dialog', () => {
     render(<GameHarness />);
 
-    fireEvent.click(screen.getByTestId('egg-tower-overlay-farm'));
+    fireEvent.click(screen.getByTestId('egg-tower-overlay-staff'));
     expect(screen.getByTestId('egg-tower-overlay-panel')).toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId('egg-tower-settings-toggle'));
@@ -472,7 +516,7 @@ describe('EggTowerGame', () => {
     render(<GameHarness />);
     await waitFor(() => expect(latestStateRef).not.toBeNull());
     const workerBefore = latestStateRef?.current.worker;
-    fireEvent.click(screen.getByTestId('egg-tower-overlay-farm'));
+    fireEvent.click(screen.getByTestId('egg-tower-overlay-staff'));
 
     fireEvent.keyDown(gameFrame(), { key: 'w' });
 
@@ -485,7 +529,7 @@ describe('EggTowerGame', () => {
     render(<GameHarness />);
     await waitFor(() => expect(latestStateRef).not.toBeNull());
 
-    fireEvent.click(screen.getByTestId('egg-tower-overlay-farm'));
+    fireEvent.click(screen.getByTestId('egg-tower-overlay-staff'));
     const closeButton = screen.getByTestId('egg-tower-overlay-close');
     closeButton.focus();
     expect(document.activeElement).toBe(closeButton);
@@ -568,6 +612,12 @@ describe('EggTowerGame sound panel', () => {
       game: createInitialState(),
       hasHydrated: true,
     });
+    useClockControls.setState({
+      phase: 'running',
+      pausedBeforeModal: false,
+      pausedBeforeOverlay: false,
+      speed: 1,
+    });
     window.localStorage.clear();
     latestStateRef = null;
     latestOnPick = null;
@@ -600,6 +650,12 @@ describe('EggTowerGame progress panel', () => {
       game: createInitialState(),
       hasHydrated: true,
     });
+    useClockControls.setState({
+      phase: 'running',
+      pausedBeforeModal: false,
+      pausedBeforeOverlay: false,
+      speed: 1,
+    });
     window.localStorage.clear();
     latestStateRef = null;
     latestOnPick = null;
@@ -630,10 +686,11 @@ describe('EggTowerGame progress panel', () => {
     expect(screen.queryByTestId('egg-tower-overlay-coops')).toBeNull();
     expect(screen.queryByTestId('egg-tower-overlay-upgrades')).toBeNull();
 
-    fireEvent.click(screen.getByTestId('egg-tower-overlay-farm'));
-    expect(screen.getByTestId('egg-tower-plot-0')).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId('egg-tower-buildings-tab-structures'));
-    expect(screen.getByTestId('egg-tower-datacenter')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('egg-tower-overlay-tree'));
+    expect(
+      screen.getByTestId('egg-tower-tree-node-data-center'),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('egg-tower-purchase-tree-close'));
 
     fireEvent.click(screen.getByTestId('egg-tower-overlay-progress'));
     expect(screen.getByTestId('egg-tower-progress-funnel')).toBeInTheDocument();

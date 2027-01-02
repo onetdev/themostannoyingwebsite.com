@@ -14,12 +14,12 @@ function syncDuck(
   elapsed: number,
   deltaSeconds: number,
 ): void {
-  const visible = state.buildings.pondDuck;
+  const visible = state.purchases.duck >= 1;
   life.duck.visible = visible;
   if (!visible) {
     return;
   }
-  const pierBuilt = state.buildings.pierBuilt;
+  const pierBuilt = state.purchases.pier >= 1;
   life.duckState = stepDuckSwim(
     life.duckState,
     deltaSeconds,
@@ -54,14 +54,14 @@ function syncFish(
   elapsed: number,
   deltaSeconds: number,
 ): void {
-  const visible = state.buildings.pondFish;
+  const visible = state.purchases.fish >= 1;
   if (!visible) {
     for (const mesh of life.fish) {
       mesh.visible = false;
     }
     return;
   }
-  stepFishSchool(life.fishSchool, deltaSeconds, state.buildings.pierBuilt);
+  stepFishSchool(life.fishSchool, deltaSeconds, state.purchases.pier >= 1);
   life.fish.forEach((mesh, index) => {
     const fish = life.fishSchool[index];
     if (!fish) {
@@ -83,7 +83,7 @@ function syncFeedLabel(
   state: GameState,
   label: PondFeedLabel | undefined,
 ): void {
-  const visible = state.buildings.pierBuilt && state.buildings.pondFish;
+  const visible = state.purchases.pier >= 1 && state.purchases.fish >= 1;
   life.feedLabel.group.visible = visible;
   if (!visible || !label) {
     return;

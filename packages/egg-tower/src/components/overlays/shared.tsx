@@ -14,7 +14,14 @@ import type { AutomationId } from '#/game/progression';
 import { useTranslations } from '#/i18n/use-translations';
 
 export type OverlayPanelId =
-  'loan' | 'farm' | 'staff' | 'goals' | 'progress' | 'sound' | 'help';
+  | 'loan'
+  | 'staff'
+  | 'goals'
+  | 'progress'
+  | 'sound'
+  | 'help'
+  | 'tree'
+  | 'companions';
 
 export interface PanelProps {
   state: GameState;
@@ -124,18 +131,18 @@ export function BankedPadRefund({
       data-testid={`egg-tower-banked-${stationId}`}
     >
       <span className="text-muted-foreground">
-        {t('buildings.banked', { amount: formatted })}
+        {t('purchases.tree.banked', { amount: formatted })}
       </span>
       {onRefundPad ? (
         <Button
           type="button"
           size="xs"
           variant="outline"
-          aria-label={t('buildings.refundLabel', { amount: formatted })}
+          aria-label={t('purchases.refundLabel', { amount: formatted })}
           onClick={() => onRefundPad(stationId)}
           data-testid={`egg-tower-refund-${stationId}`}
         >
-          {t('buildings.refund')}
+          {t('purchases.refund')}
         </Button>
       ) : null}
     </div>

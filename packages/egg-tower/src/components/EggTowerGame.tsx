@@ -8,7 +8,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { music, SfxDirector, sfx } from '#/audio';
+import { music, purchaseSfx, SfxDirector, sfx } from '#/audio';
 import {
   applyCheatCode,
   type CheatCode,
@@ -18,6 +18,7 @@ import {
   type GameInput,
   type GameState,
   getGoalStatus,
+  getStationById,
   type LoanOfferId,
   purchaseStation,
   refundPurchasePad,
@@ -204,7 +205,7 @@ export function EggTowerGame({
       padModeRef.current = syncPadLoop(padModeRef.current, next.purchaseDwell);
       // The data center ambience is silent until a block is built, then gets
       // louder and slightly higher-pitched with every added level (1–5).
-      sfx.syncDataCenterHum(next.dataCenterLevel);
+      sfx.syncDataCenterHum(next.purchases['data-center']);
       // Feed the bottom-bar event history pill.
       for (const event of events) {
         const entry = eventToFeedEntry(event);
@@ -349,17 +350,29 @@ export function EggTowerGame({
   const handleBuyStation = useCallback(
     (stationId: string) => {
       const current = stateRef.current;
+      const station = getStationById(current, stationId);
       const { state: next, purchased } = purchaseStation(current, stationId);
       if (!purchased) {
         return;
       }
       commitGame(next);
-      sfx.play('purchase-complete');
-      const entry = eventToFeedEntry({
+      const event: SimulationEvent = {
         type: 'purchase-complete',
         stationId,
-        kind: 'upgrade',
-      });
+        kind: station?.kind ?? 'upgrade',
+        ...(station?.purchaseId
+          ? {
+              purchaseId: station.purchaseId,
+              level: next.purchases[station.purchaseId],
+            }
+          : {}),
+      };
+      if (station) {
+        sfx.play(purchaseSfx(event, next));
+      } else {
+        sfx.play('purchase-complete');
+      }
+      const entry = eventToFeedEntry(event);
       if (entry) {
         pushFeed(entry);
       }

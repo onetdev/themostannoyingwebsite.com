@@ -249,10 +249,10 @@ keyboard back to the page and its global shortcuts; click the canvas to return.
 - `G`: toggle fullscreen on the game frame. `Esc` closes drawers.
 - In development only, `F3` opens the hidden dev menu (WIRED/REDPILL, time
   override, speed).
-- Opening any drawer or modal blocks canvas input. Only the blocking Reset
-  dialog auto-pauses the simulation. Closing it restores the previous pause
-  phase without undoing speed changes; side drawers let the simulation and
-  panel countdowns keep running.
+- Opening any drawer or modal blocks canvas input. The blocking Reset dialog and
+  the full-frame Purchase tree overlay auto-pause the simulation; closing either
+  restores the previous pause phase without undoing speed changes. Side drawers
+  let the simulation and panel countdowns keep running.
 - Walking close to a station performs its interaction automatically.
 
 ## Cheat codes

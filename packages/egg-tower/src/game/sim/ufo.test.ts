@@ -12,9 +12,13 @@ function stateWithCows(cows: number, built = true): GameState {
   return {
     ...state,
     timeOfDay: NIGHT_TIME,
+    purchases: {
+      ...state.purchases,
+      'cattle-area': built ? 1 : 0,
+    },
     buildings: {
       ...state.buildings,
-      dairy: { ...state.buildings.dairy, built, cows },
+      dairy: { ...state.buildings.dairy, cows },
     },
     nextUfoTimer: 0,
     ufoNightDay: state.day,

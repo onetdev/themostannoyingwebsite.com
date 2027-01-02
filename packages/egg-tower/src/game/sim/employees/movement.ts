@@ -33,7 +33,7 @@ import { transitionEmployeeGoal } from '../state-machine/employee-goal';
 import { employeeCarriedTotal } from './state';
 
 export function employeeSpeed(state: GameState, id?: AutomationId): number {
-  const base = getDerivedStats(state.upgrades).employeeSpeed;
+  const base = getDerivedStats(state.purchases).employeeSpeed;
   return id === 'harvester'
     ? base * simulationConfig.harvester.speedMultiplier
     : base;
@@ -58,8 +58,7 @@ export function siloPoint(): Vec2 {
 function activeObstacles(state: GameState) {
   return getActiveObstacles(
     state.coops,
-    state.dataCenterLevel,
-    state.buildings,
+    state.purchases,
     state.truck,
     state.lamps,
   );
@@ -475,10 +474,10 @@ export function waitForPause(employee: EmployeeState, dt: number): boolean {
 }
 
 export function employeeSpace(
-  state: GameState,
+  _state: GameState,
   employee: EmployeeState,
 ): number {
-  const capacity = getEmployeeCarryCapacity(state.upgrades, employee.id);
+  const capacity = getEmployeeCarryCapacity(employee.id);
   return Math.max(0, capacity - employeeCarriedTotal(employee));
 }
 

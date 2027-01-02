@@ -126,13 +126,12 @@ export function createQueueCustomer({
 export function orderProductsForState(state: GameState): ProductId[] {
   // Without the barn only raw eggs exist; once it is built cooked eggs are
   // the preferred egg line. Keep raw eggs as a fallback for stocked sales.
-  const products: ProductId[] = state.buildings.barnBuilt
-    ? ['cookedEgg', 'rawEgg']
-    : ['rawEgg'];
-  if (state.buildings.bakery && state.buildings.barnBuilt) {
+  const products: ProductId[] =
+    state.purchases.barn >= 1 ? ['cookedEgg', 'rawEgg'] : ['rawEgg'];
+  if (state.purchases.bakery >= 1 && state.purchases.barn >= 1) {
     products.push('bread');
   }
-  if (state.buildings.dairy.built && state.buildings.barnBuilt) {
+  if (state.purchases['cattle-area'] >= 1 && state.purchases.barn >= 1) {
     products.push('milk', 'cheese', 'butter');
   }
   return products;

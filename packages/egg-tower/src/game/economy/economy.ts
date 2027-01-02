@@ -167,12 +167,13 @@ function advanceLoanMilestones(
 export function applySaleProceeds(
   state: Pick<
     GameState,
-    'coins' | 'loans' | 'stats' | 'accounting' | 'dataCenterLevel'
+    'coins' | 'loans' | 'stats' | 'accounting' | 'purchases'
   >,
   gross: number,
 ): SaleProceeds {
   const roundedGross = roundCurrency(
-    roundCurrency(gross) * getDataCenterPriceMultiplier(state.dataCenterLevel),
+    roundCurrency(gross) *
+      getDataCenterPriceMultiplier(state.purchases['data-center']),
   );
   let walletLeft = roundedGross;
   let totalGarnish = 0;

@@ -45,8 +45,7 @@ export function buildNavGrid(map: SurfaceMap, state: GameState): NavGrid {
   const permissions = new Uint8Array(cols * rows);
   const obstacles = getActiveObstacles(
     state.coops,
-    state.dataCenterLevel,
-    state.buildings,
+    state.purchases,
     state.truck,
     state.lamps,
   );

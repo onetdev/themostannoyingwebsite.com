@@ -5,11 +5,8 @@ import {
   PAD_TILES,
   TILE_PLACEMENTS,
 } from '#/game/layout/tile-map';
-import {
-  type AutomationId,
-  LAMP_POSTS,
-  upgradeStationId,
-} from '#/game/progression';
+import { type AutomationId, LAMP_POSTS } from '#/game/progression';
+import type { PurchaseId } from '#/game/purchases/registry';
 import type { Vec2 } from '#/game/types';
 
 export type PurchaseStationKind =
@@ -48,6 +45,8 @@ export interface PurchaseStation {
   cost: number;
   bank: number;
   locked: boolean;
+  /** Purchase track sold by this pad (when it maps to the registry). */
+  purchaseId?: PurchaseId;
   /** Footprint for building plots (full width/depth); pads are round. */
   width?: number;
   depth?: number;
@@ -65,33 +64,6 @@ export const BUILDING_PLOT_STATION_KINDS = [
   'well',
   'dog-house',
 ] as const satisfies readonly PurchaseStationKind[];
-
-/** Runtime station ids that resolve to an authored `PAD_TILES` cell id. */
-const RUNTIME_PAD_STATION_IDS = [
-  'automation-autoCollector',
-  'automation-autoCook',
-  'automation-marketRunner',
-  'automation-autoTrash',
-  'automation-feeder',
-  'automation-cat',
-  'automation-milkHand',
-  'automation-shopkeeper',
-  'dog',
-  'tool-scythe',
-  'scythe',
-  'silo-capacity',
-  'barn-upgrade',
-  'upgrade-kitchen',
-  'cellar-capacity',
-  'upgrade-coldCellar',
-  'upgrade-silo',
-  'upgrade-harvester',
-  'upgrade-trash',
-  'upgrade-coop',
-  'silo-harvester',
-  'feeder',
-  'cat',
-] as const;
 
 export interface StationFootprint {
   x: number;
@@ -249,12 +221,6 @@ export const PURCHASE_PAD_POSITIONS: Record<string, Vec2> = (() => {
   for (const cellId of Object.keys(PAD_TILES)) {
     positions[cellId] = padPosition(cellId);
   }
-  for (const stationId of RUNTIME_PAD_STATION_IDS) {
-    const position = getPadPositionOrNull(stationId);
-    if (position) {
-      positions[stationId] = position;
-    }
-  }
   // Building plots use their authored footprint centre and size so every
   // consumer (views, picker, debug overlay) agrees on the rectangle.
   for (const kind of BUILDING_PLOT_STATION_KINDS) {
@@ -285,8 +251,6 @@ export const PIER_PAD_RADIUS = 2;
 export function automationStationId(id: AutomationId): string {
   return `automation-${id}`;
 }
-
-export { upgradeStationId };
 
 /** Tile centre for the add-hen pad. */
 export function getCoopPadPosition(

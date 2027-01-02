@@ -16,7 +16,7 @@ function collect() {
   // Start from a farm with wheat so the pre-built silo is not empty.
   const base = createInitialState();
   base.buildings.silo.wheat = 10;
-  base.buildings.chickenArea = true;
+  base.purchases['chicken-area'] = 1;
   const coop = base.coops[0];
   if (coop) {
     base.coops[0] = { ...coop, unlocked: true, hens: 2, eggs: 1 };
@@ -86,23 +86,28 @@ describe('SfxDirector', () => {
     const purchase = (
       kind: Extract<SimulationEvent, { type: 'purchase-complete' }>['kind'],
       stationId: string,
+      purchaseId?: Extract<
+        SimulationEvent,
+        { type: 'purchase-complete' }
+      >['purchaseId'],
     ): SimulationEvent => ({
       type: 'purchase-complete',
       kind,
       stationId,
+      ...(purchaseId ? { purchaseId } : {}),
     });
     director.process(state, state, [
-      purchase('barn-plot', 'barn-plot'),
-      purchase('scythe', 'tool-scythe'),
-      purchase('silo', 'silo'),
+      purchase('barn-plot', 'barn-plot', 'barn'),
+      purchase('scythe', 'tool-scythe', 'scythe'),
+      purchase('silo', 'upgrade-silo', 'silo'),
       purchase('coop-hen', 'add-hen'),
       purchase('automation', 'automation-autoCollector'),
-      purchase('data-center', 'data-center'),
-      purchase('upgrade', 'upgrade-trash'),
-      purchase('well', 'well-irrigation'),
+      purchase('data-center', 'data-center', 'data-center'),
+      purchase('upgrade', 'upgrade-trash', 'trash'),
+      purchase('well', 'well-irrigation', 'well'),
       purchase('request-truck', 'request-truck'),
-      purchase('duck', 'duck'),
-      purchase('fish', 'fish'),
+      purchase('duck', 'duck', 'duck'),
+      purchase('fish', 'fish', 'fish'),
     ]);
     expect(played).toEqual([
       'barn-build',

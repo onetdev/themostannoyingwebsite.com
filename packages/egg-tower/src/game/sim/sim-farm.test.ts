@@ -1,5 +1,5 @@
 import {
-  getCoopEggCapacityForBuildings,
+  getCoopEggCapacityForPurchases,
   getDerivedStats,
   getDerivedStatsForState,
   getMilkStorageCapacity,
@@ -23,10 +23,7 @@ import {
 function withFeed(state: GameState, wheat: number): GameState {
   return {
     ...state,
-    buildings: {
-      ...state.buildings,
-      silo: { ...state.buildings.silo, built: true, wheat },
-    },
+    buildings: { ...state.buildings, silo: { ...state.buildings.silo, wheat } },
   };
 }
 
@@ -36,11 +33,11 @@ function withDairy(
 ): GameState {
   return {
     ...state,
+    purchases: { ...state.purchases, 'cattle-area': 1 },
     buildings: {
       ...state.buildings,
       dairy: {
         ...state.buildings.dairy,
-        built: true,
         cows: 0,
         milk: 0,
         fillTimer: 0,
@@ -80,7 +77,7 @@ describe('updateCoops', () => {
 
   it('stops laying and feeding when eggs and rotten eggs fill the coop', () => {
     const state = withFeed(withChickenArea(createInitialState()), 50);
-    const capacity = getCoopEggCapacityForBuildings(state.buildings);
+    const capacity = getCoopEggCapacityForPurchases(state.purchases);
     const coop = state.coops[0];
     if (!coop) {
       throw new Error('missing coop');
@@ -95,9 +92,9 @@ describe('updateCoops', () => {
     const base = withFeed(withChickenArea(createInitialState()), 5000);
     const state: GameState = {
       ...base,
-      buildings: { ...base.buildings, eggStorage1: true },
+      purchases: { ...base.purchases, 'egg-storage': 1 },
     };
-    const capacity = getCoopEggCapacityForBuildings(state.buildings);
+    const capacity = getCoopEggCapacityForPurchases(state.purchases);
     for (let i = 0; i < 30; i += 1) {
       updateCoops(state, 50);
       if ((state.coops[0]?.eggs ?? 0) >= capacity) break;
@@ -117,7 +114,7 @@ describe('wheat and silo interactions', () => {
       ...base,
       worker: { ...base.worker, x: clump.x, z: clump.z },
     };
-    const derived = getDerivedStats(picker.upgrades);
+    const derived = getDerivedStats(picker.purchases);
     const events: never[] = [];
     cutWheatAtWorker(picker, events, derived.handPickSeconds + 0.1);
     expect(picker.worker.carriedWheat).toBe(1);
@@ -125,10 +122,10 @@ describe('wheat and silo interactions', () => {
     const fresh = createInitialState();
     const cutter: GameState = {
       ...fresh,
+      purchases: { ...fresh.purchases, scythe: 1 },
       buildings: {
         ...fresh.buildings,
-        scythe: true,
-        silo: { ...fresh.buildings.silo, built: true, wheat: 0 },
+        silo: { ...fresh.buildings.silo, wheat: 0 },
       },
       worker: { ...fresh.worker, x: clump.x, z: clump.z },
     };
@@ -144,7 +141,7 @@ describe('wheat and silo interactions', () => {
     }
     const irrigated: GameState = {
       ...state,
-      buildings: { ...state.buildings, wellBuilt: true },
+      purchases: { ...state.purchases, well: 1 },
       worker: { ...state.worker, x: clump.x, z: clump.z },
     };
     const derived = getDerivedStatsForState(irrigated);
@@ -156,7 +153,7 @@ describe('wheat and silo interactions', () => {
     const fresh = createInitialState();
     const cutter: GameState = {
       ...fresh,
-      buildings: { ...fresh.buildings, scythe: true, wellBuilt: true },
+      purchases: { ...fresh.purchases, scythe: 1, well: 1 },
       worker: { ...fresh.worker, x: clump.x, z: clump.z },
     };
     cutWheatAtWorker(cutter, events, 0.1);
@@ -171,14 +168,14 @@ describe('wheat and silo interactions', () => {
     }
     const watered: GameState = {
       ...state,
-      buildings: { ...state.buildings, scythe: true, wellBuilt: true },
+      purchases: { ...state.purchases, scythe: 1, well: 1 },
       worker: { ...state.worker, x: clump.x, z: clump.z },
     };
     cutWheatAtWorker(watered, [], 0.1);
     const regrow = watered.buildings.wheatField[0]?.regrowTimer ?? 0;
     expect(regrow).toBe(getDerivedStatsForState(watered).wheatRegrowSeconds);
     expect(regrow).toBeLessThan(
-      getDerivedStats(watered.upgrades).wheatRegrowSeconds,
+      getDerivedStats(watered.purchases).wheatRegrowSeconds,
     );
   });
 
@@ -193,8 +190,8 @@ describe('wheat and silo interactions', () => {
       coins: -120,
       worker: { ...base.worker, x: clump.x, z: clump.z },
     };
-    expect(picker.buildings.scythe).toBe(false);
-    const derived = getDerivedStats(picker.upgrades);
+    expect(picker.purchases.scythe).toBe(0);
+    const derived = getDerivedStats(picker.purchases);
     const events: never[] = [];
     cutWheatAtWorker(picker, events, derived.handPickSeconds + 0.1);
     expect(picker.worker.carriedWheat).toBe(1);
@@ -213,7 +210,7 @@ describe('wheat and silo interactions', () => {
       }
       const cutter: GameState = {
         ...base,
-        buildings: { ...base.buildings, scythe: true },
+        purchases: { ...base.purchases, scythe: 1 },
         worker: { ...base.worker, x: clump.x, z: clump.z },
       };
       cutWheatAtWorker(cutter, [], 0.1);
@@ -240,7 +237,7 @@ describe('wheat and silo interactions', () => {
 
   it('deposits carried wheat into the silo within reach', () => {
     const state = createInitialState();
-    state.buildings.silo = { ...state.buildings.silo, built: true, wheat: 0 };
+    state.buildings.silo.wheat = 0;
     state.worker = {
       ...state.worker,
       x: FARM_LAYOUT.silo.x,
@@ -255,11 +252,7 @@ describe('wheat and silo interactions', () => {
   it('caps silo deposits at the silo upgrade track capacity', () => {
     const state = createInitialState();
     const capacity = siloWheatCapacity(state);
-    state.buildings.silo = {
-      ...state.buildings.silo,
-      built: true,
-      wheat: capacity - 1,
-    };
+    state.buildings.silo.wheat = capacity - 1;
     state.worker = {
       ...state.worker,
       x: FARM_LAYOUT.silo.x,
@@ -274,7 +267,7 @@ describe('wheat and silo interactions', () => {
     // Raising the silo track raises the room available to deposit.
     const upgraded: GameState = {
       ...state,
-      upgrades: { ...state.upgrades, silo: 2 },
+      purchases: { ...state.purchases, silo: 2 },
     };
     expect(siloWheatCapacity(upgraded)).toBeGreaterThan(capacity);
   });
@@ -313,7 +306,7 @@ describe('dairy helpers', () => {
     const state = withFedDairy(createInitialState(), {
       cows: 4,
     });
-    const capacity = getMilkStorageCapacity(state.buildings);
+    const capacity = getMilkStorageCapacity(state.purchases);
     expect(capacity).toBeGreaterThanOrEqual(4);
     updateDairy(state, 45 * 40);
     expect(state.buildings.dairy.milk).toBe(capacity);
@@ -329,12 +322,12 @@ describe('dairy helpers', () => {
     const state = withFedDairy(createInitialState(), {
       cows: 4,
     });
-    const base = getMilkStorageCapacity(state.buildings);
+    const base = getMilkStorageCapacity(state.purchases);
     const upgraded: GameState = {
       ...state,
-      buildings: { ...state.buildings, milkStorage1: true },
+      purchases: { ...state.purchases, 'milk-storage': 1 },
     };
-    expect(getMilkStorageCapacity(upgraded.buildings)).toBeGreaterThan(base);
+    expect(getMilkStorageCapacity(upgraded.purchases)).toBeGreaterThan(base);
   });
 
   it('collects milk near the gate and tracks milkCollected', () => {
@@ -356,7 +349,7 @@ describe('dairy helpers', () => {
 
   it('delivers milk at the barn when the worker is near', () => {
     const state = createInitialState();
-    state.buildings.barnBuilt = true;
+    state.purchases.barn = 1;
     state.worker = {
       ...state.worker,
       x: FARM_LAYOUT.kitchen.x,
@@ -371,8 +364,8 @@ describe('dairy helpers', () => {
 
   it('caps milk delivered to the barn at the milk storage capacity', () => {
     const state = createInitialState();
-    state.buildings.barnBuilt = true;
-    const capacity = getMilkStorageCapacity(state.buildings);
+    state.purchases.barn = 1;
+    const capacity = getMilkStorageCapacity(state.purchases);
     state.kitchen = {
       ...state.kitchen,
       milk: capacity - 1,

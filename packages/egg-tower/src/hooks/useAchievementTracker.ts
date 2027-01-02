@@ -22,7 +22,7 @@ function getAchievementBaseline(state: GameState): AchievementBaseline {
     customersServed: state.stats.customersServed,
     loanPaid: areAllLoansPaidOff(state),
     datacenterComplete:
-      state.dataCenterLevel >= economyConfig.dataCenter.maxLevel,
+      state.purchases['data-center'] >= economyConfig.dataCenter.maxLevel,
     fullCrew: FULL_CREW_ORDER.every((id) => state.automation[id]),
   };
 }

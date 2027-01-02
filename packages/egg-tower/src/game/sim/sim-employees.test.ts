@@ -160,7 +160,7 @@ describe('employee activation', () => {
     expect(isEmployeeActive(hired, 'harvester')).toBe(false);
     const owned: GameState = {
       ...hired,
-      upgrades: { ...hired.upgrades, harvester: 2 },
+      purchases: { ...hired.purchases, harvester: 2 },
     };
     expect(isEmployeeActive(owned, 'harvester')).toBe(true);
     // The machine is owned purely by its upgrade track; the legacy automation
@@ -189,12 +189,13 @@ describe('employee activation', () => {
     const base = createInitialState();
     const upgraded: GameState = {
       ...base,
-      upgrades: {
+      purchases: {
+        ...createInitialState().purchases,
         kitchen: 3,
-        coldCellar: 3,
-        coop: 3,
+        'cold-cellar': 3,
+        'chicken-area': 3,
         silo: 3,
-        harvester: 3,
+        harvester: 1,
         trash: 3,
       },
     };

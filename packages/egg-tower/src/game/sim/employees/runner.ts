@@ -55,7 +55,7 @@ function isSpecialtyProduct(product: ProductId): boolean {
 }
 
 function standCapacityRoom(state: GameState): number {
-  const derived = getDerivedStats(state.upgrades);
+  const derived = getDerivedStats(state.purchases);
   const stand = state.market.stand;
   return Math.max(
     0,
@@ -150,7 +150,7 @@ interface RunnerItem {
 }
 
 function runnerSourceItems(state: GameState): RunnerItem[] {
-  if (!state.buildings.barnBuilt) {
+  if (state.purchases.barn < 1) {
     return [];
   }
   const items: RunnerItem[] = [];
@@ -308,7 +308,7 @@ export function stepRunner(
   dt: number,
   events: SimulationEvent[],
 ): void {
-  if (!state.buildings.barnBuilt) {
+  if (state.purchases.barn < 1) {
     return;
   }
   const hasLoad = hasRunnerLoad(employee);

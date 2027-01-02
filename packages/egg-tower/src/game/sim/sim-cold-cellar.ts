@@ -35,7 +35,8 @@ export function selectDairyRecipe(kitchen: KitchenState): DairyRecipe | null {
 
 export function hasColdCellarWork(state: GameState): boolean {
   return (
-    state.buildings.coldCellar && selectDairyRecipe(state.kitchen) !== null
+    state.purchases['cold-cellar'] >= 1 &&
+    selectDairyRecipe(state.kitchen) !== null
   );
 }
 
@@ -93,10 +94,10 @@ export function updateColdCellar(
   dt: number,
   nearCellar: boolean,
 ): void {
-  const { kitchen, buildings } = state;
+  const { kitchen } = state;
   const employee = state.employees.autoCook;
   const employeeAtCellar =
-    buildings.coldCellar &&
+    state.purchases['cold-cellar'] >= 1 &&
     state.automation.autoCook &&
     !state.accounting.payrollUnpaid &&
     employee !== undefined &&
@@ -105,14 +106,14 @@ export function updateColdCellar(
       employee.z - getColdCellarPoint().z,
     ) <= 0.45;
   const canWork = nearCellar || employeeAtCellar;
-  if (!canWork || !buildings.coldCellar) {
+  if (!canWork || state.purchases['cold-cellar'] < 1) {
     return;
   }
   if (selectDairyRecipe(kitchen) === null) {
     kitchen.churnTimer = 0;
     return;
   }
-  const derived = getDerivedStats(state.upgrades);
+  const derived = getDerivedStats(state.purchases);
   kitchen.churnTimer += dt;
   let batches = 0;
   while (batches < buildingsConfig.kitchen.maxRecipeBatches) {

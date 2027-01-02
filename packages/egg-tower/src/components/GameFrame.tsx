@@ -21,6 +21,7 @@ import { useGameFrameSize } from '#/hooks/useGameFrameSize';
 import type { GamePreloadProgress } from '#/hooks/useGamePreload';
 import { useTranslations } from '#/i18n/use-translations';
 import type { StationTitleResolver } from '#/render/scene';
+import { useClockControls } from '#/stores/clock-controls';
 import { DebugFps } from './DebugFps';
 import { DebugMenu, type DebugMenuProps } from './DebugMenu';
 import type { EggTowerSceneProps } from './EggTowerScene';
@@ -30,6 +31,7 @@ import { GameLoadingScreen } from './GameLoadingScreen';
 import { GameSidePanel } from './GameSidePanel';
 import type { HudFeedEntry } from './hud/HudEventFeed';
 import { TopBarActions } from './hud/TopBarActions';
+import { PurchaseTreeOverlay } from './overlays/purchase-tree/purchase-tree-overlay';
 
 interface DevelopmentDebugMenuProps extends DebugMenuProps {
   isDevelopment: boolean;
@@ -146,6 +148,29 @@ export function GameFrame({
     setActivePanel((current) => (current === panel ? null : panel));
   }, []);
   const closePanel = useCallback(() => setActivePanel(null), []);
+  const isTreeOpen = activePanel === 'tree';
+  // The purchase tree is a full-frame overlay: opening it pauses the clock,
+  // and closing restores whatever pause intent the player had before.
+  useEffect(() => {
+    useClockControls.getState().setOverlayPaused(isTreeOpen);
+    return () => {
+      if (isTreeOpen) {
+        useClockControls.getState().setOverlayPaused(false);
+      }
+    };
+  }, [isTreeOpen]);
+  // Escape closes the tree overlay, matching the side drawers.
+  useEffect(() => {
+    if (!isTreeOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closePanel();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isTreeOpen, closePanel]);
   // Game over closes any open drawer; the overlay covers the frame.
   useEffect(() => {
     if (hudState.gameOver) {
@@ -189,7 +214,7 @@ export function GameFrame({
                 type="button"
                 onClick={onReloadScene}
                 data-testid="egg-tower-fallback-reload"
-                className="bg-background hover:bg-muted rounded-md border px-3 py-1.5 text-xs shadow-sm transition-colors"
+                className="bg-background hover:bg-muted rounded-md border px-3 py-1.5 text-xs shadow-sm transition-colors cursor-pointer"
               >
                 {t('game.reloadCanvas')}
               </button>
@@ -232,6 +257,14 @@ export function GameFrame({
               isPaused={isPaused}
               onRestart={onOpenReset}
             />
+            {isTreeOpen ? (
+              <PurchaseTreeOverlay
+                state={hudState}
+                onBuyStation={onBuyStation}
+                onRefundPad={onRefundPad}
+                onClose={closePanel}
+              />
+            ) : null}
             <GameSidePanel
               state={hudState}
               activePanel={activePanel}

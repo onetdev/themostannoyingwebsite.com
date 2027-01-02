@@ -1,24 +1,31 @@
 import { clampInt, isRecord, readNonNegative } from '@maw/utils/sanitize';
 import { clockConfig } from '#/config';
 import { wrapTimeOfDay } from '#/game/clock';
+import { AUTOMATION_ORDER, createDefaultAutomation } from '#/game/progression';
 import {
-  AUTOMATION_ORDER,
-  createDefaultAutomation,
-  createDefaultUpgrades,
-  UPGRADE_DEFINITIONS,
-  type UpgradeId,
-} from '#/game/progression';
-import type { AutomationState, GameState, UpgradeLevels } from '#/game/types';
+  createDefaultPurchases,
+  getPurchaseMaxLevel,
+  INITIAL_PURCHASE_LEVELS,
+  PURCHASE_ORDER,
+  type PurchaseLevels,
+} from '#/game/purchases/registry';
+import type { AutomationState, GameState } from '#/game/types';
 
-export function readUpgrades(raw: unknown): UpgradeLevels {
-  const upgrades: UpgradeLevels = createDefaultUpgrades();
+/**
+ * Reads the canonical purchase levels, clamping each node to
+ * `[initialLevel, maxLevel]`. Missing or invalid nodes keep their fresh-farm
+ * value, so a hand-edited save can never unlock or over-level a track.
+ */
+export function readPurchases(raw: unknown): PurchaseLevels {
+  const purchases = createDefaultPurchases();
   if (!isRecord(raw)) {
-    return upgrades;
+    return purchases;
   }
-  for (const id of Object.keys(upgrades) as UpgradeId[]) {
-    upgrades[id] = clampInt(raw[id], 1, UPGRADE_DEFINITIONS[id].maxLevel);
+  for (const id of PURCHASE_ORDER) {
+    const initial = INITIAL_PURCHASE_LEVELS[id] ?? 0;
+    purchases[id] = clampInt(raw[id], initial, getPurchaseMaxLevel(id));
   }
-  return upgrades;
+  return purchases;
 }
 
 export function readAutomation(raw: unknown): AutomationState {
@@ -29,9 +36,6 @@ export function readAutomation(raw: unknown): AutomationState {
   for (const id of AUTOMATION_ORDER) {
     automation[id] = raw[id] === true;
   }
-  // The harvester machine flag lives beside the hires; it is owned by the
-  // `harvester` upgrade track but can be reset separately (firing the machine).
-  automation.harvester = raw.harvester === true;
   return automation;
 }
 

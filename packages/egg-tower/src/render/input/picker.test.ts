@@ -33,10 +33,11 @@ describe('grid picker', () => {
 
   it('walks to the clicked walkable ground cell centre', () => {
     const state = createInitialState();
-    const pick = resolvePick(map, state, { x: 2.4, z: 3.3 });
+    // Tile (2, 3) hosts the locked bread-storage pad, so pick open ground.
+    const pick = resolvePick(map, state, { x: -4.6, z: 7.3 });
     expect(pick.priority).toBe('ground');
-    expect(pick.cell).toEqual({ tx: 2, tz: 3 });
-    expect(pick.point).toEqual({ x: 2.5, z: 3.5 });
+    expect(pick.cell).toEqual({ tx: -5, tz: 7 });
+    expect(pick.point).toEqual({ x: -4.5, z: 7.5 });
   });
 
   it('picks an active purchase pad before the ground', () => {
@@ -66,7 +67,7 @@ describe('grid picker', () => {
     const state = createInitialState();
     const blockedState: GameState = {
       ...state,
-      buildings: { ...state.buildings, barnBuilt: true },
+      purchases: { ...state.purchases, barn: 1 },
     };
     const grid = buildNavGrid(map, blockedState);
     const blocked = { tx: -10, tz: 4 };

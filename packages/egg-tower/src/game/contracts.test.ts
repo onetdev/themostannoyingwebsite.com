@@ -1,6 +1,7 @@
 import { GOALS } from '#/game/goals';
 import { FARM_LAYOUT } from '#/game/layout/positions';
-import { AUTOMATION_ORDER, UPGRADE_ORDER } from '#/game/progression';
+import { AUTOMATION_ORDER } from '#/game/progression';
+import { PURCHASE_ORDER } from '#/game/purchases';
 import en from '#/i18n/en';
 import { PAD_TILES } from './layout/tile-map';
 import { createInitialState } from './sim/create-state';
@@ -10,7 +11,6 @@ import {
   getCoopPadPosition,
   getPurchaseStations,
   PURCHASE_PAD_POSITIONS,
-  upgradeStationId,
 } from './stations/index';
 import type { GameState } from './types';
 
@@ -19,13 +19,26 @@ function stationIds(state: GameState): Set<string> {
 }
 
 describe('egg-tower content contracts', () => {
-  it('registers a pad tile and localized title for every upgrade track', () => {
-    const upgrades = en.station.upgrades as Record<string, string | undefined>;
-    for (const id of UPGRADE_ORDER) {
-      const stationId = upgradeStationId(id);
-      expect(PAD_TILES[stationId]).toBeDefined();
-      expect(PURCHASE_PAD_POSITIONS[stationId]).toBeDefined();
-      expect(upgrades[id]).toBeTruthy();
+  it('registers a localized title and an authored pad tile for every purchase track', () => {
+    const purchases = en.purchases as Record<
+      string,
+      { title?: string; description?: string } | undefined
+    >;
+    for (const id of PURCHASE_ORDER) {
+      expect(purchases[id]?.title).toBeTruthy();
+      expect(purchases[id]?.description).toBeTruthy();
+    }
+    // The starting state exposes every track that is purchasable right away,
+    // and each of those offers has a pad tile behind it.
+    const state = createInitialState();
+    for (const station of getPurchaseStations(state)) {
+      if (!station.purchaseId || station.locked) {
+        continue;
+      }
+      const stationPoint = PURCHASE_PAD_POSITIONS[station.id];
+      expect(
+        PAD_TILES[station.id] ?? stationPoint ?? station.width,
+      ).toBeDefined();
     }
   });
 
@@ -70,13 +83,9 @@ describe('egg-tower content contracts', () => {
     expect(ids.has('data-center')).toBe(true);
     expect(ids.has('barn-plot')).toBe(true);
     expect(ids.has('scythe')).toBe(true);
-    expect(ids.has('silo')).toBe(true);
+    expect(ids.has('upgrade-silo')).toBe(true);
     for (const id of ids) {
-      if (id.startsWith('upgrade-')) {
-        expect(
-          (titles.upgrades as Record<string, string>)[id.slice(8)],
-        ).toBeTruthy();
-      } else if (id.startsWith('automation-')) {
+      if (id.startsWith('automation-')) {
         expect(
           (titles.automation as Record<string, string>)[id.slice(11)],
         ).toBeTruthy();

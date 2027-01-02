@@ -54,11 +54,7 @@ function pathFor(from: Vec2, to: Vec2, state: GameState) {
 describe('worker click pathfinding', () => {
   it('routes around the exact building boxes', () => {
     const state = createInitialState();
-    const obstacles = getActiveObstacles(
-      state.coops,
-      state.dataCenterLevel,
-      state.buildings,
-    );
+    const obstacles = getActiveObstacles(state.coops, state.purchases);
     const from = {
       x: BARN_WORLD_BOUNDS.minX - 0.8,
       z: BARN_CENTER.z,
@@ -70,7 +66,7 @@ describe('worker click pathfinding', () => {
     // Built barn: path must go around the footprint.
     const builtState: GameState = {
       ...state,
-      buildings: { ...state.buildings, barnBuilt: true },
+      purchases: { ...state.purchases, barn: 1 },
     };
     const path = pathFor(from, to, builtState)?.path ?? [];
     expect(path.length).toBeGreaterThan(1);
@@ -86,16 +82,12 @@ describe('worker click pathfinding', () => {
 
   it('routes around obstacles instead of walking through them', () => {
     const state = createInitialState();
-    const obstacles = getActiveObstacles(
-      state.coops,
-      state.dataCenterLevel,
-      state.buildings,
-    );
+    const obstacles = getActiveObstacles(state.coops, state.purchases);
     const from = { x: BARN_WORLD_BOUNDS.minX - 3.2, z: BARN_CENTER.z };
     const to = { x: BARN_WORLD_BOUNDS.maxX + 1.5, z: BARN_CENTER.z };
     const builtState: GameState = {
       ...state,
-      buildings: { ...state.buildings, barnBuilt: true },
+      purchases: { ...state.purchases, barn: 1 },
     };
     const path = pathFor(from, to, builtState)?.path ?? [];
     expect(path.length).toBeGreaterThan(1);
@@ -113,7 +105,7 @@ describe('worker click pathfinding', () => {
     const state = createInitialState();
     const start: GameState = {
       ...state,
-      buildings: { ...state.buildings, barnBuilt: true },
+      purchases: { ...state.purchases, barn: 1 },
       worker: {
         ...state.worker,
         x: BARN_WORLD_BOUNDS.minX - 3.2,
@@ -185,12 +177,9 @@ describe('worker click pathfinding', () => {
     );
     expect(targeted.worker.target).not.toBeNull();
     if (!targeted.worker.target) return;
-    const truck = getActiveObstacles(
-      state.coops,
-      state.dataCenterLevel,
-      state.buildings,
-      parked,
-    ).find((obstacle) => obstacle.id === 'truck');
+    const truck = getActiveObstacles(state.coops, state.purchases, parked).find(
+      (obstacle) => obstacle.id === 'truck',
+    );
     expect(truck).toBeDefined();
     if (!truck) return;
     const inside =

@@ -93,7 +93,7 @@ describe('dog deterrence', () => {
     if (!coop) throw new Error('missing coop');
     const withDog: GameState = {
       ...state,
-      buildings: { ...state.buildings, dogHouseBuilt: true, dogBought: true },
+      purchases: { ...state.purchases, 'dog-house': 1, dog: 1 },
       dog: { ...state.dog, x: coop.x, z: coop.z },
     };
     const before = withDog.nextWeaselId;
@@ -106,7 +106,7 @@ describe('dog deterrence', () => {
     const state = nightState({}, 3);
     const withDog: GameState = {
       ...state,
-      buildings: { ...state.buildings, dogHouseBuilt: true, dogBought: true },
+      purchases: { ...state.purchases, 'dog-house': 1, dog: 1 },
       dog: { ...state.dog, x: 999, z: 999 },
     };
     updateWeasels(withDog, 0.1, []);
@@ -119,7 +119,7 @@ describe('dog deterrence', () => {
     if (!coop) throw new Error('missing coop');
     const withRaid: GameState = {
       ...state,
-      buildings: { ...state.buildings, dogHouseBuilt: true, dogBought: true },
+      purchases: { ...state.purchases, 'dog-house': 1, dog: 1 },
       nextWeaselTimer: 9999,
       dog: { ...state.dog, x: 999, z: 999 },
       weasels: [

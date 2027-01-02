@@ -63,12 +63,12 @@ lamp and building cost/tier details live in [`buildings.md`](buildings.md).
   `+0.25/s` per second of active standing up to `2.5×`. **Any purchase fully
   covered by wallet cash completes within 3 seconds**
   (`economyConfig.purchaseBank.maxCompleteSeconds`).
-- Partially banked pads can be refunded from the Buildings drawer — the banked
-  cash returns to the wallet and the pad resets.
+- Partially banked pads can be refunded from the Purchase tree card —
+  the banked cash returns to the wallet and the pad resets.
 - The bank completes the purchase automatically when it reaches the cost.
-- The Buildings and Employees drawers also expose buy buttons/chips that pay
-  the remaining cost out of the wallet (counting any banked amount) and reuse
-  the same purchase completion as the map pad.
+- The Purchase tree and Employees drawers also expose buy buttons that pay the
+  remaining cost out of the wallet (counting any banked amount) and reuse the
+  same purchase completion as the map pad. Lamps have no panel entry.
 
 ## Daily costs & negative balance
 

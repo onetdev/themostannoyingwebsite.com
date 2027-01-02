@@ -1,11 +1,10 @@
 import { buildingsConfig, clockConfig, economyConfig } from '#/config';
 import {
   getCoopEggCapacity,
-  getCoopEggCapacityForBuildings,
+  getCoopEggCapacityForPurchases,
   getDerivedStats,
   getHenCapacity,
   getSiloCapacity,
-  getUpgradeCost,
 } from '#/game/derived-stats';
 import {
   getPayrollPerMinute,
@@ -21,6 +20,7 @@ import {
 } from '#/game/layout/positions';
 import { LOAN_OFFERS } from '#/game/loans';
 import { AUTOMATION_DEFINITIONS } from '#/game/progression';
+import { getPurchaseCost } from '#/game/purchases';
 import {
   getPurchaseStations,
   PURCHASE_PAD_POSITIONS,
@@ -75,14 +75,14 @@ describe('egg tower simulation', () => {
     const front = getFrontCustomer(state.market);
 
     expect(state.coins).toBe(50);
-    expect(state.buildings.chickenArea).toBe(false);
-    expect(state.buildings.barnBuilt).toBe(false);
+    expect(state.purchases['chicken-area'] >= 1).toBe(false);
+    expect(state.purchases.barn >= 1).toBe(false);
     expect(state.loans).toEqual([]);
     expect(state.coops.filter((coop) => coop.unlocked)).toHaveLength(0);
     expect(state.coops[0]?.hens).toBe(0);
     expect(front?.phase).toBe('waiting');
     expect(front?.remaining).toBe(
-      getDerivedStats(state.upgrades).customerDemand,
+      getDerivedStats(state.purchases).customerDemand,
     );
   });
 
@@ -131,7 +131,7 @@ describe('egg tower simulation', () => {
     );
     expect(next.employees).not.toBe(state.employees);
     expect(next.kitchen).not.toBe(state.kitchen);
-    expect(next.upgrades).not.toBe(state.upgrades);
+    expect(next.purchases).not.toBe(state.purchases);
     expect(next.cheats).not.toBe(state.cheats);
     expect(next.market.stand).not.toBe(state.market.stand);
     expect(next.truck).not.toBe(state.truck);
@@ -173,8 +173,8 @@ describe('egg tower simulation', () => {
 
     const coop = state.coops[0];
     if (!coop) throw new Error('expected coop');
-    const quota = state.upgrades.coop;
-    const storage = getCoopEggCapacityForBuildings(state.buildings);
+    const quota = state.purchases['chicken-area'];
+    const storage = getCoopEggCapacityForPurchases(state.purchases);
     const laid = stepMany(state, 120);
     expect(laid.stats.eggsLaid).toBeLessThanOrEqual(
       storage * getHenCapacity(quota),
@@ -222,7 +222,7 @@ describe('egg tower simulation', () => {
     const state = withChickenArea(createInitialState());
     const withBarn = {
       ...state,
-      buildings: { ...state.buildings, barnBuilt: true },
+      purchases: { ...state.purchases, barn: 1 },
     };
     const target = setWorkerTarget(withBarn, {
       x: FARM_LAYOUT.kitchen.x,
@@ -249,8 +249,8 @@ describe('egg tower simulation', () => {
 
   it('collects eggs automatically near a coop up to carrying capacity', () => {
     const state = withChickenArea(createInitialState());
-    const _derived = getDerivedStats(state.upgrades);
-    const eggCapacity = getCoopEggCapacityForBuildings(state.buildings);
+    const _derived = getDerivedStats(state.purchases);
+    const eggCapacity = getCoopEggCapacityForPurchases(state.purchases);
     const fullCoops: GameState = {
       ...state,
       coops: state.coops.map((coop) => ({
@@ -276,7 +276,7 @@ describe('egg tower simulation', () => {
 
   it('stops collecting once the worker is at capacity', () => {
     const state = withChickenArea(createInitialState());
-    const derived = getDerivedStats(state.upgrades);
+    const derived = getDerivedStats(state.purchases);
     const overfilled: GameState = {
       ...state,
       worker: { ...state.worker, carriedRaw: derived.capacity },
@@ -297,7 +297,7 @@ describe('egg tower simulation', () => {
 
   it('counts wheat and milk carry against basket space for cooked egg pickup', () => {
     const state = withBarn(withChickenArea(createInitialState()));
-    const derived = getDerivedStats(state.upgrades);
+    const derived = getDerivedStats(state.purchases);
     const setup: GameState = {
       ...state,
       kitchen: { ...state.kitchen, raw: 0, cooked: 2, cookTimer: 0 },
@@ -341,7 +341,7 @@ describe('egg tower simulation', () => {
     if (!pad) {
       throw new Error('expected the trash upgrade pad');
     }
-    const cost = getUpgradeCost('trash', 1);
+    const cost = getPurchaseCost('trash', 1) ?? 0;
     const standing = withCoins(
       place(state, pad),
       // Bank fills at $12/s; give enough cash to complete in one simulated half.
@@ -353,17 +353,17 @@ describe('egg tower simulation', () => {
       standing,
       economyConfig.purchaseBank.dwellSeconds - 0.1,
     );
-    expect(dwelling.upgrades.trash).toBe(1);
+    expect(dwelling.purchases.trash).toBe(1);
     expect(dwelling.coins).toBe(standing.coins);
     const next = stepMany(
       standing,
       economyConfig.purchaseBank.dwellSeconds + Math.ceil(cost / 12) + 1,
     );
-    expect(next.upgrades.trash).toBe(2);
-    expect(standing.upgrades.trash).toBe(1);
-    expect(next.upgrades).not.toBe(standing.upgrades);
+    expect(next.purchases.trash).toBe(2);
+    expect(standing.purchases.trash).toBe(1);
+    expect(next.purchases).not.toBe(standing.purchases);
     // Leftover wallet cash can immediately start banking the next level.
-    expect(next.coins + (next.purchaseBanks['upgrade-trash'] ?? 0)).toBeCloseTo(
+    expect(next.coins + (next.purchaseBanks.trash ?? 0)).toBeCloseTo(
       standing.coins - cost,
       1,
     );
@@ -398,8 +398,8 @@ describe('egg tower simulation', () => {
 
     expect(next.coins).toBeGreaterThanOrEqual(0);
     expect(next.coins).toBeLessThanOrEqual(0.01);
-    expect(next.purchaseBanks['upgrade-trash']).toBeCloseTo(5, 1);
-    expect(next.upgrades.trash).toBe(1);
+    expect(next.purchaseBanks.trash).toBeCloseTo(5, 1);
+    expect(next.purchases.trash).toBe(1);
   });
 
   it('speeds up top-up the longer the worker stands on an active pad', () => {
@@ -408,7 +408,7 @@ describe('egg tower simulation', () => {
     if (!pad) {
       throw new Error('expected the trash upgrade pad');
     }
-    const trashCost = getUpgradeCost('trash', 1);
+    const trashCost = getPurchaseCost('trash', 1) ?? 0;
     // Stay below the cost so the pad keeps ramping from the wallet-only rate
     // instead of jumping to the 3-second full-funding shortcut.
     let standing = withCoins(place(state, pad), trashCost - 15);
@@ -453,7 +453,7 @@ describe('egg tower simulation', () => {
 
   it('pauses new customers at night while keeping the existing queue', () => {
     const state = withChickenArea(createInitialState());
-    const derived = getDerivedStats(state.upgrades);
+    const derived = getDerivedStats(state.purchases);
     const night: GameState = {
       ...state,
       timeOfDay: 0.8,
@@ -487,11 +487,11 @@ describe('egg tower simulation', () => {
   });
 
   it('prices upgrades by level', () => {
-    const cost = getUpgradeCost('kitchen', 1);
-    expect(getUpgradeCost('kitchen', 2)).toBeGreaterThan(cost);
-    // Silo has explicit per-level costs (27 then 65).
-    expect(getUpgradeCost('silo', 1)).toBe(27);
-    expect(getUpgradeCost('silo', 2)).toBe(65);
+    const cost = getPurchaseCost('kitchen', 1) ?? 0;
+    expect(getPurchaseCost('kitchen', 2) ?? 0).toBeGreaterThan(cost);
+    // Silo is pre-built at level 1 and upgrades to level 2 (27) then 3 (65).
+    expect(getPurchaseCost('silo', 1)).toBe(27);
+    expect(getPurchaseCost('silo', 2)).toBe(65);
   });
 
   it('buys hens, upgrades and automation through pads', () => {
@@ -518,10 +518,10 @@ describe('egg tower simulation', () => {
       withCoins(place(henBought, coopStation), coopStation.cost + 5),
       economyConfig.purchaseBank.dwellSeconds + 10,
     );
-    expect(coopBought.upgrades.coop).toBe(2);
-    expect(getHenCapacity(coopBought.upgrades.coop)).toBeGreaterThan(
-      getHenCapacity(1),
-    );
+    expect(coopBought.purchases['chicken-area']).toBe(2);
+    expect(
+      getHenCapacity(coopBought.purchases['chicken-area']),
+    ).toBeGreaterThan(getHenCapacity(1));
 
     // Egg storage #1 pad raises the coop egg capacity tier.
     const storageStation = getPurchaseStations(coopBought).find(
@@ -532,21 +532,21 @@ describe('egg tower simulation', () => {
       withCoins(place(coopBought, storageStation), storageStation.cost + 5),
       economyConfig.purchaseBank.dwellSeconds + 10,
     );
-    expect(storageBought.buildings.eggStorage1).toBe(true);
-    expect(getCoopEggCapacityForBuildings(storageBought.buildings)).toBe(
-      getCoopEggCapacityForBuildings(plotBought.buildings) +
+    expect(storageBought.purchases['egg-storage']).toBe(1);
+    expect(getCoopEggCapacityForPurchases(storageBought.purchases)).toBe(
+      getCoopEggCapacityForPurchases(plotBought.purchases) +
         buildingsConfig.coop.capacityPerLevel,
     );
 
     // Kitchen upgrade pad levels the barn/kitchen track.
     const kitchenPad = PURCHASE_PAD_POSITIONS['upgrade-kitchen'];
     if (!kitchenPad) throw new Error('expected the kitchen upgrade pad');
-    const kitchenCost = getUpgradeCost('kitchen', 1);
+    const kitchenCost = getPurchaseCost('kitchen', 1) ?? 0;
     const kitchenBought = stepMany(
       withCoins(place(storageBought, kitchenPad), kitchenCost + 5),
       economyConfig.purchaseBank.dwellSeconds + Math.ceil(kitchenCost / 12) + 1,
     );
-    expect(kitchenBought.upgrades.kitchen).toBe(2);
+    expect(kitchenBought.purchases.kitchen).toBe(2);
 
     // Automation pad is locked until its progress requirement is met.
     const autoPad = PURCHASE_PAD_POSITIONS['automation-autoCollector'];
@@ -554,7 +554,7 @@ describe('egg tower simulation', () => {
     const richButNew = withCoins(
       {
         ...kitchenBought,
-        buildings: { ...kitchenBought.buildings, barnBuilt: true },
+        purchases: { ...kitchenBought.purchases, barn: 1 },
         automation: { ...kitchenBought.automation, autoCollector: false },
       },
       AUTOMATION_DEFINITIONS.autoCollector.cost + 10,
@@ -589,6 +589,7 @@ describe('egg tower simulation', () => {
     const paidOff: GameState = {
       ...state,
       coins: 1_000_000,
+      purchases: { ...state.purchases, barn: 1 },
       loans: withLoanPaidFully(state).loans,
     };
     const pad = getPurchaseStations(paidOff).find(
@@ -596,13 +597,13 @@ describe('egg tower simulation', () => {
     );
     if (!pad) throw new Error('expected data-center pad');
     const done = stepMany(place(paidOff, pad), 3);
-    expect(done.dataCenterLevel).toBe(1);
+    expect(done.purchases['data-center']).toBe(1);
     expect(done.coins).toBeLessThan(paidOff.coins);
   });
 
   it('buys hens only up to each coop hen capacity', () => {
     const state = withChickenArea(createInitialState());
-    const quota = state.upgrades.coop;
+    const quota = state.purchases['chicken-area'];
     let next = withCoins(state, buildingsConfig.prices.hen * 10);
     let bought = 0;
     while (bought < getHenCapacity(quota)) {
@@ -640,7 +641,7 @@ describe('egg tower simulation', () => {
 
   it('lets the hired cook cook at the barn window while the worker is away', () => {
     const state = withBarn(withChickenArea(createInitialState()));
-    const derived = getDerivedStats(state.upgrades);
+    const derived = getDerivedStats(state.purchases);
     const setup: GameState = {
       ...state,
       automation: { ...state.automation, autoCook: true },
@@ -726,16 +727,14 @@ describe('egg tower simulation', () => {
         ...state.automation,
         harvester: true,
       },
-      upgrades: { ...state.upgrades, harvester: 2 },
+      purchases: { ...state.purchases, harvester: 2, scythe: 1 },
       // No hens draining the silo: it stays full at capacity.
       coops: state.coops.map((coop) => ({ ...coop, hens: 0 })),
       buildings: {
         ...state.buildings,
-        scythe: true,
         silo: {
           ...state.buildings.silo,
-          built: true,
-          wheat: getSiloCapacity(state.buildings.silo.level),
+          wheat: getSiloCapacity(state.purchases.silo),
         },
       },
       employees: {
@@ -788,14 +787,13 @@ describe('egg tower simulation', () => {
     const ready: GameState = {
       ...base,
       automation: { ...base.automation, harvester: true },
-      upgrades: { ...base.upgrades, harvester: 2 },
+      purchases: { ...base.purchases, harvester: 2, scythe: 1 },
       // Keep hens from eating the silo stock so the delivered load stays
       // in the silo for inspection after the harvest loop runs.
       coops: base.coops.map((coop) => ({ ...coop, hens: 0, eggs: 0 })),
       buildings: {
         ...base.buildings,
-        scythe: true,
-        silo: { ...base.buildings.silo, built: true, wheat: 0 },
+        silo: { ...base.buildings.silo, wheat: 0 },
         wheatField: base.buildings.wheatField.map((clump) => ({
           ...clump,
           regrowTimer: 0,
@@ -835,12 +833,11 @@ describe('egg tower simulation', () => {
     const ready: GameState = {
       ...base,
       automation: { ...base.automation, harvester: true },
-      upgrades: { ...base.upgrades, harvester: 2 },
+      purchases: { ...base.purchases, harvester: 2, scythe: 1 },
       coops: base.coops.map((coop) => ({ ...coop, hens: 0, eggs: 0 })),
       buildings: {
         ...base.buildings,
-        scythe: true,
-        silo: { ...base.buildings.silo, built: true, wheat: 0 },
+        silo: { ...base.buildings.silo, wheat: 0 },
         wheatField: base.buildings.wheatField.map((clump) => ({
           ...clump,
           regrowTimer: 0,
@@ -892,7 +889,7 @@ describe('egg tower simulation', () => {
 
   it('garnishes sales until the loan is paid and then keeps 100%', () => {
     const state = withChickenArea(createInitialState());
-    const derived = getDerivedStats(state.upgrades);
+    const derived = getDerivedStats(state.purchases);
     const carrying: GameState = {
       ...withActiveLoan(state),
       worker: {
@@ -935,7 +932,7 @@ describe('egg tower simulation', () => {
 
   it('reports loan milestones as they are reached', () => {
     const state = withChickenArea(createInitialState());
-    const derived = getDerivedStats(state.upgrades);
+    const derived = getDerivedStats(state.purchases);
     const rich: GameState = {
       ...state,
       loans: [
@@ -1023,7 +1020,7 @@ describe('egg tower simulation', () => {
 
   it('settles overdue balance and resets the streak when a sale turns cash positive', () => {
     const state = withChickenArea(createInitialState());
-    const derived = getDerivedStats(state.upgrades);
+    const derived = getDerivedStats(state.purchases);
     const rough: GameState = {
       ...state,
       coins: -1,
@@ -1049,7 +1046,7 @@ describe('egg tower simulation', () => {
 
   it('emits a sale event with the wallet and loan split', () => {
     const state = withChickenArea(createInitialState());
-    const derived = getDerivedStats(state.upgrades);
+    const derived = getDerivedStats(state.purchases);
     const carrying: GameState = {
       ...withActiveLoan(state),
       worker: {
@@ -1077,13 +1074,13 @@ describe('egg tower simulation', () => {
 describe('egg tower simulation events', () => {
   it('emits an egg transfer event when the worker picks up eggs from a coop', () => {
     const state = withChickenArea(createInitialState());
-    const _derived = getDerivedStats(state.upgrades);
+    const _derived = getDerivedStats(state.purchases);
     const fullCoops: GameState = {
       ...state,
       coops: state.coops.map((coop) => ({
         ...coop,
         eggs: coop.unlocked
-          ? getCoopEggCapacityForBuildings(state.buildings)
+          ? getCoopEggCapacityForPurchases(state.purchases)
           : 0,
       })),
     };
@@ -1099,7 +1096,7 @@ describe('egg tower simulation events', () => {
         type: 'egg-transfer',
         toTarget: 'worker',
         cooked: false,
-        count: getCoopEggCapacity(1),
+        count: getCoopEggCapacity(0),
       }),
     );
   });
@@ -1127,7 +1124,7 @@ describe('egg tower simulation events', () => {
 
   it('records why a customer left the queue', () => {
     const state = withChickenArea(createInitialState());
-    const derived = getDerivedStats(state.upgrades);
+    const derived = getDerivedStats(state.purchases);
     const served = stepSimulation(
       place(
         {
@@ -1154,7 +1151,7 @@ describe('egg tower simulation events', () => {
 describe('egg tower rotten eggs and trash', () => {
   it('discards carried and nearby rotten eggs near the trash bin', () => {
     const state = withBarn(withChickenArea(createInitialState()));
-    const derived = getDerivedStats(state.upgrades);
+    const derived = getDerivedStats(state.purchases);
     const loaded: GameState = {
       ...state,
       nextWeaselTimer: 9999,
@@ -1228,11 +1225,8 @@ describe('egg tower rotten eggs and trash', () => {
       ...state,
       nextWeaselTimer: 9999,
       // Level-3 trash bin holds 15 units so all 12 spoiled goods below fit.
-      upgrades: { ...state.upgrades, trash: 3 },
-      buildings: {
-        ...state.buildings,
-        trash: { level: 3, units: 0 },
-      },
+      purchases: { ...state.purchases, trash: 3 },
+      buildings: { ...state.buildings, trash: { units: 0 } },
       kitchen: {
         ...state.kitchen,
         rawRotten: 1,
@@ -1341,7 +1335,7 @@ describe('egg tower rotten eggs and trash', () => {
     const state = withChickenArea(createInitialState());
     const hired: GameState = {
       ...state,
-      buildings: { ...state.buildings, barnBuilt: true },
+      purchases: { ...state.purchases, barn: 1 },
       automation: {
         ...state.automation,
         autoCollector: true,
@@ -1480,7 +1474,7 @@ describe('egg tower stacked loans', () => {
 
   it('garnishes every unpaid stacked loan from a sale', () => {
     const state = withChickenArea(createInitialState());
-    const derived = getDerivedStats(state.upgrades);
+    const derived = getDerivedStats(state.purchases);
     const stacked: GameState = {
       ...takeLoan(takeLoan(state, 'small'), 'medium'),
       coins: 0,

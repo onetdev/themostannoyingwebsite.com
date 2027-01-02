@@ -17,7 +17,7 @@ function breadRoom(state: GameState): number {
   return roomFor(
     kitchen.bread,
     kitchen.breadRotten,
-    getBreadCapacity(state.buildings),
+    getBreadCapacity(state.purchases),
   );
 }
 
@@ -41,7 +41,7 @@ function canMill(state: GameState): boolean {
 }
 
 export function hasMillWork(state: GameState): boolean {
-  return state.buildings.bakery && canMill(state);
+  return state.purchases.bakery >= 1 && canMill(state);
 }
 
 function canBake(state: GameState): boolean {
@@ -50,7 +50,7 @@ function canBake(state: GameState): boolean {
 }
 
 export function hasBakeWork(state: GameState): boolean {
-  return state.buildings.bakery && canBake(state);
+  return state.purchases.bakery >= 1 && canBake(state);
 }
 
 function runCookedEggs(
@@ -144,7 +144,7 @@ function runBake(state: GameState, derived: DerivedStats, dt: number): boolean {
 }
 
 export function hasKitchenWork(state: GameState): boolean {
-  const derived = getDerivedStats(state.upgrades);
+  const derived = getDerivedStats(state.purchases);
   return (
     hasCookWork(state, derived) || hasMillWork(state) || hasBakeWork(state)
   );
@@ -155,16 +155,16 @@ function kitchenRecipeRuns(
   canWork: boolean,
   dt: number,
 ): void {
-  if (!canWork || !state.buildings.barnBuilt) {
+  if (!canWork || state.purchases.barn < 1) {
     return;
   }
-  const derived = getDerivedStats(state.upgrades);
+  const derived = getDerivedStats(state.purchases);
   const kitchen = state.kitchen;
 
   runCookedEggs(state, derived, dt);
 
   // Bakery: mill wheat into flour, bake flour + rawEgg into bread.
-  if (state.buildings.bakery) {
+  if (state.purchases.bakery >= 1) {
     runMill(state, derived, dt);
     runBake(state, derived, dt);
   } else {
@@ -186,7 +186,7 @@ function updateKitchen(
 ): void {
   const cookEmployee = state.employees.autoCook;
   const cookAtWindow =
-    state.buildings.barnBuilt &&
+    state.purchases.barn >= 1 &&
     state.automation.autoCook &&
     !state.accounting.payrollUnpaid &&
     cookEmployee !== undefined &&

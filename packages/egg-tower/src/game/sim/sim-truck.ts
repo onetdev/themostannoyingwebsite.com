@@ -64,7 +64,7 @@ function departTruck(state: GameState, events: SimulationEvent[]): void {
   const truck = state.truck;
   const count = getPickupTruckLoad(truck);
   if (count > 0) {
-    const prices = getPickupTruckPrices(state.upgrades);
+    const prices = getPickupTruckPrices();
     const gross = roundCurrency(
       truck.loadRaw * prices.raw + truck.loadCooked * prices.cooked,
     );

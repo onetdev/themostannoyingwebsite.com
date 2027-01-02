@@ -2,7 +2,7 @@ import type * as THREE from 'three';
 import { weaselsConfig } from '#/config';
 import type { GameState, PurchaseStation, Vec2, WeaselState } from '#/game';
 import {
-  getCoopEggCapacityForBuildings,
+  getCoopEggCapacityForPurchases,
   getCoopLayInterval,
   getDerivedStats,
 } from '#/game/derived-stats';
@@ -212,7 +212,9 @@ function findCoopRaid(
     ) {
       // Mirror `eatHen`: god mode and the protected-hens rule keep the targeted
       // hen safe, so the visual only drags the hen when the sim will eat it.
-      const protectedHens = getDerivedStats(state.upgrades).weaselProtectedHens;
+      const protectedHens = getDerivedStats(
+        state.purchases,
+      ).weaselProtectedHens;
       const willEat =
         !state.cheats.godMode &&
         (weasel.phase === 'grabbing' ? coop.hens > protectedHens : weasel.ate);
@@ -306,10 +308,10 @@ function syncCoopProgress(
   data: GameState['coops'][number],
   state: GameState,
 ): void {
-  const eggCapacity = getCoopEggCapacityForBuildings(state.buildings);
+  const eggCapacity = getCoopEggCapacityForPurchases(state.purchases);
   const layInterval = getCoopLayInterval();
   const isFull = data.eggs + data.rotten >= eggCapacity;
-  const fed = state.buildings.silo.built && state.buildings.silo.wheat > 0;
+  const fed = state.buildings.silo.wheat > 0;
   const isLaying = !isFull && data.hens > 0 && fed;
   const progress = isFull
     ? 1
@@ -326,7 +328,7 @@ function syncStand(stand: QueueStandView, state: GameState) {
   const { raw, cooked, rawRotten, cookedRotten } = state.market.stand;
   updateEggStack(stand.rawStack, raw, false, rawRotten);
   updateEggStack(stand.cookedStack, cooked, true, cookedRotten);
-  const derived = getDerivedStats(state.upgrades);
+  const derived = getDerivedStats(state.purchases);
   const total = raw + cooked + rawRotten + cookedRotten;
   const isFull = total >= derived.queueStandCapacity;
   const isEmpty = total <= 0;
@@ -394,7 +396,7 @@ function syncDairyAndUfo(
       ? { cowIndex: state.ufo.targetCow, lift: ufo.pose.lift }
       : null;
   syncDairy(dairy, {
-    built: state.buildings.dairy.built,
+    built: state.purchases['cattle-area'] >= 1,
     cows: state.buildings.dairy.cows,
     milk: state.buildings.dairy.milk,
     elapsed: state.elapsed,
@@ -448,7 +450,7 @@ export function syncSceneViews(
     lamps,
     trashBin,
   } = views;
-  const derived = getDerivedStats(state.upgrades);
+  const derived = getDerivedStats(state.purchases);
   const workerPending = pendingEggs(flights, 'worker');
 
   worker.group.position.set(state.worker.x, 0, state.worker.z);
@@ -458,23 +460,28 @@ export function syncSceneViews(
   syncCoops(coops, state, runtime, deltaSeconds);
   // Barn exists only once its plot is purchased; its tier is picked by the
   // GLB binding from `upgrades.kitchen`.
-  kitchen.group.visible = state.buildings.barnBuilt;
-  syncSilo(silo, state.buildings.silo.built, state.buildings.silo.wheat);
+  kitchen.group.visible = state.purchases.barn >= 1;
+  syncSilo(silo, true, state.buildings.silo.wheat);
   syncDairyAndUfo(dairy, ufo, state);
   const processingBars = getProcessingBarStatuses(state);
   syncDairyBars(
     dairy,
-    state.buildings.dairy.built,
+    state.purchases['cattle-area'] >= 1,
     { milk: getDairyMilkingStatus(state) },
     state.elapsed,
   );
   const isBakeryActive =
-    state.buildings.bakery &&
+    state.purchases.bakery >= 1 &&
     (state.kitchen.millTimer > 0 || state.kitchen.bakeTimer > 0);
-  syncBakery(bakery, state.buildings.bakery, isBakeryActive, state.elapsed);
+  syncBakery(
+    bakery,
+    state.purchases.bakery >= 1,
+    isBakeryActive,
+    state.elapsed,
+  );
   syncBakeryBars(
     bakery,
-    state.buildings.bakery,
+    state.purchases.bakery >= 1,
     {
       mill: processingBars.mill,
       bake: processingBars.bake,
@@ -501,7 +508,12 @@ export function syncSceneViews(
   syncWeasels(weasels, state);
   syncExplosions(explosions, state);
   const nightness = options.nightness ?? 0;
-  syncDataCenter(dataCenter, state.dataCenterLevel, state.elapsed, nightness);
+  syncDataCenter(
+    dataCenter,
+    state.purchases['data-center'],
+    state.elapsed,
+    nightness,
+  );
   syncTruck(truck, state, resolveVehicleLightness(nightness, options));
   syncLamps(lamps, nightness, state.lamps);
 
@@ -525,7 +537,7 @@ export function syncSceneViews(
     true,
     state.kitchen.cookedRotten,
   );
-  const isBarnCooking = state.buildings.barnBuilt && state.kitchen.raw > 0;
+  const isBarnCooking = state.purchases.barn >= 1 && state.kitchen.raw > 0;
   kitchen.fire.visible = isBarnCooking;
   // The authored fire mesh is sized from the GLB; its pulse scales the
   // authored base size rather than overwriting it.
@@ -561,7 +573,7 @@ export function syncSceneViews(
   updateZzzIndicator(
     kitchen.zzz,
     state.elapsed,
-    state.buildings.barnBuilt && !isCooking && !isOutputFull,
+    state.purchases.barn >= 1 && !isCooking && !isOutputFull,
   );
 
   updateEggStack(
@@ -577,7 +589,7 @@ export function syncSceneViews(
 }
 
 function syncWorkerScytheAndWheat(worker: WorkerView, state: GameState): void {
-  worker.scythe.visible = state.buildings.scythe;
+  worker.scythe.visible = state.purchases.scythe >= 1;
   worker.wheatStack.forEach((sheaf, index) => {
     sheaf.visible = index < Math.floor(state.worker.carriedWheat);
   });

@@ -2,7 +2,7 @@ import { buildingsConfig, farmConfig, simulationConfig } from '#/config';
 import {
   type DerivedStats,
   distanceBetween,
-  getCoopEggCapacityForBuildings,
+  getCoopEggCapacityForPurchases,
   getCoopLayInterval,
   getDerivedStats,
   getDerivedStatsForState,
@@ -20,16 +20,16 @@ import type { CoopState, GameState, SimulationEvent, Vec2 } from '#/game/types';
 
 function coopHasEggRoom(
   coop: CoopState,
-  buildings: GameState['buildings'],
+  purchases: GameState['purchases'],
 ): boolean {
-  return coop.eggs + coop.rotten < getCoopEggCapacityForBuildings(buildings);
+  return coop.eggs + coop.rotten < getCoopEggCapacityForPurchases(purchases);
 }
 
 /** Hens that can lay right now (unlocked coop with egg storage room). */
 function layingHenCount(state: GameState): number {
   return state.coops.reduce(
     (total, coop) =>
-      coop.unlocked && coop.hens > 0 && coopHasEggRoom(coop, state.buildings)
+      coop.unlocked && coop.hens > 0 && coopHasEggRoom(coop, state.purchases)
         ? total + coop.hens
         : total,
     0,
@@ -43,7 +43,7 @@ function layingHenCount(state: GameState): number {
  */
 export function updateCoops(state: GameState, dt: number): void {
   const silo = state.buildings.silo;
-  const wheatAvailable = silo.built && silo.wheat > 0;
+  const wheatAvailable = silo.wheat > 0;
   if (wheatAvailable) {
     const hens = layingHenCount(state);
     if (hens > 0) {
@@ -64,7 +64,7 @@ export function updateCoops(state: GameState, dt: number): void {
       continue;
     }
     const layInterval = getCoopLayInterval();
-    const eggCapacity = getCoopEggCapacityForBuildings(state.buildings);
+    const eggCapacity = getCoopEggCapacityForPurchases(state.purchases);
     coop.layTimer += dt * coop.hens;
     let laid = 0;
     while (
@@ -104,7 +104,7 @@ export function workerCarrySpace(state: GameState, capacity?: number): number {
     worker.carriedRotten +
     worker.carriedWheat +
     worker.carriedMilk;
-  const limit = capacity ?? getDerivedStats(state.upgrades).capacity;
+  const limit = capacity ?? getDerivedStats(state.purchases).capacity;
   return Math.max(0, limit - totalCarried);
 }
 
@@ -228,7 +228,7 @@ export function cutWheatAtWorker(
   dt: number,
 ): number {
   const derived = getDerivedStatsForState(state);
-  if (state.buildings.scythe) {
+  if (state.purchases.scythe >= 1) {
     state.worker.handPickTimer = 0;
     state.worker.handPickTarget = -1;
     return cutWheatWithScythe(state, derived, events);
@@ -236,18 +236,9 @@ export function cutWheatAtWorker(
   return handPickWheatAtWorker(state, derived, dt, events);
 }
 
-/**
- * Silo wheat capacity. The `silo` upgrade track is canonical; the legacy
- * building station also bumped `buildings.silo.level`, so the larger of the two
- * wins until both purchase paths settle on one (see shard notes).
- */
+/** Silo wheat capacity from the canonical `silo` purchase track. */
 export function siloWheatCapacity(state: GameState): number {
-  const level = Math.max(
-    1,
-    Math.floor(state.upgrades.silo),
-    Math.floor(state.buildings.silo.level),
-  );
-  return getSiloCapacity(level);
+  return getSiloCapacity(state.purchases.silo);
 }
 
 /** Deposits carried wheat into the silo when the worker stands near it. */
@@ -257,7 +248,7 @@ export function depositWheatAtSilo(
 ): void {
   const silo = state.buildings.silo;
   const worker = state.worker;
-  if (!silo.built || worker.carriedWheat <= 0) {
+  if (worker.carriedWheat <= 0) {
     return;
   }
   const point: Vec2 = {
@@ -296,7 +287,7 @@ export function collectMilkAtDairy(
 ): void {
   const dairy = state.buildings.dairy;
   const worker = state.worker;
-  if (!dairy.built || dairy.milk <= 0) {
+  if (dairy.milk <= 0) {
     return;
   }
   if (
@@ -334,7 +325,7 @@ export function collectMilkAtDairy(
  */
 export function updateDairy(state: GameState, dt: number): void {
   const dairy = state.buildings.dairy;
-  if (!dairy.built) {
+  if (state.purchases['cattle-area'] < 1) {
     dairy.fillTimer = 0;
     return;
   }
@@ -346,14 +337,14 @@ export function updateDairy(state: GameState, dt: number): void {
     dairy.fillTimer = 0;
     return;
   }
-  const capacity = getMilkStorageCapacity(state.buildings);
+  const capacity = getMilkStorageCapacity(state.purchases);
   if (dairy.milk >= capacity) {
     // A full pasture does not eat (mirrors full coops not feeding hens).
     dairy.fillTimer = 0;
     return;
   }
   const silo = state.buildings.silo;
-  if (!silo.built || silo.wheat <= 0) {
+  if (silo.wheat <= 0) {
     // Empty silo pauses production without resetting progress.
     return;
   }
@@ -391,9 +382,10 @@ export function depositMilkAtBarn(
   if (!hasBarn(state) || worker.carriedMilk <= 0) {
     return;
   }
-  const deliveryPoint = state.buildings.coldCellar
-    ? getColdCellarPoint()
-    : { x: FARM_LAYOUT.kitchen.x, z: FARM_LAYOUT.kitchen.z };
+  const deliveryPoint =
+    state.purchases['cold-cellar'] >= 1
+      ? getColdCellarPoint()
+      : { x: FARM_LAYOUT.kitchen.x, z: FARM_LAYOUT.kitchen.z };
   if (
     distanceBetween(deliveryPoint, worker) >
     simulationConfig.interaction.barnDelivery
@@ -402,7 +394,7 @@ export function depositMilkAtBarn(
   }
   const room = Math.max(
     0,
-    getMilkStorageCapacity(state.buildings) -
+    getMilkStorageCapacity(state.purchases) -
       state.kitchen.milk -
       state.kitchen.milkRotten,
   );
@@ -416,7 +408,7 @@ export function depositMilkAtBarn(
     type: 'egg-transfer',
     from: { x: worker.x, z: worker.z },
     to: deliveryPoint,
-    toTarget: state.buildings.coldCellar ? 'cold-cellar' : 'kitchen',
+    toTarget: state.purchases['cold-cellar'] >= 1 ? 'cold-cellar' : 'kitchen',
     count: deposit,
     cooked: true,
     product: 'milk',
@@ -425,7 +417,7 @@ export function depositMilkAtBarn(
 
 /** True when the worker is close enough to the cold cellar hatch. */
 export function workerNearColdCellar(state: GameState): boolean {
-  if (!state.buildings.coldCellar) {
+  if (state.purchases['cold-cellar'] < 1) {
     return false;
   }
   return (

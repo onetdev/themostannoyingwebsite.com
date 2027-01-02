@@ -24,20 +24,22 @@ interface TopBarAction {
  * pill on the left; `sound` and `help` live inside the settings cog menu.
  */
 const PANEL_ORDER: readonly OverlayPanelId[] = [
-  'farm',
+  'tree',
   'staff',
+  'companions',
   'goals',
   'progress',
 ];
 
 const PANEL_ICON: Record<OverlayPanelId, IconAliaseKey> = {
   loan: 'sackDollar',
-  farm: 'warehouse',
   staff: 'users',
   goals: 'trophy',
   progress: 'chartLine',
   sound: 'volumeHigh',
   help: 'info',
+  tree: 'sitemap',
+  companions: 'heart',
 };
 
 const GAP_PX = 4;
@@ -77,9 +79,13 @@ export function TopBarActions({
     hasDot:
       id === 'goals'
         ? hasClaimableGoal
-        : id === 'farm' || id === 'staff'
-          ? hasActionablePanel(state, id)
-          : false,
+        : id === 'staff'
+          ? hasActionablePanel(state, 'staff')
+          : id === 'tree'
+            ? hasActionablePanel(state, 'tree')
+            : id === 'companions'
+              ? hasActionablePanel(state, 'companions')
+              : false,
     onSelect: () => onTogglePanel(id),
   }));
 
@@ -149,8 +155,6 @@ function panelLabel(
   switch (panel) {
     case 'loan':
       return t('loan.title');
-    case 'farm':
-      return t('buildings.title');
     case 'staff':
       return t('automation.title');
     case 'goals':
@@ -161,6 +165,10 @@ function panelLabel(
       return t('game.soundTitle');
     case 'help':
       return t('game.helpTitle');
+    case 'tree':
+      return t('purchases.tree.title');
+    case 'companions':
+      return t('companions.title');
   }
 }
 
@@ -244,7 +252,7 @@ function ActionButton({
       title={action.label}
       onClick={action.onSelect}
       data-testid={action.testId}
-      className={`relative flex size-8 shrink-0 items-center justify-center rounded-lg transition-colors sm:size-9 ${stateClass}`}
+      className={`relative flex size-8 shrink-0 items-center justify-center rounded-lg transition-colors sm:size-9 ${stateClass} cursor-pointer`}
     >
       <Icon icon={action.icon} aria-hidden className="size-4" />
       {action.hasDot ? (
@@ -286,7 +294,7 @@ function OverflowMenu({
         title={t('hud.overflowActions')}
         onClick={() => setIsOpen((open) => !open)}
         data-testid="egg-tower-overlay-overflow"
-        className={`relative flex size-8 shrink-0 items-center justify-center rounded-lg transition-colors sm:size-9 ${
+        className={`relative flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg transition-colors sm:size-9 ${
           isOpen
             ? 'bg-primary/15 text-primary'
             : 'hover:bg-foreground/10 text-foreground'
@@ -320,7 +328,7 @@ function OverflowMenu({
                 action.onSelect();
               }}
               data-testid={`${action.testId}-overflow`}
-              className="hover:bg-muted text-foreground flex items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs"
+              className="hover:bg-muted text-foreground flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs"
             >
               <Icon icon={action.icon} aria-hidden className="size-3.5" />
               <span className="truncate">{action.label}</span>
@@ -405,7 +413,7 @@ function SettingsMenu({
         title={t('game.settingsTitle')}
         onClick={() => setIsOpen((open) => !open)}
         data-testid="egg-tower-settings-toggle"
-        className={`relative flex size-8 shrink-0 items-center justify-center rounded-lg transition-colors sm:size-9 ${
+        className={`relative flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg transition-colors sm:size-9 ${
           isHighlighted
             ? 'bg-primary/15 text-primary'
             : 'hover:bg-foreground/10 text-foreground'
@@ -431,7 +439,7 @@ function SettingsMenu({
                 item.onSelect();
               }}
               data-testid={item.testId}
-              className={`hover:bg-muted flex items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs ${
+              className={`hover:bg-muted flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs ${
                 item.isDestructive ? 'text-destructive' : 'text-foreground'
               }`}
             >
