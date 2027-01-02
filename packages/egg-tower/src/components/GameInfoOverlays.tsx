@@ -27,6 +27,7 @@ export const OVERLAY_PANELS: readonly {
   { id: 'progress', icon: 'chartLine' },
   { id: 'sound', icon: 'volumeHigh' },
   { id: 'help', icon: 'info' },
+  { id: 'tree', icon: 'sitemap' },
 ];
 
 const PANEL_TITLES: Record<OverlayPanelId, string> = {
@@ -37,6 +38,7 @@ const PANEL_TITLES: Record<OverlayPanelId, string> = {
   progress: 'progress.title',
   sound: 'game.soundTitle',
   help: 'game.helpTitle',
+  tree: 'purchases.tree.title',
 };
 
 export function GameInfoPanel({
@@ -57,6 +59,8 @@ export function GameInfoPanel({
   onToggleSound,
 }: GameInfoPanelProps) {
   switch (panel) {
+    case 'tree':
+      return null;
     case 'loan':
       return (
         <LoanPanel

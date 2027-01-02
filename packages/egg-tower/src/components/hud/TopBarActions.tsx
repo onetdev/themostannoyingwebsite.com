@@ -24,6 +24,7 @@ interface TopBarAction {
  * pill on the left; `sound` and `help` live inside the settings cog menu.
  */
 const PANEL_ORDER: readonly OverlayPanelId[] = [
+  'tree',
   'farm',
   'staff',
   'goals',
@@ -38,6 +39,7 @@ const PANEL_ICON: Record<OverlayPanelId, IconAliaseKey> = {
   progress: 'chartLine',
   sound: 'volumeHigh',
   help: 'info',
+  tree: 'sitemap',
 };
 
 const GAP_PX = 4;
@@ -79,7 +81,9 @@ export function TopBarActions({
         ? hasClaimableGoal
         : id === 'farm' || id === 'staff'
           ? hasActionablePanel(state, id)
-          : false,
+          : id === 'tree'
+            ? hasActionablePanel(state, 'farm')
+            : false,
     onSelect: () => onTogglePanel(id),
   }));
 
@@ -161,6 +165,8 @@ function panelLabel(
       return t('game.soundTitle');
     case 'help':
       return t('game.helpTitle');
+    case 'tree':
+      return t('purchases.tree.title');
   }
 }
 

@@ -14,7 +14,7 @@ import type { AutomationId } from '#/game/progression';
 import { useTranslations } from '#/i18n/use-translations';
 
 export type OverlayPanelId =
-  'loan' | 'farm' | 'staff' | 'goals' | 'progress' | 'sound' | 'help';
+  'loan' | 'farm' | 'staff' | 'goals' | 'progress' | 'sound' | 'help' | 'tree';
 
 export interface PanelProps {
   state: GameState;

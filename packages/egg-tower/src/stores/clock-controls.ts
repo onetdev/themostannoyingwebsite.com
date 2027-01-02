@@ -22,6 +22,7 @@ interface ClockControlsState extends ClockPhaseState {
   setSpeed: (speed: GameSpeed) => void;
   cycleSpeed: () => void;
   setModalPaused: (paused: boolean) => void;
+  setOverlayPaused: (paused: boolean) => void;
 }
 
 type ClockPhaseSnapshot = Pick<ClockControlsState, 'phase'>;
@@ -37,6 +38,7 @@ export const selectIsManuallyPaused = (state: ClockPhaseSnapshot): boolean =>
 export const useClockControls = create<ClockControlsState>((set) => ({
   phase: 'running',
   pausedBeforeModal: false,
+  pausedBeforeOverlay: false,
   speed: 1,
   setPaused: (paused) =>
     set((state) => transitionClockPhase(state, { type: 'SET_PAUSED', paused })),
@@ -51,6 +53,12 @@ export const useClockControls = create<ClockControlsState>((set) => ({
     set((state) =>
       transitionClockPhase(state, {
         type: paused ? 'MODAL_OPENED' : 'MODAL_CLOSED',
+      }),
+    ),
+  setOverlayPaused: (paused) =>
+    set((state) =>
+      transitionClockPhase(state, {
+        type: paused ? 'OVERLAY_OPENED' : 'OVERLAY_CLOSED',
       }),
     ),
 }));

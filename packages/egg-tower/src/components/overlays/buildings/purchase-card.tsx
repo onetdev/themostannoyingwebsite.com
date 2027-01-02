@@ -14,6 +14,7 @@ import {
   PURCHASE_DEFINITIONS,
   type PurchaseId,
   type PurchaseRequirement,
+  purchaseStationIdFor,
 } from '#/game';
 import {
   getCoopEggCapacityForPurchases,
@@ -58,40 +59,6 @@ export interface PurchaseCardDef {
   descriptionKey: string;
   /** Node rendered as a child chip inside this card instead of its own row. */
   child?: DrawerPurchaseId;
-}
-
-/** Pad id used by the panel fast-buy path for a node at its next level. */
-export function purchaseStationIdFor(
-  id: PurchaseId,
-  currentLevel: number,
-): string {
-  const next = currentLevel + 1;
-  switch (id) {
-    case 'silo':
-      return 'upgrade-silo';
-    case 'harvester':
-      return 'upgrade-harvester';
-    case 'kitchen':
-      return 'upgrade-kitchen';
-    case 'cold-cellar':
-      return next === 1 ? 'cold-cellar' : 'upgrade-coldCellar';
-    case 'chicken-area':
-      return next === 1 ? 'chicken-area' : 'upgrade-coop';
-    case 'egg-storage':
-      return `egg-storage-${next}`;
-    case 'bread-storage':
-      return `bread-storage-${next}`;
-    case 'milk-storage':
-      return `milk-storage-${next}`;
-    case 'well':
-      return 'well-irrigation';
-    case 'barn':
-      return 'barn-plot';
-    case 'data-center':
-      return currentLevel < 1 ? 'data-center' : 'datacenter-block';
-    default:
-      return id;
-  }
 }
 
 function requirementLabel(

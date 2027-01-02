@@ -12,6 +12,7 @@ import {
 import { useState } from 'react';
 import { createInitialState, type GameState } from '#/game';
 import { GOALS } from '#/game/goals';
+import { useClockControls } from '#/stores/clock-controls';
 import { useEggTowerStore } from '#/stores/egg-tower';
 import { EggTowerGame, type EggTowerGameProps } from './EggTowerGame';
 import '@testing-library/jest-dom';
@@ -74,6 +75,12 @@ describe('EggTowerGame', () => {
     useEggTowerStore.setState({
       game: createInitialState(),
       hasHydrated: true,
+    });
+    useClockControls.setState({
+      phase: 'running',
+      pausedBeforeModal: false,
+      pausedBeforeOverlay: false,
+      speed: 1,
     });
     window.localStorage.clear();
     latestStateRef = null;
@@ -300,6 +307,12 @@ describe('EggTowerGame', () => {
       game: createInitialState(),
       hasHydrated: true,
     });
+    useClockControls.setState({
+      phase: 'running',
+      pausedBeforeModal: false,
+      pausedBeforeOverlay: false,
+      speed: 1,
+    });
     render(<GameHarness />);
     await waitFor(() =>
       expect(screen.queryByTestId('egg-tower-loading')).toBeNull(),
@@ -320,6 +333,12 @@ describe('EggTowerGame', () => {
     useEggTowerStore.setState({
       game: createInitialState(),
       hasHydrated: true,
+    });
+    useClockControls.setState({
+      phase: 'running',
+      pausedBeforeModal: false,
+      pausedBeforeOverlay: false,
+      speed: 1,
     });
     render(<GameHarness />);
     await waitFor(() =>
@@ -358,6 +377,12 @@ describe('EggTowerGame', () => {
     useEggTowerStore.setState({
       game: createInitialState(),
       hasHydrated: true,
+    });
+    useClockControls.setState({
+      phase: 'running',
+      pausedBeforeModal: false,
+      pausedBeforeOverlay: false,
+      speed: 1,
     });
     render(<GameHarness />);
     await waitFor(() =>
@@ -439,6 +464,32 @@ describe('EggTowerGame', () => {
       'aria-pressed',
       'true',
     );
+  });
+
+  it('opens the full-frame purchase tree, pauses the clock and restores pause intent on close', () => {
+    render(<GameHarness />);
+
+    fireEvent.click(screen.getByTestId('egg-tower-overlay-tree'));
+    expect(screen.getByTestId('egg-tower-purchase-tree')).toBeInTheDocument();
+    expect(useClockControls.getState().phase).toBe('overlay-paused');
+    // The side drawer stays closed while the full overlay is up.
+    expect(screen.queryByTestId('egg-tower-overlay-panel')).toBeNull();
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByTestId('egg-tower-purchase-tree')).toBeNull();
+    expect(useClockControls.getState().phase).toBe('running');
+  });
+
+  it('keeps a manual pause after the purchase tree closes', () => {
+    render(<GameHarness />);
+    act(() => {
+      useClockControls.getState().setPaused(true);
+    });
+    fireEvent.click(screen.getByTestId('egg-tower-overlay-tree'));
+    expect(useClockControls.getState().phase).toBe('overlay-paused');
+
+    fireEvent.click(screen.getByTestId('egg-tower-purchase-tree-close'));
+    expect(useClockControls.getState().phase).toBe('paused');
   });
 
   it('closes an active side panel when opening the reset dialog', () => {
@@ -568,6 +619,12 @@ describe('EggTowerGame sound panel', () => {
       game: createInitialState(),
       hasHydrated: true,
     });
+    useClockControls.setState({
+      phase: 'running',
+      pausedBeforeModal: false,
+      pausedBeforeOverlay: false,
+      speed: 1,
+    });
     window.localStorage.clear();
     latestStateRef = null;
     latestOnPick = null;
@@ -599,6 +656,12 @@ describe('EggTowerGame progress panel', () => {
     useEggTowerStore.setState({
       game: createInitialState(),
       hasHydrated: true,
+    });
+    useClockControls.setState({
+      phase: 'running',
+      pausedBeforeModal: false,
+      pausedBeforeOverlay: false,
+      speed: 1,
     });
     window.localStorage.clear();
     latestStateRef = null;

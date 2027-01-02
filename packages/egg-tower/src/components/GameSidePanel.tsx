@@ -95,7 +95,7 @@ export function GameSidePanel({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [activePanel, onClose]);
 
-  if (!activePanel) {
+  if (!activePanel || activePanel === 'tree') {
     return null;
   }
 

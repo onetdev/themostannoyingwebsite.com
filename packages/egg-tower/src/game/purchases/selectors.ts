@@ -110,6 +110,9 @@ export function getDataCenterLevel(purchases: PurchaseLevels): number {
   return Math.max(0, Math.floor(purchases['data-center']));
 }
 
+/** Compact state of a purchase track, shared by the drawer and the tree. */
+export type PurchaseStatus = 'available' | 'owned' | 'locked' | 'maxed';
+
 /** Ordered node ids with a display parent, so the drawer can nest children. */
 export const PURCHASE_CHILDREN: Partial<Record<PurchaseId, PurchaseId[]>> = {
   barn: ['kitchen', 'dog-house'],

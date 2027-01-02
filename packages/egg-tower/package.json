@@ -37,6 +37,7 @@
   },
   "dependencies": {
     "@fortawesome/free-solid-svg-icons": "catalog:",
+    "@fortawesome/react-fontawesome": "catalog:",
     "@maw/ui-lib": "workspace:*",
     "@maw/utils": "workspace:*",
     "react": "catalog:",
