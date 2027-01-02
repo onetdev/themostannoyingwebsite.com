@@ -77,7 +77,11 @@ export function CompanionsPanel({
               {hired && onFireEmployee ? (
                 <button
                   type="button"
-                  onClick={() => onFireEmployee(companion.automationId!)}
+                  onClick={() => {
+                    if (companion.automationId) {
+                      onFireEmployee(companion.automationId);
+                    }
+                  }}
                   data-testid={`egg-tower-companion-${companion.id}-fire`}
                   className="text-muted-foreground hover:text-foreground w-fit text-xs underline"
                 >
@@ -158,7 +162,7 @@ export function CompanionsPanel({
                     data-testid={`egg-tower-companion-${companion.id}-refund`}
                     className="text-muted-foreground hover:text-foreground w-fit text-xs underline"
                   >
-                    {t('buildings.refund')}
+                    {t('purchases.refund')}
                   </button>
                 ) : null}
               </>

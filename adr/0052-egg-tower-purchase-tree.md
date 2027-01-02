@@ -38,10 +38,17 @@ saves accept only the exact `saveVersion` and otherwise reset.
   (`pad(level)`). Repeatables outside the registry (cows, hens, lamps,
   marketing, request-truck) and hires keep their existing pads. Locked pads are
   shown on the map with `locked: true` instead of being hidden.
-- **Drawer generated from the tree**: one card per track with a `Lv n / max`
-  pill, next-level effect delta, banked progress and one buy button; child
-  tracks render as nested chips. The hand-written card components and id sets
-  (`station-chips`, the six card files) are removed.
+- **Radial purchase tree overlay replaces the Buildings drawer**: edges are
+  the registry `requires` edges only (no hand-maintained display parent), so
+  the graph shows what actually gates a purchase (data center ← barn, cold
+  cellar ← cattle area, duck/fish ← pier, harvester ← silo). Roots land on the
+  inner ring, children one ring further out. Cards stay compact: icon, title,
+  next cost and `Lv n / max` on three lines; hover shows the description and
+  the unmet gate; a click opens the action card with buy/refund. The canvas is
+  panned by dragging the background. The overlay fills the frame between the
+  HUD bars and pauses the clock while open (closing restores the previous pause
+  intent). The Buildings drawer and its hand-written cards are removed; lamps
+  stay map-pad only.
 - **Employees and companions stay separate** from the purchase tree: hires
   keep `state.automation` and the staff panel; the cat keeps its employee
   record. The dog purchase becomes a companion entry gated on the `dog-house`
@@ -51,11 +58,13 @@ saves accept only the exact `saveVersion` and otherwise reset.
 
 ## Consequences
 
-- **Pros**: one definition per purchasable, so pads, drawer, status sorting
-  and gates cannot drift; build + upgrade show as one card with a level pill;
-  state is one map; silo pad collision and stale-level bugs disappear.
+- **Pros**: one definition per purchasable, so pads, tree, status and gates
+  cannot drift; the graph is derived from the same `requires` that gate
+  purchases; build + upgrade show as one node with a level; state is one map;
+  silo pad collision and stale-level bugs disappear.
 - **Pros**: tests express purchases as levels rather than flag soup.
-- **Cons**: legacy saves reset (accepted, pre-release); puppeteer/E2E test ids
-  for the drawer rows had to be preserved manually.
+- **Cons**: legacy saves reset (accepted, pre-release); the Buildings drawer
+  and its tabs are gone, so map-pad-only items (lamps, cows, hens) no longer
+  have a list view.
 - **Cons**: pad relocation for tiered visuals and the locked-pad-on-map policy
   are behaviour changes that affect pacing and must be re-checked in `pacing.test.ts`.

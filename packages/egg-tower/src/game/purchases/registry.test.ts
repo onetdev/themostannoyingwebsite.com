@@ -49,7 +49,15 @@ describe('purchase registry', () => {
     expect(isPurchaseUnlocked(fresh, 'bakery')).toBe(false);
     const withBarn = stateWith({ barn: 1 });
     expect(isPurchaseUnlocked(withBarn, 'kitchen')).toBe(true);
-    expect(isPurchaseUnlocked(withBarn, 'cold-cellar')).toBe(true);
+    expect(isPurchaseUnlocked(withBarn, 'bakery')).toBe(true);
+    // The cold cellar now hangs off the cattle area.
+    expect(isPurchaseUnlocked(withBarn, 'cold-cellar')).toBe(false);
+    expect(
+      isPurchaseUnlocked(
+        stateWith({ barn: 1, 'cattle-area': 1 }),
+        'cold-cellar',
+      ),
+    ).toBe(true);
   });
 
   it('gates the harvester on harvested wheat and the data center on repaid loans', () => {
@@ -67,6 +75,7 @@ describe('purchase registry', () => {
     expect(isPurchaseUnlocked(borrowed, 'data-center')).toBe(false);
     const repaid = {
       ...grown,
+      purchases: { ...grown.purchases, barn: 1 },
       loans: [
         { id: 'small' as const, remaining: 0, paid: 1, milestonesReached: 0 },
       ],

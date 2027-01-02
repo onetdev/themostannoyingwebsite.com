@@ -25,7 +25,6 @@ interface TopBarAction {
  */
 const PANEL_ORDER: readonly OverlayPanelId[] = [
   'tree',
-  'farm',
   'staff',
   'companions',
   'goals',
@@ -34,7 +33,6 @@ const PANEL_ORDER: readonly OverlayPanelId[] = [
 
 const PANEL_ICON: Record<OverlayPanelId, IconAliaseKey> = {
   loan: 'sackDollar',
-  farm: 'warehouse',
   staff: 'users',
   goals: 'trophy',
   progress: 'chartLine',
@@ -81,10 +79,10 @@ export function TopBarActions({
     hasDot:
       id === 'goals'
         ? hasClaimableGoal
-        : id === 'farm' || id === 'staff'
-          ? hasActionablePanel(state, id)
+        : id === 'staff'
+          ? hasActionablePanel(state, 'staff')
           : id === 'tree'
-            ? hasActionablePanel(state, 'farm')
+            ? hasActionablePanel(state, 'tree')
             : id === 'companions'
               ? hasActionablePanel(state, 'companions')
               : false,
@@ -157,8 +155,6 @@ function panelLabel(
   switch (panel) {
     case 'loan':
       return t('loan.title');
-    case 'farm':
-      return t('buildings.title');
     case 'staff':
       return t('automation.title');
     case 'goals':

@@ -2,7 +2,6 @@
 
 import type { IconAliaseKey } from '@maw/ui-lib';
 import { AutomationList } from './overlays/automation-list';
-import { BuildingsPanel } from './overlays/buildings/buildings-panel';
 import { CompanionsPanel } from './overlays/companions-panel';
 import { GoalsPanel } from './overlays/goals-panel';
 import { HelpPanel } from './overlays/help-panel';
@@ -22,7 +21,6 @@ export const OVERLAY_PANELS: readonly {
   icon: IconAliaseKey;
 }[] = [
   { id: 'loan', icon: 'sackDollar' },
-  { id: 'farm', icon: 'warehouse' },
   { id: 'staff', icon: 'users' },
   { id: 'goals', icon: 'trophy' },
   { id: 'progress', icon: 'chartLine' },
@@ -34,7 +32,6 @@ export const OVERLAY_PANELS: readonly {
 
 const PANEL_TITLES: Record<OverlayPanelId, string> = {
   loan: 'loan.title',
-  farm: 'buildings.title',
   staff: 'automation.title',
   goals: 'goals.title',
   progress: 'progress.title',
@@ -79,14 +76,6 @@ export function GameInfoPanel({
           state={state}
           onTakeLoan={onTakeLoan}
           onRepayLoan={onRepayLoan}
-        />
-      );
-    case 'farm':
-      return (
-        <BuildingsPanel
-          state={state}
-          onRefundPad={onRefundPad}
-          onBuyStation={onBuyStation}
         />
       );
     case 'staff':

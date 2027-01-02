@@ -57,6 +57,7 @@ describe('egg tower automation and loan pads', () => {
 
     const repaid: GameState = {
       ...indebted,
+      purchases: { ...indebted.purchases, barn: 1 },
       loans: indebted.loans.map((loan) => ({
         ...loan,
         remaining: 0,
@@ -138,12 +139,19 @@ describe('egg tower station registry', () => {
     expect(findStation(withBarn, 'upgrade-kitchen')).toMatchObject({
       locked: false,
     });
-    // The cold cellar sells its build on the plot pad (level 1), then its
-    // upgrade levels on the `upgrade-coldCellar` tile.
+    // The cold cellar now hangs off the cattle area, so the barn alone is
+    // not enough; the cold-cellar pad stays locked until the pasture exists.
     expect(findStation(withBarn, 'cold-cellar')).toMatchObject({
+      locked: true,
+    });
+    const withCattle: GameState = {
+      ...withBarn,
+      purchases: { ...withBarn.purchases, 'cattle-area': 1 },
+    };
+    expect(findStation(withCattle, 'cold-cellar')).toMatchObject({
       locked: false,
     });
-    expect(findStation(withBarn, 'upgrade-coldCellar')).toBeUndefined();
+    expect(findStation(withCattle, 'upgrade-coldCellar')).toBeUndefined();
     // The coop is one track: build on the plot pad, then upgrades on the
     // `upgrade-coop` tile. Until it is built there is no coop upgrade pad.
     expect(findStation(withBarn, 'upgrade-coop')).toBeUndefined();

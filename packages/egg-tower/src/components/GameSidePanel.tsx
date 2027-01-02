@@ -127,11 +127,7 @@ export function GameSidePanel({
             <Icon icon="close" aria-hidden className="size-3" />
           </button>
         </div>
-        <div
-          className={`min-h-0 flex-1 overflow-y-auto overflow-x-hidden ${
-            activePanel === 'farm' ? '' : 'p-3'
-          }`}
-        >
+        <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden p-3">
           <GameInfoPanel
             state={state}
             panel={activePanel}

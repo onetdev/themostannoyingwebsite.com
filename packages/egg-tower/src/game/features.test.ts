@@ -26,7 +26,15 @@ import {
 
 describe('egg tower loan instant repayment', () => {
   it('repays a loan in full immediately and unlocks the data center', () => {
-    const state = takeLoan({ ...createInitialState(), coins: 2_000 }, 'small');
+    const base = createInitialState();
+    const state = takeLoan(
+      {
+        ...base,
+        coins: 2_000,
+        purchases: { ...base.purchases, barn: 1 },
+      },
+      'small',
+    );
     const { state: repaid, paid } = repayLoan(state, 'small');
     expect(paid).toBe(1_000);
     expect(repaid.loans[0]?.remaining).toBe(0);
@@ -365,6 +373,7 @@ describe('egg tower hand-picking, harvester and new upgrades', () => {
         ...state.purchases,
         barn: 1,
         'chicken-area': 1,
+        'cattle-area': 1,
         'cold-cellar': 1,
       },
       coops: state.coops.map((coop) => ({ ...coop, unlocked: true })),

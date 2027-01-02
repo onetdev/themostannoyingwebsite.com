@@ -123,15 +123,20 @@ export const PURCHASE_DEFINITIONS: Record<PurchaseId, PurchaseDefinition> = {
     maxLevel: 1,
     icon: 'tractor',
     costs: curve(320, 1, 1),
-    requires: [{ stat: 'wheatHarvested', target: 12 }],
+    requires: [
+      { node: 'silo', minLevel: 1 },
+      { stat: 'wheatHarvested', target: 12 },
+    ],
   },
   scythe: { maxLevel: 1, icon: 'scissors', costs: [base.scythe], requires: [] },
   // Level 1 is the build (70); levels 2-3 are the cold-cellar upgrade track.
+  // The cold cellar churns milk, so it hangs off the cattle area; the barn
+  // comes transitively through the cattle area's own requirement.
   'cold-cellar': {
     maxLevel: buildingsConfig.upgrades.newMaxLevel,
     icon: 'snowflake',
     costs: [base.coldCellar, ...curve(70, 1.65, 2)],
-    requires: [{ node: 'barn', minLevel: 1 }],
+    requires: [{ node: 'cattle-area', minLevel: 1 }],
   },
   // Level 1 is the build (20); levels 2-3 are the coop upgrade track.
   'chicken-area': {
@@ -184,8 +189,18 @@ export const PURCHASE_DEFINITIONS: Record<PurchaseId, PurchaseDefinition> = {
     requires: [{ node: 'dog-house', minLevel: 1 }],
   },
   pier: { maxLevel: 1, icon: 'bridge', costs: [base.pier], requires: [] },
-  duck: { maxLevel: 1, icon: 'duck', costs: [base.duck], requires: [] },
-  fish: { maxLevel: 1, icon: 'fish', costs: [base.fish], requires: [] },
+  duck: {
+    maxLevel: 1,
+    icon: 'duck',
+    costs: [base.duck],
+    requires: [{ node: 'pier', minLevel: 1 }],
+  },
+  fish: {
+    maxLevel: 1,
+    icon: 'fish',
+    costs: [base.fish],
+    requires: [{ node: 'pier', minLevel: 1 }],
+  },
   trash: {
     maxLevel: buildingsConfig.trash.maxLevel,
     icon: 'trash',
@@ -200,7 +215,7 @@ export const PURCHASE_DEFINITIONS: Record<PurchaseId, PurchaseDefinition> = {
       economyConfig.dataCenter.costGrowth,
       economyConfig.dataCenter.maxLevel,
     ),
-    requires: [{ loansPaidOff: true }],
+    requires: [{ node: 'barn', minLevel: 1 }, { loansPaidOff: true }],
   },
 };
 

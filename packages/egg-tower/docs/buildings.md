@@ -1,9 +1,9 @@
 # Egg Tower — Buildings, pads and upgrades
 
-Purchases can be made on the map from ground pads, or from the Buildings
-drawer's inline chips / buy buttons (which pay the remaining cost including any
-banked amount and complete the same purchase). The map coordinates and cell
-names live in [`map.md`](map.md); prices and loan rules live in
+Purchases can be made on the map from ground pads, or from the Purchase tree
+overlay's node action card (which pays the remaining cost including any banked
+amount and completes the same purchase). The map coordinates and cell names
+live in [`map.md`](map.md); prices and loan rules live in
 [`economy.md`](economy.md).
 
 ## Purchase mechanics (all pads)
@@ -14,11 +14,17 @@ from that registry: a building keeps its plot pad for level 1 and later
 levels relocate to the authored upgrade tiles; pads whose gate is unmet stay
 on the map with a lock label. Repeatable actions outside the registry (cows,
 hens, lamps, marketing, request-truck) and hires keep their existing pads.
-The Buildings drawer is generated from the same tree: one card per track with
-a `Lv n / max` pill, next-level effect, banked progress and one buy button;
-child tracks (kitchen, harvester, storage tiers) are nested chips.
+The Purchase tree overlay is the one purchase UI: a radial node graph whose
+edges are the registry requirements (root tracks on the inner ring, children
+one ring out). Cards are compact — icon, title, next cost and `Lv n / max` on
+three lines — and stay put while dragging the background to pan. Hover shows
+the description and the unmet gate; clicking selects a node and opens the
+action card with the buy/refund controls. The overlay fills the area between
+the HUD bars and pauses the clock while open (closing restores the player's
+previous pause intent). Lamps stay map-only: they have pads in the world but no
+tree node and no panel list.
 
-Map pads use the banking/dwell/ramp mechanics; drawer purchases pay the
+Map pads use the banking/dwell/ramp mechanics; tree card purchases pay the
 remaining cost directly. Banking, dwell, ramp and refund rules live in
 [`economy.md`](economy.md) §Purchase banking. Pad floor text is localized
 through the scene's `resolveStationTitle` hook. **“Requires X”** = purchasable

@@ -589,6 +589,7 @@ describe('egg tower simulation', () => {
     const paidOff: GameState = {
       ...state,
       coins: 1_000_000,
+      purchases: { ...state.purchases, barn: 1 },
       loans: withLoanPaidFully(state).loans,
     };
     const pad = getPurchaseStations(paidOff).find(

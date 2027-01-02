@@ -23,14 +23,15 @@ test('egg tower farm loads, collects coins from the HUD and supports upgrades', 
   await expect(page.getByTestId('egg-tower-day-wheel')).toBeVisible();
   await expect(page.getByTestId('egg-tower-daily-expense')).toBeVisible();
   await expect(page.getByTestId('egg-tower-play-controls')).toBeVisible();
-  await expect(page.getByTestId('egg-tower-overlay-farm')).toBeVisible();
-  await page.getByTestId('egg-tower-overlay-farm').click();
-  await expect(page.getByTestId('egg-tower-barn')).toBeVisible();
-  await expect(page.getByTestId('egg-tower-plot-0')).toBeVisible();
-  await page.getByTestId('egg-tower-buildings-tab-structures').click();
-  await expect(page.getByTestId('egg-tower-datacenter')).toBeVisible();
-  await page.getByTestId('egg-tower-overlay-close').click();
-  await expect(page.getByTestId('egg-tower-overlay-panel')).toHaveCount(0);
+  await expect(page.getByTestId('egg-tower-overlay-tree')).toBeVisible();
+  await page.getByTestId('egg-tower-overlay-tree').click();
+  await expect(page.getByTestId('egg-tower-purchase-tree')).toBeVisible();
+  await expect(page.getByTestId('egg-tower-tree-node-barn')).toBeVisible();
+  await expect(
+    page.getByTestId('egg-tower-tree-node-data-center'),
+  ).toBeVisible();
+  await page.getByTestId('egg-tower-purchase-tree-close').click();
+  await expect(page.getByTestId('egg-tower-purchase-tree')).toHaveCount(0);
   await expect(page.getByTestId('egg-tower-coins')).toHaveText('$50.00');
 
   await page.getByTestId('egg-tower-settings-toggle').click();

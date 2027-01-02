@@ -91,6 +91,38 @@ describe('PurchaseTreeOverlay', () => {
     expect(onBuyStation).toHaveBeenCalledWith('upgrade-kitchen');
   });
 
+  it('renders title, cost and level on separate lines', () => {
+    renderTree(createInitialState());
+    for (const part of ['title', 'cost', 'level']) {
+      const el = screen.getByTestId(`egg-tower-tree-${part}-silo`);
+      expect(el).toBeInTheDocument();
+    }
+    // Every card shows a level line, including single-level tracks.
+    expect(screen.getByTestId('egg-tower-tree-level-barn')).toHaveTextContent(
+      'purchases.tree.level:{"level":0,"max":1}',
+    );
+    expect(screen.getByTestId('egg-tower-tree-level-silo')).toHaveTextContent(
+      'purchases.tree.level:{"level":1,"max":3}',
+    );
+  });
+
+  it('explains the real gate for a locked node (parent, stat or loans)', () => {
+    const base = createInitialState();
+    renderTree(base);
+    // Fresh farm: the data center is blocked by the barn first.
+    fireEvent.mouseEnter(screen.getByTestId('egg-tower-tree-node-data-center'));
+    expect(
+      screen.getByTestId('egg-tower-tree-hover-data-center'),
+    ).toHaveTextContent('purchases.requires.barn');
+    fireEvent.mouseLeave(screen.getByTestId('egg-tower-tree-node-data-center'));
+
+    // Harvester: silo is pre-built, so the harvested-wheat stat blocks it.
+    fireEvent.mouseEnter(screen.getByTestId('egg-tower-tree-node-harvester'));
+    expect(
+      screen.getByTestId('egg-tower-tree-hover-harvester'),
+    ).toHaveTextContent('purchases.requiresStat');
+  });
+
   it('pans the canvas by dragging the background without selecting a node', () => {
     renderTree(createInitialState());
     const canvas = screen.getByTestId('egg-tower-tree-canvas');

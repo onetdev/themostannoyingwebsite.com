@@ -7,7 +7,7 @@ import {
 } from '#/game';
 
 /** Panels whose top-bar icon can show a red "something is actionable" dot. */
-export type PurchasablePanel = 'farm' | 'staff' | 'loan' | 'companions';
+export type PurchasablePanel = 'tree' | 'staff' | 'loan' | 'companions';
 
 /**
  * True when the panel behind the icon has at least one action the player can
@@ -28,8 +28,11 @@ export function hasActionablePanel(
   const affordable = getPurchaseStations(state).filter(
     (station) => !station.locked && isStationAffordable(state, station),
   );
-  if (panel === 'farm') {
-    return affordable.some((station) => station.kind !== 'automation');
+  if (panel === 'tree') {
+    return affordable.some(
+      (station) =>
+        station.kind !== 'automation' && station.purchaseId !== undefined,
+    );
   }
   if (panel === 'companions') {
     // The dog track and the cat hire are the two companion offers.
