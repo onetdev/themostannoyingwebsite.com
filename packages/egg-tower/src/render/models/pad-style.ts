@@ -34,7 +34,7 @@ import {
   type AUTOMATION_ORDER,
   automationIdForStationId,
 } from '#/game/progression';
-import type { PurchaseId } from '#/game/purchases';
+import { PURCHASE_DEFINITIONS, type PurchaseId } from '#/game/purchases';
 
 export type PadTone = 'upgrade' | 'build' | 'storage' | 'crew' | 'action';
 
@@ -99,29 +99,6 @@ export interface PadStyle {
   icon: PadIconKey;
 }
 
-const UPGRADE_PAD_ICONS: Record<PurchaseId, PadIconKey> = {
-  kitchen: 'kitchen',
-  'cold-cellar': 'snowflake',
-  'chicken-area': 'dove',
-  silo: 'wheat',
-  harvester: 'tractor',
-  trash: 'trash',
-  barn: 'warehouse',
-  scythe: 'scissors',
-  'egg-storage': 'egg',
-  bakery: 'bread',
-  'bread-storage': 'bread',
-  'cattle-area': 'cow',
-  'milk-storage': 'milk',
-  well: 'droplet',
-  'dog-house': 'dog',
-  dog: 'dog',
-  pier: 'bridge',
-  duck: 'duck',
-  fish: 'fish',
-  'data-center': 'server',
-};
-
 const HIRE_PAD_ICONS: Record<(typeof AUTOMATION_ORDER)[number], PadIconKey> = {
   autoCollector: 'basket',
   autoCook: 'kitchen',
@@ -169,7 +146,7 @@ export function resolvePadStyle(
     const base = PAD_KIND_STYLES[station.kind];
     return {
       tone: nextLevel ? 'upgrade' : base.tone,
-      icon: UPGRADE_PAD_ICONS[station.purchaseId] ?? base.icon,
+      icon: PURCHASE_DEFINITIONS[station.purchaseId].icon,
     };
   }
   if (station.kind === 'automation') {

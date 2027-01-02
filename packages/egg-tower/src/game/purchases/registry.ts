@@ -45,8 +45,31 @@ export interface PurchaseRequirement {
   loansPaidOff?: boolean;
 }
 
+/** Stable presentation keys shared by the tree cards and the world pads. */
+export type PurchaseIconKey =
+  | 'kitchen'
+  | 'snowflake'
+  | 'dove'
+  | 'wheat'
+  | 'tractor'
+  | 'trash'
+  | 'warehouse'
+  | 'scissors'
+  | 'egg'
+  | 'bread'
+  | 'cow'
+  | 'milk'
+  | 'droplet'
+  | 'dog'
+  | 'bridge'
+  | 'duck'
+  | 'fish'
+  | 'server';
+
 export interface PurchaseDefinition {
   maxLevel: number;
+  /** Glyph key shared by the tree node and its world pad. */
+  icon: PurchaseIconKey;
   /**
    * `costs[currentLevel]` is the price of buying the next level. Entries for
    * levels that are pre-built or never sold are undefined.
@@ -76,79 +99,102 @@ function curve(
 }
 
 export const PURCHASE_DEFINITIONS: Record<PurchaseId, PurchaseDefinition> = {
-  barn: { maxLevel: 1, costs: [base.barnPlot], requires: [] },
+  barn: {
+    maxLevel: 1,
+    icon: 'warehouse',
+    costs: [base.barnPlot],
+    requires: [],
+  },
   // Kitchen upgrades live on the barn; level 1 is the free base kitchen.
   kitchen: {
     maxLevel: buildingsConfig.kitchen.maxLevel,
+    icon: 'kitchen',
     costs: curve(55, 1.9, buildingsConfig.kitchen.maxLevel - 1, 1),
     requires: [{ node: 'barn', minLevel: 1 }],
   },
   // Silo is pre-built at level 1 and upgraded to level 2 and 3.
   silo: {
     maxLevel: buildingsConfig.silo.maxLevel,
+    icon: 'wheat',
     costs: [undefined, ...buildingsConfig.silo.upgradeCosts],
     requires: [],
   },
   harvester: {
     maxLevel: 1,
+    icon: 'tractor',
     costs: curve(320, 1, 1),
     requires: [{ stat: 'wheatHarvested', target: 12 }],
   },
-  scythe: { maxLevel: 1, costs: [base.scythe], requires: [] },
+  scythe: { maxLevel: 1, icon: 'scissors', costs: [base.scythe], requires: [] },
   // Level 1 is the build (70); levels 2-3 are the cold-cellar upgrade track.
   'cold-cellar': {
     maxLevel: buildingsConfig.upgrades.newMaxLevel,
+    icon: 'snowflake',
     costs: [base.coldCellar, ...curve(70, 1.65, 2)],
     requires: [{ node: 'barn', minLevel: 1 }],
   },
   // Level 1 is the build (20); levels 2-3 are the coop upgrade track.
   'chicken-area': {
     maxLevel: buildingsConfig.upgrades.coopUpgradeMaxLevel,
+    icon: 'dove',
     costs: [base.chickenArea, ...curve(40, 1.8, 2)],
     requires: [],
   },
   'egg-storage': {
     maxLevel: 2,
+    icon: 'egg',
     costs: storageCosts.slice(0, 2),
     requires: [{ node: 'chicken-area', minLevel: 1 }],
   },
   bakery: {
     maxLevel: 1,
+    icon: 'bread',
     costs: [base.bakery],
     requires: [{ node: 'barn', minLevel: 1 }],
   },
   'bread-storage': {
     maxLevel: 2,
+    icon: 'bread',
     costs: storageCosts.slice(0, 2),
     requires: [{ node: 'bakery', minLevel: 1 }],
   },
   'cattle-area': {
     maxLevel: 1,
+    icon: 'cow',
     costs: [base.dairy],
     requires: [{ node: 'barn', minLevel: 1 }],
   },
   'milk-storage': {
     maxLevel: 2,
+    icon: 'milk',
     costs: storageCosts.slice(0, 2),
     requires: [{ node: 'cattle-area', minLevel: 1 }],
   },
-  well: { maxLevel: 1, costs: [base.well], requires: [] },
-  'dog-house': { maxLevel: 1, costs: [base.dogHouse], requires: [] },
+  well: { maxLevel: 1, icon: 'droplet', costs: [base.well], requires: [] },
+  'dog-house': {
+    maxLevel: 1,
+    icon: 'dog',
+    costs: [base.dogHouse],
+    requires: [],
+  },
   dog: {
     maxLevel: 1,
+    icon: 'dog',
     costs: [base.dog],
     requires: [{ node: 'dog-house', minLevel: 1 }],
   },
-  pier: { maxLevel: 1, costs: [base.pier], requires: [] },
-  duck: { maxLevel: 1, costs: [base.duck], requires: [] },
-  fish: { maxLevel: 1, costs: [base.fish], requires: [] },
+  pier: { maxLevel: 1, icon: 'bridge', costs: [base.pier], requires: [] },
+  duck: { maxLevel: 1, icon: 'duck', costs: [base.duck], requires: [] },
+  fish: { maxLevel: 1, icon: 'fish', costs: [base.fish], requires: [] },
   trash: {
     maxLevel: buildingsConfig.trash.maxLevel,
+    icon: 'trash',
     costs: [undefined, ...curve(65, 1.8, 2)],
     requires: [],
   },
   'data-center': {
     maxLevel: economyConfig.dataCenter.maxLevel,
+    icon: 'server',
     costs: curve(
       economyConfig.dataCenter.baseCost,
       economyConfig.dataCenter.costGrowth,
