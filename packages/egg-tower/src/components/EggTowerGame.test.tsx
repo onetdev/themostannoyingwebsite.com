@@ -281,6 +281,50 @@ describe('EggTowerGame', () => {
     );
   });
 
+  it('keeps committing snapshots while the scene advances every tick', async () => {
+    render(<GameHarness />);
+    await waitFor(() => expect(latestStateRef).not.toBeNull());
+
+    // Mimic the real scene: a fresh snapshot object every tick, which makes
+    // the HUD re-render on every poll.
+    const ticker = setInterval(() => {
+      const ref = latestStateRef;
+      if (!ref?.current) return;
+      ref.current = { ...ref.current, elapsed: ref.current.elapsed + 0.1 };
+    }, 40);
+    try {
+      await waitFor(
+        () =>
+          expect(useEggTowerStore.getState().game.elapsed).toBeGreaterThan(0),
+        { timeout: 3000 },
+      );
+    } finally {
+      clearInterval(ticker);
+    }
+  });
+
+  it('does not rewind the scene ref when the store echoes a committed snapshot', async () => {
+    render(<GameHarness />);
+    await waitFor(() => expect(latestStateRef).not.toBeNull());
+
+    const ref = latestStateRef;
+    if (!ref?.current) {
+      throw new Error('scene ref not mounted');
+    }
+    const committed = { ...ref.current, elapsed: 4 };
+    const advanced = { ...committed, elapsed: 4.2 };
+    act(() => {
+      ref.current = committed;
+      // Commit through the page-hide path, then let the scene tick past it
+      // before the store echo re-renders the shell.
+      window.dispatchEvent(new Event('pagehide'));
+      ref.current = advanced;
+    });
+
+    expect(useEggTowerStore.getState().game).toBe(committed);
+    expect(ref.current).toBe(advanced);
+  });
+
   it('handles keyboard cheat flows and announcements', async () => {
     render(<GameHarness />);
     await waitFor(() => expect(latestStateRef).not.toBeNull());
