@@ -202,7 +202,7 @@ describe('tile map layout', () => {
   it('is a 28×24 farm and puts the scythe pad beside the silo upgrade pad', () => {
     expect(FARM_TILE_BOUNDS.maxTX - FARM_TILE_BOUNDS.minTX).toBe(28);
     expect(FARM_TILE_BOUNDS.maxTZ - FARM_TILE_BOUNDS.minTZ).toBe(24);
-    const scythe = PAD_TILES['tool-scythe'];
+    const scythe = PAD_TILES.scythe;
     const silo = PAD_TILES['upgrade-silo'];
     if (!scythe || !silo) throw new Error('expected scythe and silo pads');
     const distance =

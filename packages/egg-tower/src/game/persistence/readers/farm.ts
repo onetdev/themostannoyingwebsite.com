@@ -123,17 +123,12 @@ export function readEmployees(
   return employees;
 }
 
-const PURCHASE_BANK_KEY_ALIASES: Record<string, string> = {
-  'datacenter-story': 'datacenter-block',
-};
-
 export function readPurchaseBanks(raw: unknown): Record<string, number> {
   if (!isRecord(raw)) {
     return {};
   }
   const banks: Record<string, number> = {};
-  for (const [rawKey, value] of Object.entries(raw)) {
-    const key = PURCHASE_BANK_KEY_ALIASES[rawKey] ?? rawKey;
+  for (const [key, value] of Object.entries(raw)) {
     const amount = roundCurrency(readNonNegative(value));
     if (amount > 0) {
       banks[key] = (banks[key] ?? 0) + amount;

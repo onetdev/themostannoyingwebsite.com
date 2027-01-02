@@ -468,37 +468,9 @@ export default {
     breadStorageCount: '{count} bread capacity',
   },
   upgrades: {
-    title: 'Farm upgrades',
-    show: 'Show',
-    hide: 'Hide',
     level: 'Level {level} / {max}',
     maxed: 'Maxed out',
     saveProgress: 'Stand on the pad to save up {cost}',
-    kitchen: {
-      label: 'Barn upgrade',
-      description: 'Faster cooking and bigger kitchen batches.',
-    },
-    coldCellar: {
-      label: 'Cellar capacity',
-      description: 'Raises the cold cellar so rot slows further.',
-    },
-    coop: {
-      label: 'Upgrade coop',
-      description: 'More hens (4 → 8 → 12) and a fancier coop.',
-    },
-    silo: {
-      label: 'Silo capacity',
-      description: 'Stores more wheat sheaves in the silo.',
-    },
-    harvester: {
-      label: 'Silo-wheat harvester',
-      description:
-        'A machine that drives out to reap ripe wheat and hauls it to the silo.',
-    },
-    trash: {
-      label: 'Trash upgrade',
-      description: 'Raises the trash can to hold 5 → 10 → 15 units.',
-    },
   },
   plots: {
     active: 'Coop {number}',
@@ -567,14 +539,6 @@ export default {
   },
   station: {
     locked: 'Locked',
-    upgrades: {
-      kitchen: 'Barn upgrade',
-      coldCellar: 'Cellar capacity',
-      coop: 'Upgrade coop',
-      silo: 'Silo capacity',
-      harvester: 'Silo-wheat harvester',
-      trash: 'Trash upgrade',
-    },
     coop: 'Coop',
     addHen: 'Add hen',
     storage: {

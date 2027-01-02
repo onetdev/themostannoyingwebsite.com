@@ -65,33 +65,6 @@ export const BUILDING_PLOT_STATION_KINDS = [
   'dog-house',
 ] as const satisfies readonly PurchaseStationKind[];
 
-/** Runtime station ids that resolve to an authored `PAD_TILES` cell id. */
-const RUNTIME_PAD_STATION_IDS = [
-  'automation-autoCollector',
-  'automation-autoCook',
-  'automation-marketRunner',
-  'automation-autoTrash',
-  'automation-feeder',
-  'automation-cat',
-  'automation-milkHand',
-  'automation-shopkeeper',
-  'dog',
-  'tool-scythe',
-  'scythe',
-  'silo-capacity',
-  'barn-upgrade',
-  'upgrade-kitchen',
-  'cellar-capacity',
-  'upgrade-coldCellar',
-  'upgrade-silo',
-  'upgrade-harvester',
-  'upgrade-trash',
-  'upgrade-coop',
-  'silo-harvester',
-  'feeder',
-  'cat',
-] as const;
-
 export interface StationFootprint {
   x: number;
   z: number;
@@ -247,12 +220,6 @@ export const PURCHASE_PAD_POSITIONS: Record<string, Vec2> = (() => {
   const positions: Record<string, Vec2> = {};
   for (const cellId of Object.keys(PAD_TILES)) {
     positions[cellId] = padPosition(cellId);
-  }
-  for (const stationId of RUNTIME_PAD_STATION_IDS) {
-    const position = getPadPositionOrNull(stationId);
-    if (position) {
-      positions[stationId] = position;
-    }
   }
   // Building plots use their authored footprint centre and size so every
   // consumer (views, picker, debug overlay) agrees on the rectangle.

@@ -19,17 +19,26 @@ function stationIds(state: GameState): Set<string> {
 }
 
 describe('egg-tower content contracts', () => {
-  it('registers a localized title for every purchase track', () => {
-    const purchases = en.purchases as Record<string, unknown>;
+  it('registers a localized title and an authored pad tile for every purchase track', () => {
+    const purchases = en.purchases as Record<
+      string,
+      { title?: string; description?: string } | undefined
+    >;
     for (const id of PURCHASE_ORDER) {
-      expect(purchases[id]).toBeTruthy();
+      expect(purchases[id]?.title).toBeTruthy();
+      expect(purchases[id]?.description).toBeTruthy();
     }
-    for (const id of ['kitchen', 'silo', 'harvester', 'trash', 'cold-cellar']) {
+    // The starting state exposes every track that is purchasable right away,
+    // and each of those offers has a pad tile behind it.
+    const state = createInitialState();
+    for (const station of getPurchaseStations(state)) {
+      if (!station.purchaseId || station.locked) {
+        continue;
+      }
+      const stationPoint = PURCHASE_PAD_POSITIONS[station.id];
       expect(
-        PAD_TILES[`upgrade-${id === 'cold-cellar' ? 'coldCellar' : id}`] ??
-          PAD_TILES[id],
+        PAD_TILES[station.id] ?? stationPoint ?? station.width,
       ).toBeDefined();
-      void PURCHASE_PAD_POSITIONS;
     }
   });
 

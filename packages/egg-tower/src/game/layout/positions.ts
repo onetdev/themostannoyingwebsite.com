@@ -296,35 +296,9 @@ export function getQueueSlot(index: number): Vec2 {
   return QUEUE_SLOTS[safeIndex] ?? QUEUE_SLOTS[0] ?? { x: 0, z: 6.5 };
 }
 
-/**
- * Map cell ids that differ from the runtime station id. L01 keys `PAD_TILES`
- * by authored map cell id; runtime keeps the station ids used by state.
- */
-export const PAD_TILE_STATION_ALIASES: Record<string, string> = {
-  'automation-feeder': 'feeder',
-  'automation-cat': 'cat',
-  'tool-scythe': 'scythe',
-  scythe: 'tool-scythe',
-  'upgrade-kitchen': 'upgrade-kitchen',
-  'upgrade-coldCellar': 'upgrade-coldCellar',
-  'upgrade-silo': 'upgrade-silo',
-  'upgrade-harvester': 'upgrade-harvester',
-  'upgrade-trash': 'upgrade-trash',
-  'barn-upgrade': 'upgrade-kitchen',
-  'cellar-capacity': 'upgrade-coldCellar',
-  'silo-capacity': 'upgrade-silo',
-  'silo-harvester': 'upgrade-harvester',
-  'trash-upgrade': 'upgrade-trash',
-};
-
 /** Exact tile center of a purchase pad station, or null if unknown. */
 export function getPadTile(stationId: string): TilePoint | null {
-  const direct = PAD_TILES[stationId];
-  if (direct) {
-    return direct;
-  }
-  const alias = PAD_TILE_STATION_ALIASES[stationId];
-  return alias ? (PAD_TILES[alias] ?? null) : null;
+  return PAD_TILES[stationId] ?? null;
 }
 
 export const STATION_POINTS = {
