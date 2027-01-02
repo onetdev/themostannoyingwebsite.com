@@ -1,25 +1,35 @@
 import * as THREE from 'three';
 import {
+  BAKERY_COLLIDER,
+  BARN_COLLIDER,
+  CATTLE_YARD_FENCE_RUNS,
+  CHICKEN_YARD_FENCE_RUNS,
+  COOP_HOUSE_WORLD_RECT,
+  type ColliderBox,
+  DATA_CENTER_COLLIDER,
   generateIslandLayout,
   type IslandLayout,
+  PAD_TILES,
   PERIMETER_FENCE_RUNS,
+  type PurchaseLevels,
+  SILO_COLLIDER,
+  STAND_COLLIDER,
+  TILE_PLACEMENTS,
+  TRASH_COLLIDER,
   tileRectToWorld,
 } from '#/game';
 
 /**
- * Baked ground-contact ambient occlusion for the merged island terrain.
+ * Ground-contact ambient occlusion for the merged island terrain.
  *
- * The terrain is built once from the surface matrix, so its AO is computed
- * from occluders that are always present regardless of purchase state:
- * perimeter fence runs and apron trees/shrubs. Each vertex's shade is
- * multiplied into the geometry's `color` attribute, which the vertex-color
- * toon terrain material multiplies into the atlas diffuse.
- *
- * Purchase-gated structures (buildings and the chicken/cattle yard fences)
- * are intentionally not occluders here: they appear and disappear with the
- * save while the terrain geometry never changes. Their contact AO is baked
- * into their own GLBs (or comes from the procedural box height ramp) so an
- * unbuilt plot does not show phantom fence shadow.
+ * The terrain geometry never changes, but the structures that occlude its
+ * ground do: the perimeter fence and apron plants are always present, while
+ * buildings, storage crates and the chicken/cattle yard fences appear with
+ * purchase state. `applyTerrainVertexAO` bakes both sets into the geometry's
+ * `color` attribute (the vertex-color toon terrain material multiplies it
+ * into the atlas diffuse), and `getTerrainAOKey` tells the scene when the
+ * purchase-driven occluders changed so it can re-bake without recomputing
+ * every frame.
  */
 
 interface Occluder {
@@ -37,6 +47,12 @@ const TREE_RADIUS = 1.15;
 const TREE_STRENGTH = 0.34;
 const SHRUB_RADIUS = 0.55;
 const SHRUB_STRENGTH = 0.16;
+const BUILDING_RADIUS = 1.15;
+const BUILDING_STRENGTH = 0.34;
+const PROP_RADIUS = 0.7;
+const PROP_STRENGTH = 0.24;
+const HEDGE_RADIUS = 0.65;
+const HEDGE_STRENGTH = 0.2;
 /** Tree/shrub positions match `addApronVegetation` (tile centre). */
 const PLANT_OFFSET = 0.5;
 
@@ -69,11 +85,46 @@ function rectOccluder(
   return { ...bounds, radius, strength };
 }
 
-function buildOccluders(layout: IslandLayout): Occluder[] {
+function boxOccluder(
+  box: ColliderBox,
+  radius: number,
+  strength: number,
+): Occluder {
+  return {
+    minX: box.minX,
+    maxX: box.maxX,
+    minZ: box.minZ,
+    maxZ: box.maxZ,
+    radius,
+    strength,
+  };
+}
+
+function padOccluder(id: string): Occluder | null {
+  const tile = PAD_TILES[id];
+  if (!tile) {
+    return null;
+  }
+  return rectOccluder(
+    { tx: tile.tx, tz: tile.tz, tw: 1, td: 1 },
+    PROP_RADIUS,
+    PROP_STRENGTH,
+  );
+}
+
+/** Occluders that exist regardless of purchase state. */
+function buildStaticOccluders(layout: IslandLayout): Occluder[] {
   const occluders: Occluder[] = [];
   for (const run of PERIMETER_FENCE_RUNS) {
     occluders.push(rectOccluder(run, FENCE_RADIUS, FENCE_STRENGTH));
   }
+  // The market stand and hedge strip are built with the map, not purchased.
+  occluders.push(
+    boxOccluder(STAND_COLLIDER, BUILDING_RADIUS, BUILDING_STRENGTH),
+  );
+  occluders.push(
+    rectOccluder(TILE_PLACEMENTS.bushes, HEDGE_RADIUS, HEDGE_STRENGTH),
+  );
   for (const plant of layout.plants) {
     const x = plant.tx + PLANT_OFFSET;
     const z = plant.tz + PLANT_OFFSET;
@@ -92,19 +143,122 @@ function buildOccluders(layout: IslandLayout): Occluder[] {
   return occluders;
 }
 
+/** Occluders added/removed by the current purchase levels. */
+function buildPurchaseOccluders(purchases: PurchaseLevels): Occluder[] {
+  const occluders: Occluder[] = [];
+  const building = (box: ColliderBox, built: boolean): void => {
+    if (built) {
+      occluders.push(boxOccluder(box, BUILDING_RADIUS, BUILDING_STRENGTH));
+    }
+  };
+  const prop = (id: string, built: boolean): void => {
+    if (!built) {
+      return;
+    }
+    const occluder = padOccluder(id);
+    if (occluder) {
+      occluders.push(occluder);
+    }
+  };
+
+  building(BARN_COLLIDER, purchases.barn >= 1);
+  building(SILO_COLLIDER, purchases.silo >= 1);
+  building(TRASH_COLLIDER, purchases.trash >= 1);
+  building(BAKERY_COLLIDER, purchases.bakery >= 1);
+  building(DATA_CENTER_COLLIDER, purchases['data-center'] >= 1);
+
+  if (purchases['chicken-area'] >= 1) {
+    for (const run of CHICKEN_YARD_FENCE_RUNS) {
+      occluders.push(rectOccluder(run, FENCE_RADIUS, FENCE_STRENGTH));
+    }
+    occluders.push(
+      boxOccluder(COOP_HOUSE_WORLD_RECT, BUILDING_RADIUS, BUILDING_STRENGTH),
+    );
+  }
+  if (purchases['cattle-area'] >= 1) {
+    for (const run of CATTLE_YARD_FENCE_RUNS) {
+      occluders.push(rectOccluder(run, FENCE_RADIUS, FENCE_STRENGTH));
+    }
+  }
+
+  if (purchases['cold-cellar'] >= 1) {
+    occluders.push(
+      rectOccluder(TILE_PLACEMENTS.coldCellar, PROP_RADIUS, PROP_STRENGTH),
+    );
+  }
+  if (purchases.pier >= 1) {
+    occluders.push(
+      rectOccluder(TILE_PLACEMENTS.pier, PROP_RADIUS, PROP_STRENGTH),
+    );
+  }
+  prop('well-irrigation', purchases.well >= 1);
+  prop('dog-house', purchases['dog-house'] >= 1);
+  prop('egg-storage-1', purchases['egg-storage'] >= 1);
+  prop('egg-storage-2', purchases['egg-storage'] >= 2);
+  prop('bread-storage-1', purchases['bread-storage'] >= 1);
+  prop('bread-storage-2', purchases['bread-storage'] >= 2);
+  prop('milk-storage-1', purchases['milk-storage'] >= 1);
+  prop('milk-storage-2', purchases['milk-storage'] >= 2);
+  return occluders;
+}
+
+/** Purchase levels that change the terrain AO occluder set. */
+const TERRAIN_AO_PURCHASE_IDS = [
+  'barn',
+  'silo',
+  'trash',
+  'bakery',
+  'data-center',
+  'chicken-area',
+  'cattle-area',
+  'cold-cellar',
+  'pier',
+  'well',
+  'dog-house',
+  'egg-storage',
+  'bread-storage',
+  'milk-storage',
+] as const;
+
 /**
- * Writes a baked AO shade into the terrain geometry's RGB `color` attribute.
+ * Stable signature of the purchase-driven occluders. Compare successive keys
+ * to re-bake terrain AO only when a building/yard was built or removed.
+ */
+export function getTerrainAOKey(
+  purchases: PurchaseLevels | null | undefined,
+): string {
+  if (!purchases) {
+    return '';
+  }
+  return TERRAIN_AO_PURCHASE_IDS.map((id) => purchases[id] ?? 0).join(',');
+}
+
+/**
+ * Writes the AO shade into the terrain geometry's RGB `color` attribute.
  * Only the flat top faces (world y === 0) are darkened; the diorama side
- * walls keep full brightness so the slab reads as its own material.
+ * walls keep full brightness so the slab reads as its own material. The
+ * attribute is reused in place when present so re-baking after a purchase
+ * uploads only the color buffer.
  */
 export function applyTerrainVertexAO(
   geometry: THREE.BufferGeometry,
   layout: IslandLayout = generateIslandLayout(),
+  purchases: PurchaseLevels | null = null,
 ): void {
   const position = geometry.getAttribute('position');
   const count = position.count;
-  const colors = new Float32Array(count * 3);
-  const occluders = buildOccluders(layout);
+  const occluders = [
+    ...buildStaticOccluders(layout),
+    ...(purchases ? buildPurchaseOccluders(purchases) : []),
+  ];
+  const existing = geometry.getAttribute('color');
+  const color =
+    existing && existing.itemSize === 3 && existing.count === count
+      ? (existing as THREE.BufferAttribute)
+      : new THREE.BufferAttribute(new Float32Array(count * 3), 3);
+  if (color !== existing) {
+    geometry.setAttribute('color', color);
+  }
   for (let index = 0; index < count; index += 1) {
     const x = position.getX(index);
     const y = position.getY(index);
@@ -115,9 +269,7 @@ export function applyTerrainVertexAO(
         shade *= shadeFromBox(x, z, box);
       }
     }
-    colors[index * 3] = shade;
-    colors[index * 3 + 1] = shade;
-    colors[index * 3 + 2] = shade;
+    color.setXYZ(index, shade, shade, shade);
   }
-  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  color.needsUpdate = true;
 }

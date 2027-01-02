@@ -59,6 +59,7 @@ import {
 import { createDataCenter } from './models/datacenter';
 import {
   createStaticEnvironment,
+  syncTerrainAO,
   updateEnvironmentBackdrop,
   updateStaticEnvironment,
 } from './models/environment';
@@ -380,6 +381,7 @@ export function createFarmScene(
       updateStaticEnvironment(environment, {
         gateOpen: getGateOpenAmount(next),
       });
+      syncTerrainAO(world, environment, next.purchases);
       syncPondLife(pondLife, {
         state: next,
         events,

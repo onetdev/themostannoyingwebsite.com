@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {
   buildSurfaceMap,
+  createDefaultPurchases,
   generateIslandLayout,
   PERIMETER_FENCE_RUNS,
   TILE_PLACEMENTS,
@@ -8,7 +9,33 @@ import {
   tileRectToWorld,
 } from '#/game';
 import { createIslandGeometry } from './island';
-import { applyTerrainVertexAO } from './terrain-ao';
+import { applyTerrainVertexAO, getTerrainAOKey } from './terrain-ao';
+
+function minShadeInsideRect(
+  geometry: THREE.BufferGeometry,
+  rect: TileRect,
+): number {
+  const position = geometry.getAttribute('position');
+  const color = geometry.getAttribute('color');
+  const bounds = tileRectToWorld(rect);
+  let min = 1;
+  for (let index = 0; index < position.count; index += 1) {
+    if (position.getY(index) !== 0) {
+      continue;
+    }
+    const x = position.getX(index);
+    const z = position.getZ(index);
+    if (
+      x >= bounds.minX &&
+      x <= bounds.maxX &&
+      z >= bounds.minZ &&
+      z <= bounds.maxZ
+    ) {
+      min = Math.min(min, color.getX(index));
+    }
+  }
+  return min;
+}
 
 function shadeAt(geometry: THREE.BufferGeometry, x: number, z: number): number {
   const position = geometry.getAttribute('position');
@@ -102,5 +129,50 @@ describe('baked terrain vertex AO', () => {
     expect(color).toBeDefined();
     expect(color.count).toBe(plane.getAttribute('position').count);
     plane.dispose();
+  });
+
+  it('bakes ground AO under the chicken and cattle yards once bought', () => {
+    const purchases = createDefaultPurchases();
+    purchases['chicken-area'] = 1;
+    purchases['cattle-area'] = 1;
+
+    applyTerrainVertexAO(geometry, layout, purchases);
+
+    expect(
+      minShadeInsideRect(geometry, TILE_PLACEMENTS.chickenArea),
+    ).toBeLessThan(0.95);
+    expect(
+      minShadeInsideRect(geometry, TILE_PLACEMENTS.cattleArea),
+    ).toBeLessThan(0.95);
+  });
+
+  it('reuses the color attribute in place when re-baking', () => {
+    const purchases = createDefaultPurchases();
+    purchases.barn = 1;
+    const before = geometry.getAttribute('color');
+    applyTerrainVertexAO(geometry, layout, purchases);
+    expect(geometry.getAttribute('color')).toBe(before);
+  });
+
+  it('clears purchase-driven AO again when the purchase is removed', () => {
+    const purchases = createDefaultPurchases();
+    purchases['chicken-area'] = 1;
+    applyTerrainVertexAO(geometry, layout, purchases);
+    expect(
+      minShadeInsideRect(geometry, TILE_PLACEMENTS.chickenArea),
+    ).toBeLessThan(0.95);
+
+    applyTerrainVertexAO(geometry, layout, null);
+    expect(minShadeInsideRect(geometry, TILE_PLACEMENTS.chickenArea)).toBe(1);
+  });
+
+  it('builds a purchase signature that ignores unrelated purchase levels', () => {
+    const a = createDefaultPurchases();
+    const b = { ...a, 'chicken-area': 1 };
+    const c = { ...a, marketing: 1 };
+
+    expect(getTerrainAOKey(b)).not.toBe(getTerrainAOKey(a));
+    expect(getTerrainAOKey(c)).toBe(getTerrainAOKey(a));
+    expect(getTerrainAOKey(null)).toBe('');
   });
 });

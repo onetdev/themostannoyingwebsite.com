@@ -1,6 +1,15 @@
-import { buildSurfaceMap, generateIslandLayout } from '#/game';
+import {
+  buildSurfaceMap,
+  generateIslandLayout,
+  type IslandLayout,
+  type PurchaseLevels,
+} from '#/game';
 import type { FarmWorld } from '#/render/core/world';
 import { createPerimeterFence } from '#/render/models/fence';
+import {
+  applyTerrainVertexAO,
+  getTerrainAOKey,
+} from '#/render/world/terrain-ao';
 import { createWindUniforms } from '#/render/world/wind';
 import { addGate, type GateLeaves } from './gate';
 import { addPond } from './pond';
@@ -17,6 +26,9 @@ export { updateEnvironmentBackdrop } from './terrain';
 
 export interface StaticEnvironment {
   gate: GateLeaves;
+  layout: IslandLayout;
+  /** Purchases signature the terrain AO was last baked for. */
+  terrainAOKey: string;
 }
 
 export function createStaticEnvironment(world: FarmWorld): StaticEnvironment {
@@ -36,7 +48,25 @@ export function createStaticEnvironment(world: FarmWorld): StaticEnvironment {
   createPerimeterFence(world);
   addApronVegetation(world, layout);
   world.surfaceMap = surfaceMap;
-  return { gate };
+  return { gate, layout, terrainAOKey: getTerrainAOKey(null) };
+}
+
+/**
+ * Re-bakes the terrain vertex AO when purchase-driven occluders (buildings,
+ * yard fences, props) appear or disappear. Cheap no-op while purchases are
+ * unchanged, which is the common case every frame.
+ */
+export function syncTerrainAO(
+  world: FarmWorld,
+  environment: StaticEnvironment,
+  purchases: PurchaseLevels,
+): void {
+  const key = getTerrainAOKey(purchases);
+  if (key === environment.terrainAOKey) {
+    return;
+  }
+  environment.terrainAOKey = key;
+  applyTerrainVertexAO(world.geometries.island, environment.layout, purchases);
 }
 
 export interface StaticEnvironmentSyncOptions {
