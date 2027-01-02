@@ -280,7 +280,36 @@ function checkSceneGeometry(
       `${file}: root node "${rootName ?? ''}" != expected "${expectedRoot}"`,
     );
   }
+  checkVertexColorAO(file, scene, issues);
   return { issues, size };
+}
+
+/**
+ * Every exported mesh must carry the baked vertex-AO `COLOR_0` attribute
+ * (`render/glb/gltf.ts` enables `vertexColors` on the toon conversion when it
+ * is present). A re-export without the Blender bake pass drops it.
+ */
+function checkVertexColorAO(
+  file: string,
+  scene: THREE.Object3D,
+  issues: string[],
+): void {
+  let missing = 0;
+  let meshes = 0;
+  scene.traverse((object) => {
+    if (!(object instanceof THREE.Mesh)) {
+      return;
+    }
+    meshes += 1;
+    if (!object.geometry.getAttribute('color')) {
+      missing += 1;
+    }
+  });
+  if (meshes > 0 && missing > 0) {
+    issues.push(
+      `${file}: ${missing}/${meshes} meshes are missing baked vertex AO (COLOR_0)`,
+    );
+  }
 }
 
 export interface VerifiedModel {

@@ -57,6 +57,22 @@ describe('egg tower GLB model loader', () => {
     expect(mesh.receiveShadow).toBe(true);
   });
 
+  it('keeps baked vertex AO (vertexColors) through the toon conversion', async () => {
+    const { scene, material, mesh } = makeGltfScene();
+    // GLTFLoader enables vertexColors when the mesh carries COLOR_0.
+    material.vertexColors = true;
+    const colors = new Float32Array(24).fill(0.6);
+    mesh.geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    mockLoad.mockResolvedValue({ scene, parser: {} });
+
+    await loadGltfModel('barn-l1.glb');
+
+    const toon = mesh.material as unknown as THREE.MeshToonMaterial;
+    expect(toon).toBeInstanceOf(THREE.MeshToonMaterial);
+    expect(toon.vertexColors).toBe(true);
+    expect(mesh.geometry.getAttribute('color')).toBeDefined();
+  });
+
   it('rejects when a model is missing so callers can leave the slot empty', async () => {
     mockLoad.mockRejectedValue(new Error('missing'));
     await expect(loadGltfModel('missing.glb')).rejects.toThrow('missing');
