@@ -13,10 +13,10 @@ import {
   type PurchaseStatus,
 } from './selectors';
 
-/** One node in the purchase tree graph, already placed radially. */
+/** One node in the purchase tree graph, laid out in columns. */
 export interface PurchaseTreeNode {
   id: PurchaseId;
-  /** Requirement parent (tree parent), or null for a root track. */
+  /** Requirement parent (tree parent), or null for a root / standalone track. */
   parent: PurchaseId | null;
   /** Level currently owned (0 = unowned). */
   level: number;
@@ -25,10 +25,13 @@ export interface PurchaseTreeNode {
   nextCost: number | null;
   /** Compact state shown on the card. */
   status: NodeStatus;
-  /** Distance from the hub, in rings: roots are 1, children increment. */
-  ring: number;
-  /** Angle around the hub in radians. */
-  angle: number;
+  /**
+   * Requirement depth: 0 for roots and standalone tracks (a standalone track
+   * is also a root but has no children), children one column to the right.
+   */
+  column: number;
+  /** Row within the column, counted from the top of the graph. */
+  row: number;
   /** Card top-left position in graph space (before pan/translation). */
   x: number;
   y: number;
@@ -47,28 +50,17 @@ export interface PurchaseTreeGraph {
   edges: PurchaseTreeEdge[];
   /** Bounding box of the laid-out graph in graph space. */
   extent: { width: number; height: number };
-  /** Hub position (graph-space centre all radial edges radiate from). */
+  /** Only standalone tracks exist as their own columns; kept for loaders. */
   hub: { x: number; y: number };
 }
 
 export type NodeStatus = PurchaseStatus;
 
-/** Card footprint used by the radial layout; keep in sync with the overlay. */
-export const TREE_CARD = { width: 156, height: 68 } as const;
-/** Smallest gap kept between two card boxes and between the hub and ring 1. */
-const CARD_GAP = 12;
-const RING_START = 70;
-const HUB_PADDING = 16;
-/**
- * Every card's centre is snapped onto this grid (card + gap), so columns and
- * rows line up across rings even though the rings themselves are round.
- */
-const GRID_STEP_X = TREE_CARD.width + CARD_GAP;
-const GRID_STEP_Y = TREE_CARD.height + CARD_GAP;
-
-function snapToGrid(value: number, step: number): number {
-  return Math.round(value / step) * step;
-}
+/** Card footprint used by the column layout; keep in sync with the overlay. */
+export const TREE_CARD = { width: 176, height: 84 } as const;
+const CARD_GAP_X = 56;
+const CARD_GAP_Y = 14;
+const PADDING = 24;
 
 /** The single requirement node that parents a track, if it has one. */
 export function getRequirementsParent(id: PurchaseId): PurchaseId | null {
@@ -98,7 +90,7 @@ function collectEdges(state: GameState): PurchaseTreeEdge[] {
 
 /**
  * The first unmet requirement of a track's next level, or null when unlocked.
- * Used by the tree card and hover/action card as the gate reason.
+ * Used by the tree card and hover detail as the gate reason.
  */
 export function getUnmetRequirement(
   state: Pick<GameState, 'purchases' | 'stats' | 'loans'>,
@@ -123,33 +115,12 @@ export function getUnmetRequirement(
   return PURCHASE_DEFINITIONS[id].requires[0] ?? null;
 }
 
-/** Axis-aligned card box for a node centre at (cx, cy). */
-function boxAt(cx: number, cy: number) {
-  return {
-    minX: cx - TREE_CARD.width / 2,
-    maxX: cx + TREE_CARD.width / 2,
-    minY: cy - TREE_CARD.height / 2,
-    maxY: cy + TREE_CARD.height / 2,
-  };
-}
-
-function boxesOverlap(
-  a: ReturnType<typeof boxAt>,
-  b: ReturnType<typeof boxAt>,
-): boolean {
-  return (
-    a.minX < b.maxX + CARD_GAP &&
-    a.maxX > b.minX - CARD_GAP &&
-    a.minY < b.maxY + CARD_GAP &&
-    a.maxY > b.minY - CARD_GAP
-  );
-}
-
 /**
- * Radial tidy-tree layout with a tight collision pass: leaves share the
- * circle evenly in DFS order, parents sit at the midpoint of their subtree's
- * leaves, and each ring's radius grows to the smallest value where none of its
- * cards overlap any card placed so far. Deterministic in `PURCHASE_ORDER`.
+ * Column-based fork layout. Requirement trees grow left to right, one column
+ * per requirement depth. Leaves take consecutive rows in DFS order and a
+ * parent is centred on its children, so forks look like a tidy bracket.
+ * Tracks with no requirement edges at all (standalone items) are grouped into
+ * the leftmost column. Deterministic in `PURCHASE_ORDER`.
  */
 export function layoutPurchaseTree(state: GameState): PurchaseTreeGraph {
   const edges = collectEdges(state);
@@ -160,173 +131,115 @@ export function layoutPurchaseTree(state: GameState): PurchaseTreeGraph {
     parents.set(edge.to, [...(parents.get(edge.to) ?? []), edge.from]);
   }
 
-  const depth = new Map<PurchaseId, number>();
-  const depthOf = (id: PurchaseId, seen = new Set<PurchaseId>()): number => {
-    const cached = depth.get(id);
-    if (cached !== undefined) return cached;
-    if (seen.has(id)) return 1;
-    seen.add(id);
-    const parentList = parents.get(id) ?? [];
-    const value =
-      parentList.length === 0
-        ? 1
-        : Math.max(...parentList.map((parent) => depthOf(parent, seen))) + 1;
-    depth.set(id, value);
-    return value;
-  };
-
   const roots = PURCHASE_ORDER.filter(
     (id) => (parents.get(id) ?? []).length === 0,
   );
+  const familyRoots = roots.filter((id) => (children.get(id) ?? []).length > 0);
+  const standaloneRoots = roots.filter(
+    (id) => (children.get(id) ?? []).length === 0,
+  );
 
-  // Leaves in DFS order get equal angle slots around the circle.
-  const leafAngles: number[] = [];
-  const leafIndex = new Map<PurchaseId, number[]>();
-  const visitLeaves = (id: PurchaseId, seen: Set<PurchaseId>) => {
-    if (seen.has(id)) return;
+  // Rows are measured in leaf slots: leaves get the next free slot, a parent
+  // is centred between its first and last child.
+  const rowOf = new Map<PurchaseId, number>();
+  const columnOf = new Map<PurchaseId, number>();
+  let nextRow = 0;
+  const assign = (
+    id: PurchaseId,
+    column: number,
+    seen = new Set<PurchaseId>(),
+  ): number => {
+    if (seen.has(id)) return nextRow;
     seen.add(id);
+    columnOf.set(id, column);
     const childList = children.get(id) ?? [];
     if (childList.length === 0) {
-      leafIndex.set(id, [leafAngles.length]);
-      leafAngles.push(leafAngles.length);
-      return;
+      const row = nextRow;
+      nextRow += 1;
+      rowOf.set(id, row);
+      return row;
     }
-    const indices: number[] = [];
+    const childRows: number[] = [];
     for (const child of childList) {
-      visitLeaves(child, seen);
-      indices.push(...(leafIndex.get(child) ?? []));
+      childRows.push(assign(child, column + 1, seen));
     }
-    leafIndex.set(id, indices);
+    const row = (Math.min(...childRows) + Math.max(...childRows)) / 2;
+    rowOf.set(id, row);
+    return row;
   };
-  const seen = new Set<PurchaseId>();
-  for (const root of roots) visitLeaves(root, seen);
-  for (const id of PURCHASE_ORDER) visitLeaves(id, seen);
 
-  const totalLeaves = Math.max(1, leafAngles.length);
-  const slotAngle = (index: number) =>
-    -Math.PI / 2 + ((index + 0.5) * Math.PI * 2) / totalLeaves;
-  const angles = new Map<PurchaseId, number>();
+  for (const root of familyRoots) {
+    assign(root, 0);
+  }
+
+  // Standalone items group into the leftmost column; fork trees shift right
+  // of it when present, so both never share rows by accident.
+  const hasStandalone = standaloneRoots.length > 0;
+  const forkColumnOffset = hasStandalone ? 1 : 0;
+  const standaloneRowOf = new Map<PurchaseId, number>();
+  standaloneRoots.forEach((id, index) => {
+    standaloneRowOf.set(id, index);
+  });
+
+  const gridStepX = TREE_CARD.width + CARD_GAP_X;
+  const gridStepY = TREE_CARD.height + CARD_GAP_Y;
+
+  // Rows start as centred leaf slots; round to the grid and push down any
+  // same-column collision so every card lands on an integer grid row.
+  const columnRows = new Map<number, { id: PurchaseId; row: number }[]>();
   for (const id of PURCHASE_ORDER) {
-    const indices = leafIndex.get(id);
-    if (!indices || indices.length === 0) {
-      angles.set(id, 0);
-      continue;
-    }
-    const first = Math.min(...indices);
-    const last = Math.max(...indices);
-    // Midpoint between the first and last leaf of the subtree, wrapping at 2π.
-    const mid = (slotAngle(first) + slotAngle(last)) / 2;
-    angles.set(id, indices.length === 1 ? slotAngle(first) : mid);
+    const isStandalone = hasStandalone && standaloneRoots.includes(id);
+    const column = isStandalone
+      ? 0
+      : (columnOf.get(id) ?? 0) + forkColumnOffset;
+    const rawRow = isStandalone
+      ? (standaloneRowOf.get(id) ?? 0)
+      : (rowOf.get(id) ?? 0);
+    const list = columnRows.get(column) ?? [];
+    list.push({ id, row: Math.round(rawRow) });
+    columnRows.set(column, list);
   }
-
-  const ringOf = new Map<PurchaseId, number>();
-  for (const id of PURCHASE_ORDER) ringOf.set(id, depthOf(id));
-  const maxRing = Math.max(...ringOf.values(), 1);
-
-  // Place rings inner to outer; each node starts just outside its parent and
-  // is pushed outward only as far as needed to clear already-placed cards.
-  const placed: { id: PurchaseId; cx: number; cy: number }[] = [];
-  const radii = new Map<PurchaseId, number>();
-  const boxFor = (r: number, angle: number) =>
-    boxAt(Math.cos(angle) * r, Math.sin(angle) * r);
-  const clears = (r: number, angle: number) => {
-    const box = boxFor(r, angle);
-    return placed.every((other) => {
-      const otherBox = boxAt(other.cx, other.cy);
-      return !boxesOverlap(box, otherBox);
-    });
-  };
-  for (let ring = 1; ring <= maxRing; ring += 1) {
-    for (const id of PURCHASE_ORDER) {
-      if ((ringOf.get(id) ?? 1) !== ring) continue;
-      const angle = angles.get(id) ?? 0;
-      const parent = getRequirementsParent(id);
-      const parentRadius = parent ? (radii.get(parent) ?? RING_START) : 0;
-      let radius = Math.max(
-        RING_START,
-        parentRadius + TREE_CARD.height + CARD_GAP,
-      );
-      while (!clears(radius, angle)) radius += 2;
-      radii.set(id, radius);
-      placed.push({
-        id,
-        cx: Math.cos(angle) * radius,
-        cy: Math.sin(angle) * radius,
-      });
+  const finalRow = new Map<PurchaseId, number>();
+  for (const entries of columnRows.values()) {
+    entries.sort((a, b) => a.row - b.row);
+    let previous = -1;
+    for (const entry of entries) {
+      const row = Math.max(entry.row, previous + 1);
+      finalRow.set(entry.id, row);
+      previous = row;
     }
   }
 
-  // Snap every centre onto the card grid, then push snapped cards outward
-  // along their own radial direction until no two grid cells collide.
-  const snapped = placed.map((node) => ({
-    ...node,
-    cx: snapToGrid(node.cx, GRID_STEP_X),
-    cy: snapToGrid(node.cy, GRID_STEP_Y),
-  }));
-  const cellOf = (cx: number, cy: number) =>
-    `${Math.round(cx / GRID_STEP_X)}:${Math.round(cy / GRID_STEP_Y)}`;
-  const occupied = new Map<string, PurchaseId>();
-  for (const node of snapped) {
-    const angle = angles.get(node.id) ?? 0;
-    const dx = Math.cos(angle);
-    const dy = Math.sin(angle);
-    let cx = node.cx;
-    let cy = node.cy;
-    let guard = 0;
-    while (occupied.has(cellOf(cx, cy)) && guard < 200) {
-      cx += dx * GRID_STEP_X;
-      cy += dy * GRID_STEP_Y;
-      guard += 1;
-    }
-    occupied.set(cellOf(cx, cy), node.id);
-    node.cx = cx;
-    node.cy = cy;
-  }
-
-  // Normalise so every card sits inside positive graph space.
-  const rawNodes = PURCHASE_ORDER.map((id) => {
-    const entry = snapped.find((node) => node.id === id);
+  const nodes: PurchaseTreeNode[] = PURCHASE_ORDER.map((id) => {
+    const isStandalone = hasStandalone && standaloneRoots.includes(id);
+    const column = isStandalone
+      ? 0
+      : (columnOf.get(id) ?? 0) + forkColumnOffset;
+    const row = finalRow.get(id) ?? 0;
     return {
       id,
-      ring: ringOf.get(id) ?? 1,
-      angle: angles.get(id) ?? 0,
-      cx: entry?.cx ?? 0,
-      cy: entry?.cy ?? 0,
+      parent: getRequirementsParent(id),
+      level: state.purchases[id],
+      maxLevel: getPurchaseMaxLevel(id),
+      nextCost: hasNextLevel(state, id)
+        ? getPurchaseCost(id, state.purchases[id])
+        : null,
+      status: nodeStatus(state, id),
+      column,
+      row,
+      x: PADDING + column * gridStepX,
+      y: PADDING + row * gridStepY,
     };
   });
-  const minX =
-    Math.min(...rawNodes.map((node) => node.cx)) - TREE_CARD.width / 2;
-  const minY =
-    Math.min(...rawNodes.map((node) => node.cy)) - TREE_CARD.height / 2;
-  // Snap the shift to whole grid steps so card centres stay on the grid.
-  const shiftX = Math.ceil((-minX + HUB_PADDING) / GRID_STEP_X) * GRID_STEP_X;
-  const shiftY = Math.ceil((-minY + HUB_PADDING) / GRID_STEP_Y) * GRID_STEP_Y;
-  const nodes: PurchaseTreeNode[] = rawNodes.map((node) => ({
-    id: node.id,
-    parent: getRequirementsParent(node.id),
-    level: state.purchases[node.id],
-    maxLevel: getPurchaseMaxLevel(node.id),
-    nextCost: hasNextLevel(state, node.id)
-      ? getPurchaseCost(node.id, state.purchases[node.id])
-      : null,
-    status: nodeStatus(state, node.id),
-    ring: node.ring,
-    angle: node.angle,
-    x: node.cx - TREE_CARD.width / 2 + shiftX,
-    y: node.cy - TREE_CARD.height / 2 + shiftY,
-  }));
-  const maxX =
-    Math.max(...rawNodes.map((node) => node.cx)) + TREE_CARD.width / 2;
-  const maxY =
-    Math.max(...rawNodes.map((node) => node.cy)) + TREE_CARD.height / 2;
+
+  const maxX = Math.max(...nodes.map((n) => n.x + TREE_CARD.width));
+  const maxY = Math.max(...nodes.map((n) => n.y + TREE_CARD.height));
   return {
     nodes,
     edges,
-    extent: {
-      width: maxX - minX + HUB_PADDING * 2,
-      height: maxY - minY + HUB_PADDING * 2,
-    },
-    hub: { x: shiftX, y: shiftY },
+    extent: { width: maxX + PADDING, height: maxY + PADDING },
+    // Kept in the type for older callers; the column layout has no hub.
+    hub: { x: PADDING, y: PADDING },
   };
 }
 

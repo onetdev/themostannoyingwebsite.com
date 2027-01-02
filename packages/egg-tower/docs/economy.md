@@ -63,7 +63,7 @@ lamp and building cost/tier details live in [`buildings.md`](buildings.md).
   `+0.25/s` per second of active standing up to `2.5×`. **Any purchase fully
   covered by wallet cash completes within 3 seconds**
   (`economyConfig.purchaseBank.maxCompleteSeconds`).
-- Partially banked pads can be refunded from the Purchase tree action card —
+- Partially banked pads can be refunded from the Purchase tree card —
   the banked cash returns to the wallet and the pad resets.
 - The bank completes the purchase automatically when it reaches the cost.
 - The Purchase tree and Employees drawers also expose buy buttons that pay the

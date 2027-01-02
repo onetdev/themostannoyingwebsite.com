@@ -34,12 +34,13 @@ controls:
   at the max block size. Manual pause also shows a centred `PAUSED` pill. Game
   over stops the tick loop, closes drawers and shows the days survived with a
   Start over button.
-- **Purchase tree overlay:** a full-frame radial graph between the HUD bars.
-  Cards are compact (icon, title, next cost, `Lv n / max` on three lines);
-  dragging the background pans the canvas. Hover shows the description and the
-  unmet gate; clicking selects a node and opens an action card with buy/refund.
-  Opening the tree pauses the clock and closing restores the previous pause
-  intent. It replaces the old Buildings drawer; lamp posts stay map-pad only.
+- **Purchase tree overlay:** a full-frame column-based fork graph between the
+  HUD bars. Cards are compact (icon, title, `Lv n / max`, and an inline buy
+  button showing the next cost, or the gate reason when locked). Dragging the
+  background pans; wheel, pinch and the side slider zoom. Hover shows the
+  description, the unmet gate and highlights the ancestor connectors. Opening
+  the tree pauses the clock and closing restores the previous pause intent. It
+  replaces the old Buildings drawer; lamp posts stay map-pad only.
 - The frame follows the window aspect ratio clamped between 4:5 (portrait
   phones) and 16:9 (ultrawide), fitted to content width and visible viewport
   height below the frame's offset. Browser fullscreen fills the viewport

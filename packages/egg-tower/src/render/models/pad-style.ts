@@ -34,7 +34,7 @@ import {
   type AUTOMATION_ORDER,
   automationIdForStationId,
 } from '#/game/progression';
-import { PURCHASE_DEFINITIONS, type PurchaseId } from '#/game/purchases';
+import { PURCHASE_DEFINITIONS } from '#/game/purchases';
 
 export type PadTone = 'upgrade' | 'build' | 'storage' | 'crew' | 'action';
 

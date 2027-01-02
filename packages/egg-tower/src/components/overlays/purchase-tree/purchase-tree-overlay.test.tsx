@@ -79,7 +79,7 @@ describe('PurchaseTreeOverlay', () => {
     expect(screen.queryByTestId('egg-tower-tree-hover-barn')).toBeNull();
   });
 
-  it('opens an action card on click and buys through the station path', () => {
+  it('buys straight from the card button through the station path', () => {
     const onBuyStation = jest.fn();
     renderTree(
       {
@@ -89,18 +89,54 @@ describe('PurchaseTreeOverlay', () => {
       },
       { onBuyStation },
     );
-    fireEvent.click(screen.getByTestId('egg-tower-tree-node-kitchen'));
-    expect(screen.getByTestId('egg-tower-tree-action')).toBeInTheDocument();
+    // No sidebar: the card itself carries the buy button with its cost.
+    expect(screen.queryByTestId('egg-tower-tree-action')).toBeNull();
+    const kitchen = screen.getByTestId('egg-tower-tree-node-kitchen');
+    expect(kitchen).toHaveTextContent('purchases.buy');
     fireEvent.click(screen.getByTestId('egg-tower-tree-buy-kitchen'));
     expect(onBuyStation).toHaveBeenCalledWith('upgrade-kitchen');
   });
 
+  it('connects parent and child with an orthogonal fork connector', () => {
+    renderTree(createInitialState());
+    const edge = screen.getByTestId('egg-tower-tree-edge-barn-kitchen');
+    const d = edge.getAttribute('d') ?? '';
+    // Horizontal-vertical-horizontal path with a single 90° shoulder.
+    expect(d).toMatch(/^M [\d.]+ [\d.]+ H [\d.]+ V [\d.]+ H [\d.]+$/);
+  });
+
+  it('shows the gate reason instead of a buy button on locked cards', () => {
+    renderTree(createInitialState());
+    // Kitchen is locked behind the barn.
+    expect(screen.queryByTestId('egg-tower-tree-buy-kitchen')).toBeNull();
+    expect(
+      screen.getByTestId('egg-tower-tree-state-kitchen'),
+    ).toHaveTextContent('purchases.requires.barn');
+  });
+
+  it('marks maxed cards without a buy button', () => {
+    renderTree(purchases(createInitialState(), { silo: 3 }));
+    expect(screen.queryByTestId('egg-tower-tree-buy-silo')).toBeNull();
+    expect(screen.getByTestId('egg-tower-tree-state-silo')).toHaveTextContent(
+      'purchases.tree.maxed',
+    );
+  });
+
   it('renders title, cost and level on separate lines', () => {
     renderTree(createInitialState());
-    for (const part of ['title', 'cost', 'level']) {
-      const el = screen.getByTestId(`egg-tower-tree-${part}-silo`);
-      expect(el).toBeInTheDocument();
-    }
+    const siloCard = screen.getByTestId('egg-tower-tree-node-silo');
+    expect(screen.getByTestId('egg-tower-tree-title-silo')).toBeInTheDocument();
+    expect(screen.getByTestId('egg-tower-tree-level-silo')).toBeInTheDocument();
+    // Buyable cards carry the cost on their buy button.
+    expect(screen.getByTestId('egg-tower-tree-buy-silo')).toHaveTextContent(
+      'purchases.buy',
+    );
+    expect(siloCard.textContent).toContain('$27.00');
+    // Locked cards show the cost line next to the level instead.
+    expect(
+      screen.getByTestId('egg-tower-tree-cost-kitchen'),
+    ).toBeInTheDocument();
+
     // Every card shows a level line, including single-level tracks.
     expect(screen.getByTestId('egg-tower-tree-level-barn')).toHaveTextContent(
       'purchases.tree.level:{"level":0,"max":1}',
@@ -127,7 +163,7 @@ describe('PurchaseTreeOverlay', () => {
     ).toHaveTextContent('purchases.requiresStat');
   });
 
-  it('pans the canvas by dragging the background without selecting a node', () => {
+  it('pans the canvas by dragging the background without triggering a purchase', () => {
     renderTree(createInitialState());
     const canvas = screen.getByTestId('egg-tower-tree-canvas');
     const viewport = screen.getByTestId('egg-tower-tree-node-barn')
@@ -140,7 +176,6 @@ describe('PurchaseTreeOverlay', () => {
     pointer('pointermove', { clientX: 160, clientY: 140 });
     pointer('pointerup', { clientX: 160, clientY: 140 });
     expect(viewport.style.transform).not.toBe(before);
-    expect(screen.queryByTestId('egg-tower-tree-action')).toBeNull();
   });
 
   it('starts at the fit scale on the first open and remembers later zoom', () => {

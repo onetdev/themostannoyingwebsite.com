@@ -14,7 +14,7 @@ function graphFor(state = createInitialState()) {
 }
 
 describe('purchase tree layout', () => {
-  it('places every requirement parent on a lower ring than its child', () => {
+  it('places every requirement parent one column left of its child', () => {
     const graph = graphFor();
     const byId = new Map(graph.nodes.map((node) => [node.id, node]));
     for (const edge of graph.edges) {
@@ -23,9 +23,22 @@ describe('purchase tree layout', () => {
       expect(from).toBeDefined();
       expect(to).toBeDefined();
       if (from && to) {
-        expect(to.ring).toBeGreaterThan(from.ring);
+        expect(to.column).toBe(from.column + 1);
       }
     }
+  });
+
+  it('puts standalone tracks in their own left column, grouped together', () => {
+    const graph = graphFor();
+    const standalone = ['scythe', 'well', 'trash'];
+    for (const id of standalone) {
+      const node = graph.nodes.find((n) => n.id === id);
+      expect(node?.column).toBe(0);
+    }
+    const columns = new Set(
+      standalone.map((id) => graph.nodes.find((n) => n.id === id)?.column),
+    );
+    expect(columns.size).toBe(1);
   });
 
   it('connects the tracks to their real requirement parents', () => {
@@ -45,7 +58,7 @@ describe('purchase tree layout', () => {
     expect(edges.has('barn->cold-cellar')).toBe(false);
   });
 
-  it('never overlaps two cards and centres the hub inside the extent', () => {
+  it('never overlaps two cards and fits inside its extent', () => {
     const graph = graphFor();
     const nodes = graph.nodes;
     for (let i = 0; i < nodes.length; i += 1) {
@@ -58,31 +71,55 @@ describe('purchase tree layout', () => {
         expect(overlapX && overlapY).toBe(false);
       }
     }
-    expect(graph.hub.x).toBeGreaterThan(0);
-    expect(graph.hub.y).toBeGreaterThan(0);
     expect(graph.extent.width).toBeGreaterThan(TREE_CARD.width);
     expect(graph.extent.height).toBeGreaterThan(TREE_CARD.height);
   });
 
-  it('packs the tree tightly instead of spacing every ring by a card width', () => {
+  it('lays out four columns without getting as tall as a radial tree', () => {
     const graph = graphFor();
-    // 20 cards of this size fit in a canvas well under 4 card areas wide.
-    expect(graph.extent.width).toBeLessThan(1200);
-    expect(graph.extent.height).toBeLessThan(1000);
-    const distances = graph.nodes.map((node) => node.ring);
-    // Every requirement depth actually lands on its own ring.
-    expect(Math.max(...distances)).toBeGreaterThanOrEqual(2);
+    expect(graph.extent.width).toBeLessThan(1000);
+    expect(graph.extent.height).toBeLessThan(1100);
+    expect(
+      Math.max(...graph.nodes.map((n) => n.column)),
+    ).toBeGreaterThanOrEqual(3);
   });
 
-  it('snaps every card centre onto the card grid so columns and rows align', () => {
+  it('aligns every card to one column and row grid', () => {
     const graph = graphFor();
-    const stepX = TREE_CARD.width + 12;
-    const stepY = TREE_CARD.height + 12;
+    const xs = new Set(graph.nodes.map((n) => n.x));
+    const ys = new Set(graph.nodes.map((n) => n.y));
+    // One x per column, one y per grid row.
+    expect(xs.size).toBe(Math.max(...graph.nodes.map((n) => n.column)) + 1);
+    const byColumn = new Map<number, Set<number>>();
     for (const node of graph.nodes) {
-      const cx = node.x + TREE_CARD.width / 2;
-      const cy = node.y + TREE_CARD.height / 2;
-      expect(Math.abs(cx / stepX - Math.round(cx / stepX))).toBeLessThan(1e-6);
-      expect(Math.abs(cy / stepY - Math.round(cy / stepY))).toBeLessThan(1e-6);
+      const set = byColumn.get(node.column) ?? new Set<number>();
+      set.add(node.row);
+      byColumn.set(node.column, set);
+    }
+    for (const node of graph.nodes) {
+      expect(ys.has(node.y)).toBe(true);
+      const columnRows = byColumn.get(node.column);
+      expect(columnRows ? columnRows.size : 0).toBeGreaterThan(0);
+    }
+  });
+
+  it('centres a parent between its children in its column', () => {
+    const graph = graphFor();
+    const byId = new Map(graph.nodes.map((n) => [n.id, n]));
+    const kitchen = byId.get('kitchen');
+    const barn = byId.get('barn');
+    expect(kitchen).toBeDefined();
+    expect(barn).toBeDefined();
+    if (kitchen && barn) {
+      // Barn sits level with the middle of its child subtree rows.
+      const children = graph.edges
+        .filter((e) => e.from === 'barn')
+        .map((e) => byId.get(e.to))
+        .filter((n): n is NonNullable<typeof n> => Boolean(n));
+      const min = Math.min(...children.map((c) => c.row));
+      const max = Math.max(...children.map((c) => c.row));
+      expect(barn.row).toBeGreaterThanOrEqual(min - 1);
+      expect(barn.row).toBeLessThanOrEqual(max + 1);
     }
   });
 

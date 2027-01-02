@@ -38,14 +38,16 @@ saves accept only the exact `saveVersion` and otherwise reset.
   (`pad(level)`). Repeatables outside the registry (cows, hens, lamps,
   marketing, request-truck) and hires keep their existing pads. Locked pads are
   shown on the map with `locked: true` instead of being hidden.
-- **Radial purchase tree overlay replaces the Buildings drawer**: edges are
+- **Column purchase tree overlay replaces the Buildings drawer**: edges are
   the registry `requires` edges only (no hand-maintained display parent), so
   the graph shows what actually gates a purchase (data center ← barn, cold
-  cellar ← cattle area, duck/fish ← pier, harvester ← silo). Roots land on the
-  inner ring, children one ring further out. Cards stay compact: icon, title,
-  next cost and `Lv n / max` on three lines; hover shows the description and
-  the unmet gate; a click opens the action card with buy/refund. The canvas is
-  panned by dragging the background. The overlay fills the frame between the
+  cellar ← cattle area, duck/fish ← pier, harvester ← silo). Fork trees grow
+  left to right in columns (parent centred on its children, 90° shoulder
+  connectors); standalone tracks group in the leftmost column. Cards carry
+  their own buy button with the next cost (or the gate reason when locked) and
+  the level; hover shows the description, the gate and lights the ancestor
+  connectors. The canvas is panned by dragging and zoomed with wheel, pinch or
+  the side slider (scale remembered, first open fitted). The overlay fills the frame between the
   HUD bars and pauses the clock while open (closing restores the previous pause
   intent). The Buildings drawer and its hand-written cards are removed; lamps
   stay map-pad only.

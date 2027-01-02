@@ -16,7 +16,6 @@ import type { PurchaseTreeGraph } from '#/game';
 import {
   type GameState,
   getPurchaseCost,
-  getPurchaseMaxLevel,
   getUnmetRequirement,
   hasNextLevel,
   isPurchaseUnlocked,
@@ -78,125 +77,84 @@ function gateLabel(
   return '';
 }
 
-type Side = 'left' | 'right' | 'top' | 'bottom';
-
-/** Midpoint of a card's side in graph space. */
-function sideAnchor(
-  node: PurchaseTreeNode,
-  side: Side,
-): { x: number; y: number } {
-  switch (side) {
-    case 'left':
-      return { x: node.x, y: node.y + NODE_H / 2 };
-    case 'right':
-      return { x: node.x + NODE_W, y: node.y + NODE_H / 2 };
-    case 'top':
-      return { x: node.x + NODE_W / 2, y: node.y };
-    case 'bottom':
-      return { x: node.x + NODE_W / 2, y: node.y + NODE_H };
-  }
-}
-
-const OPPOSITE: Record<Side, Side> = {
-  left: 'right',
-  right: 'left',
-  top: 'bottom',
-  bottom: 'top',
-};
-
 /**
- * Orthogonal connector between two cards. The layout is radial, but the line
- * itself is straight segments with at most one 90° shoulder: pick the parent
- * side facing the child, step out a little, cross the gap, and enter the
- * child on the side facing the parent.
+ * Fork connector for the column layout: leave the parent's right edge, run to
+ * the midpoint of the column gap, step vertically, then enter the child's
+ * left edge. Straight segments with a single 90° shoulder.
  */
 function edgePath(from: PurchaseTreeNode, to: PurchaseTreeNode): string {
-  const dx = to.x - from.x;
-  const dy = to.y - from.y;
-  // Exit horizontally when the child is mostly to the side, vertically when
-  // it is mostly above/below.
-  const horizontal = Math.abs(dx) >= Math.abs(dy);
-  const fromSide: Side = horizontal
-    ? dx >= 0
-      ? 'right'
-      : 'left'
-    : dy >= 0
-      ? 'bottom'
-      : 'top';
-  const toSide = OPPOSITE[fromSide];
-  const a = sideAnchor(from, fromSide);
-  const b = sideAnchor(to, toSide);
-  const stub = 10;
-  if (fromSide === 'left' || fromSide === 'right') {
-    const dir = fromSide === 'right' ? 1 : -1;
-    const midX = (a.x + dir * stub + b.x) / 2;
-    return `M ${a.x} ${a.y} L ${midX} ${a.y} L ${midX} ${b.y} L ${b.x} ${b.y}`;
-  }
-  const dir = fromSide === 'bottom' ? 1 : -1;
-  const midY = (a.y + dir * stub + b.y) / 2;
-  return `M ${a.x} ${a.y} L ${a.x} ${midY} L ${b.x} ${midY} L ${b.x} ${b.y}`;
+  const x1 = from.x + NODE_W;
+  const y1 = from.y + NODE_H / 2;
+  const x2 = to.x;
+  const y2 = to.y + NODE_H / 2;
+  const midX = (x1 + x2) / 2;
+  return `M ${x1} ${y1} H ${midX} V ${y2} H ${x2}`;
 }
 
 /**
- * Compact card: icon column on the left; title, cost and level stacked in
- * three lines so nothing truncates. Status is carried by border/background and
- * the lock glyph.
+ * Card for one purchase track: icon, title, cost-line (buy button with the
+ * next price) and level, stacked so nothing truncates. The button buys
+ * straight through the same station path as the world pads.
  */
 function TreeCard({
+  state,
   node,
-  isSelected,
-  onSelect,
+  onBuyStation,
+  onRefundPad,
   onHover,
 }: {
+  state: GameState;
   node: PurchaseTreeNode;
-  isSelected: boolean;
-  onSelect: (id: PurchaseId) => void;
+  onBuyStation?: (id: string) => void;
+  onRefundPad?: (id: string) => void;
   onHover: (id: PurchaseId | null) => void;
 }) {
   const t = useTranslations();
   const def = PURCHASE_DEFINITIONS[node.id];
+  const cost = getPurchaseCost(node.id, node.level);
+  const stationId = purchaseStationIdFor(node.id, node.level);
+  const bank = state.purchaseBanks[node.id] ?? 0;
+  const unlocked = isPurchaseUnlocked(state, node.id);
+  const hasNext = hasNextLevel(state, node.id);
+  const remaining = Math.max(0, (cost ?? 0) - bank);
+  const affordable = cost !== null && state.coins + 0.005 >= remaining;
+  const buyLabel =
+    node.status === 'maxed'
+      ? t('purchases.tree.maxed')
+      : !hasNext
+        ? t('purchases.tree.maxed')
+        : !unlocked
+          ? gateLabel(state, node.id, t)
+          : t('purchases.buy', {
+              cost: formatCurrency(cost ?? 0),
+            });
   return (
-    <button
-      type="button"
-      onClick={() => onSelect(node.id)}
+    <fieldset
+      aria-label={t(`purchases.${node.id}.title` as never)}
+      data-testid={`egg-tower-tree-node-${node.id}`}
+      data-status={node.status}
       onMouseEnter={() => onHover(node.id)}
       onMouseLeave={() => onHover(null)}
       onPointerDown={(event) => event.stopPropagation()}
-      data-testid={`egg-tower-tree-node-${node.id}`}
-      data-status={node.status}
-      aria-pressed={isSelected}
-      className={`absolute flex items-start gap-2 rounded-lg border px-2 py-1.5 text-left shadow-sm transition-colors ${STATUS_RING[node.status]} ${
-        isSelected ? 'ring-primary ring-2' : ''
-      }`}
+      className={`m-0 flex flex-col gap-1 rounded-lg border px-2 py-1.5 text-left shadow-sm transition-colors ${STATUS_RING[node.status]}`}
       style={{ left: node.x, top: node.y, width: NODE_W, height: NODE_H }}
     >
-      <span className="bg-background/70 mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md">
-        <FontAwesomeIcon
-          icon={PAD_ICONS[def.icon as keyof typeof PAD_ICONS]}
-          aria-hidden
-          className="size-3.5"
-        />
-      </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5 leading-tight">
+      <div className="flex min-w-0 items-center gap-2">
+        <span className="bg-background/70 flex size-6 shrink-0 items-center justify-center rounded-md">
+          <FontAwesomeIcon
+            icon={PAD_ICONS[def.icon as keyof typeof PAD_ICONS]}
+            aria-hidden
+            className="size-3"
+          />
+        </span>
         <span
-          className="line-clamp-2 text-[11px] font-medium"
+          className="line-clamp-2 min-w-0 flex-1 text-[11px] leading-tight font-medium"
           data-testid={`egg-tower-tree-title-${node.id}`}
         >
           {t(`purchases.${node.id}.title` as never)}
         </span>
-        <span
-          className="text-muted-foreground flex items-center gap-1 text-[10px] tabular-nums"
-          data-testid={`egg-tower-tree-cost-${node.id}`}
-        >
-          {node.status === 'maxed'
-            ? t('purchases.tree.maxed')
-            : node.nextCost !== null
-              ? formatCurrency(node.nextCost)
-              : null}
-          {node.status === 'locked' ? (
-            <Icon icon="lock" aria-hidden className="size-2.5" />
-          ) : null}
-        </span>
+      </div>
+      <div className="flex items-center justify-between gap-1">
         <span
           className="text-muted-foreground text-[10px] tabular-nums"
           data-testid={`egg-tower-tree-level-${node.id}`}
@@ -206,8 +164,56 @@ function TreeCard({
             max: node.maxLevel,
           })}
         </span>
-      </span>
-    </button>
+        {hasNext && unlocked ? null : (
+          <span
+            className="text-muted-foreground flex items-center gap-1 text-[10px] tabular-nums"
+            data-testid={`egg-tower-tree-cost-${node.id}`}
+          >
+            {node.status === 'locked' ? (
+              <Icon icon="lock" aria-hidden className="size-2.5" />
+            ) : null}
+            {node.nextCost !== null ? formatCurrency(node.nextCost) : null}
+          </span>
+        )}
+      </div>
+      {hasNext && unlocked ? (
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            disabled={!affordable || !onBuyStation}
+            onClick={(event) => {
+              event.stopPropagation();
+              onBuyStation?.(stationId);
+            }}
+            data-testid={`egg-tower-tree-buy-${node.id}`}
+            className="bg-primary text-primary-foreground flex-1 rounded-md px-1.5 py-0.5 text-[10px] font-medium disabled:opacity-50"
+          >
+            {buyLabel}
+          </button>
+          {bank > 0 && onRefundPad ? (
+            <button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                onRefundPad(node.id);
+              }}
+              data-testid={`egg-tower-tree-refund-${node.id}`}
+              title={t('purchases.refund')}
+              className="text-muted-foreground hover:text-foreground shrink-0 text-[10px] underline"
+            >
+              {t('purchases.refund')}
+            </button>
+          ) : null}
+        </div>
+      ) : (
+        <span
+          className={`line-clamp-1 text-[10px] ${!unlocked ? 'text-destructive' : 'text-muted-foreground'}`}
+          data-testid={`egg-tower-tree-state-${node.id}`}
+        >
+          {buyLabel}
+        </span>
+      )}
+    </fieldset>
   );
 }
 
@@ -286,9 +292,10 @@ function zoomAt(
 }
 
 /**
- * Full-frame radial purchase tree: the game area between the HUD bars, panned
- * by dragging and zoomed with the wheel, pinch or the side slider. Cards stay
- * compact; hover reveals details and a click opens the next-level action card.
+ * Full-frame column-based purchase tree: the game area between the HUD bars,
+ * panned by dragging and zoomed with the wheel, pinch or the side slider.
+ * Cards carry their own buy button; hover reveals the description and the
+ * unmet gate, and hovering lights the ancestor connectors.
  */
 export function PurchaseTreeOverlay({
   state,
@@ -309,7 +316,6 @@ export function PurchaseTreeOverlay({
     offset: { x: 0, y: 0 },
   });
   const [isReady, setIsReady] = useState(false);
-  const [selected, setSelected] = useState<PurchaseId | null>(null);
   const [hovered, setHovered] = useState<PurchaseId | null>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
@@ -485,12 +491,11 @@ export function PurchaseTreeOverlay({
     setView({ scale, offset: centreOffset(canvas, graph, scale) });
   }, [graph]);
 
-  const selectedNode = selected ? byId.get(selected) : undefined;
   const hoveredNode = hovered ? byId.get(hovered) : undefined;
-  // Connector path from the hovered/selected node up through every ancestor
+  // Connector path from the hovered node up through every ancestor
   // requirement edge, so hovering lights the lineage instead of one line.
   const lineage = useMemo(() => {
-    const active = hovered ?? selected;
+    const active = hovered;
     const edges = new Set<string>();
     if (!active) return edges;
     const visited = new Set<PurchaseId>();
@@ -503,7 +508,7 @@ export function PurchaseTreeOverlay({
       current = parent;
     }
     return edges;
-  }, [hovered, selected, byId]);
+  }, [hovered, byId]);
 
   return (
     <div
@@ -584,13 +589,14 @@ export function PurchaseTreeOverlay({
                 {graph.nodes.map((node) => (
                   <TreeCard
                     key={node.id}
+                    state={state}
                     node={node}
-                    isSelected={selected === node.id}
-                    onSelect={setSelected}
+                    onBuyStation={onBuyStation}
+                    onRefundPad={onRefundPad}
                     onHover={setHovered}
                   />
                 ))}
-                {hoveredNode && hoveredNode.id !== selected ? (
+                {hoveredNode ? (
                   <HoverDetail state={state} node={hoveredNode} />
                 ) : null}
               </div>
@@ -610,15 +616,6 @@ export function PurchaseTreeOverlay({
             />
           </div>
         </div>
-        {selectedNode ? (
-          <TreeActionCard
-            state={state}
-            node={selectedNode}
-            onBuyStation={onBuyStation}
-            onRefundPad={onRefundPad}
-            onClose={() => setSelected(null)}
-          />
-        ) : null}
       </div>
     </div>
   );
@@ -691,97 +688,5 @@ function TreeZoomControl({
         <Icon icon="expand" aria-hidden className="size-3" />
       </button>
     </div>
-  );
-}
-
-/** Floating action card for the selected node (docked right on wide frames). */
-function TreeActionCard({
-  state,
-  node,
-  onBuyStation,
-  onRefundPad,
-  onClose,
-}: {
-  state: GameState;
-  node: PurchaseTreeNode;
-  onBuyStation?: (id: string) => void;
-  onRefundPad?: (id: string) => void;
-  onClose: () => void;
-}) {
-  const t = useTranslations();
-  const cost = getPurchaseCost(node.id, node.level);
-  const stationId = purchaseStationIdFor(node.id, node.level);
-  const unlocked = isPurchaseUnlocked(state, node.id);
-  const bank = state.purchaseBanks[node.id] ?? 0;
-  const hasNext = hasNextLevel(state, node.id);
-  const affordable =
-    cost !== null && state.coins + 0.005 >= Math.max(0, cost - bank);
-  return (
-    <aside
-      data-testid="egg-tower-tree-action"
-      className="bg-background flex w-48 shrink-0 flex-col gap-2 overflow-y-auto border-l p-3 text-[11px]"
-    >
-      <div className="flex items-start justify-between gap-2">
-        <span className="font-semibold">
-          {t(`purchases.${node.id}.title` as never)}
-        </span>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label={t('purchases.tree.close')}
-          className="text-muted-foreground hover:text-foreground"
-        >
-          <Icon icon="close" aria-hidden className="size-3" />
-        </button>
-      </div>
-      <p className="text-muted-foreground">
-        {t(`purchases.${node.id}.description` as never)}
-      </p>
-      <p className="text-muted-foreground">
-        {t('purchases.tree.level', {
-          level: node.level,
-          max: getPurchaseMaxLevel(node.id),
-        })}
-      </p>
-      {!hasNext ? (
-        <span className="font-medium">{t('upgrades.maxed')}</span>
-      ) : !unlocked ? (
-        <span className="text-destructive">{gateLabel(state, node.id, t)}</span>
-      ) : (
-        <>
-          {cost !== null ? (
-            <span className="tabular-nums">{formatCurrency(cost)}</span>
-          ) : null}
-          {bank > 0 ? (
-            <span className="text-muted-foreground tabular-nums">
-              {t('purchases.tree.banked', {
-                amount: formatCurrency(bank),
-              })}
-            </span>
-          ) : null}
-          <button
-            type="button"
-            disabled={!affordable || !onBuyStation}
-            onClick={() => onBuyStation?.(stationId)}
-            data-testid={`egg-tower-tree-buy-${node.id}`}
-            className="bg-primary text-primary-foreground rounded-md px-2 py-1 text-[11px] font-medium disabled:opacity-50"
-          >
-            {t('purchases.buy', {
-              cost: formatCurrency(cost ?? 0),
-            })}
-          </button>
-          {bank > 0 && onRefundPad ? (
-            <button
-              type="button"
-              onClick={() => onRefundPad(node.id)}
-              data-testid={`egg-tower-tree-refund-${node.id}`}
-              className="text-muted-foreground hover:text-foreground text-[10px] underline"
-            >
-              {t('purchases.refund')}
-            </button>
-          ) : null}
-        </>
-      )}
-    </aside>
   );
 }
