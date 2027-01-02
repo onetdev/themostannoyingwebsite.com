@@ -185,6 +185,29 @@ packages/egg-tower/
   `public/` before dev and build: the web app via
   `build:egg-tower-assets`, the Vite harness via `assets:copy`. Nothing is
   served from the package at runtime.
+- Baked vertex ambient occlusion: every authored GLB carries a per-vertex AO
+  pass in `COLOR_0`, baked in Blender by `scripts/egg-tower-model-export/
+  blender/vertex_ao.py` during `models:export` (`export_models.py`). Cycles AO
+  (`world.light_settings.distance` 1.5, 24 samples) is written into a
+  `POINT`-domain `Color` attribute, remapped `[0,1] → [floor,1]` (floor 0.55)
+  and exported as the active vertex color. Shared mesh datablocks are baked
+  per instance at each object's own transform and averaged back into the
+  shared mesh, so GLB mesh reuse (and size) stays intact; `kitchenFire`,
+  `datacenterGlassLit` and `datacenterAntenna` stay flat `1.0`. A temporary
+  ground plane at z=0 gives walls/posts/feet grounded contact darkening, and
+  meshes with authored vertex colors (wheat gradients) have AO multiplied in.
+  The runtime keeps `vertexColors` through the toon conversion. Procedural
+  meshes reuse the same `color` path: `render/core/vertex-ao.ts` bakes a
+  height-ramp AO into the shared unit geometries and `render/world/terrain-ao.ts`
+  darkens terrain vertices next to the always-present perimeter fence, stand,
+  hedge and apron plants plus purchase-driven occluders (buildings, yard
+  fences, props). The scene calls `syncTerrainAO` each tick; it compares a
+  purchase signature and re-bakes in place only when a building or yard is
+  built/removed, so locked plots stay clean and built ones gain contact AO;
+  wheat plant geometry gets a base ramp. The shared palette materials have
+  `vertexColors: true`, so non-colored geometries must call
+  `ensureVertexColor`. `models:export --no-ao` exports without baking;
+  `verify:egg-tower-models` fails when any mesh lacks `COLOR_0`.
 - `render/glb/gltf.ts` wraps `GLTFLoader`: caches prototypes, converts glTF
   `MeshStandardMaterial` to banded `MeshToonMaterial`, and hands out cloned
   instances with reference-counted disposal.
@@ -220,12 +243,13 @@ packages/egg-tower/
 - Commands (from `packages/egg-tower`, or via
   `pnpm --filter @maw/egg-tower run <script>`): `models:seed` bootstraps a new
   `models.blend` from the shipped GLBs and refuses to replace an existing master
-  unless `--force` is passed explicitly; `models:export` exports every scene.
-  Both require the external `blender` binary on `PATH`. `verify:egg-tower-models`
+  unless `--force` is passed explicitly; `models:export` exports every scene
+  and bakes vertex AO into each GLB (pass `--no-ao` to skip the bake). Both
+  require the external `blender` binary on `PATH`. `verify:egg-tower-models`
   checks bounds, base/centering, root node, runtime node names, retired node
-  prefixes and material names. That verifier also runs as a pure-Node Jest test
-  without Blender. The scripts' Blender Python lives under
-  `scripts/egg-tower-model-export/blender/`.
+  prefixes, material names and the baked `COLOR_0` attribute. That verifier
+  also runs as a pure-Node Jest test without Blender. The scripts' Blender
+  Python lives under `scripts/egg-tower-model-export/blender/`.
 - New content (pier, bushes, cat, feeder, etc.) needs its render/model entries
   added or mapped to existing GLBs.
 

@@ -4,6 +4,7 @@ import { renderConfig, worldConfig } from '#/config';
 import { createIslandGeometry } from '#/render/world/island';
 import { createGableGeometry } from './geometry';
 import { createMaterials, type Materials } from './materials';
+import { applyHeightVertexAO, ensureVertexColor } from './vertex-ao';
 
 /**
  * Shared render world for the farm: one three.js scene with cached primitives
@@ -46,12 +47,18 @@ export type Geometry =
   | FarmWorld['geometries']['island'];
 
 // Unit geometries keep every builder's position/scale numbers consistent.
+// Each one carries a height-ramp vertex-AO attribute (soft underside / ground
+// contact darkening) that the vertex-color toon materials multiply in.
 function createBoxGeometry(): THREE.BufferGeometry {
-  return new THREE.BoxGeometry(1, 1, 1);
+  const geometry = new THREE.BoxGeometry(1, 1, 1);
+  applyHeightVertexAO(geometry);
+  return geometry;
 }
 
 function createSphereGeometry(): THREE.BufferGeometry {
-  return new THREE.SphereGeometry(0.5, 10, 7);
+  const geometry = new THREE.SphereGeometry(0.5, 10, 7);
+  applyHeightVertexAO(geometry);
+  return geometry;
 }
 
 function createCylinderGeometry(
@@ -60,20 +67,32 @@ function createCylinderGeometry(
   height: number,
   radialSegments: number,
 ): THREE.BufferGeometry {
-  return new THREE.CylinderGeometry(
+  const geometry = new THREE.CylinderGeometry(
     radiusTop,
     radiusBottom,
     height,
     radialSegments,
   );
+  applyHeightVertexAO(geometry);
+  return geometry;
+}
+
+function createSharedGableGeometry(): THREE.BufferGeometry {
+  const geometry = createGableGeometry();
+  applyHeightVertexAO(geometry);
+  return geometry;
 }
 
 function createGroundGeometry(): THREE.BufferGeometry {
-  // PlaneGeometry lies in XY; builders rotate ground patches down onto XZ.
-  return new THREE.PlaneGeometry(
+  // PlaneGeometry lies in XY; builders rotate ground patches down onto XZ, so
+  // a Y height ramp would print across the ground instead of up it. Keep it
+  // flat white and let the terrain material carry its own baked AO.
+  const geometry = new THREE.PlaneGeometry(
     renderConfig.world.groundWidth,
     renderConfig.world.groundDepth,
   );
+  ensureVertexColor(geometry);
+  return geometry;
 }
 
 /**
@@ -90,7 +109,7 @@ export function createFarmWorld(
     box: createBoxGeometry(),
     sphere: createSphereGeometry(),
     cylinder: createCylinderGeometry(0.5, 0.5, 1, 10),
-    gable: createGableGeometry(),
+    gable: createSharedGableGeometry(),
     ground: createGroundGeometry(),
     // Merged terrain mesh built from the seed-driven surface matrix (one draw
     // call, no per-cell objects).

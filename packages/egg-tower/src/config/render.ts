@@ -2,7 +2,7 @@ export const renderConfig = {
   glb: {
     basePath: '/assets/egg-tower/models',
     /** Cache-busting revision appended to every GLB URL; bump on re-export. */
-    version: '14',
+    version: '15',
   },
   camera: {
     /** Isometric elevation: classic 2:1 diamond (`atan(1/√2)` ≈ 35.264°). */

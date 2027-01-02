@@ -124,6 +124,10 @@ function createToonMaterial(color: string, name?: string): ToonMaterial {
     color,
     gradientMap,
     name,
+    // Every shared procedural geometry carries a baked `color` attribute
+    // (vertex AO / authored vertex tints); `vertexColors` multiplies it into
+    // the diffuse color.
+    vertexColors: true,
   });
 }
 

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { applyHeightVertexAO } from '#/render/core/vertex-ao';
 
 const STALK_COLOR = '#7f9b3f';
 const STALK_BASE = '#6b8734';
@@ -471,5 +472,6 @@ export function createWheatPlantGeometry(): THREE.BufferGeometry {
   if (!merged) {
     throw new Error('failed to build wheat plant geometry');
   }
+  applyHeightVertexAO(merged, { floor: 0.55, from: 0, to: 0.55 });
   return merged;
 }

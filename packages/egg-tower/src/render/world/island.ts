@@ -2,11 +2,14 @@ import * as THREE from 'three';
 import { renderConfig } from '#/config';
 import {
   buildSurfaceMap,
+  generateIslandLayout,
+  type IslandLayout,
   type SurfaceMap,
   type SurfaceType,
   surfaceAt,
 } from '#/game';
 import { type AtlasUV, sideUV, surfaceUV } from './atlas';
+import { applyTerrainVertexAO } from './terrain-ao';
 
 /**
  * Merged island terrain mesh: one BufferGeometry with a single atlas material.
@@ -22,6 +25,8 @@ export interface IslandBuildOptions {
   map?: SurfaceMap;
   /** Island seed used when `map` is omitted. */
   seed?: number;
+  /** Seed layout for baked terrain AO; defaults to the map seed. */
+  layout?: IslandLayout;
 }
 
 interface MeshBuilder {
@@ -297,6 +302,10 @@ export function createIslandGeometry(
   );
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(builder.uvs, 2));
   geometry.setIndex(builder.indices);
+  applyTerrainVertexAO(
+    geometry,
+    options.layout ?? generateIslandLayout(map.seed),
+  );
   geometry.computeBoundingBox();
   geometry.computeBoundingSphere();
   return geometry;

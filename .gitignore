@@ -51,3 +51,4 @@ lefthook-local.yml
 
 # Blender backup files
 *.blend1
+__pycache__/
