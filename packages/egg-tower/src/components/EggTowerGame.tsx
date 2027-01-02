@@ -90,6 +90,10 @@ export function EggTowerGame({
   const setGame = useEggTowerStore((state) => state.setGame);
   const resetGame = useEggTowerStore((state) => state.resetGame);
   const stateRef = useRef<GameState>(storeGame);
+  // The last snapshot this shell committed to the store. The store echo of a
+  // commit is not an external change and must never move `stateRef` backwards
+  // (the scene keeps advancing past the committed snapshot between commits).
+  const lastCommittedRef = useRef<GameState | null>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const [hudState, setHudState] = useState<GameState>(storeGame);
   const [isWebglFallback, setIsWebglFallback] = useState(false);
@@ -226,8 +230,13 @@ export function EggTowerGame({
   );
 
   // Keep the transient simulation ref in step with store-driven changes
-  // (hydration, reset, or another tab updating the persisted state).
+  // (hydration, reset, or another tab updating the persisted state). Skip the
+  // echo of a snapshot this shell just committed: the scene has already moved
+  // past it, so adopting it would rewind the simulation by a few ticks.
   useEffect(() => {
+    if (lastCommittedRef.current === storeGame) {
+      return;
+    }
     stateRef.current = storeGame;
     // Only resynchronise the per-tick SFX baseline when the store snapshot is
     // a different object than the last simulated frame (hydration/reset).
@@ -238,6 +247,14 @@ export function EggTowerGame({
     achievements.reset(storeGame);
   }, [storeGame, achievements.reset]);
 
+  const persistSnapshot = useCallback(
+    (game: GameState) => {
+      lastCommittedRef.current = game;
+      setGame(game);
+    },
+    [setGame],
+  );
+
   // Poll the simulation for HUD updates and commit snapshots to the store on
   // a slower cadence so localStorage persistence is not hit every frame.
   useHudSync({
@@ -245,7 +262,7 @@ export function EggTowerGame({
     stateRef,
     syncAchievements: achievements.sync,
     onHudSnapshot: setHudState,
-    onPersist: setGame,
+    onPersist: persistSnapshot,
     hasStoreChanged: () =>
       stateRef.current !== useEggTowerStore.getState().game,
   });
@@ -269,6 +286,7 @@ export function EggTowerGame({
     (next: GameState) => {
       stateRef.current = next;
       tickStateRef.current = next;
+      lastCommittedRef.current = next;
       setHudState(next);
       setGame(next);
     },

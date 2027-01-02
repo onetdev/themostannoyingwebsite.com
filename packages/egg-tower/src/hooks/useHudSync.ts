@@ -1,6 +1,6 @@
 'use client';
 
-import { type RefObject, useEffect } from 'react';
+import { type RefObject, useEffect, useRef } from 'react';
 import { uiConfig } from '#/config';
 
 import type { GameState } from '#/game';
@@ -19,6 +19,10 @@ export interface HudSyncOptions {
  * the persistent store on a slower cadence (plus on page hide), so
  * localStorage is not written every frame. Extracted from the game shell to
  * keep its render component readable.
+ *
+ * Callbacks are read through a ref so re-rendering the game shell never tears
+ * down the timers: resetting `lastCommit` on every render would starve the
+ * persistence cadence and keep recreating the interval.
  */
 export function useHudSync({
   isHydrated,
@@ -28,6 +32,19 @@ export function useHudSync({
   onPersist,
   hasStoreChanged,
 }: HudSyncOptions): void {
+  const handlersRef = useRef({
+    syncAchievements,
+    onHudSnapshot,
+    onPersist,
+    hasStoreChanged,
+  });
+  handlersRef.current = {
+    syncAchievements,
+    onHudSnapshot,
+    onPersist,
+    hasStoreChanged,
+  };
+
   useEffect(() => {
     if (!isHydrated) {
       return;
@@ -36,8 +53,8 @@ export function useHudSync({
     const commit = () => {
       lastCommit = performance.now();
       const current = stateRef.current;
-      if (current && hasStoreChanged()) {
-        onPersist(current);
+      if (current && handlersRef.current.hasStoreChanged()) {
+        handlersRef.current.onPersist(current);
       }
     };
     const timer = window.setInterval(() => {
@@ -45,8 +62,8 @@ export function useHudSync({
       if (!current) {
         return;
       }
-      syncAchievements(current);
-      onHudSnapshot(current);
+      handlersRef.current.syncAchievements(current);
+      handlersRef.current.onHudSnapshot(current);
       if (performance.now() - lastCommit >= uiConfig.persistIntervalMs) {
         commit();
       }
@@ -64,12 +81,5 @@ export function useHudSync({
       document.removeEventListener('visibilitychange', onHide);
       window.removeEventListener('pagehide', onPageHide);
     };
-  }, [
-    isHydrated,
-    stateRef,
-    syncAchievements,
-    onHudSnapshot,
-    onPersist,
-    hasStoreChanged,
-  ]);
+  }, [isHydrated, stateRef]);
 }
